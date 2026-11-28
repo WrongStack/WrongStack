@@ -45,8 +45,7 @@ function pidAlive(pid: number): boolean {
  * Durable record, written by WrongMemory next to a store it adopted for
  * writing and removed only when the project is detached. Unlike the owner
  * lock it survives the daemon: a store with a marker belongs to WrongMemory
- * even while no daemon runs, and is reached through it (on demand), never
- * opened locally.
+ * even while no daemon runs. Local SAGE can open the store after detach.
  */
 export const WRONGMEMORY_ADOPTION_MARKER_FILE = 'wrongmemory-adopted.json';
 

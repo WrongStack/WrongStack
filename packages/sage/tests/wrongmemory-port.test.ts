@@ -891,7 +891,40 @@ describe('Sage.service backend selection', () => {
     expect(down.getSelectedBackend()).toBe('local');
   });
 
-  it('a store WrongMemory adopted is reached through it in every mode and never registered', async () => {
+  it.each([undefined, { mode: 'local' as const }])(
+    'keeps local SAGE selected with service %j even when the store was adopted',
+    async (service) => {
+      const root = mkdtempSync(path.join(tmpdir(), 'wm-local-adopted-'));
+      try {
+        const storeDir = path.join(root, '.wrongstack', 'memories');
+        mkdirSync(storeDir, { recursive: true });
+        writeFileSync(
+          path.join(storeDir, WRONGMEMORY_ADOPTION_MARKER_FILE),
+          '{"schemaVersion":1,"projectId":"p_1"}\n',
+        );
+        const connect = vi.fn(
+          async () =>
+            new FakeClient((m, p) =>
+              m === 'project.list' ? { projects: [{ ...PROJECT, root }] } : defaults(m, p),
+            ),
+        );
+        const port = createSageMemoryPortForService({ projectRoot: root, service, connect });
+        try {
+          await expect(port.initialize()).rejects.toMatchObject({
+            code: 'SAGE_STORE_OWNED_BY_WRONGMEMORY',
+          });
+          expect(sageServiceBackendFor(root)?.backend).toBe('local');
+          expect(connect).not.toHaveBeenCalled();
+        } finally {
+          await port.dispose?.();
+        }
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it('an adopted store is served without registration in explicit auto mode', async () => {
     const root = mkdtempSync(path.join(tmpdir(), 'wm-adopted-'));
     try {
       const storeDir = path.join(root, '.wrongstack', 'memories');
@@ -900,35 +933,34 @@ describe('Sage.service backend selection', () => {
         path.join(storeDir, WRONGMEMORY_ADOPTION_MARKER_FILE),
         '{"schemaVersion":1,"projectId":"p_1"}\n',
       );
-      for (const service of [undefined, { mode: 'local' as const }, { mode: 'auto' as const }]) {
-        const registered = new FakeClient((m, p) =>
-          m === 'project.list' ? { projects: [{ ...PROJECT, root }] } : defaults(m, p),
-        );
-        const port = createSageMemoryPortForService({
-          projectRoot: root,
-          service,
-          connect: async () => registered,
-          createLocal: () => {
-            throw new Error('local store constructed');
-          },
-        });
-        expect(port).toBeInstanceOf(WrongMemoryPort);
-        expect(sageServiceBackendFor(root)?.backend).toBe('wrongmemory');
-        await port.initialize();
-        expect(getSageService(port)).toBeDefined();
+      const service = { mode: 'auto' as const };
+      const registered = new FakeClient((m, p) =>
+        m === 'project.list' ? { projects: [{ ...PROJECT, root }] } : defaults(m, p),
+      );
+      const port = createSageMemoryPortForService({
+        projectRoot: root,
+        service,
+        connect: async () => registered,
+        createLocal: () => {
+          throw new Error('local store constructed');
+        },
+      });
+      expect(port).toBeInstanceOf(WrongMemoryPort);
+      expect(sageServiceBackendFor(root)?.backend).toBe('wrongmemory');
+      await port.initialize();
+      expect(getSageService(port)).toBeDefined();
 
-        const unknown = new FakeClient((m) => (m === 'project.list' ? { projects: [] } : {}));
-        const refused = createSageMemoryPortForService({
-          projectRoot: root,
-          service,
-          connect: async () => unknown,
-          createLocal: localPort,
-        });
-        await expect(refused.initialize()).rejects.toBeInstanceOf(
-          WrongMemoryProjectNotRegisteredError,
-        );
-        expect(unknown.methods()).not.toContain('project.register');
-      }
+      const unknown = new FakeClient((m) => (m === 'project.list' ? { projects: [] } : {}));
+      const refused = createSageMemoryPortForService({
+        projectRoot: root,
+        service,
+        connect: async () => unknown,
+        createLocal: localPort,
+      });
+      await expect(refused.initialize()).rejects.toBeInstanceOf(
+        WrongMemoryProjectNotRegisteredError,
+      );
+      expect(unknown.methods()).not.toContain('project.register');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

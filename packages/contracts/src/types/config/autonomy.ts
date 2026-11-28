@@ -201,9 +201,11 @@ export interface IndexingConfig {
    * Which engine maintains and serves the index:
    *   - `local` (default): WrongStack's own per-project engine. An index the
    *     WrongIndex service owns is refused, never written.
-   *   - `auto`: the WrongIndex service for an index it owns, local otherwise.
-   *   - `wrongindex`: always the WrongIndex service (it registers and claims
-   *     the project); no local fallback.
+   *   - `auto` (experimental): the WrongIndex service for an index it owns,
+   *     local otherwise.
+   *   - `wrongindex` (experimental): register and claim the project through
+   *     WrongIndex. Fall back to local if the service is unavailable and the
+   *     index is free.
    * `WRONGSTACK_INDEX_SERVICE` overrides it. Not settable from a repo config.
    */
   service?: 'local' | 'auto' | 'wrongindex' | undefined;

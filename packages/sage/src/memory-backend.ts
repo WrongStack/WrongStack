@@ -1,18 +1,16 @@
 /**
  * `Sage.service` backend selection.
  *
- * - `local` (default): the project SAGE server / inline SQLite port — unchanged.
+ * - `local` (default): the project SAGE server / inline SQLite port.
  * - `wrongmemory`: one {@link WrongMemoryPort}; registers or locates the project
  *   via `project.register`/`project.list` and never constructs a SQLite store.
  * - `auto`: WrongMemory only when a daemon is reachable (never started by the
  *   probe) AND the project root is already registered; otherwise `local`.
  *   The choice is made once, in `initialize()`.
  *
- * A store WrongMemory adopted for writing (it carries the durable adoption
- * marker) is reached through WrongMemory in every mode, starting the daemon
- * on demand: opening it locally would put a second writer next to the
- * service, also while its daemon is stopped. Such a project is never
- * registered from here; the service must already know it.
+ * In explicit `auto` mode, a durable adoption marker selects WrongMemory for
+ * the adopted store, without registering it again. In `local` mode the marker
+ * only guards the store against a local write until the service detaches it.
  */
 import type {
   MemoryCapability,
@@ -91,7 +89,7 @@ export function createSageMemoryPortForService(
   const { service: _service, createLocal, connect: _connect, ...localOptions } = options;
   const local = createLocal ?? createProjectSageMemoryPort;
   const mode = resolveSageServiceMode(options.service);
-  if (mode !== 'wrongmemory' && storeAdoptedByWrongMemory(options)) {
+  if (mode === 'auto' && storeAdoptedByWrongMemory(options)) {
     recordSageServiceBackend(options.projectRoot, 'wrongmemory', options.service?.dataRoot);
     return wrongMemoryPort(options, { register: false });
   }

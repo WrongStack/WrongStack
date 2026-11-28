@@ -5,10 +5,10 @@
  *   wstack sage service install [--release <v>] [--from <dir>] [--stop-daemon] [--json]
  *   wstack sage service use <local|wrongmemory|auto> [--yes] [--json]
  *
- * `local` (the default) keeps SAGE's built-in store. `wrongmemory` routes every
- * memory operation to the WrongMemory service, shared with other coding tools.
- * `auto` uses WrongMemory only while its daemon runs and the project is
- * registered there.
+ * `local` (the default) keeps SAGE's project IPC server. The experimental
+ * `wrongmemory` mode routes memory operations to WrongMemory. Explicit
+ * `auto` uses WrongMemory for an adopted store or a registered project
+ * with a reachable daemon.
  *
  * `install` downloads the WrongMemory release for this platform (Windows x64,
  * Linux x64, macOS arm64), checks both executables against the release's
@@ -428,7 +428,7 @@ async function useMode(
   }
 
   steps.push(
-    'set Sage.service.mode to "auto": WrongMemory is used only while its daemon runs and this project is registered',
+    'set Sage.service.mode to "auto": use WrongMemory for an adopted store or a registered project with a running daemon',
   );
   if (!apply) return result();
   return { ...result(), configFile: await setMode(deps, mode) };

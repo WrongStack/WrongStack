@@ -1496,11 +1496,13 @@ The structural index that backs `codebase-search`, `codebase-context`,
 | `indexTimeoutMs` | `240000` | Watchdog for a full run; an overrun is aborted and counts against the index circuit breaker. |
 | `service` | `local` | Which engine maintains and serves the index: `local`, `auto` or `wrongindex` (see below). Not settable from a repo config; `WRONGSTACK_INDEX_SERVICE` overrides it. |
 
-### `indexing.service` — the WrongIndex service
+### `indexing.service` — experimental WrongIndex integration
 
 [WrongIndex](https://github.com/WrongStack/wrongindex) is a per-user service that
 indexes projects in the background and serves the same index file to every
-client.
+client. WrongStack uses its own shared project IPC by default. Set
+`indexing.service` to `wrongindex` or `auto` in your user or profile config
+to opt in.
 
 | Mode | Behaviour |
 |---|---|
@@ -1519,6 +1521,10 @@ when the service exits. Some rules hold in every mode:
 The client finds the service through `WRONGINDEX_HOME`, or `~/.wrongindex` if
 that is not set. WrongStack versions older than this one ignore the lock, so do
 not run them against an index WrongIndex owns.
+
+To return to project IPC, set `indexing.service` to `local`, clear a non-local
+`WRONGSTACK_INDEX_SERVICE` override if present, and run
+`wrongindex project release <project-id>` if WrongIndex still owns the index.
 
 ### `indexing.concepts` — the concept layer
 
@@ -2695,6 +2701,19 @@ SQLite is the only runtime backend and needs no engine configuration. On first o
 | `Sage.consolidate.maxCallsPerDay` | `number` | `20` | Model calls per daily consolidation pass. |
 
 > **Migration is automatic.** Existing JSONL records migrate to SQLite on first launch. The original JSONL files remain unchanged as a recovery backup. Configs written before the SAGE rename keep working too: a legacy top-level `superMemory` key is migrated into `Sage` on load (explicit `Sage` values win on conflict).
+
+### `Sage.service.mode` — experimental WrongMemory integration
+
+The default `local` mode uses the shared SAGE project IPC server. In a user
+or profile config, set `Sage.service.mode` to `wrongmemory` or `auto` to opt in.
+Use `wstack sage service use wrongmemory --yes` to switch a project with an
+existing store and take a backup. Explicit `auto` uses a running WrongMemory
+daemon for a registered project, and can start it on demand for an adopted
+store.
+
+Run `wstack sage service use local --yes` in a project to return its memory
+to local SAGE. An adopted store retains its ownership guard until WrongMemory
+releases it. A managed store is exported to the project as part of the switch.
 
 ### Retrieval tuning
 

@@ -41,7 +41,7 @@ const USAGE = [
   '  wstack sage handoff [--yes] [--json]',
   '  wstack sage service status|install|use <local|wrongmemory|auto> [--yes]',
   '',
-  'service: choose the memory service. `install` downloads WrongMemory (checksum',
+  'service: local SAGE is the default. `install` downloads experimental WrongMemory (checksum',
   'verified) or installs it from --from <dir>; `use wrongmemory --yes` backs the',
   'store up, hands it to WrongMemory and sets Sage.service.mode in the active',
   'profile; `use local --yes` releases it again. Without --yes: the plan.',

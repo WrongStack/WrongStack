@@ -286,9 +286,9 @@ export interface SageConfig {
     | undefined;
   /**
    * Memory service backend. `local` (default) keeps the project SAGE server /
-   * SQLite store. `wrongmemory` routes every memory operation to the
-   * WrongMemory daemon (no local SQLite fallback). `auto` uses WrongMemory only
-   * when a daemon is reachable AND this project is registered with it.
+   * SQLite store. The experimental `wrongmemory` mode routes every memory
+   * operation to the WrongMemory daemon. The experimental `auto` mode uses it
+   * for an adopted store or when a daemon is reachable and the project is registered.
    * User/profile config only: denied in repo-supplied project config.
    */
   service?:
