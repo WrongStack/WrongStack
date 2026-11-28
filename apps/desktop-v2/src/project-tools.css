@@ -240,3 +240,13 @@
 .project-tools-menu.launcher .project-tool > svg:first-child {
   color: var(--tool-tone);
 }
+/* Under the Agent Roster / Live fleet tabs, each page's own title repeated the selected tab
+   (and the breadcrumb). It stays for screen readers' page outline; the eye reads the tab. */
+.project-agent-workspace :is(.roster-hero, .project-live-fleet > .studio-heading) h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
