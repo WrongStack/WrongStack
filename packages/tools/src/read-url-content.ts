@@ -74,7 +74,7 @@ const TIMEOUT_MS = 25_000;
 
 export const readUrlContentTool: Tool<ReadUrlContentInput, ReadUrlContentOutput> = {
   name: 'read_url_content',
-  deprecated: { since: '1.7.26', replacedBy: 'fetch' },
+  deprecated: { since: '1.7.27', replacedBy: 'fetch' },
   category: 'Network',
   icon: 'web',
   permission: 'auto',

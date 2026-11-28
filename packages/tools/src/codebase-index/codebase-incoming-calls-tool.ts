@@ -45,7 +45,7 @@ const codebaseIncomingCallsToolBase: Tool<IncomingCallsInput, IncomingCallsOutpu
     '- Use `file` to disambiguate when multiple symbols share a name.\n' +
     '- Combine with codebase-outgoing-calls to see what the symbol itself calls.\n' +
     'If the index is not built, run codebase-index first.',
-  deprecated: { since: '1.7.26', replacedBy: 'codebase-calls' },
+  deprecated: { since: '1.7.27', replacedBy: 'codebase-calls' },
   selection: {
     doNotUseWhen:
       'codebase-calls is available, or you also need impacted test discovery and change-risk scoring.',

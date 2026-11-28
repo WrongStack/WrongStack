@@ -155,7 +155,9 @@ describe('createContextManagerTool', () => {
       { role: 'user', content: 'a' },
       { role: 'user', content: 'b' },
     ]);
-    await tool.execute({ action: 'add_note', text: 'inserted', afterIndex: 0 }, ctx);
+    await tool.execute({ action: 'add_note', text: 'inserted', afterIndex: 0 }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(ctx.messages.map((m: any) => m.content)).toEqual(['a', '[note: inserted]', 'b']);
   });
 
@@ -165,7 +167,9 @@ describe('createContextManagerTool', () => {
       { role: 'user', content: 'a' },
       { role: 'user', content: 'b' },
     ]);
-    await tool.execute({ action: 'add_note', text: 'inserted', afterIndex: 99 }, ctx);
+    await tool.execute({ action: 'add_note', text: 'inserted', afterIndex: 99 }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(ctx.messages.map((m: any) => m.content)).toEqual(['a', 'b', '[note: inserted]']);
   });
 

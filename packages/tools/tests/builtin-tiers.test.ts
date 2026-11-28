@@ -65,7 +65,7 @@ describe('builtin codebase tool priority', () => {
     expect(withSelection.length).toBeGreaterThanOrEqual(30);
 
     for (const tool of withSelection) {
-      const { doNotUseWhen, useInstead } = tool.selection!;
+      const { doNotUseWhen, useInstead = [] } = tool.selection!;
       expect(doNotUseWhen.trim().length, `${tool.name} doNotUseWhen`).toBeGreaterThan(0);
       expect(useInstead.length, `${tool.name} useInstead`).toBeGreaterThan(0);
       for (const target of useInstead) {

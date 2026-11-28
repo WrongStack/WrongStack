@@ -5,6 +5,7 @@ import { codebaseIncomingCallsTool } from '../src/codebase-index/codebase-incomi
 import { codebaseOutgoingCallsTool } from '../src/codebase-index/codebase-outgoing-calls-tool.js';
 
 const mockCtx = { projectRoot: process.cwd(), cwd: process.cwd() } as never;
+const opts = { signal: new AbortController().signal };
 
 describe('codebase-calls tool', () => {
   afterEach(() => {
@@ -12,11 +13,11 @@ describe('codebase-calls tool', () => {
   });
 
   it('rejects empty symbol and invalid direction', async () => {
-    await expect(codebaseCallsTool.execute({ symbol: '   ' }, mockCtx)).rejects.toThrow(
+    await expect(codebaseCallsTool.execute({ symbol: '   ' }, mockCtx, opts)).rejects.toThrow(
       ToolValidationError,
     );
     await expect(
-      codebaseCallsTool.execute({ symbol: 'foo', direction: 'sideways' as never }, mockCtx),
+      codebaseCallsTool.execute({ symbol: 'foo', direction: 'sideways' as never }, mockCtx, opts),
     ).rejects.toThrow(ToolValidationError);
   });
 
@@ -31,12 +32,13 @@ describe('codebase-calls tool', () => {
     const result = await codebaseCallsTool.execute(
       { symbol: 'foo', file: 'src/a.ts', limit: 10, transitive: true },
       mockCtx,
+      opts,
     );
 
     expect(incomingSpy).toHaveBeenCalledWith(
       { symbol: 'foo', file: 'src/a.ts', limit: 10, transitive: true },
       mockCtx,
-      undefined,
+      opts,
     );
     expect(outgoingSpy).not.toHaveBeenCalled();
     expect(result).toEqual({
@@ -58,6 +60,7 @@ describe('codebase-calls tool', () => {
     const result = await codebaseCallsTool.execute(
       { symbol: 'bar', direction: 'outgoing' },
       mockCtx,
+      opts,
     );
 
     expect(incomingSpy).not.toHaveBeenCalled();
@@ -82,7 +85,11 @@ describe('codebase-calls tool', () => {
       total: 5,
     });
 
-    const result = await codebaseCallsTool.execute({ symbol: 'baz', direction: 'both' }, mockCtx);
+    const result = await codebaseCallsTool.execute(
+      { symbol: 'baz', direction: 'both' },
+      mockCtx,
+      opts,
+    );
 
     expect(incomingSpy).toHaveBeenCalledTimes(1);
     expect(outgoingSpy).toHaveBeenCalledTimes(1);
