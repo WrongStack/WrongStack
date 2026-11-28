@@ -312,6 +312,20 @@ describe('WebUI server → vector-memory wiring', () => {
 // `startHttpServer` in `start-webui.ts`. Without one of these two
 // options the API router answers `enabled: false` and the WebUI tab
 // regresses to "Vector Memory Disabled".
+/** The whole `startHttpServer({ ... })` call text, matched by brackets, not a fixed window. */
+function startHttpServerCall(source: string, start: number): string {
+  let depth = 0;
+  for (let i = start + 'startHttpServer'.length; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '(' || ch === '{' || ch === '[') depth++;
+    else if (ch === ')' || ch === '}' || ch === ']') {
+      depth--;
+      if (depth === 0) return source.slice(start, source.indexOf(';', i) + 1);
+    }
+  }
+  return source.slice(start);
+}
+
 describe('start-webui.ts source-text wiring', () => {
   it('threads getVectorMemoryStore and vectorMemoryModelCacheDir into startHttpServer', async () => {
     const startWebuiPath = path.resolve(
@@ -334,13 +348,12 @@ describe('start-webui.ts source-text wiring', () => {
     // where one of them is moved to a different call.
     const startHttpServerIdx = source.indexOf('startHttpServer({');
     expect(startHttpServerIdx).toBeGreaterThan(-1);
-    const callWindow = source.slice(startHttpServerIdx, startHttpServerIdx + 2_000);
+    const callWindow = startHttpServerCall(source, startHttpServerIdx);
     expect(callWindow).toContain('getVectorMemoryStore');
     expect(callWindow).toContain('vectorMemoryModelCacheDir');
-    // The call must end with `});` (or the closing brace of the call)
-    // before the file exits — sanity check we didn't accidentally
-    // anchor into a different `startHttpServer` invocation.
-    expect(callWindow).toContain('});');
+    // The bracket-matched call must close with `});` — sanity check we
+    // didn't anchor into a different `startHttpServer` invocation.
+    expect(callWindow.endsWith('});')).toBe(true);
   });
 
   // The Debug Dashboard's "Watcher Status" card is driven by
@@ -368,7 +381,7 @@ describe('start-webui.ts source-text wiring', () => {
     // … and threaded into the same startHttpServer({ ... }) call.
     const startHttpServerIdx = source.indexOf('startHttpServer({');
     expect(startHttpServerIdx).toBeGreaterThan(-1);
-    const callWindow = source.slice(startHttpServerIdx, startHttpServerIdx + 2_000);
+    const callWindow = startHttpServerCall(source, startHttpServerIdx);
     expect(callWindow).toContain('watcherMetrics: watcherMetricsRef');
   });
 });
