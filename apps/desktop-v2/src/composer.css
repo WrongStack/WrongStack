@@ -674,6 +674,12 @@
   .composer-stop-label {
     display: none;
   }
+  /* "Approvals on" wrapped ⋯, the delivery mode and Send onto a row of their own; the shield
+     keeps the level (its colour) and its name stays the trigger's accessible name and title. */
+  .composer-access-trigger > span,
+  .composer-access-chevron {
+    display: none;
+  }
   .native-composer .composer-actions > .composer-chip.composer-stop {
     padding: 0 9px;
   }
