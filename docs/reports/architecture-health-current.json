@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T22:35:40.042Z",
+  "generatedAt": "2026-11-28T22:38:00.549Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,9 +12,9 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6684,
-    "testFiles": 6622,
-    "sourceLines": 1371474,
+    "sourceFiles": 6683,
+    "testFiles": 6623,
+    "sourceLines": 1371457,
     "workspaceEdges": 268,
     "moduleEdges": 19641,
     "nonCommandSlashImports": 0,
@@ -1088,7 +1088,7 @@
     {
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
-      "sourceFiles": 353,
+      "sourceFiles": 352,
       "testFiles": 422,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
@@ -1119,7 +1119,7 @@
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
       "sourceFiles": 524,
-      "testFiles": 513,
+      "testFiles": 514,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1148,7 +1148,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 513
+          "testFiles": 514
         }
       ]
     },
@@ -32264,6 +32264,12 @@
       },
       {
         "file": "packages/tui/tests/overlay-pointer-key.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/panel-launcher-selection.test.ts",
         "projects": [
           "root-node"
         ]
