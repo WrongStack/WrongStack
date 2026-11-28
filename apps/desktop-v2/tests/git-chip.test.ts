@@ -29,7 +29,8 @@ describe('git chip', () => {
       untracked: 5,
     });
     expect(command).toHaveBeenCalledWith('git.info', {}, ['git.info']);
-    expect(text).toBe('main↑2↓1+40−35?');
+    // New files carry an icon, not a trailing "?" that read as a broken value.
+    expect(text).toBe('main↑2↓1+40−35');
   });
 
   it('shows only what is non-zero, and nothing outside a repository or while disconnected', async () => {

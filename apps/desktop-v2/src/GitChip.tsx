@@ -1,4 +1,4 @@
-import { GitBranch } from 'lucide-react';
+import { FilePlus, GitBranch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand } from './engine-operations';
@@ -57,8 +57,13 @@ function GitSummary({ info, onOpen }: { info: GitInfo; onOpen?: (() => void) | u
         </span>
       )}
       {info.untracked > 0 && (
-        <span title={t('shellText.git.untracked', { count: info.untracked })}>
-          {info.untracked}?
+        // "3?" read as a broken value; a new-file mark says what the number counts.
+        <span
+          className="git-untracked"
+          title={t('shellText.git.untracked', { count: info.untracked })}
+        >
+          <FilePlus size={11} aria-hidden="true" />
+          {info.untracked}
         </span>
       )}
     </Chip>

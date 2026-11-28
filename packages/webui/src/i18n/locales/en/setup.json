@@ -105,7 +105,7 @@
     },
     "steps": {
       "addKeys": "Add API Keys",
-      "pickModel": "Pick a Model",
+      "pickModel": "Pick a model",
       "start": "Start",
       "keys": "Keys"
     },
