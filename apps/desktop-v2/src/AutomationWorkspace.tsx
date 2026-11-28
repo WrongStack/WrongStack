@@ -34,14 +34,13 @@ import './automation-workspace.css';
 import { displayDateTime } from './display-dates';
 
 const fresh = () => ({ ...createAutomationJobInput(), enabled: false });
+const UNREAD: AutomationStateView = { jobs: [], runs: [], workerOnline: false };
 export function AutomationWorkspace({ http, projectId }: { http: EngineHttp; projectId: string }) {
   const { t } = useDesktopText();
   const cached = useRef(activeDrafts.get(projectId)).current;
-  const [data, setData] = useState<AutomationStateView>({
-    jobs: [],
-    runs: [],
-    workerOnline: false,
-  });
+  // Until the first read lands there is no worker state, job list or draft base to show.
+  const [data, setData] = useState<AutomationStateView>(UNREAD);
+  const unread = data === UNREAD;
   const [selected, setSelected] = useState<AutomationJobRecord | null>(cached?.selected ?? null);
   const [deleting, setDeleting] = useState<AutomationJobRecord | null>(null);
   const [draft, setDraft] = useState<AutomationJobInput>(cached?.draft ?? fresh());
@@ -191,7 +190,7 @@ export function AutomationWorkspace({ http, projectId }: { http: EngineHttp; pro
       setNotice(t('automation.imported'));
     });
   return (
-    <div className="feature-management automation-workspace">
+    <div className="feature-management automation-workspace" data-unread={unread || undefined}>
       <div className="feature-toolbar">
         <span className={`automation-worker ${data.workerOnline ? 'online' : ''}`}>
           {data.workerOnline ? t('automation.workerOnline') : t('automation.workerOffline')}

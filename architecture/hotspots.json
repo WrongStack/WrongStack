@@ -303,7 +303,7 @@
       "relativeImports": 6
     },
     "apps/desktop-v2/src/AutomationWorkspace.tsx": {
-      "lines": 854,
+      "lines": 853,
       "relativeImports": 17
     },
     "apps/desktop-v2/src/EngineWorkspace.tsx": {

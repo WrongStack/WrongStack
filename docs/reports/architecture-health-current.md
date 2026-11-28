@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-11-28T21:32:49.751Z
+**Generated:** 2026-11-28T21:39:59.726Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,7 +9,7 @@
 |---|---:|
 | Workspace packages | 51 |
 | Production source files | 6680 |
-| Production source lines | 1370746 |
+| Production source lines | 1370745 |
 | Test files | 6619 |
 | Workspace dependency edges | 268 |
 | Relative module edges | 19627 |
@@ -114,7 +114,7 @@ None.
 | 864 | `packages/acp/src/agent/protocol-session-management.ts` |
 | 858 | `packages/tools/src/design-reference.ts` |
 | 855 | `packages/plugins/src/adversary-mode/evaluator.ts` |
-| 854 | `apps/desktop-v2/src/AutomationWorkspace.tsx` |
+| 853 | `apps/desktop-v2/src/AutomationWorkspace.tsx` |
 | 848 | `packages/webui/src/components/DesignGalleryView.tsx` |
 | 839 | `apps/desktop-v2/src/ProjectMailbox.tsx` |
 | 831 | `packages/core/src/execution/design-draw.ts` |

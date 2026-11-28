@@ -429,3 +429,14 @@
   gap: 12px;
   font-size: 12px;
 }
+
+/* Before the first read lands, a failed read showed a worker-offline chip, a draft line, the
+   templates and the whole form under its own alert. Only the toolbar and that alert stay. */
+.automation-workspace[data-unread] > :not(.feature-toolbar, .session-error),
+.automation-workspace[data-unread] .automation-worker,
+.automation-workspace[data-unread] .feature-toolbar > :is(.feature-import, .button.primary) {
+  display: none;
+}
+.automation-workspace[data-unread] .feature-toolbar {
+  justify-content: flex-end;
+}
