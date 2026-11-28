@@ -42,7 +42,8 @@ export function ProjectKit({
   const [input, setInput] = useState<unknown>({});
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
-  // Only a successful read can say "no kits"; a failed one is the alert alone.
+  // Only a successful read can say "no kits"; a failed first one is the alert alone, while a
+  // failed refresh keeps the kits already shown.
   const [loaded, setLoaded] = useState(false);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
@@ -57,7 +58,6 @@ export function ProjectKit({
   const load = useCallback(async () => {
     const own = ++sequence.current;
     setLoading(true);
-    setLoaded(false);
     setError('');
     setKit(null);
     setSelected('');

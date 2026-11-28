@@ -674,9 +674,10 @@
   .composer-stop-label {
     display: none;
   }
-  /* "Approvals on" wrapped ⋯, the delivery mode and Send onto a row of their own; the shield
-     keeps the level (its colour) and its name stays the trigger's accessible name and title. */
-  .composer-access-trigger > span,
+  /* "Approvals on" wrapped ⋯, the delivery mode and Send onto a row of their own. The safe
+     default shows its shield alone (its name stays the trigger's accessible name and title);
+     YOLO and YOLO+ keep their words, a risk is not left to an icon. */
+  .composer-access.level-off .composer-access-trigger > span,
   .composer-access-chevron {
     display: none;
   }
@@ -690,5 +691,40 @@
   }
   .native-composer .composer-actions > .composer-chip.submit-mode {
     display: none;
+  }
+}
+
+@media (max-width: 619px) and (max-height: 420px) {
+  .native-composer-stack {
+    --composer-inline: 8px;
+  }
+  .native-composer {
+    margin-block-end: 4px;
+  }
+  .focused-session .native-composer textarea {
+    min-height: 30px;
+    max-height: clamp(30px, calc(100dvh - 270px), 72px);
+    padding-block: 4px;
+  }
+  .native-composer footer.composer-toolbar {
+    column-gap: 4px;
+  }
+  /* The model chip gives up label space when Stop and Edit join the toolbar. */
+  .composer-lead {
+    flex-basis: 134px;
+    column-gap: 0;
+  }
+  .composer-lead > .composer-chip:not(.model-selector),
+  .composer-lead .composer-settings > summary,
+  .composer-lead .composer-access-trigger {
+    min-width: 26px;
+    padding-inline: 4px;
+  }
+  .native-composer .composer-chip.model-selector {
+    flex: 1 1 30px;
+    min-width: 30px;
+    max-width: 82px;
+    padding-inline: 4px;
+    gap: 4px;
   }
 }
