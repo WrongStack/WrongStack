@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useDesktopText } from './desktop-i18n';
+import { displayDateTime } from './display-dates';
 import { DurableFormDraft, type FormDraftStorage } from './durable-form-draft';
 import { type RefinementDraft, refinementDraftCodec } from './refinement-draft';
 
@@ -73,7 +74,7 @@ export function SavedRefinementNotice({
     return (
       <div className="composer-notice" role="status">
         <Sparkles size={13} />
-        {t('savedRefine.pending', { at: new Date(saved.savedAt).toLocaleString() })}
+        {t('savedRefine.pending', { at: displayDateTime(saved.savedAt) })}
         <button type="button" className="text-link" onClick={() => onOpen(saved)}>
           {t('savedRefine.refineAgain')}
         </button>
@@ -85,7 +86,7 @@ export function SavedRefinementNotice({
   return (
     <div className="composer-notice" role="status">
       <Sparkles size={13} />
-      {t('savedRefine.waiting', { at: new Date(saved.savedAt).toLocaleString() })}
+      {t('savedRefine.waiting', { at: displayDateTime(saved.savedAt) })}
       <button type="button" className="text-link" onClick={() => onOpen(saved)}>
         {t('savedRefine.review')}
       </button>

@@ -4582,6 +4582,7 @@
     "reached": "Limit erreicht",
     "readFailed": "Kontingent konnte nicht gelesen werden — Schlüssel oder Plan prüfen.",
     "reading": "Wird gelesen…",
+    "justNow": "gerade eben",
     "asOf": "vor {{time}}",
     "balance": "Guthaben",
     "none": "Kein Anbieter mit lesbarer Planquote konfiguriert (ChatGPT/Codex, MiniMax, Z.AI Coding Plan, Kimi Code, OpenCode Go, OpenRouter, OmniRoute, DeepSeek, Moonshot, SiliconFlow).",

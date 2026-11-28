@@ -80,10 +80,13 @@ export function WindowRow({
         </span>
         <span className={cn('shrink-0 tabular-nums', colors.text)}>
           <span className={roomy ? 'text-sm font-semibold' : undefined}>{shownPct}%</span>
-          <span className="text-muted-foreground/70">
-            {' · '}
-            {t('activity:quotaPanel.left', { pct: 100 - shownPct })}
-          </span>
+          {/* A full window is "100% · Limit reached" below, not also "0% left". */}
+          {shownPct < 100 && (
+            <span className="text-muted-foreground/70">
+              {' · '}
+              {t('activity:quotaPanel.left', { pct: 100 - shownPct })}
+            </span>
+          )}
         </span>
       </div>
       <div
@@ -239,7 +242,11 @@ export function QuotaCardView({
             </span>
           )}
           {capturedAt > 0 && (
-            <span>{t('activity:quotaPanel.asOf', { time: quotaAge(now - capturedAt) })}</span>
+            <span>
+              {now - capturedAt < 10_000
+                ? t('activity:quotaPanel.justNow')
+                : t('activity:quotaPanel.asOf', { time: quotaAge(now - capturedAt) })}
+            </span>
           )}
         </div>
       </div>

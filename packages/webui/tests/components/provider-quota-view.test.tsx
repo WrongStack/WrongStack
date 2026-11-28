@@ -274,7 +274,7 @@ describe('Plan Quota page', () => {
     expect(within(poolSection).getByText('Copilot Free')).toBeTruthy();
     expect(within(poolSection).getByText('max')).toBeTruthy();
     expect(within(poolSection).getAllByText('OmniRoute')).toHaveLength(3);
-    expect(within(poolSection).getByText('limit reached')).toBeTruthy();
+    expect(within(poolSection).getByText('Limit reached')).toBeTruthy();
   });
 
   it('shows prepaid balances, and titles a configured endpoint by its id', () => {

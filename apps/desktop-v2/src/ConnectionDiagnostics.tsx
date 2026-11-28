@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ConversationReconnect } from './ConversationReconnect';
 import { useDesktopText } from './desktop-i18n';
+import { displayDateTime, displayTime } from './display-dates';
 import { journalReader } from './engine-stream';
 import { isLive, type Session, sessionStatus } from './model';
 import { request } from './platform';
@@ -171,12 +172,12 @@ export function ConnectionDiagnostics({
                     {progress?.lastAt ? (
                       <small>
                         {t('connectionView.lastFrame', {
-                          time: new Date(progress.lastAt).toLocaleTimeString(),
+                          time: displayTime(progress.lastAt),
                         })}
                       </small>
                     ) : null}
                   </td>
-                  <td>{new Date(session.updatedAt).toLocaleString()}</td>
+                  <td>{displayDateTime(session.updatedAt)}</td>
                   <td>
                     <ConversationReconnect session={session} compact />
                   </td>

@@ -21,7 +21,7 @@ import { cn } from '../lib/utils';
 import { Button } from '../ui/button';
 import { useProviderHost } from './feed';
 import { formatQuotaResetIn } from './provider-quota-store';
-import { type QuotaPageEntry, quotaPageSections } from './quota-model';
+import { cardTitle, type QuotaPageEntry, quotaPageSections } from './quota-model';
 import { QuotaCardView } from './quota-parts';
 import { useQuotaFeed } from './use-quota-feed';
 
@@ -185,7 +185,8 @@ export function ProviderQuotaView({ heading }: { heading?: string | undefined } 
                   value={reliefIn ?? '—'}
                   hint={
                     relief
-                      ? (relief.entry.title ?? relief.entry.card.aliases.join(', '))
+                      ? // The card's own name ("OpenRouter"), not its raw alias ("openrouter").
+                        (relief.entry.title ?? cardTitle(relief.entry.card))
                       : undefined
                   }
                 />

@@ -1,6 +1,7 @@
 import { Server } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
+import { displayTime } from './display-dates';
 import type { EngineCommand } from './engine-operations';
 import { entries, record } from './engine-values';
 import { healingBusy, type ServiceHealing } from './service-healing';
@@ -180,7 +181,7 @@ export function BackgroundServices({
         <p className="field-help">
           {t('bgServices.overall', { status: status(report.overall) })}
           {report.checkedAt
-            ? ` · ${t('bgServices.checked', { time: new Date(report.checkedAt).toLocaleTimeString() })}`
+            ? ` · ${t('bgServices.checked', { time: displayTime(report.checkedAt) })}`
             : ''}
           . {t('bgServices.restartNote')}
         </p>
