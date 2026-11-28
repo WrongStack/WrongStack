@@ -475,8 +475,6 @@ function ProjectOverview({
   const sessions = vm.snapshot.sessions.filter((session) => session.projectId === project.id);
   const tasks = boards.reduce((sum, board) => sum + Number(board['taskCount'] ?? 0), 0);
   const live = sessions.filter(isLive).length;
-  const byStatus = (status: ReturnType<typeof sessionStatus>) =>
-    sessions.filter((session) => sessionStatus(session) === status).length;
   return (
     <section className="project-overview">
       <header className="overview-identity">
@@ -507,12 +505,6 @@ function ProjectOverview({
           label={t('overview.kpi.live')}
           value={live}
           live={live > 0}
-          segments={[
-            { value: byStatus('active'), tone: 'accent', label: t('fleetView.status.active') },
-            { value: byStatus('paused'), tone: 'warning', label: t('fleetView.status.paused') },
-            { value: byStatus('error'), tone: 'danger', label: t('fleetView.status.error') },
-            { value: byStatus('stopped'), tone: 'muted', label: t('fleetView.status.stopped') },
-          ]}
           note={t('overview.kpi.sessions', { count: sessions.length })}
         />
         <Metric

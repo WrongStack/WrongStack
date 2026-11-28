@@ -15,7 +15,6 @@ import { useDesktopText } from './desktop-i18n';
 import {
   PINNED_SESSIONS_KEY,
   readPinnedSessions,
-  sessionStatus,
   sortSessions,
   writePinnedSessions,
 } from './model';
@@ -67,14 +66,6 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
   const busyProjects = new Set(active.map((session) => session.projectId)).size;
   const midnight = new Date().setHours(0, 0, 0, 0);
   const startedToday = snapshot.sessions.filter((session) => session.createdAt >= midnight).length;
-  const byStatus = (status: ReturnType<typeof sessionStatus>) =>
-    snapshot.sessions.filter((session) => sessionStatus(session) === status).length;
-  const statusSegments = [
-    { value: byStatus('active'), tone: 'accent', label: t('fleetView.status.active') },
-    { value: byStatus('paused'), tone: 'warning', label: t('fleetView.status.paused') },
-    { value: byStatus('error'), tone: 'danger', label: t('fleetView.status.error') },
-    { value: byStatus('stopped'), tone: 'muted', label: t('fleetView.status.stopped') },
-  ] as const;
   return (
     <section className="sessions-region" aria-label={t('fleetView.sessionsLabel')}>
       <div className="metrics-strip fleet-kpis">
@@ -83,7 +74,6 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
           label={t(active.length === 1 ? 'fleetView.activeOne' : 'fleetView.activeMany')}
           value={active.length}
           live={active.length > 0}
-          segments={statusSegments}
           note={t('fleetView.kpi.liveNote', {
             agents: liveAgents,
             terminals: active.length - liveAgents,
@@ -121,7 +111,12 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
           label={t('fleetView.kpi.today')}
           value={startedToday}
           tone="success"
-          note={t('fleetView.kpi.totalNote', { count: snapshot.sessions.length })}
+          // "Started today 4 · 4 sessions in total" said the same number twice.
+          note={
+            snapshot.sessions.length === startedToday
+              ? undefined
+              : t('fleetView.kpi.totalNote', { count: snapshot.sessions.length })
+          }
         />
       </div>
       <div className="workspace-overview">

@@ -30,7 +30,7 @@ export function Metric({
   icon: React.ReactNode;
   label: string;
   value: string | number;
-  note: string;
+  note?: string | undefined;
   live?: boolean;
   tone?: MetricTone;
   segments?: readonly MetricSegment[] | undefined;
@@ -82,7 +82,7 @@ export function Metric({
             ))}
         </span>
       )}
-      <p>{note}</p>
+      {note && <p>{note}</p>}
       {onOpen && <ArrowUpRight size={14} className="metric-open" aria-hidden="true" />}
     </>
   );
