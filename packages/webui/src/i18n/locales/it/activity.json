@@ -4991,7 +4991,7 @@
     "stepModels": "Modelli",
     "stepResults": "Risultati",
     "chooseProvider": "Scegli un provider o un abbonamento",
-    "chooseProviderHint": "Vengono mostrati solo gli account salvati. Le credenziali restano sul server.",
+    "chooseProviderHint": "I tuoi account salvati. Le loro chiavi restano nel motore.",
     "noAccounts": "Nessun account provider salvato. Aggiungine prima uno nelle Impostazioni.",
     "savedCredentials_one": "{{count}} credenziale salvata",
     "savedCredentials": "{{count}} credenziali salvate",

@@ -82,23 +82,21 @@ export function ProviderTestProviderStep({
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="font-medium">{providerNames?.[provider.id] ?? provider.id}</div>
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      {provider.type && provider.type !== provider.id
-                        ? `${provider.type} · ${provider.family ?? 'auto'}`
-                        : (provider.family ?? provider.type ?? 'auto-detect')}
-                    </div>
-                  </div>
+                  {/* The adapter family ("openai" under OpenRouter) is the engine's wiring. */}
+                  <div className="font-medium">{providerNames?.[provider.id] ?? provider.id}</div>
                   <KeyRound className="h-4 w-4 text-muted-foreground" />
                 </div>
-                <div className="mt-3 text-xs text-muted-foreground">
-                  {activeKey
-                    ? `${activeKey.label} · ${activeKey.maskedKey}`
-                    : t('activity:providerTest.savedCredentials', {
-                        count: provider.apiKeys.length,
-                      })}
-                </div>
+                {/* A local server or an ACP agent needs no key: "0 saved credentials" read as
+                    a missing one. */}
+                {provider.apiKeys.length > 0 && (
+                  <div className="mt-3 text-xs text-muted-foreground">
+                    {activeKey
+                      ? `${activeKey.label} · ${activeKey.maskedKey}`
+                      : t('activity:providerTest.savedCredentials', {
+                          count: provider.apiKeys.length,
+                        })}
+                  </div>
+                )}
               </button>
             );
           })}

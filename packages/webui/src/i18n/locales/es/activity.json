@@ -4991,7 +4991,7 @@
     "stepModels": "Modelos",
     "stepResults": "Resultados",
     "chooseProvider": "Elige un proveedor o suscripción",
-    "chooseProviderHint": "Solo se muestran las cuentas guardadas. Las credenciales permanecen en el servidor.",
+    "chooseProviderHint": "Tus cuentas guardadas. Sus claves permanecen en el motor.",
     "noAccounts": "No hay cuentas de proveedor guardadas. Añade una en Ajustes primero.",
     "savedCredentials_one": "{{count}} credencial guardada",
     "savedCredentials": "{{count}} credenciales guardadas",

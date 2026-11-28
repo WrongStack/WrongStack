@@ -4991,7 +4991,7 @@
     "stepModels": "Models",
     "stepResults": "Results",
     "chooseProvider": "Choose a provider or subscription",
-    "chooseProviderHint": "Only saved accounts are shown. Credentials remain on the server.",
+    "chooseProviderHint": "Your saved accounts. Their keys stay with the engine.",
     "noAccounts": "No saved provider accounts. Add one in Settings first.",
     "savedCredentials_one": "{{count}} saved credential",
     "savedCredentials": "{{count}} saved credentials",

@@ -195,3 +195,16 @@
   width: 14px;
   height: 14px;
 }
+/* Inside Settings a shared page (Quick setup, Plan quota, Model tests) reads like the settings
+   pages around it: no gradient banner, its title and line on the page, and its body starting
+   where theirs does instead of centred or inset by its own page padding. */
+.settings-detail .ws-surfaces .ws-page-header.ws-page-header {
+  min-height: 0;
+  padding: 0 0 16px;
+  background: none;
+  box-shadow: none;
+}
+.settings-detail .ws-surfaces .ws-page-header + * .mx-auto {
+  margin-inline: 0;
+  padding-inline: 0;
+}

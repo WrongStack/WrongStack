@@ -4991,7 +4991,7 @@
     "stepModels": "Modeller",
     "stepResults": "Sonuçlar",
     "chooseProvider": "Bir sağlayıcı veya abonelik seçin",
-    "chooseProviderHint": "Yalnızca kayıtlı hesaplar gösterilir. Kimlik bilgileri sunucuda kalır.",
+    "chooseProviderHint": "Kayıtlı hesaplarınız. Anahtarları motorda kalır.",
     "noAccounts": "Kayıtlı sağlayıcı hesabı yok. Önce Ayarlar’dan bir tane ekleyin.",
     "savedCredentials_one": "{{count}} kayıtlı kimlik bilgisi",
     "savedCredentials": "{{count}} kayıtlı kimlik bilgisi",

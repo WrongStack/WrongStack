@@ -4991,7 +4991,7 @@
     "stepModels": "Modelos",
     "stepResults": "Resultados",
     "chooseProvider": "Escolha um provedor ou assinatura",
-    "chooseProviderHint": "Apenas contas salvas são exibidas. As credenciais permanecem no servidor.",
+    "chooseProviderHint": "Suas contas salvas. As chaves delas ficam no motor.",
     "noAccounts": "Nenhuma conta de provedor salva. Adicione uma nas Configurações primeiro.",
     "savedCredentials_one": "{{count}} credencial salva",
     "savedCredentials": "{{count}} credenciais salvas",

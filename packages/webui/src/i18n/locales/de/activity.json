@@ -4991,7 +4991,7 @@
     "stepModels": "Modelle",
     "stepResults": "Ergebnisse",
     "chooseProvider": "Anbieter oder Abo wählen",
-    "chooseProviderHint": "Nur gespeicherte Konten werden angezeigt. Zugangsdaten bleiben auf dem Server.",
+    "chooseProviderHint": "Ihre gespeicherten Konten. Ihre Schlüssel bleiben in der Engine.",
     "noAccounts": "Keine gespeicherten Anbieterkonten. Fügen Sie zuerst eines in den Einstellungen hinzu.",
     "savedCredentials_one": "{{count}} gespeicherte Zugangsdaten",
     "savedCredentials": "{{count}} gespeicherte Zugangsdaten",

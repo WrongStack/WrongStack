@@ -4991,7 +4991,7 @@
     "stepModels": "Modèles",
     "stepResults": "Résultats",
     "chooseProvider": "Choisir un fournisseur ou un abonnement",
-    "chooseProviderHint": "Seuls les comptes enregistrés sont affichés. Les identifiants restent sur le serveur.",
+    "chooseProviderHint": "Vos comptes enregistrés. Leurs clés restent dans le moteur.",
     "noAccounts": "Aucun compte fournisseur enregistré. Ajoutez-en d'abord un dans les Paramètres.",
     "savedCredentials_one": "{{count}} identifiant enregistré",
     "savedCredentials": "{{count}} identifiants enregistrés",
