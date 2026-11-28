@@ -10,7 +10,6 @@
 
 .office-topology__grid {
   opacity: 0.18;
-  background-size: 32px 32px !important;
   mask-image: radial-gradient(circle at center, black, transparent 88%);
 }
 
@@ -256,41 +255,6 @@
   opacity: 0.72;
 }
 
-.office-topology
-  :is(
-    .react-flow__node-webui,
-    .react-flow__node-tui,
-    .react-flow__node-repl,
-    .react-flow__node-coordinator,
-    .react-flow__node-agent,
-    .react-flow__node-mailbox,
-    .react-flow__node-desk
-  ):hover
-  > div {
-  border-color: color-mix(in oklch, var(--node-accent) 45%, hsl(var(--border)));
-  box-shadow:
-    0 20px 44px hsl(var(--shadow-color) / 0.16),
-    0 0 26px color-mix(in oklch, var(--node-accent) 9%, transparent);
-  transform: translateY(-3px);
-}
-
-.office-topology
-  :is(
-    .react-flow__node-webui,
-    .react-flow__node-tui,
-    .react-flow__node-repl,
-    .react-flow__node-coordinator,
-    .react-flow__node-agent,
-    .react-flow__node-mailbox,
-    .react-flow__node-desk
-  ).selected
-  > div {
-  border-color: var(--node-accent);
-  box-shadow:
-    0 0 0 3px color-mix(in oklch, var(--node-accent) 12%, transparent),
-    0 22px 50px hsl(var(--shadow-color) / 0.18);
-}
-
 .office-topology .react-flow__node-webui > div {
   --node-accent: hsl(var(--info));
 }
@@ -384,6 +348,41 @@
   box-shadow: none;
 }
 
+.office-topology
+  :is(
+    .react-flow__node-webui,
+    .react-flow__node-tui,
+    .react-flow__node-repl,
+    .react-flow__node-coordinator,
+    .react-flow__node-agent,
+    .react-flow__node-mailbox,
+    .react-flow__node-desk
+  ):hover
+  > div {
+  border-color: color-mix(in oklch, var(--node-accent) 45%, hsl(var(--border)));
+  box-shadow:
+    0 20px 44px hsl(var(--shadow-color) / 0.16),
+    0 0 26px color-mix(in oklch, var(--node-accent) 9%, transparent);
+  transform: translateY(-3px);
+}
+
+.office-topology
+  :is(
+    .react-flow__node-webui,
+    .react-flow__node-tui,
+    .react-flow__node-repl,
+    .react-flow__node-coordinator,
+    .react-flow__node-agent,
+    .react-flow__node-mailbox,
+    .react-flow__node-desk
+  ).selected
+  > div {
+  border-color: var(--node-accent);
+  box-shadow:
+    0 0 0 3px color-mix(in oklch, var(--node-accent) 12%, transparent),
+    0 22px 50px hsl(var(--shadow-color) / 0.18);
+}
+
 .office-topology .react-flow__node :is(.font-bold, .font-semibold) {
   font-family: var(--font-display);
   letter-spacing: -0.01em;
@@ -456,10 +455,13 @@
 @media (prefers-reduced-motion: reduce) {
   .office-topology *,
   .office-topology *::before,
-  .office-topology *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.001ms !important;
+  .office-topology *::after,
+  .office-topology__details,
+  .office-topology__watch,
+  .office-topology .react-flow__node > div {
+    animation-duration: 0.001ms;
+    animation-iteration-count: 1;
+    scroll-behavior: auto;
+    transition-duration: 0.001ms;
   }
 }

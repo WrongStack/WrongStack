@@ -73,7 +73,7 @@ export function OfficeMapCanvas() {
             linear-gradient(hsl(var(--foreground) / 0.1) 1px, transparent 1px),
             linear-gradient(90deg, hsl(var(--foreground) / 0.1) 1px, transparent 1px)
           `,
-          backgroundSize: '40px 40px',
+          backgroundSize: '32px 32px',
         }}
       />
 
