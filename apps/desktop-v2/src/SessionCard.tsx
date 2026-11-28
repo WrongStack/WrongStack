@@ -70,7 +70,8 @@ export function Metric({
               ))}
         </span>
       )}
-      {total > 0 && (
+      {/* One coloured part needs no key: the note already says what it counts. */}
+      {(segments?.filter((segment) => segment.value > 0).length ?? 0) > 1 && (
         <span className="metric-legend" aria-hidden="true">
           {segments
             ?.filter((segment) => segment.value > 0)

@@ -95,6 +95,9 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
           value={attention.length}
           tone={attention.length ? 'warning' : 'muted'}
           note={t('fleetView.kpi.attentionNote')}
+          // The tile is the way to those sessions; a "2 need attention →" link under it repeated it.
+          onOpen={attention.length ? () => setFilter('attention') : undefined}
+          description={t('fleetView.needAttention', { count: attention.length })}
         />
         <Metric
           icon={<FolderGit2 size={14} />}
@@ -122,11 +125,6 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
         />
       </div>
       <div className="workspace-overview">
-        {attention.length > 0 && (
-          <button type="button" onClick={() => setFilter('attention')}>
-            {t('fleetView.needAttention', { count: attention.length })} <ArrowRight size={12} />
-          </button>
-        )}
         <button
           type="button"
           className="overview-terminal"
