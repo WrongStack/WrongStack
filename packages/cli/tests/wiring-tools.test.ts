@@ -221,7 +221,7 @@ describe('selectBuiltinToolsForTier', () => {
     expect(selectBuiltinToolsForTier('off', [])).toHaveLength(0);
   });
 
-  it("'minimal' returns only TIER1-equivalent tools (13)", () => {
+  it("'minimal' returns only TIER1-equivalent tools (12)", () => {
     // TIER1 keeps the complete codebase-index lifecycle available so minimal
     // mode does not force broad grep/glob exploration.
     const tier1Names = [
@@ -235,14 +235,13 @@ describe('selectBuiltinToolsForTier', () => {
       'grep',
       'glob',
       'diff',
-      'patch',
       'json',
       'search',
     ];
     // 'off' returns everything so we can verify filtering
     const allTools = namedTools([...tier1Names, 'replace', 'exec', 'fetch', 'git', 'tree', 'lint']);
     const result = selectBuiltinToolsForTier('minimal', allTools);
-    expect(result).toHaveLength(13);
+    expect(result).toHaveLength(12);
     for (const name of tier1Names) {
       expect(result.some((t) => t.name === name)).toBe(true);
     }
@@ -261,7 +260,6 @@ describe('selectBuiltinToolsForTier', () => {
       'grep',
       'glob',
       'diff',
-      'patch',
       'json',
       'search',
     ];
@@ -284,7 +282,6 @@ describe('selectBuiltinToolsForTier', () => {
       'grep',
       'glob',
       'diff',
-      'patch',
       'json',
       'search',
     ];
@@ -301,17 +298,17 @@ describe('selectBuiltinToolsForTier', () => {
       'todo',
       'plan',
       'task',
-      'install',
-      'audit',
+      'patch',
     ];
-    const allTools = namedTools([...tier1, ...tier2, 'outdated', 'logs']);
+    const allTools = namedTools([...tier1, ...tier2, 'install', 'audit', 'outdated', 'logs']);
     const result = selectBuiltinToolsForTier('medium', allTools);
-    expect(result).toHaveLength(27); // 13 + 14
+    expect(result).toHaveLength(25); // 12 + 13
     for (const name of [...tier1, ...tier2]) {
       expect(result.some((t) => t.name === name)).toBe(true);
     }
-    expect(result.some((t) => t.name === 'outdated')).toBe(false);
-    expect(result.some((t) => t.name === 'logs')).toBe(false);
+    for (const name of ['install', 'audit', 'outdated', 'logs']) {
+      expect(result.some((t) => t.name === name)).toBe(false);
+    }
   });
 
   it("'aggressive' exposes only the Tier 1 direct surface", () => {

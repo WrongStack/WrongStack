@@ -27,13 +27,13 @@ const TIER1_NAMES = [
   'grep',
   'glob',
   'diff',
-  'patch',
   'json',
   'search',
 ];
 
 const TIER2_NAMES = [
   'replace',
+  'patch',
   'exec',
   'fetch',
   'git',
@@ -42,19 +42,23 @@ const TIER2_NAMES = [
   'format',
   'typecheck',
   'test',
-  'language_info',
-  'language',
-  'language_package',
   'todo',
   'plan',
   'kanban',
   'task',
-  'install',
-  'audit',
   'design',
 ];
 
-const TIER3_NAMES = ['outdated', 'logs', 'dead-code-scan'];
+const TIER3_NAMES = [
+  'language_info',
+  'language',
+  'language_package',
+  'install',
+  'audit',
+  'outdated',
+  'logs',
+  'dead-code-scan',
+];
 
 const makeTool = (name: string): Tool =>
   ({ name, description: `tool-${name}`, execute: async () => ({}) }) as unknown as Tool;

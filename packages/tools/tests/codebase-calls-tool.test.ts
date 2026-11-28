@@ -64,7 +64,7 @@ describe('codebase-calls tool', () => {
     );
 
     expect(incomingSpy).not.toHaveBeenCalled();
-    expect(outgoingSpy).toHaveBeenCalledWith({ symbol: 'bar' }, mockCtx, undefined);
+    expect(outgoingSpy).toHaveBeenCalledWith({ symbol: 'bar' }, mockCtx, opts);
     expect(result).toEqual({
       symbol: 'bar',
       direction: 'outgoing',
