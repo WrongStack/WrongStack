@@ -37,6 +37,10 @@ export async function applyBootLaunchChoices(
   let { config } = input;
   const { isInteractiveTTY, flags, renderer, reader, profileConfigPath, wpaths, projectRoot } =
     input;
+  let modePinned: 'tui' | 'repl' | undefined;
+  if (flags['no-tui']) modePinned = 'repl';
+  else if (flags['tui']) modePinned = 'tui';
+
   if (isInteractiveTTY) {
     const reuseLast = shouldReuseStartupChoices(config);
     // System prompt (Lite / Standard / Pro). The gate itself lives in
@@ -68,9 +72,6 @@ export async function applyBootLaunchChoices(
       );
     }
 
-    let modePinned: 'tui' | 'repl' | undefined;
-    if (flags['no-tui']) modePinned = 'repl';
-    else if (flags['tui']) modePinned = 'tui';
     const yoloPinned: boolean | undefined =
       flags['no-yolo'] === true ? false : flags['yolo'] === true ? true : undefined;
     let autonomyPinned: 'off' | 'auto' | undefined;
@@ -185,8 +186,8 @@ export async function applyBootLaunchChoices(
       // Best-effort — never blocks launch.
     }
   } else {
-    // When skipping interactive prompts (--webui or --no-interactive), use saved
-    // preferences or sensible defaults. Director stays OFF in non-interactive mode.
+    // Skipping startup prompts leaves explicit mode flags in force. Fall back
+    // to the saved launch preference when no surface was specified.
     // Autonomy defaults to the configured defaultMode (now 'auto') so non-interactive
     // sessions self-drive too — unless the user explicitly opts out with --no-autonomy
     // (or sets autonomy.defaultMode: 'off' in config).
@@ -195,23 +196,12 @@ export async function applyBootLaunchChoices(
     // default to 'auto' so non-interactive sessions self-drive too.
     const nonInteractiveAutonomy: 'off' | 'auto' =
       flags['no-autonomy'] === true || config.autonomy?.defaultMode === 'off' ? 'off' : 'auto';
-    const effectiveChoices = config.launch
-      ? {
-          mode: flags['no-tui'] ? 'repl' : (config.launch.mode ?? 'tui'),
-          yolo: config.yolo ?? true,
-          autonomy: nonInteractiveAutonomy,
-        }
-      : {
-          mode: 'repl',
-          yolo: true,
-          autonomy: nonInteractiveAutonomy,
-        };
-
-    if (effectiveChoices.mode === 'repl') {
+    const savedMode = config.launch ? (config.launch.mode ?? 'tui') : 'repl';
+    if ((modePinned ?? savedMode) === 'repl') {
       flags['tui'] = false;
       flags['no-tui'] = true;
     }
-    flags['autonomy'] = effectiveChoices.autonomy;
+    flags['autonomy'] = nonInteractiveAutonomy;
   }
   return { kind: 'ok', config };
 }

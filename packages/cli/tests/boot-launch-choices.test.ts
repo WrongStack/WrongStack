@@ -42,6 +42,24 @@ beforeEach(() => {
 });
 
 describe('boot launch choices', () => {
+  it.each([
+    ['without saved launch preferences', {}],
+    ['with REPL saved', { launch: { mode: 'repl' as const, autonomy: 'off' as const } }],
+  ])('honours --tui when prompts are skipped %s', async (_name, config) => {
+    const input = fixture({ config, flags: { tui: true, skip: true } });
+    await applyBootLaunchChoices(input);
+    expect(input.flags.tui).toBe(true);
+    expect(input.flags['no-tui']).not.toBe(true);
+    expect(mocks.prompts).not.toHaveBeenCalled();
+    expect(mocks.persist).not.toHaveBeenCalled();
+  });
+
+  it('defaults to REPL with neither a mode flag nor saved launch preferences', async () => {
+    const input = fixture({ config: {}, flags: { skip: true } });
+    await applyBootLaunchChoices(input);
+    expect(input.flags).toMatchObject({ tui: false, 'no-tui': true });
+  });
+
   it('honours non-interactive autonomy opt-out and explicit REPL mode', async () => {
     const input = fixture({ flags: { 'no-autonomy': true, 'no-tui': true } });
     expect(await applyBootLaunchChoices(input)).toEqual({ kind: 'ok', config: input.config });
