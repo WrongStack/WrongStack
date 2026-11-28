@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T19:24:03.977Z",
+  "generatedAt": "2026-11-28T19:27:25.558Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 51,
     "sourceFiles": 6679,
-    "testFiles": 6616,
-    "sourceLines": 1370276,
+    "testFiles": 6617,
+    "sourceLines": 1370284,
     "workspaceEdges": 268,
     "moduleEdges": 19622,
     "nonCommandSlashImports": 0,
@@ -1258,7 +1258,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 366,
-      "testFiles": 458,
+      "testFiles": 459,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1293,7 +1293,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 458
+          "testFiles": 459
         }
       ]
     },
@@ -35036,6 +35036,12 @@
       },
       {
         "file": "packages/webui-server/tests/create-http-server-options-parity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/credential-watcher-overlapping-reloads.test.ts",
         "projects": [
           "root-node"
         ]

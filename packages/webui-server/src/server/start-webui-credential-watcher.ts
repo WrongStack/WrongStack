@@ -83,8 +83,13 @@ export function setupWebuiCredentialWatcher(options: {
   } = options;
   let lastActiveCfg = activeProviderConfigKey(state.getConfig(), deps.context.provider.id);
   let lastUiLocale: string | undefined = state.getConfig().uiLocale;
+  // A file watch and a lease change can fire overlapping reloads. The layered
+  // loader awaits, so an older reload can resume after a newer one installed
+  // its provider and clobber it. Only the newest generation may publish.
+  let reloadGeneration = 0;
   type Snapshot = { providers: Record<string, ProviderConfig>; apiKey?: string; baseUrl?: string };
   const onConfigChange = async (snapshot?: Snapshot): Promise<void> => {
+    const generation = ++reloadGeneration;
     const previousProvider = deps.context.provider;
     const beforeConfig = state.getConfig();
     const fallbackConfig = snapshot
@@ -104,6 +109,7 @@ export function setupWebuiCredentialWatcher(options: {
       logger.warn(`Config hot-reload failed: ${toErrorMessage(error)}`);
       return;
     }
+    if (generation !== reloadGeneration) return; // superseded by a newer reload
     const removedAccount =
       Object.hasOwn(beforeConfig.providers ?? {}, previousProvider.id) &&
       !Object.hasOwn(nextConfig.providers ?? {}, previousProvider.id);
@@ -149,6 +155,7 @@ export function setupWebuiCredentialWatcher(options: {
     ) {
       try {
         await adoptSavedDefault(nextConfig.provider, nextConfig.model);
+        if (generation !== reloadGeneration) return;
         lastActiveCfg = activeProviderConfigKey(state.getConfig(), deps.context.provider.id);
       } catch (err) {
         logger.warn(
@@ -192,6 +199,7 @@ export function setupWebuiCredentialWatcher(options: {
             model: deps.context.model,
           })
         : built;
+      if (generation !== reloadGeneration) return;
       const previousProvider = deps.context.provider;
       deps.context.provider = newProv;
       // New credentials are a project fact — every open tab has to get them,
