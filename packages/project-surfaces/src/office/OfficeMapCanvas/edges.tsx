@@ -60,8 +60,8 @@ export const edgeTypes: EdgeTypes = {
           d={path}
           fill="none"
           stroke={color}
-          strokeWidth={selected ? 2.5 : 1.4}
-          strokeOpacity={selected ? 0.9 : 0.28}
+          strokeWidth={selected ? 2.8 : 1.6}
+          strokeOpacity={selected ? 0.95 : 0.42}
           className="react-flow__edge-path"
         />
         {/* Flowing dashes when active — direction shows source → target. */}
@@ -70,7 +70,7 @@ export const edgeTypes: EdgeTypes = {
             d={path}
             fill="none"
             stroke={color}
-            strokeWidth={2.2}
+            strokeWidth={2.5}
             strokeOpacity={0.45 + intensity * 0.5}
             strokeDasharray={`${dashLen} ${dashGap}`}
             strokeLinecap="round"

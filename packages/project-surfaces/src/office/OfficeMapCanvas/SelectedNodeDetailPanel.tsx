@@ -49,7 +49,7 @@ export function SelectedNodeDetailPanel({
   return (
     <div
       className={cn(
-        'absolute inset-x-2 top-14 max-h-[calc(100%-4rem)] overflow-y-auto bg-background border border-border rounded-lg p-4 ws-dialog z-20 sm:inset-x-auto sm:right-4 sm:top-20 sm:max-h-[calc(100%-6rem)]',
+        'office-topology__details absolute inset-x-2 top-14 max-h-[calc(100%-4rem)] overflow-y-auto bg-background border border-border rounded-lg p-4 ws-dialog z-20 sm:inset-x-auto sm:right-4 sm:top-20 sm:max-h-[calc(100%-6rem)]',
         d.kind === 'agent' ? 'sm:w-[28rem]' : d.sessionId ? 'sm:w-80' : 'sm:w-64',
       )}
     >

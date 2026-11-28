@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T22:31:20.560Z",
+  "generatedAt": "2026-11-28T22:33:22.502Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 51,
     "sourceFiles": 6684,
     "testFiles": 6622,
-    "sourceLines": 1371451,
+    "sourceLines": 1371469,
     "workspaceEdges": 268,
     "moduleEdges": 19641,
     "nonCommandSlashImports": 0,
@@ -41402,6 +41402,16 @@
     {
       "from": "packages/project-surfaces/src/office/AgentOfficeView.tsx",
       "specifier": "./AgentOfficeView.css",
+      "syntax": "import"
+    },
+    {
+      "from": "packages/project-surfaces/src/office/OfficeMapCanvas.tsx",
+      "specifier": "./OfficeMapCanvas.css",
+      "syntax": "import"
+    },
+    {
+      "from": "packages/project-surfaces/src/office/OfficeMapPanel.tsx",
+      "specifier": "./OfficeMapPanel.css",
       "syntax": "import"
     },
     {

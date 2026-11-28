@@ -31,7 +31,8 @@ function Toggle({
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between px-2 py-1.5 rounded text-xs hover:bg-accent/50 transition-colors"
+      aria-pressed={checked}
+      className="office-map-settings__toggle flex w-full items-center justify-between px-2 py-1.5 rounded text-xs hover:bg-accent/50 transition-colors"
     >
       <span className="text-foreground">{label}</span>
       <span
@@ -102,9 +103,9 @@ export function OfficeMapSettingsPanel() {
   const fmtNum = (n?: number) => n?.toLocaleString(displayLocale()) ?? '0';
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain p-3">
+    <div className="office-map-settings flex h-full min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain p-3">
       {/* Live stats summary */}
-      <div>
+      <section className="office-map-settings__section office-map-settings__section--live">
         <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
           {t('activity:officeMap.liveHeading')}
         </div>
@@ -149,10 +150,10 @@ export function OfficeMapSettingsPanel() {
             <span className="font-mono">{fmtNum(currentSession.toolCalls)}</span>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Display toggles */}
-      <div>
+      <section className="office-map-settings__section">
         <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
           {t('activity:officeMap.displayHeading')}
         </div>
@@ -183,10 +184,10 @@ export function OfficeMapSettingsPanel() {
             onChange={setAnimateEdges}
           />
         </div>
-      </div>
+      </section>
 
       {/* Background style */}
-      <div>
+      <section className="office-map-settings__section">
         <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 px-2">
           {t('activity:officeMap.backgroundHeading')}
         </div>
@@ -207,9 +208,9 @@ export function OfficeMapSettingsPanel() {
             </button>
           ))}
         </div>
-      </div>
+      </section>
       {/* Waiting-desk threshold */}
-      <div>
+      <section className="office-map-settings__section">
         <div className="flex items-center gap-1.5 mb-1.5 px-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           <Clock3 className="h-3 w-3" />
           {t('activity:officeMap.waitThresholdHeading')}
@@ -234,7 +235,7 @@ export function OfficeMapSettingsPanel() {
             </button>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

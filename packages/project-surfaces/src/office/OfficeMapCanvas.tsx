@@ -9,6 +9,7 @@ import { useAppTranslation } from '../lib/i18n';
 
 import { Background, BackgroundVariant, Controls, ReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import './OfficeMapCanvas.css';
 
 import { Building2 } from 'lucide-react';
 import {
@@ -62,11 +63,11 @@ export function OfficeMapCanvas() {
   return (
     <div
       ref={canvasRef}
-      className="relative h-full w-full overflow-hidden bg-[hsl(var(--surface-2)/0.55)]"
+      className="office-topology relative h-full w-full overflow-hidden bg-[hsl(var(--surface-2)/0.55)]"
     >
       {/* Grid background */}
       <div
-        className="absolute inset-0 opacity-[0.03]"
+        className="office-topology__grid absolute inset-0 opacity-[0.03]"
         style={{
           backgroundImage: `
             linear-gradient(hsl(var(--foreground) / 0.1) 1px, transparent 1px),
@@ -80,8 +81,8 @@ export function OfficeMapCanvas() {
       {showHud && <StatsHUD />}
 
       {/* Room labels */}
-      <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10">
-        <div className="rounded-lg border border-border/70 bg-card/90 px-4 py-2 ws-dialog backdrop-blur">
+      <div className="office-topology__identity absolute top-3 left-4 z-10">
+        <div className="office-topology__identity-card rounded-lg border border-border/70 bg-card/90 px-4 py-2 ws-dialog backdrop-blur">
           <div className="flex items-center gap-2 text-xs font-bold text-foreground">
             <Building2 className="h-4 w-4 text-primary" />
             {t('activity:office.fleetHq')}
@@ -144,7 +145,7 @@ export function OfficeMapCanvas() {
           />
         )}
         {showControls && (
-          <Controls className="rounded-lg border border-border/70 bg-card/90 [&>button]:bg-card [&>button]:text-foreground" />
+          <Controls className="office-topology__controls rounded-lg border border-border/70 bg-card/90 [&>button]:bg-card [&>button]:text-foreground" />
         )}
         {showMinimap && <OfficeMiniMap />}
       </ReactFlow>

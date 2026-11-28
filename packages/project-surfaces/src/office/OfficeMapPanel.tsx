@@ -11,6 +11,7 @@ import { cn } from '../lib/utils';
 import { AgentOfficeView } from './AgentOfficeView';
 import { OfficeMapCanvas } from './OfficeMapCanvas';
 import { useOfficeMapStore } from './office-map-store';
+import './OfficeMapPanel.css';
 
 export function OfficeMapPanel() {
   const { t } = useAppTranslation();
@@ -52,12 +53,12 @@ export function OfficeMapPanel() {
     <div className="flex h-full min-h-0 w-full flex-col bg-background">
       <nav
         aria-label={`${t('activity:agentOffice.office')} / ${t('activity:agentOffice.topology')}`}
-        className="relative z-[60] shrink-0 border-b border-border bg-card/95 px-3 pt-2 shadow-[0_8px_28px_hsl(var(--shadow-color)/0.1)] backdrop-blur-xl sm:px-5"
+        className="office-map-switcher relative z-[60] shrink-0 border-b border-border bg-card/95 px-3 pt-2 shadow-[0_8px_28px_hsl(var(--shadow-color)/0.1)] backdrop-blur-xl sm:px-5"
       >
         <div
           role="tablist"
           aria-orientation="horizontal"
-          className="mx-auto grid w-full max-w-3xl grid-cols-2 gap-1"
+          className="office-map-switcher__tabs mx-auto grid w-full max-w-3xl grid-cols-2 gap-1"
         >
           {views.map((view, index) => {
             const Icon = view.icon;
@@ -74,7 +75,7 @@ export function OfficeMapPanel() {
                 onClick={() => setViewMode(view.id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  'group relative flex min-w-0 items-center gap-2.5 border-b-2 px-3 py-2.5 text-left transition-all duration-200 sm:gap-3 sm:px-5',
+                  'office-map-switcher__tab group relative flex min-w-0 items-center gap-2.5 border-b-2 px-3 py-2.5 text-left transition-all duration-200 sm:gap-3 sm:px-5',
                   isActive
                     ? 'border-primary bg-primary/[0.07] text-foreground'
                     : 'border-transparent text-muted-foreground hover:border-border hover:bg-accent/60 hover:text-foreground',
@@ -82,7 +83,7 @@ export function OfficeMapPanel() {
               >
                 <span
                   className={cn(
-                    'grid h-8 w-8 shrink-0 place-items-center rounded-lg border transition-colors',
+                    'office-map-switcher__icon grid h-8 w-8 shrink-0 place-items-center rounded-lg border transition-colors',
                     isActive
                       ? 'border-primary/35 bg-primary/15 text-primary'
                       : 'border-border bg-background/70 text-muted-foreground group-hover:text-foreground',
@@ -98,10 +99,13 @@ export function OfficeMapPanel() {
                     {view.description}
                   </small>
                 </span>
+                <span className="office-map-switcher__index" aria-hidden="true">
+                  0{index + 1}
+                </span>
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'ml-auto h-1.5 w-1.5 shrink-0 rounded-full transition-all',
+                    'office-map-switcher__signal ml-auto h-1.5 w-1.5 shrink-0 rounded-full transition-all',
                     isActive
                       ? 'bg-primary shadow-[0_0_0_4px_hsl(var(--primary)/0.12)]'
                       : 'bg-border',

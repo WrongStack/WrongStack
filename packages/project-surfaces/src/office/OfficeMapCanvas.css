@@ -1,0 +1,465 @@
+.office-topology {
+  --topology-glass: hsl(var(--card) / 0.82);
+  --topology-edge: hsl(var(--border) / 0.76);
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 48% 38%, hsl(var(--primary) / 0.085), transparent 30rem),
+    radial-gradient(circle at 100% 100%, hsl(var(--info) / 0.065), transparent 32rem),
+    hsl(var(--surface-2) / 0.52);
+}
+
+.office-topology__grid {
+  opacity: 0.18;
+  background-size: 32px 32px !important;
+  mask-image: radial-gradient(circle at center, black, transparent 88%);
+}
+
+.office-topology .react-flow__pane {
+  cursor: grab;
+}
+
+.office-topology .react-flow__pane:active {
+  cursor: grabbing;
+}
+
+.office-topology__identity {
+  top: 18px;
+  left: 18px;
+  transform: none;
+}
+
+.office-topology__identity-card {
+  position: relative;
+  overflow: hidden;
+  padding: 10px 14px;
+  border-color: hsl(var(--primary) / 0.25);
+  border-radius: 11px;
+  background: var(--topology-glass);
+  box-shadow:
+    0 12px 34px hsl(var(--shadow-color) / 0.12),
+    inset 0 1px hsl(var(--foreground) / 0.04);
+  backdrop-filter: blur(20px);
+}
+
+.office-topology__identity-card::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  content: "";
+  background: hsl(var(--primary));
+  box-shadow: 0 0 14px hsl(var(--primary) / 0.5);
+}
+
+.office-topology__identity-card > div {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.office-topology__identity-card > div > span:last-child {
+  font-family: var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.office-topology__toolbar {
+  gap: 6px;
+  margin: 18px;
+  padding: 5px;
+  border: 1px solid var(--topology-edge);
+  border-radius: 12px;
+  background: var(--topology-glass);
+  box-shadow: 0 12px 34px hsl(var(--shadow-color) / 0.11);
+  backdrop-filter: blur(20px);
+}
+
+.office-topology__toolbar button {
+  min-height: 32px;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.office-topology__toolbar button:hover {
+  transform: translateY(-1px);
+}
+
+.office-topology__stats {
+  top: 86px;
+  left: 18px;
+  width: 214px;
+  padding: 14px;
+  border-color: var(--topology-edge);
+  border-radius: 14px;
+  background: var(--topology-glass);
+  box-shadow:
+    0 18px 46px hsl(var(--shadow-color) / 0.12),
+    inset 0 1px hsl(var(--foreground) / 0.035);
+  backdrop-filter: blur(20px);
+}
+
+.office-topology__stats > div:first-child {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid hsl(var(--border) / 0.62);
+  letter-spacing: 0.12em;
+}
+
+.office-topology__stats > div:first-child svg {
+  filter: drop-shadow(0 0 5px hsl(var(--success) / 0.55));
+}
+
+.office-topology__legend {
+  bottom: 18px;
+  padding: 12px 14px;
+  border-color: var(--topology-edge);
+  border-radius: 12px;
+  background: var(--topology-glass);
+  box-shadow: 0 14px 38px hsl(var(--shadow-color) / 0.1);
+  backdrop-filter: blur(20px);
+}
+
+.office-topology__legend:first-child {
+  left: 18px;
+}
+
+.office-topology__legend:last-child {
+  right: 18px;
+}
+
+.office-topology__legend > div:first-child {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.office-topology__feed {
+  max-width: 680px;
+  padding: 10px 12px;
+  border-color: hsl(var(--primary) / 0.24);
+  border-radius: 13px;
+  background: hsl(var(--card) / 0.88);
+  box-shadow: 0 18px 50px hsl(var(--shadow-color) / 0.15);
+  backdrop-filter: blur(22px);
+}
+
+.office-topology__broadcast,
+.office-topology__details,
+.office-topology__watch {
+  border-color: var(--topology-edge);
+  background: hsl(var(--card) / 0.94);
+  box-shadow: 0 24px 70px hsl(var(--shadow-color) / 0.2);
+  backdrop-filter: blur(24px);
+}
+
+.office-topology__details {
+  top: 82px;
+  right: 18px;
+  border-radius: 14px;
+  animation: office-topology-panel-in 220ms var(--ws-ease, ease-out);
+}
+
+.office-topology__watch {
+  animation: office-topology-drawer-in 240ms var(--ws-ease, ease-out);
+}
+
+.office-topology__controls {
+  overflow: hidden;
+  border-color: var(--topology-edge);
+  border-radius: 10px;
+  background: var(--topology-glass);
+  box-shadow: 0 10px 28px hsl(var(--shadow-color) / 0.12);
+  backdrop-filter: blur(18px);
+}
+
+.office-topology__controls > button {
+  border-bottom-color: hsl(var(--border) / 0.68);
+  background: transparent;
+}
+
+.office-topology__controls > button:hover {
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.09);
+}
+
+.office-topology .react-flow__controls {
+  top: 18px;
+  right: auto;
+  bottom: auto;
+  left: 260px;
+}
+
+.office-topology:has(.office-topology__legend) .react-flow__minimap {
+  bottom: 126px;
+}
+
+.office-topology__minimap {
+  overflow: hidden;
+  border-color: var(--topology-edge);
+  border-radius: 12px;
+  background: var(--topology-glass);
+  box-shadow: 0 14px 38px hsl(var(--shadow-color) / 0.12);
+  backdrop-filter: blur(18px);
+}
+
+.office-topology
+  :is(
+    .react-flow__node-webui,
+    .react-flow__node-tui,
+    .react-flow__node-repl,
+    .react-flow__node-coordinator,
+    .react-flow__node-agent,
+    .react-flow__node-mailbox,
+    .react-flow__node-desk
+  )
+  > div {
+  --node-accent: hsl(var(--primary));
+  position: relative;
+  border: 1px solid hsl(var(--border) / 0.9);
+  border-radius: 14px;
+  color: hsl(var(--foreground));
+  background:
+    linear-gradient(145deg, hsl(var(--card) / 0.96), hsl(var(--card) / 0.76)), hsl(var(--card));
+  box-shadow:
+    0 14px 34px hsl(var(--shadow-color) / 0.12),
+    inset 0 1px hsl(var(--foreground) / 0.045);
+  backdrop-filter: blur(18px);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms var(--ws-ease, ease);
+}
+
+.office-topology
+  :is(
+    .react-flow__node-webui,
+    .react-flow__node-tui,
+    .react-flow__node-repl,
+    .react-flow__node-coordinator,
+    .react-flow__node-agent,
+    .react-flow__node-mailbox,
+    .react-flow__node-desk
+  )
+  > div::before {
+  position: absolute;
+  z-index: 2;
+  top: -1px;
+  right: 16px;
+  left: 16px;
+  height: 2px;
+  content: "";
+  border-radius: 0 0 4px 4px;
+  background: var(--node-accent);
+  box-shadow: 0 2px 12px color-mix(in oklch, var(--node-accent) 45%, transparent);
+  opacity: 0.72;
+}
+
+.office-topology
+  :is(
+    .react-flow__node-webui,
+    .react-flow__node-tui,
+    .react-flow__node-repl,
+    .react-flow__node-coordinator,
+    .react-flow__node-agent,
+    .react-flow__node-mailbox,
+    .react-flow__node-desk
+  ):hover
+  > div {
+  border-color: color-mix(in oklch, var(--node-accent) 45%, hsl(var(--border)));
+  box-shadow:
+    0 20px 44px hsl(var(--shadow-color) / 0.16),
+    0 0 26px color-mix(in oklch, var(--node-accent) 9%, transparent);
+  transform: translateY(-3px);
+}
+
+.office-topology
+  :is(
+    .react-flow__node-webui,
+    .react-flow__node-tui,
+    .react-flow__node-repl,
+    .react-flow__node-coordinator,
+    .react-flow__node-agent,
+    .react-flow__node-mailbox,
+    .react-flow__node-desk
+  ).selected
+  > div {
+  border-color: var(--node-accent);
+  box-shadow:
+    0 0 0 3px color-mix(in oklch, var(--node-accent) 12%, transparent),
+    0 22px 50px hsl(var(--shadow-color) / 0.18);
+}
+
+.office-topology .react-flow__node-webui > div {
+  --node-accent: hsl(var(--info));
+}
+
+.office-topology .react-flow__node-tui > div {
+  --node-accent: hsl(var(--success));
+}
+
+.office-topology :is(.react-flow__node-repl, .react-flow__node-mailbox) > div {
+  --node-accent: hsl(var(--warning));
+}
+
+.office-topology .react-flow__node-coordinator > div {
+  min-width: 224px;
+  border-color: hsl(var(--primary) / 0.4);
+  background:
+    radial-gradient(circle at 20% 0%, hsl(var(--primary) / 0.14), transparent 12rem),
+    hsl(var(--card) / 0.92);
+  box-shadow:
+    0 20px 50px hsl(var(--primary) / 0.12),
+    inset 0 1px hsl(var(--foreground) / 0.05);
+}
+
+.office-topology .react-flow__node-coordinator > div::before {
+  right: 40px;
+  left: 40px;
+  height: 3px;
+  opacity: 1;
+}
+
+.office-topology .react-flow__node-coordinator > div > div:first-of-type {
+  top: -11px;
+  border: 1px solid hsl(var(--primary) / 0.4);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 5px 14px hsl(var(--primary) / 0.18);
+}
+
+.office-topology .react-flow__node-agent > div {
+  width: 190px;
+  min-width: 190px;
+  max-width: 190px;
+  padding: 14px;
+  border-radius: 12px;
+}
+
+.office-topology .react-flow__node-agent > div[data-status="active"],
+.office-topology .react-flow__node-agent > div[data-status="streaming"],
+.office-topology .react-flow__node-webui > div[data-status="active"],
+.office-topology .react-flow__node-webui > div[data-status="streaming"],
+.office-topology .react-flow__node-tui > div[data-status="active"],
+.office-topology .react-flow__node-tui > div[data-status="streaming"] {
+  border-color: color-mix(in oklch, var(--node-accent) 52%, hsl(var(--border)));
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in oklch, var(--node-accent) 13%, transparent),
+      transparent 9rem
+    ),
+    hsl(var(--card) / 0.92);
+  box-shadow:
+    0 16px 40px color-mix(in oklch, var(--node-accent) 12%, transparent),
+    inset 0 1px hsl(var(--foreground) / 0.05);
+}
+
+.office-topology
+  :is(
+    .react-flow__node-webui,
+    .react-flow__node-tui,
+    .react-flow__node-repl,
+    .react-flow__node-coordinator,
+    .react-flow__node-agent,
+    .react-flow__node-mailbox
+  )
+  > div[data-status="error"] {
+  --node-accent: hsl(var(--destructive));
+  border-color: hsl(var(--destructive) / 0.55);
+}
+
+.office-topology .react-flow__node-agent > div[data-status="completed"] {
+  --node-accent: hsl(var(--success));
+  opacity: 0.82;
+}
+
+.office-topology .react-flow__node-desk > div {
+  border-style: dashed;
+  background: hsl(var(--muted) / 0.26);
+  box-shadow: none;
+}
+
+.office-topology .react-flow__node :is(.font-bold, .font-semibold) {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.office-topology .react-flow__node :is(.bg-muted\/40, .bg-primary\/10) {
+  border: 1px solid hsl(var(--border) / 0.42);
+  background: hsl(var(--background) / 0.44);
+}
+
+.office-topology .react-flow__edge-path {
+  stroke-linecap: round;
+}
+
+.office-topology .react-flow__edge:hover .react-flow__edge-path {
+  stroke-opacity: 0.8;
+}
+
+@keyframes office-topology-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes office-topology-drawer-in {
+  from {
+    opacity: 0.5;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .office-topology__identity {
+    left: 12px;
+  }
+
+  .office-topology__toolbar {
+    margin: 12px;
+  }
+
+  .office-topology__toolbar button {
+    padding-inline: 8px;
+    font-size: 0;
+  }
+
+  .office-topology__toolbar button svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .office-topology__stats {
+    left: 12px;
+    width: 190px;
+  }
+
+  .office-topology__legend:last-child {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .office-topology *,
+  .office-topology *::before,
+  .office-topology *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
+}

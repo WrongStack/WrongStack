@@ -148,6 +148,7 @@ function WebUINode({ data }: { data: OfficeNodeData }) {
         isOffline && 'border-border/70 bg-muted/35 opacity-60',
         !isActive && !isError && !isOffline && 'border-primary/30 bg-primary/10',
       )}
+      data-status={data.status}
     >
       <NodeHandles />
       <div className="flex items-center gap-3 mb-3">
@@ -213,6 +214,7 @@ function TUINode({ data }: { data: OfficeNodeData }) {
         isError && 'border-destructive/50 bg-destructive/10',
         !isActive && !isError && 'border-success/30 bg-success/10',
       )}
+      data-status={data.status}
     >
       <NodeHandles />
       <div className="flex items-center gap-3 mb-3">
@@ -259,6 +261,7 @@ function REPLNode({ data }: { data: OfficeNodeData }) {
         isActive && 'shadow-lg shadow-warning/15',
         !isActive && 'border-warning/30 bg-warning/10',
       )}
+      data-status={data.status}
     >
       <NodeHandles />
       <div className="flex items-center gap-3 mb-3">
@@ -294,7 +297,10 @@ function CoordinatorNode({ data }: { data: OfficeNodeData }) {
   const color = data.color || OFFICE_COLOR.primary;
 
   return (
-    <div className="relative min-w-[200px] rounded-xl border-2 border-border/70 bg-card/90 p-4 shadow-lg backdrop-blur-sm transition-all">
+    <div
+      className="relative min-w-[200px] rounded-xl border-2 border-border/70 bg-card/90 p-4 shadow-lg backdrop-blur-sm transition-all"
+      data-status={data.status}
+    >
       <NodeHandles />
       <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">
         {t('activity:office.coordinator')}
@@ -372,6 +378,7 @@ function AgentNode({ data }: { data: OfficeNodeData }) {
         isCompleted && 'border-border/70 bg-muted/35',
         !isActive && !isError && !isCompleted && 'border-primary/30 bg-primary/10',
       )}
+      data-status={data.status}
     >
       <NodeHandles />
       <div className="flex items-center gap-2 mb-1.5">
@@ -489,6 +496,7 @@ function DeskNode({ data }: { data: OfficeNodeData }) {
         'rounded-lg border border-dashed p-3 min-w-[120px] transition-all opacity-40',
         'border-border/70 bg-muted/30',
       )}
+      data-status={data.status}
     >
       <NodeHandles />
       <div className="flex items-center gap-2 mb-2">
@@ -515,6 +523,7 @@ function MailboxNode({ data }: { data: OfficeNodeData }) {
         hasUnread && 'border-warning/50 bg-warning/10 shadow-lg shadow-warning/10',
         !hasUnread && 'border-warning/30 bg-warning/6',
       )}
+      data-status={data.status}
     >
       <NodeHandles />
       <div className="flex items-center gap-3 mb-3">

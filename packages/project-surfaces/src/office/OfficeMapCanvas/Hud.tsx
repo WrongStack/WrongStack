@@ -14,7 +14,7 @@ export function StatsHUD() {
   const fmtCost = (n?: number) => `$${displayDecimal(n ?? 0, 4)}`;
 
   return (
-    <div className="absolute left-4 top-20 z-10 rounded-xl border border-border/70 bg-card/90 p-3 text-foreground ws-dialog backdrop-blur">
+    <div className="office-topology__stats absolute left-4 top-20 z-10 rounded-xl border border-border/70 bg-card/90 p-3 text-foreground ws-dialog backdrop-blur">
       <div className="flex items-center gap-2 mb-2">
         <Activity className="h-3.5 w-3.5 text-success" />
         <span className="text-[10px] font-bold uppercase text-muted-foreground">
@@ -151,7 +151,7 @@ export function LiveFeed({ events, now }: { events: VizEvent[]; now: number }) {
   const recent = events.slice(0, 14);
   return (
     <div className="absolute bottom-0 left-0 right-0 z-10 pointer-events-none px-3 pb-3">
-      <div className="pointer-events-auto mx-auto max-w-3xl rounded-lg border border-border/70 bg-card/90 px-3 py-2 ws-dialog backdrop-blur">
+      <div className="office-topology__feed pointer-events-auto mx-auto max-w-3xl rounded-lg border border-border/70 bg-card/90 px-3 py-2 ws-dialog backdrop-blur">
         <div className="mb-1.5 flex items-center gap-1.5 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] uppercase text-foreground">
           <Activity className="h-3 w-3 text-primary" />
           {t('activity:office.liveActivity')}
