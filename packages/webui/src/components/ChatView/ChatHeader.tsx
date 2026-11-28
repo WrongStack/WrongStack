@@ -150,8 +150,8 @@ export function ChatHeader({
 
   return (
     <header className="flex flex-col border-b border-border/70 bg-card/90 backdrop-blur-xl supports-[backdrop-filter]:bg-card/80 shrink-0 sticky top-0 z-20 shadow-sm">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
-        <div className="flex min-w-0 flex-[1_1_18rem] items-center gap-1.5 overflow-hidden">
+      <div className="flex flex-nowrap items-center gap-2 px-3 py-2 max-md:gap-1 sm:px-4 md:flex-wrap">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden md:flex-[1_1_18rem]">
           {!sidebarOpen && (
             <Button
               variant="ghost"
@@ -212,7 +212,7 @@ export function ChatHeader({
                   setTitleDraft(nickname || sessionTitle || '');
                   setRenamingTitle(true);
                 }}
-                className="flex items-center gap-1 text-[11px] font-medium text-foreground/80 hover:text-foreground truncate max-w-[12rem] shrink-0 px-1 -mx-1 rounded-md hover:bg-muted/50 transition-colors"
+                className="flex min-w-0 flex-1 items-center gap-1 text-[11px] font-medium text-foreground/80 hover:text-foreground truncate max-w-[12rem] px-1 -mx-1 rounded-md hover:bg-muted/50 transition-colors md:flex-none"
                 title={t('chat:header.renameTitle')}
               >
                 <Pencil className="h-2.5 w-2.5 text-muted-foreground shrink-0" />

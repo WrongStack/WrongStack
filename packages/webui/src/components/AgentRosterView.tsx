@@ -612,9 +612,14 @@ export function AgentRosterView({
       <AgentRosterTabs activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* ── Tab content ── */}
-      <div className="flex min-h-0 min-w-0 w-full flex-1 overflow-hidden bg-background/50">
+      <div
+        className={cn(
+          'relative flex min-h-0 min-w-0 w-full flex-1 overflow-hidden bg-background/50',
+          rosterError && 'pt-9',
+        )}
+      >
         {rosterError && (
-          <div className="flex items-center justify-center w-full text-destructive text-xs gap-2">
+          <div className="absolute inset-x-0 top-0 z-[80] flex items-center justify-center gap-2 border-b border-destructive/25 bg-destructive/10 px-4 py-2 text-xs text-destructive backdrop-blur-xl">
             <AlertTriangle className="h-4 w-4" />
             {rosterError}
             <button type="button" onClick={loadRoster} className="underline">

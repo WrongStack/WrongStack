@@ -342,7 +342,7 @@ Record the baseline, every attempt, and every keep/revert verdict in \`PERF_LOG.
             <button
               type="button"
               onClick={() => getWSClient(wsUrl).retryNow()}
-              className="mt-4 inline-flex min-h-9 items-center gap-2 border border-primary/40 bg-primary/10 px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/15 pointer-coarse:min-h-11"
+              className="mt-4 inline-flex min-h-9 items-center gap-2 border border-primary bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 pointer-coarse:min-h-11"
             >
               <WifiOff className="h-4 w-4" aria-hidden />
               {t('setup:welcome.reconnect')}

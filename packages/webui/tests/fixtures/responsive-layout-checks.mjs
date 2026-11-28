@@ -182,6 +182,42 @@ export async function checkResponsiveLayout(browser, base, output, errors) {
           }
         });
         await page.evaluate(() => window.fixture.ui.getState().setCurrentView('chat'));
+        if (width < 768) {
+          await check('mobile chat header controls stay on one row', async () => {
+            const row = page.getByTestId('chat-header-session-tools').locator('..').locator('..');
+            const layout = await row.evaluate((el) => ({
+              rows: new Set(
+                Array.from(el.children).map((child) => {
+                  const rect = child.getBoundingClientRect();
+                  return Math.round(rect.top + rect.height / 2);
+                }),
+              ).size,
+              width: el.clientWidth,
+              content: el.scrollWidth,
+            }));
+            assert.equal(layout.rows, 1);
+            assert(
+              layout.content <= layout.width + 1,
+              `EXPECTED chat controls to fit; ACTUAL ${JSON.stringify(layout)}`,
+            );
+          });
+        }
+        await check('welcome shortcut grid', async () => {
+          const shortcuts = page.locator('.ws-welcome-shortcuts:visible button');
+          await expect(shortcuts).toHaveCount(4);
+          const layout = await shortcuts.evaluateAll((nodes) => {
+            const boxes = nodes.map((node) => node.getBoundingClientRect());
+            return {
+              rows: new Set(boxes.map((box) => Math.round(box.top))).size,
+              columns: boxes.filter((box) => Math.round(box.top) === Math.round(boxes[0].top))
+                .length,
+              overflowing: nodes.filter((node) => node.scrollWidth > node.clientWidth + 1).length,
+            };
+          });
+          assert.equal(layout.rows, width < 640 ? 2 : 1);
+          assert.equal(layout.columns, width < 640 ? 2 : 4);
+          assert.equal(layout.overflowing, 0, 'EXPECTED shortcut labels to fit their cards');
+        });
         const input = page.locator('[data-chat-textarea]:visible');
         await expect(input).toBeEnabled();
         for (const height of [720, 420]) {
