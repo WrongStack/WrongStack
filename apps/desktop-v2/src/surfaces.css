@@ -173,8 +173,9 @@
 /* A shared page's refresh reads like the desktop's own ("Refresh roster", "Refresh journal"): a
    bordered secondary button at the header's end, not Engine diagnostics' filled primary or
    Plan quota's borderless link. Inside a surface `--border` and `--muted-foreground` are HSL
-   channels, so the surface tokens draw it. */
-.ws-surfaces .ws-page-header button:has(> svg.lucide-refresh-cw) {
+   channels, so the surface tokens draw it. The session context bar is sticky and compact; its
+   icon-only refresh stays as it is. */
+.ws-surfaces .ws-page-header:not(.sticky) button:has(> svg.lucide-refresh-cw) {
   height: 38px;
   padding: 0 13px;
   gap: 9px;
@@ -186,11 +187,11 @@
   font-size: 12px;
   font-weight: 550;
 }
-.ws-surfaces .ws-page-header button:has(> svg.lucide-refresh-cw):hover:not(:disabled) {
+.ws-surfaces .ws-page-header:not(.sticky) button:has(> svg.lucide-refresh-cw):hover:not(:disabled) {
   background: hsl(var(--muted));
   color: hsl(var(--foreground));
 }
-.ws-surfaces .ws-page-header button:has(> svg.lucide-refresh-cw) > svg {
+.ws-surfaces .ws-page-header:not(.sticky) button:has(> svg.lucide-refresh-cw) > svg {
   width: 14px;
   height: 14px;
 }
