@@ -60,6 +60,17 @@ interface ListenerState {
   knownTodos: TodoItem[];
   /** `session.ended` subscription for teardown. */
   sessionUnsubscribe: null | (() => void);
+  /** The latest update the cooldown held back; sent when it ends. */
+  held: HeldUpdate | null;
+  heldTimer: ReturnType<typeof setTimeout> | null;
+}
+
+interface HeldUpdate {
+  subject: string;
+  body: string;
+  hash: string;
+  count: number;
+  inProgress: TodoItem | undefined;
 }
 
 const state: ListenerState = {
@@ -73,7 +84,16 @@ const state: ListenerState = {
   hookUnregister: null,
   knownTodos: [],
   sessionUnsubscribe: null,
+  held: null,
+  heldTimer: null,
 };
+
+/** Forget an update the cooldown is holding. */
+function cancelPending(): void {
+  if (state.heldTimer) clearTimeout(state.heldTimer);
+  state.heldTimer = null;
+  state.held = null;
+}
 
 // ---------------------------------------------------------------------------
 // Config
@@ -209,6 +229,7 @@ const plugin: Plugin = {
     state.hookUnregister = releaseHandle(state.hookUnregister);
     state.sessionUnsubscribe = releaseHandle(state.sessionUnsubscribe);
     state.knownTodos = [];
+    cancelPending();
 
     const cfg = readConfig(api.config.extensions?.['todo-listener']);
     const mailbox: Mailbox | undefined = api.mailbox;
@@ -278,17 +299,11 @@ const plugin: Plugin = {
 
       const hash = hashTodos(todos);
 
-      // Suppress identical consecutive broadcasts.
+      // Suppress identical consecutive broadcasts. Peers already hold this
+      // list, so an update held back by the cooldown is stale now too.
       if (cfg.broadcastOnChange && hash === state.lastPayloadHash) {
         state.skippedCount += 1;
-        return;
-      }
-
-      // Cooldown: never broadcast faster than `cooldownMs`. Useful when
-      // an agent re-issues the full list on every iteration.
-      const now = Date.now();
-      if (now - state.lastBroadcastAt < cfg.cooldownMs) {
-        state.skippedCount += 1;
+        cancelPending();
         return;
       }
 
@@ -300,13 +315,44 @@ const plugin: Plugin = {
       // The bus payload is not ours; a circular reference must not turn a
       // status broadcast into a thrown listener.
       const body = safeJsonStringify(payload, 2);
+      const update: HeldUpdate = { subject, body, hash, count: payload.count, inProgress };
 
+      // Cooldown: never broadcast faster than `cooldownMs`. Useful when an
+      // agent re-issues the full list on every iteration. The update is held,
+      // not dropped: finishing the last item inside the window used to leave
+      // every peer reading "working on …" for work that was over.
+      const now = Date.now();
+      if (now - state.lastBroadcastAt < cfg.cooldownMs) {
+        state.skippedCount += 1;
+        state.held = update;
+        if (!state.heldTimer) {
+          const timer = setTimeout(
+            () => {
+              state.heldTimer = null;
+              const held = state.held;
+              state.held = null;
+              if (!held || (cfg.broadcastOnChange && held.hash === state.lastPayloadHash)) return;
+              void send(mailbox, held, Date.now());
+            },
+            Math.max(0, state.lastBroadcastAt + cfg.cooldownMs - now),
+          );
+          timer.unref?.();
+          state.heldTimer = timer;
+        }
+        return;
+      }
+
+      cancelPending();
+      await send(mailbox, update, now);
+    };
+
+    const send = async (box: Mailbox, update: HeldUpdate, now: number): Promise<void> => {
       const sendInput: MailboxSendInput = {
         from: `plugin:todo-listener`,
         to: '*',
         type: 'status',
-        subject,
-        body,
+        subject: update.subject,
+        body: update.body,
         priority: 'normal',
       };
 
@@ -314,15 +360,15 @@ const plugin: Plugin = {
       if (cfg.cooldownMs > 0) state.lastBroadcastAt = now;
 
       try {
-        const result = (await mailbox.send(sendInput)) as MailboxMessage | { id?: string };
+        const result = (await box.send(sendInput)) as MailboxMessage | { id?: string };
         const id = (result as { id?: string }).id ?? null;
         state.sentCount += 1;
         state.lastMessageId = id;
-        state.lastPayloadHash = hash;
+        state.lastPayloadHash = update.hash;
         state.lastBroadcastAt = Math.max(state.lastBroadcastAt, now);
         api.log.info(`todo-listener: broadcast todo update`, {
-          count: payload.count,
-          inProgress: payload.inProgress?.id ?? null,
+          count: update.count,
+          inProgress: update.inProgress?.id ?? null,
           messageId: id,
         });
       } catch (err) {
@@ -391,6 +437,7 @@ const plugin: Plugin = {
     }
     state.sessionUnsubscribe = releaseHandle(state.sessionUnsubscribe);
     state.knownTodos = [];
+    cancelPending();
     const final = {
       invocations: state.invocationCount,
       sent: state.sentCount,

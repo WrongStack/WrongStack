@@ -372,6 +372,55 @@ describe('todo-listener plugin', () => {
       expect(api.mailbox?.send).toHaveBeenCalledTimes(2);
     });
 
+    it('sends the latest list when the cooldown ends, so peers never keep a stale status', async () => {
+      // Finishing the last item within the cooldown is the common case: the
+      // "done" update used to be dropped, and every peer went on reading
+      // "working on 'ship'" for a task that was over.
+      const api = createMockAPI({ withMailbox: true, enabled: true });
+      api.config.extensions = { 'todo-listener': { enabled: true, cooldownMs: 30_000 } };
+      todoListenerPlugin.setup(api as never);
+      const hook = getHook(api);
+      await hook({
+        toolName: 'todo',
+        toolInput: { todos: [{ id: 'a', content: 'ship', status: 'in_progress' }] },
+        toolResult: { content: 'ok', isError: false },
+      });
+      vi.advanceTimersByTime(5_000);
+      await hook({
+        toolName: 'todo',
+        toolInput: { todos: [{ id: 'a', content: 'ship', status: 'completed' }] },
+        toolResult: { content: 'ok', isError: false },
+      });
+      expect(api.mailbox?.send).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(25_000);
+      expect(api.mailbox?.send).toHaveBeenCalledTimes(2);
+      const last = vi.mocked(api.mailbox!.send).mock.calls[1]![0] as { body: string };
+      expect(JSON.parse(last.body)).toMatchObject({ inProgress: null, completed: 1 });
+
+      // Nothing new since: no further send.
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(api.mailbox?.send).toHaveBeenCalledTimes(2);
+      todoListenerPlugin.teardown?.(api as never);
+    });
+
+    it('drops a pending update on teardown', async () => {
+      const api = createMockAPI({ withMailbox: true, enabled: true });
+      api.config.extensions = { 'todo-listener': { enabled: true, cooldownMs: 30_000 } };
+      todoListenerPlugin.setup(api as never);
+      const hook = getHook(api);
+      for (const status of ['in_progress', 'completed'] as const) {
+        await hook({
+          toolName: 'todo',
+          toolInput: { todos: [{ id: 'a', content: 'ship', status }] },
+          toolResult: { content: 'ok', isError: false },
+        });
+      }
+      todoListenerPlugin.teardown?.(api as never);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(api.mailbox?.send).toHaveBeenCalledTimes(1);
+    });
+
     it('reserves the cooldown while a broadcast is still in flight', async () => {
       const api = createMockAPI({ withMailbox: true, enabled: true });
       api.config.extensions = { 'todo-listener': { enabled: true, cooldownMs: 60_000 } };
