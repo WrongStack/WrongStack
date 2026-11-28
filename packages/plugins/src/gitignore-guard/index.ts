@@ -99,10 +99,20 @@ export const DEFAULT_ARTIFACT_PATTERNS: readonly string[] = Object.freeze([
   '*.env.*',
 ]);
 
+/** The default env patterns, which also catch committed templates by name. */
+const ENV_PATTERNS: ReadonlySet<string> = new Set(['*.env', '*.env.*']);
+/** `.env.example`, `.env.sample`, `app.env.dist`, …: written to be committed. */
+const ENV_TEMPLATE = /\.(?:example|sample|template|dist)$/i;
+
 /** First artifact pattern matching `relPath`, or null when none match. */
 export function classifyArtifact(relPath: string, patterns: readonly string[]): string | null {
+  const base = relPath.slice(relPath.replace(/\\/g, '/').lastIndexOf('/') + 1);
   for (const p of patterns) {
-    if (matchGitignorePattern(relPath, p)) return p;
+    if (!matchGitignorePattern(relPath, p)) continue;
+    // Appending `*.env.*` for an edit of `.env.example` made git ignore the
+    // template, so a new project's example env file was never committed.
+    if (ENV_PATTERNS.has(p) && ENV_TEMPLATE.test(base)) continue;
+    return p;
   }
   return null;
 }

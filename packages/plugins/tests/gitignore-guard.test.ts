@@ -179,6 +179,24 @@ describe('classifyArtifact', () => {
     expect(classifyArtifact('src/index.ts', DEFAULT_ARTIFACT_PATTERNS)).toBeNull();
   });
 
+  it('leaves env templates alone: they are meant to be committed', () => {
+    // Appending `*.env.*` for an edit of `.env.example` made git ignore the
+    // template, so a new project's example env file was never committed.
+    for (const template of [
+      '.env.example',
+      'deploy/hq/.env.example',
+      '.env.sample',
+      'config/.env.template',
+      'app.env.dist',
+      '.env.local.example',
+    ]) {
+      expect(classifyArtifact(template, DEFAULT_ARTIFACT_PATTERNS), template).toBeNull();
+    }
+    expect(classifyArtifact('.env', DEFAULT_ARTIFACT_PATTERNS)).toBe('*.env');
+    expect(classifyArtifact('.env.local', DEFAULT_ARTIFACT_PATTERNS)).toBe('*.env.*');
+    expect(classifyArtifact('config/prod.env', DEFAULT_ARTIFACT_PATTERNS)).toBe('*.env');
+  });
+
   it('exposes the user-requested defaults', () => {
     for (const p of ['dist/', 'coverage/', 'node_modules/', '*.env']) {
       expect(DEFAULT_ARTIFACT_PATTERNS).toContain(p);
