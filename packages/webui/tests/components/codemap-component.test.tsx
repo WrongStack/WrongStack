@@ -219,6 +219,17 @@ describe('CodeMap component', () => {
     expect(screen.queryByText(/codebase-index/)).toBeNull();
   });
 
+  it('says a failed first read once, with Retry and no live map controls', async () => {
+    mockFetch.mockRejectedValue(new Error('Engine API request failed or timed out'));
+    render(<CodeMap />);
+    await waitFor(() =>
+      expect(screen.getAllByText('Engine API request failed or timed out')).toHaveLength(1),
+    );
+    expect(screen.queryByText('The code tree could not load.')).toBeNull();
+    expect(screen.getByRole('button', { name: /Retry/ })).toBeDefined();
+    expect(screen.queryByRole('button', { name: /Layers/i })).toBeNull();
+  });
+
   it('says the index is being refreshed instead of asking for a new index', async () => {
     mockFetch.mockResolvedValue({
       ok: false,

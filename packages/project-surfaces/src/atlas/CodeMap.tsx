@@ -21,6 +21,7 @@ import {
 import type { FileActivity } from './codemap-activity-store';
 import { useCodeMapFlow } from './use-code-map-flow.js';
 import '@xyflow/react/dist/style.css';
+import { RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fitPadding } from '../flow-padding.js';
 import { useSurfaceHost } from '../host';
@@ -34,7 +35,7 @@ import {
   packageForFile,
   sameFile,
 } from './CodeMapActivityHelpers';
-import { CodeMapCanvasSurface } from './CodeMapCanvasSurface';
+import { CodeMapCanvasSurface, CodeMapLoadProblem, isRefreshing } from './CodeMapCanvasSurface';
 import { CodeMapCanvasToolbar } from './CodeMapCanvasToolbar';
 import { SEARCH_DEBOUNCE_MS } from './CodeMapConfig';
 import { CodeMapHeader } from './CodeMapHeader';
@@ -372,6 +373,7 @@ function CodeMapInner(): React.ReactElement {
     : [];
   const fileHistory: FileActivity[] = historyFile ? getActivityForFile(historyFile) : [];
 
+  const failed = error !== null && rootGraph.nodes.length === 0 && !isRefreshing(error);
   const canvas = (
     <>
       <CodeMapCanvasToolbar
@@ -429,120 +431,146 @@ function CodeMapInner(): React.ReactElement {
         connectedNodeCount={connectedNodeCount}
         navigate={navigate}
         actions={HeaderActions ? <HeaderActions context={atlasContext} /> : null}
+        failed={failed}
       />
 
-      <div className="ws-code-map-layout flex min-h-0 flex-1">
-        <CodeMapTreeSidebar
-          rootGraph={rootGraph}
-          loading={loading}
-          error={error}
-          onRetry={retry}
-          search={search}
-          searchInput={searchInput}
-          searchResults={searchResults}
-          virtualizeSearch={virtualizeSearch}
-          searchVirtualizer={searchVirtualizer}
-          treeScrollRef={treeScrollRef}
-          selectedId={selectedId}
-          expandedPackages={expandedPackages}
-          expandedDirectories={expandedDirectories}
-          expandedFiles={expandedFiles}
-          loadingBranches={loadingBranches}
-          activeFileNorms={activeFileNorms}
-          activeSymbolIds={activeSymbolIds}
-          revealAllKeys={revealAllKeys}
-          packageGraph={packageGraph}
-          graphForFile={graphForFile}
-          navigate={navigate}
-          togglePackage={togglePackage}
-          toggleDirectory={toggleDirectory}
-          toggleFile={toggleFile}
-          revealAllTree={revealAllTree}
-          selectFileFromTree={selectFileFromTree}
-          selectSymbolFromTree={selectSymbolFromTree}
-          selectSearchResult={selectSearchResult}
-          handleOpenNode={handleOpenNode}
-          onSearchInputChange={setSearchInput}
-          onSearchChange={setSearch}
-        />
+      {/* Nothing read: the tree and the canvas each announced the failure while the map
+          controls, legend, inspector and zero counters stayed live. One panel says it. */}
+      {failed ? (
+        <div className="flex min-h-0 flex-1 items-start justify-center p-8">
+          <div
+            role="alert"
+            className="flex max-w-lg flex-col items-center gap-3 border bg-card px-6 py-6 text-center"
+          >
+            {error && <CodeMapLoadProblem error={error} />}
+            <button
+              type="button"
+              onClick={retry}
+              className="flex items-center gap-1.5 border px-2.5 py-1 text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <RotateCw className="h-3 w-3" />
+              {t('activity:codeMap.retry', { defaultValue: 'Retry' })}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="ws-code-map-layout flex min-h-0 flex-1">
+          <CodeMapTreeSidebar
+            rootGraph={rootGraph}
+            loading={loading}
+            error={error}
+            onRetry={retry}
+            search={search}
+            searchInput={searchInput}
+            searchResults={searchResults}
+            virtualizeSearch={virtualizeSearch}
+            searchVirtualizer={searchVirtualizer}
+            treeScrollRef={treeScrollRef}
+            selectedId={selectedId}
+            expandedPackages={expandedPackages}
+            expandedDirectories={expandedDirectories}
+            expandedFiles={expandedFiles}
+            loadingBranches={loadingBranches}
+            activeFileNorms={activeFileNorms}
+            activeSymbolIds={activeSymbolIds}
+            revealAllKeys={revealAllKeys}
+            packageGraph={packageGraph}
+            graphForFile={graphForFile}
+            navigate={navigate}
+            togglePackage={togglePackage}
+            toggleDirectory={toggleDirectory}
+            toggleFile={toggleFile}
+            revealAllTree={revealAllTree}
+            selectFileFromTree={selectFileFromTree}
+            selectSymbolFromTree={selectSymbolFromTree}
+            selectSearchResult={selectSearchResult}
+            handleOpenNode={handleOpenNode}
+            onSearchInputChange={setSearchInput}
+            onSearchChange={setSearch}
+          />
 
-        <main className="ws-code-canvas relative min-w-0 flex-1 bg-[radial-gradient(circle_at_50%_0%,hsl(var(--primary)/0.055),transparent_38%)]">
-          {views.length === 0 ? (
-            canvas
-          ) : (
-            <div className="absolute inset-0 flex flex-col">
-              <AtlasViewTabs views={views} active={activeView?.id ?? 'map'} onChange={setViewId} />
-              <div className="relative min-h-0 flex-1">
-                {activeView ? (
-                  <div className="absolute inset-0 overflow-auto">
-                    {activeView.render(atlasContext)}
-                  </div>
-                ) : (
-                  canvas
-                )}
+          <main className="ws-code-canvas relative min-w-0 flex-1 bg-[radial-gradient(circle_at_50%_0%,hsl(var(--primary)/0.055),transparent_38%)]">
+            {views.length === 0 ? (
+              canvas
+            ) : (
+              <div className="absolute inset-0 flex flex-col">
+                <AtlasViewTabs
+                  views={views}
+                  active={activeView?.id ?? 'map'}
+                  onChange={setViewId}
+                />
+                <div className="relative min-h-0 flex-1">
+                  {activeView ? (
+                    <div className="absolute inset-0 overflow-auto">
+                      {activeView.render(atlasContext)}
+                    </div>
+                  ) : (
+                    canvas
+                  )}
+                </div>
               </div>
-            </div>
-          )}
-        </main>
+            )}
+          </main>
 
-        <CodeMapRelationInspector
-          selectedNode={selectedNode}
-          incoming={incoming}
-          outgoing={outgoing}
-          filteredGraph={filteredGraph}
-          expandedRelations={expandedRelations}
-          activeOperations={displayedActiveOperations}
-          recentActivities={displayedRecentActivities}
-          activityTotalCount={activityTotalCount}
-          selectedActivities={selectedActivities}
-          onClearSelection={() => setSelectedId(null)}
-          onOpenNode={handleOpenNode}
-          onOpenActivity={setHistoryFile}
-          onLocateActivity={locateActivity}
-          onToggleRelation={(key) =>
-            setExpandedRelations((current) => {
-              const next = new Set(current);
-              next.has(key) ? next.delete(key) : next.add(key);
-              return next;
-            })
-          }
-          onSelectNode={handleSelectNode}
-          onFocusNode={handleFocusNode}
-          onHighlightPath={setHighlightedPath}
-          layout={layout}
-          collapsedClusters={collapsedClusters}
-          onToggleCluster={(clusterName) =>
-            setCollapsedClusters((current) => {
-              const next = new Set(current);
-              next.has(clusterName) ? next.delete(clusterName) : next.add(clusterName);
-              return next;
-            })
-          }
-          extras={
-            NodeExtras && selectedNode ? (
-              <NodeExtras node={selectedNode} context={atlasContext} />
-            ) : null
-          }
-          footer={
-            CodeAssist && (
-              <CodeAssist
-                target={
-                  selectedNode && selectedNode.kind !== 'package'
-                    ? {
-                        filePath: relativeFilePath(selectedNode),
-                        // A symbol node is the whole point of Code Atlas:
-                        // anchoring to it is what makes "explain this" precise.
-                        ...(selectedNode.kind === 'symbol' ? { symbol: selectedNode.label } : {}),
-                        ...(selectedNode.line !== undefined ? { line: selectedNode.line } : {}),
-                      }
-                    : null
-                }
-                className="max-h-[55%] shrink-0"
-              />
-            )
-          }
-        />
-      </div>
+          <CodeMapRelationInspector
+            selectedNode={selectedNode}
+            incoming={incoming}
+            outgoing={outgoing}
+            filteredGraph={filteredGraph}
+            expandedRelations={expandedRelations}
+            activeOperations={displayedActiveOperations}
+            recentActivities={displayedRecentActivities}
+            activityTotalCount={activityTotalCount}
+            selectedActivities={selectedActivities}
+            onClearSelection={() => setSelectedId(null)}
+            onOpenNode={handleOpenNode}
+            onOpenActivity={setHistoryFile}
+            onLocateActivity={locateActivity}
+            onToggleRelation={(key) =>
+              setExpandedRelations((current) => {
+                const next = new Set(current);
+                next.has(key) ? next.delete(key) : next.add(key);
+                return next;
+              })
+            }
+            onSelectNode={handleSelectNode}
+            onFocusNode={handleFocusNode}
+            onHighlightPath={setHighlightedPath}
+            layout={layout}
+            collapsedClusters={collapsedClusters}
+            onToggleCluster={(clusterName) =>
+              setCollapsedClusters((current) => {
+                const next = new Set(current);
+                next.has(clusterName) ? next.delete(clusterName) : next.add(clusterName);
+                return next;
+              })
+            }
+            extras={
+              NodeExtras && selectedNode ? (
+                <NodeExtras node={selectedNode} context={atlasContext} />
+              ) : null
+            }
+            footer={
+              CodeAssist && (
+                <CodeAssist
+                  target={
+                    selectedNode && selectedNode.kind !== 'package'
+                      ? {
+                          filePath: relativeFilePath(selectedNode),
+                          // A symbol node is the whole point of Code Atlas:
+                          // anchoring to it is what makes "explain this" precise.
+                          ...(selectedNode.kind === 'symbol' ? { symbol: selectedNode.label } : {}),
+                          ...(selectedNode.line !== undefined ? { line: selectedNode.line } : {}),
+                        }
+                      : null
+                  }
+                  className="max-h-[55%] shrink-0"
+                />
+              )
+            }
+          />
+        </div>
+      )}
 
       {historyFile && (
         <CodeMapActivityDrawer

@@ -15,6 +15,8 @@ interface CodeMapHeaderProps {
   navigate: (nextScope: CodeMapScope, preferredSelection?: string) => void;
   /** The application's own controls (the desktop's index button), after the counters. */
   actions?: React.ReactNode;
+  /** Nothing could be read: the counters would be unmeasured zeros. */
+  failed?: boolean;
 }
 
 export function CodeMapHeader({
@@ -25,6 +27,7 @@ export function CodeMapHeader({
   connectedNodeCount,
   navigate,
   actions,
+  failed = false,
 }: CodeMapHeaderProps): React.ReactElement {
   const { t } = useAppTranslation();
   return (
@@ -102,7 +105,7 @@ export function CodeMapHeader({
           </>
         )}
       </nav>
-      <div className="ml-auto hidden items-center gap-5 xl:flex">
+      <div hidden={failed} className="ml-auto hidden items-center gap-5 xl:flex">
         <div
           className={cn(
             'flex h-8 items-center gap-2 border px-2.5',
@@ -144,7 +147,9 @@ export function CodeMapHeader({
           </div>
         </div>
       </div>
-      {actions && <div className="ml-auto flex items-center gap-2 xl:ml-0">{actions}</div>}
+      {actions && (
+        <div className={cn('ml-auto flex items-center gap-2', !failed && 'xl:ml-0')}>{actions}</div>
+      )}
     </header>
   );
 }

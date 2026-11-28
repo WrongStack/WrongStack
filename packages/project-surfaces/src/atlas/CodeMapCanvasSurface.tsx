@@ -25,6 +25,37 @@ function isOwnedExternally(message: string): boolean {
   return message === 'CodeMap index is owned by the WrongIndex service';
 }
 
+/**
+ * What a failed read says: the WrongIndex service owning the index, a missing index with the
+ * command that builds it, or the loader's own message. The canvas shows it over an empty map,
+ * and the Atlas shows it alone when nothing at all could be read.
+ */
+export function CodeMapLoadProblem({ error }: { error: string }): React.ReactElement {
+  const { t } = useAppTranslation();
+  return isOwnedExternally(error) ? (
+    <>
+      <Network className="h-10 w-10 text-muted-foreground" />
+      <p className="text-sm text-foreground">{t('activity:codeMapText.ownedExternally')}</p>
+      <p className="max-w-md text-xs text-muted-foreground">
+        {t('activity:codeMapText.ownedExternallyHint')}{' '}
+        <code className="border bg-muted px-1.5 py-0.5">indexing.service: "auto"</code>
+      </p>
+    </>
+  ) : (
+    <>
+      <Network className="h-10 w-10 text-destructive" />
+      <p className="max-w-md text-sm leading-relaxed text-destructive">{error}</p>
+      {error === 'CodeMap index unavailable' && (
+        <p className="max-w-md text-xs text-muted-foreground">
+          {t('activity:codeMapText.needsIndex')}{' '}
+          <code className="border bg-muted px-1.5 py-0.5">codebase-index</code>{' '}
+          {t('activity:codeMap.onceThenReopenThisView')}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function CodeMapCanvasSurface({
   loading,
   error,
@@ -68,27 +99,9 @@ export function CodeMapCanvasSurface({
           </p>
         </div>
       )}
-      {error && !loading && isOwnedExternally(error) && (
+      {error && !loading && !isRefreshing(error) && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 p-8 text-center">
-          <Network className="h-10 w-10 text-muted-foreground" />
-          <p className="text-sm text-foreground">{t('activity:codeMapText.ownedExternally')}</p>
-          <p className="max-w-md text-xs text-muted-foreground">
-            {t('activity:codeMapText.ownedExternallyHint')}{' '}
-            <code className="border bg-muted px-1.5 py-0.5">indexing.service: "auto"</code>
-          </p>
-        </div>
-      )}
-      {error && !loading && !isRefreshing(error) && !isOwnedExternally(error) && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 p-8 text-center">
-          <Network className="h-10 w-10 text-destructive" />
-          <p className="font-mono text-sm text-destructive">{error}</p>
-          {error === 'CodeMap index unavailable' && (
-            <p className="max-w-md text-xs text-muted-foreground">
-              {t('activity:codeMapText.needsIndex')}{' '}
-              <code className="border bg-muted px-1.5 py-0.5">codebase-index</code>{' '}
-              {t('activity:codeMap.onceThenReopenThisView')}
-            </p>
-          )}
+          <CodeMapLoadProblem error={error} />
         </div>
       )}
       {!loading && !error && graph.nodes.length === 0 && (
