@@ -2,7 +2,7 @@
  * `wstack sage service` — choose and set up the memory service for SAGE.
  *
  *   wstack sage service status [--json]
- *   wstack sage service install [--release <v>] [--from <dir>] [--stop-daemon] [--keep-mode] [--json]
+ *   wstack sage service install [--release <v>] [--from <dir>] [--stop-daemon] [--json]
  *   wstack sage service use <local|wrongmemory|auto> [--yes] [--json]
  *
  * `local` (the default) keeps SAGE's built-in store. `wrongmemory` routes every
@@ -15,9 +15,10 @@
  * SHA256SUMS (and GitHub's recorded asset digest), then runs WrongMemory's own
  * `install`, which places them in `%LOCALAPPDATA%\WrongMemory\bin` on Windows
  * and `~/.local/share/wrongmemory/bin` on Linux and macOS. `--from <dir>`
- * installs from a local build. When the active profile has not chosen a
- * mode, `install` then sets it to `wrongmemory`; an explicit mode (including
- * `local`) is kept, and `--keep-mode` leaves the config alone.
+ * installs from a local build. Installing never selects the service: the
+ * profile's `Sage.service.mode` is left exactly as it is (unset means the
+ * built-in `local` default) until `use wrongmemory` is run explicitly;
+ * `--keep-mode` is still accepted and is now the only behaviour.
  *
  * `use` prints its plan unless `--yes` is given. Switching to `wrongmemory`
  * backs the project store up, hands it to the service (the local SAGE server
@@ -308,48 +309,19 @@ function explicitMode(cfg: Record<string, unknown>): string | undefined {
 }
 
 /**
- * After an install: make WrongMemory the profile's memory service unless the
- * profile already chose one. An explicit `Sage.service.mode` (including
- * `local`) is the user's choice and is never overwritten; only an unset mode,
- * which means the built-in `local` default, becomes `wrongmemory`. The file is
- * not touched when nothing changes.
- *
- * Deliberately decided here, at install time, and not by probing for an
- * installed WrongMemory on every start: a probe would turn any machine with
- * WrongMemory installed into one where every wstack run (including test
- * suites that do not isolate the user's environment) registers its project
- * with the real daemon.
+ * The memory service an install leaves in place. Installing the binaries
+ * never selects them: an unset `Sage.service.mode` stays the built-in `local`
+ * default until `wstack sage service use wrongmemory` is run explicitly, and
+ * a mode the profile chose is reported as it is. Read-only, so the profile
+ * config is never written from here and an installed-but-unselected
+ * WrongMemory never receives a project. (`readJsonObjectFile` reads a missing
+ * or damaged file as `{}`, which reports as the `local` default.)
  */
-async function chooseWrongMemoryAfterInstall(
+async function memoryServiceAfterInstall(
   file: string,
-): Promise<{ mode: string; changed: boolean; configFile: string }> {
-  // A missing file reads as {}; corrupt JSON also reads as {} here, and the
-  // update below then refuses to overwrite it.
+): Promise<{ mode: string; explicit: boolean; configFile: string }> {
   const current = explicitMode(await readJsonObjectFile(file));
-  if (current !== undefined) return { mode: current, changed: false, configFile: file };
-  let changed = false;
-  let mode = 'wrongmemory';
-  await updateJsonObjectFile(file, async (cfg) => {
-    // Re-checked under the file lock: a mode written meanwhile wins.
-    const raced = explicitMode(cfg);
-    if (raced !== undefined) {
-      mode = raced;
-      return cfg;
-    }
-    await backupCurrent(undefined, file);
-    const sage = (cfg.Sage && typeof cfg.Sage === 'object' ? cfg.Sage : {}) as Record<
-      string,
-      unknown
-    >;
-    const service = (
-      sage.service && typeof sage.service === 'object' ? sage.service : {}
-    ) as Record<string, unknown>;
-    sage.service = { ...service, mode: 'wrongmemory' };
-    cfg.Sage = sage;
-    changed = true;
-    return cfg;
-  });
-  return { mode, changed, configFile: file };
+  return { mode: current ?? 'local', explicit: current !== undefined, configFile: file };
 }
 
 async function useMode(
@@ -502,50 +474,25 @@ export async function runSageServiceCommand(
         dataRoot: serviceOf(deps).dataRoot ?? process.env.WRONGMEMORY_HOME,
         io,
       });
-      // The binaries are in place at this point: a config that cannot be
-      // updated is reported, not turned into a failed install.
-      let choice: Awaited<ReturnType<typeof chooseWrongMemoryAfterInstall>> | undefined;
-      let modeError: string | undefined;
-      if (!args.includes('--keep-mode')) {
-        try {
-          choice = await chooseWrongMemoryAfterInstall(
-            activeProfileConfigPath(deps.paths, deps.config),
-          );
-        } catch (error) {
-          modeError = toErrorMessage(error);
-        }
-      }
+      // Installing never selects the service: the profile's mode is only
+      // reported, so the built-in `local` default survives an install until
+      // `use wrongmemory` opts the profile in. (`--keep-mode` is accepted as
+      // a no-op: keeping the mode is now the only behaviour.)
+      const mode = await memoryServiceAfterInstall(
+        activeProfileConfigPath(deps.paths, deps.config),
+      );
       if (json) {
-        out(
-          JSON.stringify(
-            {
-              ...report,
-              ...(choice ? { mode: choice } : {}),
-              ...(modeError ? { modeError } : {}),
-            },
-            null,
-            2,
-          ),
-        );
+        out(JSON.stringify({ ...report, mode }, null, 2));
       } else {
         out(`WrongMemory installed from ${String(report.source)}`);
         if (report.prefix) out(`  into ${String(report.prefix)}`);
-        if (modeError) {
-          out(`  SAGE memory service not changed: ${modeError}`);
-          out('  Fix the profile config, then run: wstack sage service use wrongmemory');
-        } else if (choice?.changed) {
-          out(`  SAGE memory service: wrongmemory (set in ${choice.configFile})`);
-          out(
-            '  Projects are registered on first use; to back a project store up and hand it over now, run in that project: wstack sage service use wrongmemory --yes',
-          );
-          out('  Restart running wstack sessions to pick it up.');
-        } else if (choice) {
-          out(`  SAGE memory service stays "${choice.mode}" (set in ${choice.configFile})`);
-          if (choice.mode !== 'wrongmemory')
-            out('  Switch with: wstack sage service use wrongmemory');
-        } else {
-          out('  Next: wstack sage service use wrongmemory');
-        }
+        const where = `in ${mode.configFile}`;
+        out(
+          mode.explicit
+            ? `  SAGE memory service stays "${mode.mode}" (set ${where})`
+            : `  SAGE memory service stays "local" (built-in default, none set ${where})`,
+        );
+        if (mode.mode !== 'wrongmemory') out('  Switch with: wstack sage service use wrongmemory');
       }
       return 0;
     }
@@ -571,7 +518,7 @@ export async function runSageServiceCommand(
       return 0;
     }
     out(
-      'Usage: wstack sage service [status|install [--release <v>] [--from <dir>] [--stop-daemon] [--keep-mode]|use <local|wrongmemory|auto> [--yes]] [--json]',
+      'Usage: wstack sage service [status|install [--release <v>] [--from <dir>] [--stop-daemon]|use <local|wrongmemory|auto> [--yes]] [--json]',
     );
     return 2;
   } catch (error) {

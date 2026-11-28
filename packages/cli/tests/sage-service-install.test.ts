@@ -12,12 +12,12 @@ import {
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SubcommandDeps } from '../src/subcommands/contracts.js';
 import {
   installWrongMemory,
   runSageServiceCommand,
   type ServiceIo,
 } from '../src/subcommands/handlers/sage-service.js';
-import type { SubcommandDeps } from '../src/subcommands/contracts.js';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const BODY: Record<string, string> = {
@@ -195,34 +195,35 @@ describe.skipIf(!SHIPPED)('wstack sage service install: the memory service mode'
     return { build, profile, profileDir, deps, output, read, io: fakeIo({}) };
   };
 
-  it('makes WrongMemory the memory service of a profile without a mode, keeping its other settings', async () => {
-    const t = setup(
-      JSON.stringify({
-        model: 'm',
-        Sage: { storage: { directory: '.wrongstack/memories' }, service: { startPolicy: 'never' } },
-      }),
-    );
+  it('leaves an unset mode on the built-in local default and never writes the profile', async () => {
+    const text = JSON.stringify({
+      model: 'm',
+      Sage: { storage: { directory: '.wrongstack/memories' }, service: { startPolicy: 'never' } },
+    });
+    const t = setup(text);
+    const before = statSync(t.profile).mtimeMs;
     expect(await runSageServiceCommand(['install', '--from', t.build], t.deps, t.io)).toBe(0);
     expect(t.io.ran).toHaveLength(1);
-    expect(t.read()).toEqual({
-      model: 'm',
-      Sage: {
-        storage: { directory: '.wrongstack/memories' },
-        service: { startPolicy: 'never', mode: 'wrongmemory' },
-      },
-    });
-    // The previous content is kept as a config backup.
-    expect(JSON.parse(readFileSync(`${t.profile}.last`, 'utf8'))).toMatchObject({ model: 'm' });
-    expect(t.output()).toContain(`SAGE memory service: wrongmemory (set in ${t.profile})`);
+    // No mode written and no config backup: the file is byte-identical.
+    expect(readFileSync(t.profile, 'utf8')).toBe(text);
+    expect(statSync(t.profile).mtimeMs).toBe(before);
+    expect(readdirSync(t.profileDir)).toEqual(['config.json']);
+    expect(t.output()).toContain('SAGE memory service stays "local"');
+    expect(t.output()).toContain('Switch with: wstack sage service use wrongmemory');
   });
 
-  it('creates the profile config when there is none yet', async () => {
+  it('does not create a profile config when there is none yet', async () => {
     const t = setup();
-    expect(await runSageServiceCommand(['install', '--from', t.build], t.deps, t.io)).toBe(0);
-    expect(t.read()).toEqual({ Sage: { service: { mode: 'wrongmemory' } } });
+    expect(
+      await runSageServiceCommand(['install', '--from', t.build, '--json'], t.deps, t.io),
+    ).toBe(0);
+    expect(existsSync(t.profile)).toBe(false);
+    expect(JSON.parse(t.output())).toMatchObject({
+      mode: { mode: 'local', explicit: false, configFile: t.profile },
+    });
   });
 
-  it('never overwrites a mode the profile chose, local included, and leaves the file untouched', async () => {
+  it('reports the mode the profile chose, local included, and leaves the file untouched', async () => {
     for (const mode of ['local', 'auto', 'wrongmemory']) {
       const text = JSON.stringify({ Sage: { service: { mode } } });
       const t = setup(text);
@@ -231,7 +232,7 @@ describe.skipIf(!SHIPPED)('wstack sage service install: the memory service mode'
         await runSageServiceCommand(['install', '--from', t.build, '--json'], t.deps, t.io),
       ).toBe(0);
       expect(JSON.parse(t.output())).toMatchObject({
-        mode: { mode, changed: false, configFile: t.profile },
+        mode: { mode, explicit: true, configFile: t.profile },
       });
       expect(readFileSync(t.profile, 'utf8')).toBe(text);
       expect(statSync(t.profile).mtimeMs).toBe(before);
@@ -239,21 +240,21 @@ describe.skipIf(!SHIPPED)('wstack sage service install: the memory service mode'
     }
   });
 
-  it('leaves the config alone with --keep-mode', async () => {
+  it('accepts --keep-mode as a no-op, since keeping the mode is now the only behaviour', async () => {
     const t = setup();
     expect(
       await runSageServiceCommand(['install', '--from', t.build, '--keep-mode'], t.deps, t.io),
     ).toBe(0);
     expect(existsSync(t.profile)).toBe(false);
-    expect(t.output()).toContain('Next: wstack sage service use wrongmemory');
+    expect(t.output()).toContain('Switch with: wstack sage service use wrongmemory');
   });
 
-  it('reports a corrupt profile config without overwriting it or failing the finished install', async () => {
+  it('leaves a corrupt profile config untouched and the finished install succeeds', async () => {
     const t = setup('{ not json');
     expect(await runSageServiceCommand(['install', '--from', t.build], t.deps, t.io)).toBe(0);
     expect(t.io.ran).toHaveLength(1);
     expect(readFileSync(t.profile, 'utf8')).toBe('{ not json');
-    expect(t.output()).toMatch(/SAGE memory service not changed: .*not valid JSON/);
+    expect(t.output()).toContain('SAGE memory service stays "local"');
   });
 
   it('does not touch the config when the install fails', async () => {
