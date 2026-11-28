@@ -9,10 +9,12 @@
  * counterpart `sanitizeApiError(err)`; this test fails if a future
  * site reintroduces the inline form.
  */
-import { describe, expect, it } from 'vitest';
+
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../../../..');
@@ -69,5 +71,20 @@ describe('F4 / TS-007+TS-008: error-message extraction has a single authority', 
       violations,
       `Use \`errMessage(err)\` from \`./ws-utils.js\` (or \`sanitizeApiError(err)\` for HTTP bodies) instead of the inline ternary. Violations:\n${violations.join('\n')}`,
     ).toEqual([]);
+  });
+
+  it('goal.failed broadcast must sanitize the error, not broadcast String(err) (SA2)', () => {
+    const src = readFileSync(
+      path.join(REPO_ROOT, 'packages/webui-server/src/server/goal-run.ts'),
+      'utf8',
+    );
+    const failedBroadcasts = src
+      .split('\n')
+      .filter((line) => line.includes("type: 'goal.failed'") && line.includes('error:'));
+    expect(failedBroadcasts.length).toBeGreaterThan(0);
+    // The catch-path broadcast used a bare String(err) — a provider-echoed
+    // credential then reached every client. The adjacent logger already uses
+    // toErrorMessage; the broadcast must do the same.
+    expect(failedBroadcasts.some((line) => line.includes('String(err)'))).toBe(false);
   });
 });

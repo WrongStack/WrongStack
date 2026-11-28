@@ -458,7 +458,7 @@ export async function startGoalRun(
       });
       if (host.orchestrator !== orchestrator) return;
       host.stopBroadcast();
-      host.broadcast({ type: 'goal.failed', payload: { title, error: String(err) } });
+      host.broadcast({ type: 'goal.failed', payload: { title, error: toErrorMessage(err) } });
       host.abort = null;
       await host.releaseActiveRunLease();
       if (host.runPromise === runPromise) host.runPromise = null;
