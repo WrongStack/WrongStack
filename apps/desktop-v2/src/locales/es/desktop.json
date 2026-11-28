@@ -4320,6 +4320,7 @@
     "emptyHint": "Inicia un análisis para revisar los hallazgos y su confianza antes de elegir cambios.",
     "backupsLabel": "Copias de seguridad de código muerto",
     "backups": "Copias de recuperación ({{n}})",
+    "backupsTitle": "Copias de recuperación",
     "refreshBackups": "Actualizar las copias de la limpieza",
     "backupFacts": "{{files}} · {{findings}}",
     "reviewRestore": "Revisar la restauración de la copia",

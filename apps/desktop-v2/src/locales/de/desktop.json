@@ -4320,6 +4320,7 @@
     "emptyHint": "Starte einen Scan, um Befunde und ihre Konfidenz zu prüfen, bevor du Änderungen auswählst.",
     "backupsLabel": "Sicherungen für toten Code",
     "backups": "Wiederherstellungssicherungen ({{n}})",
+    "backupsTitle": "Wiederherstellungssicherungen",
     "refreshBackups": "Bereinigungssicherungen aktualisieren",
     "backupFacts": "{{files}} · {{findings}}",
     "reviewRestore": "Wiederherstellung aus Sicherung prüfen",

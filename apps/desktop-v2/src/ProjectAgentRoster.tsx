@@ -396,10 +396,10 @@ export function ProjectAgentRoster({
           </button>
         </div>
       </header>
-      <div className="roster-summary">
+      <div className="roster-summary" hidden={!loaded}>
         <span>
           <Users size={17} />
-          <strong>{loaded ? catalog.length : '—'}</strong>
+          <strong>{catalog.length}</strong>
           {t('roster.roles')}
         </span>
         <span>

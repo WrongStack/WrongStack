@@ -109,7 +109,8 @@ export function ToolAccessSettings({ command }: { command: EngineCommand }) {
           {notice}
         </p>
       )}
-      <div className="tool-access-counts">
+      {/* While the registry loads, "0 registered · 0 direct…" claimed an empty one. */}
+      <div className="tool-access-counts" hidden={loading && !tools.length}>
         <Trans
           i18n={surfaceI18n}
           ns="desktop"

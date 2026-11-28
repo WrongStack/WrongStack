@@ -386,7 +386,11 @@ export function ProjectChimera({
             </button>
           ))}
         </aside>
-        <article className="review-report-detail" aria-label={t('reviews.detailLabel')}>
+        <article
+          className="review-report-detail"
+          aria-label={t('reviews.detailLabel')}
+          hidden={loading && !reading}
+        >
           {reading && !detail ? (
             <p role="status">{t('reviews.readingDetail')}</p>
           ) : detail && Object.keys(report).length ? (

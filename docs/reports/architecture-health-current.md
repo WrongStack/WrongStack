@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-11-28T18:34:39.057Z
+**Generated:** 2026-11-28T18:42:10.978Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,7 +9,7 @@
 |---|---:|
 | Workspace packages | 51 |
 | Production source files | 6675 |
-| Production source lines | 1369742 |
+| Production source lines | 1369766 |
 | Test files | 6609 |
 | Workspace dependency edges | 268 |
 | Relative module edges | 19591 |
@@ -101,8 +101,8 @@ None.
 | 1080 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 1042 | `packages/webui/src/components/ChimeraReviewsView.tsx` |
 | 998 | `apps/desktop-v2/src/SessionComposer.tsx` |
+| 965 | `apps/desktop-v2/src/ProjectChimera.tsx` |
 | 963 | `apps/desktop-v2/src/ModelCatalogSettings.tsx` |
-| 961 | `apps/desktop-v2/src/ProjectChimera.tsx` |
 | 957 | `apps/desktop-v2/src/ProjectRequirements.tsx` |
 | 904 | `packages/codebase/src/infra-parser.ts` |
 | 898 | `apps/desktop-v2/src/SkillLibrary.tsx` |

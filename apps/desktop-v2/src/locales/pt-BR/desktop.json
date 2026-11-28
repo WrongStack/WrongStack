@@ -4320,6 +4320,7 @@
     "emptyHint": "Inicie uma verificação para examinar os achados e a confiança deles antes de escolher alterações.",
     "backupsLabel": "Backups de código morto",
     "backups": "Backups de recuperação ({{n}})",
+    "backupsTitle": "Backups de recuperação",
     "refreshBackups": "Atualizar os backups da limpeza",
     "backupFacts": "{{files}} · {{findings}}",
     "reviewRestore": "Revisar a restauração do backup",

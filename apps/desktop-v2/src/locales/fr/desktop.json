@@ -4320,6 +4320,7 @@
     "emptyHint": "Lancez une analyse pour examiner les constats et leur confiance avant de choisir des changements.",
     "backupsLabel": "Sauvegardes du code mort",
     "backups": "Sauvegardes de récupération ({{n}})",
+    "backupsTitle": "Sauvegardes de récupération",
     "refreshBackups": "Actualiser les sauvegardes de nettoyage",
     "backupFacts": "{{files}} · {{findings}}",
     "reviewRestore": "Examiner la restauration de la sauvegarde",

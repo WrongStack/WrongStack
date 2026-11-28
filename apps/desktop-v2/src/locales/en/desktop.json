@@ -4320,6 +4320,7 @@
     "emptyHint": "Start a scan to inspect findings and their confidence before selecting any changes.",
     "backupsLabel": "Dead-code backups",
     "backups": "Recovery backups ({{n}})",
+    "backupsTitle": "Recovery backups",
     "refreshBackups": "Refresh cleanup backups",
     "backupFacts": "{{files}} · {{findings}}",
     "reviewRestore": "Review restore backup",

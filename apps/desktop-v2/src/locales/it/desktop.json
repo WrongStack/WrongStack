@@ -4320,6 +4320,7 @@
     "emptyHint": "Avvia una scansione per esaminare i risultati e la loro affidabilità prima di scegliere modifiche.",
     "backupsLabel": "Backup del codice morto",
     "backups": "Backup di ripristino ({{n}})",
+    "backupsTitle": "Backup di ripristino",
     "refreshBackups": "Aggiorna i backup della pulizia",
     "backupFacts": "{{files}} · {{findings}}",
     "reviewRestore": "Rivedi il ripristino del backup",

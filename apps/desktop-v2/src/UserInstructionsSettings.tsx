@@ -126,7 +126,8 @@ export function UserInstructionsSettings({
             {t('userInstructions.preview')}
           </button>
         </fieldset>
-        <span>
+        {/* Until the document arrives there is nothing to count: "0 characters" claimed an empty file. */}
+        <span hidden={!value.document}>
           {t('userInstructions.counts', {
             count: value.text ? value.text.split('\n').length : 0,
             chars: value.text.length.toLocaleString(displayLocale()),
@@ -175,7 +176,11 @@ export function UserInstructionsSettings({
       )}
       <footer className="settings-save-bar">
         <span>
-          {dirty ? t('userInstructions.unsavedChanges') : t('userInstructions.savedLoaded')}
+          {!value.document
+            ? ''
+            : dirty
+              ? t('userInstructions.unsavedChanges')
+              : t('userInstructions.savedLoaded')}
         </span>
         <button
           type="button"
@@ -193,7 +198,7 @@ export function UserInstructionsSettings({
           onClick={() => void save()}
         >
           <Save size={14} />
-          {busy ? t('userInstructions.working') : t('userInstructions.save')}
+          {busy && value.document ? t('userInstructions.working') : t('userInstructions.save')}
         </button>
       </footer>
     </section>

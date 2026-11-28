@@ -523,7 +523,12 @@ export function ProjectDeadCode({
       )}
       <section className="dead-code-backups" aria-label={t('deadCode.backupsLabel')}>
         <header>
-          <h2>{t('deadCode.backups', { n: backups.length })}</h2>
+          {/* A failed read has no count to give: "(0)" would claim none exist. */}
+          <h2>
+            {backupError
+              ? t('deadCode.backupsTitle')
+              : t('deadCode.backups', { n: backups.length })}
+          </h2>
           <button
             type="button"
             className="button secondary small"
@@ -533,7 +538,11 @@ export function ProjectDeadCode({
             {t('deadCode.refreshBackups')}
           </button>
         </header>
-        {backupError && <p role="alert">{backupError}</p>}
+        {backupError && (
+          <p role="alert" className="composer-error">
+            {backupError}
+          </p>
+        )}
         {backups.map((backup) => (
           <article key={String(backup['id'])}>
             <div>

@@ -4320,6 +4320,7 @@
     "emptyHint": "Değişiklik seçmeden önce bulguları ve güven düzeylerini incelemek için bir tarama başlat.",
     "backupsLabel": "Ölü kod yedekleri",
     "backups": "Kurtarma yedekleri ({{n}})",
+    "backupsTitle": "Kurtarma yedekleri",
     "refreshBackups": "Temizlik yedeklerini yenile",
     "backupFacts": "{{files}} · {{findings}}",
     "reviewRestore": "Yedekten geri yüklemeyi incele",

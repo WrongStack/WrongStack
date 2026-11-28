@@ -42,6 +42,8 @@ export function ProjectKit({
   const [input, setInput] = useState<unknown>({});
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
+  // Only a successful read can say "no kits"; a failed one is the alert alone.
+  const [loaded, setLoaded] = useState(false);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const [request, setRequest] = useState('');
@@ -55,6 +57,7 @@ export function ProjectKit({
   const load = useCallback(async () => {
     const own = ++sequence.current;
     setLoading(true);
+    setLoaded(false);
     setError('');
     setKit(null);
     setSelected('');
@@ -65,6 +68,7 @@ export function ProjectKit({
         setRows(entries(data['tools']));
         setInvalid(entries(data['invalid']));
         setProjectRoot(typeof data['projectRoot'] === 'string' ? data['projectRoot'] : '');
+        setLoaded(true);
       }
     } catch (e) {
       if (own === sequence.current) setError(e instanceof Error ? e.message : String(e));
@@ -163,7 +167,8 @@ export function ProjectKit({
           {error}
         </p>
       )}
-      <div className="kit-layout">
+      {/* A failed first read is the alert alone, not a search and an empty detail frame. */}
+      <div className="kit-layout" hidden={!loaded && !loading}>
         <aside className="kit-catalog">
           <label className="kit-search">
             <Search size={15} />
@@ -174,7 +179,7 @@ export function ProjectKit({
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          <small>
+          <small hidden={!loaded}>
             {t('projectKit.counts', {
               count: rows.length,
               invalid: invalid.length,
@@ -445,7 +450,7 @@ export function ProjectKit({
               <h2>{t('projectKit.emptyTitle')}</h2>
               <p>{t('projectKit.emptyBody')}</p>
             </div>
-          ) : (
+          ) : !loaded ? null : (
             // No kits yet: one empty state, here, instead of one in each column.
             <div className="kit-empty">
               <Box size={34} />

@@ -1,5 +1,12 @@
 @import "@fontsource-variable/geist";
 
+/* `hidden` always hides: a class that sets `display` (.field-help, flex rows…) otherwise
+   overrode the attribute and left "0 matching reports" beside "Reading…". */
+[hidden]:where(:not([hidden="until-found"])) {
+  /* biome-ignore lint/complexity/noImportantStyles: the attribute must beat any class's display. */
+  display: none !important;
+}
+
 :root {
   color-scheme: dark;
   font-family: var(--user-font-ui, "Geist Variable", "Segoe UI", sans-serif);
