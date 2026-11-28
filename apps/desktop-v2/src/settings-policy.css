@@ -23,7 +23,7 @@
 }
 /* Not a settings row's label: those are its title (14px, text) like on every other page; this
    rule, loaded later, shrank Resource limits' titles below their own descriptions. */
-.model-policy-settings label:not(.setting-row label) {
+.model-policy-settings label:not(.setting-row label, .policy-toggle) {
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -222,4 +222,20 @@
   .policy-profile.policy-route {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+/* An on/off line like every other settings row: its name on the left, the switch on the right.
+   It was a centred switch with the words under it, the only one of its kind. */
+.model-policy-settings .policy-toggle {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.model-policy-settings .policy-toggle > input {
+  order: 1;
 }

@@ -1385,7 +1385,9 @@
 }
 .settings-navigation {
   position: sticky;
-  top: 20px;
+  /* 0, its resting place: 20px pushed it down 20px on long pages before any scroll and not on
+     short ones, so the list jumped between sections. */
+  top: 0;
 }
 .settings-navigation > button {
   display: flex;
