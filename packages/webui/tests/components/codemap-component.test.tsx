@@ -269,7 +269,7 @@ describe('CodeMap component', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(/(CodeMap graph unavailable|codeMap\.snapshotUnavailable)/),
+        screen.getByText(/(The code map could not load|codeMap\.snapshotUnavailable)/),
       ).toBeDefined(),
     );
     expect(screen.queryByText(/Unexpected token/)).toBeNull();
