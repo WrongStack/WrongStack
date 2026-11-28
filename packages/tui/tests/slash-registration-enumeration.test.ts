@@ -96,6 +96,7 @@ function makeOptions(registry: SlashCommandRegistry) {
 const EXPECTED_REGISTRATION_ORDER = [
   'solo',
   'model',
+  'panels',
   'f',
   'design',
   'settings',

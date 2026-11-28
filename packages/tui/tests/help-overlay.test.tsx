@@ -59,26 +59,20 @@ describe('helpSections', () => {
 });
 
 describe('HelpOverlay', () => {
-  // The test renderer's stdout reports no size, so the overlay falls back to
-  // 90×24 → useMonitorSize().contentRows = 15, minus the header row and the
-  // 2 indicator rows = 12 visible rows. The full sheet is far taller than
-  // that, so the default frame shows only the first window.
   it('renders the header title', () => {
     const view = render(React.createElement(HelpOverlay));
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('Keyboard shortcuts');
-    expect(frame).toContain('Esc to close');
+    expect(frame).toContain('Help');
+    expect(frame).toContain('Esc close');
     view.unmount();
   });
 
-  it('windows the sheet: first sections visible, later ones below the fold', () => {
+  it('starts with everyday actions and keeps reference entries in other tabs', () => {
     const view = render(React.createElement(HelpOverlay));
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('Navigation');
-    expect(frame).toContain('previous / next input');
-    expect(frame).toContain('↓');
-    expect(frame).toContain('more');
-    // Deep sections are outside the initial window.
+    expect(frame).toContain('[Start]');
+    expect(frame).toContain('Send a message');
+    expect(frame).toContain('Find and run a command');
     expect(frame).not.toContain('Tool Colors');
     view.unmount();
   });
@@ -90,9 +84,14 @@ describe('HelpOverlay', () => {
     view.unmount();
   });
 
-  it('renders key entries with descriptions', () => {
+  it('opens the reference tab with the arrow keys', async () => {
     const view = render(React.createElement(HelpOverlay));
+    view.stdin.write('\x1b[C');
+    await new Promise((resolve) => setImmediate(resolve));
+    view.stdin.write('\x1b[C');
+    await new Promise((resolve) => setImmediate(resolve));
     const frame = view.lastFrame() ?? '';
+    expect(frame).toContain('[Keys]');
     expect(frame).toContain('↑/↓');
     expect(frame).toContain('previous / next input');
     view.unmount();
@@ -108,7 +107,8 @@ describe('HelpOverlay', () => {
         await new Promise((resolve) => setImmediate(resolve));
       }
     };
-    await press('\x1b[6~', 30);
+    await press('\x1b[D', 1);
+    await press('\x1b[6~', 12);
     await press('\x1b[B', 3);
     const frame = view.lastFrame() ?? '';
     // At the exact bottom the section header AND the earliest pair rows are
@@ -134,8 +134,8 @@ describe('HelpOverlay', () => {
     try {
       await settle();
       const lines = view.lines().filter((line) => line.trim() !== '');
-      const titleRow = lines.findIndex((line) => line.includes('Keyboard'));
-      const hintRow = lines.findIndex((line) => line.includes('Esc to close'));
+      const titleRow = lines.findIndex((line) => line.includes('Help'));
+      const hintRow = lines.findIndex((line) => line.includes('Esc close'));
       expect(titleRow).toBeGreaterThanOrEqual(0);
       expect(hintRow).toBe(titleRow);
       expect(lines.length).toBeLessThanOrEqual(24);

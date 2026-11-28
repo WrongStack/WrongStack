@@ -1,6 +1,8 @@
 import type React from 'react';
 import type { Action, State } from '../app-reducer.js';
 import type { BrainPanelRow } from '../brain-panel-model.js';
+import type { FKeyPanelEntry } from '../f-key-panels.js';
+import type { PanelLauncherState } from '../panel-launcher.js';
 import type { ReasoningEffort } from '../settings-contracts.js';
 import type { AutonomyStage } from './use-statusline-state.js';
 
@@ -9,6 +11,7 @@ export interface PickerKeysHost {
   dispatch: React.Dispatch<Action>;
   lastEnterAtRef: { current: number };
   inputGateRef: { current: boolean };
+  panelLauncherRef?: { current: PanelLauncherState } | undefined;
 
   switchProviderAndModel:
     | ((providerId: string, modelId: string) => string | null | Promise<string | null>)
@@ -72,7 +75,7 @@ export interface PickerKeysHost {
   onSubagentLaneClear: ((index: number) => void) | undefined;
   /** `/subagent-models` panel: toggle `lock` (lanes vs leader) or `enabled`. */
   onSubagentPlanToggle: ((field: 'lock' | 'enabled' | 'followSessionModel') => void) | undefined;
-  onFKeyPickerEnter: (() => void) | undefined;
+  onFKeyPickerEnter: ((entry: FKeyPanelEntry) => void) | undefined;
   onPickerEnter: (() => Promise<void>) | undefined;
   /**
    * Enter-handler for the `/theme` picker. The key dispatcher delegates

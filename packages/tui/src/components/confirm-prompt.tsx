@@ -1,9 +1,9 @@
 import { sanitizeTerminalText, unifiedDiff, writeOut } from '@wrongstack/core/utils';
 import React from 'react';
 import { langFromPath } from '../highlight.js';
+import { useTerminalMouse } from '../hooks/use-terminal-mouse.js';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
-import { Box, type DOMElement, measureElement, Text, useInput, useStdin } from '../ink.js';
-import { parseMouseEvents, splitTrailingMousePartial } from '../mouse.js';
+import { Box, type DOMElement, measureElement, Text, useInput } from '../ink.js';
 import { theme } from '../theme.js';
 import { DiffBlock, parseUnifiedDiff } from './history/code-block.js';
 import { MonitorShell, MonitorViewportProvider, PanelInputProvider } from './monitor-shell.js';
@@ -217,40 +217,27 @@ export function ConfirmPrompt({
   const size = useTerminalSize();
   const rowBudget = maxRows ?? size.rows;
   const buttons = React.useRef(new Map<ConfirmDecision, DOMElement>());
-  const partialMouse = React.useRef('');
   const decided = React.useRef(false);
   const decide = (decision: ConfirmDecision) => {
     if (decided.current) return;
     decided.current = true;
     onDecision(decision);
   };
-  const { stdin } = useStdin();
-  React.useEffect(() => {
-    if (!stdin) return;
-    const onData = (data: Buffer | string) => {
-      const chunk = splitTrailingMousePartial(partialMouse.current + data.toString());
-      partialMouse.current = chunk.pending;
-      for (const event of parseMouseEvents(chunk.consumed)) {
-        if (event.kind !== 'press' || event.button !== 'left') continue;
-        for (const [decision, node] of buttons.current) {
-          const rect = measureElement(node);
-          if (
-            event.x > rect.x &&
-            event.x <= rect.x + rect.width &&
-            event.y > rect.y &&
-            event.y <= rect.y + rect.height
-          ) {
-            decide(decision);
-            break;
-          }
-        }
+  useTerminalMouse((event) => {
+    if (event.kind !== 'press' || event.button !== 'left' || decided.current) return;
+    for (const [decision, node] of buttons.current) {
+      const rect = measureElement(node);
+      if (
+        event.x > rect.x &&
+        event.x <= rect.x + rect.width &&
+        event.y > rect.y &&
+        event.y <= rect.y + rect.height
+      ) {
+        decide(decision);
+        break;
       }
-    };
-    stdin.on('data', onData);
-    return () => {
-      stdin.off('data', onData);
-    };
-  }, [stdin, decide]);
+    }
+  });
   // Terminal bell on mount — alerts the user that action is required,
   // especially important when the agent has been running autonomously
   // and the user may not be staring at the terminal.
@@ -258,34 +245,37 @@ export function ConfirmPrompt({
     writeOut('\x07');
   }, []);
 
-  useInput((input, key) => {
-    // Ctrl+C belongs to interruption, never to the plain `c` trust shortcut.
-    if (key.ctrl || key.meta || decided.current) return;
-    // Ignore empty input and CRLF/LF artifacts (Enter produces \r on Windows, \n on Unix)
-    if (!input || input === '\r' || input === '\n') return;
-    // Capital 'Y' (Shift+y) enables YOLO mode — distinct from lowercase '[y]es'.
-    // Checked before toLowerCase() so the two can never collide. With a
-    // boundary reason YOLO is unavailable; the capital key must not fall
-    // through and approve the protected call as lowercase 'y' would.
-    if (input === 'Y') {
-      if (!boundaryReason) onEnableYolo();
-      return;
-    }
-    const ch = input.toLowerCase();
-    if (ch === 'y') {
-      decide('yes');
-    } else if (ch === 'n') {
-      decide('no');
-    } else if (ch === 'a') {
-      decide('always-exact');
-    } else if (ch === 'c' && toolName === 'exec') {
-      decide('always-command');
-    } else if (ch === 't') {
-      decide('always-tool');
-    } else if (ch === 'd') {
-      decide('deny');
-    }
-  });
+  useInput(
+    (input, key) => {
+      // Ctrl+C belongs to interruption, never to the plain `c` trust shortcut.
+      if (key.paste || key.ctrl || key.meta || decided.current) return;
+      // Ignore empty input and CRLF/LF artifacts (Enter produces \r on Windows, \n on Unix)
+      if (!input || input === '\r' || input === '\n') return;
+      // Capital 'Y' (Shift+y) enables YOLO mode — distinct from lowercase '[y]es'.
+      // Checked before toLowerCase() so the two can never collide. With a
+      // boundary reason YOLO is unavailable; the capital key must not fall
+      // through and approve the protected call as lowercase 'y' would.
+      if (input === 'Y') {
+        if (!boundaryReason) onEnableYolo();
+        return;
+      }
+      const ch = input.toLowerCase();
+      if (ch === 'y') {
+        decide('yes');
+      } else if (ch === 'n') {
+        decide('no');
+      } else if (ch === 'a') {
+        decide('always-exact');
+      } else if (ch === 'c' && toolName === 'exec') {
+        decide('always-command');
+      } else if (ch === 't') {
+        decide('always-tool');
+      } else if (ch === 'd') {
+        decide('deny');
+      }
+    },
+    { paste: true },
+  );
 
   // JSON escaping neutralises ESC but not bidi overrides or invisible text, and
   // write targets are model-supplied paths printed raw: sanitize both before

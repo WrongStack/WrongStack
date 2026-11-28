@@ -10,7 +10,6 @@ import {
   parseMouseEvent,
   parseMouseEvents,
   shouldEnableMouseTracking,
-  splitTrailingMousePartial,
 } from '../src/mouse.js';
 
 const ESC = String.fromCharCode(27);
@@ -215,42 +214,6 @@ describe('shouldEnableMouseTracking — native hand-back', () => {
   });
 });
 
-describe('splitTrailingMousePartial', () => {
-  it('carries a report split across two chunks and loses no event', () => {
-    const whole = sgr(0, 12, 34);
-    const cut = 6; // mid-coordinate split
-    const first = splitTrailingMousePartial(whole.slice(0, cut));
-    expect(first.consumed).toBe('');
-    expect(first.pending).toBe(whole.slice(0, cut));
-
-    const second = splitTrailingMousePartial(first.pending + whole.slice(cut));
-    expect(second.pending).toBe('');
-    expect(parseMouseEvents(second.consumed)).toMatchObject([{ button: 'left', x: 12, y: 34 }]);
-  });
-
-  it('keeps whole reports that precede the partial', () => {
-    const partial = `${ESC}[<64;9`;
-    const { consumed, pending } = splitTrailingMousePartial(sgr(2, 1, 2) + partial);
-    expect(pending).toBe(partial);
-    expect(parseMouseEvents(consumed)).toHaveLength(1);
-  });
-
-  it('never swallows a bare Esc — the Esc key must still arrive', () => {
-    expect(splitTrailingMousePartial(ESC)).toEqual({ consumed: ESC, pending: '' });
-    expect(splitTrailingMousePartial(`${ESC}[`)).toEqual({ consumed: `${ESC}[`, pending: '' });
-  });
-
-  it('passes through terminated reports and ordinary text untouched', () => {
-    expect(splitTrailingMousePartial(sgr(0, 1, 1, 'm')).pending).toBe('');
-    expect(splitTrailingMousePartial('hello').pending).toBe('');
-  });
-
-  it('releases an over-long tail instead of buffering forever', () => {
-    const junk = `${ESC}[<${'9'.repeat(40)}`;
-    expect(splitTrailingMousePartial(junk)).toEqual({ consumed: junk, pending: '' });
-  });
-});
-
 describe('isLeakedMouseInput', () => {
   it('matches the ESC-stripped form Ink inserts as text', () => {
     // Ink strips the leading ESC: "\x1b[<64;10;5M" -> "[<64;10;5M".
@@ -278,11 +241,4 @@ describe('mouse protocol boundaries', () => {
     expect(parseMouseEvent(report)).toBeNull();
     expect(parseMouseEvents(report)).toEqual([]);
   });
-
-  it.each([`${ESC}[<0;x`, `${ESC}[<0;;`, `${ESC}[<0;1;2;`, `${ESC}[<0;1${ESC}`])(
-    'does not hold ordinary keys after an invalid partial report: %s',
-    (input) => {
-      expect(splitTrailingMousePartial(input)).toEqual({ consumed: input, pending: '' });
-    },
-  );
 });

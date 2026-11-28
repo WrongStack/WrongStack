@@ -1,13 +1,22 @@
-import type { SettingsPickerJumpChord } from './settings-picker-jumps.js';
+import { SETTINGS_SEARCH_FIELDS } from './settings-picker-jumps.js';
 
 export type SettingsHighlightSegment = { text: string; match: boolean };
 
 export type SettingsFilterResult = {
-  chord: SettingsPickerJumpChord;
+  field: number;
+  label: string;
   contiguous: boolean;
   fuzzyIdx: number[] | undefined;
   score: number;
 };
+
+/** A result outside the previous section is highlighted as soon as it appears. */
+export function focusedSettingsSearchField(
+  field: number,
+  matches: readonly number[],
+): number | undefined {
+  return matches.includes(field) ? field : matches[0];
+}
 
 interface SettingsFilterState {
   filterActive: boolean;
@@ -52,7 +61,7 @@ function highlightLabel(
 ): SettingsHighlightSegment[] {
   if (!filterActive || !filterQuery) return [{ text: label, match: false }];
 
-  const result = fuzzyResults.find((r) => r.chord.label === label);
+  const result = fuzzyResults.find((r) => r.label === label);
   if (!result) return [{ text: label, match: false }];
 
   if (result.contiguous) {
@@ -97,21 +106,18 @@ function highlightLabel(
   return [{ text: label, match: false }];
 }
 
-export function buildSettingsFilterState(
-  filter: string | undefined,
-  chords: readonly SettingsPickerJumpChord[],
-): SettingsFilterState {
+export function buildSettingsFilterState(filter: string | undefined): SettingsFilterState {
   const filterActive = Boolean(filter && filter.length > 1);
   const filterQuery = filter && filter.length > 1 ? filter.slice(1).toLowerCase() : '';
   const fuzzyResults: SettingsFilterResult[] = filterActive
-    ? chords.map((chord) => {
-        const label = chord.label;
+    ? SETTINGS_SEARCH_FIELDS.map((entry) => {
+        const { label } = entry;
         const contiguous = label.toLowerCase().includes(filterQuery);
         if (contiguous) {
           const firstIdx = label.toLowerCase().indexOf(filterQuery);
           const indices = Array.from({ length: filterQuery.length }, (_, i) => firstIdx + i);
           return {
-            chord,
+            ...entry,
             contiguous,
             fuzzyIdx: undefined,
             score: scoreMatch(true, indices, label.length),
@@ -119,7 +125,7 @@ export function buildSettingsFilterState(
         }
         const fuzzyIdx = fuzzyMatch(label, filterQuery);
         return {
-          chord,
+          ...entry,
           contiguous: false,
           fuzzyIdx,
           score: fuzzyIdx !== undefined ? scoreMatch(false, fuzzyIdx, label.length) : Infinity,
@@ -135,7 +141,7 @@ export function buildSettingsFilterState(
     filterActive,
     filterQuery,
     rankedResults,
-    filteredFieldIndices: rankedResults.map((result) => result.chord.field),
+    filteredFieldIndices: rankedResults.map((result) => result.field),
     highlightSegments: (label) => highlightLabel(label, filterActive, filterQuery, fuzzyResults),
   };
 }

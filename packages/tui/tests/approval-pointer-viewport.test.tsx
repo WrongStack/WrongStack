@@ -24,7 +24,8 @@ describe.each([100, 40])('approval pointer controls at %i columns', (columns) =>
       const row = lines.findIndex((line) => line.includes('[d]'));
       expect(row).toBeGreaterThan(0);
       const column = lines[row]!.indexOf('[d]') + 1;
-      view.stdin.write(`\x1b[<0;${column};${row + 1}M`);
+      view.stdin.write('\x1b');
+      view.stdin.write(`[<0;${column};${row + 1}M`);
       await settle();
       expect(decide).toHaveBeenCalledOnce();
       expect(decide).toHaveBeenCalledWith('deny');

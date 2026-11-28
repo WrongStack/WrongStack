@@ -404,3 +404,63 @@ describe('approval modifier isolation', () => {
     },
   );
 });
+
+describe('bracketed paste never decides', () => {
+  // Let the stdin chunk reach Ink's handlers before a negative assertion.
+  const delivered = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  function mount() {
+    const onDecision = vi.fn();
+    const onEnableYolo = vi.fn();
+    const view = render(
+      React.createElement(ConfirmPrompt, {
+        toolName: 'exec',
+        input: { command: 'echo test' },
+        suggestedPattern: 'exec',
+        onDecision,
+        onEnableYolo,
+      }),
+    );
+    return { view, onDecision, onEnableYolo };
+  }
+
+  it('a pasted "y" does not approve, while the typed key still does', async () => {
+    const { view, onDecision, onEnableYolo } = mount();
+    try {
+      view.stdin.write('\x1b[200~y\x1b[201~');
+      await delivered();
+      expect(onDecision).not.toHaveBeenCalled();
+      view.stdin.write('y');
+      await vi.waitFor(() => expect(onDecision).toHaveBeenCalledExactlyOnceWith('yes'));
+      expect(onEnableYolo).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('a pasted "Y" does not enable YOLO, while the typed key still does', async () => {
+    const { view, onDecision, onEnableYolo } = mount();
+    try {
+      view.stdin.write('\x1b[200~Y\x1b[201~');
+      await delivered();
+      expect(onEnableYolo).not.toHaveBeenCalled();
+      view.stdin.write('Y');
+      await vi.waitFor(() => expect(onEnableYolo).toHaveBeenCalledTimes(1));
+      expect(onDecision).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('a multi-line paste whose lines start with decision letters decides nothing', async () => {
+    const { view, onDecision, onEnableYolo } = mount();
+    try {
+      view.stdin.write('\x1b[200~y\nd\na\nt\n\x1b[201~');
+      await delivered();
+      expect(onDecision).not.toHaveBeenCalled();
+      expect(onEnableYolo).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+    }
+  });
+});

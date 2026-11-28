@@ -82,6 +82,7 @@ function makeHost(
   };
   const agent = { ctx };
   const slashRegistry = {
+    get: vi.fn((_name: string): { name: string } | undefined => undefined),
     dispatch: vi.fn(async (_raw: string, _ctx: unknown) => ({ ...(overrides.slashResult ?? {}) })),
   };
   const eternalLoop = vi.fn(async () => {});
@@ -390,6 +391,29 @@ describe('createSubmitController — slash commands', () => {
     await h.submit('/telegram-setup 123456:ABC-DEF_secret');
     const user = h.actions.find((a) => a.entry?.kind === 'user');
     expect(user?.entry?.text).toBe('/telegram-setup [token redacted]');
+  });
+
+  it('opens settings through an alias without adding a message or moving the reader', async () => {
+    const h = makeHost();
+    h.slashRegistry.get.mockReturnValue({ name: 'settings' });
+    await h.submit('/prefs');
+    expect(h.slashRegistry.get).toHaveBeenCalledWith('prefs');
+    expect(h.slashRegistry.dispatch).toHaveBeenCalledWith('/prefs', h.ctx);
+    expect(h.actionFns.clearDraft).toHaveBeenCalledOnce();
+    expect(h.actions.some((action) => action.entry?.kind === 'user')).toBe(false);
+    expect(findAction(h, 'autoProceedRelease')).toBeUndefined();
+    expect(h.host.refs.historyScroll.current?.scrollToBottom).not.toHaveBeenCalled();
+  });
+
+  it('retains the chat entry and feedback for settings changes', async () => {
+    const h = makeHost({ slashResult: { message: 'Saved' } });
+    await h.submit('/settings statusline detailed');
+    expect(h.actions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ entry: { kind: 'user', text: '/settings statusline detailed' } }),
+        expect.objectContaining({ entry: { kind: 'info', text: 'Saved' } }),
+      ]),
+    );
   });
 
   it('drops a rejected slash command after clear replaces its session', async () => {

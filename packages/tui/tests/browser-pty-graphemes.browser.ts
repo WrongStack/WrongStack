@@ -41,7 +41,6 @@ describe('full App with disputed-width emoji through PTY / xterm.js', () => {
     const root = mkdtempSync(join(tmpdir(), 'wstack-tui-graphemes-'));
     const wss = new WebSocketServer({ noServer: true });
     let replay = '';
-    let lastOutput = Date.now();
     let browser: Browser | undefined;
     let exited = false;
     const server = createServer((req, res) => {
@@ -99,7 +98,6 @@ describe('full App with disputed-width emoji through PTY / xterm.js', () => {
       }),
     );
     terminal.onData((data) => {
-      lastOutput = Date.now();
       replay += data;
       for (const client of wss.clients) if (client.readyState === WebSocket.OPEN) client.send(data);
     });
@@ -136,15 +134,6 @@ describe('full App with disputed-width emoji through PTY / xterm.js', () => {
           return { text: line?.translateToString(true) ?? '', wrapped: line?.isWrapped ?? false };
         });
       });
-    // Output going quiet is the frame being done; text polls alone pass on a
-    // stale frame that still holds the expected words.
-    const quiet = async () => {
-      const start = Date.now();
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      while (Date.now() - lastOutput < 600 && Date.now() - start < 8000) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-    };
     await expect
       .poll(async () => (await screen()).map((row) => row.text).join('\n'), { timeout: 20_000 })
       .toContain('LAST-RICH-LINE');
@@ -162,8 +151,23 @@ describe('full App with disputed-width emoji through PTY / xterm.js', () => {
         [cols, rows] as const,
       );
       terminal.resize(cols, rows);
-      await quiet();
-      const grid = await screen();
+      // Resizing the emulator takes effect before the PTY has redrawn the App.
+      // A quiet interval can still contain the previous frame at its old rows.
+      let grid: Awaited<ReturnType<typeof screen>> = [];
+      await expect
+        .poll(
+          async () => {
+            grid = await screen();
+            return grid.length === rows &&
+              grid.at(-2)?.text.includes('[Text]') &&
+              grid.some((row) => row.text.includes('LAST-RICH-LINE')) &&
+              !grid.some((row) => row.wrapped)
+              ? (grid.at(-1)?.text ?? '')
+              : '';
+          },
+          { timeout: 5_000, message: `statusline after ${cols}x${rows} (${root})` },
+        )
+        .toMatch(/terminal-model · (?:Context|ctx) [\d.]+%/);
       const text = grid.map((row) => row.text);
       const where = `${cols}x${rows} (${root})\n${text.join('\n')}`;
       expect(
@@ -174,7 +178,6 @@ describe('full App with disputed-width emoji through PTY / xterm.js', () => {
         text.filter((line) => line.includes('╭─ ◆')),
         where,
       ).toHaveLength(1);
-      expect(text.at(-1), where).toMatch(/[◖◗]/);
       expect(
         text.some((line) => line.includes('LAST-RICH-LINE')),
         where,

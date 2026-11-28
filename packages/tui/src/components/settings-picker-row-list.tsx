@@ -1,6 +1,7 @@
 import type React from 'react';
 import { Text } from '../ink.js';
 import { displayWidth, padDisplayEnd, truncateDisplay } from '../terminal-width.js';
+import { theme } from '../theme.js';
 import type { SettingsFilterResult, SettingsHighlightSegment } from './settings-picker-filter.js';
 
 export interface SettingsPickerRowData {
@@ -39,12 +40,12 @@ function renderPickerRow(
       <Text
         key={`row-${fieldIdx}`}
         inverse={selected}
-        color={selected ? 'yellow' : undefined}
+        color={selected ? theme.accent : undefined}
         wrap="truncate-end"
       >
         {selected ? '› ' : '  '}
         {padDisplayEnd(truncateDisplay(row.label ?? '', labelWidth), labelWidth)}{' '}
-        <Text color="cyan">{value}</Text>
+        <Text color={selected ? undefined : theme.textSecondary}>{value}</Text>
       </Text>
     );
   }
@@ -52,12 +53,16 @@ function renderPickerRow(
   const segments = highlightSegments(labelStr);
   const padNeeded = Math.max(0, 26 - labelStr.length);
   return (
-    <Text key={`row-${fieldIdx}`} inverse={selected} {...(selected ? { color: 'yellow' } : {})}>
+    <Text
+      key={`row-${fieldIdx}`}
+      inverse={selected}
+      color={selected ? theme.accent : theme.textPrimary}
+    >
       {selected ? '› ' : '  '}
       {filterActive ? (
         <>
           {segments.map((seg, j) => (
-            <Text key={j} bold {...(seg.match ? { color: 'yellow' } : { dimColor: true })}>
+            <Text key={j} bold color={seg.match ? theme.accent : theme.textSecondary}>
               {seg.text}
             </Text>
           ))}
@@ -66,47 +71,14 @@ function renderPickerRow(
           </Text>
         </>
       ) : (
-        <Text bold>{labelStr.padEnd(26)}</Text>
+        <Text bold={selected}>{labelStr.padEnd(26)}</Text>
       )}
-      <Text color="cyan">{String(row.value ?? '').padEnd(12)}</Text>
-      <Text dimColor>{row.detail ?? ''}</Text>
+      <Text color={selected ? undefined : theme.textSecondary}>
+        {String(row.value ?? '').padEnd(12)}
+      </Text>
+      {selected && row.detail ? <Text> {row.detail}</Text> : null}
     </Text>
   );
-}
-
-export function deriveSettingsSectionFieldStarts(
-  fieldRowIndex: readonly number[],
-): readonly number[] {
-  const starts: number[] = [];
-  for (let fieldIdx = 0; fieldIdx < fieldRowIndex.length; fieldIdx++) {
-    const rowIdx = fieldRowIndex[fieldIdx] ?? 0;
-    const previousRowIdx = fieldIdx > 0 ? (fieldRowIndex[fieldIdx - 1] ?? 0) : -1;
-    if (fieldIdx === 0 || rowIdx - previousRowIdx > 1) starts.push(fieldIdx);
-  }
-  return starts;
-}
-
-export function buildVisibleSectionHeaders(
-  rows: readonly SettingsPickerRowData[],
-  fieldRowIndex: readonly number[],
-  windowStart: number,
-  windowEnd: number,
-): Set<number> {
-  const sectionStarts = deriveSettingsSectionFieldStarts(fieldRowIndex);
-  const visibleHeaders = new Set<number>();
-
-  for (let i = 0; i < sectionStarts.length; i++) {
-    const fieldStart = sectionStarts[i] ?? 0;
-    const fieldEnd = sectionStarts[i + 1] ?? fieldRowIndex.length;
-    if (fieldStart >= windowEnd || fieldEnd <= windowStart) continue;
-
-    const firstFieldRow = fieldRowIndex[fieldStart];
-    if (firstFieldRow === undefined) continue;
-    const headerIdx = firstFieldRow - 1;
-    if (rows[headerIdx]?.section) visibleHeaders.add(headerIdx);
-  }
-
-  return visibleHeaders;
 }
 
 export function SettingsPickerRowList({
@@ -126,7 +98,7 @@ export function SettingsPickerRowList({
     return (
       <>
         {rankedResults.slice(filterWindowStart, filterWindowEnd).map((result) => {
-          const fieldIdx = result.chord.field;
+          const fieldIdx = result.field;
           const rowIdx = fieldRowIndex[fieldIdx] ?? -1;
           const row = rows[rowIdx];
           if (!row?.label) return null;
@@ -143,20 +115,12 @@ export function SettingsPickerRowList({
     );
   }
 
-  const visibleSections = buildVisibleSectionHeaders(rows, fieldRowIndex, windowStart, windowEnd);
   return (
     <>
-      {rows.map((row, i) => {
-        const fieldAtRow = fieldRowIndex.indexOf(i);
-        if (fieldAtRow === -1) {
-          if (compactWidth !== undefined || !visibleSections.has(i)) return null;
-          return (
-            <Text key={`section-${i}`} bold color="green">
-              ── {row.section} ──
-            </Text>
-          );
-        }
-        if (fieldAtRow < windowStart || fieldAtRow >= windowEnd) return null;
+      {fieldRowIndex.slice(windowStart, windowEnd).map((rowIndex, index) => {
+        const row = rows[rowIndex];
+        if (!row) return null;
+        const fieldAtRow = windowStart + index;
         return renderPickerRow(
           row,
           fieldAtRow,

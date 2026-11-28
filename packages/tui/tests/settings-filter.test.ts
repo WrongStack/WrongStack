@@ -103,11 +103,14 @@ describe('SettingsPicker filter mode', () => {
       expect(frame).toContain('Esc close');
     });
 
-    it('renders section headers in normal mode', () => {
+    it('shows the selected section without rows from neighbouring sections', () => {
       const { lastFrame } = render(React.createElement(SettingsPicker, baseProps()));
       const frame = lastFrame() ?? '';
-      expect(frame).toContain('Autonomy');
-      expect(frame).toContain('UX');
+      expect(frame).toContain('Settings / Autonomy');
+      expect(frame).toContain('Default autonomy mode');
+      expect(frame).toContain('Auto-proceed delay');
+      expect(frame).not.toContain('Terminal title animation');
+      expect(frame.split('\n').length).toBeLessThanOrEqual(9);
     });
 
     it('keeps the Display header visible when the last row is selected', () => {
@@ -127,6 +130,29 @@ describe('SettingsPicker filter mode', () => {
   });
 
   describe('filter active', () => {
+    it('finds a setting without a keyboard shortcut', () => {
+      const { lastFrame } = render(
+        React.createElement(SettingsPicker, baseProps({ filter: '/sidebar' })),
+      );
+      expect(lastFrame()).toContain('Right sidebar');
+    });
+    it('shows the first matching field in a three-row picker when focus is in another section', () => {
+      const { lastFrame } = render(
+        React.createElement(
+          SettingsPicker,
+          baseProps({
+            field: 65,
+            filter: '/index',
+            maxRows: 3,
+            columns: 40,
+          }),
+        ),
+      );
+      const frame = lastFrame() ?? '';
+      expect(frame).toContain('Index on session start');
+      expect(frame).not.toContain('No matching settings');
+      expect(frame.split('\n')).toHaveLength(3);
+    });
     it('shows the filter indicator with match count', () => {
       const { lastFrame } = render(
         React.createElement(SettingsPicker, baseProps({ filter: '/multi' })),
@@ -419,14 +445,12 @@ describe('SettingsPicker filter mode', () => {
   });
 
   describe('filter edge cases', () => {
-    it('treats a bare "/" (no query text) as inactive (shows all rows)', () => {
-      // filter length === 1 (just the leading /) → filterActive is false.
+    it('shows a search prompt as soon as the user enters "/"', () => {
       const { lastFrame } = render(React.createElement(SettingsPicker, baseProps({ filter: '/' })));
       const frame = lastFrame() ?? '';
-      // Should NOT show the filter indicator — "/" alone doesn't activate.
-      expect(frame).not.toContain('Filter: /');
-      // Should show section headers (normal mode).
-      expect(frame).toContain('Autonomy');
+      expect(frame).toContain('Search all settings · Esc back');
+      expect(frame).not.toContain('Settings / Autonomy');
+      expect(frame).toContain('Default autonomy mode');
     });
 
     it('empty filter string is identical to no filter prop', () => {

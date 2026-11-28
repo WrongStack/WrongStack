@@ -42,6 +42,7 @@ interface AppStatusRegionProps extends AppViewProps {
   panelsSuppressed?: boolean | undefined;
   /** Optional column width cap for the status bar (when beside a sidebar). */
   mainColumnWidth?: number | undefined;
+  maxStatusRows?: number | undefined;
 }
 
 /**
@@ -65,6 +66,7 @@ export function AppStatusRegion({
   host,
   runtime,
   mainColumnWidth,
+  maxStatusRows,
   panelPositions,
   panelsSuppressed = false,
 }: AppStatusRegionProps): React.ReactElement {
@@ -324,6 +326,7 @@ export function AppStatusRegion({
           sideEffectCount={agent.ctx.sideEffects?.length ?? 0}
           pluginChips={mergedStatusChips}
           maxWidth={mainColumnWidth}
+          maxRows={maxStatusRows}
           clickMapRef={statusBarClickMapRef}
         />
       </Box>

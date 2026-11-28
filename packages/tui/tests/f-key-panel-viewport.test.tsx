@@ -205,6 +205,34 @@ describe('modified keys are not panel letter actions', () => {
 });
 
 describe('panel overflow access', () => {
+  it('scrolls on the same wheel report when its escape prefix is split across reads', async () => {
+    const view = renderRealTty(
+      <MonitorViewportProvider value={{ columns: 52, rows: 12 }}>
+        <MonitorShell title="LONG PANEL" icon="+" accent="cyan" footer={<Text>Esc close</Text>}>
+          {Array.from({ length: 30 }, (_, i) => (
+            <Text key={i}>content-row-{i}</Text>
+          ))}
+        </MonitorShell>
+      </MonitorViewportProvider>,
+      { columns: 52, rows: 12 },
+    );
+    try {
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('scroll 0/'));
+      const down = '\x1b[<65;10;4M';
+      view.stdin.write(down);
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('scroll 3/'));
+      view.stdin.write(down.slice(0, 2));
+      view.stdin.write(down.slice(2));
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('scroll 6/'));
+      view.stdin.write('\x1b[200~pasted text');
+      view.stdin.write(down);
+      view.stdin.write(`\x1b[201~${down}`);
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('scroll 9/'));
+    } finally {
+      view.unmount();
+    }
+  });
+
   it('scrolls hidden content with Alt+PgDn and wheel while keeping the frame controls visible', async () => {
     const view = renderRealTty(
       <MonitorViewportProvider value={{ columns: 52, rows: 12 }}>

@@ -12,6 +12,7 @@ export async function submitSlashCommand({
   attachments,
   tokenPreviewsRef,
   isAutomaticBugHuntReplay,
+  navigationOnly,
   dispatch,
   pushSubmittedHistory,
   clearDraft,
@@ -73,6 +74,7 @@ export async function submitSlashCommand({
     import('./token-previews.js').TokenPreviewStore
   >;
   isAutomaticBugHuntReplay: boolean;
+  navigationOnly: boolean;
   dispatch: (action: import('./app-action-type.js').Action) => void;
   pushSubmittedHistory: () => void;
   clearDraft: () => void;
@@ -163,7 +165,7 @@ export async function submitSlashCommand({
   const secretBearingSetup = /^\/(?:telegram-setup|tg-setup)\s+\d+:[A-Za-z0-9_-]+(?:\s|$)/i.test(
     trimmed,
   );
-  if (!isAutomaticBugHuntReplay) {
+  if (!isAutomaticBugHuntReplay && !navigationOnly) {
     dispatch({
       type: 'addEntry',
       entry: {

@@ -95,9 +95,18 @@ describe('HistoryArchive', () => {
 
     const second = new HistoryArchive(await temporaryDirectory());
     await second.loadRange(0, 1);
-    const handle = (second as unknown as { handle: { close(): Promise<void> } }).handle;
-    handle.close = vi.fn().mockRejectedValueOnce(new Error('already closed'));
-    await expect(second.close()).resolves.toBeUndefined();
+    const handle = (second as unknown as { handle: fs.FileHandle }).handle;
+    const closeHandle = handle.close.bind(handle);
+    vi.spyOn(handle, 'close').mockImplementationOnce(async () => {
+      await closeHandle();
+      throw new Error('already closed');
+    });
+    try {
+      await expect(second.close()).resolves.toBeUndefined();
+      await expect(handle.stat()).rejects.toMatchObject({ code: 'EBADF' });
+    } finally {
+      await closeHandle();
+    }
   });
 
   it('skips JSON null, primitives, and arrays in loadRange (F507)', async () => {

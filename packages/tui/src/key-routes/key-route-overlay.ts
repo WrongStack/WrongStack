@@ -14,6 +14,7 @@ import {
   routePanelEscapeKey,
   routeSettingsOverlayKey,
 } from '../overlay-key-router.js';
+import { isPanelLauncherShortcut } from '../panel-launcher.js';
 import { sddLifecycleEntry } from '../sdd-lifecycle-entry.js';
 import { standaloneModalStoreOf } from '../standalone-modal-store.js';
 
@@ -163,6 +164,10 @@ export function routeEscClosePanels(ctx: KeyRouteContext, key: KeyEvent): boolea
  * alias; Ctrl+J is unsuitable because Ink 7 special-cases 0x0A as Enter).
  */
 export function routeChordPanels(ctx: KeyRouteContext, input: string, key: KeyEvent): boolean {
+  if (!ctx.state.bashMode && isPanelLauncherShortcut(input, key)) {
+    ctx.dispatch({ type: 'fKeyPickerOpen' });
+    return true;
+  }
   if (key.ctrl && input === 'b') {
     ctx.dispatch({ type: 'toggleSddBoardMonitor' });
     return true;

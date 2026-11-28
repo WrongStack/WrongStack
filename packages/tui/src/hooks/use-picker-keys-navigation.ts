@@ -1,5 +1,19 @@
 import type { KeyEvent } from '../components/input.js';
+import {
+  isPanelLauncherShortcut,
+  type PanelLauncherAction,
+  panelLauncherEntries,
+  updatePanelLauncher,
+} from '../panel-launcher.js';
+import { pickerBackspace, pickerInputText } from '../picker-text-input.js';
 import type { PickerKeysHost } from './use-picker-keys-types.js';
+
+export function applyPanelLauncherInput(host: PickerKeysHost, action: PanelLauncherAction): void {
+  if (host.panelLauncherRef) {
+    host.panelLauncherRef.current = updatePanelLauncher(host.panelLauncherRef.current, action);
+  }
+  host.dispatch(action);
+}
 
 /**
  * Keys for the navigation pickers — project, sessions panel, slash, F-key and
@@ -130,28 +144,52 @@ export function tryNavigationPickerKeys(
 
   // ── F-key panel picker ─────────────────────────────────────
   if (state.fKeyPicker.open) {
+    // PTY reads can batch text, arrow keys and Enter before the next render.
+    const picker = host.panelLauncherRef?.current ?? state.fKeyPicker;
+    if (!picker.open) return true;
+    const query = picker.query ?? '';
+    if (isPanelLauncherShortcut(input, key)) {
+      applyPanelLauncherInput(host, { type: 'fKeyPickerClose' });
+      return true;
+    }
     if (key.ctrl || key.meta) return true;
     if (key.escape) {
-      dispatch({ type: 'fKeyPickerClose' });
+      applyPanelLauncherInput(
+        host,
+        query ? { type: 'fKeyPickerSearch', query: '' } : { type: 'fKeyPickerClose' },
+      );
       return true;
     }
     if (key.mouse?.kind === 'wheel') {
-      dispatch({ type: 'fKeyPickerMove', delta: key.mouse.wheel > 0 ? -1 : 1 });
+      applyPanelLauncherInput(host, {
+        type: 'fKeyPickerMove',
+        delta: key.mouse.wheel > 0 ? -1 : 1,
+      });
       return true;
     }
     if (key.upArrow) {
-      dispatch({ type: 'fKeyPickerMove', delta: -1 });
+      applyPanelLauncherInput(host, { type: 'fKeyPickerMove', delta: -1 });
       return true;
     }
     if (key.downArrow) {
-      dispatch({ type: 'fKeyPickerMove', delta: 1 });
+      applyPanelLauncherInput(host, { type: 'fKeyPickerMove', delta: 1 });
       return true;
     }
     if (isEnter) {
       if (debouncedEnter(host)) return true;
-      host.onFKeyPickerEnter?.();
+      const entry = panelLauncherEntries(query)[picker.selected];
+      if (entry) {
+        applyPanelLauncherInput(host, { type: 'fKeyPickerClose' });
+        host.onFKeyPickerEnter?.(entry);
+      }
       return true;
     }
+    if (key.backspace) {
+      applyPanelLauncherInput(host, { type: 'fKeyPickerSearch', query: pickerBackspace(query) });
+      return true;
+    }
+    const text = pickerInputText(input);
+    if (text) applyPanelLauncherInput(host, { type: 'fKeyPickerSearch', query: query + text });
     return true;
   }
 

@@ -1,4 +1,27 @@
+import type { SlashCommandRegistry } from '@wrongstack/core/registry';
+
 type SubmitHistoryRoute = 'slash' | 'normal';
+
+const NAVIGATION_COMMANDS = new Set([
+  'panels',
+  'f',
+  'help',
+  'model',
+  'project',
+  'resume',
+  'settings',
+  'statusline',
+]);
+
+/** A bare registered command that opens a TUI surface without submitting work. */
+export function isBareNavigationCommand(
+  trimmed: string,
+  registry: Pick<SlashCommandRegistry, 'get'>,
+): boolean {
+  if (!trimmed.startsWith('/') || /\s/u.test(trimmed)) return false;
+  const command = registry.get(trimmed.slice(1));
+  return command !== undefined && NAVIGATION_COMMANDS.has(command.name);
+}
 
 /**
  * Decide whether a submitted input should be pushed into input history.

@@ -6,10 +6,11 @@ import type {
 } from '@wrongstack/contracts/types';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTerminalMouse } from '../hooks/use-terminal-mouse.js';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
-import { Box, type DOMElement, Text, useInput, useStdin } from '../ink.js';
+import { Box, type DOMElement, Text, useInput } from '../ink.js';
 import { previousGraphemeIndex } from '../input-graphemes.js';
-import { isLeakedMouseInput, parseMouseEvents, splitTrailingMousePartial } from '../mouse.js';
+import { isLeakedMouseInput } from '../mouse.js';
 import type { AnswerDraft, Draft } from './user-input-draft.js';
 import {
   answerMarker,
@@ -74,7 +75,6 @@ function UserInputForm({ pending, onInterrupt }: UserInputPromptProps): React.Re
   const [notice, setNotice] = useState('');
   const [draft, setDraft] = useState<Draft>(() => initialDraft(pending.request));
   const submitButtonRef = useRef<DOMElement | null>(null);
-  const mousePartialRef = useRef('');
 
   const allQuestions = useMemo(
     () => pending.request.tabs.flatMap((tab) => tab.questions),
@@ -146,30 +146,15 @@ function UserInputForm({ pending, onInterrupt }: UserInputPromptProps): React.Re
     });
   };
 
-  const { stdin } = useStdin();
-  useEffect(() => {
-    if (!stdin) return;
-    const handleMouse = (data: Buffer) => {
-      const { consumed, pending: partial } = splitTrailingMousePartial(
-        mousePartialRef.current + data.toString(),
-      );
-      mousePartialRef.current = partial;
-      for (const event of parseMouseEvents(consumed)) {
-        if (
-          validation.valid &&
-          event.kind === 'press' &&
-          event.button === 'left' &&
-          pointInsideElement(submitButtonRef.current, event.x, event.y)
-        ) {
-          submit();
-        }
-      }
-    };
-    stdin.on('data', handleMouse);
-    return () => {
-      stdin.off('data', handleMouse);
-    };
-  }, [stdin, validation.valid, submit]);
+  useTerminalMouse((event) => {
+    if (
+      event.kind === 'press' &&
+      event.button === 'left' &&
+      pointInsideElement(submitButtonRef.current, event.x, event.y)
+    ) {
+      submit();
+    }
+  }, validation.valid);
 
   useInput(
     (input, key) => {

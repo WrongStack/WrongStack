@@ -160,6 +160,7 @@ export type AppActionRuntime =
   | { type: 'projectPickerFilter'; filter: string }
   | { type: 'projectPickerHint'; text?: string | undefined }
   | { type: 'fKeyPickerOpen' }
+  | { type: 'fKeyPickerSearch'; query: string }
   | { type: 'fKeyPickerClose' }
   | { type: 'fKeyPickerMove'; delta: number }
   | { type: 'setInputHistory'; entries: string[] }

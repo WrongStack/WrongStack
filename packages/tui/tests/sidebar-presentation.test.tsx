@@ -17,6 +17,32 @@ const BREAKDOWN: ContextBreakdown = {
 };
 
 describe('right sidebar presentation', () => {
+  it('fits the compact session title and a labelled context meter into 20 columns', () => {
+    const view = render(
+      <SidebarContent
+        width={20}
+        compact
+        entries={{}}
+        fleetCounts={undefined}
+        provider="anthropic"
+        model="anthropic/claude-sonnet"
+        contextWindow={{ used: 8_000, max: 10_000 }}
+      />,
+    );
+    try {
+      const lines = (view.lastFrame() ?? '').split('\n');
+      expect(lines[0]).toContain('╭─ SESSION ');
+      expect(lines[1]).toContain('claude-sonnet');
+      expect(lines[2]).toMatch(/Context\s+80%/);
+      expect(lines[3]).toMatch(/^█+░+$/);
+      expect(displayWidth(lines[3] ?? '')).toBe(16);
+      expect(lines[4]).toBe('8.0k / 10k');
+      expect(lines.every((line) => displayWidth(line) <= 16)).toBe(true);
+    } finally {
+      view.unmount();
+    }
+  });
+
   it('allocates the context spectrum across the exact content width', () => {
     const segments = contextSpectrum(BREAKDOWN, { used: 8_000, max: 10_000 }, 16);
 

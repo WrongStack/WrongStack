@@ -8,7 +8,7 @@
  * *before* its non-picker dispatch and bails on `true`.
  */
 
-import { useCallback } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { KeyEvent } from '../components/input.js';
 import { tryAuthModelPickerKeys } from './use-picker-keys-auth-model.js';
 import { routePickerPaste } from './use-picker-keys-paste.js';
@@ -29,10 +29,15 @@ function debouncedEnter(host: PickerKeysHost): boolean {
 export function usePickerKeys(
   host: PickerKeysHost,
 ): (input: string, key: KeyEvent, isEnter: boolean) => boolean {
+  const panelLauncherRef = useRef(host.state.fKeyPicker);
+  useLayoutEffect(() => {
+    panelLauncherRef.current = host.state.fKeyPicker;
+  }, [host.state.fKeyPicker]);
   return useCallback(
     (input: string, key: KeyEvent, isEnter: boolean): boolean => {
+      const pickerHost = host.state.fKeyPicker.open ? { ...host, panelLauncherRef } : host;
       // A paste is text for the focused field, never a shortcut or y/N answer.
-      if (key.paste) return routePickerPaste(host, input);
+      if (key.paste) return routePickerPaste(pickerHost, input);
 
       // 1. Auth & Model & Agent mode pickers
       if (tryAuthModelPickerKeys(host, input, key, isEnter, debouncedEnter)) {
@@ -40,7 +45,7 @@ export function usePickerKeys(
       }
 
       // 2. Settings, tools, and operational pickers/panels
-      if (tryToolsSettingsPickerKeys(host, input, key, isEnter, debouncedEnter)) {
+      if (tryToolsSettingsPickerKeys(pickerHost, input, key, isEnter, debouncedEnter)) {
         return true;
       }
 

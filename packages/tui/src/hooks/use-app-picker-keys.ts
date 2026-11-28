@@ -6,13 +6,12 @@ import { useEffect, useRef } from 'react';
 import type { Action } from '../app-action-type.js';
 import type { AppProps } from '../app-props.js';
 import type { State } from '../app-state.js';
-import { F_KEY_ENTRIES } from '../components/f-key-picker.js';
 import { filterPromptPicker } from '../components/prompt-picker.js';
 import { THINKING_WORD_FIELD, WRONGPROXY_URL_FIELD } from '../components/settings-picker-model.js';
 import type { StatuslineItem } from '../components/statusline-picker.js';
 import { actionForFKeyPanel } from '../f-key-panels.js';
 import { resumeBlockedReason } from '../resume-load.js';
-import { selectedSlashCommandLine } from '../slash-command-search.js';
+import { resolveSlashPickerSubmit, slashPickerQuery } from '../slash-command-search.js';
 import { createResumeRunner } from './app-resume-runner.js';
 import { forkAtCheckpoint } from './fork-at-checkpoint.js';
 import type { useAuthPanel } from './use-auth-panel.js';
@@ -38,6 +37,7 @@ interface UseAppPickerKeysOptions {
   lastEnterAtRef: MutableRefObject<number>;
   inputGateRef: MutableRefObject<boolean>;
   submitRef: MutableRefObject<(text?: string) => void>;
+  draftRef: { readonly current: { buffer: string } };
   promptUsageRef: MutableRefObject<PromptUsageStore | null>;
   setDraft: (buffer: string, cursor: number) => void;
   acceptSlashPickerSelection: () => void;
@@ -70,6 +70,7 @@ export function useAppPickerKeys({
   lastEnterAtRef,
   inputGateRef,
   submitRef,
+  draftRef,
   promptUsageRef,
   setDraft,
   acceptSlashPickerSelection,
@@ -432,14 +433,18 @@ export function useAppPickerKeys({
       }
     },
     onSlashPickerEnter: () => {
-      const line = selectedSlashCommandLine(state.slashPicker);
+      const buffer = draftRef.current.buffer;
+      const line = resolveSlashPickerSubmit(state.slashPicker, buffer, (name) =>
+        Boolean(host.slashRegistry.get(name)),
+      );
       if (line) {
         submitRef.current(line);
-      } else {
+      } else if (slashPickerQuery(buffer) === state.slashPicker.query) {
         acceptSlashPickerSelection();
       }
     },
     onSlashPickerTab: () => {
+      if (slashPickerQuery(draftRef.current.buffer) !== state.slashPicker.query) return;
       if (state.slashPicker.matches.length > 0) {
         const sel = state.slashPicker.matches[state.slashPicker.selected];
         if (sel) {
@@ -450,10 +455,6 @@ export function useAppPickerKeys({
     },
     onSettingsPickerEnter: () => {
       const sp = state.settingsPicker;
-      if (sp.filter !== '') {
-        dispatch({ type: 'settingsFilterSet', filter: '' });
-        return;
-      }
       if (sp.field === THINKING_WORD_FIELD) {
         dispatch({ type: 'settingsThinkingEditStart' });
       } else if (sp.field === WRONGPROXY_URL_FIELD) {
@@ -494,11 +495,7 @@ export function useAppPickerKeys({
     onAuthConfirm: authPanelController.onAuthConfirm,
     onAuthFlowCancel: authPanelController.onAuthFlowCancel,
     onAuthCtrlC: authPanelController.onAuthCtrlC,
-    onFKeyPickerEnter: () => {
-      const selected = state.fKeyPicker.selected;
-      const entry = F_KEY_ENTRIES[selected];
-      if (!entry) return;
-      dispatch({ type: 'fKeyPickerClose' });
+    onFKeyPickerEnter: (entry) => {
       // Mirror routeFKeyPanels: entries with host-side work must run it on the
       // picker path too, or the panel opens without loading its data (F10
       // previously showed stale/empty sessions until the 5s auto-refresh).

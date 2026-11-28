@@ -8,6 +8,15 @@ type SlashCommandEntry = {
 };
 
 const CATEGORY_ORDER = ['Run', 'Session', 'Inspect', 'Agent', 'Config', 'App'] as const;
+export const STARTER_COMMANDS: readonly string[] = [
+  'model',
+  'project',
+  'resume',
+  'settings',
+  'panels',
+  'sidebar',
+  'help',
+];
 
 type RankedMatch = SlashCommandMatch & {
   rank: number;
@@ -23,6 +32,24 @@ export function selectedSlashCommandLine(picker: {
   return picked ? `/${picked.name}` : null;
 }
 
+export function slashPickerQuery(buffer: string): string | undefined {
+  const trimmed = buffer.trimStart();
+  if (!trimmed.startsWith('/') || /\s/u.test(trimmed)) return undefined;
+  return trimmed.slice(1).toLowerCase();
+}
+
+/** Use the visible selection only while it describes the current draft. */
+export function resolveSlashPickerSubmit(
+  picker: Parameters<typeof selectedSlashCommandLine>[0] & { query: string },
+  buffer: string,
+  hasCommand: (name: string) => boolean,
+): string | null {
+  const query = slashPickerQuery(buffer);
+  if (query === undefined) return buffer.trim() || null;
+  if (query === picker.query) return selectedSlashCommandLine(picker);
+  return hasCommand(query) ? `/${query}` : null;
+}
+
 export function buildSlashCommandMatches(
   entries: SlashCommandEntry[],
   rawQuery: string,
@@ -34,6 +61,15 @@ export function buildSlashCommandMatches(
     const ranked = rankSlashCommand(entry, query);
     if (!ranked) continue;
     matches.push(ranked);
+  }
+
+  if (query && matches.length === 0) {
+    for (const entry of entries) {
+      if (entry.cmd.hidden) continue;
+      if (!entry.cmd.description.toLowerCase().includes(query)) continue;
+      const match = rankSlashCommand(entry, '');
+      if (match) matches.push({ ...match, rank: 100 });
+    }
   }
 
   return matches
@@ -65,7 +101,8 @@ function rankSlashCommand(entry: SlashCommandEntry, query: string): RankedMatch 
   let matchedAlias: string | undefined;
 
   if (query === '') {
-    rank = 100;
+    const starter = STARTER_COMMANDS.indexOf(lowerName);
+    rank = starter === -1 ? 100 : starter;
   } else if (lowerName === query) {
     rank = 0;
   } else if (namespaced && lowerBare === query) {

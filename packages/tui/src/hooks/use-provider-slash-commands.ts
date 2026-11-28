@@ -70,21 +70,27 @@ export function useProviderSlashCommands(deps: TuiSlashCommandOptions): void {
     });
   }, [slashRegistry, getPickableProviders, switchProviderAndModel, openModelPicker]);
 
-  // Register the TUI-only `/f` command — opens the keyboard-navigable F-key panel picker.
+  // Keep the TUI override of the CLI's /f entry alongside the discoverable command.
   useEffect(() => {
-    const cmd = {
-      name: 'f',
-      description: 'Open F-key panel picker. Arrow keys to navigate, Enter to open, Esc to close.',
-      async run() {
-        openFKeyPicker();
-        return { message: undefined };
-      },
+    const run = async () => {
+      openFKeyPicker();
+      return { message: undefined };
     };
-    // Register as an official TUI plugin so it overrides the CLI's text-based
-    // /f command. Without this, only /f 1..12 would work.
-    return registerSlashCommandLifecycle(slashRegistry, cmd, {
-      owner: 'tui',
-      official: true,
-    });
+    const options = { owner: 'tui', official: true };
+    const description = 'Find and open a workspace panel by name or shortcut.';
+    const releasePanels = registerSlashCommandLifecycle(
+      slashRegistry,
+      { name: 'panels', description, run },
+      options,
+    );
+    const releaseLegacy = registerSlashCommandLifecycle(
+      slashRegistry,
+      { name: 'f', description, hidden: true, run },
+      options,
+    );
+    return () => {
+      releaseLegacy();
+      releasePanels();
+    };
   }, [slashRegistry, openFKeyPicker]);
 }

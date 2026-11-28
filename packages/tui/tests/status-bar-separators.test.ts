@@ -360,11 +360,7 @@ describe('StatusBar chip separators', () => {
     expect(microFrame).not.toContain('xhigh'); // micro drops the suffix
   });
 
-  it('omits the effort suffix in minimum mode', () => {
-    // Minimum is the default statusline and its chips are single-level
-    // elements the fitter can only DROP, never degrade — a qualifier here
-    // could never shed, so it would evict trailing chips at moderate widths.
-    // Same reason the minimum context chip omits its `[strategy]`.
+  it('shows the short model name without an effort suffix in minimum mode', () => {
     const frame = frameOf({
       mode: 'minimum',
       provider: 'openai',
@@ -373,7 +369,8 @@ describe('StatusBar chip separators', () => {
       hiddenItems: ['state'],
     });
 
-    expect(frame).toContain('openai/gpt-5.6');
+    expect(frame).toContain('gpt-5.6');
+    expect(frame).not.toContain('openai/');
     expect(frame).not.toContain('xhigh');
   });
 
@@ -562,7 +559,8 @@ describe('StatusBar chip separators', () => {
     });
     expect(frame).toContain('wait 3s');
     expect(frame).toContain('terminal-mo');
-    expect(frame).toContain('ctx 0.3%');
+    expect(frame).toMatch(/^ wait 3s · terminal-mo[^\n]* · (?:Context|ctx) 0\.3%/);
+    expect(clickMapRef.current?.lines[0]?.used).toBe(displayWidth(frame.trim()));
     expect(frame).not.toMatch(/\+\d+/);
     expect(clickMapRef.current?.lines[0]?.spans.map((span) => span.id)).toEqual([
       'breaker',

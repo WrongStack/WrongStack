@@ -478,6 +478,7 @@ export type PanelState = {
   fKeyPicker: {
     open: boolean;
     selected: number;
+    query?: string | undefined;
   };
   /** Pending tool confirmations — queue to handle multiple tools requesting confirmation. */
   confirmQueue: {

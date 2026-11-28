@@ -291,13 +291,35 @@ export function visualCodebase(
     }
     return rows.slice(0, VISUAL_MAX_LINES);
   }
-  if (toolName === 'codebase-incoming-calls' || toolName === 'codebase-outgoing-calls') {
-    const total = numOf(obj['total']) ?? (Array.isArray(obj['calls']) ? obj['calls'].length : 0);
+  if (
+    toolName === 'codebase-calls' ||
+    toolName === 'codebase-incoming-calls' ||
+    toolName === 'codebase-outgoing-calls'
+  ) {
+    const incomingObj =
+      obj['incoming'] && typeof obj['incoming'] === 'object'
+        ? (obj['incoming'] as Record<string, unknown>)
+        : undefined;
+    const outgoingObj =
+      obj['outgoing'] && typeof obj['outgoing'] === 'object'
+        ? (obj['outgoing'] as Record<string, unknown>)
+        : undefined;
+    const calls = Array.isArray(obj['calls'])
+      ? obj['calls']
+      : [
+          ...(Array.isArray(incomingObj?.['calls']) ? incomingObj['calls'] : []),
+          ...(Array.isArray(outgoingObj?.['calls']) ? outgoingObj['calls'] : []),
+        ];
+    const total = numOf(obj['total']) ?? calls.length;
     const targetSymbol = stringOf(obj['symbol']) ?? '';
+    const direction = stringOf(obj['direction']);
     const label =
-      toolName === 'codebase-incoming-calls'
-        ? `${total} caller${total === 1 ? '' : 's'} for "${targetSymbol}"`
-        : `${total} outgoing call${total === 1 ? '' : 's'} from "${targetSymbol}"`;
+      toolName === 'codebase-calls' && direction === 'both'
+        ? `${total} call${total === 1 ? '' : 's'} (incoming + outgoing) for "${targetSymbol}"`
+        : toolName === 'codebase-incoming-calls' ||
+            (toolName === 'codebase-calls' && direction !== 'outgoing')
+          ? `${total} caller${total === 1 ? '' : 's'} for "${targetSymbol}"`
+          : `${total} outgoing call${total === 1 ? '' : 's'} from "${targetSymbol}"`;
     const rows: ToolVisualLine[] = [
       {
         kind: 'ok',
@@ -305,7 +327,6 @@ export function visualCodebase(
         text: label,
       },
     ];
-    const calls = Array.isArray(obj['calls']) ? obj['calls'] : [];
     for (const call of calls.slice(0, 5)) {
       if (call && typeof call === 'object') {
         const c = call as Record<string, unknown>;

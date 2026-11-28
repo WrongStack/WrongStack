@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { TerminalReportParser } from '../src/terminal-reports.js';
+import { EventEmitter } from 'node:events';
+import { describe, expect, it, vi } from 'vitest';
+import { subscribeTerminalReports, TerminalReportParser } from '../src/terminal-reports.js';
 
 describe('TerminalReportParser', () => {
   it.each(['\x1bOP', '\x1b[24~', '\x1b[<64;120;40M'])(
@@ -38,4 +39,32 @@ describe('TerminalReportParser', () => {
     expect(parser.hasPendingControl).toBe(false);
     expect(parser.push('M\x1b[<64;\x1bOQ')).toEqual(['\x1bOQ']);
   });
+
+  it('delivers complete reports before and after a trailing partial report in order', () => {
+    const parser = new TerminalReportParser();
+    expect(parser.push('text\x1b[<0;12;34m\x1b[<64;9')).toEqual(['\x1b[<0;12;34m']);
+    expect(parser.push(';8M\x1bOR')).toEqual(['\x1b[<64;9;8M', '\x1bOR']);
+  });
+});
+
+it('expires a standalone escape and removes its listener and timer on unsubscribe', () => {
+  vi.useFakeTimers();
+  const stdin = new EventEmitter();
+  const report = vi.fn();
+  const stop = subscribeTerminalReports(stdin, report);
+  try {
+    stdin.emit('data', '\x1b');
+    vi.advanceTimersByTime(21);
+    stdin.emit('data', '[<64;9;8M');
+    expect(report).not.toHaveBeenCalled();
+
+    stdin.emit('data', '\x1b[<64;9;8M\x1b[');
+    expect(report).toHaveBeenCalledExactlyOnceWith('\x1b[<64;9;8M');
+    stop();
+    expect(stdin.listenerCount('data')).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    stop();
+    vi.useRealTimers();
+  }
 });

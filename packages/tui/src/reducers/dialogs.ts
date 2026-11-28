@@ -7,7 +7,7 @@ import {
   authPanelRows,
 } from '../auth-panel-model.js';
 import { nextSendModeIndex, SEND_MODE_OPTIONS } from '../components/send-mode-model.js';
-import { F_KEY_PANEL_ENTRIES } from '../f-key-panels.js';
+import { updatePanelLauncher } from '../panel-launcher.js';
 import { closePanels, firstSelectable, skipDivider } from './helpers.js';
 
 const dialogActionTypes = [
@@ -37,6 +37,7 @@ const dialogActionTypes = [
   'projectPickerFilter',
   'projectPickerHint',
   'fKeyPickerOpen',
+  'fKeyPickerSearch',
   'fKeyPickerClose',
   'fKeyPickerMove',
   'confirmOpen',
@@ -296,17 +297,15 @@ export function reduceDialogs(state: State, action: DialogAction): State {
     case 'projectPickerHint':
       return { ...state, projectPicker: { ...state.projectPicker, hint: action.text } };
     case 'fKeyPickerOpen':
-      return { ...state, ...closePanels(state), fKeyPicker: { open: true, selected: 0 } };
+      return {
+        ...state,
+        ...closePanels(state),
+        fKeyPicker: updatePanelLauncher(state.fKeyPicker, action),
+      };
     case 'fKeyPickerClose':
-      return { ...state, fKeyPicker: { open: false, selected: 0 } };
-    case 'fKeyPickerMove': {
-      // Derived from the table, not hardcoded — a literal `12` silently
-      // made the 13th entry (Ctrl+N connections) unreachable by arrow keys
-      // when the table grew.
-      const count = F_KEY_PANEL_ENTRIES.length;
-      const next = (state.fKeyPicker.selected + action.delta + count) % count;
-      return { ...state, fKeyPicker: { ...state.fKeyPicker, selected: next } };
-    }
+    case 'fKeyPickerSearch':
+    case 'fKeyPickerMove':
+      return { ...state, fKeyPicker: updatePanelLauncher(state.fKeyPicker, action) };
     case 'confirmOpen':
       return { ...state, confirmQueue: [...state.confirmQueue, action.info] };
     case 'confirmClose':

@@ -96,8 +96,7 @@ export function useSettingsSlashCommands(
     const cmd = {
       name: 'settings',
       aliases: ['config', 'prefs'],
-      description:
-        'Open the settings editor, or set a value inline: /settings [<chord> [<value>]].',
+      description: 'Change preferences or set a value inline.',
       argsHint: '[<chord> [<value>]]',
       help:
         'Open the settings editor.\n\n' +

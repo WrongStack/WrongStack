@@ -1,16 +1,8 @@
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTerminalMouse } from '../hooks/use-terminal-mouse.js';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
-import {
-  Box,
-  type DOMElement,
-  type InputOptions,
-  measureElement,
-  Text,
-  useInput,
-  useStdin,
-} from '../ink.js';
-import { parseMouseEvents, splitTrailingMousePartial } from '../mouse.js';
+import { Box, type DOMElement, type InputOptions, measureElement, Text, useInput } from '../ink.js';
 import { displayWidth, truncateDisplay } from '../terminal-width.js';
 import { theme } from '../theme.js';
 
@@ -129,7 +121,6 @@ export function MonitorShell({
   const headerRef = useRef<DOMElement>(null);
   const rightRef = useRef<DOMElement>(null);
   const [headerFit, setHeaderFit] = useState<{ header: number; right: number } | null>(null);
-  const { stdin } = useStdin();
   const showRight = size.columns >= 64 && right != null;
   const compactClose = size.rows < 8 ? viewport?.functionKey : null;
   const panelFooter = compactClose ? (
@@ -154,9 +145,10 @@ export function MonitorShell({
   });
   const available = headerFit?.header || size.contentWidth;
   const kickerFits =
+    size.columns >= 64 &&
     kicker !== undefined &&
     kicker !== '' &&
-    displayWidth(`${icon} ${title} / ${kicker}`) + (showRight ? (headerFit?.right ?? 0) + 1 : 0) <=
+    displayWidth(`${icon} ${title} · ${kicker}`) + (showRight ? (headerFit?.right ?? 0) + 1 : 0) <=
       available;
   useLayoutEffect(() => {
     if (!viewport || !bodyRef.current || !contentRef.current) return;
@@ -177,38 +169,28 @@ export function MonitorShell({
     },
     { isActive: viewport !== null && inputActive },
   );
-  useEffect(() => {
-    if (!inputActive || !viewport || !wheelScroll || !stdin || maxScroll === 0) return;
-    let partial = '';
-    const onData = (data: Buffer | string) => {
-      const chunk = splitTrailingMousePartial(partial + data.toString());
-      partial = chunk.pending;
-      if (!bodyRef.current) return;
+  useTerminalMouse(
+    (event) => {
+      if (event.kind !== 'wheel' || !bodyRef.current) return;
       const rect = measureElement(bodyRef.current);
-      for (const event of parseMouseEvents(chunk.consumed)) {
-        if (
-          event.kind !== 'wheel' ||
-          event.x <= rect.x ||
-          event.x > rect.x + rect.width ||
-          event.y <= rect.y ||
-          event.y > rect.y + rect.height
-        )
-          continue;
+      if (
+        event.x > rect.x &&
+        event.x <= rect.x + rect.width &&
+        event.y > rect.y &&
+        event.y <= rect.y + rect.height
+      ) {
         setScroll((value) => Math.max(0, Math.min(maxScroll, value - event.wheel * 3)));
       }
-    };
-    stdin.on('data', onData);
-    return () => {
-      stdin.off('data', onData);
-    };
-  }, [stdin, viewport, wheelScroll, maxScroll, inputActive]);
+    },
+    inputActive && viewport !== null && wheelScroll && maxScroll > 0,
+  );
   return (
     <Box
       alignSelf="stretch"
       width="100%"
       flexDirection="column"
       borderStyle="round"
-      borderColor={accent}
+      borderColor={theme.borderActive}
       paddingX={1}
       flexGrow={grow ? 1 : 0}
       maxHeight={viewport ? Math.min(maxHeight ?? viewport.rows, viewport.rows) : maxHeight}
@@ -218,15 +200,15 @@ export function MonitorShell({
         {/* While a kicker is shown it yields first: until a resize is
             re-measured it truncates, never the title. */}
         <Box flexShrink={kickerFits ? 0 : 1}>
-          <Text color={accent} bold wrap="truncate-end">
-            {icon} {title}
+          <Text color={theme.textPrimary} bold wrap="truncate-end">
+            <Text color={accent}>{icon}</Text> {title}
           </Text>
         </Box>
         {kickerFits ? (
           <Box flexShrink={1}>
             <Text color={theme.textMuted} wrap="truncate-end">
               {' '}
-              / {kicker}
+              · {kicker}
             </Text>
           </Box>
         ) : null}

@@ -2,15 +2,15 @@ import type React from 'react';
 import { useEffect } from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, Text } from '../ink.js';
+import { displayWidth } from '../terminal-width.js';
+import { theme } from '../theme.js';
 import { SETTINGS_PICKER_MAX_HEIGHT } from '../ui-contracts.js';
-import { buildSettingsFilterState } from './settings-picker-filter.js';
-import { SETTINGS_PICKER_JUMP_CHORDS } from './settings-picker-jumps.js';
+import { CompactPicker } from './compact-picker.js';
+import { buildSettingsFilterState, focusedSettingsSearchField } from './settings-picker-filter.js';
 import type { SettingsPickerProps } from './settings-picker-props.js';
-import {
-  deriveSettingsSectionFieldStarts,
-  SettingsPickerRowList,
-} from './settings-picker-row-list.js';
+import { SettingsPickerRowList } from './settings-picker-row-list.js';
 import { buildSettingsPickerRows } from './settings-picker-rows.js';
+import { SETTINGS_SECTIONS, settingsSectionIndex } from './settings-picker-sections.js';
 
 export {
   SETTINGS_PICKER_JUMP_CHORDS,
@@ -48,35 +48,10 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
   });
 
   const { filterActive, rankedResults, filteredFieldIndices, highlightSegments } =
-    buildSettingsFilterState(filter, SETTINGS_PICKER_JUMP_CHORDS);
+    buildSettingsFilterState(filter);
+  const searchField = focusedSettingsSearchField(field, filteredFieldIndices);
+  const displayedField = searchField ?? field;
 
-  // ── Terminal geometry & row budget ──────────────────────────────────
-  //
-  // The picker must NEVER emit more terminal rows than are available.
-  // An overflowing frame desyncs Ink's erase math: previously-written
-  // rows survive into the next frame, duplicate/stale content stacks
-  // up, and the top of the screen turns into a garbled block — the bug
-  // seen when scrolling fields on short terminals like Ubuntu's default
-  // 24-row GNOME Terminal.
-  //
-  // Two safety layers work together:
-  //   1. VISIBLE_FIELDS  — limits how many field rows are rendered so
-  //                        the content normally fits without clipping.
-  //   2. height + overflowY — a hard cap on the picker Box that clips
-  //                        any residual overflow (estimation error,
-  //                        unexpected section headers, etc.) instead of
-  //                        scrolling the terminal.
-  //
-  // Both numbers derive from the same chain so they cannot disagree:
-  //
-  //   pickerHeight     = clamp(termRows − inputHeight − bottomChromeRows, borderRows, maxHeight)
-  //   innerHeight      = pickerHeight − BORDER_ROWS
-  //   visible window  = largest centered field range whose exact wrapped
-  //                     field rows + intersecting headers fit innerHeight.
-  //
-  // Field rows render a 40-char prefix ("  " + label.padEnd(26) +
-  // value.padEnd(12)) followed by detail text. Deriving each field's wrapped
-  // line cost avoids both narrow-terminal overflow and wide blank gaps.
   const { columns: termCols, rows: termRows } = useTerminalSize({
     fallbackColumns: 80,
     fallbackRows: 24,
@@ -86,7 +61,7 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
   // borderStyle="round" consumes 2 cols (left + right borders);
   // paddingX={1} consumes 2 more (1 col each side).
   const contentWidth = Math.max(10, (columns ?? termCols) - 4);
-  const compact = maxRows !== undefined && maxRows < 12;
+  const compact = contentWidth < 40 || (maxRows !== undefined && maxRows < 12);
   // Match renderPickerRow's exact printable width: selection prefix + padded
   // label + padded value + detail. A fixed "2 lines at 80 cols" estimate
   // over-counted short rows and still left a large blank area in the box.
@@ -96,9 +71,9 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
     const row = rowIdx === undefined ? undefined : rows[rowIdx];
     const printableWidth =
       2 +
-      Math.max(26, (row?.label ?? '').length) +
-      Math.max(12, String(row?.value ?? '').length) +
-      (row?.detail ?? '').length;
+      Math.max(26, displayWidth(row?.label ?? '')) +
+      Math.max(12, displayWidth(row?.value ?? '')) +
+      (fieldIdx === displayedField && row?.detail ? displayWidth(row.detail) + 1 : 0);
     return Math.max(1, Math.ceil(printableWidth / contentWidth));
   };
 
@@ -112,49 +87,61 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
   // four-rail worst case.
   const bottomChromeRows = statuslineMode === 'detailed' ? 4 : 1;
   const BORDER_ROWS = 2; // picker top + bottom borders
-  // Title + legend/filter summary + footer. The keyboard legend wraps to a
-  // second line below 64 content columns, so reserve that real extra row.
+  // Title, legend/filter summary, and profile scope.
   const BASE_CHROME_ROWS = 3;
 
   // Picker Box height (borders included). Leaves INPUT_ROWS for the
   // Input box and bottomChromeRows for StatusBar below.
-  // Keep only the two border rows as the minimum so tiny terminals do not
-  // reserve content space they cannot display. The max prevents large
-  // terminals from expanding the menu to the full available screen height.
   const pickerHeight = Math.min(
     SETTINGS_PICKER_MAX_HEIGHT,
-    Math.max(BORDER_ROWS, maxRows ?? termRows - INPUT_ROWS - bottomChromeRows),
+    Math.max(1, maxRows ?? termRows - INPUT_ROWS - bottomChromeRows),
   );
+  const sectionIndex = settingsSectionIndex(field);
+  const section = SETTINGS_SECTIONS[sectionIndex];
+  const sectionStart = section?.start ?? 0;
+  const sectionEnd = SETTINGS_SECTIONS[sectionIndex + 1]?.start ?? fieldRowIndex.length;
+  const searching = Boolean(filter);
+  const title = section && !searching ? `Settings / ${section.title}` : 'Settings';
+  const searchPrompt = 'Search all settings · Esc back';
+  const searchControls = 'Enter open · Esc back';
+  const legends = [
+    'Tab section · ↑↓ field · ←→ change · / find · Esc close',
+    'Tab section · ↑↓ · ←→ · / · Esc',
+    'Tab · ←→ · / · Esc',
+  ];
+  const legend = legends.find((line) => displayWidth(line) <= contentWidth) ?? 'Esc';
+  if (pickerHeight <= 4) {
+    const selected = rows[fieldRowIndex[displayedField] ?? -1];
+    return (
+      <CompactPicker
+        label={
+          selected?.label && (!filterActive || searchField !== undefined)
+            ? [selected.label, selected.value].filter(Boolean).join(' · ')
+            : undefined
+        }
+        emptyLabel="No matching settings"
+        position={filter || 'Tab section'}
+        columns={columns ?? termCols}
+        rows={pickerHeight}
+        context={
+          hint ||
+          (searchField !== undefined
+            ? searchControls
+            : searching
+              ? searchPrompt
+              : `${title} · ←→ change`)
+        }
+      />
+    );
+  }
   const innerHeight = pickerHeight - BORDER_ROWS;
 
-  // VISIBLE_FIELDS — non-filter mode. Each field row renders linesPerField
-  // lines; section headers (── Section ──) render one line and only for
-  // sections that intersect the window. The old worst-case budget
-  // (linesPerField + 1 per field — one header per field) under-filled the
-  // box whenever fields clustered under headers, leaving a large blank
-  // area above the picker's bottom border. Instead, find the largest
-  // window (centered on the focused field, clamped as before) whose exact
-  // rendered row count fits the available inner height.
-  const totalFields = fieldRowIndex.length; // = SETTINGS_FIELD_COUNT
-
-  // Shared with SettingsPickerRowList so the exact-fit budget and renderer
-  // cannot silently disagree about which fields begin sections.
-  const sectionFieldStarts = deriveSettingsSectionFieldStarts(fieldRowIndex);
-
-  // Exact rows consumed by window [start, end): the measured line cost of
-  // each field, plus one line per section header that intersects the window.
-  // This includes the header of a section that began above the window and
-  // still contains `start`.
+  // Keep the list within the current section; search results have a separate window.
   const countWindowLines = (start: number, end: number): number => {
     let lines = 0;
     for (let fieldIdx = start; fieldIdx < end; fieldIdx++) {
       lines += fieldLineCount(fieldIdx);
     }
-    if (compact) return lines;
-    for (const secStart of sectionFieldStarts) {
-      if (secStart >= start && secStart < end) lines++;
-    }
-    if (start > 0 && !sectionFieldStarts.includes(start)) lines++;
     return lines;
   };
 
@@ -162,19 +149,19 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
   // before). The window grows by exactly one field per step, so the exact
   // row count is monotone in N and binary search finds the maximum fit.
   const windowStartFor = (n: number): number =>
-    totalFields <= n ? 0 : Math.max(0, Math.min(field - Math.floor(n / 2), totalFields - n));
+    Math.max(sectionStart, Math.min(field - Math.floor(n / 2), sectionEnd - n));
 
   const windowFits = (fieldCount: number): boolean => {
     const start = windowStartFor(fieldCount);
-    const end = Math.min(start + fieldCount, totalFields);
-    const scrollIndicatorRows = (start > 0 ? 1 : 0) + (end < totalFields ? 1 : 0);
+    const end = start + fieldCount;
+    const scrollIndicatorRows = Number(start > sectionStart) + Number(end < sectionEnd);
     const chromeRows = BASE_CHROME_ROWS + scrollIndicatorRows + (hint && !compact ? 1 : 0);
     return countWindowLines(start, end) + chromeRows <= innerHeight;
   };
 
   let lo = 1;
-  let hi = totalFields;
-  let VISIBLE_FIELDS = Math.min(1, totalFields);
+  let hi = sectionEnd - sectionStart;
+  let VISIBLE_FIELDS = Math.min(1, hi);
   while (lo <= hi) {
     const mid = Math.floor((lo + hi) / 2);
     if (windowFits(mid)) {
@@ -186,16 +173,16 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
   }
 
   const windowStart = windowStartFor(VISIBLE_FIELDS);
-  const windowEnd = Math.min(windowStart + VISIBLE_FIELDS, totalFields);
-  const hasAbove = windowStart > 0;
-  const hasBelow = windowEnd < totalFields;
+  const windowEnd = windowStart + VISIBLE_FIELDS;
+  const fieldsAbove = windowStart - sectionStart;
+  const fieldsBelow = sectionEnd - windowEnd;
 
   // Filter-mode window has no section headers. Use the most expensive
   // matching field as the per-result budget so broad queries cannot overflow,
   // while short rows are not all charged a stale worst-case width estimate.
   const maxFilteredFieldLines = Math.max(
     1,
-    ...rankedResults.map((result) => fieldLineCount(result.chord.field)),
+    ...rankedResults.map((result) => fieldLineCount(result.field)),
   );
   const FILTER_CHROME_ROWS = BASE_CHROME_ROWS + 2; // worst-case above + below indicators
   const FILTER_VISIBLE_FIELDS = Math.max(
@@ -205,9 +192,7 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
     ),
   );
   const filterMatchCount = rankedResults.length;
-  const filterSelectedIdx = filterActive
-    ? rankedResults.findIndex((r) => r.chord.field === field)
-    : -1;
+  const filterSelectedIdx = filteredFieldIndices.indexOf(displayedField);
   const filterWindowStart =
     !filterActive || filterMatchCount <= FILTER_VISIBLE_FIELDS || filterSelectedIdx < 0
       ? 0
@@ -226,23 +211,23 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
     <Box
       flexDirection="column"
       borderStyle="round"
-      borderColor="yellow"
+      borderColor={theme.borderActive}
       paddingX={1}
-      height={pickerHeight}
+      maxHeight={pickerHeight}
       overflowY="hidden"
     >
-      <Text color="cyan" bold wrap="truncate-end">
-        ━━ Settings ━━ · Jev: /settings jev
+      <Text color={theme.accent} bold wrap="truncate-end">
+        {title}
       </Text>
       {filterActive ? (
         <Text
           wrap="truncate-end"
-          color="yellow"
+          color={theme.accent}
           bold
-        >{`Filter: ${filter} (${filteredFieldIndices.length} match${filteredFieldIndices.length === 1 ? '' : 'es'})`}</Text>
+        >{`Filter: ${filter} (${filteredFieldIndices.length} match${filteredFieldIndices.length === 1 ? '' : 'es'})${searchField === undefined ? '' : ` · ${searchControls}`}`}</Text>
       ) : (
         <Text dimColor wrap="truncate-end">
-          ↑↓ field · ←→ change · / find · Esc close
+          {searching ? searchPrompt : legend}
         </Text>
       )}
       {filterActive && filterHasAbove ? (
@@ -250,8 +235,8 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
           dimColor
         >{`  ↑ ${filterWindowStart} match${filterWindowStart === 1 ? '' : 'es'} above`}</Text>
       ) : null}
-      {!filterActive && hasAbove ? (
-        <Text dimColor>{`  ↑ ${windowStart} field${windowStart === 1 ? '' : 's'} above`}</Text>
+      {!filterActive && fieldsAbove > 0 ? (
+        <Text dimColor>{`  ↑ ${fieldsAbove} field${fieldsAbove === 1 ? '' : 's'} above`}</Text>
       ) : null}
       {filterActive && filteredFieldIndices.length === 0 ? (
         <Text dimColor italic>
@@ -260,7 +245,7 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
       ) : null}
       <SettingsPickerRowList
         rows={rows}
-        field={field}
+        field={displayedField}
         fieldRowIndex={fieldRowIndex}
         filterActive={filterActive}
         rankedResults={rankedResults}
@@ -276,10 +261,8 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
           dimColor
         >{`  ↓ ${filterMatchCount - filterWindowEnd} match${filterMatchCount - filterWindowEnd === 1 ? '' : 'es'} below`}</Text>
       ) : null}
-      {!filterActive && hasBelow ? (
-        <Text
-          dimColor
-        >{`  ↓ ${totalFields - windowEnd} field${totalFields - windowEnd === 1 ? '' : 's'} below`}</Text>
+      {!filterActive && fieldsBelow > 0 ? (
+        <Text dimColor>{`  ↓ ${fieldsBelow} field${fieldsBelow === 1 ? '' : 's'} below`}</Text>
       ) : null}
       <Text dimColor wrap="truncate-end">
         {compact && hint

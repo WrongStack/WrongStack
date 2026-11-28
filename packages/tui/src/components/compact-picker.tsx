@@ -15,7 +15,7 @@ interface CompactPickerProps {
   columns: number;
   rows: number;
   context?: string | undefined;
-  action?: 'run' | 'attach';
+  action?: 'run' | 'attach' | 'open';
   preserveEnd?: boolean;
 }
 

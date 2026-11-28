@@ -5,8 +5,10 @@ import { clearConfirmationKeyResult } from './components/clear-confirm-panel.js'
 import { exitConfirmationDecision } from './components/exit-confirm-panel.js';
 import type { KeyEvent } from './components/input.js';
 import { DEFAULT_STATUSLINE_MODE } from './components/settings-picker.js';
+import { adjacentSettingsSectionField } from './components/settings-picker-sections.js';
 import { slashConfirmationDecision } from './components/slash-confirm-panel.js';
 import { escCloseAction } from './esc-close-panels.js';
+import { routeSettingsSearchKey } from './settings-search-keys.js';
 import type { MutableCell } from './shared-types.js';
 import type { SettingsCapabilities } from './tui-host-capabilities.js';
 
@@ -293,8 +295,29 @@ export function routeSettingsOverlayKey(
 ): boolean {
   const { state, dispatch } = host;
   if (state.settingsPicker.open) {
+    if (key.ctrl && input === 's') {
+      dispatch({ type: 'settingsClose' });
+      return true;
+    }
+    const debouncedEnter = () => {
+      const now = Date.now();
+      if (now - host.lastEnterAt.current < 50) return true;
+      host.lastEnterAt.current = now;
+      return false;
+    };
+    if (routeSettingsSearchKey(state.settingsPicker, input, key, isEnter, dispatch, debouncedEnter))
+      return true;
     if (key.escape) dispatch({ type: 'settingsClose' });
-    else if (key.upArrow) dispatch({ type: 'settingsFieldMove', delta: -1 });
+    else if (
+      key.tab &&
+      !state.settingsPicker.thinkingWordEditing &&
+      !state.settingsPicker.wrongProxyUrlEditing
+    ) {
+      dispatch({
+        type: 'settingsFieldSet',
+        field: adjacentSettingsSectionField(state.settingsPicker.field, key.shift ? -1 : 1),
+      });
+    } else if (key.upArrow) dispatch({ type: 'settingsFieldMove', delta: -1 });
     else if (key.downArrow) dispatch({ type: 'settingsFieldMove', delta: 1 });
     else if (key.leftArrow) dispatch({ type: 'settingsValueChange', delta: -1 });
     else if (key.rightArrow) dispatch({ type: 'settingsValueChange', delta: 1 });
@@ -302,16 +325,9 @@ export function routeSettingsOverlayKey(
     else if (key.mouse) {
       /* consume silently */
     } else if (isEnter) {
-      const now = Date.now();
-      if (now - host.lastEnterAt.current >= 50) {
-        host.lastEnterAt.current = now;
+      if (!debouncedEnter()) {
         dispatch({ type: 'settingsValueChange', delta: 1 });
       }
-    } else if (key.ctrl && input === 's') {
-      // Ctrl+S while picker is open: close the picker (single dispatch site —
-      // the outer Ctrl+S block below is only reached when the picker is closed,
-      // so both paths dispatch settingsClose exactly once).
-      dispatch({ type: 'settingsClose' });
     } else {
       // Consume all keys while the picker is open to prevent characters from
       // reaching the composer and being inserted into the draft invisibly.

@@ -411,8 +411,8 @@ const UNSWEPT: Record<string, UnsweptEntry> = {
     guard: { line: 199, contains: 'isLeakedMouseInput' },
   },
   'user-input-prompt.tsx': {
-    reason: 'drops the leak itself; also owns a raw-stdin mouse parser',
-    guard: { line: 186, contains: 'isLeakedMouseInput' },
+    reason: 'drops the leak itself before handling question and text input',
+    guard: { line: 171, contains: 'isLeakedMouseInput' },
   },
   'refine-failure-panel.tsx': {
     reason: 'single-printable-char gate: an SGR report is 9 chars and can never be typed',

@@ -8,7 +8,7 @@ import { INLINE_TOKEN_SRC } from './input-tokens.js';
 import { buildSteeringPreamble } from './steering-preamble.js';
 import type { SubmitControllerHost } from './submit-controller-support.js';
 import { waitForIdleSettle } from './submit-controller-support.js';
-import { shouldPushSubmittedHistory } from './submit-history.js';
+import { isBareNavigationCommand, shouldPushSubmittedHistory } from './submit-history.js';
 import { refineSubmittedPrompt } from './submit-prompt-refinement.js';
 import { submitSlashCommand } from './submit-slash-command.js';
 import { resolveAttachmentTokens } from './token-previews.js';
@@ -146,18 +146,16 @@ export function createSubmitController(host: SubmitControllerHost) {
 
     interruptsSyncRef.current = 0;
     dispatch({ type: 'resetInterrupts' });
-    // Manual input re-arms the next-steps auto-submit loop: the consecutive
-    // cap counts AUTOMATIC turns between user inputs only.
-    autoSubmitStreakRef.current = 0;
-    autoSubmitCapWarnedRef.current = false;
-    autoSubmitLoopGuardRef.current.reset();
-    // …and releases the post-resume hold. Only this path reaches here: the
-    // auto-proceed loop feeds `runBlocks` directly, so it cannot release its
-    // own hold. That asymmetry is the point — a resume waits for a human.
-    dispatch({ type: 'autoProceedRelease' });
-    // Submitting anything snaps the managed viewport back to the newest output
-    // (no-op when already pinned or outside mouse mode).
-    host.refs.historyScroll.current?.scrollToBottom();
+    const navigationOnly = isBareNavigationCommand(trimmed, slashRegistry);
+    if (!navigationOnly) {
+      // A submitted turn re-arms automatic continuation and follows the tail.
+      // Opening a picker keeps the reading position and resumed-session hold.
+      autoSubmitStreakRef.current = 0;
+      autoSubmitCapWarnedRef.current = false;
+      autoSubmitLoopGuardRef.current.reset();
+      dispatch({ type: 'autoProceedRelease' });
+      host.refs.historyScroll.current?.scrollToBottom();
+    }
     const isAutomaticBugHuntReplay = consumeBugHuntReplay(trimmed);
     const pushSubmittedHistory = () => {
       if (isAutomaticBugHuntReplay) return;
@@ -233,6 +231,7 @@ export function createSubmitController(host: SubmitControllerHost) {
         attachments,
         tokenPreviewsRef,
         isAutomaticBugHuntReplay,
+        navigationOnly,
         dispatch,
         pushSubmittedHistory,
         clearDraft,

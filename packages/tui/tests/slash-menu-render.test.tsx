@@ -28,10 +28,10 @@ describe('SlashMenu rendering', () => {
     );
 
     const frame = lastFrame() ?? '';
-    expect(frame).toContain('Command palette');
+    expect(frame).toContain('Commands');
     expect(frame).toContain('/he');
     expect(frame).toContain('(2/2)');
-    expect(frame).toContain('Type to filter commands by name, alias, or description.');
+    expect(frame).toContain('Type to find a command.');
     expect(frame).toContain('alias /h');
     expect(frame).toContain('↑↓ · Enter run · Tab fill · Esc close');
     unmount();
@@ -47,7 +47,7 @@ describe('SlashMenu rendering', () => {
     );
 
     const frame = lastFrame() ?? '';
-    expect(frame).toContain('Command palette');
+    expect(frame).toContain('Commands');
     expect(frame).toContain('/missing');
     expect(frame).toContain('(no matches)');
     expect(frame).toContain('No matching commands');

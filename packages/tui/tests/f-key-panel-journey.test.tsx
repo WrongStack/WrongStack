@@ -1,4 +1,5 @@
 import type { Agent, RunResult } from '@wrongstack/core/agent';
+import { PluginUiRegistry } from '@wrongstack/core/plugin';
 import { describe, expect, it, vi } from 'vitest';
 import { App, type Settings } from '../src/app.js';
 import { SETTINGS_DEFAULTS } from '../src/components/settings-picker-model.js';
@@ -30,6 +31,88 @@ const panels = [
 ] as const;
 
 describe('F1-F12 application journey', () => {
+  it.each(['detailed', 'no-color'] as const)(
+    'keeps a selected project and the composer reachable with a %s footer on a short grid',
+    async (mode) => {
+      const journey = createAppJourney();
+      const registry = new PluginUiRegistry();
+      registry.registerStatusChip('fixture', { id: 'status', text: 'PLUG' });
+      const settings: Settings = {
+        ...SETTINGS_DEFAULTS,
+        fleetChatVerbosity: 'off',
+        featureTokenSaving: 'off',
+        lastSettingsField: 67,
+        showSidebar: false,
+        statuslineMode: mode,
+      };
+      const view = renderRealTty(
+        <App
+          {...journey.props}
+          banner={false}
+          appVersion="1.7.26"
+          pluginUiRegistry={registry}
+          statuslineLines={{ version: 3, model: 4 }}
+          getSettings={() => settings}
+          getProjectPickerItems={async () => [
+            { key: 'first', label: 'First project', kind: 'project' },
+            { key: 'second', label: 'Second project', kind: 'project' },
+          ]}
+        />,
+        { columns: 40, rows: 24 },
+      );
+      try {
+        await vi.waitFor(() => expect(view.lastFrame()).toContain('Enter send'), {
+          timeout: 5_000,
+        });
+        view.stdin.write('kept draft');
+        await vi.waitFor(() => expect(view.lastFrame()).toContain('kept draft'), {
+          timeout: 5_000,
+        });
+        view.stdin.write('\x1bOP');
+        await vi.waitFor(() => expect(view.lastFrame()).toContain('First project'), {
+          timeout: 5_000,
+        });
+        view.stdin.write('\x1b[B');
+        await vi.waitFor(
+          () => {
+            expect(view.lastFrame()).toMatch(/▎[^\n]*Second project/);
+            expect(view.lastFrame()).toContain('v1.7.26');
+            expect(view.lastFrame()).toContain('PLUG');
+          },
+          { timeout: 5_000 },
+        );
+        view.resize(40, 8);
+        await vi.waitFor(
+          () => {
+            expect(view.lines()).toHaveLength(8);
+            expect(view.lastFrame()).toContain('PROJECTS');
+            expect(view.lastFrame()).toMatch(/▎[^\n]*Second project/);
+            expect(view.lastFrame()).toContain('F1/Esc');
+          },
+          { timeout: 5_000 },
+        );
+        view.stdin.write('\x1b');
+        await vi.waitFor(
+          () => {
+            expect(view.lastFrame()).toContain('kept draft');
+            expect(view.lastFrame()).toContain('Enter send');
+          },
+          { timeout: 5_000 },
+        );
+        view.resize(40, 24);
+        await vi.waitFor(
+          () => {
+            expect(view.lines().at(-3)).toContain('v1.7.26');
+            expect(view.lines().at(-1)).toContain('PLUG');
+          },
+          { timeout: 5_000 },
+        );
+      } finally {
+        view.unmount();
+      }
+    },
+  );
+
   it('moves a configured sidebar panel into the main area on width-only shrink and restores its placement on expansion', async () => {
     const journey = createAppJourney();
     const settings: Settings = {

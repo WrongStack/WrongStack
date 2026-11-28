@@ -131,6 +131,7 @@ export function formatToolVisualOutput(
     toolName === 'codebase-index' ||
     toolName === 'codebase-search' ||
     toolName === 'codebase-stats' ||
+    toolName === 'codebase-calls' ||
     toolName === 'codebase-incoming-calls' ||
     toolName === 'codebase-outgoing-calls'
   ) {

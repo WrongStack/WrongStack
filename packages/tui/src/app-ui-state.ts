@@ -1,5 +1,6 @@
 import type { State } from './app-reducer.js';
 import type { AgentSwarmPanelMode, Settings } from './app-settings-type.js';
+import { DEFAULT_STATUSLINE_MODE } from './components/settings-picker-constants.js';
 import { computeSidebarContentWidth, computeSidebarWidth } from './components/sidebar.js';
 import type { StatuslineItem } from './components/statusline-picker.js';
 import { activeBottomFKeyPanel } from './f-key-panels.js';
@@ -247,6 +248,7 @@ export function resolveAppSidebarLayout(
     buildSidebarOpenFlags(state, liveSettings),
     effectiveAgentSwarmPanelMode(state, liveSettings) === 'sidebar',
     effectiveShowSidebar(state, liveSettings),
+    (liveSettings?.statuslineMode ?? DEFAULT_STATUSLINE_MODE) === 'minimum',
   );
 }
 
@@ -321,6 +323,7 @@ function resolveSidebarLayout(
    * or the swarm mode.
    */
   showSidebar?: boolean | undefined,
+  overview = false,
 ): SidebarLayoutState {
   const routedToSidebar = (id: PanelId): boolean => panelPositions[id] === 'sidebar';
 
@@ -380,7 +383,11 @@ function resolveSidebarLayout(
   // render-side invariant that makes the two sides provably consistent.
   const sidebarPinned = hasPanelRoutedToSidebar(panelPositions, legacySwarmOnSidebar);
   const sidebarVisible = showSidebar !== false || sidebarPinned;
-  const sidebarWidth = overlayOpen || !sidebarVisible ? 0 : computeSidebarWidth(termCols);
+  const openSidebarPanels = PANEL_IDS.filter((id) => routedToSidebar(id) && sidebarOpenFlags?.[id]);
+  const sidebarWidth =
+    overlayOpen || !sidebarVisible
+      ? 0
+      : computeSidebarWidth(termCols, overview && openSidebarPanels.length === 0);
   // The swarm panel is on the sidebar iff EITHER:
   //   - `panelPositions.fleet === 'sidebar'` (new per-panel position map,
   //     fed by both the picker draft and persisted config). This field
@@ -403,12 +410,7 @@ function resolveSidebarLayout(
   // one global eight-row estimate under-reserves them and makes lower persistent
   // content unreachable. The per-panel table mirrors each variant's maximum
   // rendered rows while retaining the existing finite wrap ceiling.
-  let sidebarTwinRowCount = 0;
-  if (sidebarOpenFlags) {
-    sidebarTwinRowCount = sumSidebarTwinRowCount(
-      PANEL_IDS.filter((id) => routedToSidebar(id) && sidebarOpenFlags[id]),
-    );
-  }
+  const sidebarTwinRowCount = sumSidebarTwinRowCount(openSidebarPanels);
 
   return {
     panelPositions,

@@ -30,7 +30,7 @@ import { type ReactElement, type ReactNode, useLayoutEffect, useRef } from 'reac
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, type DOMElement, measureElement, Text } from '../ink.js';
 import { displayWidth, truncateDisplay } from '../terminal-width.js';
-import { sidebarCardSurface, theme } from '../theme.js';
+import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 import { SidebarScrollbar } from './sidebar-scrollbar.js';
 
@@ -40,6 +40,7 @@ export const SIDEBAR_MIN_TERMINAL = 64;
 export const SIDEBAR_MIN_WIDTH = 20;
 /** Largest sidebar width (in columns). */
 export const SIDEBAR_MAX_WIDTH = 48;
+const SIDEBAR_OVERVIEW_MAX_WIDTH = 28;
 /** Fraction of terminal width to allocate to the sidebar. */
 export const SIDEBAR_FRACTION = 0.25;
 /** Border (2) plus horizontal padding (2) consumed by RightSidebar. */
@@ -62,10 +63,10 @@ export function computeSidebarContentWidth(sidebarWidth: number): number {
  * Pure — no React, no Ink — so callers can use the same value for layout
  * math (e.g. narrowing the history column) without mounting the component.
  */
-export function computeSidebarWidth(termCols: number): number {
+export function computeSidebarWidth(termCols: number, overview = false): number {
   if (termCols < SIDEBAR_MIN_TERMINAL) return 0;
   return Math.min(
-    SIDEBAR_MAX_WIDTH,
+    overview ? SIDEBAR_OVERVIEW_MAX_WIDTH : SIDEBAR_MAX_WIDTH,
     Math.max(SIDEBAR_MIN_WIDTH, Math.floor(termCols * SIDEBAR_FRACTION)),
   );
 }
@@ -169,7 +170,6 @@ export function RightSidebar({
         overflowY="hidden"
         overflowX="hidden"
         flexShrink={0}
-        {...(theme.supportsBackground ? { backgroundColor: sidebarCardSurface() } : {})}
       >
         <Box
           flexDirection="column"

@@ -60,7 +60,7 @@ export interface InputProps {
    */
   workingClock?: { base: number; startedAt: number | null } | undefined;
   /** Stable bottom-rail help; a non-empty `hint` temporarily replaces it. */
-  footerHint?: string | undefined;
+  footerHint?: string | readonly string[] | undefined;
   /**
    * When true the visible prompt rows are replaced by an empty placeholder of
    * `placeholderHeight` rows, but BOTH keyboard listeners (the Ink `useInput`
@@ -354,11 +354,14 @@ export const Input = memo(function Input({
     cols >= 14 && onSelectionModeToggle
       ? `[${selectionMode === 'text' ? 'Text' : 'Block'}] · `
       : '';
-  const bottomHint = modeLabel + (pointer.notice || hint || footerHint);
   const availW = cols;
   const leftBorder = '╰─ ';
   const leftBW = 3;
   const maxHintW = Math.max(0, availW - leftBW - 2 - displayWidth(scrollIndicator));
+  const hintOptions = typeof footerHint === 'string' ? [footerHint] : footerHint;
+  const fittingHint = hintOptions.find((text) => displayWidth(modeLabel + text) <= maxHintW);
+  const bottomHint =
+    modeLabel + (pointer.notice || hint || fittingHint || hintOptions.at(-1) || '');
   const hintW = displayWidth(bottomHint);
   const shownHint = hintW > maxHintW ? truncateDisplay(bottomHint, maxHintW) : bottomHint;
   const shownHintW = displayWidth(shownHint);

@@ -360,7 +360,7 @@ export function AppViewPickers({
         ) : null}
         {state.fKeyPicker.open ? (
           <PanelInputProvider value={pickerInputEnabled}>
-            <FKeyPicker selected={state.fKeyPicker.selected} />
+            <FKeyPicker selected={state.fKeyPicker.selected} query={state.fKeyPicker.query} />
           </PanelInputProvider>
         ) : null}
         {state.coordinator.monitorOpen && !routedToSidebar('coordinator') ? (

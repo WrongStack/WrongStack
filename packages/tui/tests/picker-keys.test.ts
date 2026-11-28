@@ -1377,6 +1377,19 @@ describe('usePickerKeys — settings picker', () => {
     expect(host.dispatch).toHaveBeenCalledWith({ type: 'settingsFilterSet', filter: '/' });
   });
 
+  it('starts settings search when the slash and query arrive in one terminal read', () => {
+    const host = makeHost(
+      baseState({
+        settingsPicker: { open: true, field: 65, mode: 'off', delayMs: 0, filter: '' },
+      }),
+    );
+    runPickerKey(host, '/sidebar', key(), false);
+    expect(host.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: 'settingsFilterSet',
+      filter: '/sidebar',
+    });
+  });
+
   it('handles settings filter mode with escape, backspace, and typing', () => {
     const host = makeHost(
       baseState({
@@ -1458,6 +1471,26 @@ describe('usePickerKeys — settings picker', () => {
     expect(host.dispatch).toHaveBeenCalledWith({ type: 'settingsFieldMove', delta: -1 });
   });
 
+  it('keeps search keys on matching settings and opens a result without changing values', () => {
+    const host = makeHost(
+      baseState({
+        settingsPicker: { open: true, field: 0, mode: 'off', delayMs: 0, filter: '/index' },
+      }),
+    );
+    runPickerKey(host, '', key({ rightArrow: true }), false);
+    expect(host.dispatch).not.toHaveBeenCalled();
+
+    runPickerKey(host, '', key({ downArrow: true }), false);
+    expect(host.dispatch).toHaveBeenLastCalledWith({ type: 'settingsFieldSet', field: 20 });
+
+    host.dispatch.mockClear();
+    runPickerKey(host, '', key(), true);
+    expect(host.dispatch.mock.calls.map(([action]) => action)).toEqual([
+      { type: 'settingsFieldSet', field: 20 },
+      { type: 'settingsFilterSet', filter: '' },
+    ]);
+  });
+
   it('handles settings Enter calls onSettingsPickerEnter', () => {
     const onSettingsPickerEnter = vi.fn();
     const host = makeHost(
@@ -1470,6 +1503,22 @@ describe('usePickerKeys — settings picker', () => {
 
     runPickerKey(host, '', key(), true);
     expect(onSettingsPickerEnter).toHaveBeenCalled();
+  });
+
+  it('jumps between Settings sections with Tab and Shift+Tab without editing a value', () => {
+    const host = makeHost(
+      baseState({
+        settingsPicker: { open: true, field: 62, mode: 'off', delayMs: 0, filter: '' },
+      }),
+    );
+    runPickerKey(host, '', key({ tab: true }), false);
+    expect(host.dispatch).toHaveBeenLastCalledWith({ type: 'settingsFieldSet', field: 63 });
+
+    runPickerKey(host, '', key({ tab: true, shift: true }), false);
+    expect(host.dispatch).toHaveBeenLastCalledWith({ type: 'settingsFieldSet', field: 59 });
+    expect(host.dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'settingsValueChange' }),
+    );
   });
 });
 
@@ -2361,6 +2410,24 @@ describe('usePickerKeys — slash picker', () => {
 });
 
 describe('usePickerKeys — F-key picker', () => {
+  it('opens the current search result when typing and Enter share one render', () => {
+    const onFKeyPickerEnter = vi.fn();
+    const host = makeHost(baseState({ fKeyPicker: { open: true, selected: 0 } }), {
+      onFKeyPickerEnter,
+    });
+    function Probe(): null {
+      const handler = usePickerKeys(host);
+      useEffect(() => {
+        handler('kan', key(), false);
+        handler('ban', key(), false);
+        handler('', key(), true);
+      }, [handler]);
+      return null;
+    }
+    const view = render(React.createElement(Probe));
+    expect(onFKeyPickerEnter).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: 12 }));
+    view.unmount();
+  });
   it('navigates F-key picker with arrows and Enter', () => {
     const onFKeyPickerEnter = vi.fn();
     const host = makeHost(

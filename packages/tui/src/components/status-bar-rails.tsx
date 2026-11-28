@@ -300,7 +300,7 @@ export function buildVitalsChipEntries(p: StatusBarRailBuildParams): RailSpanEnt
   ]);
 }
 
-export function buildMinimumChips(p: StatusBarRailBuildParams): RailSpanEntry[] {
+export function buildMinimumChips(p: StatusBarRailBuildParams, summary = false): RailSpanEntry[] {
   const {
     showChip,
     thinking,
@@ -340,7 +340,8 @@ export function buildMinimumChips(p: StatusBarRailBuildParams): RailSpanEntry[] 
     provider && !model.startsWith(`${provider}/`) ? `${provider}/${model}` : model;
   const ratio =
     context && context.max > 0 ? Math.max(0, Math.min(1, context.used / context.max)) : 0;
-  const ctx = `ctx ${fmtRatioPct(ratio, 1)}`;
+  const percent = fmtRatioPct(ratio, 1);
+  const ctx = `ctx ${percent}`;
   const contextColor = chipColor(contextBarColor(ratio), isNoColor);
   const waitSeconds = Math.ceil((breakerCountdown?.remainingMs ?? 0) / 1000);
   return compact([
@@ -361,7 +362,7 @@ export function buildMinimumChips(p: StatusBarRailBuildParams): RailSpanEntry[] 
     showChip('state') ? entry('state', 'state', p, [state]) : null,
     showChip('model')
       ? entry('model', 'model', p, [
-          <Text>{modelIdentity}</Text>,
+          <Text>{summary ? modelName : modelIdentity}</Text>,
           <Text>{modelName}</Text>,
           <Text>{truncateChip(modelName, 12)}</Text>,
         ])
@@ -369,7 +370,9 @@ export function buildMinimumChips(p: StatusBarRailBuildParams): RailSpanEntry[] 
     context && context.max > 0 && showChip('context')
       ? entry('context', 'context', p, [
           <Text color={contextColor}>
-            {ctx} · {fmtTok(context.used)}/{fmtTok(context.max)}
+            {summary
+              ? `Context ${percent}`
+              : `${ctx} · ${fmtTok(context.used)}/${fmtTok(context.max)}`}
           </Text>,
           <Text color={contextColor}>{ctx}</Text>,
         ])
@@ -384,7 +387,7 @@ export function buildMinimumChips(p: StatusBarRailBuildParams): RailSpanEntry[] 
           </Text>,
         ])
       : null,
-    fleetWorkingTime != null && fleetWorkingTime > 0 && showChip('elapsed')
+    !summary && fleetWorkingTime != null && fleetWorkingTime > 0 && showChip('elapsed')
       ? entry('elapsed', 'elapsed', p, [<Text dimColor>{fmtElapsed(fleetWorkingTime)}</Text>])
       : null,
     minimalWorkParts.length > 0

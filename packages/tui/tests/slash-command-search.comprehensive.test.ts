@@ -1,6 +1,10 @@
 import type { SlashCommand } from '@wrongstack/contracts/types';
 import { describe, expect, it } from 'vitest';
-import { buildSlashCommandMatches, selectedSlashCommandLine } from '../src/slash-command-search.js';
+import {
+  buildSlashCommandMatches,
+  resolveSlashPickerSubmit,
+  selectedSlashCommandLine,
+} from '../src/slash-command-search.js';
 
 function command(overrides: Partial<SlashCommand> & Pick<SlashCommand, 'name'>): SlashCommand {
   return {
@@ -31,6 +35,30 @@ describe('selectedSlashCommandLine', () => {
       { name: 'settings', description: 'Config', isBuiltin: true, category: 'Config' as const },
     ];
     expect(selectedSlashCommandLine({ open: true, matches, selected: 5 })).toBeNull();
+  });
+});
+
+describe('resolveSlashPickerSubmit', () => {
+  const picker = {
+    open: true,
+    query: 'se',
+    selected: 0,
+    matches: [
+      { name: 'sessions', description: 'Sessions', isBuiltin: true, category: 'Session' as const },
+    ],
+  };
+  const hasCommand = (name: string) => name === 'settings';
+
+  it('uses the exact command the user finished typing while the menu is catching up', () => {
+    expect(resolveSlashPickerSubmit(picker, '/settings', hasCommand)).toBe('/settings');
+    expect(resolveSlashPickerSubmit(picker, '/settings layout', hasCommand)).toBe(
+      '/settings layout',
+    );
+  });
+
+  it('keeps the shown selection for a current query and refuses a stale completion', () => {
+    expect(resolveSlashPickerSubmit(picker, '/se', hasCommand)).toBe('/sessions');
+    expect(resolveSlashPickerSubmit(picker, '/sett', hasCommand)).toBeNull();
   });
 });
 

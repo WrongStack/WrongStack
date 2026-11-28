@@ -54,6 +54,7 @@ export function helpSections(): HelpSection[] {
     {
       title: 'Monitors',
       entries: [
+        { keys: '/panels or Alt+P', desc: 'Find and open a panel' },
         ...F_KEY_PANEL_ENTRIES.map((entry) => ({
           keys: entry.helpKeys,
           desc: entry.helpDescription,
@@ -252,11 +253,11 @@ function splitIntoColumns(entries: HelpEntry[]): [HelpEntry[], HelpEntry[]] {
 }
 
 /** Flatten sections into the row list the scroll window slices. */
-function buildHelpRows(sections: HelpSection[]): HelpRow[] {
+function buildHelpRows(sections: HelpSection[], pairs: boolean): HelpRow[] {
   const rows: HelpRow[] = [];
   for (const sec of sections) {
     rows.push({ kind: 'section', title: sec.title });
-    if (sec.title === 'Tool Colors') {
+    if (pairs && sec.title === 'Tool Colors') {
       const [leftCol, rightCol] = splitIntoColumns(sec.entries);
       for (let i = 0; i < leftCol.length; i++) {
         const left = leftCol[i];
@@ -272,36 +273,51 @@ function buildHelpRows(sections: HelpSection[]): HelpRow[] {
   return rows;
 }
 
-/**
- * Full-width modal cheat-sheet overlay (opened with `?` on an empty prompt,
- * closed with Esc / `?` / `q`). Mirrors the bordered-panel look of the monitor
- * overlays so it sits naturally in the bottom region. Height-limited: only
- * `useMonitorSize().contentRows` rows of the flattened sheet render at a
- * time minus the header and scroll-indicator rows (shared `panelWindow`
- * windowing, `↑ N more` / `↓ N more` indicators), scrolled with ↑/↓ and
- * PgUp/PgDn via
- * the overlay's own `useInput` — the central key router ignores those chords
- * while the modal is open, and the scroll cursor resets when the overlay
- * unmounts. Entries keep one row each
- * (descriptions truncated to the measured content width) so the window height
- * math stays exact; the Tool Colors section renders as two side-by-side
- * sub-columns.
- */
+const HELP_TABS = ['Start', 'Panels', 'Keys', 'Advanced'] as const;
+const START_HELP: HelpEntry[] = [
+  { keys: 'Enter', desc: 'Send a message' },
+  { keys: '/', desc: 'Find and run a command' },
+  { keys: '@', desc: 'Attach a file' },
+  { keys: '$', desc: 'Choose a skill' },
+  { keys: 'F1', desc: 'Switch projects' },
+  { keys: '/panels', desc: 'Find and open a panel' },
+  { keys: '/model', desc: 'Choose a model' },
+  { keys: '/settings', desc: 'Change preferences' },
+];
+
+/** Start with everyday actions and keep reference material one tab away. */
 export function HelpOverlay(): React.ReactElement {
-  const rows = buildHelpRows(helpSections());
   const size = useMonitorSize();
   const [cursor, setCursor] = useState(0);
+  const [tab, setTab] = useState(0);
+  const rows: HelpRow[] =
+    tab === 0
+      ? START_HELP.map((entry) => ({ kind: 'entry', ...entry }))
+      : buildHelpRows(
+          helpSections().filter(({ title }) =>
+            tab === 1
+              ? title === 'Monitors'
+              : tab === 2
+                ? title === 'Navigation' || title === 'Editing'
+                : title === 'Commands' || title === 'Settings' || title === 'Tool Colors',
+          ),
+          size.contentWidth >= 56,
+        );
 
-  // The always-rendered header row plus the two `N more` indicator rows all
-  // render outside the window, so reserve three rows up front — otherwise a
-  // mid-scroll frame (both indicators visible) exceeds the bottom-region row
-  // budget by one line. Floor 3 keeps `limit ≤ contentRows` even after the
-  // budget clamps on tiny terminals.
-  const limit = Math.max(3, size.contentRows - 3);
+  // Keep the title, tabs, and optional scroll hint within the shared panel budget.
+  const tight = size.rows < 6;
+  const showOverflow = !tight && size.contentRows >= 5;
+  const limit = tight
+    ? Math.max(0, size.rows - 1)
+    : Math.max(1, size.contentRows - (showOverflow ? 3 : 2));
   const lastRow = Math.max(0, rows.length - 1);
   const page = Math.max(1, limit - 1);
   useInput((_input, key) => {
-    if (key.upArrow) setCursor((c) => Math.max(0, c - 1));
+    if (key.leftArrow || key.rightArrow || key.tab) {
+      const delta = key.leftArrow || (key.tab && key.shift) ? -1 : 1;
+      setTab((current) => (current + delta + HELP_TABS.length) % HELP_TABS.length);
+      setCursor(0);
+    } else if (key.upArrow) setCursor((c) => Math.max(0, c - 1));
     else if (key.downArrow) setCursor((c) => Math.min(lastRow, c + 1));
     else if (key.pageUp) setCursor((c) => Math.max(0, c - page));
     else if (key.pageDown) setCursor((c) => Math.min(lastRow, c + page));
@@ -318,7 +334,10 @@ export function HelpOverlay(): React.ReactElement {
       .map((r) => r.keys.length),
     0,
   );
-  const otherKeyCol = otherKeyWidth + 2;
+  const otherKeyCol = Math.min(
+    otherKeyWidth + 2,
+    Math.max(6, Math.floor(size.contentWidth * 0.44)),
+  );
   const descWidth = Math.max(0, size.contentWidth - otherKeyCol);
 
   const toolKeyWidth = Math.max(
@@ -336,27 +355,44 @@ export function HelpOverlay(): React.ReactElement {
   // The row budget reserves exactly one header row. Pick the shorter hint
   // before layout so the title and the close affordance cannot wrap into a
   // second row and steal a sheet row on narrow terminals.
-  const title = 'Keyboard shortcuts';
-  const fullHint = '· ↑/↓ scroll · PgUp/PgDn page · Esc to close';
-  const compactHint = '· ↑/↓ · PgUp/Dn · Esc to close';
+  const title = tight ? `Help / ${HELP_TABS[tab]}` : 'Help';
+  const fullHint = 'Esc close · ←→ tabs · ↑↓ scroll';
+  const compactHint = 'Esc · ←→ tabs';
   const hint =
     displayWidth(title) + displayWidth(fullHint) + 1 <= size.contentWidth ? fullHint : compactHint;
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor={theme.accent} paddingX={1}>
-      <Box flexDirection="row" gap={1} height={1} flexShrink={0} overflow="hidden">
-        <Box flexShrink={1} minWidth={0}>
-          <Text bold color={theme.accent} wrap="truncate-end">
-            {title}
-          </Text>
-        </Box>
-        <Box flexShrink={0}>
-          <Text dimColor wrap="truncate-end">
-            {hint}
-          </Text>
-        </Box>
-      </Box>
-      {win.above > 0 ? <Text dimColor>{`  ↑ ${win.above} more`}</Text> : null}
+    <Box
+      flexDirection="column"
+      borderStyle={tight ? undefined : 'round'}
+      borderColor={theme.borderActive}
+      paddingX={1}
+    >
+      <Text wrap="truncate-end">
+        <Text bold color={theme.accent}>
+          {title}
+        </Text>
+        <Text color={theme.textSecondary}>
+          {'  '}
+          {hint}
+        </Text>
+      </Text>
+      {!tight ? (
+        <Text color={theme.textSecondary} wrap="truncate-end">
+          {size.contentWidth < 32
+            ? `${tab + 1}/${HELP_TABS.length} ${HELP_TABS[tab]}`
+            : HELP_TABS.map((name, index) => (
+                <Text
+                  key={name}
+                  bold={index === tab}
+                  color={index === tab ? theme.accent : undefined}
+                >
+                  {index > 0 ? '   ' : ''}
+                  {index === tab ? `[${name}]` : name}
+                </Text>
+              ))}
+        </Text>
+      ) : null}
       {visible.map((row, i) => {
         if (row.kind === 'section') {
           return (
@@ -367,9 +403,11 @@ export function HelpOverlay(): React.ReactElement {
         }
         if (row.kind === 'entry') {
           return (
-            <Text key={`entry-${win.start + i}`}>
-              <Text color={theme.accent}>{row.keys.padEnd(otherKeyCol)}</Text>
-              <Text dimColor>{truncatePanelText(row.desc, descWidth)}</Text>
+            <Text key={`entry-${win.start + i}`} wrap="truncate-end">
+              <Text color={theme.accent}>
+                {truncatePanelText(row.keys, otherKeyCol - 2).padEnd(otherKeyCol)}
+              </Text>
+              <Text color={theme.textSecondary}>{truncatePanelText(row.desc, descWidth)}</Text>
             </Text>
           );
         }
@@ -387,7 +425,13 @@ export function HelpOverlay(): React.ReactElement {
           </Text>
         );
       })}
-      {win.below > 0 ? <Text dimColor>{`  ↓ ${win.below} more`}</Text> : null}
+      {showOverflow && (win.above > 0 || win.below > 0) ? (
+        <Text dimColor wrap="truncate-end">
+          {[win.above > 0 ? `↑ ${win.above} more` : '', win.below > 0 ? `↓ ${win.below} more` : '']
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+      ) : null}
     </Box>
   );
 }

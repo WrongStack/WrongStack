@@ -3,6 +3,7 @@ import type { SlashCommandMatch } from '../app-state.js';
 import { useActiveTheme } from '../hooks/use-active-theme.js';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, Text } from '../ink.js';
+import { STARTER_COMMANDS } from '../slash-command-search.js';
 import { theme } from '../theme.js';
 import { commandListWindow } from './command-list-window.js';
 import { CompactPicker } from './compact-picker.js';
@@ -31,7 +32,13 @@ export function SlashMenu({
   const minimal = budget < 6;
   // Borders, title, optional subtitle and keyboard hint all share the same budget.
   const chrome = 3 + (minimal ? 0 : 1) + (compact ? 0 : 1);
-  const visible = commandListWindow(matches, selected, Math.min(8, budget - chrome));
+  const listed = query
+    ? matches
+    : matches.map((item) => ({
+        ...item,
+        category: STARTER_COMMANDS.includes(item.name) ? 'Common' : item.category,
+      }));
+  const visible = commandListWindow(listed, selected, Math.min(8, budget - chrome));
   const resultMeta = matches.length ? `${visible.focus + 1}/${matches.length}` : 'no matches';
   if (viewport.compact) {
     return (
@@ -55,27 +62,29 @@ export function SlashMenu({
       paddingX={1}
     >
       <Text bold color={theme.accent} wrap="truncate-end">
-        {minimal ? 'Commands · Esc' : viewport.columns < 50 ? 'Commands' : 'Command palette'}{' '}
+        {minimal ? 'Commands · Esc' : 'Commands'}{' '}
         <Text color={theme.textSecondary}>
           /{query} ({resultMeta})
         </Text>
       </Text>
       {!compact ? (
         <Text color={theme.textSecondary} wrap="truncate-end">
-          Type to filter commands by name, alias, or description.
+          Type to find a command.
         </Text>
       ) : null}
       {visible.rows.map((row, index) =>
         row.type === 'header' ? (
-          <Text
-            key={`cat-${row.category}-${index}`}
-            bold
-            color={theme.brandAccent}
-            wrap="truncate-end"
-          >
-            {' '}
-            {row.category}
-          </Text>
+          visible.rows[index + 1]?.type === 'item' ? (
+            <Text
+              key={`cat-${row.category}-${index}`}
+              bold
+              color={theme.brandAccent}
+              wrap="truncate-end"
+            >
+              {' '}
+              {row.category}
+            </Text>
+          ) : null
         ) : (
           <Text
             key={row.item.name}
@@ -85,7 +94,9 @@ export function SlashMenu({
           >
             {row.index === visible.focus ? '› ' : '  '}
             <Text bold>{row.item.name}</Text>
-            {row.item.argsHint ? <Text> {row.item.argsHint}</Text> : null}
+            {query && row.index === visible.focus && row.item.argsHint ? (
+              <Text> {row.item.argsHint}</Text>
+            ) : null}
             {row.item.matchedAlias ? <Text> alias /{row.item.matchedAlias}</Text> : null}
             <Text color={row.index === visible.focus ? undefined : theme.textSecondary}>
               {' '}
@@ -96,7 +107,7 @@ export function SlashMenu({
       )}
       {matches.length === 0 ? (
         <Text color={theme.textSecondary} wrap="truncate-end">
-          No matching commands · try another name or alias.
+          No matching commands.
         </Text>
       ) : null}
       {!minimal ? (

@@ -139,6 +139,7 @@ export const ALLOWED_ACTION_TYPES = defineActionTypes([
   'fKeyPickerClose',
   'fKeyPickerMove',
   'fKeyPickerOpen',
+  'fKeyPickerSearch',
   'fleetBatch',
   'fleetBudgetExtended',
   'fleetBudgetWarning',

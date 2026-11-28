@@ -89,9 +89,9 @@
       "runtimeOrMixed": 3
     },
     "@wrongstack/core/plugin": {
-      "files": 49,
+      "files": 51,
       "typeOnly": 20,
-      "runtimeOrMixed": 31
+      "runtimeOrMixed": 33
     },
     "@wrongstack/core/prompts": {
       "files": 12,
@@ -104,8 +104,8 @@
       "runtimeOrMixed": 62
     },
     "@wrongstack/core/registry": {
-      "files": 221,
-      "typeOnly": 85,
+      "files": 222,
+      "typeOnly": 86,
       "runtimeOrMixed": 145
     },
     "@wrongstack/core/replay": {
@@ -5879,6 +5879,18 @@
     },
     {
       "specifier": "@wrongstack/core/plugin",
+      "file": "packages/tui/tests/f-key-panel-journey.test.tsx",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/plugin",
+      "file": "packages/tui/tests/helpers/browser-pty-app.tsx",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/plugin",
       "file": "packages/tui/tests/plugin-panel-and-image-modal.test.tsx",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -7386,6 +7398,12 @@
     {
       "specifier": "@wrongstack/core/registry",
       "file": "packages/tui/src/slash-command-lifecycle.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/registry",
+      "file": "packages/tui/src/submit-history.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

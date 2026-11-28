@@ -29,7 +29,7 @@ async function header(columns: number, right?: string): Promise<string> {
 describe('MonitorShell kicker', () => {
   it('shows the kicker when title, kicker and right content fit', async () => {
     const line = await header(100, '24 projects');
-    expect(line).toContain('PROJECTS / workspace switcher');
+    expect(line).toContain('PROJECTS · workspace switcher');
     expect(line).toContain('24 projects');
   });
 
@@ -40,8 +40,9 @@ describe('MonitorShell kicker', () => {
     expect(line).toContain('a rather long right-hand summary');
   });
 
-  it('keeps the kicker without right content when it alone fits', async () => {
+  it('keeps the title clear on narrow terminals without secondary copy', async () => {
     const line = await header(40);
-    expect(line).toContain('PROJECTS / workspace switcher');
+    expect(line).toContain('PROJECTS');
+    expect(line).not.toContain('workspace switcher');
   });
 });

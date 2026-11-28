@@ -18,11 +18,9 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import type { SettingsPickerProps } from '../src/components/settings-picker.js';
 import { SettingsPicker, settingsPickerJumpByName } from '../src/components/settings-picker.js';
-import {
-  buildVisibleSectionHeaders,
-  deriveSettingsSectionFieldStarts,
-  type SettingsPickerRowData,
-} from '../src/components/settings-picker-row-list.js';
+import { SETTINGS_SEARCH_FIELDS } from '../src/components/settings-picker-jumps.js';
+import type { SettingsPickerRowData } from '../src/components/settings-picker-row-list.js';
+import { SETTINGS_SECTIONS } from '../src/components/settings-picker-sections.js';
 import { DEFAULT_PANEL_POSITIONS, SETTINGS_PICKER_MAX_HEIGHT } from '../src/ui-contracts.js';
 import { renderRealTty, settle } from './helpers/real-tty.js';
 
@@ -268,29 +266,31 @@ describe('settings picker fills its box (no blank area above the bottom border)'
     return borderIdx;
   }
 
-  it('caps a 40×80 terminal while filling the capped box', async () => {
+  it('fits the two Autonomy fields without reserving unused rows at 40×80', async () => {
     const view = renderRealTty(
       React.createElement(SettingsPicker, baseProps({ field: 0, statuslineMode: 'minimum' })),
       { columns: 80, rows: 40 },
     );
     await settle();
     const lines = view.lines();
-    expect(lines).toHaveLength(SETTINGS_PICKER_MAX_HEIGHT);
-    expect(blankRowsAboveBorder(lines)).toBeLessThanOrEqual(2);
-    expect(view.lastFrame()).toContain('Plugins');
+    expect(lines.length).toBeLessThanOrEqual(9);
+    expect(blankRowsAboveBorder(lines)).toBe(0);
+    expect(view.lastFrame()).toContain('Auto-proceed delay');
+    expect(view.lastFrame()).not.toContain('Plugins');
     view.unmount();
   });
 
-  it('caps a wide 40×120 terminal while filling the capped box', async () => {
+  it('shows the Panels section within the cap at 40×120', async () => {
     const view = renderRealTty(
-      React.createElement(SettingsPicker, baseProps({ field: 0, statuslineMode: 'minimum' })),
+      React.createElement(SettingsPicker, baseProps({ field: 46, statuslineMode: 'minimum' })),
       { columns: 120, rows: 40 },
     );
     await settle();
     const lines = view.lines();
-    expect(lines).toHaveLength(SETTINGS_PICKER_MAX_HEIGHT);
-    expect(blankRowsAboveBorder(lines)).toBeLessThanOrEqual(2);
-    expect(view.lastFrame()).toContain('Plugins');
+    expect(lines.length).toBeLessThanOrEqual(SETTINGS_PICKER_MAX_HEIGHT);
+    expect(blankRowsAboveBorder(lines)).toBe(0);
+    expect(view.lastFrame()).toContain('Settings / Panels');
+    expect(view.lastFrame()).not.toContain('WrongProxy URL');
     view.unmount();
   });
 
@@ -309,9 +309,12 @@ describe('settings picker fills its box (no blank area above the bottom border)'
     view.unmount();
   });
 
-  it('reserves three additional rows in detailed mode without overflowing', async () => {
+  it('leaves the detailed statusline its row budget in a long section', async () => {
     const minimum = renderRealTty(
-      React.createElement(SettingsPicker, baseProps({ field: 0, statuslineMode: 'minimum' })),
+      React.createElement(
+        SettingsPicker,
+        baseProps({ field: 49, inputHeight: 8, statuslineMode: 'minimum' }),
+      ),
       { columns: 80, rows: 24 },
     );
     await settle();
@@ -319,7 +322,10 @@ describe('settings picker fills its box (no blank area above the bottom border)'
     minimum.unmount();
 
     const noColor = renderRealTty(
-      React.createElement(SettingsPicker, baseProps({ field: 0, statuslineMode: 'no-color' })),
+      React.createElement(
+        SettingsPicker,
+        baseProps({ field: 49, inputHeight: 8, statuslineMode: 'no-color' }),
+      ),
       { columns: 80, rows: 24 },
     );
     await settle();
@@ -327,29 +333,26 @@ describe('settings picker fills its box (no blank area above the bottom border)'
     noColor.unmount();
 
     const detailed = renderRealTty(
-      React.createElement(SettingsPicker, baseProps({ field: 0, statuslineMode: 'detailed' })),
+      React.createElement(
+        SettingsPicker,
+        baseProps({ field: 49, inputHeight: 8, statuslineMode: 'detailed' }),
+      ),
       { columns: 80, rows: 24 },
     );
     await settle();
     const detailedLines = detailed.lines();
     detailed.unmount();
 
-    const bottomBorderRow = (lines: string[]): number => {
-      for (let i = lines.length - 1; i >= 0; i--) {
-        if ((lines[i] ?? '').includes('╰')) return i;
-      }
-      return -1;
-    };
-    expect(bottomBorderRow(noColorLines)).toBe(bottomBorderRow(minimumLines));
-    expect(bottomBorderRow(minimumLines) - bottomBorderRow(detailedLines)).toBe(3);
-    expect(noColorLines.length).toBeLessThanOrEqual(40);
-    expect(detailedLines.length).toBeLessThanOrEqual(40);
-    expect(blankRowsAboveBorder(detailedLines)).toBeLessThanOrEqual(2);
+    expect(noColorLines.length).toBe(minimumLines.length);
+    expect(minimumLines.length).toBeLessThanOrEqual(15);
+    expect(detailedLines.length).toBeLessThanOrEqual(12);
+    expect(detailedLines.length).toBeLessThan(minimumLines.length);
+    expect(blankRowsAboveBorder(detailedLines)).toBe(0);
   });
 });
 
-describe('settings picker section-header accounting contract', () => {
-  it('keeps gap-derived starts and renderer headers aligned for the production layout', async () => {
+describe('settings picker section and field mapping', () => {
+  it('preserves every field index and its section boundary in the production layout', async () => {
     let layout:
       | { rows: readonly SettingsPickerRowData[]; fieldRowIndex: readonly number[] }
       | undefined;
@@ -371,47 +374,22 @@ describe('settings picker section-header accounting contract', () => {
     if (!layout) throw new Error('SettingsPicker did not publish its production layout');
     const { rows, fieldRowIndex } = layout;
 
-    // Independently derive the expected field start of every section by
-    // walking the production rows, not by repeating the gap algorithm.
-    const expectedStarts: number[] = [];
-    const headerRows: number[] = [];
+    const sections: Array<{ start: number; title: string }> = [];
     let fieldCount = 0;
     for (let rowIdx = 0; rowIdx < rows.length; rowIdx++) {
-      if (rows[rowIdx]?.section) {
-        expectedStarts.push(fieldCount);
-        headerRows.push(rowIdx);
+      const row = rows[rowIdx];
+      if (row?.section) {
+        sections.push({ start: fieldCount, title: row.section });
       } else {
+        expect(fieldRowIndex[fieldCount]).toBe(rowIdx);
         fieldCount++;
       }
     }
     expect(fieldCount).toBe(fieldRowIndex.length);
-    expect(deriveSettingsSectionFieldStarts(fieldRowIndex)).toEqual(expectedStarts);
-
-    // Exercise windows immediately before, at, and after every real section
-    // boundary. These are the points where budget/header desync can occur.
-    const windows = new Set<string>();
-    for (const boundary of [...expectedStarts, fieldRowIndex.length]) {
-      for (const start of [boundary - 1, boundary]) {
-        for (const end of [boundary, boundary + 1]) {
-          const clampedStart = Math.max(0, Math.min(start, fieldRowIndex.length - 1));
-          const clampedEnd = Math.max(clampedStart + 1, Math.min(end, fieldRowIndex.length));
-          windows.add(`${clampedStart}:${clampedEnd}`);
-        }
-      }
-    }
-
-    for (const window of windows) {
-      const [startText, endText] = window.split(':');
-      const start = Number(startText);
-      const end = Number(endText);
-      const expectedHeaders = new Set(
-        expectedStarts.flatMap((sectionStart, index) => {
-          const sectionEnd = expectedStarts[index + 1] ?? fieldRowIndex.length;
-          return sectionStart < end && sectionEnd > start ? [headerRows[index] ?? -1] : [];
-        }),
-      );
-      expect(buildVisibleSectionHeaders(rows, fieldRowIndex, start, end)).toEqual(expectedHeaders);
-    }
+    expect(sections).toEqual(SETTINGS_SECTIONS);
+    expect(SETTINGS_SEARCH_FIELDS.map(({ label }) => label.toLowerCase())).toEqual(
+      fieldRowIndex.map((rowIndex) => rows[rowIndex]?.label?.toLowerCase()),
+    );
   });
 });
 

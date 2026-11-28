@@ -137,6 +137,7 @@ export const StatusBar = memo(function StatusBar({
   sideEffectCount = 0,
   pluginChips,
   maxWidth,
+  maxRows = Infinity,
   clickMapRef,
 }: StatusBarProps): React.ReactElement {
   useActiveTheme();
@@ -409,60 +410,63 @@ export const StatusBar = memo(function StatusBar({
       </Text>
     ) : null;
 
-  const minimum = mode === 'minimum';
   const railBudget = Math.max(0, termWidth - STATUSLINE_SIDE_INSET * 2);
 
   // Four detailed rails: the builders remain the single source of chip JSX
   // and data gating (a hidden or data-less chip emits no entry and can never
   // open a rail); the registry partitions the surviving entries per the
   // user's line assignment.
-  const detailedRails = minimum
-    ? []
-    : buildDetailedRails(buildParams, {
-        lines: statuslineLines,
-        order: statuslineOrder,
-        modelChip: modelStatusChip,
-        modelShortChip,
-        modelMicroChip,
-        versionChip: versionStatusChip,
-        indexChip: indexStatusChip,
-      });
+  const detailedRails =
+    mode === 'minimum' || maxRows < 2
+      ? []
+      : buildDetailedRails(buildParams, {
+          lines: statuslineLines,
+          order: statuslineOrder,
+          modelChip: modelStatusChip,
+          modelShortChip,
+          modelMicroChip,
+          versionChip: versionStatusChip,
+          indexChip: indexStatusChip,
+        }).flatMap((rail, index) =>
+          index < 2 || rail.entries.length > 0 || rail.rightAnchor != null
+            ? [{ ...rail, logical: (index + 1) as 1 | 2 | 3 | 4 }]
+            : [],
+        );
 
   // Rails 1–2 always render so a vanilla session keeps its two-line
   // footprint; conditional rails render when they have content. The index
   // chip alone opens its rail (reserved tail, no ordinary chips).
-  const renderedRails = minimum
-    ? [
-        {
-          logical: undefined,
-          layout: layoutRail(
-            [
-              ...buildMinimumChips(buildParams),
-              ...(versionStatusChip ? [{ id: 'version', node: versionStatusChip }] : []),
-            ],
-            railBudget,
-            undefined,
-            false,
-          ),
-          rightAnchor: undefined,
-        },
-      ]
-    : detailedRails.flatMap((rail, index) =>
-        index < 2 || rail.entries.length > 0 || rail.rightAnchor != null
-          ? [
-              {
-                logical: (index + 1) as 1 | 2 | 3 | 4,
-                layout: layoutRail(rail.entries, railBudget, rail.rightAnchor),
-                rightAnchor: rail.rightAnchor,
-              },
-            ]
-          : [],
-      );
+  const renderedRails =
+    detailedRails.length === 0 || detailedRails.length > maxRows
+      ? [
+          {
+            logical: undefined,
+            layout: layoutRail(
+              [
+                ...buildMinimumChips(buildParams, mode === 'minimum'),
+                ...(versionStatusChip &&
+                (mode !== 'minimum' || showUpdateNotice || updateReadyVersion)
+                  ? [{ id: 'version', node: versionStatusChip }]
+                  : []),
+              ],
+              railBudget,
+              undefined,
+              'inline',
+            ),
+            rightAnchor: undefined,
+          },
+        ]
+      : detailedRails.map(({ logical, entries, rightAnchor }) => ({
+          logical,
+          layout: layoutRail(entries, railBudget, rightAnchor),
+          rightAnchor,
+        }));
 
+  const visiblePluginChips = renderedRails.length < maxRows ? pluginChips : undefined;
   const pluginStripBudget = Math.min(railBudget, Math.max(12, Math.floor(railBudget * 0.3)));
   const pluginStripLayout =
-    pluginChips && pluginChips.length > 0
-      ? layoutPluginStatusStrip(pluginChips, pluginStripBudget)
+    visiblePluginChips && visiblePluginChips.length > 0
+      ? layoutPluginStatusStrip(visiblePluginChips, pluginStripBudget)
       : null;
 
   // Anchor-only rails still consume a physical row. Use the painted layout
@@ -527,8 +531,8 @@ export const StatusBar = memo(function StatusBar({
           monochrome={isNoColor}
         />
       ))}
-      {pluginChips && pluginChips.length > 0 ? (
-        <PluginStatusStrip chips={pluginChips} maxColumns={pluginStripBudget} />
+      {visiblePluginChips && visiblePluginChips.length > 0 ? (
+        <PluginStatusStrip chips={visiblePluginChips} maxColumns={pluginStripBudget} />
       ) : null}
     </Box>
   );

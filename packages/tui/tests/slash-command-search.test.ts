@@ -77,4 +77,25 @@ describe('buildSlashCommandMatches', () => {
     expect(buildSlashCommandMatches(entries, '').map((m) => m.name)).not.toContain('f1');
     expect(buildSlashCommandMatches(entries, 'f').map((m) => m.name)).toContain('f1');
   });
+
+  it('leads with common commands and keeps the rest of the catalog in the picker', () => {
+    expect(buildSlashCommandMatches(entries, '').map((match) => match.name)).toEqual([
+      'settings',
+      'session',
+      'telegram-settings',
+    ]);
+  });
+
+  it('can find an action by its description when no name or alias matches', () => {
+    const descriptionEntries = [
+      {
+        cmd: command({ name: 'model', description: 'Change the active model' }),
+        owner: 'core',
+        fullName: 'model',
+      },
+    ];
+    expect(
+      buildSlashCommandMatches(descriptionEntries, 'change').map((match) => match.name),
+    ).toEqual(['model']);
+  });
 });

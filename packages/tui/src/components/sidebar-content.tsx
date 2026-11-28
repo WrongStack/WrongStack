@@ -56,6 +56,7 @@ import {
   fmtRatioPct,
   fmtTok,
   renderMeter,
+  renderProgress,
 } from './status-bar-format.js';
 
 interface SidebarContentProps {
@@ -90,6 +91,9 @@ interface SidebarContentProps {
   width: number;
   /** Keep the session summary short on crowded grids. */
   compact?: boolean | undefined;
+  /** Show the session and active work; diagnostic cards live in detailed mode. */
+  overview?: boolean | undefined;
+  projectName?: string | undefined;
   /** Live leader todo board — rendered as a compact mission queue. */
   todos?: readonly TodoItem[] | undefined;
   /** When true, show the agent-swarm + mission-queue section. Gated by the
@@ -140,6 +144,8 @@ export function SidebarContent({
   themeName,
   width,
   compact = false,
+  overview = false,
+  projectName,
   todos,
   showSwarmSection = false,
   liveSessions,
@@ -170,6 +176,7 @@ export function SidebarContent({
     : provider && model && !model.startsWith(`${provider}/`)
       ? `${provider}/${model}`
       : (model ?? provider);
+  const sessionLabel = (overview && projectName) || modelIdentity;
   const hasCacheActivity = (cacheStats?.readTokens ?? 0) > 0 || (cacheStats?.writeTokens ?? 0) > 0;
   const isHighLoad = (cpuPercent ?? 0) > 85 || (processMemory?.load ?? 0) > 0.85;
   const isWarnLoad = (cpuPercent ?? 0) > 60 || (processMemory?.load ?? 0) > 0.6;
@@ -198,26 +205,28 @@ export function SidebarContent({
   return (
     <Box flexDirection="column">
       {/* ── Model + context hero: the statusbar identity, elevated into a stage. ── */}
-      <Card innerWidth={innerWidth} accent={ctxColor}>
+      <Card innerWidth={innerWidth} accent={ctxColor} title={compact ? 'SESSION' : undefined}>
         {(bodyWidth) => (
           <>
             {/* Stage banner: rail glyph + MODEL CORE */}
-            <Box width={bodyWidth} justifyContent="space-between">
-              <Box>
-                <Text color={theme.accent} bold>
-                  {glyphs.railHeavy}
-                </Text>
-                <Text color={theme.brand} bold wrap="truncate">
-                  {compact ? ' SESSION' : ` ${glyphs.star4} MODEL CORE`}
-                </Text>
+            {!compact ? (
+              <Box width={bodyWidth} justifyContent="space-between">
+                <Box>
+                  <Text color={theme.accent} bold>
+                    {glyphs.railHeavy}
+                  </Text>
+                  <Text color={theme.brand} bold wrap="truncate">
+                    {` ${glyphs.star4} MODEL CORE`}
+                  </Text>
+                </Box>
+                {bodyWidth >= 28 && (themeName || getActiveThemeName()) ? (
+                  <Text color={theme.textSecondary} wrap="truncate">
+                    {`${glyphs.palette} ${themeName ?? getActiveThemeName()}`}
+                  </Text>
+                ) : null}
               </Box>
-              {!compact && bodyWidth >= 28 && (themeName || getActiveThemeName()) ? (
-                <Text color={theme.textSecondary} wrap="truncate">
-                  {`${glyphs.palette} ${themeName ?? getActiveThemeName()}`}
-                </Text>
-              ) : null}
-            </Box>
-            {modelIdentity ? (
+            ) : null}
+            {sessionLabel ? (
               <Box flexDirection="column" marginTop={compact ? 0 : 1}>
                 {!compact ? (
                   <Text color={theme.textMuted} wrap="truncate">
@@ -227,11 +236,32 @@ export function SidebarContent({
                   </Text>
                 ) : null}
                 <Text color={theme.textPrimary} bold wrap="truncate">
-                  {trunc(modelIdentity, bodyWidth)}
+                  {trunc(sessionLabel, bodyWidth)}
                 </Text>
               </Box>
             ) : null}
-            {contextWindow ? (
+            {compact && contextWindow ? (
+              <>
+                <Box width={bodyWidth} justifyContent="space-between">
+                  <Text color={theme.textSecondary} wrap="truncate-end">
+                    Context
+                  </Text>
+                  <Text color={ctxColor} bold>
+                    {ctxPct}
+                  </Text>
+                </Box>
+                {overview ? null : (
+                  <>
+                    <Text color={ctxColor} wrap="truncate-end">
+                      {renderProgress(ctxRatio, bodyWidth)}
+                    </Text>
+                    <Text color={theme.textSecondary} wrap="truncate-end">
+                      {fmtTok(contextWindow.used)} / {fmtTok(contextWindow.max)}
+                    </Text>
+                  </>
+                )}
+              </>
+            ) : contextWindow ? (
               <>
                 {(() => {
                   const tokensLabel = `${fmtTok(contextWindow.used)} / ${fmtTok(contextWindow.max)}`;
@@ -327,7 +357,7 @@ export function SidebarContent({
                     })()
                   : null}
               </>
-            ) : (
+            ) : overview ? null : (
               <Text color={theme.textMuted}>{glyphs.dividerDot} awaiting telemetry</Text>
             )}
           </>
@@ -338,7 +368,7 @@ export function SidebarContent({
       {quota ? <QuotaCard quota={quota} innerWidth={innerWidth} /> : null}
 
       {/* ── Prompt cache card: hit ratio + coverage ── */}
-      {!compact || hasCacheActivity ? (
+      {!overview && (!compact || hasCacheActivity) ? (
         <CacheCard cacheStats={cacheStats} innerWidth={innerWidth} />
       ) : null}
 
@@ -401,7 +431,7 @@ export function SidebarContent({
           twin renders the same fleet data with its own Card chrome and
           richer header / status affordances, so showing the persistent
           card as well would duplicate the same rows. */}
-      {showSwarmSection && !effectiveSidebarRoutes?.has('fleet') ? (
+      {showSwarmSection && (!overview || running > 0) && !effectiveSidebarRoutes?.has('fleet') ? (
         <Card
           innerWidth={innerWidth}
           accent={running > 0 ? theme.monitor.fleet : theme.borderSubtle}
@@ -573,7 +603,8 @@ export function SidebarContent({
       {/* ── Sessions card ── */}
       {/* Skip when the F10 (sessions) twin is routed to the sidebar — same
           live + resume session data, richer twin chrome. */}
-      {((liveSessions?.length ?? 0) > 0 || (resumeSessions?.length ?? 0) > 0) &&
+      {!overview &&
+      ((liveSessions?.length ?? 0) > 0 || (resumeSessions?.length ?? 0) > 0) &&
       !effectiveSidebarRoutes?.has('sessions') ? (
         <Card innerWidth={innerWidth} marginBottom={0} accent={theme.success}>
           {(bodyWidth) => (

@@ -14,6 +14,28 @@ import { createTestState } from './helpers/create-test-state.js';
 import { renderRealTty, settle } from './helpers/real-tty.js';
 
 describe('routed sidebar panel layout', () => {
+  it('gives the overview a smaller width and opens routed panels at full width', () => {
+    const settings = {
+      statuslineMode: 'minimum',
+      panelPositions: { fleet: 'sidebar' },
+    } as Settings;
+    const closed = resolveAppSidebarLayout(createTestState(), 160, settings, false);
+    const opened = resolveAppSidebarLayout(
+      createTestState({ monitorOpen: true }),
+      160,
+      settings,
+      false,
+    );
+    const detailed = resolveAppSidebarLayout(
+      createTestState(),
+      160,
+      { ...settings, statuslineMode: 'detailed' },
+      false,
+    );
+    expect(closed).toMatchObject({ sidebarWidth: 28, mainColumnWidth: 132 });
+    expect(opened).toMatchObject({ sidebarWidth: 40, mainColumnWidth: 120 });
+    expect(detailed).toMatchObject({ sidebarWidth: 40, mainColumnWidth: 120 });
+  });
   it('scrolls routed queue items inside a short viewport with a one-row focus hint', async () => {
     const columns = 80;
     const rows = 9;

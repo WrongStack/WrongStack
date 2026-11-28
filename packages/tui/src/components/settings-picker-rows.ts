@@ -19,6 +19,9 @@ import {
 } from './settings-picker-model.js';
 import type { SettingsPickerProps } from './settings-picker-props.js';
 import type { SettingsPickerRowData } from './settings-picker-row-list.js';
+import { SETTINGS_SECTIONS } from './settings-picker-sections.js';
+
+const SECTION_TITLES = new Map(SETTINGS_SECTIONS.map(({ start, title }) => [start, title]));
 
 /**
  * The settings picker's row list — section headers and one row per field,
@@ -101,9 +104,8 @@ export function buildSettingsPickerRows({
   // hint; this marker tells the user why before they try.
   const sidebarPinned = hasPanelRoutedToSidebar(panelPositions, showAgentSwarmPanel === 'sidebar');
 
-  return [
+  const fields: SettingsPickerRowData[] = [
     // ── Autonomy ──
-    { section: 'Autonomy' },
     { label: 'Default autonomy mode', value: mode, detail: MODE_DESC[mode] },
     {
       label: 'Auto-proceed delay',
@@ -111,7 +113,6 @@ export function buildSettingsPickerRows({
       detail: 'Wait before auto-continuing in auto mode',
     },
     // ── UX ──
-    { section: 'UX' },
     {
       label: 'Terminal title animation',
       value: boolVal(titleAnimation),
@@ -148,7 +149,6 @@ export function buildSettingsPickerRows({
       detail: 'Show LLM-predicted next steps (/next)',
     },
     // ── Features ──
-    { section: 'Features' },
     {
       label: 'MCP servers',
       value: boolVal(featureMcp),
@@ -185,7 +185,6 @@ export function buildSettingsPickerRows({
       detail: 'Allow tools to access paths outside project root',
     },
     // ── Tools ──
-    { section: 'Tools' },
     {
       label: 'Max iterations',
       value: formatMaxIterations(maxIterations),
@@ -222,7 +221,6 @@ export function buildSettingsPickerRows({
       detail: 'Min files before aggregate header (0 = off, default 5, 10 for big diffs)',
     },
     // ── Reasoning ──
-    { section: 'Reasoning' },
     {
       label: 'Thinking word',
       value: thinkingWordEditing ? `${thinkingWordDraft ?? ''}▏` : thinkingWord,
@@ -256,7 +254,6 @@ export function buildSettingsPickerRows({
       detail: 'Prompt cache TTL (5m | 1h)',
     },
     // ── Context ──
-    { section: 'Context' },
     {
       label: 'Auto-compact',
       value: boolVal(contextAutoCompact),
@@ -273,14 +270,12 @@ export function buildSettingsPickerRows({
       detail: CONTEXT_MODE_DESCS[contextMode],
     },
     // ── Fleet ──
-    { section: 'Fleet' },
     {
       label: 'Max concurrent',
       value: maxConcurrent === 0 ? 'default' : String(maxConcurrent),
       detail: 'Max subagents (0 = default)',
     },
     // ── Logging ──
-    { section: 'Logging' },
     {
       label: 'Log level',
       value: logLevel,
@@ -292,7 +287,6 @@ export function buildSettingsPickerRows({
       detail: 'minimal | standard | full (large)',
     },
     // ── Debug ──
-    { section: 'Debug' },
     {
       label: 'Stream debug logging',
       value: boolVal(debugStream),
@@ -314,7 +308,6 @@ export function buildSettingsPickerRows({
       detail: formatAnimationStyle(animationStyle),
     },
     // ── Safety ──
-    { section: 'Safety' },
     {
       label: 'Circuit breaker',
       value: boolVal(breakerEnabled),
@@ -326,7 +319,6 @@ export function buildSettingsPickerRows({
       detail: 'Auto kill/reset delay when tripped (manual = /kill reset)',
     },
     // ── Display ──
-    { section: 'Display' },
     {
       label: 'Show model reasoning',
       value: boolVal(showModelReasoning),
@@ -372,7 +364,6 @@ export function buildSettingsPickerRows({
     // between 'bottom' (F-key) and 'sidebar' (right sidebar) — the
     // renderer (sidebar.tsx + overlay-key-router) reads `panelPositions`
     // at render time to decide where each panel surfaces.
-    { section: 'Panels' },
     ...PANEL_IDS.map((panelId, i) => ({
       label: SETTINGS_FIELD_LABELS[PANEL_POSITION_FIELD_START + i] ?? panelId,
       value: panelPositions[panelId],
@@ -387,7 +378,6 @@ export function buildSettingsPickerRows({
     // remain stable. The runtime probe (see
     // `runtime-controller-deps.ts:applyLiveSettings`) reads both keys
     // from the same picker slice so mid-session state stays coherent.
-    { section: 'Integrations' },
     {
       label: 'WrongProxy / WrongTrace',
       value: boolVal(wrongProxyEnabled),
@@ -403,7 +393,6 @@ export function buildSettingsPickerRows({
     },
     // Second display-ish block (fields 61-62, appended after Integrations).
     // A distinct name: two "Display" headers in one list read as a glitch.
-    { section: 'Layout' },
     {
       label: 'Right sidebar',
       value: `${boolVal(showSidebar ?? true)}${sidebarPinned ? ' · pinned' : ''}`,
@@ -412,7 +401,6 @@ export function buildSettingsPickerRows({
         : 'Show or hide the right sidebar in the TUI (chat history takes full width when off)',
     },
     toolResultViewSettingRow(toolResultViewMode),
-    { section: 'Agent guidance' },
     {
       label: 'Tool Coach',
       value: boolVal(featureToolCoach),
@@ -423,7 +411,6 @@ export function buildSettingsPickerRows({
       value: boolVal(nextStepsRequired),
       detail: 'Every finished turn ends with <nextsteps> or a completion marker (/nextsteps)',
     },
-    { section: 'Startup' },
     {
       label: 'Reuse startup choices',
       value: boolVal(rememberStartupChoices),
@@ -436,7 +423,6 @@ export function buildSettingsPickerRows({
       detail:
         'Lite / Standard / Pro / Scout / Quick — applies from the next session; this session keeps its current prompt',
     },
-    { section: 'Selection' },
     {
       label: 'Chat selection',
       value: selectionMode === 'text' ? 'Text' : 'Block',
@@ -455,4 +441,8 @@ export function buildSettingsPickerRows({
         "Include the project's root AGENTS.md in the system prompt — applies from the next prompt build; the file itself is kept",
     },
   ];
+  return fields.flatMap((row, field) => {
+    const section = SECTION_TITLES.get(field);
+    return section ? [{ section }, row] : [row];
+  });
 }

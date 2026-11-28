@@ -1,5 +1,6 @@
 import { authPanelRows } from '../auth-panel-model.js';
 import { pickerPasteText } from '../picker-text-input.js';
+import { applyPanelLauncherInput } from './use-picker-keys-navigation.js';
 import type { PickerKeysHost } from './use-picker-keys-types.js';
 
 /**
@@ -118,7 +119,16 @@ export function routePickerPaste(host: PickerKeysHost, input: string): boolean {
     }
     return true;
   }
-  if (state.sessionsPanelOpen || state.fKeyPicker.open) return true;
+  if (state.fKeyPicker.open) {
+    const picker = host.panelLauncherRef?.current ?? state.fKeyPicker;
+    if (picker.open && text)
+      applyPanelLauncherInput(host, {
+        type: 'fKeyPickerSearch',
+        query: (picker.query ?? '') + text,
+      });
+    return true;
+  }
+  if (state.sessionsPanelOpen) return true;
   // slashPicker and the @file picker complete the composer draft itself.
   return false;
 }

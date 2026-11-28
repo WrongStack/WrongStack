@@ -7,13 +7,13 @@ import { FKeyPicker } from '../src/components/f-key-picker.js';
 import { STATUSLINE_ITEMS, StatuslinePicker } from '../src/components/statusline-picker.js';
 
 describe('adjacent F-key surfaces', () => {
-  it('keeps the /f launcher centered on the selected function key', () => {
-    const view = render(React.createElement(FKeyPicker, { selected: 11 }));
+  it('finds the Kanban panel by name and shows its function key', () => {
+    const view = render(React.createElement(FKeyPicker, { selected: 0, query: 'kanban' }));
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('FUNCTION KEYS');
+    expect(frame).toContain('Panels');
     expect(frame).toContain('F12');
-    expect(frame).toContain('Kanban board panel');
-    expect(frame).toContain('13 surfaces');
+    expect(frame).toContain('Kanban board');
+    expect(frame).not.toContain('Projects');
     view.unmount();
   });
 

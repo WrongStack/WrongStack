@@ -1,7 +1,9 @@
 import type { KeyEvent } from '../components/input.js';
 import { filterResourceMenuItems } from '../components/resource-menu.js';
 import { settingsPickerJumpField } from '../components/settings-picker.js';
+import { adjacentSettingsSectionField } from '../components/settings-picker-sections.js';
 import { pickerBackspace, pickerInputText } from '../picker-text-input.js';
+import { routeSettingsSearchKey } from '../settings-search-keys.js';
 import { tryBrainStatuslinePickerKeys } from './use-picker-keys-brain-statusline.js';
 import { tryNavigationPickerKeys } from './use-picker-keys-navigation.js';
 import type { PickerKeysHost } from './use-picker-keys-types.js';
@@ -272,11 +274,14 @@ export function tryToolsSettingsPickerKeys(
       }
       return true;
     }
-    if (key.escape && sp.filter) {
-      dispatch({ type: 'settingsFilterSet', filter: '' });
+    if (key.ctrl && input === 's') {
+      dispatch({ type: 'settingsClose' });
       return true;
     }
-    if (key.escape || (key.ctrl && input === 's')) {
+    if (routeSettingsSearchKey(sp, input, key, isEnter, dispatch, () => debouncedEnter(host))) {
+      return true;
+    }
+    if (key.escape) {
       dispatch({ type: 'settingsClose' });
       return true;
     }
@@ -293,29 +298,12 @@ export function tryToolsSettingsPickerKeys(
       }
     }
     if (key.ctrl || key.meta) return true;
-    if (input === '/' && sp.filter === '') {
-      dispatch({ type: 'settingsFilterSet', filter: '/' });
+    if (key.tab) {
+      dispatch({
+        type: 'settingsFieldSet',
+        field: adjacentSettingsSectionField(sp.field, key.shift ? -1 : 1),
+      });
       return true;
-    }
-    if (sp.filter !== '') {
-      if (key.escape) {
-        dispatch({ type: 'settingsFilterSet', filter: '' });
-        return true;
-      }
-      if (key.backspace) {
-        const next = sp.filter.length > 1 ? sp.filter.slice(0, -1) : '';
-        dispatch({ type: 'settingsFilterSet', filter: next });
-        return true;
-      }
-      if (
-        input &&
-        input.length === 1 &&
-        input.charCodeAt(0) >= 0x20 &&
-        input.charCodeAt(0) < 0x7f
-      ) {
-        dispatch({ type: 'settingsFilterSet', filter: sp.filter + input });
-        return true;
-      }
     }
     if (key.upArrow) {
       dispatch({ type: 'settingsFieldMove', delta: -1 });

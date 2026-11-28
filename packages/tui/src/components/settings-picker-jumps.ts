@@ -75,6 +75,15 @@ const SETTINGS_FIELD_ROW_LABELS: ReadonlyArray<readonly [number, string]> = [
   [27, 'Auto-compact'],
 ];
 
+/** Every settings field is searchable, including fields without a jump chord. */
+export const SETTINGS_SEARCH_FIELDS = SETTINGS_FIELD_LABELS.map((label, field) => ({
+  field,
+  label:
+    SETTINGS_PICKER_JUMP_CHORDS.find((chord) => chord.field === field)?.label ??
+    SETTINGS_FIELD_ROW_LABELS.find(([index]) => index === field)?.[1] ??
+    label,
+}));
+
 export function settingsPickerJumpField(
   mod: SettingsPickerJumpMod,
   letter: string,

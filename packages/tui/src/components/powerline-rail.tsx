@@ -84,6 +84,7 @@ export interface RailLayoutItem extends RailSpan {
 }
 
 export interface RailLayout {
+  variant: 'capsule' | 'inline';
   /** Chips that survive, in render order, with their resolved columns. */
   items: RailLayoutItem[];
   /** Ids the fitter had to drop entirely (rendered as the `+N` marker). */
@@ -144,8 +145,11 @@ export function layoutRail(
   entries: readonly RailSpanEntry[],
   budget: number,
   rightAnchor?: React.ReactElement | null,
-  showOmissions = true,
+  variant: RailLayout['variant'] = 'capsule',
 ): RailLayout {
+  const showOmissions = variant === 'capsule';
+  const firstChrome = variant === 'inline' ? 0 : RAIL_FIRST_CHROME_COST;
+  const endCap = variant === 'inline' ? 0 : RAIL_END_CAP_COST;
   const chips = entries.map(measure);
   const rightWidth = rightAnchor ? displayWidth(visibleNodeText(rightAnchor)) : 0;
   let rightVisible = rightAnchor != null;
@@ -155,14 +159,12 @@ export function layoutRail(
     let total = 0;
     for (let i = 0; i < keep; i++) total += chips[i]!.widths[chips[i]!.level]!;
     if (keep === 0) return 0;
-    return (
-      total + RAIL_FIRST_CHROME_COST + Math.max(0, keep - 1) * RAIL_SEP_COST + RAIL_END_CAP_COST
-    );
+    return total + firstChrome + Math.max(0, keep - 1) * RAIL_SEP_COST + endCap;
   };
   const total = (): number => {
     const dropped = chips.length - keep;
     const anchor = rightVisible
-      ? rightWidth + RAIL_SEP_COST + (keep === 0 ? RAIL_END_CAP_COST : 0)
+      ? rightWidth + (keep === 0 ? firstChrome + endCap : RAIL_SEP_COST)
       : 0;
     return leftWidth() + anchor + markerWidth(showOmissions && keep > 0 ? dropped : 0);
   };
@@ -223,7 +225,7 @@ export function layoutRail(
   let col = 0;
   for (let i = 0; i < keep; i++) {
     const chip = chips[i]!;
-    const chrome = i === 0 ? RAIL_FIRST_CHROME_COST : RAIL_SEP_COST;
+    const chrome = i === 0 ? firstChrome : RAIL_SEP_COST;
     items.push({
       id: chip.id,
       start: col,
@@ -238,6 +240,7 @@ export function layoutRail(
   const used = total();
   const gap = 0;
   return {
+    variant,
     items,
     droppedIds,
     omissionCount: showOmissions && keep > 0 ? droppedIds.length : 0,
@@ -322,6 +325,32 @@ function RailCapsule({
   );
 }
 
+function InlineRail({ items, monochrome, palette }: CapsuleProps): React.ReactElement {
+  return (
+    <Text>
+      {items.map((item, index) => {
+        const prominent = item.id === 'model' || item.id === 'yolo' || item.id === 'breaker';
+        const color =
+          item.id === 'yolo'
+            ? palette.error
+            : item.id === 'breaker'
+              ? palette.warn
+              : prominent
+                ? palette.textPrimary
+                : palette.textSecondary;
+        return (
+          <Text key={item.id}>
+            {index > 0 ? <Text color={monochrome ? undefined : palette.textMuted}> · </Text> : null}
+            <Text color={monochrome ? undefined : color} bold={!monochrome && prominent}>
+              {visibleNodeText(item.node)}
+            </Text>
+          </Text>
+        );
+      })}
+    </Text>
+  );
+}
+
 /**
  * Theme-aware, Powerline-style status capsules. Chip payloads share a readable
  * foreground while five theme-derived surface tones provide the
@@ -369,6 +398,9 @@ export function StatusRail({
   }
 
   if (capsuleItems.length === 0) return <Text> </Text>;
+  if (layout.variant === 'inline') {
+    return <InlineRail items={capsuleItems} monochrome={monochrome} palette={palette} />;
+  }
   return (
     <RailCapsule
       items={capsuleItems}

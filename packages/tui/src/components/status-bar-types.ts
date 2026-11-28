@@ -447,6 +447,8 @@ export interface StatusBarProps {
    * the full terminal (e.g. beside a sidebar).
    */
   maxWidth?: number | undefined;
+  /** Available statusline rows. The app always reserves at least one. */
+  maxRows?: number | undefined;
   /**
    * When provided, the bar publishes a fresh {@link StatusBarClickMap} on
    * every render: the 0-based content-line index and column spans of each

@@ -2,7 +2,7 @@ import { type Dispatch, useCallback, useEffect } from 'react';
 import type { Action } from '../app-action-type.js';
 import type { AppProps } from '../app-props.js';
 import type { State } from '../app-state.js';
-import { buildSlashCommandMatches } from '../slash-command-search.js';
+import { buildSlashCommandMatches, slashPickerQuery } from '../slash-command-search.js';
 
 interface SlashPickerOptions {
   state: State;
@@ -25,12 +25,11 @@ export function useSlashPicker({
       if (state.slashPicker.open) dispatch({ type: 'slashPickerClose' });
       return;
     }
-    const trimmed = state.buffer.trimStart();
-    if (!trimmed.startsWith('/') || /\s/.test(trimmed)) {
+    const query = slashPickerQuery(state.buffer);
+    if (query === undefined) {
       if (state.slashPicker.open) dispatch({ type: 'slashPickerClose' });
       return;
     }
-    const query = trimmed.slice(1).toLowerCase();
     const matches = buildSlashCommandMatches(slashRegistry.listWithOwner(), query);
     if (!state.slashPicker.open || state.slashPicker.query !== query) {
       dispatch({ type: 'slashPickerOpen', query, matches });

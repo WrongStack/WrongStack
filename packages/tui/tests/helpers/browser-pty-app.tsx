@@ -4,8 +4,13 @@ import { join } from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel';
 import type { ContentBlock, Message } from '@wrongstack/contracts/types';
 import type { Agent } from '@wrongstack/core/agent';
+import { PluginUiRegistry } from '@wrongstack/core/plugin';
 import { SlashCommandRegistry } from '@wrongstack/core/registry';
-import { DefaultAttachmentStore } from '@wrongstack/core/storage';
+import {
+  CONFIG_BEHAVIOR_DEFAULTS,
+  DefaultAttachmentStore,
+  DefaultConfigStore,
+} from '@wrongstack/core/storage';
 import { detectTerminal } from '@wrongstack/core/utils';
 import type { Settings } from '../../src/app-state.js';
 import { SETTINGS_DEFAULTS } from '../../src/components/settings-picker-model.js';
@@ -125,6 +130,9 @@ const agent = {
   on: () => noop,
 } as unknown as Agent;
 const sidebar = process.env.WRONGSTACK_PTY_TEST_SIDEBAR === 'true';
+const detailed = process.env.WRONGSTACK_PTY_TEST_DETAILED_STATUSLINE === 'true';
+const pluginUiRegistry = detailed ? new PluginUiRegistry() : undefined;
+pluginUiRegistry?.registerStatusChip('fixture', { id: 'status', text: 'PLUG' });
 let settings: Settings = {
   ...SETTINGS_DEFAULTS,
   fleetChatVerbosity: 'off',
@@ -136,7 +144,18 @@ let settings: Settings = {
     : DEFAULT_PANEL_POSITIONS,
   chime: false,
   selectionMode: 'text',
+  statuslineMode: detailed ? 'detailed' : 'minimum',
 };
+const slashRegistry = new SlashCommandRegistry();
+for (const [name, description] of [
+  ['model', 'Choose the active model'],
+  ['project', 'Switch projects'],
+  ['settings', 'Change preferences'],
+  ['sidebar', 'Show or hide the sidebar'],
+  ['diagnostics', 'Inspect system diagnostics'],
+] as const) {
+  slashRegistry.register({ name, description, async run() {} });
+}
 record({
   type: 'boot',
   pid: process.pid,
@@ -148,13 +167,30 @@ const code = await runTui({
   agent,
   events,
   attachments: new DefaultAttachmentStore(),
-  slashRegistry: new SlashCommandRegistry(),
+  configStore: new DefaultConfigStore({
+    ...CONFIG_BEHAVIOR_DEFAULTS,
+    provider: 'fixture',
+    model: 'fixture/terminal-model',
+    themePreset: 'zenburn',
+  }),
+  slashRegistry,
   model: 'fixture/terminal-model',
   banner: false,
   restoredMessages,
   chime: false,
   titleAnimation: false,
   enhanceController: { enabled: false, setEnabled: noop },
+  ...(detailed
+    ? {
+        appVersion: '1.7.26',
+        statuslineLines: { version: 3, model: 4 },
+        pluginUiRegistry,
+        getProjectPickerItems: async () => [
+          { key: 'first', label: 'First project', kind: 'project' as const },
+          { key: 'second', label: 'Second project', kind: 'project' as const },
+        ],
+      }
+    : {}),
   statuslineHiddenItems: [],
   setStatuslineHiddenItems: noop,
   saveStatuslineHiddenItems: async () => {},

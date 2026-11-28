@@ -58,9 +58,13 @@ interface TerminalClient {
 }
 
 describe('full App through PTY / WebSocket / xterm.js', () => {
-  it.each([false, true])(
-    'keeps scroll, resize, paste and reconnect usable (sidebar=%s)',
-    async (sidebar) => {
+  it.each([
+    ['scroll, resize, paste and reconnect (sidebar=false)', false, false],
+    ['scroll, resize, paste and reconnect (sidebar=true)', true, false],
+    ['project selection with a detailed statusline at 40x8', false, true],
+  ] as const)(
+    'keeps %s usable',
+    async (_name, sidebar, detailed) => {
       const base = join(repo, '.temp_files', 'tui-browser-terminals');
       mkdirSync(base, { recursive: true });
       const root = mkdtempSync(join(base, 'pty-'));
@@ -172,6 +176,7 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         FORCE_COLOR: '3',
         COLORTERM: 'truecolor',
         WRONGSTACK_PTY_TEST_SIDEBAR: String(sidebar),
+        WRONGSTACK_PTY_TEST_DETAILED_STATUSLINE: String(detailed),
       };
       delete childEnv.NO_COLOR;
       handler = new TerminalWebSocketHandler(
@@ -244,6 +249,10 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
           message: `Full App boot (${root})`,
         })
         .toContain('[Text]');
+      const nativeCursor = page.locator('.xterm-rows .xterm-cursor');
+      await expect
+        .poll(() => nativeCursor.count(), { message: `native cursor at boot (${root})` })
+        .toBe(0);
       expect(records()[0]).toMatchObject({
         type: 'boot',
         stdinTTY: true,
@@ -255,6 +264,120 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         },
       });
       await page.screenshot({ path: join(root, 'boot.png') });
+      if (detailed) {
+        const resize = (rows: number) =>
+          page.evaluate(
+            (size) => (globalThis as unknown as TerminalClient).terminal.resize(40, size),
+            rows,
+          );
+        await resize(24);
+        await expect
+          .poll(async () => (await screen()).at(-3), { timeout: 5_000 })
+          .toContain('v1.7.26');
+        await page.keyboard.type('kept draft');
+        await expect.poll(async () => (await screen()).join('\n')).toContain('kept draft');
+        await page.keyboard.press('F1');
+        await expect.poll(async () => (await screen()).join('\n')).toContain('First project');
+        await page.keyboard.press('ArrowDown');
+        await expect.poll(async () => (await screen()).join('\n')).toMatch(/▎[^\n]*Second project/);
+        await resize(8);
+        await expect
+          .poll(async () => (await screen()).join('\n'), { timeout: 5_000 })
+          .toMatch(/PROJECTS[\s\S]*▎[^\n]*Second project[\s\S]*F1\/Esc/);
+        await page
+          .locator('.xterm-screen')
+          .screenshot({ path: join(root, 'project-picker-40x8.png') });
+        await page.keyboard.press('Escape');
+        await expect.poll(async () => (await screen()).join('\n')).toContain('kept draft');
+        await resize(24);
+        await expect
+          .poll(async () => (await screen()).at(-3), { timeout: 5_000 })
+          .toContain('v1.7.26');
+        await expect.poll(async () => (await screen()).at(-1)).toContain('PLUG');
+        expect(runs()).toHaveLength(0);
+        expect(errors).toEqual([]);
+        checked('a detailed statusline restores its rails after a 40x8 project picker resize');
+        return;
+      }
+      if (sidebar) {
+        const terminalScreen = page.locator('.xterm-screen');
+        const menuScreen = () =>
+          expect.poll(async () => (await screen()).join('\n'), {
+            timeout: 6_000,
+            message: `menu after keyboard input (${root})`,
+          });
+        expect((await screen()).join('\n')).not.toMatch(/MODEL CORE|SYSTEM VITALS|PROMPT CACHE/);
+        await page.keyboard.type('?');
+        await menuScreen().toMatch(/\[Start\][\s\S]*Change preferences/);
+        await terminalScreen.screenshot({ path: join(root, 'help-start.png') });
+        await page.keyboard.press('ArrowRight');
+        await menuScreen().toContain('[Panels]');
+        await terminalScreen.screenshot({ path: join(root, 'help-panels.png') });
+        await page.keyboard.press('Escape');
+        await menuScreen().toContain('? help');
+        await page.keyboard.type('/');
+        await menuScreen().toMatch(/Commands[\s\S]*Common[\s\S]*model/);
+        await terminalScreen.screenshot({ path: join(root, 'command-menu.png') });
+        await page.keyboard.type('preferences');
+        await menuScreen().toMatch(/Commands \/preferences \(1\/1\)[\s\S]*settings/);
+        await page.keyboard.press('Enter');
+        await menuScreen().toContain('↑↓ field');
+        await terminalScreen.screenshot({ path: join(root, 'settings.png') });
+        await page.keyboard.press('Tab');
+        await menuScreen().toMatch(/Settings \/ Autonomy[\s\S]*Auto-proceed delay/);
+        await menuScreen().not.toContain('Terminal title animation');
+        await terminalScreen.screenshot({ path: join(root, 'settings-autonomy.png') });
+        await page.keyboard.press('Shift+Tab');
+        await menuScreen().toContain('Settings / Selection');
+        await page.keyboard.press('Escape');
+        await menuScreen().not.toContain('↑↓ field');
+        await menuScreen().not.toMatch(/USER\s+\/settings\b/);
+        await page.keyboard.type('/panels');
+        await page.keyboard.press('Enter');
+        await menuScreen().toMatch(/Panels[\s\S]*Workspace[\s\S]*Projects/);
+        await terminalScreen.screenshot({ path: join(root, 'panels.png') });
+        await page.keyboard.type('connect');
+        await menuScreen().toMatch(/Search: connect[\s\S]*Connections/);
+        await terminalScreen.screenshot({ path: join(root, 'panels-search.png') });
+        await page.keyboard.press('Escape');
+        await menuScreen().toContain('Type a panel name or shortcut');
+        await page.keyboard.press('Escape');
+        await menuScreen().not.toContain('Type a panel name or shortcut');
+        checked('the opening screen, grouped help and slash menu expose everyday actions first');
+      }
+      const waitForComposerGrid = async (cols: number, rows: number, expanded = false) => {
+        const mainCols = cols - (sidebar ? computeSidebarWidth(cols, !expanded) : 0);
+        await expect
+          .poll(
+            async () => {
+              const lines = await screen();
+              const footer = lines[rows - 2]?.slice(0, mainCols) ?? '';
+              const top =
+                lines.find((line) => line.startsWith('╭') && line.includes('WRONGSTACK')) ?? '';
+              const composerEdge = Math.max(footer.lastIndexOf('╯'), top.indexOf('╮')) + 1;
+              const sidebarVisible = lines.some((line) =>
+                /\b(?:MODEL CORE|SESSION)\b/.test(line.slice(mainCols)),
+              );
+              const statusline = lines[rows - 1]?.slice(0, mainCols) ?? '';
+              return {
+                footer:
+                  footer.includes('[Text]') && (cols !== 30 || footer.includes('/ cmds · ? help')),
+                composerEdge,
+                sidebarVisible,
+                statusline: /\b(?:Context|ctx)\b/.test(statusline),
+                tail: lines.some((line) => line.includes('PTY answer 40')),
+              };
+            },
+            { timeout: 5_000, message: `composer after ${cols}x${rows} (${root})` },
+          )
+          .toEqual({
+            footer: true,
+            composerEdge: mainCols,
+            sidebarVisible: mainCols < cols,
+            statusline: true,
+            tail: true,
+          });
+      };
       // Change both the emulator grid and the real PTY, as a host's fit addon
       // does after a browser zoom/font/viewport change. Inspect the full App,
       // including its sidebar, rather than just the isolated composer.
@@ -262,44 +385,29 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         [40, 24, 18],
         [63, 20, 12],
         [64, 20, 12],
+        [63, 8, 16],
+        [64, 8, 16],
+        [80, 8, 16],
         [80, 24, 16],
         [160, 48, 10],
         [30, 12, 20],
         [100, 32, 14],
-      ]) {
+      ] as const) {
         await page.evaluate(
           ([cols, rows, fontSize]) => {
             const terminal = (globalThis as unknown as TerminalClient).terminal;
-            terminal.options.fontSize = fontSize!;
+            terminal.options.fontSize = fontSize;
             terminal.options.fontFamily = 'Courier New, monospace';
-            terminal.resize(cols!, rows!);
+            terminal.resize(cols, rows);
           },
-          [cols!, rows!, fontSize!],
+          [cols, rows, fontSize] as const,
         );
-        const mainCols = cols! - (sidebar ? computeSidebarWidth(cols!) : 0);
+        await waitForComposerGrid(cols, rows);
         await expect
-          .poll(
-            async () => {
-              const lines = await screen();
-              const footer = lines[rows! - 2]?.slice(0, mainCols) ?? '';
-              const top =
-                lines.find((line) => line.startsWith('╭') && line.includes('WRONGSTACK')) ?? '';
-              const composerEdge = Math.max(footer.lastIndexOf('╯'), top.indexOf('╮')) + 1;
-              const sidebarVisible = lines.some((line) =>
-                /\b(?:MODEL CORE|SESSION)\b/.test(line.slice(mainCols)),
-              );
-              return { footer: footer.includes('[Text]'), composerEdge, sidebarVisible };
-            },
-            {
-              message: `composer after ${cols}x${rows} (${root})`,
-            },
-          )
-          .toEqual({ footer: true, composerEdge: mainCols, sidebarVisible: mainCols < cols! });
-        await expect
-          .poll(async () => (await screen()).join('\n'), {
-            message: `tail after ${cols}x${rows} (${root})`,
+          .poll(() => nativeCursor.count(), {
+            message: `native cursor after ${cols}x${rows} (${root})`,
           })
-          .toContain('PTY answer 40');
+          .toBe(0);
         await expect
           .poll(async () => (await screen()).filter((line) => line.includes('[Text]')), {
             message: `one composer after ${cols}x${rows} (${root})`,
@@ -314,6 +422,19 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         await page
           .locator('.xterm-screen')
           .screenshot({ path: join(root, `resize-${cols}x${rows}.png`) });
+        if (sidebar && cols === 160) {
+          await page.keyboard.type('draft beside panel');
+          await page.keyboard.press('F2');
+          await expect
+            .poll(async () => (await screen()).join('\n'), { timeout: 5_000 })
+            .toContain('AGENT SWARM');
+          await waitForComposerGrid(cols, rows, true);
+          await page.locator('.xterm-screen').screenshot({ path: join(root, 'fleet-160x48.png') });
+          await page.keyboard.press('F2');
+          await waitForComposerGrid(cols, rows);
+          expect((await screen()).join('\n')).toContain('draft beside panel');
+          await page.keyboard.press('Control+u');
+        }
       }
       checked('font and grid changes keep composer, tail and alternate screen intact');
 
@@ -338,7 +459,17 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
       await expect.poll(async () => (await screen()).join('\n')).not.toContain('DRAFT-END');
       await page.keyboard.insertText('panel draft');
       await expect.poll(async () => (await screen()).slice(-8).join('\n')).toContain('panel draft');
-      await page.keyboard.press('F2');
+      if (sidebar) {
+        await page.keyboard.press('Alt+p');
+        await expect
+          .poll(async () => (await screen()).join('\n'), { timeout: 5_000 })
+          .toContain('Panels · Type to search');
+        await page.locator('.xterm-screen').screenshot({ path: join(root, 'panels-40x8.png') });
+        await page.keyboard.type('fleet');
+        await page.keyboard.press('Enter');
+      } else {
+        await page.keyboard.press('F2');
+      }
       await expect
         .poll(async () => (await screen()).slice(-8).join('\n'))
         .toContain('FLEET CONTROL');
@@ -353,8 +484,36 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         .poll(async () => (await screen()).slice(-8).join('\n'))
         .not.toContain('panel draft');
       checked('F2 uses the main area and protects the draft in an eight-row terminal');
+      if (sidebar) {
+        await page.keyboard.type('/settings');
+        await page.keyboard.press('Enter');
+        await expect
+          .poll(async () => (await screen()).join('\n'), { timeout: 5_000 })
+          .toContain('Chat selection');
+        await page.keyboard.press('Shift+Tab');
+        await expect
+          .poll(async () => (await screen()).join('\n'), { timeout: 5_000 })
+          .toMatch(/Reuse startup choices[\s\S]*←→ change/);
+        await page.locator('.xterm-screen').screenshot({ path: join(root, 'settings-40x8.png') });
+        await page.keyboard.type('/sidebar');
+        await expect
+          .poll(async () => (await screen()).join('\n'), { timeout: 5_000 })
+          .toMatch(/Right sidebar[\s\S]*Enter open/);
+        await page
+          .locator('.xterm-screen')
+          .screenshot({ path: join(root, 'settings-search-40x8.png') });
+        await page.keyboard.press('Enter');
+        await expect
+          .poll(async () => (await screen()).join('\n'), { timeout: 5_000 })
+          .toMatch(/Right sidebar[\s\S]*Settings \/ Layout/);
+        await page.keyboard.press('Escape');
+        await expect.poll(async () => (await screen()).join('\n')).not.toContain('Right sidebar');
+        checked(
+          'eight-row settings support section navigation and open matches from other sections',
+        );
+      }
       await resizeGrid(100, 32);
-      await expect.poll(async () => (await screen()).join('\n')).toContain('PTY answer 40');
+      await waitForComposerGrid(100, 32);
       checked(
         'Home and End keep the active row visible in an eight-row terminal with a long draft',
       );
@@ -380,10 +539,12 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
       await page.screenshot({ path: join(root, 'submitted.png') });
       checked('multiline paste waits for Enter and submits all line breaks once');
 
-      const tail = (await screen()).join('\n');
+      const historyAnswers = async () =>
+        (await screen()).filter((line) => line.includes('PTY answer')).join('\n');
+      const tail = await historyAnswers();
       await page.keyboard.press('PageUp');
-      await expect.poll(async () => (await screen()).join('\n')).not.toBe(tail);
-      const paged = (await screen()).filter((line) => line.includes('PTY answer')).join('\n');
+      await expect.poll(historyAnswers).not.toBe(tail);
+      const paged = await historyAnswers();
       const terminalBox = await page.locator('.xterm-screen').boundingBox();
       if (!terminalBox) throw new Error('No xterm screen geometry');
       await page.mouse.move(
@@ -391,13 +552,14 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         terminalBox.y + terminalBox.height / 3,
       );
       await page.mouse.wheel(0, -600);
-      await expect
-        .poll(async () => (await screen()).filter((line) => line.includes('PTY answer')).join('\n'))
-        .not.toBe(paged);
+      await expect.poll(historyAnswers).not.toBe(paged);
       expect(runs()).toHaveLength(1);
       await page.screenshot({ path: join(root, 'scrolled.png') });
       checked('PageUp and native wheel events scroll managed transcript');
 
+      // Use a frame drawn after the wheel input for the screen coordinates.
+      await page.keyboard.type('SELECTION-ANCHOR');
+      await expect.poll(async () => (await screen()).join('\n')).toContain('SELECTION-ANCHOR');
       const selectionLines = await screen();
       const row = selectionLines.findIndex((line) => line.includes('selectable transcript text'));
       const col = selectionLines[row]?.indexOf('selectable') ?? -1;
@@ -471,6 +633,7 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
       );
 
       // The production terminal transport reattaches the existing renderer and PTY.
+      await page.keyboard.press('Control+u');
       await page.keyboard.type('reconnect draft');
       await expect.poll(async () => (await screen()).join('\n')).toContain('reconnect draft');
       await page.evaluate(() => (globalThis as unknown as TerminalClient).socket.close());
@@ -517,8 +680,10 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         (globalThis as unknown as TerminalClient).sendInput('second reconnect line\x1b[201~'),
       );
       await expect
-        .poll(async () =>
-          (await screen()).some((line) => line.startsWith('│ >') && line.includes('pasted #')),
+        .poll(
+          async () =>
+            (await screen()).some((line) => line.startsWith('│ >') && line.includes('pasted #')),
+          { timeout: 5_000, message: `completed paste after reconnect (${root})` },
         )
         .toBe(true);
       expect(runs()).toHaveLength(2);
@@ -559,11 +724,14 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
       await expect.poll(async () => (await screen()).join('\n')).toContain('STREAM-A');
       const transcript = async () =>
         (await screen()).join('\n').match(/PTY (?:answer|question) \d+/g);
-      for (let pageUp = 0; pageUp < 2; pageUp++) {
-        const previous = (await transcript())?.[0];
-        await page.keyboard.press('PageUp');
-        await expect.poll(async () => (await transcript())?.[0]).not.toBe(previous);
-      }
+      const initialTop = (await transcript())?.[0];
+      await page.keyboard.press('PageUp');
+      await page.keyboard.press('PageUp');
+      // Read the anchor after a frame with the new draft. A changed first line
+      // alone can come from one PageUp while the other is still in transit.
+      await page.keyboard.type('DRAFT-ANCHOR');
+      await expect.poll(async () => (await screen()).join('\n')).toContain('DRAFT-ANCHOR');
+      await expect.poll(async () => (await transcript())?.[0]).not.toBe(initialTop);
       await expect.poll(transcript).not.toBeNull();
       const reading = await transcript();
       writeFileSync(
@@ -580,8 +748,10 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         .toContain('STREAM-B');
       // A real draft edit forces an App frame after the provider update; the
       // anchored transcript must keep the reader's content while output grows.
-      await page.keyboard.type('draft while reading');
-      await expect.poll(async () => (await screen()).join('\n')).toContain('draft while reading');
+      await page.keyboard.type(' while reading');
+      await expect
+        .poll(async () => (await screen()).join('\n'))
+        .toContain('DRAFT-ANCHOR while reading');
       expect(await transcript()).toEqual(reading);
       for (const cols of [60, 100]) {
         await page.evaluate(

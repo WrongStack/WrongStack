@@ -383,6 +383,7 @@ export function useControllerKeyPipeline({
     lastEnterAtRef,
     inputGateRef,
     submitRef,
+    draftRef,
     promptUsageRef,
     setDraft,
     acceptSlashPickerSelection,

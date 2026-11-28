@@ -32,6 +32,7 @@
 import type React from 'react';
 import { Box, Text } from '../ink.js';
 import { truncateTextChildren } from '../react-wrap-truncate.js';
+import { displayWidth, truncateDisplay } from '../terminal-width.js';
 import { sidebarCardHairline, sidebarCardSurface, theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 
@@ -46,6 +47,8 @@ export interface CardProps {
    *  paints the frame in the panel's state color (green = healthy,
    *  red = alerting, etc.). */
   accent?: string | undefined;
+  /** Optional title set into the top rule. */
+  title?: string | undefined;
   /** Draw the top + bottom hairline around the card body. When false, the
    *  Card renders only the body (no corners, no bottom rule) so it can be
    *  nested inside an outer frame without double-chroming. The F-twin
@@ -71,6 +74,7 @@ export function Card({
   innerWidth,
   marginBottom = 0,
   accent,
+  title,
   capped = true,
   children,
 }: CardProps): React.ReactElement {
@@ -87,6 +91,11 @@ export function Card({
   // hairline so we never truncate the body.
   const bodyPadX = innerWidth < 18 ? 0 : 1;
   const useCorners = innerWidth >= 10;
+  const topLabel = title && useCorners ? ` ${truncateDisplay(title, innerWidth - 5)} ` : '';
+  const leadingRule = topLabel ? glyphs.dividerDash : '';
+  const topRule = glyphs.dividerDash.repeat(
+    Math.max(0, innerWidth - 2 - displayWidth(leadingRule + topLabel)),
+  );
   // Side bars `│` cost 2 cols. Only show them on rails wide enough to
   // afford the side chrome (>= 18 cols) AND when the card is already
   // using corners — otherwise the box looks like a half-baked wireframe.
@@ -108,9 +117,15 @@ export function Card({
     >
       {capped && useCorners ? (
         <Box width={innerWidth}>
-          <Text
-            color={frameColor}
-          >{`╭${glyphs.dividerDash.repeat(Math.max(0, innerWidth - 2))}╮`}</Text>
+          <Text color={frameColor}>
+            {`╭${leadingRule}`}
+            {topLabel ? (
+              <Text bold color={theme.textSecondary}>
+                {topLabel}
+              </Text>
+            ) : null}
+            {`${topRule}╮`}
+          </Text>
         </Box>
       ) : null}
       {/* Sides on wide rails: one bordered Box paints `│` on EVERY visual

@@ -2,6 +2,7 @@ const ESC = '\x1b';
 const PASTE_START = '\x1b[200~';
 const PASTE_END = '\x1b[201~';
 const MAX_REPORT_LENGTH = 128;
+const ESCAPE_TIMEOUT_MS = 20;
 
 /**
  * Frame the supplemental F-key/SGR reports Ink's public Key cannot represent.
@@ -78,4 +79,32 @@ export class TerminalReportParser {
     }
     return reports;
   }
+}
+
+/** Observe terminal reports without taking ordinary input away from Ink. */
+export function subscribeTerminalReports(
+  stdin: {
+    on(event: 'data', listener: (data: Buffer | string) => void): unknown;
+    off(event: 'data', listener: (data: Buffer | string) => void): unknown;
+  },
+  onReport: (report: string) => void,
+): () => void {
+  const parser = new TerminalReportParser();
+  let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+  const onData = (data: Buffer | string) => {
+    if (pendingTimer !== undefined) clearTimeout(pendingTimer);
+    const reports = parser.push(data.toString());
+    pendingTimer = parser.hasPendingControl
+      ? setTimeout(() => {
+          pendingTimer = undefined;
+          parser.discardPendingControl();
+        }, ESCAPE_TIMEOUT_MS)
+      : undefined;
+    for (const report of reports) onReport(report);
+  };
+  stdin.on('data', onData);
+  return () => {
+    if (pendingTimer !== undefined) clearTimeout(pendingTimer);
+    stdin.off('data', onData);
+  };
 }

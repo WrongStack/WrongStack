@@ -208,6 +208,8 @@ The full-App scenario covers:
 - Multiline paste: the original lines reach the agent once, only after Enter.
   A paste just below the TUI's 50,000-character limit reaches the agent intact.
   A larger paste reaches the TUI and gets an explicit size error.
+- An F1 project selection stays visible at 40×8 with a detailed statusline
+  setting and a plugin chip. The original rails return after expanding.
 - PageUp and actual browser wheel events moving the managed transcript.
 - A reader anchor surviving new streamed output and width changes, followed by
   PageDown returning to the tail and following subsequent output.
@@ -265,6 +267,10 @@ column and root height cannot exceed the current physical grid while a resize
 is pending; wheel events outside that grid are ignored before sidebar routing.
 This keeps scrollbar clicks and wrapped caret navigation aligned with the
 visible viewport when reported dimensions are missing or stale.
+On short grids the app reserves space for the composer and panel controls
+before fitting the statusline. The detailed statusline uses its compact layout
+when its rails exceed that budget. The plugin strip uses one extra row when it
+fits. Resizing back restores the selected statusline mode and rail assignments.
 These checks cover Chromium/xterm.js on the current platform. They do not certify
 every emulator, font, operating system or arbitrarily small grid.
 

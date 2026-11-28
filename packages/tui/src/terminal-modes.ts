@@ -3,6 +3,8 @@
 export const BRACKETED_PASTE_ON = '\x1b[?2004h';
 export const BRACKETED_PASTE_OFF = '\x1b[?2004l';
 
+export const CURSOR_HIDE = '\x1b[?25l';
+
 // DECSET 2026 synchronized output framing (BSU / ESU). Emulators buffer screen
 // mutations between ON and OFF and present them atomically on scanout; older
 // emulators ignore unknown private modes per ECMA-48.

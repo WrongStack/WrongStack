@@ -9,13 +9,13 @@
  * handler with an empty `input` used to look like just another keystroke.
  *
  * This suite closes the gap by mounting the real composer input
- * (`components/input.tsx`, the owner of the raw-stdin parser and of
- * `splitTrailingMousePartial`) and writing genuine SGR reports into its stdin,
+ * (`components/input.tsx`, which subscribes to the shared terminal report parser)
+ * and writing genuine SGR reports into its stdin,
  * then feeding what it emits into the real takeover predicate that
  * `handleKey` consults.
  *
  * Byte path under test:
- *   stdin chunk → splitTrailingMousePartial → parseMouseEvents
+ *   stdin chunk → TerminalReportParser → parseMouseEvents
  *   → onKey('', { ...EMPTY_KEY, mouse, wheelDeltaY }) → shouldStopNextStepsAutoSubmit
  */
 

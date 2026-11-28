@@ -194,44 +194,6 @@ export function parseMouseEvents(data: string): MouseEventInfo[] {
 }
 
 /**
- * Longest tail of `data` that is an SGR report the terminal has only partially
- * delivered, split off so the caller can carry it into the next chunk.
- *
- * A report is `ESC [ < b ; x ; y (M|m)` — up to ~18 bytes, and stdin makes no
- * promise about chunk boundaries. A fast drag or a wheel burst readily splits
- * one across two `data` events, and {@link parseMouseEvents} (which scans a
- * single chunk) then matches NEITHER half: the gesture is silently dropped and
- * the leading half falls through to the key parsers as garbage.
- *
- * Only the unambiguous case is held back: a trailing `ESC [ <` with no `M`/`m`
- * terminator after it. A bare trailing `ESC` or `ESC [` is deliberately NOT
- * buffered — a lone `ESC` is how the Esc KEY arrives, and swallowing it would
- * break the Esc ladder outright.
- *
- * The carry is capped: past {@link MAX_PARTIAL_MOUSE} bytes the tail cannot be
- * a real report any more (a malformed or hostile stream), so it is released as
- * ordinary data rather than accumulating forever.
- */
-export function splitTrailingMousePartial(data: string): {
-  consumed: string;
-  pending: string;
-} {
-  const idx = data.lastIndexOf(`${ESC}[<`);
-  if (idx === -1) return { consumed: data, pending: '' };
-  const tail = data.slice(idx);
-  // Only prefixes of the actual grammar can be continued. In particular an
-  // interrupted report must not retain the next Esc or ordinary typed text.
-  if (!/^\u001b\[<(?:\d*|\d+;\d*|\d+;\d+;\d*)$/.test(tail)) {
-    return { consumed: data, pending: '' };
-  }
-  if (tail.length > MAX_PARTIAL_MOUSE) return { consumed: data, pending: '' };
-  return { consumed: data.slice(0, idx), pending: tail };
-}
-
-/** Upper bound on a carried partial report (`ESC[<64;9999;9999M` is 18). */
-const MAX_PARTIAL_MOUSE = 24;
-
-/**
  * True when `input` (Ink's already-ESC-stripped text) is a leaked mouse report.
  * The input layer drops these so they never land in the buffer as typed text.
  */

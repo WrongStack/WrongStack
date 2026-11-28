@@ -82,6 +82,7 @@ export function AppViewSidebar({
 }: AppViewSidebarProps): ReactElement | null {
   const { agent } = host;
   const { state, dispatch, activity, environment, statusbar, liveTodos, liveSettings } = runtime;
+  const overview = runtime.liveStatuslineMode === 'minimum';
   const { processMemory, cpuPercent, cpuHistory, rssHistory, heapHistory, totalMem } = activity;
   const { liveModel, liveProvider } = environment;
   const measureScroll = useCallback(
@@ -130,7 +131,11 @@ export function AppViewSidebar({
       scrollOffset={sidebarScrollOffset}
       maxScroll={state.sidebarMaxScroll ?? sidebarMaxScroll}
       onMeasureScroll={measureScroll}
-      statusIcons={<SidebarIpcIcons connections={sidebarConnectionsData} width={sidebarWidth} />}
+      statusIcons={
+        overview ? undefined : (
+          <SidebarIpcIcons connections={sidebarConnectionsData} width={sidebarWidth} />
+        )
+      }
     >
       {/* Per-panel sidebar variants: render only when the panel is
       open AND routed to 'sidebar' AND wins a slot under
@@ -266,7 +271,9 @@ export function AppViewSidebar({
         model={liveModel}
         themeName={getActiveThemeName()}
         width={sidebarWidth}
-        compact={sidebarWidth <= 24 || runtime.termRows <= 20}
+        compact={overview || sidebarWidth <= 24 || runtime.termRows <= 20}
+        overview={overview}
+        projectName={runtime.projectName}
         todos={liveTodos}
         showSwarmSection={effectiveAgentSwarmPanelMode(state, liveSettings) === 'sidebar'}
         liveSessions={state.sessionsPanel.sessions}

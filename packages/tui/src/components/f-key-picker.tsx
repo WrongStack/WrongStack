@@ -1,89 +1,83 @@
 import type React from 'react';
-import { F_KEY_PANEL_ENTRIES } from '../f-key-panels.js';
 import { Box, Text } from '../ink.js';
+import { panelLauncherEntries } from '../panel-launcher.js';
 import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
-import {
-  KeyCap,
-  MonitorShell,
-  panelWindow,
-  truncatePanelText,
-  useMonitorSize,
-} from './monitor-shell.js';
+import { commandListWindow } from './command-list-window.js';
+import { CompactPicker } from './compact-picker.js';
+import { MonitorShell, useMonitorSize } from './monitor-shell.js';
 
 export { F_KEY_PANEL_ENTRIES as F_KEY_ENTRIES } from '../f-key-panels.js';
 
 interface FKeyPickerProps {
   selected: number;
+  query?: string | undefined;
 }
 
 /**
- * Keyboard-navigable F-key panel picker.
- * Shown when the user types `/f` in the TUI.
- * Arrow keys navigate, Enter opens the selected panel, Esc closes.
+ * Searchable launcher for the same panels available through function keys.
  */
-export function FKeyPicker({ selected }: FKeyPickerProps): React.ReactElement {
+export function FKeyPicker({ selected, query = '' }: FKeyPickerProps): React.ReactElement {
   const size = useMonitorSize();
-  const safeSelected = Math.min(Math.max(0, selected), F_KEY_PANEL_ENTRIES.length - 1);
-  const limit = Math.max(3, size.contentRows - 2);
-  const window = panelWindow(F_KEY_PANEL_ENTRIES.length, safeSelected, limit);
-  const visible = F_KEY_PANEL_ENTRIES.slice(window.start, window.end);
+  const entries = panelLauncherEntries(query);
+  const window = commandListWindow(entries, selected, Math.min(9, size.rows - 5));
+  const selectedEntry = entries[window.focus];
+  const position = selectedEntry ? `${window.focus + 1}/${entries.length}` : '';
+  const search = query ? `Search: ${query}` : 'Type a panel name or shortcut';
+  if (size.rows < 7 || size.columns < 26) {
+    return (
+      <CompactPicker
+        label={selectedEntry?.name}
+        emptyLabel="No matching panels"
+        position={position}
+        columns={size.columns}
+        rows={size.rows}
+        context={query ? `Panels · ${query}` : 'Panels · Type to search'}
+        action="open"
+      />
+    );
+  }
 
   return (
     <MonitorShell
       accent={theme.accent}
       icon={glyphs.tools}
-      title="FUNCTION KEYS"
-      kicker="panel launcher"
-      right={<Text color={theme.textMuted}>{F_KEY_PANEL_ENTRIES.length} surfaces</Text>}
+      title="Panels"
+      right={query && position ? <Text color={theme.textMuted}>{position}</Text> : undefined}
       footer={
-        <Box gap={2}>
-          <KeyCap keyName="↑↓" label="navigate" color={theme.accent} />
-          <KeyCap keyName="Enter" label="open" color={theme.success} />
-          <KeyCap keyName="Esc" label="close" color={theme.error} />
-        </Box>
+        <Text color={theme.textMuted} wrap="truncate-end">
+          ↑↓ select · Enter open · Esc {query ? 'clear' : 'close'}
+        </Text>
       }
+      wheelScroll={false}
     >
-      {window.above > 0 ? <Text color={theme.textMuted}> ↑ {window.above} panels</Text> : null}
-      <Box flexDirection="column" marginTop={1}>
-        {visible.map((entry, i) => {
-          const idx = window.start + i;
-          const isSelected = idx === safeSelected;
-
-          return (
-            <Box key={entry.key || `entry-${idx}`}>
-              <Text color={isSelected ? theme.accent : theme.textMuted}>
-                {isSelected ? '› ' : '  '}
-              </Text>
-              {entry.key > 0 ? (
-                <Text color={isSelected ? theme.accent : theme.textMuted} bold>
-                  F{String(entry.key).padEnd(2)}
-                </Text>
-              ) : (
-                <Text color={isSelected ? theme.accent : theme.textMuted} bold>
-                  {'   '}
-                </Text>
-              )}
-              <Text color={isSelected ? theme.textPrimary : theme.textSecondary} bold={isSelected}>
-                {'  '}
-                {truncatePanelText(
-                  entry.label,
-                  Math.max(14, size.columns >= 92 ? 34 : size.contentWidth - 12),
-                )}
-              </Text>
-              {size.columns >= 92 ? (
-                <>
-                  <Box flexGrow={1} />
-                  <Text color={theme.textMuted}>
-                    {truncatePanelText(entry.helpDescription, 42)}
-                  </Text>
-                </>
-              ) : null}
-            </Box>
-          );
-        })}
-      </Box>
-      {window.below > 0 ? <Text color={theme.textMuted}> ↓ {window.below} panels</Text> : null}
+      <Text color={theme.textSecondary} wrap="truncate-end">
+        {search}
+      </Text>
+      {entries.length === 0 ? <Text color={theme.textSecondary}>No matching panels</Text> : null}
+      {window.rows.map((row, index) => {
+        if (row.type === 'header') {
+          return window.rows[index + 1]?.type === 'item' ? (
+            <Text key={row.category} color={theme.accent} bold>
+              {row.category}
+            </Text>
+          ) : null;
+        }
+        const active = row.index === window.focus;
+        return (
+          <Box key={row.item.action} justifyContent="space-between">
+            <Text
+              color={active ? theme.accent : theme.textPrimary}
+              inverse={active}
+              wrap="truncate-end"
+            >
+              {active ? '› ' : '  '}
+              {row.item.name}
+            </Text>
+            <Text color={theme.textMuted}>{row.item.key ? `F${row.item.key}` : 'Ctrl+N'}</Text>
+          </Box>
+        );
+      })}
     </MonitorShell>
   );
 }

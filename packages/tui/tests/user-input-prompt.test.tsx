@@ -284,7 +284,8 @@ describe('TUI structured user input prompt', () => {
     expect(row).toBeGreaterThanOrEqual(0);
     expect(column).toBeGreaterThanOrEqual(0);
     expect(lines[row]).not.toContain('LOCKED');
-    view.stdin.write(`\u001b[<0;${column + 1};${row + 1}M`);
+    view.stdin.write('\u001b[');
+    view.stdin.write(`<0;${column + 1};${row + 1}M`);
     await settle();
 
     expect(resolve).toHaveBeenCalledOnce();

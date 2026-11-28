@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T19:17:24.044Z",
+  "generatedAt": "2026-11-28T19:21:33.104Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6675,
+    "sourceFiles": 6679,
     "testFiles": 6615,
-    "sourceLines": 1369824,
+    "sourceLines": 1370242,
     "workspaceEdges": 268,
-    "moduleEdges": 19592,
+    "moduleEdges": 19622,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 25,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1064
+    "testOnlyExports": 1063
   },
   "errors": [],
   "packageCycles": [],
@@ -1118,7 +1118,7 @@
     {
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
-      "sourceFiles": 520,
+      "sourceFiles": 524,
       "testFiles": 513,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
@@ -46225,10 +46225,6 @@
     {
       "file": "packages/tui/src/components/settings-picker-model.ts",
       "name": "SETTINGS_DEFAULTS"
-    },
-    {
-      "file": "packages/tui/src/components/settings-picker-row-list.tsx",
-      "name": "buildVisibleSectionHeaders"
     },
     {
       "file": "packages/tui/src/components/shell-command-warning.tsx",

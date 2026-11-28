@@ -45,6 +45,12 @@ const INPUT_PROMPT = DEFAULT_INPUT_PROMPT;
 /** Bash-mode composer: shell-prompt glyph, dedicated rail label, run/exit hint. */
 const BASH_PROMPT = '$ ';
 const BASH_TITLE = 'BASH MODE';
+const COMPOSER_HINTS = [
+  'Enter send · / commands · ? help',
+  '/ commands · ? help',
+  '/ cmds · ? help',
+  '/ · ?',
+];
 const BASH_HINT = 'shell command — Enter run · Esc exit';
 
 export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
@@ -60,6 +66,7 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
     stableOnKey,
     liveTodos,
     liveSettings,
+    liveStatuslineMode,
     layoutStore,
     mailbox,
   } = runtime;
@@ -167,11 +174,18 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
   const activityRows = !hideInput && streamActivityVisible ? 1 : 0;
   const backgroundRows = !hideInput ? backgroundStripRows(backgroundStrip) : 0;
   const searchRows = chatSearch && !hideInput ? 2 : 0;
+  // Leave room for history and a panel with borders, a title, a selection,
+  // and a close hint, even when the statusline is set to detailed.
+  const maxStatusRows = Math.max(
+    1,
+    runtime.termRows - activityRows - backgroundRows - searchRows - 6,
+  );
+  const statusRows = Math.min(runtime.statusBarRows, maxStatusRows);
   const maxInputBodyRows = Math.max(
     1,
     Math.min(
       MAX_INPUT_BODY_ROWS,
-      runtime.termRows - runtime.statusBarRows - activityRows - backgroundRows - searchRows - 3,
+      runtime.termRows - statusRows - activityRows - backgroundRows - searchRows - 3,
     ),
   );
   const effectiveInputHeight =
@@ -180,12 +194,7 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
       : Math.min(inputHeight, maxInputBodyRows + 2);
   const pickerMaxRows = Math.max(
     1,
-    runtime.termRows -
-      runtime.statusBarRows -
-      effectiveInputHeight -
-      activityRows -
-      backgroundRows -
-      1,
+    runtime.termRows - statusRows - effectiveInputHeight - activityRows - backgroundRows - 1,
   );
 
   const sidebarPanelOpenFlags = buildSidebarOpenFlags(state, liveSettings);
@@ -206,7 +215,10 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
     );
 
   const sidebarProcessData = useSidebarProcessList(sidebarSlotVisible('processList'));
-  const sidebarConnectionsData = useSidebarConnections(agent.ctx.projectRoot, sidebarWidth > 0);
+  const sidebarConnectionsData = useSidebarConnections(
+    agent.ctx.projectRoot,
+    sidebarWidth > 0 && (liveStatuslineMode !== 'minimum' || sidebarSlotVisible('connections')),
+  );
   // Plan quota of the provider/model in use — push-driven, dormant with no rail.
   const sidebarQuotaCard = useProviderQuotaCard(
     sidebarWidth > 0,
@@ -354,7 +366,12 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
                   prompt={bashMode ? BASH_PROMPT : INPUT_PROMPT}
                   value={state.buffer}
                   cursor={state.cursor}
-                  title={bashMode ? BASH_TITLE : `WRONGSTACK${appVersion ? ` v${appVersion}` : ''}`}
+                  title={
+                    bashMode
+                      ? BASH_TITLE
+                      : `WRONGSTACK${liveStatuslineMode !== 'minimum' && appVersion ? ` v${appVersion}` : ''}`
+                  }
+                  footerHint={bashMode ? undefined : COMPOSER_HINTS}
                   railIcon={bashMode ? glyphs.terminal : undefined}
                   accent={bashMode ? theme.warn : undefined}
                   status={composerStatus}
@@ -393,6 +410,7 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
                     host={host}
                     runtime={runtime}
                     mainColumnWidth={mainColumnWidth}
+                    maxStatusRows={maxStatusRows}
                   />
                 </MonitorViewportProvider>
               </Box>
