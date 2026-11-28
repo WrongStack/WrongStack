@@ -327,6 +327,17 @@ export async function handleSageSearchBreakdown(
 }
 
 /**
+ * Safety deadline for an explicit source-evidence review. Deliberately far above
+ * the 250ms automatic-injection bound: a review is user-initiated, has no model
+ * turn to protect, and only reads at most four project-contained files of 64 KiB.
+ * Inheriting the injection bound made the review report `unknown` for readable
+ * sources whenever the process stalled for 250ms (the full webui-server suite
+ * reproduced it), while `unknown` is documented for missing, oversized,
+ * outside-project and unavailable sources.
+ */
+const REVIEW_EVIDENCE_DEADLINE_MS = 10_000;
+
+/**
  * Get a single Sage entry by ID.
  * Request:  { type: 'memory.sage.get', payload: { id, reviewValidity?, expectedRevision? } }
  * Response: { type: 'memory.sage.get', payload: { memory, validityReview? } }
@@ -384,7 +395,9 @@ export async function handleSageGet(
       const validity = normalizeValidity(memory.validity);
       if (!validity) throw Error('This memory has no applicability conditions to review.');
       const validityReview = (
-        await checkInjectionValidity([{ ...memory, validity }], projectRoot)
+        await checkInjectionValidity([{ ...memory, validity }], projectRoot, {
+          deadlineMs: REVIEW_EVIDENCE_DEADLINE_MS,
+        })
       ).get(memory.id);
       send(ws, {
         type: 'memory.sage.get',

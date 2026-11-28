@@ -157,4 +157,47 @@ describe('saved SAGE validity review through the real memory route', () => {
       )['error'],
     ).toContain('no applicability');
   });
+  it('keeps readable sources truthful when the process stalls past the injection budget', async () => {
+    await writeFile(join(root, 'boundary.ts'), 'header\r\nexact literal\r\nPRIVATE');
+    const memory = await store.rememberSage({
+      kind: 'fact',
+      text: 'Scoped stall claim',
+      validity: {
+        statement: 'Applies while boundary exists',
+        checks: [
+          { type: 'source_contains', path: 'boundary.ts', text: 'header\nexact literal' },
+          { type: 'source_contains', path: 'boundary.ts', text: 'missing literal' },
+        ],
+      },
+    });
+    /**
+     * Automatic injection caps its evidence wait at 250ms so a model turn never
+     * waits on source I/O. The explicit review used to inherit that cap, so any
+     * 250ms stall of the process (a GC pause, a loaded worker pool — the full
+     * suite reproduced it) reported `unknown` for readable files. A user asked
+     * for this review; only missing, oversized, outside-project or unavailable
+     * sources may come back unknown.
+     */
+    let settled = false;
+    const pending = call({
+      id: memory.id,
+      reviewValidity: true,
+      expectedRevision: memory.revision,
+    }).then((payload) => {
+      settled = true;
+      return payload;
+    });
+    for (let slice = 0; slice < 20 && !settled; slice++) {
+      await new Promise((resolve) => setImmediate(resolve));
+      const end = performance.now() + 320;
+      while (performance.now() < end) {
+        /* stall the only JS thread while the evidence reads are in flight */
+      }
+    }
+    const result = await pending;
+    expect(result['validityReview']).toMatchObject({
+      checks: [{ status: 'satisfied' }, { status: 'not_satisfied' }],
+    });
+    expect(JSON.stringify(result)).not.toContain('PRIVATE');
+  });
 });

@@ -75,6 +75,13 @@ ephemeral observations tagged with memory revision, check time and source hashes
 not persisted truth or a cache of correctness. Both recall paths publish injector
 events to the Companion; turn events do not reset a known high-pressure pause.
 
+An explicit review (`memory.sage.get` with `reviewValidity`, the Source evidence
+card) awaits the same bounded snapshot under its own 10s safety deadline instead
+of the injection cap. It protects no model turn, and inheriting the cap made
+readable sources report `unknown` whenever the process stalled for 250ms (a full
+webui-server suite run reproduced it), while `unknown` is meant for missing,
+oversized, outside-project and unavailable sources.
+
 WebUI creation forwards validity; the editor supports the statement and up to
 four literal checks, and edits carry the revision originally opened. Detail and
 injection panels show assumptions and historical check results. A result for an

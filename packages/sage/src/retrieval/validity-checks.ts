@@ -13,11 +13,28 @@ export interface ValidityReview {
   }>;
 }
 
-/** Ephemeral evidence, never persisted as truth. Bound injection waiting to 250ms. */
+/** Wall-clock bound for automatic injection: a model turn never waits on source I/O. */
+const INJECTION_EVIDENCE_DEADLINE_MS = 250;
+
+export interface ValidityCheckOptions {
+  /**
+   * Wall-clock deadline for the evidence snapshot. Defaults to the injection
+   * bound. An explicit, user-requested review passes its own, much larger safety
+   * deadline: it has no model turn to protect, and the injection bound reports
+   * `unknown` for readable sources whenever the process stalls for 250ms, since
+   * the deadline expires while the loop cannot deliver the finished reads.
+   * `Number.POSITIVE_INFINITY` waits for the snapshot to finish.
+   */
+  deadlineMs?: number;
+}
+
+/** Ephemeral evidence, never persisted as truth. Injection waits are bounded. */
 export async function checkInjectionValidity(
   memories: Sage[],
   root?: string,
+  options: ValidityCheckOptions = {},
 ): Promise<Map<string, ValidityReview>> {
+  const deadlineMs = options.deadlineMs ?? INJECTION_EVIDENCE_DEADLINE_MS;
   return new Map(
     await Promise.all(
       memories
@@ -36,13 +53,15 @@ export async function checkInjectionValidity(
           if (!root || !review.checks.length) return [memory.id, review] as const;
           let timer: ReturnType<typeof setTimeout> | undefined;
           try {
-            const snapshot = await Promise.race([
-              snapshotMemoryEvidence(root, memory),
-              new Promise<undefined>((resolve) => {
-                timer = setTimeout(() => resolve(undefined), 250);
-                timer.unref?.();
-              }),
-            ]);
+            const snapshot = Number.isFinite(deadlineMs)
+              ? await Promise.race([
+                  snapshotMemoryEvidence(root, memory),
+                  new Promise<undefined>((resolve) => {
+                    timer = setTimeout(() => resolve(undefined), Math.max(0, deadlineMs));
+                    timer.unref?.();
+                  }),
+                ])
+              : await snapshotMemoryEvidence(root, memory);
             if (snapshot)
               review.checks = (snapshot.validityChecks ?? []).map((check) => ({
                 ...check,

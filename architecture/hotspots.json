@@ -279,7 +279,7 @@
       "relativeImports": 3
     },
     "packages/webui-server/src/server/memory-handlers.ts": {
-      "lines": 777,
+      "lines": 790,
       "relativeImports": 5
     },
     "packages/webui-server/src/server/pre-context-services.ts": {

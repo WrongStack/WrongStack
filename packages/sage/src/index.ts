@@ -165,7 +165,11 @@ export {
   type SystemOneRecallFilter,
   type SystemOneRecallFilterOptions,
 } from './retrieval/system-one-recall.js';
-export { checkInjectionValidity, type ValidityReview } from './retrieval/validity-checks.js';
+export {
+  checkInjectionValidity,
+  type ValidityCheckOptions,
+  type ValidityReview,
+} from './retrieval/validity-checks.js';
 export {
   augmentLexicalWithVectorRecall,
   type VectorAugmentHit,
