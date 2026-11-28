@@ -4719,6 +4719,7 @@
     "loading": "Caricamento della storia di sessione…",
     "emptyTitle": "Non sono ancora disponibili eventi di sessione con timestamp.",
     "emptyHint": "Gli eventi Chronicle registrati e l’attività del team attribuita in modo esplicito compaiono qui man mano che arrivano.",
+    "historyUnsupported": "Questo motore non registra la cronologia della sessione, quindi non c'è ancora una storia da riprodurre.",
     "noAssignment": "Per questo attore non è stato registrato alcun incarico.",
     "eventEvidence": "Prova dell’evento",
     "recordedMetadata": "Metadati registrati",

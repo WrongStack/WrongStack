@@ -4719,6 +4719,7 @@
     "loading": "Loading the session story…",
     "emptyTitle": "No timestamped session events are available yet.",
     "emptyHint": "Recorded Chronicle events and explicitly owned team activity appear here as they arrive.",
+    "historyUnsupported": "This engine does not record session history, so there is no story to replay yet.",
     "noAssignment": "No assignment was recorded for this actor.",
     "eventEvidence": "Event evidence",
     "recordedMetadata": "Recorded metadata",

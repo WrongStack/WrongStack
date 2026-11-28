@@ -4719,6 +4719,7 @@
     "loading": "Chargement du récit de session…",
     "emptyTitle": "Aucun événement de session horodaté n’est encore disponible.",
     "emptyHint": "Les événements Chronicle enregistrés et l’activité d’équipe explicitement attribuée apparaissent ici dès leur arrivée.",
+    "historyUnsupported": "Ce moteur n'enregistre pas l'historique de la session : il n'y a donc pas encore d'histoire à rejouer.",
     "noAssignment": "Aucune tâche n’a été enregistrée pour cet acteur.",
     "eventEvidence": "Preuve de l’événement",
     "recordedMetadata": "Métadonnées enregistrées",

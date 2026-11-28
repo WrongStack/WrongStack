@@ -4719,6 +4719,7 @@
     "loading": "Cargando la historia de sesión…",
     "emptyTitle": "Todavía no hay eventos de sesión con marca de tiempo.",
     "emptyHint": "Los eventos Chronicle registrados y la actividad del equipo atribuida explícitamente aparecen aquí a medida que llegan.",
+    "historyUnsupported": "Este motor no registra el historial de la sesión, así que todavía no hay una historia que reproducir.",
     "noAssignment": "No se registró ninguna tarea para este actor.",
     "eventEvidence": "Evidencia del evento",
     "recordedMetadata": "Metadatos registrados",

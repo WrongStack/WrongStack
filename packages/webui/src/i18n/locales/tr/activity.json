@@ -4719,6 +4719,7 @@
     "loading": "Oturum öyküsü yükleniyor…",
     "emptyTitle": "Henüz zaman damgalı oturum olayı yok.",
     "emptyHint": "Kaydedilen Chronicle olayları ve açıkça sahiplenilen ekip etkinliği geldiğinde burada görünür.",
+    "historyUnsupported": "Bu motor oturum geçmişi kaydetmiyor; bu yüzden henüz yeniden oynatılacak bir öykü yok.",
     "noAssignment": "Bu aktör için kayıtlı bir görev yok.",
     "eventEvidence": "Olay kanıtı",
     "recordedMetadata": "Kayıtlı üst veri",

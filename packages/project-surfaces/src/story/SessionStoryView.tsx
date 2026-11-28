@@ -175,8 +175,10 @@ export function SessionStoryView() {
               <ArrowLeft size={14} /> {t('activity:story.backToSession')}
             </button>
             <span className="rounded-full border px-3 py-1 text-xs">
-              {live ? `● ${t('activity:story.sessionLive')}` : t('activity:story.recordedSession')}{' '}
-              · {t('activity:story.historyEvents', { count: history.events.length })}
+              {live ? `● ${t('activity:story.sessionLive')}` : t('activity:story.recordedSession')}
+              {/* An unreadable history has no event count to give. */}
+              {!history.error &&
+                ` · ${t('activity:story.historyEvents', { count: history.events.length })}`}
             </span>
           </div>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
@@ -301,7 +303,13 @@ export function SessionStoryView() {
           aria-labelledby={`story-tab-${tab}`}
           className="space-y-5"
         >
-          {history.error && (
+          {/* An engine without Chronicle is a known limit, not a failed read: a note, not an alarm. */}
+          {history.error && !feed.supportsChronicle() && (
+            <p className="rounded-xl border p-3 text-sm text-muted-foreground">
+              {t('activity:story.historyUnsupported')}
+            </p>
+          )}
+          {history.error && feed.supportsChronicle() && (
             <p
               role="alert"
               className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"

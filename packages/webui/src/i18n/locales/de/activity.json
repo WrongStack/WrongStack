@@ -4719,6 +4719,7 @@
     "loading": "Sitzungsgeschichte wird geladen…",
     "emptyTitle": "Noch keine zeitgestempelten Sitzungsereignisse vorhanden.",
     "emptyHint": "Erfasste Chronicle-Ereignisse und ausdrücklich zugeordnete Teamaktivität erscheinen hier mit dem Eintreffen.",
+    "historyUnsupported": "Diese Engine zeichnet keinen Sitzungsverlauf auf, daher gibt es noch keine Geschichte zum Abspielen.",
     "noAssignment": "Für diesen Akteur wurde kein Auftrag erfasst.",
     "eventEvidence": "Ereignisnachweis",
     "recordedMetadata": "Erfasste Metadaten",
