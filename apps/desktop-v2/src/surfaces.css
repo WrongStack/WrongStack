@@ -40,14 +40,15 @@
 }
 /* The desktop's own page title (`h1` in styles.css) is unlayered, so it wins over the shared
    page header's title in the components layer whatever its specificity: a Kanban board title
-   showed at 39 px and its truncation cut off descenders. Keep the WebUI's header title. */
+   showed at 39 px and its truncation cut off descenders. It takes the desktop's own page title
+   instead (Chronicle, Mailbox…): 20px Geist, not the WebUI's display face at 21.6px. */
 .ws-surfaces .ws-page-header :where(h1) {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(18px, 1.5vw, 23px);
+  font-family: inherit;
+  font-size: 20px;
   font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.2px;
 }
 
 /* A shared page header reads like the desktop's own page titles: no line-art motif and no short
@@ -62,6 +63,25 @@
   overflow: visible;
   text-overflow: clip;
   white-space: normal;
+  font-size: 13px;
+}
+/* Analytics, Engine diagnostics, GitHub, Plan quota and Model tests framed their title in a
+   bordered gradient card while every desktop page has a plain one: the title, a muted line and
+   its actions, on the page itself. Code Atlas keeps its own instrument header. */
+/* The card-shaped ones (`rounded-xl`); GitHub's full-width bar keeps its own padding. */
+.ws-surfaces :not(.atlas-surface *) > .ws-page-header.ws-page-header.rounded-xl {
+  min-height: 0;
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* Only Brain policy among the desktop's pages carries an icon in its title or beside it. */
+.ws-surfaces :not(.atlas-surface *) > .ws-page-header h1 svg,
+.ws-surfaces :not(.atlas-surface *) > .ws-page-header :has(> h1) > svg,
+.ws-surfaces :not(.atlas-surface *) > .ws-page-header .ws-page-icon {
+  display: none;
 }
 
 /* Inside a shared surface `--muted` is the WebUI's HSL channel token, not a colour, so the
@@ -149,4 +169,28 @@
   flex: 1 1 310px;
   min-width: 250px;
   max-width: 340px;
+}
+/* A shared page's refresh reads like the desktop's own ("Refresh roster", "Refresh journal"): a
+   bordered secondary button at the header's end, not Engine diagnostics' filled primary or
+   Plan quota's borderless link. Inside a surface `--border` and `--muted-foreground` are HSL
+   channels, so the surface tokens draw it. */
+.ws-surfaces .ws-page-header button:has(> svg.lucide-refresh-cw) {
+  height: 38px;
+  padding: 0 13px;
+  gap: 9px;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--corner-sm, 6px);
+  background: hsl(var(--card));
+  box-shadow: none;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  font-weight: 550;
+}
+.ws-surfaces .ws-page-header button:has(> svg.lucide-refresh-cw):hover:not(:disabled) {
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+.ws-surfaces .ws-page-header button:has(> svg.lucide-refresh-cw) > svg {
+  width: 14px;
+  height: 14px;
 }
