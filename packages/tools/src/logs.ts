@@ -41,6 +41,11 @@ export const logsTool: Tool<LogsInput, LogsOutput> = {
     '- Prefer `path` for local files or `service` for Docker containers.\n' +
     '- Always use `filter` (regex) when possible to reduce noise and token usage.\n' +
     '- `since` narrows Docker logs to a recent window.',
+  selection: {
+    doNotUseWhen:
+      'streaming live output from a command you start yourself, or reading an ordinary project source/text file.',
+    useInstead: ['process_watch', 'read'],
+  },
   permission: 'confirm',
   mutating: false,
   timeoutMs: 30_000,

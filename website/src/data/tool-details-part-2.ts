@@ -5,30 +5,53 @@
 import type { ToolDetail } from './tool-detail-types';
 
 export const toolDetailsPart2: Record<string, ToolDetail> = {
-  read_url_content: {
+  read: {
     longDescription:
-      'Fetch content from a URL via HTTP request and convert HTML directly to clean markdown. Use for public docs and web pages without browser overhead.',
+      'Read a project file safely, with optional line ranges and binary-aware output. Use it to inspect source before editing; paths must stay within the project.',
     params: [
       {
-        name: 'url',
+        name: 'path',
         type: 'string',
-        description: 'URL to read content from.',
+        required: true,
+        description: 'Path to the file (relative to project root or absolute within project).',
       },
       {
-        name: 'Url',
-        type: 'string',
-        description: 'Case-tolerant alias for URL.',
+        name: 'offset',
+        type: 'integer',
+        description: '1-based starting line number. Use together with `limit` for large files.',
       },
       {
-        name: 'maxBytes',
-        type: 'number',
-        description: 'Optional cap on returned bytes. Omit to read the whole page.',
+        name: 'limit',
+        type: 'integer',
+        description:
+          'Maximum number of lines to return (default 2000). Values above 5000 are clamped to 5000 — page with `offset` for more.',
+      },
+      {
+        name: 'mode',
+        type: "'content' | 'summary'",
+        description:
+          'Return full line-numbered content (default) or a compact file summary with imports/exports/symbols.',
+      },
+      {
+        name: 'includeSymbols',
+        type: 'boolean',
+        description:
+          'When true, include the codebase-index symbol list for this file as a structured `symbols` field in the result. Overrides the advanced-mode meta flag per-call.',
+      },
+      {
+        name: 'pages',
+        type: 'string',
+        description:
+          'PDF only: pages to read, e.g. "3" or "1-5" (at most 20 per call; default the first 20).',
       },
     ],
+    doNotUseWhen: ['you need to search many files for matching content.'],
+    useInstead: ['grep'],
     notes: [
-      'Use for static pages, documentation and text extraction where visual interaction is unnecessary.',
-      'No JavaScript execution or authenticated browser session is available.',
-      'Interactive, login-gated or visually inspected pages belong in the browser tools.',
+      'Always read a file before using `edit`, `replace`, or `write` on it (the system often requires it for safety).',
+      'Use `offset` + `limit` for very large files instead of reading everything at once.',
+      'Default limit is generous (2000 lines) but can be increased.',
+      'Output is capped at 256 KiB.',
     ],
   },
   write: {
@@ -137,6 +160,10 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
         description: 'Preview changes without writing (default: true)',
       },
     ],
+    doNotUseWhen: [
+      'editing a single file, a few known lines, or a single named declaration where exact or AST-aware matching is safer.',
+    ],
+    useInstead: ['edit', 'codebase-ast-replace'],
     notes: [
       'Run without `dry_run: false` first to see exactly what would change (dry-run is the default).',
       'Review the diff output, then re-run with `dry_run: false` to apply.',
@@ -376,6 +403,10 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
           'Output format. "markdown" (default for HTML) converts HTML to Markdown; "text" strips HTML to plain text; "raw" returns the body unmodified. JSON is pretty-printed except in raw.',
       },
     ],
+    doNotUseWhen: [
+      'the page requires JavaScript rendering, interactive login, or visual DOM inspection.',
+    ],
+    useInstead: ['browser_open', 'browser_navigate'],
     notes: [
       'Only HTTPS is allowed by default.',
       'Internal/private networks are blocked unless explicitly enabled via environment variable.',
@@ -409,6 +440,10 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
         description: 'Skip the in-memory cache and force a fresh search (default: false)',
       },
     ],
+    doNotUseWhen: [
+      'you already have a specific URL to read, or the answer lives inside the local repository.',
+    ],
+    useInstead: ['fetch', 'codebase-search', 'grep'],
     notes: [
       'Prefer specific queries over very broad ones.',
       'Results go through the guarded fetch system (same protections as the `fetch` tool).',
@@ -427,6 +462,10 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
           'The desired todo list. Supplied rows are replaced/reordered; unfinished omitted rows are retained.',
       },
     ],
+    doNotUseWhen: [
+      'tracking multi-session strategic plans, dependency-linked task graphs, or persistent team Kanban boards.',
+    ],
+    useInstead: ['plan', 'task', 'kanban'],
     notes: [
       'At the beginning of a non-trivial task, create a clear todo list with specific, actionable items.',
       'Only one item should be `in_progress` at any time.',
@@ -483,6 +522,10 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
           'Storage scope: "session" (default, isolated to this session) or "project" (shared across all sessions for this project).',
       },
     ],
+    doNotUseWhen: [
+      'tracking immediate per-turn work steps or managing persistent team Kanban cards and assignments.',
+    ],
+    useInstead: ['todo', 'kanban'],
     notes: [
       'Start by creating a high-level plan with `action: "add"` or using templates (`template_use`).',
       'Use `promote` to turn a plan item into actionable todos.',
@@ -1255,6 +1298,10 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
         description: 'Proposed child work for decomposition; each item must have a title.',
       },
     ],
+    doNotUseWhen: [
+      'tracking quick single-session checklist steps or a lightweight personal plan without board cards.',
+    ],
+    useInstead: ['todo', 'plan'],
     notes: [
       'Use this for durable project kanban state. Agents should call snapshot/ready_tasks, then claim_task before working.',
     ],
@@ -1309,6 +1356,10 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
           'Storage scope: "session" (default, isolated to this session) or "project" (shared across all sessions for this project).',
       },
     ],
+    doNotUseWhen: [
+      'tracking a simple flat session checklist without dependencies, or managing a shared Kanban board.',
+    ],
+    useInstead: ['todo', 'kanban'],
     notes: [
       '`action: "replace"` — set the complete task list (tasks ordered by priority)',
       '`action: "status"` — update a task\'s status (e.g. pending→in_progress, in_progress→completed)',
@@ -1376,6 +1427,8 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
         description: 'Force operation (e.g. worktree remove --force)',
       },
     ],
+    doNotUseWhen: ['only inspecting working-tree, staged, or branch diffs.'],
+    useInstead: ['diff'],
     notes: [
       '`command`: one of the supported subcommands (status, log, diff, commit, etc.)',
       'Use `message` only for commit operations.',
@@ -1526,6 +1579,10 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
           'Number of context lines for git unified diffs (default: 3, passed as -U<n>). Ignored by the `files`-only dump path.',
       },
     ],
+    doNotUseWhen: [
+      'you need semantic blast-radius analysis of changed symbols and impacted tests, or need to run git mutations.',
+    ],
+    useInstead: ['codebase-diff-impact', 'git'],
     notes: [
       '`files` + no `a`/`b` → show file content with line numbers (NOT a unified diff; no +/- prefixes).',
       '`a` and/or `b` → git-style commit/branch diff (unified format, real +/- prefixes).',
@@ -1577,41 +1634,14 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
         description: 'Maximum entries retained in the rendered tree (default 5000).',
       },
     ],
+    doNotUseWhen: [
+      'finding specific files by pattern or getting a centrality-ranked architectural overview of the codebase.',
+    ],
+    useInstead: ['glob', 'codebase-repo-map'],
     notes: [
       'Call early when working with an unfamiliar project or module.',
       'Tune `depth` (default 3) and use `glob`/`exclude` to focus the view.',
       'Prefer this over raw `bash find` or `glob` + manual reading when you need a quick structural overview.',
-    ],
-  },
-  lint: {
-    longDescription:
-      'Run the project’s configured linter for a target path or working directory and return diagnostics. Use it after code edits to catch style and static-analysis issues.',
-    params: [
-      {
-        name: 'files',
-        type: 'string',
-        description:
-          'Files/patterns: single path, comma-separated list, or glob (e.g. "src/**/*.ts")',
-      },
-      {
-        name: 'fix',
-        type: 'boolean',
-        description: 'Auto-fix fixable issues (default: false)',
-      },
-      {
-        name: 'linter',
-        type: "'biome' | 'eslint' | 'tslint' | 'auto'",
-        description: 'Linter to use (default: auto-detect)',
-      },
-      {
-        name: 'cwd',
-        type: 'string',
-        description: 'Working directory (default: cwd)',
-      },
-    ],
-    notes: [
-      '`fix: true` will automatically correct what it can.',
-      'Target specific files or globs when you only want to check part of the project.',
     ],
   },
 };

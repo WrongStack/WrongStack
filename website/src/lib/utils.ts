@@ -14,7 +14,7 @@ export function cn(...inputs: ClassValue[]) {
    ========================================================================= */
 
 export const META = {
-  version: '1.7.26',
+  version: '1.7.27',
   repo: 'https://github.com/WrongStack/WrongStack',
   license: 'MIT',
   domain: 'wrongstack.com',
@@ -54,7 +54,7 @@ export const toolGroups = [
   },
   {
     label: 'Shell, Git & web',
-    tools: ['bash', 'exec', 'pwsh', 'git', 'fetch', 'read_url_content', 'search'],
+    tools: ['bash', 'exec', 'pwsh', 'git', 'fetch', 'search'],
   },
   {
     label: 'Work & state',
@@ -93,8 +93,7 @@ export const toolGroups = [
       'codebase-ast-replace',
       'codebase-invariant-check',
       'codebase-impact-analysis',
-      'codebase-incoming-calls',
-      'codebase-outgoing-calls',
+      'codebase-calls',
       'codebase-stats',
       'dead-code-scan',
     ],

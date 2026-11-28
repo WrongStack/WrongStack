@@ -49,6 +49,11 @@ const codebaseRepoMapToolBase: Tool<CodebaseRepoMapInput, CodebaseRepoMapOutput>
     '- Pass `focusFiles: ["src/auth.ts"]` to put specific files at the head of the map alongside the central ones.\n' +
     '- Use the returned line numbers (e.g. `/* L32-L45 */`) to navigate or partially read only the functions you need.\n' +
     '- Falls back to a filename heuristic when the index has not been built yet; run `/codebase-reindex` to get the ranked map.',
+  selection: {
+    doNotUseWhen:
+      'locating files for a specific natural-language task or inspecting one known file/directory skeleton.',
+    useInstead: ['codebase-context', 'codebase-skeleton'],
+  },
   inputSchema: {
     type: 'object',
     properties: {

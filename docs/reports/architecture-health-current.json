@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T19:28:52.236Z",
+  "generatedAt": "2026-11-28T20:25:36.261Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6679,
-    "testFiles": 6617,
-    "sourceLines": 1370284,
+    "sourceFiles": 6680,
+    "testFiles": 6619,
+    "sourceLines": 1370720,
     "workspaceEdges": 268,
-    "moduleEdges": 19622,
+    "moduleEdges": 19624,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1088,8 +1088,8 @@
     {
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
-      "sourceFiles": 352,
-      "testFiles": 421,
+      "sourceFiles": 353,
+      "testFiles": 422,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/browser-tools",
@@ -1111,7 +1111,7 @@
         {
           "path": "packages/tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 421
+          "testFiles": 422
         }
       ]
     },
@@ -1201,7 +1201,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 814,
-      "testFiles": 606,
+      "testFiles": 607,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1227,7 +1227,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 606
+          "testFiles": 607
         }
       ]
     },
@@ -28573,6 +28573,12 @@
         ]
       },
       {
+        "file": "packages/tools/tests/codebase-calls-tool.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tools/tests/codebase-concepts.test.ts",
         "projects": [
           "root-node"
@@ -40165,6 +40171,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/lib/terminal-transport.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/lib/theme-color-boundaries.test.ts",
         "projects": [
           "webui-jsdom"
@@ -42389,6 +42401,11 @@
       "relativeImports": 9
     },
     {
+      "file": "packages/browser-tools/src/tools.ts",
+      "lines": 713,
+      "relativeImports": 4
+    },
+    {
       "file": "packages/builtin-plugins/src/auto-review-plugin.ts",
       "lines": 781,
       "relativeImports": 8
@@ -42620,17 +42637,17 @@
     },
     {
       "file": "packages/tools/src/codebase-index/codebase-diff-impact-tool.ts",
-      "lines": 705,
+      "lines": 710,
       "relativeImports": 10
     },
     {
       "file": "packages/tools/src/design-reference.ts",
-      "lines": 853,
+      "lines": 858,
       "relativeImports": 1
     },
     {
       "file": "packages/tools/src/design.ts",
-      "lines": 780,
+      "lines": 785,
       "relativeImports": 1
     },
     {
@@ -42926,6 +42943,11 @@
       "relativeImports": 3
     },
     {
+      "file": "packages/tools/src/design-reference.ts",
+      "lines": 858,
+      "relativeImports": 1
+    },
+    {
       "file": "packages/plugins/src/adversary-mode/evaluator.ts",
       "lines": 855,
       "relativeImports": 2
@@ -42934,11 +42956,6 @@
       "file": "apps/desktop-v2/src/AutomationWorkspace.tsx",
       "lines": 854,
       "relativeImports": 17
-    },
-    {
-      "file": "packages/tools/src/design-reference.ts",
-      "lines": 853,
-      "relativeImports": 1
     },
     {
       "file": "packages/webui/src/components/DesignGalleryView.tsx",
@@ -42996,14 +43013,14 @@
       "relativeImports": 8
     },
     {
+      "file": "packages/tools/src/design.ts",
+      "lines": 785,
+      "relativeImports": 1
+    },
+    {
       "file": "packages/builtin-plugins/src/auto-review-plugin.ts",
       "lines": 781,
       "relativeImports": 8
-    },
-    {
-      "file": "packages/tools/src/design.ts",
-      "lines": 780,
-      "relativeImports": 1
     },
     {
       "file": "packages/mailbox-mcp/src/adapter.ts",

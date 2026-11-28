@@ -269,6 +269,11 @@ export function createDelegateTool(opts: CreateDelegateToolOptions): Tool {
     // H-10 (AT-03) part (a): `permission:'confirm'` forces a prompt on every
     // call, in every mode — the spawned worker's wide capabilities no longer
     // ride on a single innocuous-looking approval.
+    selection: {
+      doNotUseWhen:
+        'you need reusable multi-task workers or fine-grained fan-out orchestration with await_tasks(mode="any").',
+      useInstead: ['spawn_subagent', 'assign_task', 'await_tasks'],
+    },
     permission: 'confirm',
     mutating: false,
     managesOwnTimeout: true,

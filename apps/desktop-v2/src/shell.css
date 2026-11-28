@@ -126,15 +126,18 @@
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
-.rail-tools {
-  position: relative;
-}
-/* The popover is the frame; the tools menu inside it carries the layout. */
+/* Use the sidebar's full height so the menu fits regardless of the launcher's row. */
 .rail-popover {
   position: absolute;
   z-index: 20;
-  left: calc(100% + 6px);
-  top: -6px;
+  inset-inline-start: calc(100% + 6px);
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  width: min(492px, calc(100vw - 100% - 14px));
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 10px;
   padding: 10px;
   border: 1px solid var(--border);
   border-radius: var(--corner-md);
@@ -293,6 +296,10 @@
     border-right: 1px solid var(--border);
     background: var(--sidebar);
   }
+  .rail-popover {
+    inset-inline: 8px;
+    width: auto;
+  }
   .workspace-shell,
   .sidebar[data-explorer-open="false"] + .workspace-shell {
     width: calc(100% - 48px);
@@ -300,6 +307,35 @@
   }
   .workspace-tabs {
     flex-wrap: wrap;
+  }
+}
+
+/* Keep space for the scrollable project tree when zoom reduces the client area. */
+@media (max-width: 619px) and (max-height: 420px) {
+  .sidebar .explorer {
+    padding-block: 4px;
+  }
+  .sidebar .explorer .quick-search {
+    min-height: 28px;
+    margin-block-end: 4px;
+    padding-block: 4px;
+  }
+  .sidebar .explorer .project-views {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block-end: 4px;
+    margin-block-end: 4px;
+  }
+  .sidebar .explorer .project-views > .rail-tools {
+    grid-column: 1 / -1;
+  }
+  .sidebar .explorer .project-views > button,
+  .sidebar .explorer .rail-tools > .rail-button {
+    min-height: 26px;
+    padding-block: 3px;
+  }
+  .sidebar .explorer .explorer-caption {
+    padding-block: 3px;
   }
 }
 

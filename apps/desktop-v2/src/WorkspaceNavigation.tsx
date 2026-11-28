@@ -42,6 +42,7 @@ export function WorkspaceNavigation({
           type="button"
           key={name}
           className={tab === name ? 'chosen-tab' : ''}
+          title={label}
           aria-current={tab === name ? 'page' : undefined}
           onClick={() => onSelect(name)}
         >
@@ -68,6 +69,7 @@ export function WorkspaceNavigation({
             ? 'chosen-tab project-tools-button'
             : 'project-tools-button'
         }
+        title={t('workspace.tools')}
         onClick={onTools}
       >
         <PanelsTopLeft size={14} />

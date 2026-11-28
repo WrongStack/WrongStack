@@ -198,6 +198,7 @@ describe('explore companion through the real subagent factory', () => {
         'glob',
         'codebase-skeleton',
         'codebase-context',
+        'codebase-calls',
         'codebase-incoming-calls',
         'codebase-outgoing-calls',
       ]);

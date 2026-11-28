@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@wrongstack/core",
-  "packageVersion": "1.7.26",
+  "packageVersion": "1.7.27",
   "policy": "Root is compatibility-only; new imports use owned domain subpaths.",
   "subpaths": [
     {
@@ -1185,7 +1185,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime composition",
       "sourceFiles": 14,
-      "sourceLines": 2708
+      "sourceLines": 2709
     },
     {
       "directory": "replay",

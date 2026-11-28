@@ -11,18 +11,17 @@
   text-transform: uppercase;
 }
 
-/* Launcher: one column, the open tool marked with a dot, as the WebUI's launcher does. */
+/* The launcher groups tools in columns and marks the open tool with a dot. */
 .project-tools-menu.launcher {
-  /* Two columns of groups: eighteen tools in one 236 px column overflowed a 520 px menu, so
-     the last group was cut off behind a scrollbar. */
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 16px 18px;
-  width: min(470px, calc(100vw - 300px));
-  /* It opens beside the sidebar's tools entry, about 200 px down the window. */
-  max-height: calc(100vh - 230px);
-  overflow-y: auto;
+}
+@media (max-width: 619px) {
+  .project-tools-menu.launcher {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .project-tools-menu.launcher .project-tools-items {
   display: flex;

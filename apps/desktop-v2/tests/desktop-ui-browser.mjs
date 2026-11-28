@@ -62,6 +62,98 @@ async function assertActionInView(action, name) {
   assert.ok(result.reachable, `${name} is immediately clickable: ${result.rect.join(', ')}`);
 }
 
+async function exerciseCompactLayouts(browser, url) {
+  const failures = [];
+  for (const [width, height, check] of [
+    [800, 600, 'composer'],
+    [640, 480, 'tools'],
+    [533, 400, 'composer'],
+    [400, 300, 'composer'],
+    [400, 300, 'streaming'],
+    [400, 300, 'tools'],
+    // Windows can leave a smaller WebView2 client area after 200% zoom.
+    [392, 295, 'streaming'],
+    [392, 295, 'tools'],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    const label = `${check} at ${width}×${height}`;
+    try {
+      await page.goto(check === 'streaming' ? `${url.replace(/\/$/, '')}/light` : url, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      const firstSession = page.locator('.session-card-main').first();
+      await firstSession.waitFor();
+      if (check !== 'tools') {
+        await firstSession.click();
+        const message = page.getByRole('textbox', { name: 'Message WrongStack', exact: true });
+        const send = page.locator('.composer-send');
+        await message.waitFor();
+        if (check === 'streaming') {
+          await page.evaluate(() => window.streamFixture('s0'));
+          await page.locator('.composer-stop').waitFor();
+          await message.fill('Follow-up draft\n'.repeat(20));
+          await assertActionInView(page.locator('.composer-stop'), 'Stop run');
+        }
+        await assertActionInView(message, 'Message box');
+        await assertActionInView(send, 'Send message');
+        const transcript = page.locator('.native-chat-messages');
+        await transcript.getByText('The session layout is ready for review.').waitFor();
+        assert.ok(
+          (await transcript.boundingBox()).height >= 28,
+          'Transcript retains a reading area',
+        );
+        await page.screenshot({ path: join(artifacts, `compact-${check}-${width}.png`) });
+        const rail = page.locator('.session-inspector-rail');
+        const lastTab = rail.getByRole('tab').last();
+        await lastTab.scrollIntoViewIfNeeded();
+        await assertActionInView(lastTab, 'Last inspector tab');
+        await assertActionInView(send, 'Send after scrolling the inspector rail');
+      } else {
+        const explorer = page.getByRole('button', { name: 'Projects and sessions', exact: true });
+        if (width < 620) await explorer.click();
+        const project = page.getByRole('button', { name: 'WrongStack UI', exact: true });
+        await project.click();
+        await page.locator('.project-overview').waitFor();
+        if (width < 620) await explorer.click();
+        const tree = page.locator('.project-tree');
+        assert.ok(
+          (await tree.boundingBox()).height >= 40,
+          'Project list has room for a session row',
+        );
+        await assertActionInView(project, 'Project row after selecting the project');
+        const launcher = page.getByRole('button', { name: 'Project tools', exact: true });
+        await launcher.click();
+        const menu = page.locator('.rail-popover');
+        await menu.waitFor();
+        const { x, y, width: menuWidth, height: menuHeight } = await menu.boundingBox();
+        const statusBar = await page.locator('.desktop-status-bar').boundingBox();
+        assert.ok(
+          x >= 0 && x + menuWidth <= width && y >= 0 && y + menuHeight <= statusBar.y,
+          `Project tools fit above the status bar: ${[x, y, menuWidth, menuHeight].join(', ')}`,
+        );
+        const lastTool = menu.getByRole('button').last();
+        await lastTool.scrollIntoViewIfNeeded();
+        await assertActionInView(lastTool, 'Last project tool');
+        await page.screenshot({ path: join(artifacts, `compact-${check}-${width}.png`) });
+        await lastTool.click();
+        await menu.waitFor({ state: 'hidden' });
+      }
+      assert.deepEqual(errors, []);
+      console.log(`PASS: ${label}`);
+    } catch (error) {
+      await page.screenshot({ path: join(artifacts, `failure-${check}-${width}.png`) });
+      failures.push(`${label}: ${error.message}`);
+    } finally {
+      await page.context().close();
+    }
+  }
+  assert.deepEqual(failures, []);
+}
+
 async function assertSearchIconSpacing(search) {
   assert.ok(
     await search.evaluate((element) => {
@@ -106,6 +198,7 @@ window.uiCalls=[]; window.uiUnexpected=[]; window.terminalStreams=[]; window.ter
 const orphan={pid:912,identity:'123',image:'C:/Desktop/hosts/fixture/wrongstack-engine.exe'};
 window.cleanup={rows:[orphan],scans:0,failScan:false,stops:[],fail:false};
 const enqueue=(id,event)=>{const queue=queues.get(id)||[];queue.push(event);queues.set(id,queue);};
+window.streamFixture=(id)=>enqueue(id,{type:'provider.text_delta',payload:{sessionId:id,messageId:'active-fixture-turn',text:'Streaming the next response.'}});
 window.uiInvoke=async(command,args={})=>{
  if(command==='host_info')return {appVersion:'1.7.9',stale:false};
  if(command==='update_check')return null;
@@ -242,15 +335,19 @@ try {
   await mkdir(artifacts, { recursive: true });
   await server.listen();
   const url = server.resolvedUrls.local[0] + '__desktop-ui';
-  if (process.argv.includes('--serve')) {
+  const serve = process.argv.includes('--serve');
+  if (!serve) {
+    browser = await chromium.launch({ headless: true });
+    await exerciseCompactLayouts(browser, url);
+  }
+  if (serve) {
     console.log(`Desktop UI fixture: ${url}`);
     await writeFile(join(artifacts, 'url.txt'), url);
     await new Promise((resolve) => {
       process.once('SIGINT', resolve);
       process.once('SIGTERM', resolve);
     });
-  } else {
-    browser = await chromium.launch({ headless: true });
+  } else if (!process.argv.includes('--compact-layout')) {
     for (const mode of ['dark', 'light']) {
       for (const [width, height] of [
         [1440, 900],

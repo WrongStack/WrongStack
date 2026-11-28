@@ -31,6 +31,9 @@
 <!--ws:if tool=codebase-invariant-check tool=codebase-ast-replace-->
 - **Invariants before a breaking signature change:** run `codebase-invariant-check` on the candidate; apply `codebase-ast-replace` only when valid or when breaking is intentional
 <!--ws:end-->
+<!--ws:if tool=codebase-calls-->
+- **Call graph before refactor:** `codebase-calls` (`direction: "incoming"`, `"outgoing"`, or `"both"`) for callers and dependencies; do not start with `grep`
+<!--ws:end-->
 <!--ws:if tool=codebase-incoming-calls tool=codebase-outgoing-calls-->
 - **Call graph before refactor:** `codebase-incoming-calls` for callers, `codebase-outgoing-calls` for dependencies; do not start with `grep`
 <!--ws:end-->

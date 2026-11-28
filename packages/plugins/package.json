@@ -1,6 +1,6 @@
 {
   "name": "@wrongstack/plugins",
-  "version": "1.7.26",
+  "version": "1.7.27",
   "private": true,
   "description": "Official WrongStack collection of focused plugins for code quality, security, observability, planning, and agent coordination",
   "license": "MIT",

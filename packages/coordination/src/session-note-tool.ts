@@ -45,6 +45,11 @@ export function makeSessionNoteTool(opts: SessionNoteToolOptions = {}): Tool {
       'an exact agent id reaches one live peer (fails if it is not live — use mail_send). ' +
       'You never receive your own note.',
     usageHint: 'session_note to="leader" kind="result" body="file:line — what it is"',
+    selection: {
+      doNotUseWhen:
+        'sending durable cross-session messages or reaching an agent that is not currently live in this session.',
+      useInstead: ['mail_send', 'mailbox'],
+    },
     category: 'Coordination',
     permission: 'auto',
     mutating: false,

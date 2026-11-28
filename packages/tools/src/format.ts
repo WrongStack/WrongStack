@@ -48,6 +48,11 @@ export const formatTool: Tool<FormatInput, FormatOutput> = {
     '- Use on changed files before committing.\n' +
     '- `check: true` verifies formatting without making changes (useful in CI-like flows).\n' +
     'This project has very consistent formatting expectations. Always ensure your changes are formatted.',
+  selection: {
+    doNotUseWhen:
+      'checking semantic lint rules, static types, or applying targeted code logic edits.',
+    useInstead: ['lint', 'typecheck'],
+  },
   permission: 'confirm',
   // WS-046: gives permission decisions something to key on.
   // The files being rewritten are the subject; the fixer is how, not what.

@@ -121,6 +121,37 @@ describe('auto-review change detection', () => {
     expect(onPattern).toHaveBeenCalledWith('chimera.review_complete', expect.any(Function));
   });
 
+  it('skips .gitattributes linguist-generated files from the review bundle', async () => {
+    // generatedPaths() is a defense that keeps tool-authored output out of the
+    // reviewer's context; the source calls it mid-session and at session end.
+    await fs.writeFile(path.join(tmp, '.gitattributes'), 'generated.ts linguist-generated\n');
+    execFileSync('git', ['add', '-A'], { cwd: tmp });
+    execFileSync('git', ['commit', '-q', '-m', 'mark generated'], { cwd: tmp });
+    const { api, events, emitCustom } = makeApi();
+    createAutoReviewPlugin().setup!(api);
+    await events['agent.run.started']!();
+    const toolCall = async (id: string, edit: () => Promise<void>) => {
+      await events['tool.started']!({ id });
+      await edit();
+      await events['tool.completed']!({ id });
+    };
+    await toolCall('g1', () =>
+      fs.writeFile(path.join(tmp, 'generated.ts'), 'export const generated = 1;\n'),
+    );
+    await toolCall('t1', () =>
+      fs.writeFile(path.join(tmp, 'tracked.ts'), 'export const value = 2;\n'),
+    );
+    await events['iteration.completed']!();
+
+    const payloads = reviewPayloads(emitCustom);
+    expect(payloads).toHaveLength(1);
+    expect(payloads[0]!.files.map((file) => file.path)).toEqual(['tracked.ts']);
+    // The generated file must neither be reviewed nor leak its content into
+    // the reviewer bundle (skippedFiles is reported elsewhere in the context).
+    expect(JSON.stringify(payloads[0])).not.toContain('generated.ts');
+    expect(JSON.stringify(payloads[0])).not.toContain('generated = 1');
+  });
+
   it('reviews later content edits even when the porcelain status remains modified', async () => {
     const { api, events, emitCustom } = makeApi();
     createAutoReviewPlugin().setup!(api);

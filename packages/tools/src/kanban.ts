@@ -43,6 +43,11 @@ export const kanbanTool: Tool<KanbanToolInput, KanbanToolOutput> = {
   category: 'Project',
   description: KANBAN_TOOL_DESCRIPTION,
   usageHint: KANBAN_TOOL_USAGE_HINT,
+  selection: {
+    doNotUseWhen:
+      'tracking quick single-session checklist steps or a lightweight personal plan without board cards.',
+    useInstead: ['todo', 'plan'],
+  },
   permission: 'confirm',
   subjectKey: 'action',
   mutating: true,

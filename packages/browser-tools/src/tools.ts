@@ -155,6 +155,11 @@ export const browserOpenTool: Tool<BrowserOpenInput> = {
     'Open an isolated first-party Playwright browser session, optionally navigating to a URL. ' +
     'Allow a private/localhost origin for this project with /browser allow <origin>, or WRONGSTACK_BROWSER_PRIVATE_ORIGINS. Missing Playwright/Chromium is installed automatically.',
   usageHint: 'browser_open({ url?, width?, height?, trace? })',
+  selection: {
+    doNotUseWhen:
+      'reading static public web pages or docs that do not require JavaScript rendering, login, or visual interaction.',
+    useInstead: ['fetch'],
+  },
   permission: 'confirm',
   mutating: true,
   riskTier: 'standard',
@@ -261,6 +266,11 @@ export const browserScreenshotTool: Tool<BrowserScreenshotInput> = {
   description:
     'Capture a page or element PNG and return sensitive artifact metadata with integrity hash.',
   usageHint: 'browser_screenshot({ sessionId, fullPage?, selector? })',
+  selection: {
+    doNotUseWhen:
+      'inspecting page structure, interactive selectors, console logs, or network summaries without needing visual pixels.',
+    useInstead: ['browser_snapshot'],
+  },
   permission: 'confirm',
   // WS-046: the element/expression acted on, not the sessionId — a trust
   // rule must distinguish clicking one control from another.
@@ -524,6 +534,11 @@ export const browserEvaluateTool: Tool<BrowserEvaluateInput> = {
   description:
     'Evaluate bounded JavaScript in the page. Requires confirmation because page code is arbitrary.',
   usageHint: 'browser_evaluate({ sessionId, expression })',
+  selection: {
+    doNotUseWhen:
+      'standard browser inspection or interaction tools already cover reading state or acting on elements.',
+    useInstead: ['browser_snapshot', 'browser_click', 'browser_type'],
+  },
   permission: 'confirm',
   // WS-046: the element/expression acted on, not the sessionId — a trust
   // rule must distinguish clicking one control from another.

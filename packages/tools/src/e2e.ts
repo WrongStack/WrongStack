@@ -577,6 +577,11 @@ export const e2ePlanTool = {
   usageHint:
     'Use before running browser E2E tests. The result identifies authoritative configs, package scripts, ' +
     'static server hints, specs, and exact argv. This tool never imports project config or executes commands.',
+  selection: {
+    doNotUseWhen:
+      'executing unit/integration tests directly or interacting with a live page in a browser session.',
+    useInstead: ['test', 'browser_open'],
+  },
   permission: 'auto',
   mutating: false,
   riskTier: 'safe',

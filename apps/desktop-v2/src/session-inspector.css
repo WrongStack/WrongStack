@@ -509,14 +509,25 @@
   }
 }
 
+@media (max-height: 420px) {
+  .session-inspector-rail {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .session-inspector-rail-tabs {
+    flex: none;
+  }
+}
+
 @container conversation (max-width: 480px) {
   @media (max-height: 420px) {
     .session-conversation-panes > .session-leader-column {
       overflow-y: auto;
     }
     .focused-session .session-leader-column > .native-chat-messages {
-      flex: 1 0 160px;
-      min-height: 160px;
+      min-height: 28px;
+      padding-block: 4px;
     }
   }
 }

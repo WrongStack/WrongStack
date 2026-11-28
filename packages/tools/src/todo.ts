@@ -72,6 +72,11 @@ export const todoTool: Tool<TodoInput, TodoOutput> = {
     '- Do not invent filler items or re-open completed work to pad the turn; once all items are completed and verified, finish immediately.\n' +
     '- The system and user can see this list, so keep it honest and up-to-date.\n' +
     'This tool is extremely valuable for maintaining focus and giving the user visibility into your plan.',
+  selection: {
+    doNotUseWhen:
+      'tracking multi-session strategic plans, dependency-linked task graphs, or persistent team Kanban boards.',
+    useInstead: ['plan', 'task', 'kanban'],
+  },
   permission: 'confirm',
   mutating: true,
   timeoutMs: 30_000,

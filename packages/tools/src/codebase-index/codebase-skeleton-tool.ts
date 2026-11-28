@@ -96,6 +96,11 @@ const codebaseSkeletonToolBase: Tool<CodebaseSkeletonInput, CodebaseSkeletonOutp
     '- Call on directories to generate a compact repository or module map.\n' +
     '- Use `includeDocs: true` (default) to keep API documentation.\n' +
     '- Use `collapseImports: true` to further compress import-heavy modules.',
+  selection: {
+    doNotUseWhen:
+      'reading one known symbol implementation or getting a repo-wide architectural map.',
+    useInstead: ['codebase-read-symbol', 'codebase-repo-map'],
+  },
   permission: 'auto',
   mutating: false,
   capabilities: ['fs.read'],

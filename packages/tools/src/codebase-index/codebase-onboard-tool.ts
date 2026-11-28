@@ -349,6 +349,11 @@ const codebaseOnboardToolBase: Tool<CodebaseOnboardInput, CodebaseOnboardOutput>
     'USE WHEN ONBOARDING TO A NEW REPOSITORY OR SUBSYSTEM:\n\n' +
     '- Call `codebase-onboard({})` to get a step-by-step reading order from foundational types up to entry points.\n' +
     '- Pass `focus: "auth"` to generate a focused tour for a specific package or subsystem.',
+  selection: {
+    doNotUseWhen:
+      'you only need a compact token-budgeted repo map or files relevant to a narrow implementation task.',
+    useInstead: ['codebase-repo-map', 'codebase-context'],
+  },
   inputSchema: {
     type: 'object',
     properties: {

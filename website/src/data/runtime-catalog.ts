@@ -181,14 +181,6 @@ export const toolCatalog = [
     category: 'Files & search',
   },
   {
-    name: 'read_url_content',
-    summary:
-      'Fetch content from a URL via HTTP request and convert HTML directly to clean markdown. Use for public docs and web pages without browser overhead.',
-    permission: 'auto',
-    mutating: false,
-    category: 'Shell, Git & web',
-  },
-  {
     name: 'write',
     summary:
       'Create or replace one project file with the complete supplied content. Use for new files or intentional full rewrites, after reading existing content when applicable.',
@@ -549,22 +541,6 @@ export const toolCatalog = [
     category: 'Quality & language',
   },
   {
-    name: 'codebase-incoming-calls',
-    summary:
-      'Find indexed call sites that invoke a named function, method, or type, optionally scoped to a file. Use it to estimate breakage before changing an API.',
-    permission: 'auto',
-    mutating: false,
-    category: 'Discovery & index',
-  },
-  {
-    name: 'codebase-outgoing-calls',
-    summary:
-      'Find indexed symbols called by a named function, method, or type, optionally scoped to a file. Use it to understand dependencies before refactoring behavior.',
-    permission: 'auto',
-    mutating: false,
-    category: 'Discovery & index',
-  },
-  {
     name: 'codebase-stats',
     summary:
       'Report codebase-index health, indexed file and symbol counts, languages, and freshness. Use it before relying on indexed discovery results.',
@@ -666,6 +642,14 @@ export const toolCatalog = [
     permission: 'confirm',
     mutating: true,
     category: 'Work & state',
+  },
+  {
+    name: 'codebase-calls',
+    summary:
+      'Find indexed call sites for a named function, method, or type in either direction: incoming (callers), outgoing (callees), or both in one call.',
+    permission: 'auto',
+    mutating: false,
+    category: 'Discovery & index',
   },
 ] as const;
 
@@ -1488,9 +1472,9 @@ export const PLUGIN_COUNT = pluginCatalog.length;
  */
 // generated:tool-tier-counts
 export const TOOL_TIER_COUNTS = {
-  off: 82,
-  minimal: 30,
-  light: 30,
-  medium: 57,
-  aggressive: 30,
+  off: 80,
+  minimal: 22,
+  light: 22,
+  medium: 50,
+  aggressive: 22,
 } as const;

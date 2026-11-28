@@ -147,6 +147,7 @@ const INDEX_READ = [
   'codebase-read-symbol',
   'codebase-context',
   'codebase-repo-map',
+  'codebase-calls',
   'codebase-incoming-calls',
   'codebase-outgoing-calls',
 ] as const;

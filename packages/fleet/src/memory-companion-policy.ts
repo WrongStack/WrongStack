@@ -9,6 +9,7 @@ const MEMORY_COMPANION_READ_TOOLS = [
   'codebase-skeleton',
   'codebase-context',
   'codebase-read-symbol',
+  'codebase-calls',
   'codebase-incoming-calls',
   'codebase-outgoing-calls',
   'codebase-impact-analysis',

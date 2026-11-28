@@ -65,6 +65,7 @@ export { guardedFetch, guardedLookup } from './_fetch-guard.js';
 
 export const fetchTool: Tool<FetchInput, FetchOutput> = {
   name: 'fetch',
+  aliases: ['read_url_content'],
   category: 'Network',
   description:
     'Fetch a URL and return its content. HTML pages are automatically converted to clean markdown. ' +
@@ -90,6 +91,11 @@ export const fetchTool: Tool<FetchInput, FetchOutput> = {
   // The SSRF guard (`guardedFetch`) still constrains where the request
   // can land; this change just ensures the *whether* is no longer silent.
   permission: 'confirm',
+  selection: {
+    doNotUseWhen:
+      'the page requires JavaScript rendering, interactive login, or visual DOM inspection.',
+    useInstead: ['browser_open', 'browser_navigate'],
+  },
   mutating: false,
   capabilities: ['net.outbound'],
   icon: 'web',

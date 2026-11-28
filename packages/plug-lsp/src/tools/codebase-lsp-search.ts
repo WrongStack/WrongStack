@@ -64,6 +64,11 @@ export function createCodebaseLspSearchTool(deps: ToolDeps): Tool<CodebaseLspSea
       'Search code symbols through the index with a live LSP workspace-symbol fallback. Use preferLsp=true when current language-server state matters more than the persisted index.',
     usageHint:
       'Pass `query` to search. Use `limit` (default 20) to cap results. Set `preferLsp=true` to skip the index and query LSP servers directly for live precision.',
+    selection: {
+      doNotUseWhen:
+        'you only need fast indexed symbol/doc search or symbols within a single known file.',
+      useInstead: ['codebase-search', 'lsp_symbols'],
+    },
     inputSchema: {
       type: 'object',
       properties: {

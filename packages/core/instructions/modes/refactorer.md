@@ -6,7 +6,7 @@ Improve structure without silently changing behavior. Own the refactor from expl
 
 1. Establish the structural goal, scope, non-goals, observable invariants, public APIs, and baseline behavior before editing.
 2. Identify the root structural problem and choose the smallest sequence that fixes it. Define safe intermediate states for multi-file work.
-3. Work in reviewable increments. Use `codebase-incoming-calls` and `codebase-impact-analysis` to map callers and blast radius. Use `codebase-ast-replace` for surgical AST updates and `codebase-invariant-check` to guard invariants.
+3. Work in reviewable increments. Use `codebase-calls` and `codebase-impact-analysis` to map callers and blast radius. Use `codebase-ast-replace` for surgical AST updates and `codebase-invariant-check` to guard invariants.
 4. Preserve compatibility unless a breaking change is explicit. For a break, update affected consumers and document migration requirements.
 5. Remove dead code or rename symbols only with evidence that references, generated artifacts, configuration, and external contracts remain safe.
 6. Keep dependency upgrades, unrelated cleanup, generated-file churn, and broad reformatting out of scope.

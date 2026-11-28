@@ -64,6 +64,11 @@ export const searchTool: Tool<SearchInput, SearchOutput> = {
     '- Supports duckduckgo (default), google, and bing sources.\n' +
     '- Set `skip_cache: true` to force a fresh search.\n' +
     '- This is often better than the model trying to recall outdated knowledge.',
+  selection: {
+    doNotUseWhen:
+      'you already have a specific URL to read, or the answer lives inside the local repository.',
+    useInstead: ['fetch', 'codebase-search', 'grep'],
+  },
   permission: 'auto',
   mutating: false,
   capabilities: ['net.outbound'],

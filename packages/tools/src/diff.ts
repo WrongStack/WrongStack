@@ -61,6 +61,11 @@ export const diffTool: Tool<DiffInput, DiffOutput> = {
     'delegates to `git diff`. The `files`-only path is a line-numbered dump, not a diff.\n' +
     '\n' +
     'This tool has important safety guards against flag injection (see previous security findings).',
+  selection: {
+    doNotUseWhen:
+      'you need semantic blast-radius analysis of changed symbols and impacted tests, or need to run git mutations.',
+    useInstead: ['codebase-diff-impact', 'git'],
+  },
   permission: 'auto',
   mutating: false,
   maxOutputBytes: 262_144,

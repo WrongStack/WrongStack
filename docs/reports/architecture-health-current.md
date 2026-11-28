@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-11-28T19:28:52.236Z
+**Generated:** 2026-11-28T20:25:36.261Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 51 |
-| Production source files | 6679 |
-| Production source lines | 1370284 |
-| Test files | 6617 |
+| Production source files | 6680 |
+| Production source lines | 1370720 |
+| Test files | 6619 |
 | Workspace dependency edges | 268 |
-| Relative module edges | 19622 |
+| Relative module edges | 19624 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
@@ -67,11 +67,11 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/techstack | 55 | 74 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/tools |
 | @wrongstack/telegram | 28 | 55 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/toolflow | 3 | 2 | @wrongstack/contracts |
-| @wrongstack/tools | 352 | 421 | @wrongstack/agent-catalog, @wrongstack/browser-tools, @wrongstack/codebase, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/toolflow |
+| @wrongstack/tools | 353 | 422 | @wrongstack/agent-catalog, @wrongstack/browser-tools, @wrongstack/codebase, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/toolflow |
 | @wrongstack/tui | 524 | 513 | @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/tools |
 | @wrongstack/vector-memory | 18 | 31 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/sage |
 | @wrongstack/vibeui | 102 | 63 | @wrongstack/webui-protocol |
-| @wrongstack/webui | 814 | 606 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/webui | 814 | 607 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/webui-protocol | 31 | 21 | @wrongstack/contracts, @wrongstack/core, @wrongstack/hq |
 | @wrongstack/webui-server | 366 | 459 | @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/techstack, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/worktree, @wrongstack/wrongtrace |
 | @wrongstack/worktree | 10 | 12 | @wrongstack/contracts, @wrongstack/core |
@@ -112,9 +112,9 @@ None.
 | 869 | `packages/acp/src/agent/server-agent-turn.ts` |
 | 869 | `packages/runtime/src/chimera/execution-chimera-review.ts` |
 | 864 | `packages/acp/src/agent/protocol-session-management.ts` |
+| 858 | `packages/tools/src/design-reference.ts` |
 | 855 | `packages/plugins/src/adversary-mode/evaluator.ts` |
 | 854 | `apps/desktop-v2/src/AutomationWorkspace.tsx` |
-| 853 | `packages/tools/src/design-reference.ts` |
 | 848 | `packages/webui/src/components/DesignGalleryView.tsx` |
 | 839 | `apps/desktop-v2/src/ProjectMailbox.tsx` |
 | 831 | `packages/core/src/execution/design-draw.ts` |
@@ -126,8 +126,8 @@ None.
 | 787 | `packages/plugins/src/branch-guard/index.ts` |
 | 786 | `apps/desktop-v2/src/WrongStackSettings.tsx` |
 | 786 | `packages/vibeui/src/lib/use-session.ts` |
+| 785 | `packages/tools/src/design.ts` |
 | 781 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
-| 780 | `packages/tools/src/design.ts` |
 | 777 | `packages/mailbox-mcp/src/adapter.ts` |
 | 770 | `packages/webui-server/src/server/provider-routes.ts` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |

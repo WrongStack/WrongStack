@@ -47,10 +47,9 @@ describe('one-shot index freshness', () => {
       .sort();
     expect(indexReaders).toEqual(
       [
+        'codebase-calls',
         'codebase-context',
         'codebase-impact-analysis',
-        'codebase-incoming-calls',
-        'codebase-outgoing-calls',
         'codebase-repo-map',
         'codebase-search',
         'codebase-stats',

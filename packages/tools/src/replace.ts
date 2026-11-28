@@ -63,6 +63,11 @@ export const replaceTool: Tool<ReplaceInput, ReplaceOutput> = {
     '4. `replace_all` controls whether only the first match per file or all matches are replaced.\n' +
     '5. `replacement` supports regex substitutions: `$1`–`$9` insert capture groups, `$&` inserts the whole match, and `$$` inserts a literal dollar sign.\n' +
     'This tool is excellent for large-scale refactors (renaming, import updates, etc.) but must be used with caution.',
+  selection: {
+    doNotUseWhen:
+      'editing a single file, a few known lines, or a single named declaration where exact or AST-aware matching is safer.',
+    useInstead: ['edit', 'codebase-ast-replace'],
+  },
   permission: 'confirm',
   // WS-046: gives permission decisions something to key on.
   // The file scope being rewritten, not the pattern: a trust rule should say

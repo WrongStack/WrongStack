@@ -105,6 +105,10 @@ describe('project requirements contracts', () => {
       'The engine hit an error doing this. Try again.',
     );
     expect(engineHttpError(null, 200)).toBe('The engine gave no usable answer. Try again.');
+    // A 404 may be a removed resource or an engine without the route: say both, never "update".
+    expect(engineHttpError(null, 404)).toBe(
+      'The engine could not find this. It may have been removed, or this engine version does not offer it yet.',
+    );
     expect(engineHttpError(null, 404)).not.toMatch(/\d/);
   });
   it('rejects a stale-write HTTP response with the server message', async () => {

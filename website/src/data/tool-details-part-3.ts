@@ -5,6 +5,41 @@
 import type { ToolDetail } from './tool-detail-types';
 
 export const toolDetailsPart3: Record<string, ToolDetail> = {
+  lint: {
+    longDescription:
+      'Run the project’s configured linter for a target path or working directory and return diagnostics. Use it after code edits to catch style and static-analysis issues.',
+    params: [
+      {
+        name: 'files',
+        type: 'string',
+        description:
+          'Files/patterns: single path, comma-separated list, or glob (e.g. "src/**/*.ts")',
+      },
+      {
+        name: 'fix',
+        type: 'boolean',
+        description: 'Auto-fix fixable issues (default: false)',
+      },
+      {
+        name: 'linter',
+        type: "'biome' | 'eslint' | 'tslint' | 'auto'",
+        description: 'Linter to use (default: auto-detect)',
+      },
+      {
+        name: 'cwd',
+        type: 'string',
+        description: 'Working directory (default: cwd)',
+      },
+    ],
+    doNotUseWhen: [
+      'only formatting whitespace/style or checking static types across the workspace.',
+    ],
+    useInstead: ['format', 'typecheck'],
+    notes: [
+      '`fix: true` will automatically correct what it can.',
+      'Target specific files or globs when you only want to check part of the project.',
+    ],
+  },
   format: {
     longDescription:
       'Run the project’s configured formatter on selected files or directories. Use it after editing code, while reviewing the resulting diff for unintended formatting scope.',
@@ -30,6 +65,10 @@ export const toolDetailsPart3: Record<string, ToolDetail> = {
         description: 'Working directory (default: cwd)',
       },
     ],
+    doNotUseWhen: [
+      'checking semantic lint rules, static types, or applying targeted code logic edits.',
+    ],
+    useInstead: ['lint', 'typecheck'],
     notes: [
       'Use on changed files before committing.',
       '`check: true` verifies formatting without making changes (useful in CI-like flows).',
@@ -61,6 +100,8 @@ export const toolDetailsPart3: Record<string, ToolDetail> = {
           'Type-check the workspace with Bun, following tsconfig project references (default: false)',
       },
     ],
+    doNotUseWhen: ['only checking lint/style rules or running runtime unit tests.'],
+    useInstead: ['lint', 'test'],
     notes: [
       'Use this to catch type errors early.',
       'In monorepos, `all: true` will check every package.',
@@ -108,6 +149,10 @@ export const toolDetailsPart3: Record<string, ToolDetail> = {
           'Per-test verbose reporter output (default: false — the summary reporter is used; full output is always saved to a log file referenced in the result)',
       },
     ],
+    doNotUseWhen: [
+      'you only edited one symbol or file and want call-graph discovery to run only the covering test suites quickly.',
+    ],
+    useInstead: ['codebase-targeted-test'],
     notes: [
       'Use `files` or `grep` to run only relevant tests during development.',
       '`coverage: true` is useful when working on critical paths.',
@@ -416,6 +461,10 @@ export const toolDetailsPart3: Record<string, ToolDetail> = {
         description: 'Working directory (default: cwd)',
       },
     ],
+    doNotUseWhen: [
+      'streaming live output from a command you start yourself, or reading an ordinary project source/text file.',
+    ],
+    useInstead: ['process_watch', 'read'],
     notes: [
       'Prefer `path` for local files or `service` for Docker containers.',
       'Always use `filter` (regex) when possible to reduce noise and token usage.',
@@ -510,6 +559,10 @@ export const toolDetailsPart3: Record<string, ToolDetail> = {
         description: 'Project-relative files for verify, capture, snapshot, kept, or diff.',
       },
     ],
+    doNotUseWhen: [
+      'measuring a live rendered page in a browser or scoring an implementation against an extracted reference URL.',
+    ],
+    useInstead: ['design_reference'],
     notes: [
       'Flow: `design {action:"use", kit:"minimal-clarity", stack:"web"}` → optionally `design {action:"set", set:{primary:"oklch(62% 0.2 25)"}}` → `design {action:"materialize"}` to write tokens to disk → implement against them → `design {action:"verify"}`.',
     ],
@@ -737,6 +790,10 @@ export const toolDetailsPart3: Record<string, ToolDetail> = {
           'Deprecated compatibility hint. This built-in remains index-only; use codebase-lsp-search for live LSP results.',
       },
     ],
+    doNotUseWhen: [
+      'matching exact string literals, regexes, non-indexed files, or needing task-scoped multi-file graph context.',
+    ],
+    useInstead: ['grep', 'codebase-context'],
     notes: [
       'Use when you need to find where something is defined or used by name.',
       '`kind` filter is very useful (e.g. only functions or only interfaces).',
@@ -780,6 +837,10 @@ export const toolDetailsPart3: Record<string, ToolDetail> = {
           'Character budget for a directory skeleton (defaults to 60000, max 200000). Files past it are listed, not cut.',
       },
     ],
+    doNotUseWhen: [
+      'reading one known symbol implementation or getting a repo-wide architectural map.',
+    ],
+    useInstead: ['codebase-read-symbol', 'codebase-repo-map'],
     notes: [
       'Prefer before reading large files in full when only contracts and structure are needed.',
     ],
@@ -800,6 +861,10 @@ export const toolDetailsPart3: Record<string, ToolDetail> = {
         description: 'File paths to prioritize and ensure inclusion in the map.',
       },
     ],
+    doNotUseWhen: [
+      'locating files for a specific natural-language task or inspecting one known file/directory skeleton.',
+    ],
+    useInstead: ['codebase-context', 'codebase-skeleton'],
     notes: ['Useful at the start of unfamiliar or repository-wide work.'],
   },
   'codebase-context': {
@@ -828,79 +893,9 @@ export const toolDetailsPart3: Record<string, ToolDetail> = {
         description: 'Restrict results to this project-relative path prefix.',
       },
     ],
-  },
-  'codebase-read-symbol': {
-    longDescription:
-      'Read the exact implementation of a named declaration (function, method, class, interface, type, enum, variable) from a file using AST parsing. Returns line-numbered code in standard N→content format, eliminating offset guessing and saving context tokens.',
-    params: [
-      {
-        name: 'file',
-        type: 'string',
-        required: true,
-        description: 'Target file path (relative to project root or absolute within project).',
-      },
-      {
-        name: 'symbol',
-        type: 'string',
-        required: true,
-        description:
-          'Declaration name (function, method, class, interface, type, enum, variable). Qualify nested members as "ClassName.method" when the bare name is ambiguous. Not a test-case title.',
-      },
-      {
-        name: 'includeDocs',
-        type: 'boolean',
-        description: 'Keep leading JSDoc / docstrings in the output (defaults to true).',
-      },
-      {
-        name: 'target',
-        type: "'full' | 'body'",
-        description:
-          "Whether to read the full declaration ('full', default) or only the inner block ('body').",
-      },
+    doNotUseWhen: [
+      'you already know the exact symbol name to look up or need literal/regex text matching.',
     ],
-  },
-  'codebase-ast-replace': {
-    longDescription:
-      'Replace a named declaration using source-aware structure instead of fragile text matching. Use it for a function, method, class, interface, or variable when the target is unambiguous.',
-    params: [
-      {
-        name: 'file',
-        type: 'string',
-        required: true,
-        description: 'Target file path (relative to project root or absolute).',
-      },
-      {
-        name: 'symbol',
-        type: 'string',
-        required: true,
-        description:
-          'Declaration name (function, method, class, interface, type, enum, variable). Qualify nested members as "ClassName.method" when the bare name is ambiguous. Not a test-case title.',
-      },
-      {
-        name: 'newBody',
-        type: 'string',
-        required: true,
-        description: 'The new body implementation (or complete declaration if target="full").',
-      },
-      {
-        name: 'target',
-        type: "'body' | 'full'",
-        description:
-          "Whether to replace only the inner body ('body', default) or the entire symbol declaration ('full').",
-      },
-      {
-        name: 'checkInvariants',
-        type: 'boolean',
-        description:
-          'Whether to check AST backward-compatibility invariants before write. Defaults to true.',
-      },
-      {
-        name: 'allowBreakingChanges',
-        type: 'boolean',
-        description:
-          'Explicitly allow breaking changes (e.g. adding mandatory parameter, removing export) if intentional.',
-      },
-    ],
-    notes: ['Mutating and confirmation-gated.'],
+    useInstead: ['codebase-search', 'grep'],
   },
 };

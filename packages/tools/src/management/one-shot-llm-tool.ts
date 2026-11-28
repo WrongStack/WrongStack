@@ -187,6 +187,11 @@ export function createOneShotLLMTool(
       'Either set `model`+`providerId`, or have defaults configured on the tool. ' +
       'Set `fallbackModels` for resilience. ' +
       'A failed call (no provider resolved, every attempt failed, timeout) is reported as a tool error.',
+    selection: {
+      doNotUseWhen:
+        'evaluating a consequential disputed decision needing independent lenses, or delegating multi-step work that requires workspace tools.',
+      useInstead: ['council', 'delegate'],
+    },
     inputSchema: INPUT_SCHEMA,
     // Metadata mirrors council-tool.ts — both are read-only meta tools that
     // spend tokens but never touch the workspace.

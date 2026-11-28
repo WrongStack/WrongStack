@@ -162,6 +162,19 @@ describe('index service mode', () => {
     expect(isOwnedByWrongIndex(indexDir)).toBe(true);
     expect(resolveIndexRoute(root, indexDir)).toBe('wrongindex');
   });
+
+  it('keeps the built-in engine as the route unless explicitly configured', async () => {
+    const root = tmp('wi-default-route-');
+    const indexDir = path.join(root, '.idx');
+    expect(resolveIndexRoute(root, indexDir)).toBe('local');
+    if (process.platform !== 'win32') return;
+    // An installed service that holds the index does not reroute an
+    // unconfigured host: the local engine stays selected and merely refuses
+    // that one write (IndexOwnedExternallyError), never adopting the service.
+    await holdLock(indexDir);
+    expect(isOwnedByWrongIndex(indexDir)).toBe(true);
+    expect(resolveIndexRoute(root, indexDir)).toBe('local');
+  });
 });
 
 describe.runIf(process.platform === 'win32')('an index the service owns', () => {

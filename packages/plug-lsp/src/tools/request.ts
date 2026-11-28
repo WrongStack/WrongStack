@@ -18,6 +18,18 @@ export function createRequestTool(deps: ToolDeps): Tool<Input, string> {
     description: 'Invoke a custom request method exposed by a language server.',
     usageHint:
       'Use only when no typed LSP tool covers a documented server-specific request. Lifecycle methods are blocked; arbitrary requests require confirmation because vendor methods may mutate state.',
+    selection: {
+      doNotUseWhen:
+        'a typed LSP tool already covers the operation (definition, references, hover, symbols, diagnostics, rename, code actions).',
+      useInstead: [
+        'lsp_definition',
+        'lsp_references',
+        'lsp_hover',
+        'lsp_symbols',
+        'lsp_diagnostics',
+        'lsp_rename',
+      ],
+    },
     inputSchema: {
       type: 'object',
       properties: {

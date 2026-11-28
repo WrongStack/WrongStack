@@ -52,6 +52,11 @@ const codebaseReadSymbolToolBase: Tool<CodebaseReadSymbolInput, CodebaseReadSymb
     '- Eliminates guessing `offset` and `limit` for multi-line declarations.\n' +
     '- Leading docstrings and JSDoc are included by default (`includeDocs: true`). Set `includeDocs: false` to skip them.\n' +
     '- To read only the inner body block without signature, set `target: "body"`.',
+  selection: {
+    doNotUseWhen:
+      'reading non-code files, arbitrary line ranges, test cases (`it(...)`), or an entire file.',
+    useInstead: ['read', 'codebase-skeleton'],
+  },
   inputSchema: {
     type: 'object',
     properties: {

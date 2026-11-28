@@ -84,6 +84,7 @@ export const EXPLORE_COMPANION_TOOLS: readonly string[] = [
   'codebase-context',
   'codebase-skeleton',
   'codebase-read-symbol',
+  'codebase-calls',
   'codebase-incoming-calls',
   'codebase-outgoing-calls',
   'codebase-impact-analysis',

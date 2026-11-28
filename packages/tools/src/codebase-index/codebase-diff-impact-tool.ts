@@ -370,6 +370,11 @@ const codebaseDiffImpactToolBase: Tool<CodebaseDiffImpactInput, CodebaseDiffImpa
     '- Call `codebase-diff-impact({})` to inspect working tree + staged changes against HEAD.\n' +
     '- Pass `staged: true` to inspect only staged changes, or `baseRef: "main..HEAD"` for branch diffs.\n' +
     '- Reports modified symbols, contract-breaking invariant violations, affected production callers, and exact test files to run.',
+  selection: {
+    doNotUseWhen:
+      'you only need raw unified git diff text or pre-edit impact analysis for a single unedited symbol.',
+    useInstead: ['diff', 'codebase-impact-analysis'],
+  },
   inputSchema: {
     type: 'object',
     properties: {

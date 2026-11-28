@@ -7,6 +7,7 @@ import {
   TIER2_TOOLS,
   TIER3_TOOLS,
 } from '../src/builtin.js';
+import { TOOL_ICON_MAP } from '../src/tool-icons.js';
 
 const CODEBASE_LIFECYCLE = ['codebase-stats', 'codebase-search', 'codebase-index'];
 
@@ -53,5 +54,39 @@ describe('builtin codebase tool priority', () => {
       expect(names.indexOf(name)).toBeGreaterThanOrEqual(0);
       expect(names.indexOf(name)).toBeLessThan(firstFallback);
     }
+  });
+
+  it('validates every built-in selection contract against the canonical catalog', () => {
+    const knownToolNames = new Set([
+      ...builtinTools.map((tool) => tool.name),
+      ...Object.keys(TOOL_ICON_MAP),
+    ]);
+    const withSelection = builtinTools.filter((tool) => tool.selection !== undefined);
+    expect(withSelection.length).toBeGreaterThanOrEqual(30);
+
+    for (const tool of withSelection) {
+      const { doNotUseWhen, useInstead } = tool.selection!;
+      expect(doNotUseWhen.trim().length, `${tool.name} doNotUseWhen`).toBeGreaterThan(0);
+      expect(useInstead.length, `${tool.name} useInstead`).toBeGreaterThan(0);
+      for (const target of useInstead) {
+        expect(target, `${tool.name} must not point to itself`).not.toBe(tool.name);
+        expect(
+          knownToolNames.has(target),
+          `${tool.name}.selection.useInstead references unknown tool "${target}"`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('keeps redundant or low-frequency tools in Tier 3 instead of Tier 1/2', () => {
+    const directBelowOff = new Set([...TIER1_TOOLS, ...TIER2_TOOLS].map((tool) => tool.name));
+    const tier3Names = new Set(TIER3_TOOLS.map((tool) => tool.name));
+    for (const name of ['language_info', 'language', 'language_package', 'install', 'audit']) {
+      expect(tier3Names.has(name), `${name} should be in TIER3_TOOLS`).toBe(true);
+      expect(directBelowOff.has(name), `${name} should not be in TIER1/TIER2`).toBe(false);
+    }
+    const fetchBuiltin = builtinTools.find((tool) => tool.name === 'fetch');
+    expect(fetchBuiltin?.aliases).toContain('read_url_content');
+    expect(builtinTools.some((tool) => tool.name === 'read_url_content')).toBe(false);
   });
 });

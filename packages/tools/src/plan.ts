@@ -139,6 +139,11 @@ export const planTool: Tool<PlanInput, PlanOutput> = {
     '- Common templates: "new-feature", "bug-fix", "refactor", "release", "security-audit".\n\n' +
     'This tool is excellent for maintaining long-term direction across many turns within a session. Plans survive resume but are not shared across separate sessions.\n' +
     'Use `scope: "project"` to use a shared project-level plan file.',
+  selection: {
+    doNotUseWhen:
+      'tracking immediate per-turn work steps or managing persistent team Kanban cards and assignments.',
+    useInstead: ['todo', 'kanban'],
+  },
   permission: 'confirm',
   // WS-046: gives permission decisions something to key on.
   // The action performed; plan has no single file or path subject.

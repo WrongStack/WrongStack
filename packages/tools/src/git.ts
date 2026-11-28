@@ -85,6 +85,10 @@ export const gitTool = {
     'what YOU changed. A bare commit (no `files`) includes ALL staged changes and may capture ' +
     "another agent's half-done work. Heed the `warning` field on the result.\n" +
     'Never pass raw git flags through `args` for dangerous operations — use the structured fields.',
+  selection: {
+    doNotUseWhen: 'only inspecting working-tree, staged, or branch diffs.',
+    useInstead: ['diff'],
+  },
   permission: 'confirm',
   icon: 'git',
   // Conservative: any of these may mutate. The non-mutating commands

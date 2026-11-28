@@ -153,6 +153,11 @@ export function makeMailSendTool(opts: MailToolsOptions = {}) {
       'actionable types show "Action required" footer. Set audience="leaders" for ' +
       'mail that subagents must not consume.',
     usageHint: 'mail_send to="<id>" type="review" body="please skim <file>"',
+    selection: {
+      doNotUseWhen:
+        'sending an ephemeral same-session note to a live peer, or running advanced mailbox queries, status checks, or message acks.',
+      useInstead: ['session_note', 'mailbox'],
+    },
     category: 'Coordination',
     permission: 'auto',
     mutating: true,
@@ -312,6 +317,11 @@ export function makeMailInboxTool(opts: MailToolsOptions = {}) {
       'Set completed=true to finish every returned message in the same call.',
     usageHint:
       'mail_inbox  (optionally: limit=10, markRead=false to peek, completed=true outcome="handled")',
+    selection: {
+      doNotUseWhen:
+        'filtering mailbox history by sender, priority, or timestamp, checking online agents, or acking specific message IDs.',
+      useInstead: ['mailbox'],
+    },
     category: 'Coordination',
     permission: 'auto',
     mutating: true,

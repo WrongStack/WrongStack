@@ -58,6 +58,11 @@ const codebaseAtlasToolBase: Tool<CodebaseAtlasInput, CodebaseAtlasOutput> = {
     '- Use `mode: "communities"` to inspect natural file clusters detected via weighted Louvain modularity.\n' +
     '- Use `mode: "freshness"` to verify if committed `.wrongstack/atlas/` files drifted from the live index.\n' +
     '- Use `mode: "write"` to regenerate `.wrongstack/atlas/atlas.json`, `manifest.json`, and `ATLAS.md`.',
+  selection: {
+    doNotUseWhen:
+      'you only need a fast token-budgeted repo map or task-focused files for a specific change.',
+    useInstead: ['codebase-repo-map', 'codebase-context'],
+  },
   permission: 'auto',
   mutating: false,
   capabilities: ['fs.read'],

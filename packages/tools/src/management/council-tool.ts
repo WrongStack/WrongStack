@@ -90,6 +90,11 @@ export function createCouncilTool(
       'Provide `options` for a vote or omit them for an open answer. ' +
       'Keep context evidence-focused; the Council treats it as untrusted data. ' +
       `Available profiles: ${profileIds.join(', ')}.`,
+    selection: {
+      doNotUseWhen:
+        'performing routine single-turn summarization, extraction, or classification that does not need multi-persona consensus.',
+      useInstead: ['llm'],
+    },
     category: 'meta',
     inputSchema: INPUT_SCHEMA,
     permission: 'auto',

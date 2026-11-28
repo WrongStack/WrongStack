@@ -36,6 +36,10 @@ export const typecheckTool: Tool<TypecheckInput, TypecheckOutput> = {
     '- In monorepos, `all: true` will check every package.\n' +
     '- This is one of the most important quality gates in this project.\n' +
     'Never claim a task is done without a clean typecheck (unless the user explicitly says otherwise).',
+  selection: {
+    doNotUseWhen: 'only checking lint/style rules or running runtime unit tests.',
+    useInstead: ['lint', 'test'],
+  },
   permission: 'confirm',
   mutating: false,
   timeoutMs: 120_000,

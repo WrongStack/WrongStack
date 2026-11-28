@@ -56,6 +56,11 @@ const codebaseSearchToolBase: Tool<CodebaseSearchInput, CodebaseSearchOutput> = 
     '- `kind` filter is very useful (e.g. only functions or only interfaces).\n' +
     '- Combine with `file` filter to scope to a specific directory or module.\n' +
     '- If `indexStatus` reports no persisted data, run `codebase-index` and retry.',
+  selection: {
+    doNotUseWhen:
+      'matching exact string literals, regexes, non-indexed files, or needing task-scoped multi-file graph context.',
+    useInstead: ['grep', 'codebase-context'],
+  },
   permission: 'auto',
   mutating: false,
   capabilities: ['fs.read'],

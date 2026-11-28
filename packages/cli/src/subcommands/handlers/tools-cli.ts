@@ -185,8 +185,11 @@ function listTools(gateway: ToolGateway, json: boolean, io: ToolsCliIo): number 
 const GUIDE_INDEX_TOOLS: ReadonlyArray<readonly [tool: string, fields: string, use: string]> = [
   ['codebase-context', '--query "<task>"', 'files and declarations a task touches'],
   ['codebase-search', '--query <name>', 'where something is defined'],
-  ['codebase-incoming-calls', '--symbol <name>', 'who calls it'],
-  ['codebase-outgoing-calls', '--symbol <name>', 'what it calls'],
+  [
+    'codebase-calls',
+    '--symbol <name> [--direction incoming|outgoing|both]',
+    'who calls it / what it calls',
+  ],
   ['codebase-read-symbol', '--file <path> --symbol <name>', "one symbol's source"],
   ['codebase-skeleton', '--path <file-or-dir>', 'an outline without bodies'],
   ['codebase-impact-analysis', '--symbol <name>', 'what a change affects'],

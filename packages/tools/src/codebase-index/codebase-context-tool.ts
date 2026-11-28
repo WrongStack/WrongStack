@@ -125,6 +125,11 @@ const codebaseContextToolBase: Tool<CodebaseContextInput, CodebaseContextOutput>
     '- `relevance` is relative to this answer only (top result is always 1.0) — never compare it across queries.\n' +
     '- Narrow with `pathPrefix: "packages/core"` when you already know the area.\n' +
     '- If the call fails because no index exists, run `/codebase-reindex` (or `codebase-index`) first.',
+  selection: {
+    doNotUseWhen:
+      'you already know the exact symbol name to look up or need literal/regex text matching.',
+    useInstead: ['codebase-search', 'grep'],
+  },
   inputSchema: {
     type: 'object',
     properties: {

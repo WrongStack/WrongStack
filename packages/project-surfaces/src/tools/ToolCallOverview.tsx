@@ -114,6 +114,7 @@ export const TOOL_OVERVIEW_REGISTRY: Readonly<Record<string, OverviewKind>> = {
   'codebase-skeleton': 'codebase',
   'codebase-targeted-test': 'verify',
   'security-ast-scan': 'security',
+  'codebase-calls': 'codebase',
   'codebase-incoming-calls': 'codebase',
   'codebase-outgoing-calls': 'codebase',
   'codebase-index': 'codebase',

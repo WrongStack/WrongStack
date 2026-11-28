@@ -34,6 +34,7 @@ const groupTools = {
   codebase: [
     'codebase-ast-replace',
     'codebase-atlas',
+    'codebase-calls',
     'codebase-context',
     'codebase-diff-impact',
     'codebase-flow-trace',

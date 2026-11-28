@@ -316,8 +316,7 @@ export const CHIMERA_REVIEW_READ_ONLY_TOOLS = Object.freeze([
   'glob',
   'codebase-skeleton',
   'codebase-context',
-  'codebase-incoming-calls',
-  'codebase-outgoing-calls',
+  'codebase-calls',
 ] as const);
 
 export function isChimeraReviewerConfig(config: SubagentConfig): boolean {

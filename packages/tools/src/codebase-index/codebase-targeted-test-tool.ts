@@ -198,6 +198,11 @@ const codebaseTargetedTestToolBase: Tool<TargetedTestInput, TargetedTestOutput> 
     '- Pass `symbol: "calculateDiscount"` or `file: "src/order-service.ts"`.\n' +
     '- Discovers covering tests via the call graph and conventions, then executes only those files.\n' +
     '- Returns instant test feedback and failure logs for self-healing loops.',
+  selection: {
+    doNotUseWhen:
+      'running the full test suite, filtering by test name (`grep`), or collecting coverage reports.',
+    useInstead: ['test'],
+  },
   inputSchema: {
     type: 'object',
     properties: {

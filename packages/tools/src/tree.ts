@@ -56,6 +56,11 @@ export const treeTool: Tool<TreeInput, TreeOutput> = {
     '- Tune `depth` (default 3) and use `glob`/`exclude` to focus the view.\n' +
     '- Prefer this over raw `bash find` or `glob` + manual reading when you need a quick structural overview.\n' +
     'Output is truncated for very large trees.',
+  selection: {
+    doNotUseWhen:
+      'finding specific files by pattern or getting a centrality-ranked architectural overview of the codebase.',
+    useInstead: ['glob', 'codebase-repo-map'],
+  },
   permission: 'auto',
   mutating: false,
   capabilities: ['fs.read'],

@@ -4,29 +4,29 @@
   "estimator": "runtime heuristic, not billed tokens",
   "profiles": {
     "off": {
-      "count": 82,
-      "wireBytes": 103619,
-      "estimatedTokens": 28663
+      "count": 80,
+      "wireBytes": 102408,
+      "estimatedTokens": 28339
     },
     "minimal": {
-      "count": 30,
-      "wireBytes": 31976,
-      "estimatedTokens": 8789
+      "count": 22,
+      "wireBytes": 25244,
+      "estimatedTokens": 6958
     },
     "light": {
-      "count": 30,
-      "wireBytes": 31976,
-      "estimatedTokens": 8789
+      "count": 22,
+      "wireBytes": 25244,
+      "estimatedTokens": 6958
     },
     "medium": {
-      "count": 57,
-      "wireBytes": 86878,
-      "estimatedTokens": 24159
+      "count": 50,
+      "wireBytes": 78596,
+      "estimatedTokens": 21873
     },
     "aggressive": {
-      "count": 30,
-      "wireBytes": 31976,
-      "estimatedTokens": 8789
+      "count": 22,
+      "wireBytes": 25244,
+      "estimatedTokens": 6958
     },
     "lean": {
       "count": 6,
@@ -34,29 +34,29 @@
       "estimatedTokens": 1496
     },
     "offV4": {
-      "count": 82,
-      "wireBytes": 103619,
-      "estimatedTokens": 28663
+      "count": 80,
+      "wireBytes": 102408,
+      "estimatedTokens": 28339
     },
     "offV5": {
-      "count": 65,
-      "wireBytes": 94717,
-      "estimatedTokens": 26309
+      "count": 63,
+      "wireBytes": 93506,
+      "estimatedTokens": 25985
     },
     "offV6": {
-      "count": 47,
-      "wireBytes": 56932,
-      "estimatedTokens": 15725
+      "count": 46,
+      "wireBytes": 56393,
+      "estimatedTokens": 15582
     },
     "mediumV1": {
-      "count": 56,
-      "wireBytes": 63779,
-      "estimatedTokens": 17571
+      "count": 49,
+      "wireBytes": 55497,
+      "estimatedTokens": 15285
     },
     "mediumV6": {
-      "count": 42,
-      "wireBytes": 51401,
-      "estimatedTokens": 14200
+      "count": 36,
+      "wireBytes": 43791,
+      "estimatedTokens": 12095
     },
     "quickLegacy": {
       "count": 11,
@@ -79,9 +79,9 @@
       "estimatedTokens": 2457
     },
     "scoutLegacy": {
-      "count": 13,
-      "wireBytes": 16382,
-      "estimatedTokens": 4532
+      "count": 12,
+      "wireBytes": 15843,
+      "estimatedTokens": 4389
     },
     "scoutBash": {
       "count": 11,
@@ -114,8 +114,8 @@
   },
   "scoutFingerprints": {
     "scoutLegacy": {
-      "declarations": "3139ee288ba0275b659573aa2810bc14f8d436d6db635bc2124c7c38eef8e81e",
-      "usageHints": "0841884efbc502a230990eed4d8747056198b48bea4f58a4a5a12ae68408fd02"
+      "declarations": "1077da9297be9613fd59696053c7bdfa88fda328ba8812e3e5521202bc8bc133",
+      "usageHints": "4f73e41e3503dfb59b6a5955c5b9661b9d13d360da368a5155b010c7fc52da4c"
     },
     "scoutBash": {
       "declarations": "511442255f8a822353cdc4fc9435e36f4406229e4e3e9c59d5ddd33d9a36fa0c",

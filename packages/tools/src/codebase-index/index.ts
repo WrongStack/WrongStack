@@ -80,6 +80,12 @@ export {
   codebaseAtlasTool,
 } from './codebase-atlas-tool.js';
 export {
+  type CodebaseCallsDirection,
+  type CodebaseCallsInput,
+  type CodebaseCallsOutput,
+  codebaseCallsTool,
+} from './codebase-calls-tool.js';
+export {
   ATLAS_DIFF_OVERLAY_JSON,
   type CodebaseDiffImpactInput,
   type CodebaseDiffImpactOutput,

@@ -46,6 +46,11 @@ const codebaseAstReplaceToolBase: Tool<CodebaseAstReplaceInput, CodebaseAstRepla
     '- Default `target: "body"` replaces only the inner `{ ... }` block while preserving the signature and JSDoc.\n' +
     '- Use `target: "full"` if you also need to modify the function parameters or return type.\n' +
     '- Setting `allowBreakingChanges: true` bypasses the invariant engine if breaking changes are deliberate.',
+  selection: {
+    doNotUseWhen:
+      'editing a test case title/call (`it(...)`), non-code text, or applying a bulk regex across many files.',
+    useInstead: ['edit', 'replace'],
+  },
   inputSchema: {
     type: 'object',
     properties: {

@@ -696,10 +696,11 @@
 
 @media (max-width: 619px) and (max-height: 420px) {
   .native-composer-stack {
-    --composer-inline: 8px;
+    --composer-inline: 6px;
   }
   .native-composer {
     margin-block-end: 4px;
+    padding-inline: 4px;
   }
   .focused-session .native-composer textarea {
     min-height: 30px;

@@ -41,6 +41,11 @@ function vectorMemoryRememberTool(
     usageHint:
       'Store text you want to find later by *meaning*, not just exact keywords. ' +
       'Embeddings happen locally — no project text leaves the machine.',
+    selection: {
+      doNotUseWhen:
+        'storing structured SAGE or lexical project facts that should be managed through standard session memory.',
+      useInstead: ['remember'],
+    },
     permission: 'confirm',
     mutating: true,
     riskTier: 'standard',
@@ -109,6 +114,11 @@ function vectorMemorySearchTool(store: VectorMemoryStore): Tool<SearchInput, Sea
       'Semantic search over the vector memory store. Embeds the query with the active provider and returns the top-k entries ranked by cosine similarity. Fails when the embedding provider is unavailable — fall back to lexical search (sage `memory_search`) in that case.',
     usageHint:
       'Use when you want results ranked by meaning. Pairs well with sage `memory_search` for keyword precision.',
+    selection: {
+      doNotUseWhen:
+        'looking up exact keywords, identifiers, or when the local embedding provider is unavailable.',
+      useInstead: ['memory_search', 'search_memory'],
+    },
     permission: 'auto',
     mutating: false,
     riskTier: 'safe',

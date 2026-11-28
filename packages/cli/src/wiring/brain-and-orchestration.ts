@@ -381,8 +381,10 @@ export function setupBrainAndOrchestration(deps: BrainOrchestrationDeps): BrainO
   } = subscribeBrainDecisionLog(events, () => brainRuntime.getSnapshot().decisionLogMaxEntries);
   teardownHandlers.push(disposeBrainLog);
 
-  // NOTE: setupHqTelemetry() is called here in cli-main.ts between
-  // brain chain and brain monitor. The function continues below.
+  // NOTE: `setupHqTelemetry()` (wiring/hq-telemetry.ts) is called by
+  // `wireCliOrchestration` (cli-main-orchestration.ts) after this function
+  // returns, so it runs with both the brain chain and the monitor below
+  // already built. The function continues below.
 
   // ── Brain Monitor ────────────────────────────────────────────────────────
   brainMonitor = new BrainMonitor({

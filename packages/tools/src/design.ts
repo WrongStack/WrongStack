@@ -207,6 +207,11 @@ export const designTool: Tool<DesignInput, DesignOutput> = {
     'Flow: `design {action:"deal"}` → `design {action:"use", kit:"<dealt id>", stack:"web"}` → optionally ' +
     '`design {action:"set", set:{primary:"oklch(62% 0.2 25)"}}` → `design {action:"materialize"}` ' +
     'to write tokens to disk → implement against them → `design {action:"verify"}`.',
+  selection: {
+    doNotUseWhen:
+      'measuring a live rendered page in a browser or scoring an implementation against an extracted reference URL.',
+    useInstead: ['design_reference'],
+  },
   permission: 'confirm',
   // WS-046: gives permission decisions something to key on.
   // The action performed; `out` is optional so it cannot be the subject.

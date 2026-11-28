@@ -8,15 +8,14 @@ import { clarifyTool } from './clarify.js';
 import {
   codebaseAstReplaceTool,
   codebaseAtlasTool,
+  codebaseCallsTool,
   codebaseContextTool,
   codebaseDiffImpactTool,
   codebaseFlowTraceTool,
   codebaseImpactAnalysisTool,
-  codebaseIncomingCallsTool,
   codebaseIndexTool,
   codebaseInvariantCheckTool,
   codebaseOnboardTool,
-  codebaseOutgoingCallsTool,
   codebaseReadSymbolTool,
   codebaseRepoMapTool,
   codebaseSearchTool,
@@ -52,7 +51,6 @@ import { processWatchControlTool, processWatchTool } from './process-watch.js';
 import { projectKitRunTool, projectKitTool } from './project-kit.js';
 import { pwshTool } from './pwsh.js';
 import { readTool } from './read.js';
-import { readUrlContentTool } from './read-url-content.js';
 import { replaceTool } from './replace.js';
 import { searchTool } from './search.js';
 import { securityAstScanTool } from './security-ast-scan-tool.js';
@@ -133,8 +131,6 @@ export const BUILTIN_TOOL_DESCRIPTIONS: Readonly<Record<string, string>> = {
   e2e_plan:
     'Create an end-to-end test plan from a feature or user flow. Use it to identify scenarios and acceptance coverage; it plans tests rather than executing them.',
   read: 'Read a project file safely, with optional line ranges and binary-aware output. Use it to inspect source before editing; paths must stay within the project.',
-  read_url_content:
-    'Fetch content from a URL via HTTP request and convert HTML directly to clean markdown. Use for public docs and web pages without browser overhead.',
   write:
     'Create or replace one project file with the complete supplied content. Use for new files or intentional full rewrites, after reading existing content when applicable.',
   edit: 'Make a precise, guarded text edit by replacing an expected block in a project file. Prefer it for small source changes so mismatches prevent accidental overwrites.',
@@ -170,10 +166,8 @@ export const BUILTIN_TOOL_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Discover and run tests that cover a specified symbol, source file, or explicit test files. Use it for focused regression validation after a change.',
   'security-ast-scan':
     'Statically scan source code for supported security patterns and return findings with locations. Use it as a focused code check, not as a substitute for a full security assessment.',
-  'codebase-incoming-calls':
-    'Find indexed call sites that invoke a named function, method, or type, optionally scoped to a file. Use it to estimate breakage before changing an API.',
-  'codebase-outgoing-calls':
-    'Find indexed symbols called by a named function, method, or type, optionally scoped to a file. Use it to understand dependencies before refactoring behavior.',
+  'codebase-calls':
+    'Find indexed call sites for a named function, method, or type in either direction: incoming (callers), outgoing (callees), or both in one call.',
   'codebase-index':
     'Build or refresh the local semantic codebase index, optionally for selected languages. Use it when index results are absent or stale; force performs a full reindex.',
   'dead-code-scan':
@@ -269,23 +263,22 @@ export const OFF_ONLY_TOOLS: Tool[] = [
 ];
 
 /**
- * Tier 1 (Token Saving) tool set — the absolute minimum for useful work.
- * 26 tools covering core file ops, indexed project discovery, structured
- * edits, shell, search, utilities, and the lazy-catalog gateway. Codebase
- * index lifecycle tools stay available at every tier so token saving does not
- * force broad filesystem scans. Saves ~3500-5500 tokens vs full mode by
- * omitting specialized schemas from direct provider exposure; the withheld
- * tools stay executable and are reachable through the gateway pair.
+ * Tier 1 (Token Saving) tool set — the lean core for useful work.
+ * 22 tools covering core file ops, indexed project discovery, shell, search,
+ * utilities, and the lazy-catalog gateway. Codebase index lifecycle tools stay
+ * available at every tier so token saving does not force broad filesystem
+ * scans. Saves tokens vs full mode by omitting specialized schemas from direct
+ * provider exposure; the withheld tools stay executable and are reachable
+ * through the gateway pair.
  *
  * Tier 1 tools:
- *   read, write, edit, clarify                 — file operations
- *   codebase-stats/search/index/skeleton/repo-map/impact/targeted-test/
- *   incoming-calls/outgoing-calls/ast-replace/invariant-check,
- *   security-ast-scan                          — indexed project discovery
- *   bash, grep, glob                           — shell + exact/path fallback
- *   diff, patch, json                          — utility
- *   search                                     — web research
- *   tool_search, tool_use                      — reach the withheld catalog
+ *   present_artifact, project_kit, read, write, edit, clarify — core I/O & UX
+ *   codebase-stats/search/index/read-symbol/repo-map/context/
+ *   impact-analysis/calls                                     — indexed discovery
+ *   bash, grep, glob                                          — shell + exact/path fallback
+ *   diff, json                                                — utility
+ *   search                                                    — web research
+ *   tool_search, tool_use                                     — reach the withheld catalog
  */
 export const TIER1_TOOLS: Tool[] = [
   presentArtifactTool,
@@ -294,26 +287,18 @@ export const TIER1_TOOLS: Tool[] = [
   writeTool,
   editTool,
   clarifyTool,
-  codebaseAstReplaceTool,
   codebaseReadSymbolTool,
-  codebaseInvariantCheckTool,
   codebaseStatsTool,
   codebaseSearchTool,
-  codebaseSkeletonTool,
   codebaseRepoMapTool,
   codebaseContextTool,
   codebaseImpactAnalysisTool,
-  codebaseDiffImpactTool,
-  codebaseTargetedTestTool,
-  securityAstScanTool,
-  codebaseIncomingCallsTool,
-  codebaseOutgoingCallsTool,
+  codebaseCallsTool,
   codebaseIndexTool,
   sandboxedBashTool,
   grepTool,
   globTool,
   diffTool,
-  patchTool,
   jsonTool,
   searchTool,
   // The gateway pair must be in the smallest tier: every tier below `off`
@@ -325,17 +310,21 @@ export const TIER1_TOOLS: Tool[] = [
 
 /**
  * Tier 2 tool set — standard development tools useful for non-trivial work.
- * Adds 23 tools: replace, exec, pwsh, process_watch, process_watch_control,
- * session_wakeup, fetch, git, tree, lint, format,
- * typecheck, test, languageInfo, language, languagePackage, todo, plan,
- * kanban, task, install, audit, design.
+ * Adds 28 tools: project_kit_run, replace, patch, tool_script, exec, pwsh,
+ * process_watch, process_watch_control, session_wakeup, fetch, git, tree,
+ * lint, format, typecheck, test, todo, plan, kanban, task, design,
+ * design_reference, codebase-skeleton, codebase-ast-replace,
+ * codebase-invariant-check, codebase-diff-impact, codebase-targeted-test,
+ * security-ast-scan.
  *
  * These tools are used regularly during development but are not essential for
- * every turn. Omitting them in minimal/light tier saves ~900 tokens per prompt.
+ * every turn. Omitting them in minimal/light tier saves prompt tokens while
+ * keeping them reachable through `tool_search` / `tool_use`.
  */
 export const TIER2_TOOLS: Tool[] = [
   projectKitRunTool,
   replaceTool,
+  patchTool,
   toolScriptTool,
   sandboxedExecTool,
   pwshTool,
@@ -343,37 +332,45 @@ export const TIER2_TOOLS: Tool[] = [
   processWatchControlTool,
   sessionWakeupTool,
   fetchTool,
-  readUrlContentTool,
   sandboxedGitTool,
   treeTool,
   lintTool,
   formatTool,
   typecheckTool,
   testTool,
-  languageInfoTool,
-  languageTool,
-  languagePackageTool,
   todoTool,
   planTool,
   kanbanTool,
   taskTool,
-  installTool,
-  auditTool,
   designTool,
   designReferenceTool,
+  codebaseSkeletonTool,
+  codebaseAstReplaceTool,
+  codebaseInvariantCheckTool,
+  codebaseDiffImpactTool,
+  codebaseTargetedTestTool,
+  securityAstScanTool,
 ];
 
 /**
  * Tier 3 tool set — specialized, administrative, and exploratory tools.
- * Adds 4 tools: outdated, logs, dead-code-scan, dead-code-fix.
+ * Adds 13 tools: architecture_decisions, language_info, language,
+ * language_package, install, audit, outdated, logs, dead-code-scan,
+ * dead-code-fix, codebase-flow-trace, codebase-onboard, codebase-atlas.
  *
  * These tools are situational (log tailing, dependency maintenance, dead-code
- * sweeps). Omitting their schemas below tier `off` saves tokens; they stay
- * registered and executable, and the model reaches them through `tool_search`
- * / `tool_use` — which is why that pair lives in TIER1 rather than here.
+ * sweeps, multi-language profile dispatch). Omitting their schemas below tier
+ * `off` saves tokens; they stay registered and executable, and the model
+ * reaches them through `tool_search` / `tool_use` — which is why that pair
+ * lives in TIER1 rather than here.
  */
 export const TIER3_TOOLS: Tool[] = [
   architectureDecisionsTool,
+  languageInfoTool,
+  languageTool,
+  languagePackageTool,
+  installTool,
+  auditTool,
   outdatedTool,
   logsTool,
   deadCodeScanTool,
@@ -392,7 +389,6 @@ const rawBuiltinTools: Tool[] = [
   ...browserTools.map((tool) => browserTierGate(tool)),
   e2ePlanTool,
   readTool,
-  readUrlContentTool,
   writeTool,
   editTool,
   clarifyTool,
@@ -411,8 +407,7 @@ const rawBuiltinTools: Tool[] = [
   codebaseAtlasTool,
   codebaseTargetedTestTool,
   securityAstScanTool,
-  codebaseIncomingCallsTool,
-  codebaseOutgoingCallsTool,
+  codebaseCallsTool,
   codebaseIndexTool,
   deadCodeScanTool,
   deadCodeFixTool,

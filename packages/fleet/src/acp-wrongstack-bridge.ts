@@ -133,7 +133,7 @@ function cliIndexNote(cmd: string): string[] {
     '  symbol index of this repository, caught up with the disk on every call. Prefer it over',
     '  grep/glob and whole-file reads for code navigation: codebase-context --query "<task>"',
     '  (files relevant to a task), codebase-search --query <name> (where something is defined),',
-    '  codebase-incoming-calls / codebase-outgoing-calls --symbol <name> (callers, callees),',
+    '  codebase-calls --symbol <name> [--direction incoming|outgoing|both] (callers, callees),',
     "  codebase-read-symbol --file <path> --symbol <name> (one symbol's source),",
     '  codebase-skeleton --path <file-or-dir> (an outline), codebase-impact-analysis --symbol',
     `  <name> (what a change affects). \`${cmd} describe <tool>\` lists a tool's fields;`,

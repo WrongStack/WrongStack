@@ -75,6 +75,7 @@ const newToolCategories: Readonly<Record<string, ToolCategory>> = {
   'codebase-read-symbol': 'Discovery & index',
   design_reference: 'Generation & design',
   'codebase-atlas': 'Discovery & index',
+  'codebase-calls': 'Discovery & index',
   'codebase-diff-impact': 'Discovery & index',
   'codebase-flow-trace': 'Discovery & index',
   'codebase-onboard': 'Discovery & index',

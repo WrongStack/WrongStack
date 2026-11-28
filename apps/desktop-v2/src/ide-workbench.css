@@ -315,6 +315,41 @@
   color: var(--accent);
 }
 
+/* At high zoom, keep the view controls on one row to leave room for the conversation. */
+@media (max-width: 619px) and (max-height: 420px) {
+  .app-shell .workspace-shell.workspace-focused .topbar {
+    height: 36px;
+    min-height: 36px;
+  }
+  .app-shell .workspace-shell .session-tabs {
+    min-height: 32px;
+  }
+  .app-shell .workspace-shell .session-tab-label {
+    padding-block: 4px;
+  }
+  .app-shell .workspace-shell .session-bar {
+    min-height: 32px;
+  }
+  .app-shell .workspace-shell .session-view-slot .workspace-tabs {
+    flex-wrap: nowrap;
+  }
+  .app-shell .workspace-shell .session-view-slot .workspace-tabs > button {
+    min-width: 28px;
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .app-shell .workspace-shell .session-view-slot .workspace-tabs > button:not(.git-chip) {
+    flex: none;
+    font-size: 0;
+  }
+  .app-shell .workspace-shell .session-view-slot .workspace-tabs > .git-chip {
+    overflow: hidden;
+  }
+  .app-shell .workspace-shell .native-usage.session-status {
+    padding-block: 2px;
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * Transcript
  * ------------------------------------------------------------------ */

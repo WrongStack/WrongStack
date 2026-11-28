@@ -138,6 +138,11 @@ export const taskTool: Tool<TaskInput, TaskOutput> = {
     '- `scope`: "session" (default, isolated) or "project" (shared across sessions)\n' +
     '- Do not create filler tasks or re-open completed tasks; once all required tasks are completed and verified, finish immediately.',
   permission: 'confirm',
+  selection: {
+    doNotUseWhen:
+      'tracking a simple flat session checklist without dependencies, or managing a shared Kanban board.',
+    useInstead: ['todo', 'kanban'],
+  },
   mutating: true,
   subjectKey: 'action',
   capabilities: ['fs.write'],

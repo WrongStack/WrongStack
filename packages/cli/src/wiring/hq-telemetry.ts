@@ -45,8 +45,10 @@ function toHqMcpServers(servers: readonly MCPServerOperationalHealth[]) {
 
 /**
  * Mutable holder for the HQ publisher reference. The ref is created in
- * cli-main.ts before `brainMailbox` (which captures it via closure) and
- * populated by `setupHqTelemetry` once the HQ connection establishes.
+ * wiring/lifecycle-plugins.ts just before `brainMailbox` (which captures it
+ * via closure) and populated by `setupHqTelemetry`, called from
+ * `wireCliOrchestration` in cli-main-orchestration.ts, once the HQ connection
+ * establishes.
  */
 export interface HqPublisherRef {
   current: HqPublisher | undefined;

@@ -16,6 +16,7 @@ export const CHIMERA_REVIEWER_READ_ONLY_TOOLS = Object.freeze([
   'glob',
   'codebase-skeleton',
   'codebase-context',
+  'codebase-calls',
   'codebase-incoming-calls',
   'codebase-outgoing-calls',
 ] as const);

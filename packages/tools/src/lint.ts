@@ -37,6 +37,10 @@ export const lintTool: Tool<LintInput, LintOutput> = {
     '- `fix: true` will automatically correct what it can.\n' +
     '- Target specific files or globs when you only want to check part of the project.\n' +
     'This is a fast and important quality gate. Use it before typecheck in most workflows.',
+  selection: {
+    doNotUseWhen: 'only formatting whitespace/style or checking static types across the workspace.',
+    useInstead: ['format', 'typecheck'],
+  },
   permission: 'confirm',
   // `fix: true` forwards `--fix` / `--write` to the selected linter, so this
   // is conditionally a filesystem mutator. Keep the declaration conservative:

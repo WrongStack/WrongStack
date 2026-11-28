@@ -128,6 +128,11 @@ const codebaseImpactAnalysisToolBase: Tool<ImpactAnalysisInput, ImpactAnalysisOu
     '- Groups affected code into production callers vs. test files.\n' +
     '- Provides a step-by-step action plan of every file and line that must be updated alongside the change.\n' +
     '- Pair with `codebase-targeted-test` to verify affected test suites afterwards.',
+  selection: {
+    doNotUseWhen:
+      'analyzing blast radius across an entire git diff or only needing a quick list of direct callers.',
+    useInstead: ['codebase-diff-impact', 'codebase-calls'],
+  },
   inputSchema: {
     type: 'object',
     properties: {

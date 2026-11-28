@@ -51,6 +51,11 @@ export const testTool: Tool<TestInput, TestOutput> = {
     '- `coverage: true` is useful when working on critical paths.\n' +
     '- Check `status`: `passed`, `failed`, or `no_tests` (no runner configured / no test files matched). `no_tests` is NOT a pass.\n' +
     'Run tests frequently. A clean test run is usually required before the task can be considered complete.',
+  selection: {
+    doNotUseWhen:
+      'you only edited one symbol or file and want call-graph discovery to run only the covering test suites quickly.',
+    useInstead: ['codebase-targeted-test'],
+  },
   permission: 'confirm',
   mutating: false,
   icon: 'test',

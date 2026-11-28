@@ -5,6 +5,88 @@
 import type { ToolDetail } from './tool-detail-types';
 
 export const toolDetailsPart4: Record<string, ToolDetail> = {
+  'codebase-read-symbol': {
+    longDescription:
+      'Read the exact implementation of a named declaration (function, method, class, interface, type, enum, variable) from a file using AST parsing. Returns line-numbered code in standard N→content format, eliminating offset guessing and saving context tokens.',
+    params: [
+      {
+        name: 'file',
+        type: 'string',
+        required: true,
+        description: 'Target file path (relative to project root or absolute within project).',
+      },
+      {
+        name: 'symbol',
+        type: 'string',
+        required: true,
+        description:
+          'Declaration name (function, method, class, interface, type, enum, variable). Qualify nested members as "ClassName.method" when the bare name is ambiguous. Not a test-case title.',
+      },
+      {
+        name: 'includeDocs',
+        type: 'boolean',
+        description: 'Keep leading JSDoc / docstrings in the output (defaults to true).',
+      },
+      {
+        name: 'target',
+        type: "'full' | 'body'",
+        description:
+          "Whether to read the full declaration ('full', default) or only the inner block ('body').",
+      },
+    ],
+    doNotUseWhen: [
+      'reading non-code files, arbitrary line ranges, test cases (`it(...)`), or an entire file.',
+    ],
+    useInstead: ['read', 'codebase-skeleton'],
+  },
+  'codebase-ast-replace': {
+    longDescription:
+      'Replace a named declaration using source-aware structure instead of fragile text matching. Use it for a function, method, class, interface, or variable when the target is unambiguous.',
+    params: [
+      {
+        name: 'file',
+        type: 'string',
+        required: true,
+        description: 'Target file path (relative to project root or absolute).',
+      },
+      {
+        name: 'symbol',
+        type: 'string',
+        required: true,
+        description:
+          'Declaration name (function, method, class, interface, type, enum, variable). Qualify nested members as "ClassName.method" when the bare name is ambiguous. Not a test-case title.',
+      },
+      {
+        name: 'newBody',
+        type: 'string',
+        required: true,
+        description: 'The new body implementation (or complete declaration if target="full").',
+      },
+      {
+        name: 'target',
+        type: "'body' | 'full'",
+        description:
+          "Whether to replace only the inner body ('body', default) or the entire symbol declaration ('full').",
+      },
+      {
+        name: 'checkInvariants',
+        type: 'boolean',
+        description:
+          'Whether to check AST backward-compatibility invariants before write. Defaults to true.',
+      },
+      {
+        name: 'allowBreakingChanges',
+        type: 'boolean',
+        description:
+          'Explicitly allow breaking changes (e.g. adding mandatory parameter, removing export) if intentional.',
+      },
+    ],
+    doNotUseWhen: [
+      'editing a test case title/call (`it(...)`), non-code text, or applying a bulk regex across many files.',
+    ],
+    useInstead: ['edit', 'replace'],
+    notes: ['Mutating and confirmation-gated.'],
+  },
   'codebase-invariant-check': {
     longDescription:
       'Compare candidate code with its original source and report structural invariants that may have changed. Use before writing a risky refactor; it validates but does not modify files.',
@@ -56,6 +138,10 @@ export const toolDetailsPart4: Record<string, ToolDetail> = {
           'Whether to traverse transitive callers (callers of callers). Defaults to true.',
       },
     ],
+    doNotUseWhen: [
+      'analyzing blast radius across an entire git diff or only needing a quick list of direct callers.',
+    ],
+    useInstead: ['codebase-diff-impact', 'codebase-calls'],
     notes: ['Run before changing public signatures, then pair with codebase-targeted-test.'],
   },
   'codebase-targeted-test': {
@@ -78,6 +164,10 @@ export const toolDetailsPart4: Record<string, ToolDetail> = {
         description: 'Explicit list of test files to execute.',
       },
     ],
+    doNotUseWhen: [
+      'running the full test suite, filtering by test name (`grep`), or collecting coverage reports.',
+    ],
+    useInstead: ['test'],
     notes: ['Execution is confirmation-gated even though it does not edit files.'],
   },
   'security-ast-scan': {
@@ -107,62 +197,6 @@ export const toolDetailsPart4: Record<string, ToolDetail> = {
       },
     ],
     notes: ['Returns severity-ranked findings with line numbers and remediation guidance.'],
-  },
-  'codebase-incoming-calls': {
-    longDescription:
-      'Find indexed call sites that invoke a named function, method, or type, optionally scoped to a file. Use it to estimate breakage before changing an API.',
-    params: [
-      {
-        name: 'symbol',
-        type: 'string',
-        required: true,
-        description: 'The function/method/type name to find callers for',
-      },
-      {
-        name: 'file',
-        type: 'string',
-        description: 'Scope to a specific file when multiple symbols share the same name',
-      },
-      {
-        name: 'limit',
-        type: 'integer',
-        description: 'Maximum call sites to return (default 50, max 200)',
-      },
-      {
-        name: 'transitive',
-        type: 'boolean',
-        description:
-          'When true, traverse the full transitive call chain (callers of callers, to unlimited depth). Default false: return only direct callers. Cycle-safe via SQL recursive CTE.',
-      },
-    ],
-  },
-  'codebase-outgoing-calls': {
-    longDescription:
-      'Find indexed symbols called by a named function, method, or type, optionally scoped to a file. Use it to understand dependencies before refactoring behavior.',
-    params: [
-      {
-        name: 'symbol',
-        type: 'string',
-        required: true,
-        description: 'The function/method/type name to find callees for',
-      },
-      {
-        name: 'file',
-        type: 'string',
-        description: 'Scope to a specific file when multiple symbols share the same name',
-      },
-      {
-        name: 'limit',
-        type: 'integer',
-        description: 'Maximum call sites to return (default 50, max 200)',
-      },
-      {
-        name: 'transitive',
-        type: 'boolean',
-        description:
-          'When true, traverse the full transitive dependency chain (callees of callees, to unlimited depth). Default false: return only direct callees. Cycle-safe via SQL recursive CTE.',
-      },
-    ],
   },
   'codebase-stats': {
     longDescription:
@@ -342,6 +376,10 @@ export const toolDetailsPart4: Record<string, ToolDetail> = {
         description: 'inspect: "hero" (1280×800 + 375 fold gate) or "full" (default).',
       },
     ],
+    doNotUseWhen: [
+      'selecting, previewing, or materializing offline design-kit tokens without launching a browser.',
+    ],
+    useInstead: ['design'],
   },
   'codebase-diff-impact': {
     longDescription:
@@ -376,6 +414,10 @@ export const toolDetailsPart4: Record<string, ToolDetail> = {
           'When true, persist `.wrongstack/atlas/diff-overlay.json` for visual CodeMap overlay.',
       },
     ],
+    doNotUseWhen: [
+      'you only need raw unified git diff text or pre-edit impact analysis for a single unedited symbol.',
+    ],
+    useInstead: ['diff', 'codebase-impact-analysis'],
   },
   'codebase-flow-trace': {
     longDescription:
@@ -414,6 +456,10 @@ export const toolDetailsPart4: Record<string, ToolDetail> = {
           'When true, persist `.wrongstack/atlas/flows.json` and `.wrongstack/atlas/FLOWS.md`.',
       },
     ],
+    doNotUseWhen: [
+      'you only need direct outgoing callees of one symbol or a compact repo-wide map.',
+    ],
+    useInstead: ['codebase-calls', 'codebase-repo-map'],
   },
   'codebase-onboard': {
     longDescription:
@@ -437,6 +483,10 @@ export const toolDetailsPart4: Record<string, ToolDetail> = {
           'Target reader persona (default "experienced"). Adapts explanations and language pattern notes.',
       },
     ],
+    doNotUseWhen: [
+      'you only need a compact token-budgeted repo map or files relevant to a narrow implementation task.',
+    ],
+    useInstead: ['codebase-repo-map', 'codebase-context'],
   },
   'codebase-atlas': {
     longDescription:
@@ -454,6 +504,10 @@ export const toolDetailsPart4: Record<string, ToolDetail> = {
         description: 'Maximum number of Louvain communities to include (default 15, max 50).',
       },
     ],
+    doNotUseWhen: [
+      'you only need a fast token-budgeted repo map or task-focused files for a specific change.',
+    ],
+    useInstead: ['codebase-repo-map', 'codebase-context'],
   },
   process_watch: {
     longDescription:
@@ -571,5 +625,43 @@ export const toolDetailsPart4: Record<string, ToolDetail> = {
       'The information is a temporary observation, ordinary task status, or an unreviewed fact rather than a lasting architecture choice.',
     ],
     useInstead: ['remember'],
+  },
+  'codebase-calls': {
+    longDescription:
+      'Find indexed call sites for a named function, method, or type in either direction: incoming (callers), outgoing (callees), or both in one call.',
+    params: [
+      {
+        name: 'symbol',
+        type: 'string',
+        required: true,
+        description: 'The function/method/type name to inspect in the call graph.',
+      },
+      {
+        name: 'direction',
+        type: "'incoming' | 'outgoing' | 'both'",
+        description:
+          'Call-graph direction: "incoming" (callers, default), "outgoing" (callees), or "both".',
+      },
+      {
+        name: 'file',
+        type: 'string',
+        description: 'Scope to a specific file when multiple symbols share the same name.',
+      },
+      {
+        name: 'limit',
+        type: 'integer',
+        description: 'Maximum call sites to return per direction (default 50, max 200).',
+      },
+      {
+        name: 'transitive',
+        type: 'boolean',
+        description:
+          'When true, traverse the full transitive call chain (default false). Cycle-safe via SQL recursive CTE.',
+      },
+    ],
+    doNotUseWhen: [
+      'you also need impacted test discovery and risk scoring, or full multi-hop entry-point execution flow tracing.',
+    ],
+    useInstead: ['codebase-impact-analysis', 'codebase-flow-trace'],
   },
 };

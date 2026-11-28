@@ -661,6 +661,11 @@ export const designReferenceTool: Tool<DesignReferenceInput, DesignReferenceOutp
     '`design_reference {action:"compare", reference:"example-com", url:"http://localhost:5173/"}`; ' +
     '`design_reference {action:"inspect", url:"http://localhost:5173/", surface:"app"}` before calling UI work done; ' +
     'a static page needs no server: `design_reference {action:"inspect", file:"index.html"}`.',
+  selection: {
+    doNotUseWhen:
+      'selecting, previewing, or materializing offline design-kit tokens without launching a browser.',
+    useInstead: ['design'],
+  },
   permission: 'confirm',
   // A trust rule should name the site being opened, not the action.
   subjectKey: 'url',

@@ -396,6 +396,10 @@ const codebaseFlowTraceToolBase: Tool<CodebaseFlowTraceInput, CodebaseFlowTraceO
     'USE TO UNDERSTAND END-TO-END EXECUTION PATHS:\n\n' +
     '- Call `codebase-flow-trace({})` to auto-discover top entry points and trace their execution flows.\n' +
     '- Pass `symbol: "handleLogin"` (and optional `file`) to trace a specific feature flow step-by-step.',
+  selection: {
+    doNotUseWhen: 'you only need direct outgoing callees of one symbol or a compact repo-wide map.',
+    useInstead: ['codebase-calls', 'codebase-repo-map'],
+  },
   inputSchema: {
     type: 'object',
     properties: {

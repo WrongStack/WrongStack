@@ -74,6 +74,7 @@ const TIMEOUT_MS = 25_000;
 
 export const readUrlContentTool: Tool<ReadUrlContentInput, ReadUrlContentOutput> = {
   name: 'read_url_content',
+  deprecated: { since: '1.7.26', replacedBy: 'fetch' },
   category: 'Network',
   icon: 'web',
   permission: 'auto',
@@ -90,6 +91,11 @@ export const readUrlContentTool: Tool<ReadUrlContentInput, ReadUrlContentOutput>
     'Provide `url` (e.g. "https://example.com/docs"). Converts HTML to readable markdown, stripping ' +
     'scripts, styles, navigation bars, headers, and footers to conserve token budget. ' +
     'For pages requiring interactive login, JavaScript rendering, or visual inspection, use browser tools instead.',
+  selection: {
+    doNotUseWhen:
+      'fetch is available and you need format control (markdown, text, raw) or standard HTTP page retrieval.',
+    useInstead: ['fetch'],
+  },
   inputSchema: {
     type: 'object',
     properties: {

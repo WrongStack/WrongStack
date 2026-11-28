@@ -275,8 +275,7 @@ const INDEX_READING_TOOL_NAMES: ReadonlySet<string> = new Set([
   'codebase-search',
   'codebase-context',
   'codebase-impact-analysis',
-  'codebase-incoming-calls',
-  'codebase-outgoing-calls',
+  'codebase-calls',
   'codebase-repo-map',
   'codebase-stats',
 ]);

@@ -93,7 +93,7 @@ deletion, history rewriting, force-push, or database destruction unless the
 task explicitly requires the action and identifies the exact target. Recheck
 the target before any destructive step.
 
-<!--ws:if tool=codebase-context,codebase-search,codebase-stats,codebase-skeleton,codebase-repo-map,codebase-incoming-calls,codebase-outgoing-calls,codebase-impact-analysis-->
+<!--ws:if tool=codebase-context,codebase-search,codebase-stats,codebase-skeleton,codebase-repo-map,codebase-calls,codebase-incoming-calls,codebase-outgoing-calls,codebase-impact-analysis-->
 ## Codebase discovery
 
 Index tools registered for this task are the default path. Do not start with
@@ -113,6 +113,9 @@ broad `grep`/`glob`/`tree` when they can answer.
 <!--ws:end-->
 <!--ws:if tool=codebase-skeleton-->
 4. **Outline before a deep read** with `codebase-skeleton` when you only need signatures, types, or exports.
+<!--ws:end-->
+<!--ws:if tool=codebase-calls-->
+5. **Inspect callers and callees** with `codebase-calls` (`direction: "incoming"`, `"outgoing"`, or `"both"`) before refactoring or changing a symbol — not `grep`.
 <!--ws:end-->
 <!--ws:if tool=codebase-incoming-calls-->
 5. **Find callers** with `codebase-incoming-calls` before refactoring or changing a symbol — not `grep`.

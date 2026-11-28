@@ -57,6 +57,11 @@ export function memoryForFileTool(memory: SageServiceLike): Tool<
       '- `symbolMatches`: scope_symbol or symbol anchor (cursor-boosted).\n' +
       '- `relatedMatches`: text mentions (weakest — shown under "Mentioned in").\n' +
       'Set `showDeleted: true` after a Show-recoverable toggle to include deleted records.',
+    selection: {
+      doNotUseWhen:
+        'searching by keyword/concept across the whole project or fetching directory-level ancestor notes.',
+      useInstead: ['memory_search', 'memory_for_path'],
+    },
     inputSchema: objectSchema(
       {
         path: stringSchema('Project-relative file path.'),
@@ -111,6 +116,11 @@ export function memoryForPathTool(
     name: 'memory_for_path',
     category: 'Inspect',
     description: 'Retrieve project knowledge for a path and its ancestor directories.',
+    selection: {
+      doNotUseWhen:
+        'you need cursor-aware grouped matches (primary/symbol/related) for a specific file or a keyword search across the repo.',
+      useInstead: ['memory_for_file', 'memory_search'],
+    },
     inputSchema: objectSchema(
       {
         path: stringSchema('Project-relative file or directory path.'),
@@ -143,6 +153,11 @@ export function memorySearchTool(
     name: 'memory_search',
     category: 'Inspect',
     description: 'Search structured project memory using lexical, tag, path, and anchor signals.',
+    selection: {
+      doNotUseWhen:
+        'you want all memories attached to a specific file/cursor or pure semantic similarity ranking.',
+      useInstead: ['memory_for_file', 'vector_memory_search'],
+    },
     inputSchema: objectSchema(
       {
         query: stringSchema('Search text, symbol, tag, command, or path.'),

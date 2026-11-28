@@ -51,14 +51,14 @@ handle.
 
 ## Workspace and dependency direction
 
-The Bun workspace contains 46 packages, two applications, and the marketing
+The Bun workspace contains 49 packages, two applications, and the marketing
 site. All current workspace packages share the version in the root
 `package.json`; do not hard-code that number here.
 
 | Area | Packages / application | Responsibility |
 | --- | --- | --- |
 | Foundation | @wrongstack/primitives, @wrongstack/persistence, @wrongstack/kanban, @wrongstack/contracts, @wrongstack/agent-catalog, @wrongstack/core | SQLite/file primitives, task-board domain, shared type vocabulary and DI kernel, roster catalog, agent runtime |
-| Runtime composition | @wrongstack/runtime, @wrongstack/providers, @wrongstack/tools | Default host wiring, provider implementations, and built-in tool adapters |
+| Runtime composition | @wrongstack/runtime, @wrongstack/providers, @wrongstack/browser-tools, @wrongstack/toolflow, @wrongstack/tools | Default host wiring, provider implementations, browser automation tools and the ToolFlow runtime, and built-in tool adapters |
 | Code intelligence | @wrongstack/codebase | Parsers, SQLite index, workers, per-project daemon and IPC client |
 | Agent domains | @wrongstack/sage, @wrongstack/vector-memory, @wrongstack/sdd, @wrongstack/requirement-intake, @wrongstack/techstack, @wrongstack/governance, @wrongstack/goal, @wrongstack/chronicle, @wrongstack/worktree, @wrongstack/coordination, @wrongstack/fleet | Memory, spec workflow, intake, project analysis, governance contracts, goal runner, event journal, worktree isolation, fleet coordination and the multi-agent fleet host |
 | External integration | @wrongstack/mcp, @wrongstack/acp, @wrongstack/plug-lsp, @wrongstack/plugin-sdk, @wrongstack/plugins, @wrongstack/builtin-plugins, @wrongstack/telegram, @wrongstack/wrongtrace, @wrongstack/wrongmemory-client | MCP, Agent Client Protocol, LSP, bundled extensions, Telegram bridge, and the vendored WrongMemory daemon client |
