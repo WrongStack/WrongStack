@@ -1210,6 +1210,9 @@
       "isCommitCall",
       "lockfileDriftNote"
     ],
+    "packages/plugins/src/dependency-upgrade-sandbox/index.ts": [
+      "forbiddenUpgradeTarget"
+    ],
     "packages/plugins/src/duplicate-code-detector/duplicate-code-analysis.ts": [
       "findDuplicates",
       "removeInlineComments"

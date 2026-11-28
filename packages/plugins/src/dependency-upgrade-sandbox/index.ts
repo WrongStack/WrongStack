@@ -1,6 +1,7 @@
+import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import {
   described,
   filesField,
@@ -14,6 +15,43 @@ import {
   strings,
   workflowPlugin,
 } from '../workflow-runtime/index.js';
+
+export { forbiddenUpgradeTarget };
+
+/** Credential/dependency guards must judge the real file, not an alias spelling. */
+function forbiddenUpgradeTarget(file: string, root: string): boolean {
+  const raw = /(^|[\\/])(?:\.env(?:\.|$)|\.npmrc$|\.git(?:[\\/]|$)|node_modules(?:[\\/]|$))/;
+  if (raw.test(file)) return true;
+  try {
+    const base = resolve(root);
+    let cursor = resolve(base, file);
+    let tail = '';
+    for (let hops = 0; hops < 40; hops++) {
+      try {
+        const canonical = resolve(realpathSync(cursor), tail);
+        const rel = relative(base, canonical).replace(/\\/g, '/').toLowerCase();
+        return /(^|\/)(?:\.env(?:\.|$)|\.npmrc$|\.git(?:\/|$)|node_modules(?:\/|$))/.test(rel);
+      } catch {
+        try {
+          if (lstatSync(cursor).isSymbolicLink()) {
+            cursor = resolve(dirname(cursor), readlinkSync(cursor));
+            continue;
+          }
+        } catch {
+          /* not a symlink */
+        }
+        const parent = dirname(cursor);
+        if (parent === cursor) break;
+        tail = join(basename(cursor), tail);
+        cursor = parent;
+      }
+    }
+  } catch {
+    /* unresolvable — lexical check above still decides */
+  }
+  return false;
+}
+
 export default workflowPlugin({
   name: 'dependency-upgrade-sandbox',
   description:
@@ -74,11 +112,7 @@ export default workflowPlugin({
         const temporary = await mkdtemp(join(tmpdir(), 'wrongstack-upgrade-'));
         try {
           for (const file of files) {
-            if (
-              /(^|[\\/])(?:\.env(?:\.|$)|\.npmrc$|\.git(?:[\\/]|$)|node_modules(?:[\\/]|$))/.test(
-                file,
-              )
-            )
+            if (forbiddenUpgradeTarget(file, context.root))
               throw new Error('Do not copy credentials, .git or node_modules');
             const source = projectPath(context.root, file);
             const name = relative(context.root, source);
