@@ -18,9 +18,19 @@
 .app-shell > .workspace-shell {
   min-height: var(--desktop-content-height);
 }
-.app-shell > .workspace-shell:is(.workspace-focused, .project-focused, .settings-focused) {
+/* Every page fits between the caption and status rows and scrolls inside its card. Mission
+   control and Appearance grew the window instead: the whole app scrolled, its scrollbar outside
+   the card and the card running under the status bar. */
+.app-shell > .workspace-shell {
   height: var(--desktop-content-height);
   min-height: 0;
+  overflow: hidden;
+}
+.app-shell
+  > .workspace-shell:not(.workspace-focused, .project-focused, .settings-focused)
+  .main-content {
+  min-height: 0;
+  overflow: auto;
 }
 /* Upward-opening composer menus need to leave room for both fixed chrome rows. */
 @media (max-height: 600px) {
