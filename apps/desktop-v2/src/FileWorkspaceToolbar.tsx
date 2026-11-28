@@ -2,7 +2,6 @@ import {
   Check,
   Eye,
   FilePlus2,
-  FolderOpen,
   FolderPlus,
   GitBranch,
   RefreshCw,
@@ -40,16 +39,15 @@ export function FileWorkspaceToolbar({ model }: { model: FileWorkspaceModel }) {
   return (
     <>
       <header className="file-workspace-toolbar">
+        {/* The breadcrumb above already names the page ("Files", "Changes"); this bar repeated it
+            ("Files · Project workspace"). Changes keeps the one fact it adds, its count. */}
         <div className="file-workspace-location">
-          {mode === 'changes' ? <GitBranch size={16} /> : <FolderOpen size={16} />}
-          <strong>
-            {mode === 'changes' ? t('fileView.changesTitle') : t('fileView.filesTitle')}
-          </strong>
-          <span>
-            {mode === 'changes'
-              ? t('fileView.changedFiles', { count: changes.length })
-              : t('fileView.workspace')}
-          </span>
+          {mode === 'changes' && (
+            <>
+              <GitBranch size={16} />
+              <span>{t('fileView.changedFiles', { count: changes.length })}</span>
+            </>
+          )}
         </div>
         <div className="file-workspace-search">
           <Search size={14} />

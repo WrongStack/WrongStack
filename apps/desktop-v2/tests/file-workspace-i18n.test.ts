@@ -47,14 +47,14 @@ describe('the file workspace in the display language', () => {
     expect(files.host.querySelector('section')?.getAttribute('aria-label')).toBe(
       'Project file manager',
     );
-    expect(files.host.textContent).toContain('Project workspace');
+    expect(files.host.textContent).not.toContain('Project workspace');
     expect(files.host.textContent).toContain('Search contents');
     expect(files.host.querySelector('input')?.getAttribute('placeholder')).toBe(
       'Find a file or folder…',
     );
     await files.unmount();
     let changes = await mount('changes', 'D:/i18n-en-changes');
-    expect(changes.host.textContent).toContain('Changes & review');
+    expect(changes.host.textContent).not.toContain('Changes & review');
     expect(changes.host.textContent).toContain('0 changed files');
     await changes.unmount();
 
@@ -63,14 +63,14 @@ describe('the file workspace in the display language', () => {
     expect(files.host.querySelector('section')?.getAttribute('aria-label')).toBe(
       'Proje dosya yöneticisi',
     );
-    expect(files.host.textContent).toContain('Proje çalışma alanı');
+    expect(files.host.textContent).not.toContain('Proje çalışma alanı');
     expect(files.host.textContent).toContain('İçerikte ara');
     expect(files.host.querySelector('input')?.getAttribute('placeholder')).toBe(
       'Dosya ya da klasör bul…',
     );
     await files.unmount();
     changes = await mount('changes', 'D:/i18n-tr-changes');
-    expect(changes.host.textContent).toContain('Değişiklikler ve inceleme');
+    expect(changes.host.textContent).not.toContain('Değişiklikler ve inceleme');
     expect(changes.host.textContent).toContain('0 değişen dosya');
     await changes.unmount();
   });
