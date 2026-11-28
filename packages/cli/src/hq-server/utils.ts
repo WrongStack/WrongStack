@@ -85,12 +85,16 @@ export async function readLocalSubagentTranscript(
   sessionId: string,
   subagentId: string,
 ): Promise<HqTranscriptEntry[] | null> {
+  let registryFailed = false;
   try {
     const { getSessionRegistry } = await import('@wrongstack/core/storage');
     const { resolveWstackPaths, sessionScopedPath } = await import('@wrongstack/core/utils');
     const globalRoot = path.dirname(resolveHqDataDir());
     const registry = getSessionRegistry(globalRoot);
-    const entry = await registry.get(sessionId).catch(() => null);
+    const entry = await registry.get(sessionId).catch((err: unknown) => {
+      registryFailed = true;
+      throw err;
+    });
     if (!entry) return null; // remote session — no local disk to read
     const paths = resolveWstackPaths({ projectRoot: entry.projectRoot, globalRoot });
     const sessionDir = sessionScopedPath(paths.projectSessions, sessionId, '');
@@ -119,7 +123,10 @@ export async function readLocalSubagentTranscript(
       }
     }
     return out;
-  } catch {
+  } catch (err) {
+    // A failed registry read is not "this session is remote / has no local
+    // file" — that null would silently downgrade the transcript to the ring.
+    if (registryFailed) throw err;
     return null;
   }
 }

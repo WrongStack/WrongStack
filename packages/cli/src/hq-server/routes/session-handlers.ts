@@ -73,7 +73,11 @@ export async function handleApiSessionEvents(
   const globalRoot = path.dirname(resolveHqDataDir());
   try {
     const registry = getSessionRegistry(globalRoot);
-    const entry = await registry.get(sessionId).catch(() => null);
+    let readFailure = false;
+    const entry = await registry.get(sessionId).catch(() => {
+      readFailure = true;
+      return null;
+    });
 
     let entries: HqTranscriptEntry[] = [];
     let source: 'disk' | 'stream' = 'stream';
@@ -90,7 +94,10 @@ export async function handleApiSessionEvents(
         dir: paths.projectSessions,
         projectRoot: (entry as { projectRoot: string }).projectRoot,
       });
-      const data = await store.load(sessionId).catch(() => null);
+      const data = await store.load(sessionId).catch(() => {
+        readFailure = true;
+        return null;
+      });
       if (data) {
         entries = buildTranscriptFromEvents(
           (data.events as unknown[]).map((e) => e as Record<string, unknown>),
@@ -103,6 +110,13 @@ export async function handleApiSessionEvents(
     }
 
     if (entries.length === 0) {
+      // A failed registry/store read is not "the session is gone". Report it
+      // as an availability failure instead of a bare 404 (FIX26).
+      if (readFailure) {
+        res.writeHead(503, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Session data unavailable' }));
+        return;
+      }
       const ring = transcripts.get(sessionId);
       if (!ring && !entry) {
         res.writeHead(404, { 'Content-Type': 'application/json' });

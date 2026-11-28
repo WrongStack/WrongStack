@@ -31,7 +31,8 @@ export async function handleApiSessions(
   try {
     const { getSessionRegistry } = await import('@wrongstack/core/storage');
     const registry = getSessionRegistry(globalRoot);
-    const sessions = await registry.list();
+    const probe = registryFailureSink('sessions-list');
+    const sessions = await registry.list({ onProjectFailure: probe.onProjectFailure });
 
     const result = sessions.map(
       (s): ApiSession => ({
@@ -81,11 +82,12 @@ export async function handleApiSessionAgents(
   try {
     const { getSessionRegistry } = await import('@wrongstack/core/storage');
     const registry = getSessionRegistry(globalRoot);
-    const entry = await registry.get(sessionId);
+    const probe = registryFailureSink('session-agents', sessionId);
+    const entry = await registry.get(sessionId, { onProjectFailure: probe.onProjectFailure });
 
     if (!entry) {
       res.writeHead(404, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Session not found' }));
+      res.end(sessionNotFound(sessionId, probe.failures));
       return;
     }
 

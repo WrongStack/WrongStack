@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T19:03:26.504Z",
+  "generatedAt": "2026-11-28T19:06:20.373Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 51,
     "sourceFiles": 6675,
-    "testFiles": 6609,
-    "sourceLines": 1369798,
+    "testFiles": 6615,
+    "sourceLines": 1369844,
     "workspaceEdges": 268,
     "moduleEdges": 19592,
     "nonCommandSlashImports": 0,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 655,
-      "testFiles": 754,
+      "testFiles": 758,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -284,7 +284,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 754
+          "testFiles": 758
         }
       ]
     },
@@ -1258,7 +1258,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 366,
-      "testFiles": 456,
+      "testFiles": 458,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1293,7 +1293,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 456
+          "testFiles": 458
         }
       ]
     },
@@ -7609,6 +7609,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/hq-local-transcript-registry-failure.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/hq-login-attempt-flush.test.ts",
         "projects": [
           "root-node"
@@ -7723,6 +7729,18 @@
         ]
       },
       {
+        "file": "packages/cli/tests/hq-project-root-list-failure.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/hq-project-root-probe-failure.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/hq-public-origin.test.ts",
         "projects": [
           "root-node"
@@ -7814,6 +7832,12 @@
       },
       {
         "file": "packages/cli/tests/hq-service.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/hq-session-events-read-failure.test.ts",
         "projects": [
           "root-node"
         ]
@@ -34538,6 +34562,18 @@
       },
       {
         "file": "packages/webui-server/tests/api-router.gaps.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/api-session-agents-registry-failure.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/api-sessions-registry-failure.test.ts",
         "projects": [
           "root-node"
         ]

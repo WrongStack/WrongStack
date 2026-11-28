@@ -76,12 +76,28 @@ export function resolveHqProjectRoot(
     try {
       const registry = getSessionRegistry(globalRoot);
       if (typeof ids.sessionId === 'string') {
-        const entry = await registry.get(ids.sessionId).catch(() => null);
+        const probeFailures: string[] = [];
+        const entry = await registry
+          .get(ids.sessionId, {
+            onProjectFailure: (slug, phase, error) => {
+              probeFailures.push(
+                `${slug}/${phase}/${(error as NodeJS.ErrnoException)?.code ?? 'error'}`,
+              );
+            },
+          })
+          .catch(() => null);
         if (entry?.projectRoot) return { status: 'found', projectRoot: entry.projectRoot };
+        // A swallowed probe is not "the project is unknown" — it is a failed
+        // lookup. Report the same 'unavailable' the catch path below does.
+        if (probeFailures.length > 0) {
+          warnProjectUnavailable(ids.sessionId, `probe-failed ${probeFailures.join(',')}`);
+          return { status: 'unavailable' };
+        }
       }
       if (typeof ids.projectId === 'string') {
         const { createHash } = await import('node:crypto');
         const probeFailures: string[] = [];
+        let listFailed = false;
         const all = await registry
           .list({
             onProjectFailure: (slug, phase, error) => {
@@ -89,7 +105,14 @@ export function resolveHqProjectRoot(
               probeFailures.push(`${slug}/${phase}/${code}`);
             },
           })
-          .catch(() => []);
+          .catch(() => {
+            listFailed = true;
+            return [];
+          });
+        if (listFailed) {
+          warnProjectUnavailable(ids.projectId!, 'registry-list-error');
+          return { status: 'unavailable' };
+        }
         const projectIds = new Map<string, string>();
         const projectIdForRoot = (projectRoot: string): string => {
           const cached = projectIds.get(projectRoot);
