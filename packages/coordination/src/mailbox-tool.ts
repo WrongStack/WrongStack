@@ -159,6 +159,11 @@ export function makeMailboxTool(opts: MailboxToolOptions = {}): Tool {
       '(filter by sender, sender session, priority, since-timestamp), agent status/online lists, and message ack/control. ' +
       'Use to="@session" only for session-local coordination; use "*" or a base alias when another session may be affected.',
     usageHint: shortHint + ' For simple send/read, use mail_send / mail_inbox instead.',
+    selection: {
+      doNotUseWhen:
+        'performing simple message sending or reading unread mail without advanced filtering or ack control.',
+      useInstead: ['mail_send', 'mail_inbox'],
+    },
     category: 'Coordination',
     permission: 'auto',
     mutating: true,
@@ -360,19 +365,19 @@ async function executeCheck(
   // Auto-read: add read receipts for each message by default. Use the batch
   // path so catch-up checks perform one locked rewrite instead of N rewrites.
   // Return the post-ack snapshots so readByMe/completed reflect this call.
+  // A failed ack must propagate: falling back to the pre-ack messages reported
+  // "(marked read)" for receipts that were never persisted (FIX20).
   const acked =
     markRead || completed
-      ? await mb
-          .ackMany({
-            acks: messages.map((m) => ({
-              messageId: m.id,
-              readerId: agentId,
-              read: markRead,
-              completed,
-              outcome: completed ? outcome : undefined,
-            })),
-          })
-          .catch(() => messages)
+      ? await mb.ackMany({
+          acks: messages.map((m) => ({
+            messageId: m.id,
+            readerId: agentId,
+            read: markRead,
+            completed,
+            outcome: completed ? outcome : undefined,
+          })),
+        })
       : messages;
 
   return {
