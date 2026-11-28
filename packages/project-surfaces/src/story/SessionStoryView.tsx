@@ -223,7 +223,11 @@ export function SessionStoryView() {
               </button>
             </div>
           </div>
-          <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+          {/* An unreadable history showed seven unmeasured zeros under its own alert. */}
+          <div
+            hidden={story.actors.length === 0 && history.error !== null}
+            className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7"
+          >
             {cards.map((card) => (
               <div
                 key={card.label}
@@ -463,7 +467,7 @@ export function SessionStoryView() {
               />
             </>
           )}
-          {story.actors.length === 0 && (
+          {story.actors.length === 0 && !history.error && (
             <div className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">
               <Activity className="mx-auto mb-3" />
               <p>
