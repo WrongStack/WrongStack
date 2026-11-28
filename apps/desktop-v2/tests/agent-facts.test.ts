@@ -33,7 +33,7 @@ describe('agent facts', () => {
           maxContext: 200_000,
         }),
       ),
-    ).toEqual({ model: 'opus-5-5', tokens: '167K', tools: 45, context: 42 });
+    ).toEqual({ model: 'opus-5-5', tokens: '167k', tools: 45, context: 42 });
     // No window reported: no context bar, rather than an empty one.
     expect(agentFacts(view('b'))).toEqual({
       model: undefined,
@@ -54,7 +54,7 @@ describe('agent facts', () => {
     expect(fleetSummary(agents, 'leader', 500_000, 7_000)).toEqual({
       working: 1,
       settled: 2,
-      tokens: '507K',
+      tokens: '507k',
     });
     expect(fleetSummary([], undefined, 0, 0)).toEqual({
       working: 0,

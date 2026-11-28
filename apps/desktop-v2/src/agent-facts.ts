@@ -1,5 +1,6 @@
 import type { SubagentView } from '@wrongstack/project-surfaces/office/types';
-import { compactCount } from './model-picker-details';
+// Usage counts read like the context bar beside them ("167k"), not like catalog sizes ("200K").
+import { formatTokens as compactCount } from './context-usage';
 
 /** What an agent row says under its name: model, tokens and tool calls, as far as they are known. */
 export interface AgentFacts {
