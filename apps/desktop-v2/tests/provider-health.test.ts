@@ -38,7 +38,9 @@ describe('provider quota readings', () => {
     expect(output).toContain('$12.50');
     expect(output).toContain('Pool account reported through');
     expect(output).toContain('Not reported');
-    expect(output).toContain('recorded reading');
+    // The card says when it was read; that it is a recorded reading is said once, on the page.
+    expect(output).toContain('Observed:');
+    expect(output).not.toContain('live balance guarantee');
     expect(output).not.toContain('Limit reached');
   });
 });

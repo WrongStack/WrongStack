@@ -311,7 +311,7 @@ export function AgentLane({
                 onSelect={() => onSelect({ kind: 'tool', call: display, agentName: agent.name })}
               />
             ) : (
-              <EmptyParcel active={active} />
+              <EmptyParcel active={active && !wait.waiting} />
             )}
           </div>
         </div>

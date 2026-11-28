@@ -76,35 +76,40 @@ export function ClientOfficeHeader({ office, now }: { office: ClientOfficeModel;
           </span>
         </div>
       </div>
-      <fieldset
-        className="agent-office__client-stats"
-        aria-label={t('activity:agentOffice.sessionActivityTotals')}
-      >
-        <span title={t('activity:agentOffice.uniqueFilesTouched')}>
-          <FolderOpen /> <strong>{stats.files}</strong> {t('activity:agentOffice.files')}
-        </span>
-        <span title={t('activity:agentOffice.fileReads')}>
-          <Search /> <strong>{stats.reads}</strong> {t('activity:agentOffice.read')}
-        </span>
-        <span title={t('activity:agentOffice.filesWritten')}>
-          <FilePenLine /> <strong>{stats.writes}</strong> {t('activity:agentOffice.write')}
-        </span>
-        <span title={t('activity:agentOffice.filesEdited')}>
-          <FilePenLine /> <strong>{stats.edits}</strong> {t('activity:agentOffice.edit')}
-        </span>
-        <span
-          className="agent-office__client-delta"
-          title={t('activity:agentOffice.linesAddedAndRemoved')}
+      {/* The totals are counted from tool telemetry; a desk without it showed eight unmeasured
+          zeros ("0 FILES 0 READ … 0↓0↑"). */}
+      {hasToolTelemetry && (
+        <fieldset
+          className="agent-office__client-stats"
+          aria-label={t('activity:agentOffice.sessionActivityTotals')}
         >
-          <strong>+{stats.linesAdded}</strong> / <b>−{stats.linesRemoved}</b>
-        </span>
-        <span title={t('activity:agentOffice.terminalCommands')}>
-          <TerminalSquare /> <strong>{stats.terminalCalls}</strong> {t('activity:agentOffice.term')}
-        </span>
-        <span title={t('activity:agentOffice.incomingAndOutgoingMail')}>
-          <Mail /> <strong>{stats.incomingMail}</strong>↓ <strong>{stats.outgoingMail}</strong>↑
-        </span>
-      </fieldset>
+          <span title={t('activity:agentOffice.uniqueFilesTouched')}>
+            <FolderOpen /> <strong>{stats.files}</strong> {t('activity:agentOffice.files')}
+          </span>
+          <span title={t('activity:agentOffice.fileReads')}>
+            <Search /> <strong>{stats.reads}</strong> {t('activity:agentOffice.read')}
+          </span>
+          <span title={t('activity:agentOffice.filesWritten')}>
+            <FilePenLine /> <strong>{stats.writes}</strong> {t('activity:agentOffice.write')}
+          </span>
+          <span title={t('activity:agentOffice.filesEdited')}>
+            <FilePenLine /> <strong>{stats.edits}</strong> {t('activity:agentOffice.edit')}
+          </span>
+          <span
+            className="agent-office__client-delta"
+            title={t('activity:agentOffice.linesAddedAndRemoved')}
+          >
+            <strong>+{stats.linesAdded}</strong> / <b>−{stats.linesRemoved}</b>
+          </span>
+          <span title={t('activity:agentOffice.terminalCommands')}>
+            <TerminalSquare /> <strong>{stats.terminalCalls}</strong>{' '}
+            {t('activity:agentOffice.term')}
+          </span>
+          <span title={t('activity:agentOffice.incomingAndOutgoingMail')}>
+            <Mail /> <strong>{stats.incomingMail}</strong>↓ <strong>{stats.outgoingMail}</strong>↑
+          </span>
+        </fieldset>
+      )}
     </header>
   );
 }
