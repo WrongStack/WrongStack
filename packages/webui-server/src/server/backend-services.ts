@@ -325,9 +325,13 @@ export async function createAgentServices(input: AgentServicesInput): Promise<Ag
     events,
     confirmAwaiter: undefined,
     iterationTimeoutMs: config.tools?.iterationTimeoutMs ?? DEFAULT_TOOLS_CONFIG.iterationTimeoutMs,
+    maxToolTimeoutMs: config.tools?.maxToolTimeoutMs ?? DEFAULT_TOOLS_CONFIG.maxToolTimeoutMs,
     perIterationOutputCapBytes:
       config.tools?.perIterationOutputCapBytes ?? DEFAULT_TOOLS_CONFIG.perIterationOutputCapBytes,
     tracer: input.tracer,
+    // CLI parity (cli/wiring/pipeline.ts `createAgent`): without a logger the
+    // executor skips its "tool execution completed/failed" records.
+    logger: container.resolve(TOKENS.Logger),
     hookRunner: hooks.hookRunner,
     // Off unless the operator opts in. The WebUI drives the same agent as the
     // CLI, so it must resolve this identically — a surface-dependent gate
