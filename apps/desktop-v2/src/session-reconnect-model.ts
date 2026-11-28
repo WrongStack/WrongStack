@@ -49,14 +49,3 @@ export function journalStatus(progress: JournalProgress | null): JournalStatus {
   }
   return progress.open ? { kind: 'current' } : { kind: 'kept' };
 }
-
-/** Characters this desktop keeps in its window storage under its own keys. */
-export function desktopStorageSize(storage: Pick<Storage, 'length' | 'key' | 'getItem'>): number {
-  let size = 0;
-  for (let index = 0; index < storage.length; index += 1) {
-    const key = storage.key(index);
-    if (!key?.startsWith('wrongstack.desktop.')) continue;
-    size += key.length + (storage.getItem(key)?.length ?? 0);
-  }
-  return size;
-}

@@ -6330,7 +6330,6 @@
     "eyebrow": "YENİDEN BAŞLATMA SONRASI",
     "body": "Pencere yeniden yüklendiğinde ya da uygulama yeniden başladığında neyin korunduğu: her konuşmanın motoru, bu pencerenin günlüğünü ne kadar okuduğu ve hangi oturumu kaydettiği; motoru duran konuşmalar için de geri dönüş yolu.",
     "summary": "{{live}} çalışıyor · {{attention}} durdu",
-    "storage": "Bu pencerede tutulan masaüstü ayarları: {{size}} karakter",
     "none": "Bu projede henüz ajan konuşması yok.",
     "column": {
       "conversation": "Konuşma",

@@ -6330,7 +6330,6 @@
     "eyebrow": "APRÈS UN REDÉMARRAGE",
     "body": "Ce qui est conservé quand la fenêtre se recharge ou que l’application redémarre : le moteur de chaque conversation, la part de son journal lue par cette fenêtre et la session qu’elle a enregistrée, avec un moyen de revenir pour les conversations dont le moteur s’est arrêté.",
     "summary": "{{live}} en cours · {{attention}} arrêtées",
-    "storage": "Réglages du bureau conservés dans cette fenêtre : {{size}} caractères",
     "none": "Aucune conversation d’agent dans ce projet pour l’instant.",
     "column": {
       "conversation": "Conversation",

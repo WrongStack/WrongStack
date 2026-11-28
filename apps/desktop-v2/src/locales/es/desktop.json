@@ -6330,7 +6330,6 @@
     "eyebrow": "TRAS UN REINICIO",
     "body": "Lo que se conserva cuando la ventana se recarga o la aplicación se reinicia: el motor de cada conversación, cuánto de su diario ha leído esta ventana y qué sesión registró, con una vía de regreso para las conversaciones cuyo motor se detuvo.",
     "summary": "{{live}} en ejecución · {{attention}} detenidas",
-    "storage": "Ajustes del escritorio guardados en esta ventana: {{size}} caracteres",
     "none": "Todavía no hay conversaciones de agente en este proyecto.",
     "column": {
       "conversation": "Conversación",

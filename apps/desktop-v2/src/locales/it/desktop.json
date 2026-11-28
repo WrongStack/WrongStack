@@ -6330,7 +6330,6 @@
     "eyebrow": "DOPO UN RIAVVIO",
     "body": "Cosa si conserva quando la finestra si ricarica o l’app si riavvia: il motore di ogni conversazione, quanto del suo diario questa finestra ha letto e quale sessione ha registrato, con una via di ritorno per le conversazioni il cui motore si è fermato.",
     "summary": "{{live}} in esecuzione · {{attention}} ferme",
-    "storage": "Impostazioni desktop conservate in questa finestra: {{size}} caratteri",
     "none": "Ancora nessuna conversazione con agenti in questo progetto.",
     "column": {
       "conversation": "Conversazione",

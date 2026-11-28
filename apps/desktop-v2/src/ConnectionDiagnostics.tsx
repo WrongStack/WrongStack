@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ConversationReconnect } from './ConversationReconnect';
 import { useDesktopText } from './desktop-i18n';
 import { journalReader } from './engine-stream';
-import { isLive, type Session } from './model';
+import { isLive, type Session, sessionStatus } from './model';
 import { request } from './platform';
 import {
   type DraftDiagnostics,
@@ -10,21 +10,8 @@ import {
   recoveryIdentity,
   recoveryLayout,
 } from './recovery-identity';
-import {
-  canReconnect,
-  desktopStorageSize,
-  type JournalStatus,
-  journalStatus,
-} from './session-reconnect-model';
+import { canReconnect, type JournalStatus, journalStatus } from './session-reconnect-model';
 import './reconnect.css';
-
-function storedSize(): number {
-  try {
-    return desktopStorageSize(localStorage);
-  } catch {
-    return 0;
-  }
-}
 
 /**
  * The desktop's counterpart of the WebUI's refresh diagnostics: what carries over when the
@@ -116,8 +103,7 @@ export function ConnectionDiagnostics({
           {t('connectionView.summary', {
             live: agents.filter(isLive).length,
             attention: agents.filter(canReconnect).length,
-          })}{' '}
-          · {t('connectionView.storage', { size: storedSize().toLocaleString() })}
+          })}
         </p>
       </header>
       {savedLayout && (
@@ -144,6 +130,16 @@ export function ConnectionDiagnostics({
           <tbody>
             {agents.map((session) => {
               const progress = journalReader('engine', session.id);
+              // "Identity comparison pending" on every row was a check not yet run, not a finding.
+              const identity = recoveryIdentity(
+                identities[session.id],
+                progress?.sessionId,
+                progress?.hydrating ?? true,
+              );
+              const draft = recoveryDraft(
+                draftDiagnostics?.(session.id),
+                draftVersions[session.id],
+              );
               return (
                 <tr key={session.id}>
                   <td>
@@ -151,32 +147,23 @@ export function ConnectionDiagnostics({
                     {progress?.sessionId && (
                       <small>{t('connectionView.recorded', { id: progress.sessionId })}</small>
                     )}
-                    <small role="status">
-                      {t(
-                        `recoveryIdentity.${recoveryIdentity(
-                          identities[session.id],
-                          progress?.sessionId,
-                          progress?.hydrating ?? true,
-                        )}`,
-                      )}
-                    </small>
+                    {identity !== 'pending' && (
+                      <small role="status">{t(`recoveryIdentity.${identity}`)}</small>
+                    )}
                     {identities[session.id] && (
                       <small>
                         {t('recoveryIdentity.expected', { id: identities[session.id] })}
                       </small>
                     )}
-                    <small>
-                      {t(
-                        `recoveryDraft.${recoveryDraft(draftDiagnostics?.(session.id), draftVersions[session.id])}`,
-                      )}
-                    </small>
+                    {draft !== 'pending' && <small>{t(`recoveryDraft.${draft}`)}</small>}
                     {progress && (
                       // The WebUI's transcript check after F5: what this window rebuilt.
                       <small>{t('connectionView.restored', { count: progress.messages })}</small>
                     )}
                   </td>
                   <td>
-                    {t(`status.${session.status}`)}
+                    {/* The sidebar's words for the same state ("Paused", not "interrupted"). */}
+                    {t(`fleetView.status.${sessionStatus(session)}`)}
                     {session.error && <small>{session.error}</small>}
                   </td>
                   <td>

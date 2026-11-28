@@ -13,7 +13,7 @@ vi.mock('../src/platform', async (importOriginal) => ({
 const { ConnectionDiagnostics } = await import('../src/ConnectionDiagnostics');
 const { ConversationReconnect } = await import('../src/ConversationReconnect');
 const { NoRecordedSession, reconnectConversation } = await import('../src/session-reconnect');
-const { canReconnect, desktopStorageSize, journalStatus, recordedSessionId } = await import(
+const { canReconnect, journalStatus, recordedSessionId } = await import(
   '../src/session-reconnect-model'
 );
 const { surfaceI18n } = await import('../src/surface-i18n');
@@ -77,18 +77,6 @@ describe('reconnecting a stopped conversation', () => {
     expect(
       journalStatus({ ...progress, hydrating: true, replay: { read: 50, total: 200 } }),
     ).toEqual({ kind: 'reading', percent: 25 });
-    const stored = new Map([
-      ['wrongstack.desktop.language', 'tr'],
-      ['other', 'ignored'],
-    ]);
-    const keys = [...stored.keys()];
-    expect(
-      desktopStorageSize({
-        length: keys.length,
-        key: (index) => keys[index] ?? null,
-        getItem: (key) => stored.get(key) ?? null,
-      }),
-    ).toBe('wrongstack.desktop.language'.length + 2);
   });
 
   it('resumes the session the journal recorded on the same conversation', async () => {

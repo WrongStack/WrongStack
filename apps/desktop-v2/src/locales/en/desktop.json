@@ -6330,7 +6330,6 @@
     "eyebrow": "AFTER A RESTART",
     "body": "What carries over when the window reloads or the app restarts: each conversation’s engine, how far this window has read its journal and which session it recorded, with a way back for conversations whose engine stopped.",
     "summary": "{{live}} running · {{attention}} stopped",
-    "storage": "Desktop settings kept in this window: {{size}} characters",
     "none": "No agent conversations in this project yet.",
     "column": {
       "conversation": "Conversation",
