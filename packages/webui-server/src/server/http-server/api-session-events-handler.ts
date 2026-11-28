@@ -1,6 +1,10 @@
 import type * as http from 'node:http';
 import { sanitizeApiError } from '@wrongstack/core/security';
 import type { ApiSessionEvents } from '@wrongstack/webui-protocol';
+import {
+  registryFailureSink,
+  sessionNotFound,
+} from './session-registry-failures.js';
 
 /** One line in the session "watch" stream sent to the browser.
  *  Rich enough for the frontend to render full tool call details,
@@ -168,10 +172,17 @@ export async function handleApiSessionEvents(
     );
     const { resolveWstackPaths } = await import('@wrongstack/core/utils');
     const registry = getSessionRegistry(globalRoot);
-    const entry = await registry.get(sessionId);
+    // The catalog catches every per-project metadata/probe error and answers as
+    // if that project were empty, so `get()` returns `undefined` both when the
+    // session is gone and when a project's catalog could not be read. Collect
+    // what was swallowed and name it in the 404, exactly as the other session
+    // routes do (FIX24): a bare "Session not found" for a transient read failure
+    // is indistinguishable from a deleted conversation.
+    const probe = registryFailureSink('session-events', sessionId);
+    const entry = await registry.get(sessionId, { onProjectFailure: probe.onProjectFailure });
     if (!entry) {
       res.writeHead(404, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Session not found' }));
+      res.end(sessionNotFound(sessionId, probe.failures));
       return;
     }
 
