@@ -69,6 +69,8 @@ export interface WebUIOptions {
   publicWsUrl?: string | undefined;
   /** Force token/password protection even on loopback binds. */
   requireToken?: boolean | undefined;
+  /** Expose local ACP client setup to the private Desktop engine. */
+  desktopAcpClients?: boolean | undefined;
   /**
    * Path to the directory containing the built WebUI frontend assets
    * (the `dist` directory of `@wrongstack/webui`). When omitted, the

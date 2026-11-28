@@ -260,9 +260,10 @@ function reduceFrame(state: EngineState, event: EngineEvent): EngineState {
       model: String(p['model'] ?? ''),
       connected: true,
       needsSetup:
-        typeof p['needsSetup'] === 'boolean'
+        p['provider'] === 'wrongstack-setup' ||
+        (typeof p['needsSetup'] === 'boolean'
           ? p['needsSetup']
-          : !p['provider'] || p['provider'] === 'unconfigured' || !p['model'],
+          : !p['provider'] || p['provider'] === 'unconfigured' || !p['model']),
     };
     if (p['reset'] === true || replaced) {
       next = { ...next, ...expireEngineInteractions(state) };

@@ -2,10 +2,17 @@ import type { Config, ModelsRegistry, ResolvedProvider } from '@wrongstack/contr
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const runOAuthLoginMenu = vi.fn(async () => undefined);
+const runOAuthLoginKind = vi.fn(async (_deps: unknown, _kind: string) => 0);
 const addFromCatalog = vi.fn(async () => true);
 const runAuthLocal = vi.fn(async () => 0);
 
-vi.mock('../src/auth-menu/oauth-menu.js', () => ({ runOAuthLoginMenu }));
+vi.mock('@wrongstack/runtime/host', () => ({
+  detectInstalledAcpClients: async () => ({
+    command: 'wstack',
+    clients: [{ id: 'zed', name: 'Zed', status: 'custom-agent', guide: 'https://zed.dev' }],
+  }),
+}));
+vi.mock('../src/auth-menu/oauth-menu.js', () => ({ runOAuthLoginMenu, runOAuthLoginKind }));
 vi.mock('../src/auth-menu/add-provider.js', () => ({ addFromCatalog, addCustomProvider: vi.fn() }));
 vi.mock('../src/auth-menu/local.js', () => ({ runAuthLocal }));
 
@@ -107,15 +114,17 @@ describe('runFirstRunSetup', () => {
     written = [];
     answers = [];
     runOAuthLoginMenu.mockClear();
+    runOAuthLoginKind.mockClear();
     addFromCatalog.mockClear();
     runAuthLocal.mockClear();
   });
 
-  it('offers all four routes on screen', async () => {
+  it('offers ChatGPT alongside the other ways to connect or continue', async () => {
     answers = ['q'];
     await runFirstRunSetup(deps());
     const screen = written.join('');
-    expect(screen).toContain('Sign in with a subscription');
+    expect(screen).toContain('Continue with ChatGPT');
+    expect(screen).toContain('Other account sign-ins');
     expect(screen).toContain('Add an API key');
     expect(screen).toContain('Use a local server');
     expect(screen).toContain('Continue without a key');
@@ -124,6 +133,16 @@ describe('runFirstRunSetup', () => {
   it('returns setup-mode for choice 4', async () => {
     answers = ['4'];
     expect(await runFirstRunSetup(deps())).toEqual({ kind: 'setup-mode' });
+  });
+
+  it('shows detected ACP clients and explains how to connect before returning to setup', async () => {
+    answers = ['6', '4'];
+    expect(await runFirstRunSetup(deps())).toEqual({ kind: 'setup-mode' });
+    expect(written.join('')).toContain('Editors and ACP clients found on this computer');
+    expect(written.join('')).toContain('Zed');
+    expect(written.join('')).toContain('WrongStack ACP command: wstack acp');
+    expect(written.join('')).toContain('https://zed.dev');
+    expect(addFromCatalog).not.toHaveBeenCalled();
   });
 
   it('quits on q and points at wstack auth', async () => {
@@ -143,7 +162,8 @@ describe('runFirstRunSetup', () => {
     });
     answers = ['1'];
     expect(await runFirstRunSetup(deps(async () => keyed))).toEqual({ kind: 'configured' });
-    expect(runOAuthLoginMenu).toHaveBeenCalledTimes(1);
+    expect(runOAuthLoginKind).toHaveBeenCalledWith(expect.anything(), 'chatgpt-api');
+    expect(runOAuthLoginMenu).not.toHaveBeenCalled();
 
     written = [];
     answers = ['2'];
@@ -154,6 +174,18 @@ describe('runFirstRunSetup', () => {
     answers = ['3'];
     expect(await runFirstRunSetup(deps(async () => keyed))).toEqual({ kind: 'configured' });
     expect(runAuthLocal).toHaveBeenCalledTimes(1);
+
+    answers = ['5'];
+    expect(await runFirstRunSetup(deps(async () => keyed))).toEqual({ kind: 'configured' });
+    expect(runOAuthLoginMenu).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the user switch to setup mode after ChatGPT sign-in is cancelled', async () => {
+    runOAuthLoginKind.mockResolvedValueOnce(1);
+    answers = ['chatgpt', '4'];
+    expect(await runFirstRunSetup(deps())).toEqual({ kind: 'setup-mode' });
+    expect(runOAuthLoginKind).toHaveBeenCalledWith(expect.anything(), 'chatgpt-api');
+    expect(written.join('')).toContain('Still no usable credential');
   });
 
   it('re-asks instead of falling through when an auth flow adds nothing', async () => {

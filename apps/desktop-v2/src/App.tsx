@@ -14,12 +14,14 @@ import { ProjectViews } from './ProjectViews';
 import { PaneLayoutProvider } from './pane-layout-context';
 import { layoutKey, native, openProjectWindow } from './platform';
 import { RenderErrorBoundary } from './RenderErrorBoundary';
+import { RuntimeGate } from './RuntimeGate';
 import { Sidebar } from './Sidebar';
 import { SurfaceLanguageSync } from './SurfaceLanguageSync';
 import { useShownSettingsSection } from './settings-section-request';
 import { cachedLanguage, surfaceI18n } from './surface-i18n';
 import { UpdateNotice } from './UpdateNotice';
 import { useDesktop } from './useDesktop';
+import { useProfileEngine } from './useEngine';
 import { useWorkbenchExplorer } from './useWorkbenchExplorer';
 import { WindowsTitleBar } from './WindowsTitleBar';
 import { WorkbenchMenu } from './WorkbenchMenu';
@@ -71,6 +73,11 @@ function DesktopShell() {
     currentSession,
     setSelected,
   } = vm;
+  const [checkSetup, setCheckSetup] = useState(() => native && layoutKey === 'layout');
+  const atWorkspaceHome = section === 'fleet' && !vm.selected && !vm.project;
+  useEffect(() => {
+    if (connected && !atWorkspaceHome) setCheckSetup(false);
+  }, [connected, atWorkspaceHome]);
   useNotificationFeed(error, snapshot.sessions);
   const focused = section === 'fleet' && currentSession !== undefined;
   const [dock, setDock] = useState<{ id: string; open: boolean }>();
@@ -143,6 +150,17 @@ function DesktopShell() {
       data-custom-caption={customCaption}
       style={{ '--explorer-width': `${explorer.width ?? 220}px` } as CSSProperties}
     >
+      {checkSetup && connected && atWorkspaceHome && (
+        <RuntimeGate scope="profile" background>
+          <InitialSetupCheck
+            onError={() => setCheckSetup(false)}
+            onChecked={(needsSetup) => {
+              setCheckSetup(false);
+              if (needsSetup) vm.openWrongStackSettings();
+            }}
+          />
+        </RuntimeGate>
+      )}
       {readLanguage && section === 'wrongstack' && (
         <SurfaceLanguageSync onKnown={() => setReadLanguage(false)} />
       )}
@@ -323,4 +341,19 @@ function DesktopShell() {
       <WorkspaceDialogs vm={vm} />
     </div>
   );
+}
+
+function InitialSetupCheck({
+  onChecked,
+  onError,
+}: {
+  onChecked: (needsSetup: boolean) => void;
+  onError: () => void;
+}) {
+  const { state } = useProfileEngine(onError);
+  const { connected, synced, needsSetup } = state;
+  useEffect(() => {
+    if (connected && synced) onChecked(needsSetup);
+  }, [connected, synced, needsSetup, onChecked]);
+  return null;
 }

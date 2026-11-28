@@ -6,16 +6,21 @@ manual verification checklist for each functional capability. For the reverse
 direction — WrongStack **as a client** driving other agents — see
 [`docs/subcommands/acp.md`](./subcommands/acp.md).
 
-> Scope: this is the field-verification companion to
-> [`packages/acp/COMPLIANCE.md`](../packages/acp/COMPLIANCE.md). The protocol
-> work has package tests, independent official-SDK peers in both directions,
-> a real stdio subprocess cancellation test, and WebSocket runtime tests.
-> What it has **not** had is a round-trip
-> against a shipping third-party editor — that's what this checklist is for.
+The protocol checks in [`packages/acp/COMPLIANCE.md`](../packages/acp/COMPLIANCE.md)
+cover package tests, independent official SDK peers, subprocess cancellation
+over stdio, and WebSocket behavior. The editor checklist below covers
+model-backed responses, permissions, and other editor features.
 
 ---
 
 ## 1. Prerequisites
+
+`wstack acp clients` lists locally detected editors and ACP clients with
+instructions and configuration snippets for each. Use `--json` for a
+machine-readable inventory. The same check runs in the CLI welcome flow
+and Desktop **Quick setup**. Discovery reads installation markers and leaves
+editor settings alone. Start with the echo agent below to check the connection
+from your editor before choosing a model.
 
 ```bash
 wstack auth            # configure a model provider (or log in from the editor, below)
@@ -90,6 +95,36 @@ AI Assistant reads custom agents from `~/.jetbrains/acp.json`:
 
 Pick it from the AI Chat mode selector. JetBrains does not run ACP agents
 inside WSL.
+
+### Visual Studio Code and Insiders
+
+Install **ACP Client** (`formulahendry.acp-client`). Open the ACP Client
+view from the Activity Bar. Use **ACP: Add Agent Configuration** or merge
+this entry into the editor's user settings. [ACP Client extension](https://marketplace.visualstudio.com/items?itemName=formulahendry.acp-client)
+
+```json
+{
+  "acp.agents": {
+    "WrongStack": { "command": "wstack", "args": ["acp"] }
+  }
+}
+```
+
+Use the absolute executable path from `wstack acp clients` if the editor
+cannot find `wstack` on its PATH. Select **WrongStack** in the ACP Client
+view to connect. To test the connection before configuring a provider,
+set `"args": ["acp", "--echo"]` and send a message from the chat panel.
+**ACP: Show Protocol Traffic** shows the session and prompt responses.
+
+On Windows, VS Code **1.147.0** and VS Code Insiders **1.127.0-insider**
+both connected to WrongStack **1.7.26** using ACP Client **0.2.0**. Each
+opened an ACP session and completed a prompt submitted from the editor's
+chat panel in echo mode.
+
+Both editors also completed a turn using the standard `wstack acp` launch.
+WrongStack sent the prompt to a keyless, OpenAI-compatible HTTP test
+provider on the loopback interface. The editors rendered the streamed
+assistant reply and received `end_turn`.
 
 ### Generic ACP client
 

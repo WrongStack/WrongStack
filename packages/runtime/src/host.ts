@@ -10,6 +10,8 @@ import type {
 import { toErrorMessage } from '@wrongstack/core/utils';
 import type { WrongStackPack } from './pack.js';
 
+export { detectInstalledAcpClients } from './installed-acp-clients.js';
+
 export interface RuntimeHost {
   agent: Agent;
   context: Context;

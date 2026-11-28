@@ -65,7 +65,7 @@ export async function resolveBootProviderModel(
       // Runs BEFORE the picker. The picker lists the ~190-entry models.dev
       // catalog, none of which is usable without a credential, and cancelling
       // it exits the process — so a newcomer could never reach the TUI to run
-      // `/auth`. This gate offers the four real ways in plus setup mode, so
+      // `/auth`. This gate offers sign-in, keys, local models and setup mode, so
       // there is always a path that ends inside the app.
       if (isSetupProvider(config.provider)) {
         // Already opted into setup mode on an earlier launch. Re-showing the

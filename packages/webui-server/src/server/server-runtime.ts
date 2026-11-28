@@ -513,6 +513,7 @@ export function startHttpServer(opts: {
   publicWsUrl: string | undefined;
   publicUrl: string | undefined;
   requireToken: boolean;
+  desktopAcpClients?: boolean | undefined;
   globalRoot: string;
   globalConfigPath: string;
   projectRoot: string;
@@ -581,6 +582,7 @@ export function startHttpServer(opts: {
       globalRoot: opts.globalRoot,
       apiToken: opts.wsToken,
       requireToken: opts.requireToken,
+      desktopAcpClients: opts.desktopAcpClients,
       allowedHostnames: opts.allowedHostnames,
       enableWsCookie: opts.enableWsCookie,
       secureCookies: opts.secureCookies,

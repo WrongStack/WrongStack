@@ -4744,6 +4744,46 @@
     "keyLabel": "Key label",
     "saveAndUse": "Save and use provider",
     "saveKey": "Save API key",
+    "acpClients": {
+      "title": "ACP clients on this computer",
+      "refresh": "Scan again",
+      "scanning": "Looking for installed editors and ACP clients…",
+      "failed": "Could not read the local client list. Scan again to retry.",
+      "installCli": "Install the WrongStack CLI to make its agent command available to other apps.",
+      "empty": "No supported clients or editors found.",
+      "generic": "Other ACP clients can use the custom stdio command wstack acp.",
+      "copy": "Copy {{client}} configuration",
+      "guide": "Setup guide",
+      "linkFailed": "Could not open the guide.",
+      "status": {
+        "custom-agent": "Custom ACP agent",
+        "extension-needed": "ACP Client extension needed",
+        "ai-assistant": "AI Assistant required",
+        "terminal": "Worktree terminal"
+      },
+      "steps": {
+        "zed": "In Zed, add a custom External Agent and merge this entry into your settings.",
+        "jetbrains": "In AI Chat, choose Add Custom Agent and merge this entry into acp.json.",
+        "vscode": "After installing ACP Client, use ACP: Add Agent Configuration or merge this entry into your settings.",
+        "acpx": "Merge this entry into ~/.acpx/config.json, then connect to the wrongstack agent.",
+        "orca": "Open an Orca worktree terminal and run this command."
+      }
+    },
+    "quickSetup": {
+      "subtitle": "Connect a provider and choose the model you want to use.",
+      "connect": "Connect a provider",
+      "changeConnection": "Change connection",
+      "noModels": "No models are available for this connection. Try another provider or reconnect.",
+      "chatgpt": "Continue with ChatGPT",
+      "chatgptIntro": "Authorize WrongStack in your browser to use an eligible ChatGPT plan, then choose a model.",
+      "useSaved": "Use saved ChatGPT connection",
+      "chatgptUnavailable": "ChatGPT sign-in is unavailable. You can connect with an API key or local server.",
+      "browserFailed": "The browser could not open automatically. Use the sign-in website button below.",
+      "useKeyOrLocal": "Add an API key or use a local server",
+      "backToSignIn": "Back to ChatGPT sign-in",
+      "otherSignIns": "Other account sign-ins",
+      "later": "Set up later"
+    },
     "oauth": {
       "noServices": "No sign-in services available",
       "loadingServices": "Loading sign-in services…",

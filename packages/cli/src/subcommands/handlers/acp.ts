@@ -51,6 +51,8 @@ Usage:
                         Same, starting new sessions in that mode
   wstack acp server       Same as \`wstack acp serve\`
   wstack acp list         List available ACP agents
+  wstack acp clients [--json]
+                        Find installed ACP clients and show WrongStack setup
   wstack acp sessions <id> [cursor] [--json]
                         List the current project's agent sessions
   wstack acp continue <id> <session-id> <task>
@@ -124,6 +126,10 @@ parallel:
 
   if (sub === 'list') {
     return listACPAgents(deps);
+  }
+  if (sub === 'clients') {
+    const { listAcpClients } = await import('../../acp-client-inventory.js');
+    return listAcpClients(deps.renderer, deps.flags?.['json'] === true);
   }
   if (sub === 'sessions') return listACPSessions(args.slice(1), deps);
   if (sub === 'continue' || sub === 'fork') {

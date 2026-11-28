@@ -64,6 +64,7 @@ await startWebUI({
   httpPort: port,
   accessToken,
   requireToken: true,
+  desktopAcpClients: true,
   distDir,
   open: false,
   // Which boot step a slow engine start spent its time in, one JSON line in this engine's log.

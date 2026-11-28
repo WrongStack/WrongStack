@@ -4744,6 +4744,46 @@
     "keyLabel": "Rótulo da chave",
     "saveAndUse": "Salvar e usar o provedor",
     "saveKey": "Salvar a chave de API",
+    "acpClients": {
+      "title": "Clientes ACP neste computador",
+      "refresh": "Verificar novamente",
+      "scanning": "Procurando editores e clientes ACP instalados…",
+      "failed": "Não foi possível ler a lista local. Verifique novamente.",
+      "installCli": "Instale a CLI do WrongStack para que outros aplicativos possam iniciar o agente.",
+      "empty": "Nenhum cliente ou editor compatível encontrado.",
+      "generic": "Outros clientes ACP podem usar wstack acp como comando stdio personalizado.",
+      "copy": "Copiar configuração do {{client}}",
+      "guide": "Guia de configuração",
+      "linkFailed": "Não foi possível abrir o guia.",
+      "status": {
+        "custom-agent": "Agente ACP personalizado",
+        "extension-needed": "Extensão ACP Client necessária",
+        "ai-assistant": "AI Assistant necessário",
+        "terminal": "Terminal da árvore de trabalho"
+      },
+      "steps": {
+        "zed": "No Zed, adicione um External Agent personalizado e incorpore esta entrada às configurações.",
+        "jetbrains": "No AI Chat, selecione Add Custom Agent e incorpore esta entrada ao acp.json.",
+        "vscode": "Instale o ACP Client e use ACP: Add Agent Configuration ou incorpore esta entrada às configurações.",
+        "acpx": "Incorpore esta entrada ao ~/.acpx/config.json e conecte-se ao agente wrongstack.",
+        "orca": "Abra um terminal da árvore de trabalho no Orca e execute este comando."
+      }
+    },
+    "quickSetup": {
+      "subtitle": "Conecte um provedor e escolha o modelo que deseja usar.",
+      "connect": "Conectar um provedor",
+      "changeConnection": "Mudar conexão",
+      "noModels": "Nenhum modelo disponível para esta conexão. Reconecte ou escolha outro provedor.",
+      "chatgpt": "Continuar com ChatGPT",
+      "chatgptIntro": "Autorize o WrongStack no navegador a usar um plano elegível do ChatGPT e depois escolha um modelo.",
+      "useSaved": "Usar a conexão salva do ChatGPT",
+      "chatgptUnavailable": "O login com ChatGPT está indisponível. Você pode usar uma chave de API ou um servidor local.",
+      "browserFailed": "O navegador não abriu automaticamente. Use o botão abaixo para abrir o site de login.",
+      "useKeyOrLocal": "Adicionar chave de API ou usar servidor local",
+      "backToSignIn": "Voltar ao login com ChatGPT",
+      "otherSignIns": "Entrar com outras contas",
+      "later": "Configurar depois"
+    },
     "oauth": {
       "noServices": "Nenhum serviço de login disponível",
       "loadingServices": "Carregando serviços de login…",

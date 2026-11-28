@@ -10,7 +10,7 @@ import {
   Shield,
   Sparkles,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { fmtContextWindow } from '../lib/dashboard-primitives';
 import { displayLocale, useAppTranslation } from '../lib/i18n';
 import { usePagination } from '../lib/usePagination';
@@ -44,7 +44,15 @@ async function loadFirstPopularList(
   return DEFAULT_POPULAR_PROVIDERS;
 }
 
-export function SetupScreen() {
+export function SetupScreen({
+  connectionText,
+  renderSignIn,
+  showKeyProviders = true,
+}: {
+  connectionText?: { subtitle: string; step: string; back: string; noModels: string };
+  renderSignIn?: (onConnected: (providerId: string) => void) => ReactNode;
+  showKeyProviders?: boolean;
+} = {}) {
   const { t } = useAppTranslation();
   const host = useSetupHost();
   const client = host.useClient();
@@ -117,6 +125,13 @@ export function SetupScreen() {
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [isLoadingModels, setIsLoadingModels] = useState(false);
+  const modelHeading = useRef<HTMLHeadingElement>(null);
+  const showProviderOptions = showKeyProviders && (!renderSignIn || !selectedProvider);
+  const hasSignIn = renderSignIn !== undefined;
+
+  useEffect(() => {
+    if (hasSignIn && selectedProvider) modelHeading.current?.focus();
+  }, [hasSignIn, selectedProvider]);
 
   // Fetch provider catalog and saved providers on mount
   useEffect(() => {
@@ -162,9 +177,7 @@ export function SetupScreen() {
       const payload = msg.payload as { providers: SavedProvider[] };
       const sorted = [...payload.providers].sort((a, b) => a.id.localeCompare(b.id));
       setSavedProviders(sorted);
-      // Track which providers have saved keys
-      const ids = new Set(sorted.filter((p) => p.apiKeys.some((k) => k.isActive)).map((p) => p.id));
-      setSavedProviderIds(ids);
+      setSavedProviderIds(new Set(sorted.map((provider) => provider.id)));
     });
 
     // Listen for health-probe responses and store by providerId.
@@ -174,8 +187,13 @@ export function SetupScreen() {
     });
 
     setCatalogError(null);
-    setIsLoadingCatalog(true);
-    client.send({ type: 'providers.list' });
+    if (showProviderOptions) {
+      setIsLoadingCatalog(true);
+      client.send({ type: 'providers.list' });
+    } else {
+      clearCatalogTimeout();
+      setIsLoadingCatalog(false);
+    }
 
     return () => {
       clearCatalogTimeout();
@@ -192,7 +210,11 @@ export function SetupScreen() {
     // changes, so the effect never re-runs) → the server's model list is
     // discarded → `setIsLoadingModels(false)` never fires → the "Choose model"
     // pane spins forever and setup cannot be completed.
-  }, [wsConnected, client, model, reloadNonce, selectedProvider, t]);
+  }, [wsConnected, client, model, reloadNonce, selectedProvider, showProviderOptions, t]);
+
+  useEffect(() => {
+    if (wsConnected) client?.send({ type: 'providers.saved' });
+  }, [wsConnected, client]);
 
   // Retry catalog fetch
   const handleRetryCatalog = useCallback(() => {
@@ -218,7 +240,20 @@ export function SetupScreen() {
     setSelectedModel(null);
   }, []);
 
-  const hasAnyKey = savedProviderIds.size > 0;
+  const handleSignedIn = useCallback(
+    (providerId: string) => {
+      setCatalogModels((prev) => {
+        if (!Object.hasOwn(prev, providerId)) return prev;
+        const next = { ...prev };
+        delete next[providerId];
+        return next;
+      });
+      handleKeySaved(providerId);
+    },
+    [handleKeySaved],
+  );
+
+  const hasSavedProvider = savedProviderIds.size > 0;
 
   // Fetch models when selected provider changes
   useEffect(() => {
@@ -254,7 +289,7 @@ export function SetupScreen() {
   const finish = useCallback(
     async (start: boolean) => {
       if (!selectedProvider || !selectedModel) return;
-      // Ensure the provider key is saved before starting a session
+      // A saved provider may use a keyless local endpoint.
       if (start && !savedProviderIds.has(selectedProvider)) {
         toast.error('Please save the provider configuration before starting a session.');
         return;
@@ -296,11 +331,11 @@ export function SetupScreen() {
           <div className="min-w-0">
             <h1 className="truncate">{t('setup:screen.header.title')}</h1>
             <p className="text-xs text-muted-foreground sm:truncate">
-              {t('setup:screen.header.subtitle')}
+              {connectionText?.subtitle ?? t('setup:screen.header.subtitle')}
             </p>
           </div>
         </div>
-        {hasAnyKey && selectedProvider ? (
+        {hasSavedProvider && selectedProvider ? (
           <span className="text-xs text-success/80">
             <Check className="h-3 w-3 inline-block mr-1" />
             {t('setup:screen.header.continue')}
@@ -316,11 +351,11 @@ export function SetupScreen() {
             <div
               className={cn(
                 'flex min-w-0 items-center gap-1.5',
-                hasAnyKey ? 'text-success' : 'text-primary font-medium',
+                hasSavedProvider ? 'text-success' : 'text-primary font-medium',
               )}
             >
               <KeyRound className="h-4 w-4" />
-              <span>{t('setup:screen.steps.addKeys')}</span>
+              <span>{connectionText?.step ?? t('setup:screen.steps.addKeys')}</span>
             </div>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             <div
@@ -346,19 +381,23 @@ export function SetupScreen() {
             </div>
           </div>
 
+          {!selectedProvider && renderSignIn?.(handleSignedIn)}
+
           {/* Security note */}
-          <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
-            <Shield className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-medium">{t('setup:screen.security.title')}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t('setup:screen.security.body')}
-              </p>
+          {showProviderOptions && (
+            <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <Shield className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-medium">{t('setup:screen.security.title')}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {t('setup:screen.security.body')}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Popular Providers Grid */}
-          {catalogError ? (
+          {showProviderOptions && catalogError && (
             <div className="flex flex-col items-center text-center gap-4 py-12 rounded-xl border border-destructive/30 bg-destructive/5 px-6">
               <div className="w-12 h-12 rounded-xl bg-destructive/10 border border-destructive/30 flex items-center justify-center">
                 <Globe className="h-6 w-6 text-destructive" />
@@ -374,7 +413,8 @@ export function SetupScreen() {
                 {t('setup:screen.errors.retry')}
               </Button>
             </div>
-          ) : (
+          )}
+          {showProviderOptions && !catalogError && (
             <>
               <div className="space-y-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -473,7 +513,7 @@ export function SetupScreen() {
             </>
           )}
 
-          {isLoadingCatalog && (
+          {showProviderOptions && isLoadingCatalog && (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
@@ -483,7 +523,11 @@ export function SetupScreen() {
           {selectedProvider && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold flex items-center gap-2">
+                <h2
+                  className="text-base font-semibold flex items-center gap-2"
+                  tabIndex={hasSignIn ? -1 : undefined}
+                  ref={modelHeading}
+                >
                   <Sparkles className="h-4 w-4 text-primary" />
                   {t('setup:screen.start.chooseModel')}
                 </h2>
@@ -495,7 +539,7 @@ export function SetupScreen() {
                   }}
                   className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  {t('setup:screen.start.addMoreKeys')}
+                  {connectionText?.back ?? t('setup:screen.start.addMoreKeys')}
                 </button>
               </div>
               <p className="text-xs text-muted-foreground">
@@ -555,7 +599,7 @@ export function SetupScreen() {
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground py-8 text-center">
-                  {t('setup:screen.errors.noModels')}
+                  {connectionText?.noModels ?? t('setup:screen.errors.noModels')}
                 </p>
               )}
               <Pagination

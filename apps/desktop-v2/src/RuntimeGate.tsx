@@ -8,6 +8,7 @@ type RuntimeGateProps = {
   projectId?: string;
   children: React.ReactNode;
   loadingTitle?: string;
+  background?: boolean;
 };
 
 export function RuntimeGate(props: RuntimeGateProps) {
@@ -15,7 +16,13 @@ export function RuntimeGate(props: RuntimeGateProps) {
   return <RuntimeGateState key={JSON.stringify([props.scope, props.projectId])} {...props} />;
 }
 
-function RuntimeGateState({ scope, projectId, children, loadingTitle }: RuntimeGateProps) {
+function RuntimeGateState({
+  scope,
+  projectId,
+  children,
+  loadingTitle,
+  background,
+}: RuntimeGateProps) {
   const { t } = useDesktopText();
   const [status, setStatus] = useState('starting');
   const [error, setError] = useState('');
@@ -70,6 +77,7 @@ function RuntimeGateState({ scope, projectId, children, loadingTitle }: RuntimeG
       clearTimeout(timer);
     };
   }, [scope, projectId, retry]);
+  if (background && status !== 'running') return null;
   if (status === 'error' || status === 'stopped')
     return (
       <section className="runtime-state">

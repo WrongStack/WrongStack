@@ -1,5 +1,20 @@
 import type { TodoItem } from './todo.js';
 
+export interface InstalledAcpClient {
+  id: 'zed' | 'jetbrains' | 'vscode' | 'vscode-insiders' | 'acpx' | 'orca';
+  name: string;
+  setup: 'zed' | 'jetbrains' | 'vscode' | 'acpx' | 'orca';
+  status: 'custom-agent' | 'extension-needed' | 'ai-assistant' | 'terminal';
+  guide: string;
+  config?: string | undefined;
+}
+
+export interface AcpClientInventory {
+  /** The spawnable CLI executable, when found on this computer. */
+  command: string | null;
+  clients: InstalledAcpClient[];
+}
+
 export interface AcpPlanEntry {
   content: string;
   priority: 'high' | 'medium' | 'low';

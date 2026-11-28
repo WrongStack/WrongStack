@@ -62,6 +62,111 @@ async function assertActionInView(action, name) {
   assert.ok(result.reachable, `${name} is immediately clickable: ${result.rect.join(', ')}`);
 }
 
+async function exerciseQuickSetup(browser, url) {
+  for (const [profile, width] of [
+    ['configured', 1440],
+    ['chatgpt', 390],
+    ['key', 1440],
+    ['local', 800],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    page.setDefaultTimeout(15000);
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    try {
+      await page.goto(url + '?firstRun=' + profile);
+      await page.waitForFunction(() =>
+        window.uiCalls.some((entry) => entry.method === 'profile.events'),
+      );
+      const welcome = page.getByRole('heading', { name: 'Welcome to WrongStack' });
+      if (profile === 'configured') {
+        await page.getByRole('button', { name: 'WrongStack settings', exact: true }).click();
+        await page.getByRole('region', { name: 'Providers & models', exact: true }).waitFor();
+        assert.equal(await welcome.count(), 0);
+        continue;
+      }
+      await welcome.waitFor();
+      const chatgpt = page.getByRole('button', { name: 'Continue with ChatGPT', exact: true });
+      const keys = page.getByRole('button', { name: 'Add an API key or use a local server' });
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+        false,
+      );
+      const startSession = page.getByRole('button', { name: 'Start Session', exact: true });
+      if (profile === 'chatgpt') {
+        const acp = page.getByRole('region', { name: 'ACP clients on this computer' });
+        await acp.getByText('Could not read the local client list.').waitFor();
+        await acp.getByRole('button', { name: 'Scan again' }).click();
+        await acp.getByText('ACP Client extension needed', { exact: true }).waitFor();
+        await acp.getByText('Zed', { exact: true }).click();
+        await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+        await acp.getByRole('button', { name: 'Copy Zed configuration' }).click();
+        await acp.getByText('Copied', { exact: true }).waitFor();
+        const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+        assert.deepEqual(copied.agent_servers.WrongStack.args, ['acp']);
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+          false,
+        );
+        await chatgpt.click();
+        await page.getByText('Continue in your browser.', { exact: true }).waitFor();
+        await page.waitForFunction(() => window.oauthFixture.opened.length === 1);
+        await page.getByRole('button', { name: 'Cancel sign-in', exact: true }).click();
+        await page.getByText('Sign-in cancelled. Saved connections were kept.').waitFor();
+        assert.equal(await startSession.count(), 0);
+        await chatgpt.click();
+        await page.waitForFunction(() => window.oauthFixture.opened.length === 2);
+        await page.evaluate(() => window.oauthFixture.complete());
+        await page.getByRole('button', { name: 'ChatGPT fixture model', exact: true }).waitFor();
+        assert.equal(
+          await page
+            .getByRole('heading', { name: 'Choose a Model' })
+            .evaluate((node) => node === document.activeElement),
+          true,
+        );
+        assert.equal(await page.evaluate(() => window.oauthFixture.opened.length), 2);
+      } else if (profile === 'key') {
+        await page.getByRole('button', { name: 'Set up later', exact: true }).click();
+        await welcome.waitFor({ state: 'hidden' });
+        await page.getByRole('button', { name: 'WrongStack settings', exact: true }).click();
+        await keys.click();
+        await page.getByRole('heading', { name: 'Self-hosted', exact: true }).waitFor();
+        const openai = page.locator('.rounded-xl').filter({
+          has: page.getByRole('heading', { name: 'OpenAI', exact: true }),
+        });
+        const key = openai.getByPlaceholder('sk-...', { exact: true });
+        await key.fill('fixture-key');
+        await key.press('Enter');
+        await page.getByRole('button', { name: 'API fixture model', exact: true }).waitFor();
+      } else {
+        await keys.click();
+        await page.getByRole('button', { name: /Custom \/ Self-hosted Provider/ }).click();
+        await page.getByRole('button', { name: 'Ollama', exact: true }).click();
+        await page.getByRole('button', { name: 'Add Provider', exact: true }).click();
+        await page.getByRole('button', { name: 'Local fixture model', exact: true }).waitFor();
+      }
+      await startSession.click();
+      await page.getByRole('dialog', { name: 'New session', exact: true }).waitFor();
+      const modelChoice = await page.evaluate(
+        () =>
+          window.uiCalls.find((entry) => entry.params?.message?.type === 'model.switch')?.params
+            .message.payload,
+      );
+      assert.equal(modelChoice.model, profile === 'key' ? 'api-model' : profile + '-model');
+      assert.equal(
+        modelChoice.provider,
+        { chatgpt: 'openai-chatgpt', key: 'openai', local: 'ollama' }[profile],
+      );
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  console.log(
+    'PASS: desktop first-run setup, ACP client scan/retry/copy, ChatGPT, API key and local server',
+  );
+}
+
 async function exerciseCompactLayouts(browser, url) {
   const failures = [];
   for (const [width, height, check] of [
@@ -194,12 +299,23 @@ const longModel='review-model-with-a-long-qualified-name';
 let appearance={...defaultAppearance,mode:location.pathname.endsWith('/light')?'light':'dark',...(location.search.includes('sharp')?{corners:'sharp'}:{})};
 const initialLayout=location.pathname.includes('/session')?JSON.stringify({project:'p1',selected:'s0',section:'fleet',openSessionIds:['s0']}):null;
 const queues=new Map(),offsets=new Map();
+const firstRun=new URLSearchParams(location.search).get('firstRun');
+const fresh=['chatgpt','key','local'].includes(firstRun);
+let acpScans=0;
+const saved=[];
+const oauth={opened:[],attempt:null,complete(){
+  if(!this.attempt)throw Error('No sign-in was started');
+  saved.push({id:'openai-chatgpt',apiKeys:[{authMethod:'oauth',isActive:true}]});
+  enqueue('',{type:'auth.oauth.status',payload:{...this.attempt,phase:'success',providerId:'openai-chatgpt'}});
+}};
+window.oauthFixture=oauth;
 window.uiCalls=[]; window.uiUnexpected=[]; window.terminalStreams=[]; window.terminalAcks=[]; window.terminalStops=[];
 const orphan={pid:912,identity:'123',image:'C:/Desktop/hosts/fixture/wrongstack-engine.exe'};
 window.cleanup={rows:[orphan],scans:0,failScan:false,stops:[],fail:false};
 const enqueue=(id,event)=>{const queue=queues.get(id)||[];queue.push(event);queues.set(id,queue);};
 window.streamFixture=(id)=>enqueue(id,{type:'provider.text_delta',payload:{sessionId:id,messageId:'active-fixture-turn',text:'Streaming the next response.'}});
 window.uiInvoke=async(command,args={})=>{
+ if(command==='open_external'){oauth.opened.push(args.url);return null;}
  if(command==='host_info')return {appVersion:'1.7.9',stale:false};
  if(command==='update_check')return null;
  if(command==='speech_status')return {available:false,reason:'Fixture: dictation unavailable'};
@@ -226,6 +342,16 @@ window.uiInvoke=async(command,args={})=>{
  if(method==='draft.object'||method==='form-draft.get')return {value:null,revision:0};
  if(method==='draft.save'||method==='form-draft.save')return {revision:(params.expectedRevision||0)+1};
  if(method==='engine.http'||method==='project.http')return {status:200,body:{}};
+ if(method==='profile.http'&&params.resource==='/api/desktop/acp-clients'){
+  acpScans++;
+  if(firstRun==='chatgpt'&&acpScans===1)return {ok:false,status:503,data:{}};
+  const command='C:/Fixture Space/Path/For/WrongStack Client/wstack.exe';
+  const config=JSON.stringify({agent_servers:{WrongStack:{type:'custom',command,args:['acp']}}},null,2);
+  return {ok:true,status:200,data:{command,clients:[
+   {id:'zed',name:'Zed',status:'custom-agent',setup:'zed',guide:'https://zed.dev/docs/ai/external-agents',config},
+   {id:'vscode',name:'Visual Studio Code',status:'extension-needed',setup:'vscode',guide:'https://github.com/formulahendry/vscode-acp'}
+  ]}};
+ }
  if(method==='engine.status')return {running:true,offset:0};
  if(method==='project.status')return {status:'running',error:null};
  if(method==='project.open')return null;
@@ -234,6 +360,11 @@ window.uiInvoke=async(command,args={})=>{
  if(method==='profile.status')return {status:'running',error:null};
  if(method==='profile.events'||method==='engine.events'){
   const id=params.id;let events=queues.get(id)||[];queues.set(id,[]);
+  if(method==='profile.events'&&params.offset===0&&fresh){
+   events.unshift({type:'session.start',payload:{sessionId:'fixture-profile',provider:firstRun==='key'?'wrongstack-setup':'unconfigured',model:firstRun==='key'?'setup':'',needsSetup:firstRun!=='key'}});
+   offsets.set(id,events.length);
+   return {offset:events.length,events,hasMore:false};
+  }
   if(params.offset===0)events=[{type:'session.start',payload:{sessionId:id,provider:acp?'acp':'fixture',model,reset:true,protocolCapabilities:['session.user-ack'],replayMessages:[{role:'user',content:'Review the workspace layout and keep the important controls easy to reach.'},{role:'assistant',content:'The session layout is ready for review.\\n\\n- Keep the leader conversation primary.\\n- Inspect delegated work without changing the input destination.\\n- Verify the plan and keyboard navigation.'}],agentSessions:Array.from({length:5},(_,i)=>({subagentId:'worker'+i,agentName:i===0?'Accessibility review':i===1?'Unicode 検証 '+ 'long-name-'.repeat(10):'Layout review '+i,status:i%2?'running':'completed',task:'Check responsive layout and keyboard access',transcript:[{id:'entry'+i,kind:'text',content:'Verified the session boundary and reviewed the layout.',iteration:1}]}))}},{type:'prefs.updated',payload:{autonomy:'off',enhanceEnabled:false,uiLocale:'en'}},...events];
   const offset=(offsets.get(id)||0)+events.length;offsets.set(id,offset);return {offset,events,hasMore:false};
  }
@@ -246,9 +377,36 @@ window.uiInvoke=async(command,args={})=>{
    enqueue(params.id,{type:'key.operation_result',payload:{requestId,success:true}});
   }
   else if(type==='context.debug')enqueue(params.id,{type,payload:{requestId,total:3500,systemPrompt:500,tools:{total:1000,count:30,breakdown:Array.from({length:30},(_,i)=>({name:'workspace-tool-'+i,tokens:33}))},messages:{total:2000,count:1,breakdown:[{role:'user',preview:'Review session workspace',tokens:2000}]},mode:'adaptive'}});
-  else if(type==='providers.list')enqueue(params.id,{type:'provider.catalog',payload:{requestId,providers:[{id:acp?'acp':'fixture',name:acp?'ACP agents':'Fixture provider'}]}});
-  else if(type==='providers.saved')enqueue(params.id,{type,payload:{requestId,providers:[]}});
-  else if(type==='provider.models')enqueue(params.id,{type,payload:{requestId,provider:payload.providerId,models:[{id:model,name:acp?'Fixture agent':model},{id:longModel,name:'Review model'}]}});
+  else if(type==='providers.list')enqueue(params.id,{type:'provider.catalog',payload:{requestId,providers:fresh?[{id:'openai',name:'OpenAI',family:'openai',modelCount:1}]:[{id:acp?'acp':'fixture',name:acp?'ACP agents':'Fixture provider'}]}});
+  else if(type==='providers.saved')enqueue(params.id,{type,payload:{requestId,providers:saved}});
+  else if(type==='provider.models'){
+   const fixtureModels={
+    'openai-chatgpt':{id:'chatgpt-model',name:'ChatGPT fixture model'},
+    'openai':{id:'api-model',name:'API fixture model'},
+    'ollama':{id:'local-model',name:'Local fixture model'},
+   };
+   const models=fresh?[{...fixtureModels[payload.providerId],capabilities:[]}]:[{id:model,name:acp?'Fixture agent':model},{id:longModel,name:'Review model'}];
+   enqueue(params.id,{type,payload:{requestId,provider:payload.providerId,models}});
+  }
+  else if(fresh&&type==='auth.oauth.list')enqueue(params.id,{type:'auth.oauth.providers',payload:{requestId,providers:[{id:'chatgpt-api',providerId:'openai-chatgpt',label:'Continue with ChatGPT'}]}});
+  else if(fresh&&type==='auth.oauth.start'){
+   if(payload.kind!=='chatgpt-api'||payload.providerId!=='openai-chatgpt')throw Error('Unexpected sign-in strategy');
+   oauth.attempt={kind:payload.kind,attemptId:payload.attemptId};
+   enqueue(params.id,{type:'auth.oauth.status',payload:{...oauth.attempt,requestId,phase:'awaiting_browser',authorizeUrl:'https://login.example.test/fixture'}});
+  }
+  else if(fresh&&type==='auth.oauth.cancel'){
+   enqueue(params.id,{type:'auth.oauth.status',payload:{...oauth.attempt,requestId,phase:'error',message:'Sign-in cancelled.'}});
+   oauth.attempt=null;
+  }
+  else if(fresh&&type==='key.add'){
+   saved.push({id:payload.providerId,apiKeys:[{label:payload.label,authMethod:'api_key',isActive:true}]});
+   enqueue(params.id,{type:'key.operation_result',payload:{requestId,success:true}});
+  }
+  else if(fresh&&type==='provider.add'){
+   if(payload.id!=='ollama'||payload.apiKey)throw Error('Expected a keyless local provider');
+   saved.push({id:payload.id,baseUrl:payload.baseUrl,apiKeys:[]});
+   enqueue(params.id,{type:'key.operation_result',payload:{requestId,success:true}});
+  }
   else if(type==='model.switch')enqueue(params.id,{type:'model.switch_result',payload:{requestId,success:true,provider:payload.provider,model:payload.model}});
   else if(type==='acp.config_options' && window.failAcpOptions){
    window.failAcpOptions=false;
@@ -338,7 +496,8 @@ try {
   const serve = process.argv.includes('--serve');
   if (!serve) {
     browser = await chromium.launch({ headless: true });
-    await exerciseCompactLayouts(browser, url);
+    if (!process.argv.includes('--compact-layout')) await exerciseQuickSetup(browser, url);
+    if (!process.argv.includes('--quick-setup')) await exerciseCompactLayouts(browser, url);
   }
   if (serve) {
     console.log(`Desktop UI fixture: ${url}`);
@@ -347,7 +506,10 @@ try {
       process.once('SIGINT', resolve);
       process.once('SIGTERM', resolve);
     });
-  } else if (!process.argv.includes('--compact-layout')) {
+  } else if (
+    !process.argv.includes('--compact-layout') &&
+    !process.argv.includes('--quick-setup')
+  ) {
     for (const mode of ['dark', 'light']) {
       for (const [width, height] of [
         [1440, 900],

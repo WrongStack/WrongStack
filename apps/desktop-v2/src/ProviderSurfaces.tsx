@@ -11,9 +11,10 @@ import type { SetupHost } from '@wrongstack/project-surfaces/setup/setup-host';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { profileHttp } from './engine-http';
-import type { EngineCommand } from './engine-operations';
+import type { EngineCommand, EngineSend } from './engine-operations';
 import type { EngineState } from './engine-state';
 import { backendStream, projectMemoryReviews } from './engine-stream';
+import { InstalledAcpClients } from './InstalledAcpClients';
 import {
   chooseSetupModel,
   prefList,
@@ -22,6 +23,7 @@ import {
 } from './profile-surface-host';
 import { SurfaceFrame, useSurfaceConfirm } from './SurfaceFrame';
 import './provider-surfaces.css';
+import { ProviderOAuth } from './ProviderOAuth';
 import { useProviderNames } from './provider-names';
 
 const NO_PROFILE_PREFS: Record<string, unknown> = {};
@@ -95,18 +97,25 @@ export function ProviderSurfaces({
   state,
   updatePrefs,
   command,
+  send,
   onConfigured,
+  onOtherSignIns,
+  onBack,
 }: {
   page: 'quota' | 'tests' | 'setup';
   state: EngineState;
   updatePrefs: (patch: ModelPrefsPatch) => void;
   command: EngineCommand;
+  send: EngineSend;
   onConfigured: (provider: string, model: string) => void;
+  onOtherSignIns: () => void;
+  onBack?: (() => void) | undefined;
 }) {
   const { t } = useDesktopText();
   const names = useProviderNames(command);
   const confirm = useSurfaceConfirm();
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showKeyProviders, setShowKeyProviders] = useState(false);
   const save = useRef(updatePrefs);
   save.current = updatePrefs;
   const choose = useRef({ command, onConfigured });
@@ -158,7 +167,49 @@ export function ProviderSurfaces({
           {page === 'quota' ? (
             <ProviderQuotaView heading={t('settings.section.quota')} />
           ) : page === 'setup' ? (
-            <SetupScreen />
+            <SetupScreen
+              connectionText={{
+                subtitle: t('providerSettings.quickSetup.subtitle'),
+                step: t('providerSettings.quickSetup.connect'),
+                back: t('providerSettings.quickSetup.changeConnection'),
+                noModels: t('providerSettings.quickSetup.noModels'),
+              }}
+              showKeyProviders={showKeyProviders}
+              renderSignIn={(onConnected) => (
+                <>
+                  {!showKeyProviders && (
+                    <ProviderOAuth
+                      command={command}
+                      send={send}
+                      status={state.results['auth.oauth.status']}
+                      onChatGPTConnected={onConnected}
+                    />
+                  )}
+                  <div className="quick-setup-actions">
+                    <button
+                      type="button"
+                      className="button secondary"
+                      onClick={() => setShowKeyProviders(!showKeyProviders)}
+                    >
+                      {t(
+                        showKeyProviders
+                          ? 'providerSettings.quickSetup.backToSignIn'
+                          : 'providerSettings.quickSetup.useKeyOrLocal',
+                      )}
+                    </button>
+                    <button type="button" className="button secondary" onClick={onOtherSignIns}>
+                      {t('providerSettings.quickSetup.otherSignIns')}
+                    </button>
+                    {onBack && (
+                      <button type="button" className="button secondary" onClick={onBack}>
+                        {t('providerSettings.quickSetup.later')}
+                      </button>
+                    )}
+                  </div>
+                  <InstalledAcpClients />
+                </>
+              )}
+            />
           ) : (
             <ProviderTestView heading={t('settings.section.model-tests')} providerNames={names} />
           )}

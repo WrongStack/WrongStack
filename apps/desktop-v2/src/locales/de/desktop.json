@@ -4744,6 +4744,46 @@
     "keyLabel": "Schlüsselbezeichnung",
     "saveAndUse": "Anbieter speichern und verwenden",
     "saveKey": "API-Schlüssel speichern",
+    "acpClients": {
+      "title": "ACP-Clients auf diesem Computer",
+      "refresh": "Erneut suchen",
+      "scanning": "Installierte Editoren und ACP-Clients werden gesucht…",
+      "failed": "Die lokale Client-Liste konnte nicht gelesen werden. Suche erneut.",
+      "installCli": "Installiere die WrongStack-CLI, damit andere Anwendungen den Agenten starten können.",
+      "empty": "Keine unterstützten Clients oder Editoren gefunden.",
+      "generic": "Andere ACP-Clients können wstack acp als eigenen stdio-Befehl verwenden.",
+      "copy": "Konfiguration für {{client}} kopieren",
+      "guide": "Einrichtungsanleitung",
+      "linkFailed": "Die Anleitung konnte nicht geöffnet werden.",
+      "status": {
+        "custom-agent": "Eigener ACP-Agent",
+        "extension-needed": "ACP-Client-Erweiterung erforderlich",
+        "ai-assistant": "AI Assistant erforderlich",
+        "terminal": "Worktree-Terminal"
+      },
+      "steps": {
+        "zed": "Füge in Zed einen eigenen External Agent hinzu und übernimm diesen Eintrag in deine Einstellungen.",
+        "jetbrains": "Wähle in AI Chat Add Custom Agent und übernimm den Eintrag in acp.json.",
+        "vscode": "Installiere ACP Client und verwende ACP: Add Agent Configuration oder übernimm den Eintrag in deine Einstellungen.",
+        "acpx": "Übernimm den Eintrag in ~/.acpx/config.json und verbinde dich mit dem Agenten wrongstack.",
+        "orca": "Öffne in Orca ein Worktree-Terminal und führe diesen Befehl aus."
+      }
+    },
+    "quickSetup": {
+      "subtitle": "Verbinde einen Anbieter und wähle das gewünschte Modell.",
+      "connect": "Anbieter verbinden",
+      "changeConnection": "Verbindung wechseln",
+      "noModels": "Für diese Verbindung sind keine Modelle verfügbar. Verbinde dich erneut oder wähle einen anderen Anbieter.",
+      "chatgpt": "Mit ChatGPT fortfahren",
+      "chatgptIntro": "Autorisiere WrongStack im Browser für einen berechtigten ChatGPT-Tarif und wähle anschließend ein Modell.",
+      "useSaved": "Gespeicherte ChatGPT-Verbindung nutzen",
+      "chatgptUnavailable": "Die ChatGPT-Anmeldung ist nicht verfügbar. Du kannst einen API-Schlüssel oder einen lokalen Server verwenden.",
+      "browserFailed": "Der Browser konnte nicht automatisch geöffnet werden. Öffne die Anmeldeseite über die Schaltfläche unten.",
+      "useKeyOrLocal": "API-Schlüssel hinzufügen oder lokalen Server nutzen",
+      "backToSignIn": "Zurück zur ChatGPT-Anmeldung",
+      "otherSignIns": "Weitere Kontoanmeldungen",
+      "later": "Später einrichten"
+    },
     "oauth": {
       "noServices": "Keine Anmeldedienste verfügbar",
       "loadingServices": "Anmeldedienste werden geladen…",

@@ -4744,6 +4744,46 @@
     "keyLabel": "Anahtar etiketi",
     "saveAndUse": "Sağlayıcıyı kaydet ve kullan",
     "saveKey": "API anahtarını kaydet",
+    "acpClients": {
+      "title": "Bu bilgisayardaki ACP istemcileri",
+      "refresh": "Yeniden tara",
+      "scanning": "Kurulu editörler ve ACP istemcileri aranıyor…",
+      "failed": "Yerel istemci listesi okunamadı. Tekrar tarayabilirsin.",
+      "installCli": "Ajan komutunu diğer uygulamalarda kullanmak için WrongStack CLI’ı kur.",
+      "empty": "Desteklenen istemci veya editör bulunamadı.",
+      "generic": "Diğer ACP istemcilerinde özel stdio komutu olarak wstack acp kullanabilirsin.",
+      "copy": "{{client}} yapılandırmasını kopyala",
+      "guide": "Kurulum kılavuzu",
+      "linkFailed": "Kılavuz açılamadı.",
+      "status": {
+        "custom-agent": "Özel ACP ajanı",
+        "extension-needed": "ACP Client eklentisi gerekli",
+        "ai-assistant": "AI Assistant gerekli",
+        "terminal": "Çalışma ağacı terminali"
+      },
+      "steps": {
+        "zed": "Zed’de özel bir External Agent ekle ve bu girdiyi ayarlarınla birleştir.",
+        "jetbrains": "AI Chat’te Add Custom Agent’ı seç ve bu girdiyi acp.json ile birleştir.",
+        "vscode": "ACP Client kurulduktan sonra ACP: Add Agent Configuration komutunu kullan veya bu girdiyi ayarlarınla birleştir.",
+        "acpx": "Bu girdiyi ~/.acpx/config.json ile birleştir ve wrongstack ajanına bağlan.",
+        "orca": "Orca’da bir çalışma ağacı terminali aç ve bu komutu çalıştır."
+      }
+    },
+    "quickSetup": {
+      "subtitle": "Bir sağlayıcı bağla ve kullanmak istediğin modeli seç.",
+      "connect": "Sağlayıcı bağla",
+      "changeConnection": "Bağlantıyı değiştir",
+      "noModels": "Bu bağlantıda kullanılabilir model yok. Yeniden bağlan veya başka bir sağlayıcı seç.",
+      "chatgpt": "ChatGPT ile devam et",
+      "chatgptIntro": "Uygun bir ChatGPT planını kullanmak için tarayıcıda WrongStack’e izin ver, ardından bir model seç.",
+      "useSaved": "Kayıtlı ChatGPT bağlantısını kullan",
+      "chatgptUnavailable": "ChatGPT girişi kullanılamıyor. API anahtarıyla veya yerel sunucuyla bağlanabilirsin.",
+      "browserFailed": "Tarayıcı otomatik olarak açılamadı. Aşağıdaki giriş sitesini açma düğmesini kullan.",
+      "useKeyOrLocal": "API anahtarı ekle veya yerel sunucu kullan",
+      "backToSignIn": "ChatGPT girişine dön",
+      "otherSignIns": "Diğer hesaplarla giriş",
+      "later": "Daha sonra kur"
+    },
     "oauth": {
       "noServices": "Kullanılabilir oturum açma hizmeti yok",
       "loadingServices": "Oturum açma hizmetleri yükleniyor…",

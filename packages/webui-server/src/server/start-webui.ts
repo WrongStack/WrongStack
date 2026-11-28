@@ -259,6 +259,7 @@ export async function startWebUI(
     publicWsUrl,
     publicUrl,
     requireToken,
+    desktopAcpClients: opts.desktopAcpClients,
     globalRoot: wpaths.globalRoot,
     globalConfigPath,
     projectRoot,

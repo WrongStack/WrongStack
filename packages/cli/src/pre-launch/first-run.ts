@@ -10,19 +10,19 @@
  * reachable. This gate runs BEFORE the picker and only when nothing is
  * configured, so the catalog wall is never a newcomer's first impression.
  *
- * The four options are the four real ways to get a working model, plus a
- * no-credential escape hatch (setup mode) so the app is always enterable.
- * Options 1–3 delegate to the same auth-menu flows `wstack auth` uses, so
- * there is no second implementation of any credential path here.
+ * Sign-in, API keys and local models use the same auth flows as `wstack auth`.
+ * Setup mode lets the user enter the app before connecting a model.
  */
 
 import type { Config, ModelsRegistry, SecretVault } from '@wrongstack/contracts/types';
 import { hasProviderCredential } from '@wrongstack/core/models';
 import { color, toErrorMessage } from '@wrongstack/core/utils';
 import { PROVIDER_DEFINITIONS } from '@wrongstack/providers/definitions';
+import { detectInstalledAcpClients } from '@wrongstack/runtime/host';
+import { writeAcpClients } from '../acp-client-inventory.js';
 import { addFromCatalog } from '../auth-menu/add-provider.js';
 import { runAuthLocal } from '../auth-menu/local.js';
-import { runOAuthLoginMenu } from '../auth-menu/oauth-menu.js';
+import { runOAuthLoginKind, runOAuthLoginMenu } from '../auth-menu/oauth-menu.js';
 import type { AuthMenuDeps } from '../auth-menu/types.js';
 import type { ReadlineInputReader } from '../input-reader.js';
 import { boxBottom, boxDivider, boxRow, boxTop, theme } from '../picker-ui.js';
@@ -93,38 +93,33 @@ export interface FirstRunDeps {
   reloadConfig: () => Promise<Config>;
 }
 
-function renderWelcome(renderer: TerminalRenderer): void {
-  renderer.write('\n');
-  renderer.write(`${boxTop('Welcome to WrongStack')}\n`);
-  renderer.write(
-    `${boxRow(color.dim('No model is connected yet. Pick how you want to connect one:'))}\n`,
-  );
-  renderer.write(`${boxDivider()}\n`);
-  renderer.write(
-    `${boxRow(
-      `${theme.accent('1')}  ${color.bold('Sign in with a subscription')}  ${color.dim('ChatGPT · Claude · GitHub Copilot')}`,
-    )}\n`,
-  );
-  renderer.write(
-    `${boxRow(
-      `${theme.accent('2')}  ${color.bold('Add an API key')}              ${color.dim('Anthropic · OpenAI · Google · OpenRouter · …')}`,
-    )}\n`,
-  );
-  renderer.write(
-    `${boxRow(
-      `${theme.accent('3')}  ${color.bold('Use a local server')}          ${color.dim('Ollama · LM Studio · vLLM · OmniRoute')}`,
-    )}\n`,
-  );
-  renderer.write(
-    `${boxRow(
-      `${theme.accent('4')}  ${color.bold('Continue without a key')}      ${color.dim('setup mode — explore the app, no model')}`,
-    )}\n`,
-  );
-  renderer.write(`${boxDivider()}\n`);
-  renderer.write(
-    `${boxRow(color.dim('You can change this any time with /auth inside the app, or `wstack auth`.'))}\n`,
-  );
-  renderer.write(`${boxBottom()}\n`);
+function renderWelcome(renderer: TerminalRenderer, clientNames: readonly string[]): void {
+  const options = [
+    ['1', 'Continue with ChatGPT', 'authorize plan usage in your browser'],
+    ['2', 'Add an API key', 'Anthropic · OpenAI · Google · OpenRouter'],
+    ['3', 'Use a local server', 'Ollama · LM Studio · vLLM · OmniRoute'],
+    ['4', 'Continue without a key', 'explore without connecting a model'],
+    ['5', 'Other account sign-ins', 'GitHub Copilot · OpenRouter · …'],
+    ['6', 'Use with an ACP client', 'see installed clients and setup'],
+  ] as const;
+  const row = (label: string) => boxRow(color.dim(label)) + '\n';
+
+  renderer.write('\n' + boxTop('Welcome to WrongStack') + '\n');
+  renderer.write(row('Connect a provider, then choose your default model.'));
+  renderer.write(boxDivider() + '\n');
+  for (const [number, label, description] of options) {
+    renderer.write(
+      boxRow(theme.accent(number) + '  ' + color.bold(label.padEnd(23)) + color.dim(description)) +
+        '\n',
+    );
+  }
+  renderer.write(boxDivider() + '\n');
+  if (clientNames.length) {
+    renderer.write(row('Editors and ACP clients found on this computer:'));
+    for (const name of clientNames) renderer.write(row('  • ' + name));
+  }
+  renderer.write(row('Manage connections later with /auth or wstack auth.'));
+  renderer.write(boxBottom() + '\n');
 }
 
 /**
@@ -135,6 +130,7 @@ function renderWelcome(renderer: TerminalRenderer): void {
  */
 export async function runFirstRunSetup(deps: FirstRunDeps): Promise<FirstRunOutcome> {
   const { renderer, reader } = deps;
+  const inventory = await detectInstalledAcpClients();
   const authDeps: AuthMenuDeps = {
     renderer,
     reader,
@@ -144,10 +140,13 @@ export async function runFirstRunSetup(deps: FirstRunDeps): Promise<FirstRunOutc
   };
 
   for (;;) {
-    renderWelcome(renderer);
+    renderWelcome(
+      renderer,
+      inventory.clients.map((client) => client.name),
+    );
     const answer = (
       await reader.readLine(
-        `\n${color.amber('?')} Choose ${color.dim('(1-4)')} ${color.dim('[q to quit]')}: `,
+        `\n${color.amber('?')} Choose ${color.dim('(1-6)')} ${color.dim('[q to quit]')}: `,
       )
     )
       .trim()
@@ -163,18 +162,21 @@ export async function runFirstRunSetup(deps: FirstRunDeps): Promise<FirstRunOutc
     if (answer === '4' || answer === 'setup' || answer === 'skip') {
       return { kind: 'setup-mode' };
     }
+    if (answer === '6' || answer === 'acp') {
+      writeAcpClients(renderer, inventory);
+      continue;
+    }
 
-    // Wrapped rather than passed by reference: the three flows have different
-    // arities and return types, and a union of their signatures is not
-    // callable. Each wrapper pins the one call shape this gate uses.
     const flow: (() => Promise<unknown>) | undefined =
-      answer === '1' || answer === 'signin' || answer === 'login'
-        ? () => runOAuthLoginMenu(authDeps)
+      answer === '1' || answer === 'chatgpt'
+        ? () => runOAuthLoginKind(authDeps, 'chatgpt-api')
         : answer === '2' || answer === 'key' || answer === 'api'
           ? () => addFromCatalog(authDeps)
           : answer === '3' || answer === 'local'
             ? () => runAuthLocal(authDeps)
-            : undefined;
+            : answer === '5' || answer === 'signin' || answer === 'login'
+              ? () => runOAuthLoginMenu(authDeps)
+              : undefined;
 
     if (!flow) {
       renderer.writeError(`Unknown selection: "${answer}"`);

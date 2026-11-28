@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T22:02:38.171Z",
+  "generatedAt": "2026-11-28T22:27:40.008Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6680,
-    "testFiles": 6619,
-    "sourceLines": 1370781,
+    "sourceFiles": 6683,
+    "testFiles": 6621,
+    "sourceLines": 1371431,
     "workspaceEdges": 268,
-    "moduleEdges": 19627,
+    "moduleEdges": 19639,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -231,7 +231,7 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 655,
+      "sourceFiles": 656,
       "testFiles": 758,
       "workspaceDependencies": [
         "@wrongstack/acp",
@@ -427,7 +427,7 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 591,
+      "sourceFiles": 592,
       "testFiles": 421,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -877,8 +877,8 @@
     {
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
-      "sourceFiles": 136,
-      "testFiles": 106,
+      "sourceFiles": 137,
+      "testFiles": 107,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -912,7 +912,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 106
+          "testFiles": 107
         }
       ]
     },
@@ -1258,7 +1258,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 366,
-      "testFiles": 459,
+      "testFiles": 460,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1293,7 +1293,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 459
+          "testFiles": 460
         }
       ]
     },
@@ -25243,6 +25243,12 @@
         ]
       },
       {
+        "file": "packages/runtime/tests/installed-acp-clients.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/runtime/tests/ladder-usage-nan.test.ts",
         "projects": [
           "root-node"
@@ -35113,6 +35119,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/desktop-acp-clients-http.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/discover-mailbox-bridge.test.ts",
         "projects": [
           "root-node"
@@ -42842,7 +42854,7 @@
     },
     {
       "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
-      "lines": 786,
+      "lines": 807,
       "relativeImports": 49
     }
   ],
@@ -42978,6 +42990,11 @@
       "relativeImports": 4
     },
     {
+      "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
+      "lines": 807,
+      "relativeImports": 49
+    },
+    {
       "file": "apps/desktop-v2/src/RosterRuntimeEditor.tsx",
       "lines": 800,
       "relativeImports": 11
@@ -43001,11 +43018,6 @@
       "file": "packages/plugins/src/branch-guard/index.ts",
       "lines": 787,
       "relativeImports": 1
-    },
-    {
-      "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
-      "lines": 786,
-      "relativeImports": 49
     },
     {
       "file": "packages/vibeui/src/lib/use-session.ts",

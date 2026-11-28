@@ -16,23 +16,28 @@ import { openExternal } from './platform';
 import { surfaceI18n } from './surface-i18n';
 import './provider-oauth.css';
 
+const CHATGPT_PLAN_SIGN_IN = 'chatgpt-api';
+
 export function ProviderOAuth({
   command,
   send,
   status,
+  onChatGPTConnected,
 }: {
   command: EngineCommand;
   send: EngineSend;
   status: Record<string, unknown> | undefined;
+  onChatGPTConnected?: (providerId: string) => void;
 }) {
   const { t } = useDesktopText();
+  const quickSetup = onChatGPTConnected !== undefined;
   const aliasWords = {
     invalid: t('providerSettings.oauth.aliasInvalid'),
     exists: t('providerSettings.oauth.aliasExists'),
   };
   const [strategies, setStrategies] = useState<Record<string, unknown>[] | null>(null),
     [saved, setSaved] = useState<Record<string, unknown>[]>([]);
-  const [kind, setKind] = useState(''),
+  const [selectedKind, setKind] = useState(''),
     [mode, setMode] = useState('default'),
     [alias, setAlias] = useState('');
   const [attempt, setAttempt] = useState<OAuthAttempt | null>(null),
@@ -45,6 +50,7 @@ export function ProviderOAuth({
   const mounted = useRef(true),
     live = useRef<OAuthAttempt | null>(null),
     verified = useRef(''),
+    openedInBrowser = useRef(''),
     operation = useRef(0);
   live.current = attempt;
   useEffect(() => {
@@ -86,22 +92,33 @@ export function ProviderOAuth({
         if (!mounted.current || live.current?.attemptId !== id) return;
         const accounts = entries(reply['providers']);
         setSaved(accounts);
-        const account = accounts.find((item) => item['id'] === attempt['providerId']);
-        if (!account || !entries(account['apiKeys']).some((key) => key['authMethod'] === 'oauth'))
+        const providerId = attempt['providerId'];
+        const account = accounts.find((item) => item['id'] === providerId);
+        const credential = entries(account?.['apiKeys']).find(
+          (key) => key['authMethod'] === 'oauth' && (!quickSetup || key['isActive'] === true),
+        );
+        if (typeof providerId !== 'string' || !credential)
           throw Error(t('providerSettings.oauth.unverified'));
-        setNotice(t('providerSettings.oauth.signedIn', { account: account['id'] }));
+        setNotice(t('providerSettings.oauth.signedIn', { account: providerId }));
         void send('providers.saved').catch(() => {});
+        onChatGPTConnected?.(providerId);
       })
       .catch((error) => {
         if (mounted.current && live.current?.attemptId === id) setError(String(error));
       });
-  }, [attempt, command, send, t]);
+  }, [attempt, command, onChatGPTConnected, quickSetup, send, t]);
+  const kind = quickSetup ? CHATGPT_PLAN_SIGN_IN : selectedKind;
   const strategy = strategies?.find((item) => item['id'] === kind),
     active = oauthActive(attempt);
   const target = mode === 'default' ? String(strategy?.['providerId'] ?? '') : alias.trim();
-  const start = async () => {
-    const account = review;
-    if (!account || busy) return;
+  const savedTarget = saved.find((item) => item['id'] === target);
+  const canUseSaved =
+    quickSetup &&
+    entries(savedTarget?.['apiKeys']).some(
+      (key) => key['authMethod'] === 'oauth' && key['isActive'] === true,
+    );
+  const start = async (account: string) => {
+    if (!account || busy || active) return;
     const action = ++operation.current;
     setBusy(true);
     setReview(null);
@@ -184,117 +201,174 @@ export function ProviderOAuth({
     }
   };
   const link = oauthUrl(attempt?.['authorizeUrl'] ?? attempt?.['verificationUri']);
+  useEffect(() => {
+    if (
+      !quickSetup ||
+      !link ||
+      attempt?.phase !== 'awaiting_browser' ||
+      openedInBrowser.current === attempt.attemptId
+    )
+      return;
+    openedInBrowser.current = attempt.attemptId;
+    void openExternal(link).catch(() => {
+      if (mounted.current && live.current?.attemptId === attempt.attemptId)
+        setNotice(t('providerSettings.quickSetup.browserFailed'));
+    });
+  }, [attempt, link, quickSetup, t]);
   return (
-    <section className="provider-oauth" aria-label={t('providerSettings.oauth.label')}>
-      <header>
-        <span className="eyebrow">{t('providerSettings.oauth.eyebrow')}</span>
-        <h3>{t('providerSettings.oauth.title')}</h3>
-        <p>{t('providerSettings.oauth.intro')}</p>
-      </header>
-      <div className="oauth-controls">
-        <label>
-          {t('providerSettings.oauth.service')}
-          <select
-            aria-label={t('providerSettings.oauth.serviceLabel')}
-            value={kind}
-            disabled={active || busy}
-            onChange={(event) => {
-              setKind(event.target.value);
-              setAlias('');
-              setError('');
-            }}
-          >
-            {!strategies?.length && (
-              <option value="">
-                {strategies
-                  ? t('providerSettings.oauth.noServices')
-                  : t('providerSettings.oauth.loadingServices')}
-              </option>
+    <section
+      className={quickSetup ? 'provider-oauth quick-setup-oauth' : 'provider-oauth'}
+      aria-label={t('providerSettings.oauth.label')}
+    >
+      {quickSetup ? (
+        <>
+          <p>{t('providerSettings.quickSetup.chatgptIntro')}</p>
+          <div className="oauth-controls">
+            {canUseSaved && (
+              <button
+                type="button"
+                className="button primary"
+                disabled={active || busy}
+                onClick={() => onChatGPTConnected(target)}
+              >
+                {t('providerSettings.quickSetup.useSaved')}
+              </button>
             )}
-            {strategies?.map((item) => (
-              <option key={String(item['id'])} value={String(item['id'])}>
-                {String(item['label'])}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('providerSettings.oauth.connection')}
-          <select
-            aria-label={t('providerSettings.oauth.connectionLabel')}
-            value={mode}
-            disabled={active || busy}
-            onChange={(event) => {
-              setMode(event.target.value);
-              setAlias('');
-            }}
-          >
-            <option value="default">{t('providerSettings.oauth.mode.default')}</option>
-            <option value="new">{t('providerSettings.oauth.mode.new')}</option>
-            <option value="existing">{t('providerSettings.oauth.mode.existing')}</option>
-          </select>
-        </label>
-        {mode === 'new' && (
-          <label>
-            {t('providerSettings.oauth.accountName')}
-            <input
-              aria-label={t('providerSettings.oauth.accountNameLabel')}
-              value={alias}
-              maxLength={80}
-              disabled={active || busy}
-              onChange={(event) => setAlias(event.target.value)}
-              placeholder="work-account"
-            />
-          </label>
-        )}
-        {mode === 'existing' && (
-          <label>
-            {t('providerSettings.oauth.savedAccount')}
-            <select
-              aria-label={t('providerSettings.oauth.savedAccountLabel')}
-              value={alias}
-              disabled={active || busy}
-              onChange={(event) => setAlias(event.target.value)}
+            <button
+              type="button"
+              className={canUseSaved ? 'button secondary' : 'button primary'}
+              disabled={!strategy || active || busy}
+              onClick={() => {
+                if (savedTarget) setReview(target);
+                else void start(target);
+              }}
             >
-              <option value="">{t('providerSettings.oauth.chooseAccount')}</option>
-              {saved
-                .filter((item) =>
-                  entries(item['apiKeys']).some((key) => key['authMethod'] === 'oauth'),
-                )
-                .map((item) => (
-                  <option key={String(item['id'])}>{String(item['id'])}</option>
+              {t('providerSettings.quickSetup.chatgpt')}
+            </button>
+          </div>
+          {!strategy && (
+            <p className="field-help" role="status">
+              {t(
+                strategies
+                  ? 'providerSettings.quickSetup.chatgptUnavailable'
+                  : 'providerSettings.oauth.loadingServices',
+              )}
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <header>
+            <span className="eyebrow">{t('providerSettings.oauth.eyebrow')}</span>
+            <h3>{t('providerSettings.oauth.title')}</h3>
+            <p>{t('providerSettings.oauth.intro')}</p>
+          </header>
+          <div className="oauth-controls">
+            <label>
+              {t('providerSettings.oauth.service')}
+              <select
+                aria-label={t('providerSettings.oauth.serviceLabel')}
+                value={kind}
+                disabled={active || busy}
+                onChange={(event) => {
+                  setKind(event.target.value);
+                  setAlias('');
+                  setError('');
+                }}
+              >
+                {!strategies?.length && (
+                  <option value="">
+                    {strategies
+                      ? t('providerSettings.oauth.noServices')
+                      : t('providerSettings.oauth.loadingServices')}
+                  </option>
+                )}
+                {strategies?.map((item) => (
+                  <option key={String(item['id'])} value={String(item['id'])}>
+                    {String(item['label'])}
+                  </option>
                 ))}
-            </select>
-          </label>
-        )}
-        <button
-          type="button"
-          className="button primary"
-          disabled={!strategy || active || busy}
-          onClick={() => {
-            const issue = oauthAliasIssue(
-              target,
-              saved.map((item) => String(item['id'])),
-              mode === 'new',
-              aliasWords,
-            );
-            setError(issue ?? '');
-            if (!issue) setReview(target);
-          }}
-        >
-          {t('providerSettings.oauth.start')}
-        </button>
-      </div>
-      {typeof strategy?.['description'] === 'string' && (
-        <p className="field-help">{strategy['description']}</p>
-      )}
-      {Array.isArray(strategy?.['notes']) && (
-        <details>
-          <summary>{t('providerSettings.oauth.guidance')}</summary>
-          {strategy['notes'].map((note, index) => (
-            <p key={index}>{String(note)}</p>
-          ))}
-        </details>
+              </select>
+            </label>
+            <label>
+              {t('providerSettings.oauth.connection')}
+              <select
+                aria-label={t('providerSettings.oauth.connectionLabel')}
+                value={mode}
+                disabled={active || busy}
+                onChange={(event) => {
+                  setMode(event.target.value);
+                  setAlias('');
+                }}
+              >
+                <option value="default">{t('providerSettings.oauth.mode.default')}</option>
+                <option value="new">{t('providerSettings.oauth.mode.new')}</option>
+                <option value="existing">{t('providerSettings.oauth.mode.existing')}</option>
+              </select>
+            </label>
+            {mode === 'new' && (
+              <label>
+                {t('providerSettings.oauth.accountName')}
+                <input
+                  aria-label={t('providerSettings.oauth.accountNameLabel')}
+                  value={alias}
+                  maxLength={80}
+                  disabled={active || busy}
+                  onChange={(event) => setAlias(event.target.value)}
+                  placeholder="work-account"
+                />
+              </label>
+            )}
+            {mode === 'existing' && (
+              <label>
+                {t('providerSettings.oauth.savedAccount')}
+                <select
+                  aria-label={t('providerSettings.oauth.savedAccountLabel')}
+                  value={alias}
+                  disabled={active || busy}
+                  onChange={(event) => setAlias(event.target.value)}
+                >
+                  <option value="">{t('providerSettings.oauth.chooseAccount')}</option>
+                  {saved
+                    .filter((item) =>
+                      entries(item['apiKeys']).some((key) => key['authMethod'] === 'oauth'),
+                    )
+                    .map((item) => (
+                      <option key={String(item['id'])}>{String(item['id'])}</option>
+                    ))}
+                </select>
+              </label>
+            )}
+            <button
+              type="button"
+              className="button primary"
+              disabled={!strategy || active || busy}
+              onClick={() => {
+                const issue = oauthAliasIssue(
+                  target,
+                  saved.map((item) => String(item['id'])),
+                  mode === 'new',
+                  aliasWords,
+                );
+                setError(issue ?? '');
+                if (!issue) setReview(target);
+              }}
+            >
+              {t('providerSettings.oauth.start')}
+            </button>
+          </div>
+          {typeof strategy?.['description'] === 'string' && (
+            <p className="field-help">{strategy['description']}</p>
+          )}
+          {Array.isArray(strategy?.['notes']) && (
+            <details>
+              <summary>{t('providerSettings.oauth.guidance')}</summary>
+              {strategy['notes'].map((note, index) => (
+                <p key={index}>{String(note)}</p>
+              ))}
+            </details>
+          )}
+        </>
       )}
       {error && (
         <p className="session-error" role="alert">
@@ -373,7 +447,7 @@ export function ProviderOAuth({
           )}
         </section>
       )}
-      <p className="field-help">{t('providerSettings.oauth.removeHint')}</p>
+      {!quickSetup && <p className="field-help">{t('providerSettings.oauth.removeHint')}</p>}
       {review && (
         <Modal onClose={() => setReview(null)}>
           <h2 id="dialog-title">{t('providerSettings.oauth.reviewTitle')}</h2>
@@ -395,7 +469,7 @@ export function ProviderOAuth({
             <button type="button" className="button secondary" onClick={() => setReview(null)}>
               {t('providerSettings.oauth.keep')}
             </button>
-            <button type="button" className="button primary" onClick={() => void start()}>
+            <button type="button" className="button primary" onClick={() => void start(review)}>
               {t('providerSettings.oauth.begin')}
             </button>
           </div>

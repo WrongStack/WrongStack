@@ -12,3 +12,57 @@
   min-height: 0;
   overflow: visible;
 }
+.provider-surface .quick-setup-oauth {
+  margin: 0;
+  padding: 16px;
+  background: var(--surface);
+}
+.quick-setup-oauth .oauth-controls {
+  margin: 12px 0 0;
+}
+.quick-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.installed-acp-clients {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-lg);
+}
+.installed-acp-clients > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.installed-acp-clients p {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.installed-acp-clients details {
+  margin-top: 10px;
+  padding-block: 8px;
+  border-top: 1px solid var(--border);
+}
+.installed-acp-clients summary {
+  cursor: pointer;
+}
+.installed-acp-clients summary span {
+  margin-inline-start: 8px;
+  color: var(--muted);
+}
+.installed-acp-config {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  margin-block: 8px;
+}
+.installed-acp-config pre {
+  padding: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+}

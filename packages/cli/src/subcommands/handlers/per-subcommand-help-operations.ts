@@ -67,7 +67,7 @@ export const OPERATIONS_HELP_ENTRIES: Record<string, PerSubcommandHelp> = {
       'Run WrongStack as an ACP server (stdio) for editor clients (Zed, JetBrains, ' +
       'VS Code ACP), or orchestrate external ACP agents through spawn, probe, bench, ' +
       'and parallel fan-out.',
-    usage: 'wstack acp [server|list|config|sync|spawn|parallel|probe|bench] [...]',
+    usage: 'wstack acp [server|list|clients|config|sync|spawn|parallel|probe|bench] [...]',
     subcommands: [
       { name: 'server / serve', description: 'Start WrongStack as an ACP stdio server (default).' },
       {
@@ -81,6 +81,7 @@ export const OPERATIONS_HELP_ENTRIES: Record<string, PerSubcommandHelp> = {
           'Same as --mode yolo: act without asking, like `wstack --yolo`; destructive calls still ask.',
       },
       { name: 'list', description: 'List available ACP agents from the cache.' },
+      { name: 'clients [--json]', description: 'Find local ACP clients and show how to connect.' },
       {
         name: 'config <id> [--json]',
         description: 'Read native model and effort options from an installed agent.',

@@ -86,6 +86,7 @@ export interface CreateHttpServerOptions {
   apiToken?: string | undefined;
   /** Force HTTP token auth even on loopback binds, useful behind public tunnels. */
   requireToken?: boolean | undefined;
+  desktopAcpClients?: boolean | undefined;
   /**
    * Extra `Host`/`Origin` hostnames accepted by the CSRF/rebinding guard, for
    * operators fronting the WebUI with a tunnel or reverse proxy. The hostname
@@ -231,6 +232,7 @@ export function resolveCreateHttpServerOptions(
     globalRoot: input.globalRoot,
     apiToken: input.apiToken,
     requireToken: input.requireToken,
+    desktopAcpClients: input.desktopAcpClients,
     allowedHostnames: input.allowedHostnames,
     enableWsCookie: input.enableWsCookie ?? true,
     secureCookies: input.secureCookies ?? inferSecureCookies(input.publicWsUrl),
@@ -359,6 +361,22 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
 
       if (shouldSetAuthCookie && opts.apiToken) {
         setAuthCookieHeaders(res, opts.apiToken, secureCookies);
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/desktop/acp-clients') {
+        if (!opts.desktopAcpClients || !isLoopbackBind(opts.host) || !accessTokenOk) {
+          res.writeHead(404, { 'Cache-Control': 'no-store' });
+          res.end();
+          return;
+        }
+        const { detectInstalledAcpClients } = await import('@wrongstack/runtime/host');
+        const inventory = await detectInstalledAcpClients();
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify(inventory));
+        return;
       }
 
       const integrationMatch = /^\/api\/integrations\/(hq|wrong-proxy)\/status$/.exec(url.pathname);

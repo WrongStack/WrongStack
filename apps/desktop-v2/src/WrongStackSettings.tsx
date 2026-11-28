@@ -439,9 +439,16 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
       setBusy(false);
     }
   };
-  const configured = (provider: string, model: string) => {
+  const configured = (provider: string, model: string, startSession = false) => {
     const session = vm.snapshot.sessions.find((session) => session.id === vm.settingsReturnSession);
-    if (!session) return;
+    if (!session) {
+      if (startSession) {
+        vm.showFleet();
+        if (vm.snapshot.projects.length) vm.newSession();
+        else vm.setSection('projects');
+      }
+      return;
+    }
     void vm.run(async () => {
       await request('engine.send', {
         id: session.id,
@@ -626,7 +633,21 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
               page={section === 'model-tests' ? 'tests' : section === 'quota' ? 'quota' : 'setup'}
               state={state}
               command={command}
-              onConfigured={configured}
+              send={send}
+              onConfigured={(provider, model) => configured(provider, model, true)}
+              onOtherSignIns={() => openSection('providers', true)}
+              onBack={
+                state.needsSetup
+                  ? () => {
+                      const session = vm.snapshot.sessions.find(
+                        (item) => item.id === vm.settingsReturnSession,
+                      );
+                      vm.setSettingsReturnSession(null);
+                      if (session) vm.jumpToSession(session);
+                      else vm.showFleet();
+                    }
+                  : undefined
+              }
               updatePrefs={(patch) =>
                 void command('prefs.update', { ...patch }, ['key.operation_result']).catch(
                   vm.reportError,
