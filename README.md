@@ -55,16 +55,16 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.7.26
+### What's new in 1.7.27
 
-- **More GitHub in WebUI:** open issues and pull requests, search GitHub,
-  pick labels and show only your own items from the GitHub view.
-- **Terminal reconnect:** WebUI's integrated terminal keeps its shell for a
-  minute after a dropped connection and replays what you missed.
-- **Fewer false secret blocks:** the default secret-scanner no longer blocks
-  camelCase source or translated UI labels.
-- **Fixes:** composer chips, Desktop sidebar rows, MCP resource errors,
-  mailbox safety, small-terminal TUI layouts and accessibility.
+- **One call-graph tool:** `codebase-calls` replaces the incoming/outgoing
+  pair, and overlapping tools tell the model what to use instead.
+- **ACP tool calls in WrongStack's shape:** an ACP agent's reads, edits and
+  commands show as the matching WrongStack tools, with paths and diffs.
+- **Only this session's work:** auto-review, specialists and the dependency
+  watcher no longer act on a peer session's changes.
+- **Fixes:** symlink-aware write guards, a TUI panel launcher, a Desktop
+  session bar, WebUI credential reloads and plain-language Desktop states.
 
 Every earlier release is in the [changelog](CHANGELOG.md).
 
@@ -318,7 +318,7 @@ required**. Each row links to its full write-up in
 
 | Capability | What you get |
 |------------|--------------|
-| [Tools & code intelligence](docs/capabilities.md#tools--code-intelligence) | 82 built-in tools, a SQLite/FTS5 codebase index with call-graph navigation, dead-code cleanup with rollback, and [ToolFlow](docs/toolflow.md) for scripted tool batches |
+| [Tools & code intelligence](docs/capabilities.md#tools--code-intelligence) | 80 built-in tools, a SQLite/FTS5 codebase index with call-graph navigation, dead-code cleanup with rollback, and [ToolFlow](docs/toolflow.md) for scripted tool batches |
 | [Autonomy & goals](docs/capabilities.md#autonomy--goals) | Scheduled automation jobs, `/goal` loops governed by the Brain, project goal tracking, `/nextsteps`, YOLO/YOLO+ and `/solo` |
 | [Multi-agent fleet + Director](docs/capabilities.md#multi-agent-fleet--director) | A specialist roster under a Director; each subagent has its own budget and a replayable transcript |
 | [Self-improving roster agents](docs/capabilities.md#self-improving-roster-agents) | Roles learn project-specific practice per skill and load the useful parts on the next spawn |
@@ -382,7 +382,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- Release notes: **v1.7.26**; versions follow semver
+- Release notes: **v1.7.27**; versions follow semver
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements

@@ -7,6 +7,78 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.27] — 2026-11-28
+
+One `codebase-calls` tool replaces the incoming/outgoing pair, and tools
+that overlap now tell the model what to use instead. An ACP agent's own
+tool calls show as the WrongStack tools they match, the TUI gets a
+searchable panel launcher, and Desktop sessions get their own view bar.
+Plugins that react to file changes act only on this session's work, and
+write guards see through in-project symlinks.
+
+### Added
+
+- Tools: `codebase-calls` takes a `direction` (incoming, outgoing or both)
+  and replaces `codebase-incoming-calls` and `codebase-outgoing-calls`. The
+  old tools stay registered as deprecated but leave the tier presets, the
+  tool gateway and the `wstack tools` listing; Token Saving now exposes 22
+  tools directly. `read_url_content` is deprecated in favour of `fetch`.
+- Tools: tools that overlap with a cheaper or more precise one say when not
+  to use them and what to use instead (browser, diff, fetch, LSP, delegate,
+  director, mail, session notes, SAGE and vector memory queries, and the
+  codebase index family).
+- ACP: an ACP agent's tool calls show as the WrongStack tool they match
+  (read, edit, write, bash, grep, glob, web fetch, delegate or the MCP tool)
+  with project-relative paths and their diffs, in Desktop, WebUI and the
+  TUI. Results drop the adapter's Markdown fence, `cat -n` line numbers and
+  a command's JSON envelope.
+- TUI: a searchable panel launcher opens the same panels as the function
+  keys; settings are grouped into sections and search covers every field.
+- Desktop: the open session's views, repository, sandbox and Stop get
+  their own bar under the session tab, so the branch name stays visible.
+- auto-review skips files marked `linguist-generated`.
+
+### Changed
+
+- auto-review and the specialist wake-ups act only on files this session
+  changed, not on files that were dirty before or a peer session's work in
+  progress.
+- The dependency watcher asks for an audit only when a dependency is added
+  or its range changes, so a release bump no longer starts one research
+  agent per manifest.
+- `wstack sage service install` no longer switches the profile to
+  WrongMemory; run `wstack sage service use wrongmemory` to opt in.
+- Desktop: Brain, Chronicle, the roster, mailbox, history and Chimera
+  reviews show one state at a time, errors and empty states say what failed
+  in plain words, and scrollbars follow the theme.
+
+### Fixed
+
+- Security: path-guard, adversary-mode, the dependency-upgrade sandbox,
+  pr-drafter, the template engine and the read-mode `.temp_files`
+  exception resolve in-project symlinks, so a link can no longer alias a
+  protected file such as `.git/hooks` or `.env`. path-guard also reads a
+  quoted segment glued to the text after it.
+- Core: `add_note` with an index inserts after that message, and the
+  Windows sandbox quotes argv tokens that contain spaces or `&`.
+- WebUI server: an older credential reload can no longer overwrite a newer
+  one, `goal.failed` broadcasts a sanitized error, a failed session-registry
+  read is reported instead of "not found", and tool runs are logged like
+  the CLI's.
+- CLI: `--tui` / `--no-tui` stay in force when startup prompts are skipped.
+- TUI: Ctrl+C never hits the `c` trust shortcut, mouse input stays attached
+  across focus and layout changes, and batched terminal reads are handled.
+- Plugins: adversary-mode's tamper guard tells reads from writes, `nul` is
+  a null device only in PowerShell, gitignore-guard lets env templates be
+  committed, todo-listener sends the update its cooldown held back,
+  context-pins shows pins other sessions add, and dep-guard's lockfile note
+  fits the hook budget.
+- SAGE: an explicit source review gets its own deadline instead of the
+  250 ms injection cap.
+- Mailbox: a check no longer says "(marked read)" after a failed ack.
+- Desktop: a 404 without a server message no longer asks you to update the
+  engine; settings, the composer and the session bar fit narrow windows.
+
 ## [1.7.26] — 2026-11-28
 
 The GitHub view can now open issues and pull requests, search GitHub and
