@@ -45,7 +45,10 @@ export function useGitHubRepository() {
         if (!controller.signal.aborted) setState({ session, data });
       })
       .catch((reason: Error) => {
-        if (!controller.signal.aborted) setError({ scope, text: reason.message });
+        // A body that is not JSON says nothing a reader can act on ("Unexpected end of input"):
+        // the failure is reported, its parser wording is not.
+        if (!controller.signal.aborted)
+          setError({ scope, text: reason instanceof SyntaxError ? '' : reason.message });
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

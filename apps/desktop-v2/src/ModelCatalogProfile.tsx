@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand } from './engine-operations';
 import { record } from './engine-values';
 
@@ -42,11 +43,26 @@ export function useModelProfile(command: EngineCommand) {
         if (active) setProfile(value);
       })
       .catch((error) => {
-        if (active) setError(String(error));
+        // The message alone: String(error) read "Error: The profile engine did not report…".
+        if (active) setError(error instanceof Error ? error.message : String(error));
       });
     return () => {
       active = false;
     };
   }, [command, attempt]);
   return { profile, error, retry: useCallback(() => setAttempt((value) => value + 1), []) };
+}
+
+/** The catalog page's heading, the same before the profile is identified as after. */
+export function ModelCatalogHeading() {
+  const { t } = useDesktopText();
+  return (
+    <header className="settings-section-heading">
+      <div>
+        <span className="eyebrow">{t('modelCatalog.eyebrow')}</span>
+        <h2>{t('modelCatalog.title')}</h2>
+        <p>{t('modelCatalog.intro')}</p>
+      </div>
+    </header>
+  );
 }

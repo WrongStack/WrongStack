@@ -1,13 +1,12 @@
 import type { KanbanBoardPresence, KanbanEvent, KanbanTask } from '@wrongstack/kanban';
-import { Columns3, Copy, History, Plus, Trash2, X } from 'lucide-react';
+import { Copy, History, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { displayLocale, useAppTranslation } from '../lib/i18n';
 import { useHorizontalScroll } from '../lib/useHorizontalScroll';
 import { cn } from '../lib/utils';
-import { EmptyState } from '../ui/empty-state';
 import { PageMotif } from '../ui/PageMotif';
 import { useKanbanHost, useKanbanSocket } from './feed';
-import { BoardHeading, BoardPresence, SupervisorBar } from './KanbanBoardChrome';
+import { BoardHeading, BoardPresence, NoBoardSelected, SupervisorBar } from './KanbanBoardChrome';
 import { KanbanBoardSidebar } from './KanbanBoardSidebar';
 import {
   collectActiveSessionIds,
@@ -653,12 +652,7 @@ export function KanbanView({ onClose }: { onClose?: (() => void) | undefined }) 
               )}
             </>
           ) : (
-            <EmptyState
-              icon={<Columns3 />}
-              title={t('activity:kanban.noBoardSelected')}
-              description={t('activity:kanbanText.createOrSelectBoard')}
-              panel={false}
-            />
+            <NoBoardSelected hasBoards={boards.length > 0} />
           )}
         </section>
       </main>

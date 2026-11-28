@@ -5,11 +5,20 @@ import type {
   KanbanSupervisorSnapshot,
 } from '@wrongstack/kanban';
 import type { TFunction } from 'i18next';
-import { Activity, ChevronDown, CircleUserRound, Clock3, Save, ShieldCheck } from 'lucide-react';
+import {
+  Activity,
+  ChevronDown,
+  CircleUserRound,
+  Clock3,
+  Columns3,
+  Save,
+  ShieldCheck,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { ChipMultiSelect } from '../ui/ChipMultiSelect';
+import { EmptyState } from '../ui/empty-state';
 import { ModelPicker } from '../ui/ModelPicker';
 import { useModelCandidates as useProviderModels } from './feed';
 import { enumLabel, ROUTING_MODE_KEYS } from './kanban-labels';
@@ -428,5 +437,22 @@ function SelectField({
         ))}
       </select>
     </label>
+  );
+}
+
+/** The board area with no board open: with none yet it says so, not "create or select". */
+export function NoBoardSelected({ hasBoards }: { hasBoards: boolean }) {
+  const { t } = useAppTranslation();
+  return (
+    <EmptyState
+      icon={<Columns3 />}
+      title={t(hasBoards ? 'activity:kanban.noBoardSelected' : 'activity:kanban.noBoards')}
+      description={t(
+        hasBoards
+          ? 'activity:kanbanText.createOrSelectBoard'
+          : 'activity:kanbanText.nameFirstBoard',
+      )}
+      panel={false}
+    />
   );
 }

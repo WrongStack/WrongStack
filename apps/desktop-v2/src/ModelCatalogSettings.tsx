@@ -9,6 +9,7 @@ import { LegacyModelDraftNotice } from './LegacyModelDraftNotice';
 import { Modal } from './Modal';
 import { ModelAdvancedFields } from './ModelAdvancedFields';
 import {
+  ModelCatalogHeading,
   type ModelProfileIdentity,
   useModelProfile,
   verifyModelProfile,
@@ -46,8 +47,12 @@ export function ModelCatalogSettings({ command }: { command: EngineCommand }) {
   const context = useModelProfile(command);
   if (!context.profile)
     return (
-      <section aria-label={t('modelCatalog.label')}>
-        <p role={context.error ? 'alert' : 'status'}>
+      <section className="model-catalog-settings" aria-label={t('modelCatalog.label')}>
+        <ModelCatalogHeading />
+        <p
+          role={context.error ? 'alert' : 'status'}
+          className={context.error ? 'composer-error' : undefined}
+        >
           {context.error || t('modelCatalog.identifying')}
         </p>
         {context.error && (
@@ -280,13 +285,7 @@ function ProfileModelCatalogSettings({
   };
   return (
     <section className="model-catalog-settings" aria-label={t('modelCatalog.label')}>
-      <header className="settings-section-heading">
-        <div>
-          <span className="eyebrow">{t('modelCatalog.eyebrow')}</span>
-          <h2>{t('modelCatalog.title')}</h2>
-          <p>{t('modelCatalog.intro')}</p>
-        </div>
-      </header>
+      <ModelCatalogHeading />
       {!providers.length && <p>{t('modelCatalog.noProviders')}</p>}
       <div className="model-catalog-toolbar">
         <label>

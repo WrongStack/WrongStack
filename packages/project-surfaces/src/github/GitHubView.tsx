@@ -296,13 +296,13 @@ export function GitHubView() {
           )}
         </div>
       </header>
-      {state.error ? (
+      {state.error !== null ? (
         <div
           role="alert"
           className="m-6 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm"
         >
           {t('activity:github.status.unavailable')}
-          <p className="mt-2 break-words text-muted-foreground">{state.error}</p>
+          {state.error && <p className="mt-2 break-words text-muted-foreground">{state.error}</p>}
         </div>
       ) : !view ? (
         <p role="status" className="p-6 text-sm text-muted-foreground">
