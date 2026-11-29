@@ -167,5 +167,5 @@ contract types.
 - Plugin authoring: `docs/plugin-author-guide.md`
 - ACP + Ensemble: `docs/acp-ensemble.md`
 - YOLO mode: `docs/yolo-mode.md`
-- Agent roster roles: `docs/agent-roster/`
+- Agent roster roles: `docs/agents.md`, `docs/director-architecture.md`
 - Website dev server: `pnpm --filter website exec vite`
