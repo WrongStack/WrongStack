@@ -1213,7 +1213,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "project-scoped ownership and catalog subsystem",
       "sourceFiles": 20,
-      "sourceLines": 5817
+      "sourceLines": 5841
     },
     {
       "directory": "skills",
@@ -1234,7 +1234,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "repositories over dependency-free persistence",
       "sourceFiles": 129,
-      "sourceLines": 30332
+      "sourceLines": 30378
     },
     {
       "directory": "tasking",

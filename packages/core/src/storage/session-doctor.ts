@@ -174,11 +174,28 @@ function severityRank(diagnosis: SessionDiagnosis): number {
 async function collectJournals(sessionsDir: string): Promise<Array<{ id: string; file: string }>> {
   const out: Array<{ id: string; file: string }> = [];
   let days: string[];
+  let entries: import('node:fs').Dirent[];
   try {
-    const entries = await fsp.readdir(sessionsDir, { withFileTypes: true });
+    entries = await fsp.readdir(sessionsDir, { withFileTypes: true });
     days = entries.filter((e) => e.isDirectory()).map((e) => e.name);
   } catch {
     return out;
+  }
+  // Legacy/flat journals live beside the shards, AT the root — `collectSessionIds`
+  // and `SessionRecovery.collectTranscripts` both scan them ("legacy/flat
+  // sessions sit at the root. Scan both"), and this walker's contract is
+  // "every journal under sessionsDir". Enumerating only directories made a
+  // damaged flat journal invisible to the doctor, and unreachable by
+  // `repairSessionSummaries` (which works off this report).
+  for (const entry of entries) {
+    // Same sidecar/store filter the shard loop applies: `_index.jsonl`,
+    // `_mailbox.jsonl`, `*.replay.jsonl`, `*.audit.jsonl` are not sessions.
+    if (!entry.isFile()) continue;
+    if (!entry.name.endsWith('.jsonl') || !isSessionTranscriptFileName(entry.name)) continue;
+    out.push({
+      id: entry.name.slice(0, -'.jsonl'.length),
+      file: path.join(sessionsDir, entry.name),
+    });
   }
   for (const day of days) {
     // `_cas`, `_trash`, `shared`, `subagents`, and `.`-prefixed directories are stores, not shards.

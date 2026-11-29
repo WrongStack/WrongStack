@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T01:02:52.203Z",
+  "generatedAt": "2026-11-29T01:05:28.626Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 51,
     "sourceFiles": 6683,
-    "testFiles": 6626,
-    "sourceLines": 1371673,
+    "testFiles": 6631,
+    "sourceLines": 1371743,
     "workspaceEdges": 268,
     "moduleEdges": 19642,
     "nonCommandSlashImports": 0,
@@ -403,7 +403,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 665,
-      "testFiles": 870,
+      "testFiles": 875,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -420,7 +420,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 870
+          "testFiles": 875
         }
       ]
     },
@@ -15553,6 +15553,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/session-catalog/upsert-summary-cold-metadata.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/session-catalog/upsert-summary-damaged.test.ts",
         "projects": [
           "root-node"
@@ -16333,6 +16339,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/storage/session-doctor-flat-journals.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/storage/session-doctor.test.ts",
         "projects": [
           "root-node"
@@ -16346,6 +16358,12 @@
       },
       {
         "file": "packages/core/tests/storage/session-event-bridge.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/storage/session-filter-startedat.test.ts",
         "projects": [
           "root-node"
         ]
@@ -16526,6 +16544,12 @@
       },
       {
         "file": "packages/core/tests/storage/session-rewinder.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/storage/session-scan-skips-store-bookkeeping-dirs.test.ts",
         "projects": [
           "root-node"
         ]
@@ -16718,6 +16742,12 @@
       },
       {
         "file": "packages/core/tests/storage/shard-manifest.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/storage/summary-builder-compaction-count.test.ts",
         "projects": [
           "root-node"
         ]

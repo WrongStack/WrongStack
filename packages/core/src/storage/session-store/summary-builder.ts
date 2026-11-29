@@ -45,6 +45,7 @@ async function summarizeSessionEventSequence(opts: {
     let toolCallCount = 0;
     let toolErrorCount = 0;
     let fileChangeCount = 0;
+    let compactionCount = 0;
     let messageCount = 0;
     let lastUserMessage: string | undefined;
     let lastUserMessageMs = Number.NEGATIVE_INFINITY;
@@ -150,6 +151,13 @@ async function summarizeSessionEventSequence(opts: {
           tokenIn += effectiveInputTokens(e.usage);
           tokenOut += e.usage.output ?? 0;
         }
+      } else if (e.type === 'compaction') {
+        // Mirrors the other two producers of `SessionSummary.compactionCount`
+        // ("Number of compaction events"): the live writer's tracker
+        // (session-summary-tracker.ts) and the catalog rebuild
+        // (store-rebuild.ts). Without this branch the same transcript reported a
+        // count live and from the catalog, and none from the disk summary path.
+        compactionCount++;
       } else if (e.type === 'in_flight_start') iterationCount++;
       else if (e.type === 'tool_call_start') {
         toolCallCount++;
@@ -185,6 +193,8 @@ async function summarizeSessionEventSequence(opts: {
       toolCallCount: toolCallCount > 0 ? toolCallCount : undefined,
       toolErrorCount: toolErrorCount > 0 ? toolErrorCount : undefined,
       fileChangeCount: fileChangeCount > 0 ? fileChangeCount : undefined,
+      // Same shape the live tracker returns (compactionCount > 0 ? … : undefined).
+      compactionCount: compactionCount > 0 ? compactionCount : undefined,
       ...(branchNames.size > 1 ? { branchCount: branchNames.size } : {}),
       ...(branchNames.size > 1 && activeBranchName !== 'main' ? { activeBranchName } : {}),
       toolBreakdown: Object.keys(toolBreakdown).length > 0 ? toolBreakdown : {},
