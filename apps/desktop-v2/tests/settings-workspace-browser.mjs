@@ -74,7 +74,11 @@ try {
     const search = nav.getByRole('textbox', { name: 'Search WrongStack settings' });
     const go = async (id, name) => {
       if (width > 1000) await nav.getByRole('button', { name, exact: true }).click();
-      else await picker.selectOption(id);
+      else {
+        // The narrow picker is a Radix Select: open it and choose the section's option.
+        await picker.click();
+        await page.locator(`[role="option"][data-section="${id}"]`).click();
+      }
       await expect(settings.locator('.settings-detail')).toHaveAccessibleName(name);
     };
     await settings.getByRole('alert').filter({ hasText: 'temporarily unavailable' }).waitFor();
@@ -87,7 +91,7 @@ try {
       await expect(settings.getByRole('region', { name: 'Logs & diagnostics' })).toBeFocused();
     await search.fill('  missing-settings-fixture  ');
     await expect(nav.getByRole('status')).toContainText('No settings found');
-    if (width <= 1000) await expect(picker).toHaveValue('logging');
+    if (width <= 1000) await expect(picker).toHaveText('Logs & diagnostics');
     await search.press('Escape');
     await expect(search).toHaveValue('');
     await expect(search).toBeFocused();
@@ -131,9 +135,19 @@ try {
     await choose('error');
     await settings.getByRole('button', { name: /Discard/ }).click();
     await expect(level).toHaveText(/^warn/i);
-    const sections = await nav
-      .locator('select option')
-      .evaluateAll((items) => items.map((item) => [item.value, item.textContent]));
+    // Every section: wide windows list them as buttons (opened by name); narrow windows read
+    // the picker's options (opened by id).
+    let sections;
+    if (width > 1000) {
+      sections = (await nav.locator(':scope > button').allTextContents()).map((name) => ['', name]);
+    } else {
+      await picker.click();
+      sections = await page
+        .locator('[role="option"][data-section]')
+        .evaluateAll((items) => items.map((item) => [item.dataset.section, item.textContent]));
+      await page.keyboard.press('Escape');
+    }
+    assert.ok(sections.length >= 20, `${width}px: only ${sections.length} sections listed`);
     for (const [id, name] of sections) {
       await go(id, name);
       const overflow = await settings.evaluate((el) => el.scrollWidth - el.clientWidth);

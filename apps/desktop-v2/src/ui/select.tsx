@@ -113,6 +113,19 @@ export function SelectItem({
   );
 }
 
+/** A group's heading inside the list (the group's items follow it). */
+export function SelectLabel({ className, ...props }: ComponentProps<typeof SelectPrimitive.Label>) {
+  return (
+    <SelectPrimitive.Label
+      className={cn(
+        'px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-ds-muted',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 export function SelectSeparator({
   className,
   ...props

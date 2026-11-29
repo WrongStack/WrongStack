@@ -313,7 +313,7 @@
     position: static;
     margin: 0;
   }
-  .settings-navigation .settings-section-select {
+  .settings-navigation .settings-section-select > [role="combobox"] {
     min-height: 38px;
     border-color: var(--settings-field-edge);
     border-radius: var(--settings-field-radius);

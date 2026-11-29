@@ -101,11 +101,12 @@ describe('the shell in the display language', () => {
         createElement(SettingsSectionSelect, { sections, section: 'x', onSelect: vi.fn() }),
       ),
     );
-    expect(host.querySelector('select')?.getAttribute('aria-label')).toBe('Settings section');
+    const picker = () => host.querySelector('[role="combobox"]');
+    expect(picker()?.getAttribute('aria-label')).toBe('Settings section');
     await act(async () => {
       await surfaceI18n.changeLanguage('tr');
     });
-    expect(host.querySelector('select')?.getAttribute('aria-label')).toBe('Ayar bölümü');
+    expect(picker()?.getAttribute('aria-label')).toBe('Ayar bölümü');
     expect(host.textContent).toContain('Bir bölüm seç');
   });
 

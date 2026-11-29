@@ -473,17 +473,10 @@
   .workspace-shell .settings-navigation > .settings-nav-group {
     display: none;
   }
+  /* The picker's wrapper; its Radix trigger draws its own edge, fill and text. */
   .settings-section-select {
-    /* Flex, not block: a block select stacked its picker arrow under the value. */
     display: flex;
-    align-items: center;
     width: 100%;
-    padding: 9px 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--corner-sm);
-    background: var(--raised);
-    color: var(--text);
-    font-size: 14px;
   }
 }
 .settings-nav-group {
