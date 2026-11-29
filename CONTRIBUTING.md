@@ -202,7 +202,7 @@ git checkout -b feat/your-feature
 
 ### 2. Make your changes
 
-- Keep commits focused — one logical change per commit.
+- Make focused commits at verified checkpoints as the topic progresses; don't wait until the end to commit every change. Keep one logical change per commit and stage only files or hunks that belong to the topic.
 - Run `bun run ci:local` before pushing — pushes are not gated by any hook. Fix failures locally instead of pushing a red tree.
 - Write tests for new functionality.
 
@@ -226,6 +226,10 @@ git push origin feat/your-feature
 ```
 
 Open a pull request against `main`. CI runs lint → typecheck → build → test automatically.
+
+### 5. Land the topic on `main`
+
+A topic is not complete just because its branch was pushed or its pull request opened. After required checks and reviews pass, use the repository's approved merge process and verify that `main` contains the topic's changes. If integration is blocked, report what is still pending. Distinguish local `main` from remote `main` when reporting where the changes landed.
 
 ---
 
