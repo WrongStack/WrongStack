@@ -122,6 +122,7 @@ describe('site data — hand-maintained file size budget', () => {
     'src/data/changelog.ts',
     'src/data/changelog-types.ts',
     'src/data/changelog-1x.ts',
+    'src/data/changelog-1x-mid.ts',
     'src/data/changelog-1x-early.ts',
     'src/data/changelog-0x-a.ts',
     'src/data/changelog-0x-b.ts',

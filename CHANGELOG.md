@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.29] — 2026-11-29
+
+Context numbers you can trust for agents that manage their own context, a
+specialist picker that asks the classifier when the keywords are thin, and a
+round of proof-driven fixes, each with a regression test.
+
+### Changed
+
+- Context: an ACP or other agent that keeps its own context is shown as such.
+  `/context`, the TUI panel, WebUI, VibeUI and Desktop say the agent manages
+  its own system prompt and tools and show the agent-reported window instead
+  of an estimated composition. The reading belongs to its provider, model,
+  session and thread, so a reply for another route no longer overwrites the
+  current window.
+- Context breakdowns report direct tool schemas and system-prompt tool
+  guidance as two separate costs instead of calling them double coverage.
+- Dispatch: a pick of one or two loose keywords no longer skips the
+  classifier, and the classifier sees the whole catalog unless the heuristic
+  found a real phrase-level contest. High-traffic roles carry a line that sets
+  them apart from their nearest siblings (devops vs tech-stack, verifier vs
+  test).
+- A project `config.json` can give a built-in role a `dispatch` summary and
+  keywords; the dispatcher menu and heuristic use them.
+- Desktop: the next-steps panel is a compact list of labelled checkboxes with
+  a one-line hint and a count; `\\?\` and `\\?\UNC\` project roots show in
+  ordinary Windows spelling in the status bar.
+
+### Fixed
+
+- Fleet roles named tools that are no longer registered
+  (`codebase-incoming-calls`, `codebase-outgoing-calls`,
+  `read_url_content`), which made every role that used those presets fail its
+  tool contract. They now name `codebase-calls` and `fetch`, and a test
+  checks every roster role.
+- Write and edit receipts no longer count a phantom extra line for content
+  that ends with a newline.
+- Semantic lint reads `--- ` / `+++ ` lines inside a hunk as content.
+- The ReDoS guard parses `[]` and `[^]` as ECMAScript classes, so it no
+  longer accepts exponential patterns hidden behind them.
+- WebUI Git conflict and hunk requests reject a non-string choice instead of
+  coercing an array into an allowed value.
+- Bench: an aborted run settles even when a child process holds its output
+  open, and a summary with missing result rows is marked interrupted.
+- A file-lock waiter rechecks its deadline after waking up.
+- Goal verification detects the package manager in the checkout first.
+- Kanban presence: a delayed update cannot roll back a newer one.
+- Go: a `replace ( … )` block closes on `)` followed by a comment.
+- Telegram: a retry-after longer than the wait budget surfaces the 429
+  instead of retrying early.
+- Worktrees: managed checkout paths keep significant whitespace.
+- ACP child output never starts on half of a surrogate pair.
+- WebUI prompt refine: Enter, auto-send and "Use Refined" send the language
+  version the toggle selected.
+- Desktop sharp corners keep the working orb's ring and ripple round.
+
 ## [1.7.28] — 2026-11-29
 
 A fixes release. Kanban test verification no longer passes a failing suite,

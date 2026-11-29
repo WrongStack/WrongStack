@@ -55,16 +55,17 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.7.28
+### What's new in 1.7.29
 
-- **Honest test verification:** Kanban no longer passes a card whose test
-  suite failed or never loaded.
-- **Diff readers fixed:** `--- ` / `+++ ` content lines inside a hunk no
-  longer read as file headers, so auto-review stops skipping real changes.
-- **Council and compaction:** a veto survives a missed quorum, and compaction
-  keeps the whole verbatim tail it promises.
-- **More ACP agents:** mode lists for nine more ACP agents, and a saved
-  choice the agent dropped shows as unavailable.
+- **Agent-owned context, shown honestly:** agents that manage their own
+  context report their own window in `/context`, the TUI, WebUI, VibeUI and
+  Desktop, and a reply for another session no longer overwrites it.
+- **Better specialist picks:** thin keyword matches go to the classifier,
+  which now sees the whole catalog and what sets similar roles apart.
+- **Fleet roles work again:** roster presets name only registered tools.
+- **Fixes:** line counts, the ReDoS guard, Git conflict requests, bench
+  aborts, file locks, Telegram rate limits and a cleaner Desktop next-steps
+  panel.
 
 Every earlier release is in the [changelog](CHANGELOG.md).
 
@@ -382,7 +383,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- Release notes: **v1.7.28**; versions follow semver
+- Release notes: **v1.7.29**; versions follow semver
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements

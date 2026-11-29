@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.7.28',
-  title: 'Checks that tell the truth.',
+  version: '1.7.29',
+  title: 'Numbers that match the agent.',
   summary:
-    'Kanban test verification no longer passes a failing or unloadable suite, diff readers stop mistaking content lines for file headers, a council veto survives a missed quorum and compaction keeps the whole verbatim tail it promises. ACP leaders learn the modes of nine more agents.',
+    'Agents that manage their own context now show the window they report in every surface, and a reply for another session no longer overwrites it. Thin keyword matches reach the classifier, which sees the whole catalog and what sets similar roles apart, and fleet roles name only tools that exist.',
   socialDescription:
-    'WrongStack 1.7.28: Kanban test verification that cannot pass a failing suite, diff readers that see real changes, and mode lists for nine more ACP agents.',
+    'WrongStack 1.7.29: agent-owned context shown as the agent reports it, sharper specialist picks and fleet roles that name only real tools.',
   cards: [
     {
-      title: 'Honest test verification',
-      body: 'A Kanban card verifies only when no source reports a failure: per-test results, summary counts and a suite that failed to load all count.',
-      href: '/getting-started',
-      linkLabel: 'Upgrade your installation',
+      title: 'Agent-owned context',
+      body: 'When an ACP agent keeps its own prompt and tools, /context, the TUI, WebUI, VibeUI and Desktop show its reported window instead of an estimate.',
+      href: '/interfaces',
+      linkLabel: 'See the interfaces',
     },
     {
-      title: 'Diffs read correctly',
-      body: 'A removed -- x or added ++ x line inside a hunk stays content, so auto-review, event totals and the evidence analyzer see the real change.',
+      title: 'Sharper specialist picks',
+      body: 'One or two loose keywords no longer lock in a role; the classifier sees every specialist and the line that sets each apart from its siblings.',
       href: '/tools',
       linkLabel: 'Browse the tools',
     },
     {
-      title: 'More ACP agents',
-      body: 'Copilot, Kimi, Goose, Qwen Code, Antigravity, Factory Droid and more get mode lists with risk levels, and a saved choice the agent dropped shows as unavailable.',
-      href: '/interfaces',
-      linkLabel: 'See the interfaces',
+      title: 'Proof-driven fixes',
+      body: 'Line counts, the ReDoS guard, Git conflict requests, bench aborts, file locks and Telegram rate limits, each fixed with a regression test.',
+      href: '/getting-started',
+      linkLabel: 'Upgrade your installation',
     },
   ],
 } as const;
