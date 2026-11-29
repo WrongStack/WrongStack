@@ -52,6 +52,17 @@ describe('buildContextCommand', () => {
     expect(renderer.writes.length).toBeGreaterThan(0);
   });
 
+  it('shows an unavailable composition for an agent that manages its own context', async () => {
+    const cmd = buildContextCommand({ renderer: fakeRenderer() } as never);
+    const ctx = fakeCtx({ provider: { capabilities: { keepsOwnContext: true } } });
+    expect((await cmd.run('detail', ctx))?.message).toContain(
+      'Waiting for agent-reported context usage.',
+    );
+    expect((await cmd.run('residency', ctx))?.message).toContain(
+      'Request residency is unavailable.',
+    );
+  });
+
   it('prints a cache-hit line when the token counter reports cached tokens', async () => {
     const renderer = fakeRenderer();
     const cmd = buildContextCommand({ renderer } as never);

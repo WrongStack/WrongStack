@@ -210,7 +210,7 @@ export interface ContextEditorMetrics {
   blocks: number;
   /** Token estimate for the conversation messages portion only (excludes system prompt + tool schemas). */
   messageTokens: number;
-  fullRequestTokens: number;
+  fullRequestTokens?: number | undefined;
 }
 
 export interface ContextEditorWarning {
@@ -253,6 +253,7 @@ export interface WSContextEditorSnapshot {
     revision: string;
     messages: ContextEditorMessage[];
     readonlyContext: {
+      agentOwned?: true | undefined;
       systemPromptTokens: number;
       toolSchemaTokens: number;
       toolCount: number;
@@ -309,6 +310,7 @@ export interface WSContextDebug {
   type: 'context.debug';
   payload: SessionScopedPayload & {
     total: number;
+    agentOwned?: true | undefined;
     mode?: string | undefined;
     policy?: unknown | undefined;
     systemPrompt: number;

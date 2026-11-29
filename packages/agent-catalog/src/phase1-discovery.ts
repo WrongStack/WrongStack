@@ -89,7 +89,9 @@ export const DISCOVERY_AGENTS: AgentDefinition[] = [
       id: 'investigator',
       name: 'Investigator',
       role: 'investigator',
-      tools: [...TOOLS.research, 'read_url_content'],
+      // `fetch` is already in TOOLS.research; the deprecated standalone
+      // `read_url_content` tool is not registered (it is an alias of fetch).
+      tools: [...TOOLS.research],
     },
     budget: MEDIUM_BUDGET,
     capability: {

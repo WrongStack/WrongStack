@@ -155,6 +155,7 @@ export function SessionStatusBar({
       </button>
       {details && (
         <SessionContextPanel
+          systemPromptInfo={state.results['system_prompt.info']}
           command={command}
           running={state.running}
           usage={usage}

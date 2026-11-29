@@ -1,3 +1,4 @@
+import { keepsOwnContext } from '@wrongstack/core/agent';
 import { getProcessRegistry } from '@wrongstack/tools';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -489,6 +490,7 @@ export function AppStatusRegion({
                 leaderToolCalls: state.leader.toolCalls,
                 leaderStatus: state.status,
                 breakdown: contextBreakdown,
+                agentOwned: keepsOwnContext(agent.ctx.provider),
                 residency: contextResidency,
                 retention: historyRetention,
                 memoryContext: memoryContextMonitor,

@@ -342,12 +342,18 @@ export async function handleGitHunks(
   try {
     const value =
       payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {};
+    const layer = value['layer'];
     if (
       typeof value['path'] !== 'string' ||
-      !['unstaged', 'staged'].includes(String(value['layer']))
+      // The raw value must be the string: `String(['staged']) === 'staged'` let
+      // an array through the closed set, while `staged` below is derived by a
+      // strict comparison — so the request validated as "staged" but served the
+      // UNSTAGED patch. Same rule as `validateHqCommand` (HQ WS commands).
+      typeof layer !== 'string' ||
+      !['unstaged', 'staged'].includes(layer)
     )
       throw Error('Choose a file and a valid Git layer.');
-    const staged = value['layer'] === 'staged';
+    const staged = layer === 'staged';
     const review = await reviewedPatch(projectRoot, value['path'], staged);
     if (!apply) {
       send(ws, {

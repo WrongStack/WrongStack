@@ -349,6 +349,7 @@ export function createPersistencePrimitives(
     let handle: fs.FileHandle | undefined;
     let attempt = 0;
     let mkdirRetries = 0;
+    let waited = false;
     // Hoisted: the release path in `finally` compares the lock file's
     // contents against our token, so it must outlive the acquire loop.
     let myToken = '';
@@ -371,10 +372,15 @@ export function createPersistencePrimitives(
       if (elapsed >= timeoutMs) throw createLockTimeoutError({ targetPath, timeoutMs });
       const backoffMs = Math.min(2 ** attempt, 100, timeoutMs - elapsed);
       attempt++;
+      waited = true;
       await new Promise((resolve) => setTimeout(resolve, backoffMs));
     };
 
     for (;;) {
+      // A watcher wake or backoff can resume after the acquisition deadline.
+      if (waited && Date.now() - started >= timeoutMs) {
+        throw createLockTimeoutError({ targetPath, timeoutMs });
+      }
       try {
         handle = await fs.open(lockPath, 'wx');
         // S7 (RACE-002 / G5): the previous lock wrote `${pid}:${mtime}`
@@ -452,6 +458,7 @@ export function createPersistencePrimitives(
         if (elapsed >= timeoutMs) {
           throw createLockTimeoutError({ targetPath, timeoutMs });
         }
+        waited = true;
         await waitForLockRelease(lockPath, timeoutMs - elapsed);
       }
     }

@@ -97,9 +97,13 @@ export function wireEventWiring(deps: WireEventWiringDeps): EventWiring {
 
   evOn(
     'provider.response',
-    (e: { sessionId?: string | undefined; usage?: { input?: number; output?: number } }) => {
+    (e: {
+      sessionId?: string | undefined;
+      usage?: { input?: number; output?: number };
+      agentOwned?: true | undefined;
+    }) => {
       if (!isCurrentSession(e.sessionId)) return;
-      lastInputTokens = e.usage?.input ?? 0;
+      if (!e.agentOwned) lastInputTokens = e.usage?.input ?? 0;
       updateSpinnerContext();
       spinner.stop();
       streamActivity = reduceStreamActivity(streamActivity, {
@@ -111,6 +115,16 @@ export function wireEventWiring(deps: WireEventWiringDeps): EventWiring {
         const view = streamActivityView(streamActivity);
         writeErr(color.dim(`  ↑ ${view.countLabel} · ${view.speedLabel} · ${view.elapsedLabel}\n`));
       }
+    },
+  );
+
+  evOn(
+    'ctx.pct',
+    (event: { sessionId?: string | undefined; tokens: number; maxContext: number }) => {
+      if (!isCurrentSession(event.sessionId)) return;
+      lastInputTokens = event.tokens;
+      effectiveMaxContext = event.maxContext;
+      updateSpinnerContext();
     },
   );
 

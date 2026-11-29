@@ -43,6 +43,7 @@ export function ContextDialog({
     const off = subscribe((frame) => {
       const p = record(frame.payload);
       if (p.sessionId !== state.id) return;
+      if (frame.type === 'system_prompt.info') refresh();
       if (frame.type === 'context.debug') setDebug(p);
       if (
         frame.type === 'context.editor.snapshot' &&
@@ -72,8 +73,9 @@ export function ContextDialog({
       clearInterval(statsTimer);
       off();
     };
-  }, [open, state.id, connection, send, subscribe, revision, compactPending, view]);
+  }, [open, state.id, connection, send, subscribe, revision, compactPending, view, refresh]);
   const metrics = record(snapshot?.readonlyContext);
+  const agentOwned = metrics.agentOwned === true || debug?.agentOwned === true;
   // Price-cliff awareness: the server publishes the models.dev long-context
   // step-up tier and the compaction trigger it forces, `min(threshold x
   // window, cliff)`. Rows appear only while a cliff is actually in force, so
@@ -126,7 +128,10 @@ export function ContextDialog({
       <div className="context-toolbar">
         <span>
           {text(debug?.mode) || 'Current context'} ·{' '}
-          {Number(metrics.totalTokens ?? state.tokens).toLocaleString()} tokens
+          {Number(
+            agentOwned ? state.tokens : (metrics.totalTokens ?? state.tokens),
+          ).toLocaleString()}{' '}
+          tokens
         </span>
         <button
           type="button"
@@ -213,53 +218,61 @@ export function ContextDialog({
       >
         {snapshot && (
           <>
-            <div className="context-metrics">
-              {[
-                ['Messages', metrics.messageTokens],
-                ['System prompt', metrics.systemPromptTokens],
-                ['Tool schemas', metrics.toolSchemaTokens],
-                ...cliffRows,
-              ].map(([label, value]) => (
-                <div key={String(label)}>
-                  <small>{String(label)}</small>
-                  <strong>{Number(value ?? 0).toLocaleString()}</strong>
-                  <small>tokens</small>
+            {agentOwned ? (
+              <p className="fine-print">
+                The agent manages its own system prompt and tools. Composition is unavailable.
+              </p>
+            ) : (
+              <>
+                <div className="context-metrics">
+                  {[
+                    ['Messages', metrics.messageTokens],
+                    ['System prompt', metrics.systemPromptTokens],
+                    ['Tool schemas', metrics.toolSchemaTokens],
+                    ...cliffRows,
+                  ].map(([label, value]) => (
+                    <div key={String(label)}>
+                      <small>{String(label)}</small>
+                      <strong>{Number(value ?? 0).toLocaleString()}</strong>
+                      <small>tokens</small>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <p className="fine-print">
-              Token estimates describe this snapshot; the context bar shows the latest reported
-              request usage.
-            </p>
-            <details className="context-tools">
-              <summary>System instructions</summary>
-              <ContentView
-                label="System instructions"
-                value={
-                  contentText(record(snapshot.readonlyContent).systemPrompt) ||
-                  'Instruction content was not included by this backend.'
-                }
-              />
-            </details>
-            <details className="context-tools">
-              <summary>{Number(metrics.toolCount ?? 0)} tool schemas</summary>
-              {rows(record(debug?.tools).breakdown).map((tool, index) => (
-                <div key={index}>
-                  {text(tool.name)}{' '}
-                  <small>{Number(tool.tokens ?? 0).toLocaleString()} tokens</small>
-                </div>
-              ))}
-              {rows(record(snapshot.readonlyContent).tools).map((tool, index) => (
-                <details key={index}>
-                  <summary>{text(tool.name)} · schema</summary>
-                  <CodePanel
-                    label="Tool schema"
-                    value={JSON.stringify(tool, null, 2)}
-                    defaultView="tree"
+                <p className="fine-print">
+                  Token estimates describe this snapshot; the context bar shows the latest reported
+                  request usage.
+                </p>
+                <details className="context-tools">
+                  <summary>System instructions</summary>
+                  <ContentView
+                    label="System instructions"
+                    value={
+                      contentText(record(snapshot.readonlyContent).systemPrompt) ||
+                      'Instruction content was not included by this backend.'
+                    }
                   />
                 </details>
-              ))}
-            </details>
+                <details className="context-tools">
+                  <summary>{Number(metrics.toolCount ?? 0)} direct tool schemas</summary>
+                  {rows(record(debug?.tools).breakdown).map((tool, index) => (
+                    <div key={index}>
+                      {text(tool.name)}{' '}
+                      <small>{Number(tool.tokens ?? 0).toLocaleString()} tokens</small>
+                    </div>
+                  ))}
+                  {rows(record(snapshot.readonlyContent).tools).map((tool, index) => (
+                    <details key={index}>
+                      <summary>{text(tool.name)} · schema</summary>
+                      <CodePanel
+                        label="Tool schema"
+                        value={JSON.stringify(tool, null, 2)}
+                        defaultView="tree"
+                      />
+                    </details>
+                  ))}
+                </details>
+              </>
+            )}
             <input
               className="context-search"
               aria-label="Search context"
@@ -282,7 +295,7 @@ export function ContextDialog({
             </div>
           </>
         )}
-        {debug && (
+        {debug && !agentOwned && (
           <details className="context-tools">
             <summary>Request residency and history retention</summary>
             <CodePanel

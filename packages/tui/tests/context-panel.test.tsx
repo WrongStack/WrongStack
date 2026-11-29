@@ -174,7 +174,7 @@ describe('ContextPanel tabs', () => {
     stdin.write('2');
     const frame = await waitForFrame({ lastFrame }, (f) => f.includes('CONTEXT COMPOSITION'));
     expect(frame).toContain('CONTEXT COMPOSITION');
-    expect(frame).toContain('Measured breakdown');
+    expect(frame).toContain('Estimated breakdown');
     expect(frame).toContain('System');
     expect(frame).toContain('History');
     expect(frame).toContain('inputs 5.0k');

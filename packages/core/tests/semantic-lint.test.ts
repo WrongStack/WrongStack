@@ -137,3 +137,72 @@ describe('parseSemanticLintRules', () => {
     ]);
   });
 });
+
+describe('findSemanticLintCandidates — header-shaped hunk content', () => {
+  // Local rules so the assertions do not depend on the repo rules file.
+  const rules = [
+    { id: 'increment', pattern: /^\+\+ counter;$/, files: /\.ts$/, question: 'q' },
+    { id: 'marker', pattern: /SEMANTIC_LINT_MARKER/, files: /\.ts$/, question: 'q' },
+  ];
+
+  // An added source line `++ counter;` renders as `+++ counter;`. It is body
+  // content, not a file header: the hunk it belongs to still has declared body
+  // lines left. Treating it as a header dropped the line, shifted later line
+  // numbers, and replaced `file` with the bogus remainder — so every later
+  // candidate in the diff was filtered out by the rules' file patterns.
+  it('lints an added line whose source begins with `++ ` and keeps later line numbers', () => {
+    const diff = [
+      'diff --git a/src/x.ts b/src/x.ts',
+      '--- a/src/x.ts',
+      '+++ b/src/x.ts',
+      '@@ -1,2 +1,4 @@',
+      ' const start = 1;',
+      '+++ counter;',
+      '+// SEMANTIC_LINT_MARKER',
+      ' const end = 2;',
+    ].join('\n');
+
+    expect(findSemanticLintCandidates(diff, rules).map((c) => [c.ruleId, c.file, c.line])).toEqual([
+      ['increment', 'src/x.ts', 2],
+      ['marker', 'src/x.ts', 3],
+    ]);
+  });
+
+  it('reads the pair as a header again once the declared hunk body is consumed', () => {
+    const diff = [
+      'diff --git a/src/a.ts b/src/a.ts',
+      '--- a/src/a.ts',
+      '+++ b/src/a.ts',
+      '@@ -1,1 +1,2 @@',
+      ' const a = 1;',
+      '+// SEMANTIC_LINT_MARKER_A',
+      'diff --git a/src/b.ts b/src/b.ts',
+      '--- a/src/b.ts',
+      '+++ b/src/b.ts',
+      '@@ -1,1 +1,2 @@',
+      ' const b = 1;',
+      '+// SEMANTIC_LINT_MARKER_B',
+    ].join('\n');
+
+    expect(findSemanticLintCandidates(diff, rules).map((c) => [c.file, c.line])).toEqual([
+      ['src/a.ts', 2],
+      ['src/b.ts', 2],
+    ]);
+  });
+
+  it('does not let a removed `-- ` line corrupt the file or the line numbers', () => {
+    const diff = [
+      'diff --git a/src/y.ts b/src/y.ts',
+      '--- a/src/y.ts',
+      '+++ b/src/y.ts',
+      '@@ -1,2 +1,2 @@',
+      '--- note',
+      ' SELECT 1;',
+      '+// SEMANTIC_LINT_MARKER',
+    ].join('\n');
+
+    expect(findSemanticLintCandidates(diff, rules).map((c) => [c.file, c.line])).toEqual([
+      ['src/y.ts', 2],
+    ]);
+  });
+});

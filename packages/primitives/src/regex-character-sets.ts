@@ -468,9 +468,18 @@ export function fixedTokenSets(branch: string, dotAll: boolean, unicode = false)
       set = tok.kind === 'named' ? (NAMED_CLASS_SETS[tok.name] ?? null) : [[tok.cp, tok.cp]];
       next = tok.next;
     } else if (ch === '[') {
+      // ECMAScript class termination, NOT the glob rule: a regex class closes
+      // at the FIRST unescaped `]`, so `[]` is the empty set and `[^]` is its
+      // complement (every character). The glob rule — a `]` in first position
+      // is a literal class member — was applied here, which made `[^]`/`[]`
+      // unparseable here and returned null for ANY branch containing one.
+      // A null set disables this whole layer for that branch, so the ReDoS
+      // guard could not see overlaps through `[^]` and accepted patterns such
+      // as `(a)(?:[^]x|ax|\1)+$` — exponentially backtracking in V8. The
+      // class body is scanned exactly as `parseCharClass` scans it: skip an
+      // optional `^` negation marker, then run to the first unescaped `]`.
       let end = i + 1;
       if (branch[end] === '^') end++;
-      if (branch[end] === ']') end++; // first-position `]` is a literal member
       while (end < branch.length && branch[end] !== ']') {
         if (branch[end] === '\\') end++;
         end++;

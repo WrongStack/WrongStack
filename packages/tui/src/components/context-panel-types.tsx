@@ -65,6 +65,7 @@ export interface ContextPanelData {
    * percentages.
    */
   breakdown: ContextBreakdown | undefined;
+  agentOwned?: boolean | undefined;
   /**
    * Cache residency of the last request — which segments were served from the
    * prompt cache, written, or never cached, and what broke the cache. Absent

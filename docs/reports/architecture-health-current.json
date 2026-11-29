@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T14:50:02.368Z",
+  "generatedAt": "2026-11-29T14:51:39.487Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6683,
-    "testFiles": 6635,
-    "sourceLines": 1372015,
+    "sourceFiles": 6685,
+    "testFiles": 6643,
+    "sourceLines": 1372820,
     "workspaceEdges": 268,
-    "moduleEdges": 19642,
+    "moduleEdges": 19650,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -92,7 +92,7 @@
     {
       "name": "@wrongstack/acp",
       "dir": "packages/acp",
-      "sourceFiles": 69,
+      "sourceFiles": 70,
       "testFiles": 99,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -116,7 +116,7 @@
     {
       "name": "@wrongstack/agent-catalog",
       "dir": "packages/agent-catalog",
-      "sourceFiles": 44,
+      "sourceFiles": 45,
       "testFiles": 23,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -140,7 +140,7 @@
       "name": "@wrongstack/bench",
       "dir": "packages/bench",
       "sourceFiles": 33,
-      "testFiles": 70,
+      "testFiles": 71,
       "workspaceDependencies": [
         "@wrongstack/core"
       ],
@@ -153,7 +153,7 @@
         {
           "path": "packages/bench/tsconfig.test.json",
           "error": null,
-          "testFiles": 70
+          "testFiles": 71
         }
       ]
     },
@@ -377,7 +377,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 193,
-      "testFiles": 250,
+      "testFiles": 251,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -395,7 +395,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 250
+          "testFiles": 251
         }
       ]
     },
@@ -428,7 +428,7 @@
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
       "sourceFiles": 592,
-      "testFiles": 421,
+      "testFiles": 422,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -447,7 +447,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 421
+          "testFiles": 422
         }
       ]
     },
@@ -455,7 +455,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 65,
-      "testFiles": 41,
+      "testFiles": 43,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -482,7 +482,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 41
+          "testFiles": 43
         }
       ]
     },
@@ -676,7 +676,7 @@
       "name": "@wrongstack/persistence",
       "dir": "packages/persistence",
       "sourceFiles": 10,
-      "testFiles": 31,
+      "testFiles": 32,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -687,7 +687,7 @@
         {
           "path": "packages/persistence/tsconfig.test.json",
           "error": null,
-          "testFiles": 31
+          "testFiles": 32
         }
       ]
     },
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/telegram",
       "dir": "packages/telegram",
       "sourceFiles": 28,
-      "testFiles": 55,
+      "testFiles": 56,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1060,7 +1060,7 @@
         {
           "path": "packages/telegram/tsconfig.test.json",
           "error": null,
-          "testFiles": 55
+          "testFiles": 56
         }
       ]
     },
@@ -1301,7 +1301,7 @@
       "name": "@wrongstack/worktree",
       "dir": "packages/worktree",
       "sourceFiles": 10,
-      "testFiles": 12,
+      "testFiles": 13,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -1315,7 +1315,7 @@
         {
           "path": "packages/worktree/tsconfig.test.json",
           "error": null,
-          "testFiles": 12
+          "testFiles": 13
         }
       ]
     },
@@ -2036,6 +2036,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/desktop-slash-parity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/desktop-status-bar.test.ts",
         "projects": [
           "root-node"
         ]
@@ -4922,6 +4928,12 @@
       },
       {
         "file": "packages/bench/tests/report.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/bench/tests/runner-abort-settlement.test.ts",
         "projects": [
           "root-node"
         ]
@@ -10958,6 +10970,12 @@
       },
       {
         "file": "packages/coordination/tests/agent-status-helpers.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/agent-status-line-count.test.ts",
         "projects": [
           "root-node"
         ]
@@ -17791,6 +17809,12 @@
         ]
       },
       {
+        "file": "packages/fleet/tests/host-event-bridge-line-count.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/fleet/tests/host-event-bridge-session-and-bounds.test.ts",
         "projects": [
           "root-node"
@@ -17840,6 +17864,12 @@
       },
       {
         "file": "packages/fleet/tests/quota-hold-overflow.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/fleet/tests/roster-tool-contract.test.ts",
         "projects": [
           "root-node"
         ]
@@ -21296,6 +21326,12 @@
       },
       {
         "file": "packages/persistence/tests/endpoint-reclaim-proof.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/persistence/tests/file-lock-deadline.test.ts",
         "projects": [
           "root-node"
         ]
@@ -28172,6 +28208,12 @@
       },
       {
         "file": "packages/telegram/tests/unit/outbox-html-escape.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/telegram/tests/unit/outbox-retry-after.test.ts",
         "projects": [
           "root-node"
         ]
@@ -41024,6 +41066,12 @@
       },
       {
         "file": "packages/worktree/tests/git-worktree-list-path.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/worktree/tests/list-managed-path.test.ts",
         "projects": [
           "root-node"
         ]

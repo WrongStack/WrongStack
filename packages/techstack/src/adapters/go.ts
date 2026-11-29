@@ -126,7 +126,7 @@ function parseGoReplacements(content: string): Map<string, GoReplacement> {
       inBlock = true;
       continue;
     }
-    if (inBlock && line === ')') {
+    if (inBlock && /^\)\s*(?:\/\/.*)?$/.test(line)) {
       inBlock = false;
       continue;
     }

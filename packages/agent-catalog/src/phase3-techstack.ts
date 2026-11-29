@@ -4,10 +4,13 @@ import { type AgentDefinition, LIGHT_BUDGET, TOOLS } from './types.js';
 /**
  * Phase 3 · Tech Stack — dependency version watchdog.
  *
- * Automatically triggered when package manifests (package.json, go.mod, etc.)
- * are created or edited. Detects the ecosystem, looks up latest versions from
- * registries, and sends warning messages to the agent that last touched the
- * file (or broadcasts if unknown).
+ * Intended to be triggered when package manifests (package.json, go.mod, etc.)
+ * are created or edited: detect the ecosystem, look up latest versions from
+ * registries, and warn the agent that last touched the file (or broadcast if
+ * unknown). NOTE: no production host currently wires that trigger and the
+ * definition is deliberately outside `ALL_AGENT_DEFINITIONS`, so this role is
+ * not dispatcher-reachable. Keep it here as the watchdog brief, not as an
+ * available fleet role.
  *
  * Tools: read (manifests), fetch (registry APIs), mailbox (send warnings).
  */

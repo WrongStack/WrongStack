@@ -162,6 +162,15 @@ export function CompositionSection({
       </SectionCard>
     );
   }
+  if (data?.agentOwned) {
+    return (
+      <SectionCard title={t('activity:ctxDash.contextComposition')} icon={Layers}>
+        <p className="text-xs text-muted-foreground py-1">
+          {t('activity:ctxDash.agentOwnedComposition')}
+        </p>
+      </SectionCard>
+    );
+  }
   if (!data || data.total <= 0) {
     return (
       <SectionCard title={t('activity:ctxDash.contextComposition')} icon={Layers}>

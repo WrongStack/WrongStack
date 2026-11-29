@@ -19,6 +19,10 @@ export { catppuccin, detectSupportsBackground, pastel, SYNTAX_TOKEN } from './th
 
 export const theme: Theme = { ...themePresets.catppuccin };
 
+/** Near-black canvas that keeps the preset's tint without competing with its cards. */
+export const screenBackground = (current: Theme = theme): string =>
+  mixHexColors(current.surface, '#000000', 0.6);
+
 /**
  * "Tinted" surface for the right sidebar's cards. We mix the theme's plain
  * `surface` with its `accent` (and a touch of `surfaceRaised`) so each card

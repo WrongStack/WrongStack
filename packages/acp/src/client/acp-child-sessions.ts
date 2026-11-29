@@ -1,5 +1,6 @@
 import type { AcpChildSession } from '@wrongstack/contracts/types/acp-runtime';
 import { sanitizeTerminalPreview } from '@wrongstack/core/utils';
+import { clipChildTextTail } from '../child-text.js';
 import { extractText, isRecord } from './acp-session-content.js';
 import type { AcpChildSource } from './acp-session-types.js';
 
@@ -73,7 +74,7 @@ export class AcpChildSessions {
     if (!child) return false;
     if (update.sessionUpdate === 'agent_message_chunk') {
       const text = preview(extractText(update.content), MAX_OUTPUT_CHARS);
-      child.view.output = (child.view.output + text).slice(-MAX_OUTPUT_CHARS);
+      child.view.output = clipChildTextTail(child.view.output + text, MAX_OUTPUT_CHARS);
     } else if (
       update.sessionUpdate === 'tool_call' ||
       update.sessionUpdate === 'tool_call_update'
@@ -141,7 +142,7 @@ export class AcpChildSessions {
       child.messageId === messageId;
     child.view.message = {
       senderId: senderId ?? (append ? (previous?.senderId ?? null) : null),
-      text: append ? ((previous?.text ?? '') + text).slice(-MAX_OUTPUT_CHARS) : text,
+      text: append ? clipChildTextTail((previous?.text ?? '') + text, MAX_OUTPUT_CHARS) : text,
     };
     child.messageId = messageId;
   }

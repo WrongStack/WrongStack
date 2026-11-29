@@ -6,7 +6,12 @@ import {
   resolveContextWindowPolicy,
 } from '@wrongstack/contracts/types';
 import type { Context, SystemBlockSource } from '@wrongstack/core/agent';
-import { type ContextBreakdown, getContextBreakdown } from '@wrongstack/core/agent';
+import {
+  type ContextBreakdown,
+  getContextBreakdown,
+  keepsOwnContext,
+  readAgentContext,
+} from '@wrongstack/core/agent';
 import { describePriceCliffForContext } from '@wrongstack/core/execution';
 import { noOpVault } from '@wrongstack/core/security';
 import {
@@ -197,6 +202,19 @@ export function buildContextCommand(opts: SlashCommandContext): SlashCommand {
 
       if (trimmed === 'cache') {
         const msg = renderCacheReport(ctx);
+        opts.renderer.write(`${msg}\n`);
+        return { message: msg };
+      }
+
+      if (keepsOwnContext(ctx.provider)) {
+        const usage = readAgentContext(ctx);
+        const msg = [
+          color.bold('Context Window'),
+          '  This agent manages its own system prompt and tools. Composition is unavailable.',
+          usage
+            ? `  agent-reported usage: ${K(usage.used)}${usage.size > 0 ? ` / ${K(usage.size)}` : ''} tokens`
+            : '  Waiting for agent-reported context usage.',
+        ].join('\n');
         opts.renderer.write(`${msg}\n`);
         return { message: msg };
       }
@@ -494,7 +512,7 @@ function renderBreakdown(bd: ContextBreakdown, detailed: boolean): string[] {
     );
     if (detailed && bd.tools.total > 0 && (bd.system.bySource['tool-usage'] ?? 0) > 0) {
       out.push(
-        `  ${color.dim('audit:')} tool schemas ship in full (req.tools ${K(bd.tools.total)}) and in the 'tool-usage' system block — double coverage; consider a higher token-saving tier to trim one path.`,
+        `  ${color.dim('tool overhead:')} ~${K(bd.tools.total)} tokens in direct schemas and ~${K(bd.system.bySource['tool-usage'])} in system prompt usage guidance.`,
       );
     }
   }

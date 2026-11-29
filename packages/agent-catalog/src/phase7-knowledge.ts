@@ -110,17 +110,7 @@ export const KNOWLEDGE_AGENTS: AgentDefinition[] = [
       id: 'writer',
       name: 'Writer',
       role: 'writer',
-      tools: [
-        'read',
-        'grep',
-        'glob',
-        'search',
-        'fetch',
-        'read_url_content',
-        'write',
-        'edit',
-        'mailbox',
-      ],
+      tools: ['read', 'grep', 'glob', 'search', 'fetch', 'write', 'edit', 'mailbox'],
     },
     budget: MEDIUM_BUDGET,
     capability: {

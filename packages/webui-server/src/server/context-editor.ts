@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Message } from '@wrongstack/contracts/types';
-import type { Context } from '@wrongstack/core/agent';
+import { type Context, keepsOwnContext } from '@wrongstack/core/agent';
 import type { ToolRegistry } from '@wrongstack/core/registry';
 import {
   rehydrateContextEvidenceFromMessages,
@@ -24,7 +24,7 @@ import {
   splitsSurrogatePair,
   validateContextEditorMessages,
 } from './context-editor-validation.js';
-import { estimateContextBreakdown, messageTokens } from './token-estimator.js';
+import { estimateContextBreakdown } from './token-estimator.js';
 
 const REVISION_PREFIX = 'wrongstack-context-editor-v1\0';
 const MAX_REMOVAL_COUNT = 4096;
@@ -142,12 +142,13 @@ function metricFor(
     systemPrompt: ctx.systemPrompt,
     tools: tools ?? ctx.tools ?? [],
     messages,
+    agentOwned: keepsOwnContext(ctx.provider),
   });
   return {
     messages: messages.length,
     blocks: countBlocks(messages),
     messageTokens: breakdown.messages.total,
-    fullRequestTokens: breakdown.total,
+    ...(breakdown.agentOwned ? {} : { fullRequestTokens: breakdown.total }),
   };
 }
 
@@ -186,11 +187,13 @@ export function buildContextEditorSnapshot(
     systemPrompt: ctx.systemPrompt,
     tools: tools ?? ctx.tools ?? [],
     messages: ctx.messages,
+    agentOwned: keepsOwnContext(ctx.provider),
   });
   return {
     revision: contextEditorRevision(ctx.messages),
     messages,
     readonlyContext: {
+      ...(breakdown.agentOwned ? { agentOwned: true as const } : {}),
       systemPromptTokens: breakdown.systemPrompt,
       toolSchemaTokens: breakdown.tools.total,
       toolCount: breakdown.tools.count,
@@ -200,7 +203,7 @@ export function buildContextEditorSnapshot(
     messageBreakdown: ctx.messages.map((message, index) => ({
       index,
       role: message.role,
-      tokens: messageTokens(message.content),
+      tokens: breakdown.messages.breakdown[index]?.tokens ?? 0,
       preview: breakdown.messages.breakdown[index]?.preview ?? '',
       blockCount: Array.isArray(message.content) ? message.content.length : null,
       warnings: warningsForMessage(message, index),

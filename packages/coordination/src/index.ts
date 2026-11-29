@@ -249,6 +249,7 @@ export {
   type DispatchResult,
   dispatchAgent,
   makeLLMClassifier,
+  rosterDispatchCatalog,
   scoreAgents,
 } from './dispatcher.js';
 // ── Explore Companion — state-triggered background codebase explorer ──────

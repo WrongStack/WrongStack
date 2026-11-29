@@ -210,5 +210,9 @@ export function runProgress(report: Pick<BenchReport, 'progress' | 'results'>): 
   ) {
     return fallback;
   }
+  // A finished summary may survive a missing or unreadable result row.
+  if (report.results.length < progress.completed) {
+    return { ...progress, completed: report.results.length, interrupted: true };
+  }
   return progress;
 }

@@ -4,6 +4,7 @@ import type { ComponentType } from 'react';
 /** The engine's `context.debug` reply: what the next request would send, by source. */
 export interface ContextDebugPayload {
   total: number;
+  agentOwned?: true | undefined;
   mode?: string | undefined;
   policy?: unknown | undefined;
   systemPrompt: number;
@@ -40,6 +41,8 @@ export interface ContextSession {
   provider: string;
   mode: string;
   contextMode: string;
+  /** Replaced when this host receives a new system-prompt snapshot. */
+  systemPromptInfo?: object | undefined;
   /** When the conversation started (epoch ms); null when not known. */
   startTime: number | null;
   /** The running turn's iteration; null between turns. */

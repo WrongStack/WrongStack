@@ -23,6 +23,7 @@ import {
   WAVE3_AGENTS,
   WAVE4_AGENTS,
 } from '../../agent-catalog/src/index.js';
+import { ROLE_DIFFERENTIATORS } from '../../agent-catalog/src/role-differentiators.js';
 import { dispatchAgent } from '../src/dispatcher.js';
 
 const WAVE_AGENTS = [...WAVE1_AGENTS, ...WAVE2_AGENTS, ...WAVE3_AGENTS, ...WAVE4_AGENTS];
@@ -67,6 +68,20 @@ describe('role dispatch rationale', () => {
       const keywords = new Set(def.capability.keywords);
       for (const signal of def.capability.rationale?.signals ?? []) {
         expect(keywords.has(signal), `${def.config.role}: signal "${signal}"`).toBe(true);
+      }
+    }
+  });
+
+  it('covers the high-traffic legacy roles with sibling contrasts', () => {
+    for (const [role, differentiator] of Object.entries(ROLE_DIFFERENTIATORS)) {
+      const rationale = AGENT_CATALOG[role]?.capability.rationale;
+      expect(rationale, `${role}: rationale`).toBeDefined();
+      expect(rationale?.differentiatesFrom, `${role}: differs`).toBe(
+        differentiator.differentiatesFrom,
+      );
+      const keywords = new Set(AGENT_CATALOG[role]?.capability.keywords ?? []);
+      for (const signal of differentiator.signals) {
+        expect(keywords.has(signal), `${role}: signal "${signal}"`).toBe(true);
       }
     }
   });

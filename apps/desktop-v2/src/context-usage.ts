@@ -66,7 +66,10 @@ export function reduceContextUsage(usage: ContextUsage, event: EngineEvent): Con
     return {
       ...base,
       max: count(p['maxContext']) || base.max,
-      tokens: count(p['lastInputTokens']) || base.tokens,
+      tokens:
+        p['agentOwned'] === true && p['lastInputTokens'] === 0
+          ? 0
+          : count(p['lastInputTokens']) || base.tokens,
       ...(Object.keys(replay).length
         ? {
             totals: {
@@ -90,7 +93,7 @@ export function reduceContextUsage(usage: ContextUsage, event: EngineEvent): Con
   if (event.type === 'ctx.pct')
     return {
       ...usage,
-      tokens: count(p['tokens']) || usage.tokens,
+      tokens: p['tokens'] === 0 ? 0 : count(p['tokens']) || usage.tokens,
       max: count(p['maxContext']) || usage.max,
     };
   if (event.type === 'token.threshold')
@@ -120,7 +123,7 @@ export function reduceContextUsage(usage: ContextUsage, event: EngineEvent): Con
   const prompt = input + cacheRead + cacheWrite;
   return {
     ...usage,
-    tokens: prompt || usage.tokens,
+    tokens: p['agentOwned'] === true ? usage.tokens : prompt || usage.tokens,
     cacheRead,
     cacheWrite,
     prompt,

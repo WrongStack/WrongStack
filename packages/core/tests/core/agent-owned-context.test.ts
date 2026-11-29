@@ -20,9 +20,10 @@ import type {
 } from '@wrongstack/contracts/types/provider';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Agent, createDefaultPipelines } from '../../src/core/agent.js';
-import { recordAgentContext } from '../../src/core/agent-owned-context.js';
+import { readAgentContext, recordAgentContext } from '../../src/core/agent-owned-context.js';
 import { Context } from '../../src/core/context.js';
 import { AutoCompactionMiddleware } from '../../src/execution/auto-compaction-middleware.js';
+import { compactionReportStillCurrent } from '../../src/execution/compaction-result-state.js';
 import { DefaultErrorHandler } from '../../src/execution/error-handler.js';
 import { DefaultRetryPolicy } from '../../src/execution/retry-policy.js';
 import { createStrategyCompactor } from '../../src/execution/strategy-compactor.js';
@@ -38,7 +39,7 @@ import { estimateRequestTokens } from '../../src/utils/token-estimate.js';
 
 const AGENT_CONTEXT: AgentContextUsage = { used: 42_000, size: 200_000 };
 
-function agentProvider(keepsOwnContext: boolean): Provider {
+function agentProvider(keepsOwnContext: boolean, reportsContext: boolean): Provider {
   return {
     id: 'acp',
     // A small window the transcript below overflows: an ordinary provider
@@ -62,7 +63,7 @@ function agentProvider(keepsOwnContext: boolean): Provider {
         stopReason: 'end_turn',
         // A ten-call turn: the summed spend, far above the agent's context.
         usage: { input: 30_000, output: 2_000, cacheRead: 380_000 },
-        ...(keepsOwnContext ? { agentContext: AGENT_CONTEXT } : {}),
+        ...(keepsOwnContext && reportsContext ? { agentContext: AGENT_CONTEXT } : {}),
       };
     },
   };
@@ -81,7 +82,7 @@ const noopReport = (): CompactReport => ({
   reductions: [],
 });
 
-async function buildAgent(keepsOwnContext: boolean) {
+async function buildAgent(keepsOwnContext: boolean, reportsContext = true) {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-owned-ctx-'));
   const container = new Container();
   container.bind(TOKENS.Logger, () => new DefaultLogger({ level: 'error', stderr: false }));
@@ -93,7 +94,7 @@ async function buildAgent(keepsOwnContext: boolean) {
     TOKENS.PermissionPolicy,
     () => new DefaultPermissionPolicy({ trustFile: path.join(tmp, 'trust.json'), yolo: true }),
   );
-  const provider = agentProvider(keepsOwnContext);
+  const provider = agentProvider(keepsOwnContext, reportsContext);
   const events = new EventBus();
   const pipelines = createDefaultPipelines();
   const session = await new DefaultSessionStore({ dir: path.join(tmp, 'sessions') }).create({
@@ -177,6 +178,103 @@ describe('a provider that keeps its own context', () => {
     expect(fills.at(-1)).toEqual({ tokens: 42_000, maxContext: 200_000 });
     // The statusline's per-request snapshot: the agent's context, not the summed spend.
     expect(built.ctx.tokenCounter.currentRequestTokens().input).toBe(42_000);
+  });
+
+  it('does not use the transcript or summed spend when the agent supplies no context reading', async () => {
+    const built = await buildAgent(true, false);
+    cleanup = built.cleanup;
+    const fills: number[] = [];
+    built.events.on('ctx.pct', (event) => fills.push(event.tokens));
+    expect((await built.agent.run('next', {})).status).toBe('done');
+    expect(fills.length).toBeGreaterThan(0);
+    expect(fills.every((tokens) => tokens === 0)).toBe(true);
+    expect(built.ctx.tokenCounter.currentRequestTokens()).toEqual({
+      input: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+    });
+  });
+
+  it.each(['model', 'provider instance', 'session'] as const)(
+    'does not reuse an agent context report after changing the %s',
+    async (change) => {
+      const built = await buildAgent(true);
+      cleanup = built.cleanup;
+      expect((await built.agent.run('first', {})).status).toBe('done');
+      expect(readAgentContext(built.ctx)).toEqual(AGENT_CONTEXT);
+
+      if (change === 'model') built.ctx.model = 'gemini';
+      if (change === 'provider instance') built.ctx.provider = agentProvider(true, false);
+      if (change === 'session') {
+        built.ctx.session = { ...built.ctx.session, id: 'fresh-session' };
+      }
+
+      expect(readAgentContext(built.ctx)).toBeUndefined();
+    },
+  );
+
+  it.each(['model', 'session'] as const)(
+    'keeps a late report out of the new %s window',
+    async (change) => {
+      const built = await buildAgent(true);
+      cleanup = built.cleanup;
+      const provider = built.ctx.provider;
+      const stream = provider.stream.bind(provider);
+      const started = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      provider.stream = async function* (request, options) {
+        started.resolve();
+        await release.promise;
+        yield* stream(request, options);
+      };
+      const fills: number[] = [];
+      built.events.on('ctx.pct', (event) => fills.push(event.tokens));
+
+      const run = built.agent.run('first', {});
+      await started.promise;
+      if (change === 'model') built.ctx.model = 'gemini';
+      else built.ctx.session = { ...built.ctx.session, id: 'fresh-session' };
+      release.resolve();
+      expect((await run).status).toBe('done');
+      expect(readAgentContext(built.ctx)).toBeUndefined();
+      expect(fills).toEqual([0]);
+      expect(built.ctx.tokenCounter.currentRequestTokens()).toEqual({
+        input: 0,
+        cacheRead: 0,
+        cacheWrite: 0,
+      });
+      expect(built.ctx.tokenCounter.total()).toMatchObject({ input: 30_000, cacheRead: 380_000 });
+    },
+  );
+
+  it('retains the current route’s last reading across a response that omits it', async () => {
+    const built = await buildAgent(true);
+    cleanup = built.cleanup;
+    expect((await built.agent.run('first', {})).status).toBe('done');
+    built.ctx.provider.stream = agentProvider(true, false).stream;
+
+    expect((await built.agent.run('second', {})).status).toBe('done');
+    expect(readAgentContext(built.ctx)).toEqual(AGENT_CONTEXT);
+    expect(built.ctx.tokenCounter.currentRequestTokens()).toEqual({
+      input: 42_000,
+      cacheRead: 0,
+      cacheWrite: 0,
+    });
+  });
+
+  it('discards a compaction report that completes after its provider was replaced', async () => {
+    const built = await buildAgent(true);
+    cleanup = built.cleanup;
+    recordAgentContext(built.ctx, AGENT_CONTEXT);
+    const completed = Promise.withResolvers<AgentContextUsage>();
+    built.ctx.provider.compactOwnContext = () => completed.promise;
+
+    const pending = createStrategyCompactor().compact(built.ctx, { trigger: 'manual' });
+    built.ctx.provider = agentProvider(true, false);
+    completed.resolve({ used: 9_000, size: 200_000 });
+
+    expect(compactionReportStillCurrent(await pending, built.ctx)).toBe(false);
+    expect(readAgentContext(built.ctx)).toBeUndefined();
   });
 
   it('/compact asks the agent and reports what its context kept', async () => {

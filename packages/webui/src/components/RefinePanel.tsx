@@ -69,7 +69,7 @@ interface RefinePanelProps {
  * plus the original. User picks one or edits.
  *
  * Keyboard shortcuts:
- * - Enter → send refined (original language)
+ * - Enter → send the default refined language version
  * - e → send English version
  * - o → send original
  * - t → edit the refined version
@@ -105,6 +105,11 @@ export function RefinePanel({
     useLocalPrefs.getState().set({ enhanceLanguage: next });
     updatePrefs({ enhanceLanguage: next });
   }, [enhanceLanguage, updatePrefs]);
+  // The language toggle sets the default refined version. Primary actions
+  // (Enter, auto-send, "Use Refined") must submit that version; the explicit
+  // cards keep their own fixed decisions.
+  const defaultRefinedDecision: 'refined' | 'english' =
+    enhanceLanguage === 'english' ? 'english' : 'refined';
 
   const toggleYolo = useCallback(() => {
     const next = !yolo;
@@ -167,7 +172,7 @@ export function RefinePanel({
       setCountdown((prev) => {
         if (prev === null || prev <= 1) {
           clearInterval(countdownRef.current!);
-          onDecision('refined');
+          onDecision(defaultRefinedDecision);
           return null;
         }
         return prev - 1;
@@ -177,7 +182,7 @@ export function RefinePanel({
     return () => {
       if (countdownRef.current) clearInterval(countdownRef.current);
     };
-  }, [autoSendDelayMs, isEditing, onDecision, status]);
+  }, [autoSendDelayMs, defaultRefinedDecision, isEditing, onDecision, status]);
 
   // Keyboard shortcuts — only the comparison ('ready') state binds the
   // send/English/edit keys; the refining and failed states have their own
@@ -192,7 +197,7 @@ export function RefinePanel({
         case 'Enter':
           if (!isEditing) {
             e.preventDefault();
-            onDecision('refined');
+            onDecision(defaultRefinedDecision);
           }
           break;
         case 'e':
@@ -237,7 +242,7 @@ export function RefinePanel({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isEditing, onDecision, onRetry, refined, setRefinePanel, status]);
+  }, [defaultRefinedDecision, isEditing, onDecision, onRetry, refined, setRefinePanel, status]);
 
   // Focus the edit textarea when switching to edit mode
   useEffect(() => {
@@ -656,7 +661,7 @@ export function RefinePanel({
               </Button>
               <Button
                 size="sm"
-                onClick={() => handleDecision('refined')}
+                onClick={() => handleDecision(defaultRefinedDecision)}
                 className="text-xs bg-warning hover:bg-warning/90 text-primary-foreground"
               >
                 <Check className="h-3 w-3 mr-1" />

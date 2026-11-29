@@ -5,6 +5,7 @@ import type { ProjectAgentConfig } from './project-agent-identity-types.js';
 const PROJECT_AGENT_CONFIG_KEYS = new Set([
   'tools',
   'skillNames',
+  'dispatch',
   'budget',
   'provider',
   'model',
@@ -48,6 +49,22 @@ export function validateProjectAgentConfig(value: unknown): ProjectAgentConfig {
 
   if (value.tools !== undefined) assertStringList(value.tools, 'tools');
   if (value.skillNames !== undefined) assertStringList(value.skillNames, 'skillNames');
+  if (value.dispatch !== undefined) {
+    if (!isPlainRecord(value.dispatch)) {
+      throw new Error('Project agent config "dispatch" must be an object.');
+    }
+    const unknownDispatchKey = Object.keys(value.dispatch).find(
+      (key) => key !== 'summary' && key !== 'keywords',
+    );
+    if (unknownDispatchKey) {
+      throw new Error(`Unknown project agent dispatch field: "${unknownDispatchKey}".`);
+    }
+    if (typeof value.dispatch.summary !== 'string' || value.dispatch.summary.trim().length === 0) {
+      throw new Error('Project agent config "dispatch.summary" must be a non-empty string.');
+    }
+    assertStringList(value.dispatch.keywords, 'dispatch.keywords');
+    value.dispatch.summary = value.dispatch.summary.trim();
+  }
   if (value.allowedCapabilities !== undefined) {
     assertStringList(value.allowedCapabilities, 'allowedCapabilities');
   }

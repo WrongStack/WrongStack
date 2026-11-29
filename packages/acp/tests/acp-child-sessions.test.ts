@@ -1,8 +1,44 @@
 import { expect, it, vi } from 'vitest';
+import { AcpChildSessions } from '../src/client/acp-child-sessions.js';
 import { ACPSession, textContent } from '../src/client/acp-session.js';
 import type { PermissionPolicy } from '../src/client/permission.js';
 import type { ACPMessage } from '../src/types/acp-messages.js';
 import { FakeClientTransport } from './helpers/fake-client-transport.js';
+
+it.each(['agent_message_chunk', 'session_message_chunk'] as const)(
+  'retains a well-formed preview tail for %s',
+  (sessionUpdate) => {
+    const children = new AcpChildSessions('root');
+    children.receive('root', { sessionUpdate: 'subagent_update', sessionId: 'child' }, false);
+    const push = (text: string) =>
+      children.receive(
+        'child',
+        {
+          sessionUpdate,
+          messageId: 'message-1',
+          senderSessionId: 'child',
+          content: { type: 'text', text },
+        },
+        false,
+      );
+    const output = () => {
+      const child = children.list()[0];
+      return sessionUpdate === 'agent_message_chunk' ? child?.output : child?.message?.text;
+    };
+
+    push('🙂');
+    const body = 'x'.repeat(3_998);
+    push(body);
+    expect(output()).toBe(`🙂${body}`); // Exact limit: preserve both halves.
+    push('y');
+    expect(output()?.isWellFormed(), 'tail must not start with half an emoji').toBe(true);
+    expect(output()).toBe(`${body}y`);
+    push('z');
+    expect(output()).toBe(`${body}yz`);
+    push('!');
+    expect(output()).toBe(`${body.slice(1)}yz!`); // Ordinary one-unit clipping.
+  },
+);
 
 it('keeps child updates and permissions scoped to the announced child', async () => {
   const transport = new FakeClientTransport();

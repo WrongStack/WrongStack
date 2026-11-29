@@ -257,7 +257,11 @@ export function ContextPanel({ data, onClose }: ContextPanelProps): React.ReactE
           </>
         ) : null}
         {tab === 'composition' ? (
-          <CompositionSection breakdown={data.breakdown} contentWidth={contentWidth} />
+          <CompositionSection
+            agentOwned={data.agentOwned}
+            breakdown={data.breakdown}
+            contentWidth={contentWidth}
+          />
         ) : null}
         {tab === 'thresholds' ? (
           <>

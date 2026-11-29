@@ -11,7 +11,7 @@
 import * as path from 'node:path';
 import type { Config, ModelsRegistry } from '@wrongstack/contracts/types';
 import { DEFAULT_CONTEXT_WINDOW_MODE_ID } from '@wrongstack/contracts/types';
-import type { Context } from '@wrongstack/core/agent';
+import { type Context, keepsOwnContext, readAgentContext } from '@wrongstack/core/agent';
 import { catalogProviderIdFor } from '@wrongstack/providers';
 import { protocolAdvertisement } from '@wrongstack/webui-protocol';
 import type { UpdateInfo } from '../update-check.js';
@@ -103,11 +103,11 @@ export function createSessionStartPayloadBuilder(
     } catch {
       /* best-effort; cost stays $0 */
     }
-    // The last pre-flight token estimate — drives the context-fill bar in the
-    // WebUI. Emitting it here ensures the bar is accurate on reconnect/refresh
-    // instead of staying at 0% until the next ctx.pct event.
-    const lastInputTokens =
-      typeof ctx.lastRequestTokens === 'number' && ctx.lastRequestTokens > 0
+    const agentOwned = keepsOwnContext(ctx.provider);
+    const agentContext = readAgentContext(ctx);
+    const lastInputTokens = agentOwned
+      ? (agentContext?.used ?? 0)
+      : typeof ctx.lastRequestTokens === 'number' && ctx.lastRequestTokens > 0
         ? ctx.lastRequestTokens
         : 0;
 
@@ -129,11 +129,12 @@ export function createSessionStartPayloadBuilder(
       cwd: deps.projectRoot ?? (ctx as { projectRoot?: string }).projectRoot ?? '',
       needsSetup, // true when provider/model not configured and running in --webui mode
       contextMode: String(ctx.meta?.['contextWindowMode'] ?? DEFAULT_CONTEXT_WINDOW_MODE_ID),
-      maxContext,
+      maxContext: agentContext?.size || maxContext,
       inputCost,
       outputCost,
       cacheReadCost,
       lastInputTokens,
+      ...(agentOwned ? { agentOwned: true } : {}),
       providerStatuses: deps.statusTracker?.getAllStatuses() ?? [],
       appVersion: updateInfo?.current,
       latestVersion: updateInfo?.latest,

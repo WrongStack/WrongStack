@@ -2,7 +2,9 @@ import type React from 'react';
 import type { AppProps } from './app-props.js';
 import { AppView } from './app-view.js';
 import { UserInputPrompt } from './components/user-input-prompt.js';
+import { Box } from './ink.js';
 import { LiveStreamContext, liveStreamStoreOf } from './live-stream-store.js';
+import { screenBackground } from './theme.js';
 import { useAppController } from './use-app-controller.js';
 
 export { buildGoalPreamble } from '@wrongstack/core/execution';
@@ -77,8 +79,18 @@ export function App(props0: AppProps): React.ReactElement {
     layoutStore,
   } = useAppController(props0);
 
-  if (pendingUserInput)
-    return <UserInputPrompt pending={pendingUserInput} onInterrupt={runInterruptLadder} />;
+  if (pendingUserInput) {
+    return (
+      <Box
+        flexDirection="column"
+        width="100%"
+        height={termRows}
+        backgroundColor={screenBackground()}
+      >
+        <UserInputPrompt pending={pendingUserInput} onInterrupt={runInterruptLadder} />
+      </Box>
+    );
+  }
 
   return (
     <LiveStreamContext.Provider value={liveStreamStoreOf(dispatch)}>

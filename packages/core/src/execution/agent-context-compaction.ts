@@ -9,14 +9,17 @@
 import type { CompactReport } from '@wrongstack/contracts/types/compactor';
 import { ProviderError } from '@wrongstack/contracts/types/provider';
 import {
-  agentSessionKey,
+  agentContextRouteStillCurrent,
+  captureAgentContextRoute,
   readAgentContext,
   recordAgentContext,
 } from '../core/agent-owned-context.js';
 import type { Context } from '../core/context.js';
+import { markStaleCompactionReport, stampCompactionReport } from './compaction-result-state.js';
 
 export async function compactAgentOwnedContext(ctx: Context): Promise<CompactReport> {
-  const provider = ctx.provider;
+  const route = captureAgentContextRoute(ctx);
+  const provider = route.provider;
   if (!provider.compactOwnContext) {
     throw new ProviderError(
       `${provider.id} manages its own context and cannot compact it on request.`,
@@ -26,18 +29,20 @@ export async function compactAgentOwnedContext(ctx: Context): Promise<CompactRep
       { kind: 'invalid_request' },
     );
   }
-  const before = readAgentContext(ctx)?.used ?? 0;
+  const before = readAgentContext(ctx, route)?.used ?? 0;
   const reported = await provider.compactOwnContext({
-    sessionId: agentSessionKey(ctx),
+    sessionId: route.sessionId,
     signal: ctx.signal ?? new AbortController().signal,
   });
-  recordAgentContext(ctx, reported);
   const after = reported?.used ?? before;
-  return {
+  const report: CompactReport = {
     before,
     after,
     fullRequestTokensBefore: before,
     fullRequestTokensAfter: after,
     reductions: before > after ? [{ phase: 'summary', saved: before - after }] : [],
   };
+  if (!agentContextRouteStillCurrent(ctx, route)) return markStaleCompactionReport(report);
+  recordAgentContext(ctx, reported, route);
+  return stampCompactionReport(report, ctx);
 }

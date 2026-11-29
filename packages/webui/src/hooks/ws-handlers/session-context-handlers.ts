@@ -53,6 +53,7 @@ export function handleContextDebug(msg: WSServerMessage) {
   if (!chat) return;
   const p = msg.payload as {
     total: number;
+    agentOwned?: true;
     systemPrompt: number;
     tools: { total: number; count: number; breakdown: Array<{ name: string; tokens: number }> };
     messages: {
@@ -61,13 +62,20 @@ export function handleContextDebug(msg: WSServerMessage) {
       breakdown: Array<{ index: number; role: string; tokens: number; preview: string }>;
     };
   };
+  if (p.agentOwned) {
+    chat.addMessage({
+      role: 'assistant',
+      content: 'This agent manages its own system prompt and tools. Composition is unavailable.',
+    });
+    return;
+  }
   const fmt = (n: number) => n.toLocaleString();
   const topTools = [...p.tools.breakdown].sort((a, b) => b.tokens - a.tokens).slice(0, 8);
   const topMsgs = [...p.messages.breakdown].sort((a, b) => b.tokens - a.tokens).slice(0, 8);
   chat.addMessage({
     role: 'assistant',
     content: [
-      `📊 **Context breakdown** (heuristic — 4 chars/token)`,
+      '📊 **Context breakdown** (estimated tokens)',
       '',
       `**Total estimate:** ${fmt(p.total)} tokens`,
       `• System prompt: ${fmt(p.systemPrompt)}`,

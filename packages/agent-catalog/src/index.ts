@@ -23,6 +23,7 @@ import { DELIVERY_AGENTS } from './phase8-delivery.js';
 import { WAVE3_AGENTS } from './phase8-wave3-products.js';
 import { META_AGENTS } from './phase9-meta.js';
 import { WAVE4_AGENTS } from './phase9-wave4-platform-meta.js';
+import { ROLE_DIFFERENTIATORS } from './role-differentiators.js';
 import { assignSkillsToAgents, ROLE_SKILL_SETS, SHADOW_AGENT_SKILLS } from './role-skills.js';
 import type { AgentCapability, AgentDefinition, AgentPhase } from './types.js';
 
@@ -78,22 +79,42 @@ export {
   WAVE4_AGENTS,
 };
 
+/**
+ * Attach the sibling contrasts for roles that predate the wave rationale
+ * blocks. Roles that already declare `capability.rationale` keep their authored
+ * object — nothing here rewrites a wave specialist's own text.
+ */
+function withDifferentiators(definitions: AgentDefinition[]): AgentDefinition[] {
+  return definitions.map((definition) => {
+    if (definition.capability.rationale) return definition;
+    const role = definition.config.role as string;
+    const signals = ROLE_DIFFERENTIATORS[role];
+    if (!signals) return definition;
+    return {
+      ...definition,
+      capability: { ...definition.capability, rationale: signals },
+    };
+  });
+}
+
 /** Every catalog agent, in phase order, enriched with its curated skills. */
-export const ALL_AGENT_DEFINITIONS: AgentDefinition[] = assignSkillsToAgents([
-  ...DISCOVERY_AGENTS,
-  ...PLANNING_AGENTS,
-  ...BUILD_AGENTS,
-  ...WAVE1_AGENTS,
-  ...WAVE2_AGENTS,
-  ...VERIFY_AGENTS,
-  ...REVIEW_AGENTS,
-  ...DOMAIN_AGENTS,
-  ...KNOWLEDGE_AGENTS,
-  ...DELIVERY_AGENTS,
-  ...WAVE3_AGENTS,
-  ...META_AGENTS,
-  ...WAVE4_AGENTS,
-]);
+export const ALL_AGENT_DEFINITIONS: AgentDefinition[] = withDifferentiators(
+  assignSkillsToAgents([
+    ...DISCOVERY_AGENTS,
+    ...PLANNING_AGENTS,
+    ...BUILD_AGENTS,
+    ...WAVE1_AGENTS,
+    ...WAVE2_AGENTS,
+    ...VERIFY_AGENTS,
+    ...REVIEW_AGENTS,
+    ...DOMAIN_AGENTS,
+    ...KNOWLEDGE_AGENTS,
+    ...DELIVERY_AGENTS,
+    ...WAVE3_AGENTS,
+    ...META_AGENTS,
+    ...WAVE4_AGENTS,
+  ]),
+);
 
 /** Phase → its enriched agents, for grouped display and dispatcher fallbacks. */
 const agentsInPhase = (phase: AgentPhase): AgentDefinition[] =>

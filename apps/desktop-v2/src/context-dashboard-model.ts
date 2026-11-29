@@ -53,6 +53,9 @@ export function contextSession(state: EngineState, projectRoot: string): Context
     provider: state.provider,
     mode: text(start?.['mode']) ?? 'default',
     contextMode: activeContextMode(state.results),
+    ...(state.results['system_prompt.info']
+      ? { systemPromptInfo: state.results['system_prompt.info'] }
+      : {}),
     startTime: sessionStartedAt(state) || null,
     iteration: leaderIteration(state),
     projectName: root.split(/[\\/]/).at(-1) ?? '',

@@ -73,8 +73,7 @@ export function ContextDashboard() {
     );
   }, [feed]);
 
-  // Read again when the foreground conversation or the connection changes: the page stays
-  // mounted between conversations and would otherwise keep the previous one's breakdown.
+  // The page stays mounted while the conversation chooses a different prompt, model or mode.
   useEffect(() => {
     setDebugData(null);
     fetchDebug();
@@ -82,7 +81,16 @@ export function ContextDashboard() {
       inFlight.current?.abort();
       inFlight.current = null;
     };
-  }, [fetchDebug, sessionId, connectionKey]);
+  }, [
+    fetchDebug,
+    sessionId,
+    connectionKey,
+    session.systemPromptInfo,
+    session.provider,
+    session.model,
+    session.mode,
+    session.contextMode,
+  ]);
 
   const { lastInputTokens, maxContext, mode, contextMode, iteration } = session;
   const model = session.model || '—';

@@ -5,6 +5,7 @@ import {
   DEFAULT_DISPATCH_ROLE,
   dispatchAgent,
   makeLLMClassifier,
+  rosterDispatchCatalog,
   scoreAgents,
 } from '../src/index.js';
 
@@ -152,6 +153,28 @@ describe('scoreAgents', () => {
   });
 });
 
+describe('rosterDispatchCatalog', () => {
+  it("lets a project override a built-in role's routing metadata", async () => {
+    const catalog = rosterDispatchCatalog({
+      database: {
+        role: 'database',
+        name: 'Database',
+        dispatch: {
+          summary: 'Owns vector search and embedding indexes.',
+          keywords: ['embedding', 'vector index'],
+        },
+      },
+    });
+    const def = catalog['database'];
+    expect(def?.capability.summary).toBe('Owns vector search and embedding indexes.');
+    expect(def?.capability.keywords).toContain('embedding');
+    // The catalog prompt/phase survive — only routing metadata is replaced.
+    expect((def?.config.prompt ?? '').length).toBeGreaterThan(50);
+    const routed = await dispatchAgent('tune the embedding index', { catalog });
+    expect(routed.role).toBe('database');
+  });
+});
+
 describe('dispatchAgent (heuristic)', () => {
   it('routes a security task to the security reviewer', async () => {
     const r = await dispatchAgent('review this code for sql injection vulnerabilities');
@@ -179,6 +202,26 @@ describe('dispatchAgent (LLM fallback)', () => {
     expect(classifier).toHaveBeenCalledOnce();
     expect(r.role).toBe('architect');
     expect(r.method).toBe('llm');
+  });
+
+  it('defers a weak two-keyword win to the classifier', async () => {
+    // On the real catalog this task scores only `tech-stack` (2) on
+    // "dependency upgrade". That is 0.444 confidence — just above the old 0.4
+    // threshold — so the CI/debugging specialists were never offered to stage 2.
+    let pool: string[] = [];
+    const r = await dispatchAgent(
+      'investigate why the windows CI job times out after the dependency upgrade',
+      {
+        classifier: async (_task, candidates) => {
+          pool = candidates.map((c) => c.role);
+          return { role: 'devops', reason: 'CI timeout investigation' };
+        },
+      },
+    );
+    expect(r.method).toBe('llm');
+    expect(r.role).toBe('devops');
+    expect(pool).toContain('devops');
+    expect(pool).toContain('tech-stack');
   });
 
   it('ignores a classifier choice that is not in the catalog', async () => {

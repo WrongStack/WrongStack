@@ -275,11 +275,11 @@ export function ContextBreakdownModal({ open, onClose }: ContextBreakdownModalPr
                 sub={t('activity:ctxBreakdown.modeLabel')}
                 accent="default"
               />
-              {data && (
+              {data && !data.agentOwned && (
                 <>
                   <SummaryCard
                     icon={Wrench}
-                    label={t('activity:ctxBreakdown.toolsRegistered')}
+                    label={t('activity:ctxBreakdown.directToolSchemas')}
                     value={String(data.tools.count)}
                     sub={t('activity:ctxBreakdown.tokensSuffix', {
                       tokens: fmtTok(data.tools.total),
@@ -309,6 +309,14 @@ export function ContextBreakdownModal({ open, onClose }: ContextBreakdownModalPr
               <div className="rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">
                 {error}
               </div>
+            ) : data?.agentOwned ? (
+              <>
+                {cacheCoverageSection}
+                {providerCacheSection}
+                <p className="text-xs text-muted-foreground">
+                  {t('activity:ctxDash.agentOwnedComposition')}
+                </p>
+              </>
             ) : data ? (
               <>
                 {/* ── Cache coverage: how far the prompt cache extends ── */}

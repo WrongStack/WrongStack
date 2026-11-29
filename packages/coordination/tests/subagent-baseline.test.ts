@@ -42,7 +42,7 @@ describe('subagent baseline — tool-gated discovery', () => {
     expect(out).toContain('No index tools are registered');
     expect(out).not.toContain('codebase-search');
     expect(out).not.toContain('codebase-stats');
-    expect(out).not.toContain('codebase-incoming-calls');
+    expect(out).not.toContain('`codebase-calls`');
     expect(out).not.toContain('codebase-impact-analysis');
     expect(out).not.toContain('codebase-ast-replace');
     expect(out).not.toContain('codebase-targeted-test');
@@ -68,8 +68,7 @@ describe('subagent baseline — tool-gated discovery', () => {
       'codebase-search',
       'codebase-repo-map',
       'codebase-skeleton',
-      'codebase-incoming-calls',
-      'codebase-outgoing-calls',
+      'codebase-calls',
       'codebase-impact-analysis',
       'codebase-ast-replace',
       'codebase-invariant-check',
@@ -77,7 +76,7 @@ describe('subagent baseline — tool-gated discovery', () => {
     ]);
     expect(out).toContain('`codebase-repo-map`');
     expect(out).toContain('`codebase-skeleton`');
-    expect(out).toContain('`codebase-incoming-calls`');
+    expect(out).toContain('`codebase-calls`');
     expect(out).toContain('`codebase-impact-analysis`');
     expect(out).toContain('## Mutation and verification');
     expect(out).toContain('`codebase-ast-replace`');

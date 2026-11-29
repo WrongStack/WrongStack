@@ -219,12 +219,12 @@ describe('dispatchAgent with a confidence-reporting classifier', () => {
       alpha: {
         config: { role: 'alpha', name: 'Alpha' },
         budget: {},
-        capability: { phase: 'build', summary: 'Alpha', keywords: ['shared'] },
+        capability: { phase: 'build', summary: 'Alpha', keywords: ['shared signal'] },
       },
       beta: {
         config: { role: 'beta', name: 'Beta' },
         budget: {},
-        capability: { phase: 'build', summary: 'Beta', keywords: ['shared'] },
+        capability: { phase: 'build', summary: 'Beta', keywords: ['shared signal'] },
       },
       unrelated: {
         config: { role: 'unrelated', name: 'Unrelated' },
@@ -233,7 +233,7 @@ describe('dispatchAgent with a confidence-reporting classifier', () => {
       },
     };
 
-    await dispatchAgent('a shared task', {
+    await dispatchAgent('a shared signal task', {
       catalog,
       classifier: async (_task, candidates) => {
         seen.push(candidates.map((c) => c.role).sort());
@@ -241,9 +241,41 @@ describe('dispatchAgent with a confidence-reporting classifier', () => {
       },
     });
 
-    // Two candidates tied on a keyword: that IS a contest, so the pool stays
-    // narrow and `unrelated` is not dragged in.
+    // Two candidates tied on a concrete phrase: that IS a contest, so the pool
+    // stays narrow and `unrelated` is not dragged in.
     expect(seen[0]).toEqual(['alpha', 'beta']);
+  });
+
+  it('offers the whole catalog when several weak keyword hits compete', async () => {
+    // Loose single words are not a contest — the right specialist may have no
+    // keyword hit at all, so the classifier must be allowed to see it.
+    const catalog: Record<string, AgentDefinition> = {
+      devops: {
+        config: { role: 'devops', name: 'Devops' },
+        budget: {},
+        capability: { phase: 'build', summary: 'CI pipelines and releases', keywords: ['ci'] },
+      },
+      techstack: {
+        config: { role: 'techstack', name: 'TechStack' },
+        budget: {},
+        capability: { phase: 'build', summary: 'Dependency versions', keywords: ['dependency'] },
+      },
+      debugger: {
+        config: { role: 'debugger', name: 'Debugger' },
+        budget: {},
+        capability: { phase: 'build', summary: 'Finds root causes', keywords: [] },
+      },
+    };
+    let seen: string[] = [];
+    const result = await dispatchAgent('debug why the ci job fails after a dependency upgrade', {
+      catalog,
+      classifier: async (_task, candidates) => {
+        seen = candidates.map((c) => c.role);
+        return { role: 'debugger' };
+      },
+    });
+    expect(result.method).toBe('llm');
+    expect(seen.sort()).toEqual(['debugger', 'devops', 'techstack']);
   });
 
   it('falls back to its own routing when the classifier declines', async () => {

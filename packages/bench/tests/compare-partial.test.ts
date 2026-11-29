@@ -42,6 +42,31 @@ function report(results: TaskResult[]): BenchReport {
   return { suite: 'smoke', finishedAt, fingerprint, cells: aggregateAll([cell], results), results };
 }
 
+it.each([false, true])(
+  'compares finished runs honestly when a result is missing: %s',
+  async (missing) => {
+    const dir = await mkdtemp(join(tmpdir(), 'compare-missing-result-'));
+    try {
+      const first = row('smoke/a', true);
+      const baseline: BenchReport = {
+        ...report([first, row('smoke/b', true)]),
+        progress: { planned: 2, completed: 2, interrupted: false },
+      };
+      await writeJsonArtifacts(dir, baseline);
+      if (missing) await writeFile(join(dir, 'results.jsonl'), `${JSON.stringify(first)}\n{`);
+
+      const comparison = compareReports(baseline, await readRunDir(dir));
+      expect(comparison.sharedTaskCount).toBe(missing ? 1 : 2);
+      expect(comparison.comparable).toBe(!missing);
+      expect(comparison.reasons).toEqual(
+        missing ? ['candidate run incomplete (1/2 attempts recorded)'] : [],
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
 it.each(['finished', 'baseline', 'candidate'] as const)(
   'reports comparability honestly with %s run state',
   async (interrupted) => {

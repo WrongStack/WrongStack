@@ -111,6 +111,6 @@ describe('define_subagent tool', () => {
     );
 
     expect(roster['fetcher']?.allowedCapabilities).toContain('net.outbound');
-    expect(roster['fetcher']?.tools).toContain('read_url_content');
+    expect(roster['fetcher']?.tools).toContain('fetch');
   });
 });

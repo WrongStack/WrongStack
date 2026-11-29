@@ -4,6 +4,7 @@ import type {
 } from '@wrongstack/project-surfaces/context/context-host';
 import { useShallow } from 'zustand/react/shallow';
 import { agentBelongsToSession } from '@/lib/agent-session';
+import { safeId } from '@/lib/utils';
 import { getWSClient } from '@/lib/ws-client';
 import {
   useActiveSessionId,
@@ -12,6 +13,7 @@ import {
   useSessionStore,
   useUIStore,
 } from '@/stores';
+import { useSystemPromptStore } from '@/stores/system-prompt-store';
 import { ContextMemoryMonitor } from '../ContextMemoryMonitor';
 import { MemoryLifecycleTrace } from './MemoryLifecycleTrace';
 
@@ -39,7 +41,8 @@ function requestDebug(signal: AbortSignal): Promise<ContextDebugPayload> {
       reject(new Error('WebSocket not connected'));
       return;
     }
-    const askedFor = ws.withSession({}).sessionId;
+    const requestId = `context-dashboard:${safeId()}`;
+    const payload = ws.withSession({ requestId });
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const finish = () => {
       if (timeoutId !== undefined) clearTimeout(timeoutId);
@@ -52,25 +55,32 @@ function requestDebug(signal: AbortSignal): Promise<ContextDebugPayload> {
     };
     const unsubscribe = ws.on('context.debug', (message: { type: string; payload?: unknown }) => {
       if (message.type !== 'context.debug') return;
-      const replyFor = (message.payload as { sessionId?: string } | undefined)?.sessionId;
-      if (askedFor !== undefined && replyFor !== undefined && replyFor !== askedFor) return;
+      const reply = message.payload as
+        | (ContextDebugPayload & { sessionId?: string; requestId?: string })
+        | undefined;
+      if (
+        reply?.requestId !== requestId ||
+        (payload.sessionId && reply.sessionId !== payload.sessionId)
+      )
+        return;
       finish();
-      resolve(message.payload as ContextDebugPayload);
+      resolve(reply);
     });
     timeoutId = setTimeout(() => {
       finish();
       reject(new Error('No response from server'));
     }, DEBUG_TIMEOUT_MS);
     signal.addEventListener('abort', abort, { once: true });
-    ws.send({ type: 'context.debug', payload: ws.withSession({}) }, { echoToChat: false });
+    ws.send({ type: 'context.debug', payload }, { echoToChat: false, requestId });
   });
 }
 
 /** The context dashboard on the WebUI's foreground tab, its stores and its socket. */
 export const webuiContextFeed: ContextFeed = {
   useSessionId: () => useActiveSessionId(),
-  useSession: () =>
-    useSessionStore(
+  useSession: () => {
+    const info = useSystemPromptStore((s) => s.info);
+    const data = useSessionStore(
       useShallow((s) => ({
         lastInputTokens: s.lastInputTokens,
         maxContext: s.maxContext,
@@ -83,7 +93,9 @@ export const webuiContextFeed: ContextFeed = {
         projectName: s.projectName ?? '',
         cwd: s.cwd ?? '',
       })),
-    ),
+    );
+    return { ...data, systemPromptInfo: info ?? undefined };
+  },
   // This tab's agents only: other tabs' tokens belong to their own dashboards.
   useAgents: () => {
     const sessionId = useActiveSessionId();

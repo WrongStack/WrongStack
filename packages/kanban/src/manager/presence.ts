@@ -58,6 +58,8 @@ export async function touchKanbanPresence(
     // Re-key legacy rows before matching so refreshes preserve their metadata.
     const entries = (board.presence ?? []).map((entry) => ({ ...entry, id: presenceId(entry) }));
     const current = entries.find((entry) => entry.id === id);
+    // A delayed touch must not roll back the latest task or expiry deadline.
+    if (current && Date.parse(current.lastSeenAt) > seenMs) return current;
     const entry: KanbanBoardPresence = {
       id,
       sessionId: input.sessionId,

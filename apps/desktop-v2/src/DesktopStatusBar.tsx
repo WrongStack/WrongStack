@@ -23,13 +23,17 @@ export function DesktopStatusBar({
   const { t } = useDesktopText();
   const connection = t(connected ? 'topbar.connected' : 'topbar.disconnected');
   const version = desktopVersion();
+  // Keep the canonical project root intact; only the label uses ordinary Windows spelling.
+  const displayRoot = project?.root
+    .replace(/^\\\\\?\\UNC\\/i, '\\\\')
+    .replace(/^\\\\\?\\(?=[a-z]:\\)/i, '');
   return (
     <footer className="desktop-status-bar">
       <div className="desktop-status-context">
-        {project?.root && (
-          <span title={project.root}>
+        {displayRoot && (
+          <span title={displayRoot}>
             <Folder size={13} aria-hidden="true" />
-            <span>{project.root}</span>
+            <span>{displayRoot}</span>
           </span>
         )}
       </div>

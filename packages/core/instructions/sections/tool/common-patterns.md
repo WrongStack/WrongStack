@@ -34,9 +34,6 @@
 <!--ws:if tool=codebase-calls-->
 - **Call graph before refactor:** `codebase-calls` (`direction: "incoming"`, `"outgoing"`, or `"both"`) for callers and dependencies; do not start with `grep`
 <!--ws:end-->
-<!--ws:if tool=codebase-incoming-calls tool=codebase-outgoing-calls-->
-- **Call graph before refactor:** `codebase-incoming-calls` for callers, `codebase-outgoing-calls` for dependencies; do not start with `grep`
-<!--ws:end-->
 <!--ws:if tool=security-ast-scan-->
 - **Security & performance gate:** run `security-ast-scan` on newly introduced database queries or user inputs to prevent SQL injection, N+1 performance bottlenecks, or prototype pollution
 <!--ws:end-->

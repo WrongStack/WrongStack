@@ -7,32 +7,107 @@
  * one number the context bar, `/context` and `ctx.pct` show for that route.
  */
 import type { AgentContext } from '@wrongstack/contracts/types/context';
-import type { AgentContextUsage, Provider } from '@wrongstack/contracts/types/provider';
+import type { AgentContextUsage, Provider, Request } from '@wrongstack/contracts/types/provider';
+
+type AgentContextOwner = Pick<
+  AgentContext,
+  'provider' | 'model' | 'meta' | 'activeRunSessionId' | 'session'
+>;
+
+export interface AgentContextRoute {
+  provider: Provider;
+  model: string;
+  sessionId: string;
+  threadId: string | undefined;
+}
 
 /** In memory only: a resumed session starts a fresh agent, so a stored reading would be stale. */
-const reported = new WeakMap<object, AgentContextUsage>();
+const reported = new WeakMap<
+  object,
+  Omit<AgentContextRoute, 'provider'> & { provider: WeakRef<Provider>; usage: AgentContextUsage }
+>();
 
 export function keepsOwnContext(provider: Pick<Provider, 'capabilities'> | undefined): boolean {
   return provider?.capabilities?.keepsOwnContext === true;
 }
 
+export function captureAgentContextRoute(ctx: AgentContextOwner): AgentContextRoute {
+  // A run can still own its pinned writer after the host opens a different session.
+  const threadId = ctx.session?.id ?? ctx.activeRunSessionId;
+  return {
+    provider: ctx.provider,
+    model: ctx.model,
+    sessionId: agentSessionKey({
+      meta: ctx.meta,
+      session: ctx.session,
+      activeRunSessionId: threadId,
+    }),
+    threadId,
+  };
+}
+
+export function agentContextRouteForRequest(
+  provider: Provider,
+  request: Pick<Request, 'model' | 'cache'>,
+): AgentContextRoute {
+  return {
+    provider,
+    model: request.model,
+    sessionId: request.cache?.sessionId ?? 'default',
+    threadId: request.cache?.threadId ?? request.cache?.sessionId,
+  };
+}
+
+export function agentContextRouteStillCurrent(
+  ctx: AgentContextOwner,
+  route: AgentContextRoute,
+): boolean {
+  const current = captureAgentContextRoute(ctx);
+  return (
+    current.provider === route.provider &&
+    current.model === route.model &&
+    current.sessionId === route.sessionId &&
+    current.threadId === route.threadId
+  );
+}
+
 /** Remember what the agent reported after a response, and show it as the request's size. */
 export function recordAgentContext(
-  ctx: Pick<AgentContext, 'tokenCounter'>,
+  ctx: AgentContextOwner & Pick<AgentContext, 'tokenCounter'>,
   usage: AgentContextUsage | undefined,
-): void {
-  if (!usage || !Number.isFinite(usage.used) || usage.used < 0) return;
-  reported.set(ctx, usage);
+  route = captureAgentContextRoute(ctx),
+): boolean {
+  if (
+    !usage ||
+    !Number.isFinite(usage.used) ||
+    usage.used < 0 ||
+    !keepsOwnContext(route.provider) ||
+    !agentContextRouteStillCurrent(ctx, route)
+  )
+    return false;
+  reported.set(ctx, { ...route, provider: new WeakRef(route.provider), usage });
   // The per-request snapshot the statusline falls back to: the agent's
   // context, not the turn's summed spend.
   ctx.tokenCounter?.setCurrentRequestTokens?.(usage.used);
+  return true;
 }
 
-/** The agent's last report for this context, when the active route keeps its own context. */
+/** The last report for the requested route, defaulting to the conversation's current route. */
 export function readAgentContext(
-  ctx: Pick<AgentContext, 'provider'>,
+  ctx: AgentContextOwner,
+  route = captureAgentContextRoute(ctx),
 ): AgentContextUsage | undefined {
-  return keepsOwnContext(ctx.provider) ? reported.get(ctx) : undefined;
+  const reading = reported.get(ctx);
+  if (
+    reading &&
+    keepsOwnContext(route.provider) &&
+    reading.provider.deref() === route.provider &&
+    reading.model === route.model &&
+    reading.sessionId === route.sessionId &&
+    reading.threadId === route.threadId
+  )
+    return reading.usage;
+  return undefined;
 }
 
 /**

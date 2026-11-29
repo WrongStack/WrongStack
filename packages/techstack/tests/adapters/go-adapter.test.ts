@@ -154,6 +154,44 @@ describe('GoAdapter', () => {
     }
   });
 
+  it.each([')', ') // first replacement group'])(
+    'uses a standalone replacement after the block closer %s',
+    async (closer) => {
+      const { dir, ws } = mkWorkspace({
+        'go.mod': [
+          'module example.com/app',
+          '',
+          'go 1.21',
+          '',
+          'require (',
+          '\texample.com/first v1.0.0',
+          '\texample.com/second v1.0.0',
+          ')',
+          '',
+          'replace (',
+          '\texample.com/first => example.com/first-fork v1.1.0',
+          closer,
+          '',
+          'replace example.com/second => example.com/second-fork v1.2.0',
+          '',
+        ].join('\n'),
+      });
+      try {
+        const deps = await new GoAdapter().inventory(ws, {});
+        expect(deps.find((dep) => dep.name === 'example.com/first')).toMatchObject({
+          locked: '1.1.0',
+          purl: 'pkg:golang/example.com/first-fork@1.1.0',
+        });
+        expect(deps.find((dep) => dep.name === 'example.com/second')).toMatchObject({
+          locked: '1.2.0',
+          purl: 'pkg:golang/example.com/second-fork@1.2.0',
+        });
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
   it.each(['"../local"', '"../local module"'])(
     'classifies a quoted local replacement as a path: %s',
     async (target) => {

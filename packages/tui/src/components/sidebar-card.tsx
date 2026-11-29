@@ -30,10 +30,11 @@
 //   * >= 18 cols → corners + sides + body padding 1, full chrome.
 
 import type React from 'react';
+import { useActiveTheme } from '../hooks/use-active-theme.js';
 import { Box, Text } from '../ink.js';
 import { truncateTextChildren } from '../react-wrap-truncate.js';
 import { displayWidth, truncateDisplay } from '../terminal-width.js';
-import { sidebarCardHairline, sidebarCardSurface, theme } from '../theme.js';
+import { sidebarCardHairline, sidebarCardSurface } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 
 export interface CardProps {
@@ -78,11 +79,12 @@ export function Card({
   capped = true,
   children,
 }: CardProps): React.ReactElement {
-  const surface = sidebarCardSurface();
+  const palette = useActiveTheme();
+  const surface = sidebarCardSurface(palette);
   // Frame color: the panel's `accent` (per-card state) when supplied,
   // else the default hairline tint. The accent paints the top + bottom
   // edge so a green frame = healthy, red = alerting, etc.
-  const frameColor = accent ?? sidebarCardHairline();
+  const frameColor = accent ?? sidebarCardHairline(palette);
   // Body padding by rail width: 0 cols on the narrowest rails (where
   // 2 cols of padding would force every text row to wrap), 1 col on
   // anything wider. The card is wrapped in a proper `╭───╮ / ╰───╯`
@@ -113,14 +115,14 @@ export function Card({
       flexDirection="column"
       width={innerWidth}
       marginBottom={marginBottom}
-      {...(theme.supportsBackground ? { backgroundColor: surface } : {})}
+      backgroundColor={surface}
     >
       {capped && useCorners ? (
         <Box width={innerWidth}>
           <Text color={frameColor}>
             {`╭${leadingRule}`}
             {topLabel ? (
-              <Text bold color={theme.textSecondary}>
+              <Text bold color={palette.textSecondary}>
                 {topLabel}
               </Text>
             ) : null}
@@ -150,13 +152,9 @@ export function Card({
           paddingX={bodyPadX}
           overflowX="hidden"
           overflowY="hidden"
-          {...(theme.supportsBackground
-            ? {
-                backgroundColor: surface,
-                borderLeftBackgroundColor: surface,
-                borderRightBackgroundColor: surface,
-              }
-            : {})}
+          backgroundColor={surface}
+          borderLeftBackgroundColor={surface}
+          borderRightBackgroundColor={surface}
         >
           {safeBodyContent}
         </Box>

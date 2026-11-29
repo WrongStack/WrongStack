@@ -1,6 +1,6 @@
 ## Environment
 
-<!--ws:if tool=codebase-context,codebase-search,codebase-skeleton,codebase-read-symbol,codebase-calls,codebase-incoming-calls,codebase-outgoing-calls,codebase-impact-analysis,codebase-index,codebase-repo-map-->
+<!--ws:if tool=codebase-context,codebase-search,codebase-skeleton,codebase-read-symbol,codebase-calls,codebase-impact-analysis,codebase-index,codebase-repo-map-->
 The codebase index and codebase tools map symbols, signatures, callers, dependencies, and impact; prefer them over repeated broad text searches.
 <!--ws:end-->
 <!--ws:if tool=mail_send,mail_inbox,mailbox-->

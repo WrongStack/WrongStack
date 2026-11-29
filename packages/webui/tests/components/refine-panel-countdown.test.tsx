@@ -41,7 +41,7 @@ vi.mock('@/hooks/useWebSocket', () => ({
   useWebSocket: () => ({ updatePrefs: updatePrefsMock }),
 }));
 
-import { RefinePanel, type RefineDecision } from '../../src/components/RefinePanel.js';
+import { type RefineDecision, RefinePanel } from '../../src/components/RefinePanel.js';
 import { useUIStore } from '../../src/stores/ui-store.js';
 
 beforeEach(() => {
@@ -66,6 +66,7 @@ interface RenderOpts {
   original?: string;
   refined?: string;
   english?: string;
+  autoSendDelayMs?: number;
   /** Pass explicitly to omit the prop entirely (guards the copy icons). */
   withCopyToInput?: boolean;
 }
@@ -81,6 +82,7 @@ function renderCountdown(opts: RenderOpts = {}) {
       original={opts.original ?? 'fix the bug'}
       refined={opts.refined ?? 'fix the bug'}
       english={opts.english ?? 'fix the bug'}
+      autoSendDelayMs={opts.autoSendDelayMs ?? 0}
       status={opts.status ?? 'countdown'}
       onDecision={onDecision}
       onStartRefine={onStartRefine}
@@ -361,6 +363,77 @@ describe('RefinePanel — copy-to-input icons', () => {
       withCopyToInput: false,
     });
     expect(screen.queryAllByTitle(COPY_TITLE)).toHaveLength(0);
+  });
+});
+
+describe('RefinePanel — default language submission', () => {
+  it('sends the default language version on Enter', () => {
+    localPrefsState.enhanceLanguage = 'english';
+    const onDecision = vi.fn();
+    renderCountdown({
+      status: 'ready',
+      original: 'orig text',
+      refined: 'refined text',
+      english: 'english text',
+      onDecision,
+    });
+
+    fireEvent.keyDown(window, { key: 'Enter' });
+
+    expect(onDecision).toHaveBeenCalledTimes(1);
+    expect(onDecision).toHaveBeenCalledWith('english');
+  });
+
+  it('sends the default language version from the primary button', () => {
+    localPrefsState.enhanceLanguage = 'english';
+    const onDecision = vi.fn();
+    renderCountdown({
+      status: 'ready',
+      original: 'orig text',
+      refined: 'refined text',
+      english: 'english text',
+      onDecision,
+    });
+
+    fireEvent.click(screen.getByText('activity:refine.useRefined'));
+
+    expect(onDecision).toHaveBeenCalledTimes(1);
+    expect(onDecision).toHaveBeenCalledWith('english');
+  });
+
+  it('sends the default language version when auto-send expires', () => {
+    vi.useFakeTimers();
+    localPrefsState.enhanceLanguage = 'english';
+    const onDecision = vi.fn();
+    renderCountdown({
+      status: 'ready',
+      original: 'orig text',
+      refined: 'refined text',
+      english: 'english text',
+      autoSendDelayMs: 1000,
+      onDecision,
+    });
+
+    act(() => vi.advanceTimersByTime(1000));
+
+    expect(onDecision).toHaveBeenCalledTimes(1);
+    expect(onDecision).toHaveBeenCalledWith('english');
+  });
+
+  it('keeps the original-language refinement as the default when that preference is selected', () => {
+    const onDecision = vi.fn();
+    renderCountdown({
+      status: 'ready',
+      original: 'orig text',
+      refined: 'refined text',
+      english: 'english text',
+      onDecision,
+    });
+
+    fireEvent.keyDown(window, { key: 'Enter' });
+
+    expect(onDecision).toHaveBeenCalledTimes(1);
+    expect(onDecision).toHaveBeenCalledWith('refined');
   });
 });
 

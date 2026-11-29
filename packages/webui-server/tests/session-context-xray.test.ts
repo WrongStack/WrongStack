@@ -139,8 +139,9 @@ function mkContext(id: string, opts: { cliffRoute?: string } = {}): Context {
   } as never as Context;
 }
 
-function harness(id: string, opts: { cliffRoute?: string } = {}) {
+function harness(id: string, opts: { cliffRoute?: string; agentOwned?: boolean } = {}) {
   const context = mkContext(id, opts);
+  if (opts.agentOwned) context.provider.capabilities.keepsOwnContext = true;
   const sent: Array<{ type: string; payload: unknown }> = [];
   const handlers = createSessionHandlers({
     config: { model: 'm', provider: 'p' },
@@ -160,7 +161,7 @@ function harness(id: string, opts: { cliffRoute?: string } = {}) {
     sendMessage: (_ws, message) => sent.push(message),
     broadcastMessage: (message) => sent.push(message),
   });
-  return { handlers, sent };
+  return { context, handlers, sent };
 }
 
 async function debugReply(h: ReturnType<typeof harness>): Promise<XrayReply> {
@@ -169,6 +170,52 @@ async function debugReply(h: ReturnType<typeof harness>): Promise<XrayReply> {
 }
 
 describe('context.debug Context X-Ray payload', () => {
+  it('matches X-Ray and the editor after trimming a direct MCP schema for the wire', async () => {
+    const h = harness('sess_compact_schema');
+    const tool = h.context.tools[1]!;
+    tool.description = 'A long description for the direct schema. '.repeat(150);
+    const reply = await debugReply(h);
+    await h.handlers.openContextEditor(ws, {
+      type: 'context.editor.open',
+      payload: { includeReadonlyContent: true },
+    });
+    const snapshot = h.sent.find((m) => m.type === 'context.editor.snapshot')?.payload;
+    expect(reply).toMatchObject({ tools: { count: 3, total: reply.xray?.tools.total } });
+    expect(snapshot).toMatchObject({
+      readonlyContext: { toolCount: 3, toolSchemaTokens: reply.xray?.tools.total },
+    });
+    const projected = (snapshot as { readonlyContent: { tools: { description: string }[] } })
+      .readonlyContent.tools[1]!;
+    expect(projected.description.length).toBeLessThan(tool.description.length);
+  });
+
+  it('identifies agent-owned context and keeps host-only overhead out of the debug and editor replies', async () => {
+    const h = harness('sess_agent_owned', { agentOwned: true });
+    const reply = await debugReply(h);
+    expect(reply).toMatchObject({
+      agentOwned: true,
+      total: 0,
+      systemPrompt: 0,
+      tools: { count: 0, total: 0 },
+      messages: { count: 3 },
+    });
+    expect(reply.xray).toBeUndefined();
+    await h.handlers.openContextEditor(ws, {
+      type: 'context.editor.open',
+      payload: { includeReadonlyContent: true },
+    });
+    const snapshot = h.sent.find((m) => m.type === 'context.editor.snapshot')?.payload;
+    expect(snapshot).toMatchObject({
+      readonlyContext: {
+        agentOwned: true,
+        systemPromptTokens: 0,
+        toolSchemaTokens: 0,
+        totalTokens: 0,
+      },
+    });
+    expect(snapshot).not.toHaveProperty('readonlyContent');
+  });
+
   it('reports per-section occupancy, including MCP schemas and file outputs', async () => {
     const reply = await debugReply(harness('sess_xray'));
     const xray = reply.xray;

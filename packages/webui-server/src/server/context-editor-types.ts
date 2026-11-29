@@ -19,7 +19,7 @@ export interface ContextEditorMetrics {
   messages: number;
   blocks: number;
   messageTokens: number;
-  fullRequestTokens: number;
+  fullRequestTokens?: number | undefined;
 }
 
 export interface ContextEditorDiagnostics {
@@ -88,6 +88,7 @@ export interface ContextEditorSnapshot {
   revision: string;
   messages: ContextEditorMessage[];
   readonlyContext: {
+    agentOwned?: true | undefined;
     systemPromptTokens: number;
     toolSchemaTokens: number;
     toolCount: number;

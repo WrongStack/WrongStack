@@ -35,12 +35,15 @@ const stats: FrameReducer = (state, p) => {
 
 /** Context window, run lifecycle signals, preferences and usage statistics. */
 export const runtimeReducers: FrameReducerTable = {
-  'ctx.pct': (state, p) => ({
-    ...state,
-    load: Math.max(0, number(p.load)),
-    tokens: number(p.tokens),
-    maxContext: number(p.maxContext) || state.maxContext,
-  }),
+  'ctx.pct': (state, p) => {
+    const nextMaxContext = number(p.maxContext);
+    return {
+      ...state,
+      load: Math.max(0, number(p.load)),
+      tokens: number(p.tokens),
+      maxContext: nextMaxContext > 0 ? nextMaxContext : state.maxContext,
+    };
+  },
   'ctx.max_context': (state, p) => {
     const next = number(p.maxContext);
     return next > 0 ? { ...state, maxContext: next } : state;

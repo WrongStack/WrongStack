@@ -40,7 +40,7 @@ export {
   resolveHqMailboxPublisherFactory,
 } from './agent-coordination.js';
 export type { AgentInternals } from './agent-internals.js';
-export { keepsOwnContext } from './agent-owned-context.js';
+export { keepsOwnContext, readAgentContext } from './agent-owned-context.js';
 export {
   type AgentInit,
   type AgentInput,

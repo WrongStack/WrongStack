@@ -123,3 +123,85 @@ it('reviews real index stages and resolves only the reviewed text conflict with 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it('rejects a non-string conflict choice instead of resolving with merged text', async () => {
+  const makeConflict = async (): Promise<string> => {
+    const root = await mkdtemp(join(tmpdir(), 'wrongstack-conflict-choice-'));
+    const git = (...args: string[]) =>
+      execFileSync('git', args, {
+        cwd: root,
+        encoding: 'utf8',
+        windowsHide: true,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+    const commit = () =>
+      git(
+        '-c',
+        'user.name=Test',
+        '-c',
+        'user.email=test@example.invalid',
+        '-c',
+        'core.hooksPath=disabled',
+        'commit',
+        '-am',
+        'fixture',
+      );
+    git('init', '-b', 'main');
+    git('config', 'core.autocrlf', 'false');
+    git('config', 'user.name', 'Test');
+    git('config', 'user.email', 'test@example.invalid');
+    await writeFile(join(root, 'conflict.txt'), 'base\n');
+    git('add', '.');
+    commit();
+    git('checkout', '-b', 'other');
+    await writeFile(join(root, 'conflict.txt'), 'theirs side\n');
+    commit();
+    git('checkout', 'main');
+    await writeFile(join(root, 'conflict.txt'), 'ours side\n');
+    commit();
+    expect(() => git('merge', '--no-edit', 'other')).toThrow();
+    return root;
+  };
+  const frames: Record<string, any>[] = [];
+  const ws = { readyState: 1, send: (text: string) => frames.push(JSON.parse(text).payload) };
+  const resolveWith = async (root: string, extra: Record<string, unknown>) => {
+    frames.length = 0;
+    await handleGitConflict(ws as never, root, { path: 'conflict.txt' }, false);
+    const revision = frames.at(-1)!.revision;
+    frames.length = 0;
+    await handleGitConflict(ws as never, root, { path: 'conflict.txt', revision, ...extra }, true);
+    return frames.at(-1)!;
+  };
+  const first = await makeConflict();
+  try {
+    // `String(['delete']) === 'delete'` used to pass the closed set while every
+    // branch below compared strictly, so the request fell into the TEXT branch
+    // and resolved the conflict with caller text (reported as outcome "kept").
+    const rejected = await resolveWith(first, { choice: ['delete'], text: 'replaced\n' });
+    expect(rejected.ok).toBe(false);
+    expect(await readFile(join(first, 'conflict.txt'), 'utf8')).toContain('<<<<<<<');
+
+    const ours = await resolveWith(first, { choice: 'ours' });
+    expect(ours.ok).toBe(true);
+    expect(await readFile(join(first, 'conflict.txt'), 'utf8')).toBe('ours side\n');
+  } finally {
+    await rm(first, { recursive: true, force: true });
+  }
+
+  const second = await makeConflict();
+  try {
+    const deleted = await resolveWith(second, { choice: 'delete' });
+    expect(deleted.ok).toBe(true);
+    expect(deleted.outcome).toBe('deleted');
+    await expect(readFile(join(second, 'conflict.txt'), 'utf8')).rejects.toThrow();
+  } finally {
+    await rm(second, { recursive: true, force: true });
+  }
+
+  const third = await makeConflict();
+  try {
+    expect((await resolveWith(third, { choice: 'bogus' })).ok).toBe(false);
+  } finally {
+    await rm(third, { recursive: true, force: true });
+  }
+});

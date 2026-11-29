@@ -15,6 +15,7 @@ export interface ContextEditorSnapshot {
   messages: Record<string, unknown>[];
   rows: ContextEditorRow[];
   totalTokens: number;
+  agentOwned?: true | undefined;
 }
 
 /** Reads the engine snapshot, refusing one without a revision or message list. */
@@ -37,11 +38,13 @@ export function contextEditorSnapshot(value: Record<string, unknown>): ContextEd
   }));
   if (rows.length !== messages.length || rows.some((row, index) => row.index !== index))
     throw Error('The context snapshot breakdown does not match its messages. Reload first.');
+  const metrics = record(value['readonlyContext']);
   return {
     revision,
     messages,
     rows,
-    totalTokens: Number(record(value['readonlyContext'])['totalTokens'] ?? 0),
+    totalTokens: Number(metrics['totalTokens'] ?? 0),
+    ...(metrics['agentOwned'] === true ? { agentOwned: true as const } : {}),
   };
 }
 
@@ -93,7 +96,11 @@ export function metricsSummary(
 ): string {
   const before = record(result['before']),
     after = record(result['after']);
-  if (!Object.keys(after).length) return '';
+  if (
+    typeof before['fullRequestTokens'] !== 'number' ||
+    typeof after['fullRequestTokens'] !== 'number'
+  )
+    return '';
   const tokens = (value: unknown) => Number(value ?? 0).toLocaleString();
   return words({
     beforeMessages: String(before['messages']),

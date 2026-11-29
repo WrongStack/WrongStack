@@ -31,6 +31,7 @@ import {
   EMPTY_SESSION_LANE,
   SESSION_DEFAULT_LANE_ID,
   type SessionGlobals,
+  type SessionLaneActions,
   type SessionLaneData,
   sessionLane,
   setActiveSessionLane,
@@ -45,7 +46,7 @@ export { useSessionLanes } from './session-lanes.js';
 
 export interface SessionState extends SessionGlobals, SessionLaneData {
   setSession: (session: SessionInfo | null) => void;
-  updateUsage: (usage: Usage, providerId?: string) => void;
+  updateUsage: SessionLaneActions['updateUsage'];
   addCost: (cost: number) => void;
   startSession: (session: SessionInfo) => void;
   endSession: () => void;

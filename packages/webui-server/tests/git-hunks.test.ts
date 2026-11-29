@@ -333,3 +333,55 @@ it('stages content hunks of a file whose mode also changed, leaving the mode alo
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it('rejects a non-string layer instead of serving the other layer', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'wrongstack-hunks-layer-'));
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true });
+  const frames: { type: string; payload: Record<string, any> }[] = [];
+  const ws = { readyState: 1, send: (text: string) => frames.push(JSON.parse(text)) };
+  const invoke = async (payload: Record<string, unknown>) => {
+    frames.length = 0;
+    await handleGitHunks(ws as never, root, payload, false);
+    return frames.at(-1)!;
+  };
+  /** Added lines only: a staged line legitimately appears as context in the unstaged diff. */
+  const addedLines = (frame: { payload: Record<string, any> }): string[] =>
+    ((frame.payload.hunks ?? []) as Array<{ text: string }>).flatMap((hunk) =>
+      hunk.text.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++')),
+    );
+  try {
+    git('init');
+    await writeFile(join(root, 'f.txt'), 'base\n');
+    git('add', '.');
+    git(
+      '-c',
+      'user.name=Native Test',
+      '-c',
+      'user.email=native@example.invalid',
+      '-c',
+      'core.hooksPath=disabled',
+      'commit',
+      '-m',
+      'fixture',
+    );
+    await writeFile(join(root, 'f.txt'), 'base\nstaged change\n');
+    git('add', 'f.txt');
+    await writeFile(join(root, 'f.txt'), 'base\nstaged change\nunstaged change\n');
+
+    // `String(['staged']) === 'staged'` used to pass the closed-set check while
+    // the handler derived `staged` by strict comparison and served the
+    // UNSTAGED patch. The raw value must be the string.
+    const rejected = await invoke({ path: 'f.txt', layer: ['staged'] });
+    expect(rejected.payload.ok).toBe(false);
+
+    expect(addedLines(await invoke({ path: 'f.txt', layer: 'staged' }))).toEqual([
+      '+staged change',
+    ]);
+    expect(addedLines(await invoke({ path: 'f.txt', layer: 'unstaged' }))).toEqual([
+      '+unstaged change',
+    ]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

@@ -147,9 +147,9 @@ const INDEX_READ = [
   'codebase-read-symbol',
   'codebase-context',
   'codebase-repo-map',
+  // The deprecated incoming/outgoing pair is gone from the runtime registry;
+  // `codebase-calls` covers both directions via its `direction` input.
   'codebase-calls',
-  'codebase-incoming-calls',
-  'codebase-outgoing-calls',
 ] as const;
 
 export const TOOLS = {

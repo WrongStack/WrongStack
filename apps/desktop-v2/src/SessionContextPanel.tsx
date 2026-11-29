@@ -1,5 +1,5 @@
 import { Gauge, LoaderCircle, RefreshCw, X } from 'lucide-react';
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { ContextComposition } from './ContextComposition';
 import { ContextEditorDialog } from './ContextEditorDialog';
 import { ContextModes } from './ContextModes';
@@ -21,6 +21,7 @@ export function SessionContextPanel({
   command,
   running,
   usage,
+  systemPromptInfo,
   maxContext = usage?.max ?? 0,
   initialAction,
   onClose,
@@ -38,6 +39,7 @@ export function SessionContextPanel({
   memoryContext?: MemoryContext | null | undefined;
   /** The usage the engine reported live, shown before the estimated breakdown loads. */
   usage?: ContextUsage | undefined;
+  systemPromptInfo?: object | undefined;
 }) {
   const { t } = useDesktopText();
   const [snapshot, setSnapshot] = useState<Record<string, unknown> | null>(null),
@@ -49,13 +51,18 @@ export function SessionContextPanel({
     [confirmClear, setConfirmClear] = useState(initialAction === 'clear'),
     [compaction, setCompaction] = useState<CompactionOutcome | null>(null),
     [editing, setEditing] = useState(false);
+  const request = useRef(0);
   const refresh = useCallback(async () => {
+    const revision = ++request.current;
     setLoading(true);
     setError('');
     try {
-      setSnapshot(await command('context.debug', {}, ['context.debug']));
+      const reply = await command('context.debug', {}, ['context.debug']);
+      if (request.current === revision) setSnapshot(reply);
+    } catch (error) {
+      if (request.current === revision) throw error;
     } finally {
-      setLoading(false);
+      if (request.current === revision) setLoading(false);
     }
   }, [command]);
   const mutate = useCallback(
@@ -93,14 +100,19 @@ export function SessionContextPanel({
     [command, refresh, running, t],
   );
   useEffect(() => {
+    setInstructions(null);
     void refresh().catch((e) => setError(String(e instanceof Error ? e.message : e)));
-  }, [refresh]);
+    return () => {
+      request.current++;
+    };
+  }, [refresh, systemPromptInfo]);
   useEffect(() => {
     if (initialAction && initialAction !== 'clear') void mutate(initialAction);
   }, []);
   const tools = record(snapshot?.['tools']),
     messages = record(snapshot?.['messages']),
     total = Number(snapshot?.['total'] ?? 0);
+  const agentOwned = snapshot?.['agentOwned'] === true;
   if (editing)
     return (
       <ContextEditorDialog
@@ -195,33 +207,39 @@ export function SessionContextPanel({
             <p>{t('contextPanel.unavailable')}</p>
           ) : (
             <>
-              <ContextComposition
-                total={total}
-                max={maxContext}
-                mode={String(snapshot['mode'] ?? t('contextPanel.defaultMode'))}
-                system={Number(snapshot['systemPrompt'] ?? 0)}
-                tools={Number(tools['total'] ?? 0)}
-                messages={Number(messages['total'] ?? 0)}
-              />
+              {agentOwned ? (
+                <p>{t('activity:ctxDash.agentOwnedComposition')}</p>
+              ) : (
+                <ContextComposition
+                  total={total}
+                  max={maxContext}
+                  mode={String(snapshot['mode'] ?? t('contextPanel.defaultMode'))}
+                  system={Number(snapshot['systemPrompt'] ?? 0)}
+                  tools={Number(tools['total'] ?? 0)}
+                  messages={Number(messages['total'] ?? 0)}
+                />
+              )}
               {usage && <ContextUsageSummary usage={usage} />}
-              <details>
-                <summary>
-                  {t('contextPanel.section.tools')} · {String(tools['count'] ?? 0)}
-                </summary>
-                <div className="context-entries">
-                  {entries(tools['breakdown']).map((tool, i, all) => (
-                    <div key={i} style={shareOf(tool, all)}>
-                      <span>{String(tool['name'] ?? t('contextPanel.toolFallback'))}</span>
-                      <strong>
-                        ~
-                        {Number(tool['tokens'] ?? tool['total'] ?? 0).toLocaleString(
-                          displayLocale(),
-                        )}
-                      </strong>
-                    </div>
-                  ))}
-                </div>
-              </details>
+              {!agentOwned && (
+                <details>
+                  <summary>
+                    {t('contextPanel.section.tools')} · {String(tools['count'] ?? 0)}
+                  </summary>
+                  <div className="context-entries">
+                    {entries(tools['breakdown']).map((tool, i, all) => (
+                      <div key={i} style={shareOf(tool, all)}>
+                        <span>{String(tool['name'] ?? t('contextPanel.toolFallback'))}</span>
+                        <strong>
+                          ~
+                          {Number(tool['tokens'] ?? tool['total'] ?? 0).toLocaleString(
+                            displayLocale(),
+                          )}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              )}
               <details>
                 <summary>
                   {t('contextPanel.section.messages')} · {String(messages['count'] ?? 0)}
@@ -246,33 +264,37 @@ export function SessionContextPanel({
                   ))}
                 </div>
               </details>
-              <ContextResidency
-                residency={snapshot['residency']}
-                retention={snapshot['retention']}
-              />
+              {!agentOwned && (
+                <ContextResidency
+                  residency={snapshot['residency']}
+                  retention={snapshot['retention']}
+                />
+              )}
               <ContextModes command={command} onChanged={() => void refresh()} />
               <section className="context-instruction-actions">
-                <button
-                  type="button"
-                  className="button secondary"
-                  disabled={busy}
-                  onClick={() => {
-                    setBusy(true);
-                    setError('');
-                    void command('context.editor.open', { includeReadonlyContent: true }, [
-                      'context.editor.snapshot',
-                    ])
-                      .then((result) =>
-                        setInstructions(
-                          contentText(record(result['readonlyContent'])['systemPrompt']),
-                        ),
-                      )
-                      .catch((e) => setError(String(e instanceof Error ? e.message : e)))
-                      .finally(() => setBusy(false));
-                  }}
-                >
-                  {t('contextPanel.readInstructions')}
-                </button>
+                {!agentOwned && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      setBusy(true);
+                      setError('');
+                      void command('context.editor.open', { includeReadonlyContent: true }, [
+                        'context.editor.snapshot',
+                      ])
+                        .then((result) =>
+                          setInstructions(
+                            contentText(record(result['readonlyContent'])['systemPrompt']),
+                          ),
+                        )
+                        .catch((e) => setError(String(e instanceof Error ? e.message : e)))
+                        .finally(() => setBusy(false));
+                    }}
+                  >
+                    {t('contextPanel.readInstructions')}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="button secondary"
@@ -281,7 +303,7 @@ export function SessionContextPanel({
                 >
                   {t('contextPanel.edit')}
                 </button>
-                {instructions !== null && (
+                {!agentOwned && instructions !== null && (
                   <div className="context-instructions">
                     <MarkdownContent text={instructions || t('contextPanel.noInstructions')} />
                   </div>

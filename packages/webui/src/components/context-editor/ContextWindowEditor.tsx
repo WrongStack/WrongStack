@@ -253,31 +253,41 @@ export function ContextWindowEditor({
         )}
 
         {/* Read-only context summary */}
-        {readonlyContext && (
-          <div className="grid grid-cols-4 gap-2 px-4 py-2 border-b bg-muted/20 text-[11px] shrink-0">
-            <div className="flex flex-col">
-              <span className="text-muted-foreground/60">{t('activity:ctxEditor.system')}</span>
-              <span className="font-mono font-medium">
-                {fmtTok(readonlyContext.systemPromptTokens)}
-              </span>
+        {readonlyContext?.agentOwned ? (
+          <p className="px-4 py-2 border-b text-xs text-muted-foreground">
+            {t('activity:ctxDash.agentOwnedComposition')}
+          </p>
+        ) : (
+          readonlyContext && (
+            <div className="grid grid-cols-4 gap-2 px-4 py-2 border-b bg-muted/20 text-[11px] shrink-0">
+              <div className="flex flex-col">
+                <span className="text-muted-foreground/60">{t('activity:ctxEditor.system')}</span>
+                <span className="font-mono font-medium">
+                  {fmtTok(readonlyContext.systemPromptTokens)}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground/60">
+                  Tools ({readonlyContext.toolCount})
+                </span>
+                <span className="font-mono font-medium">
+                  {fmtTok(readonlyContext.toolSchemaTokens)}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground/60">{t('activity:ctxEditor.messages')}</span>
+                <span className="font-mono font-medium">
+                  {fmtTok(readonlyContext.messageTokens)}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground/60">{t('activity:ctxEditor.total')}</span>
+                <span className="font-mono font-medium text-primary">
+                  {fmtTok(readonlyContext.totalTokens)}
+                </span>
+              </div>
             </div>
-            <div className="flex flex-col">
-              <span className="text-muted-foreground/60">Tools ({readonlyContext.toolCount})</span>
-              <span className="font-mono font-medium">
-                {fmtTok(readonlyContext.toolSchemaTokens)}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-muted-foreground/60">{t('activity:ctxEditor.messages')}</span>
-              <span className="font-mono font-medium">{fmtTok(readonlyContext.messageTokens)}</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-muted-foreground/60">{t('activity:ctxEditor.total')}</span>
-              <span className="font-mono font-medium text-primary">
-                {fmtTok(readonlyContext.totalTokens)}
-              </span>
-            </div>
-          </div>
+          )
         )}
 
         {/* Loading */}
@@ -289,12 +299,15 @@ export function ContextWindowEditor({
         )}
 
         {/* Empty conversation — still a valid snapshot (system prompt + tools). */}
-        {phase !== 'loading_snapshot' && messageBreakdown.length === 0 && !errorMessage && (
-          <div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-2 px-6 py-12 text-center text-sm text-muted-foreground">
-            <FileText className="h-5 w-5 text-muted-foreground/60" />
-            <p>{t('activity:ctxEditor.emptyConversation')}</p>
-          </div>
-        )}
+        {phase !== 'loading_snapshot' &&
+          messageBreakdown.length === 0 &&
+          !errorMessage &&
+          !readonlyContext?.agentOwned && (
+            <div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-2 px-6 py-12 text-center text-sm text-muted-foreground">
+              <FileText className="h-5 w-5 text-muted-foreground/60" />
+              <p>{t('activity:ctxEditor.emptyConversation')}</p>
+            </div>
+          )}
 
         {/* Error */}
         {errorMessage && phase === 'apply_failed' && (
@@ -312,11 +325,17 @@ export function ContextWindowEditor({
               messages
             </div>
             <div className="mt-1 text-muted-foreground text-xs">
-              Saved{' '}
-              {fmtTok(
-                appliedResult.before.fullRequestTokens - appliedResult.after.fullRequestTokens,
-              )}{' '}
-              tokens
+              {appliedResult.before.fullRequestTokens !== undefined &&
+                appliedResult.after.fullRequestTokens !== undefined && (
+                  <>
+                    Saved{' '}
+                    {fmtTok(
+                      appliedResult.before.fullRequestTokens -
+                        appliedResult.after.fullRequestTokens,
+                    )}{' '}
+                    tokens
+                  </>
+                )}
               {appliedResult.removed.toolUses.length > 0 &&
                 ` · ${appliedResult.removed.toolUses.length} tool calls repaired`}
             </div>

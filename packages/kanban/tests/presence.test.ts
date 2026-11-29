@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { getBoardWithLivePresence } from '../src/manager/presence.js';
 import { writeBoard } from '../src/storage.js';
 import {
   createBoard,
@@ -119,6 +120,46 @@ describe('Kanban board presence', () => {
       lastSeenAt: '2026-07-16T10:00:30.000Z',
     });
     expect((await listBoards(tmpDir))[0]?.presence).toHaveLength(1);
+  });
+
+  it.each([
+    ['a newer touch', '2026-07-16T10:01:01.000Z', 'task-recent', '2026-07-16T10:02:01.000Z'],
+    [
+      'a same-timestamp touch',
+      '2026-07-16T10:01:00.000Z',
+      'task-recent',
+      '2026-07-16T10:02:00.000Z',
+    ],
+    [
+      'an older delayed touch',
+      '2026-07-16T10:00:30.000Z',
+      'task-current',
+      '2026-07-16T10:02:00.000Z',
+    ],
+  ])('keeps the newest observation after %s', async (_name, seenAt, taskId, activeUntil) => {
+    const board = await createBoard(tmpDir, { title: 'Out-of-order presence' });
+    const observer = { sessionId: 'session-a', agentId: 'agent-a', ttlMs: 60_000 };
+    await touchKanbanPresence(tmpDir, board.id, {
+      ...observer,
+      seenAt: '2026-07-16T10:01:00.000Z',
+      taskId: 'task-current',
+    });
+    await touchKanbanPresence(tmpDir, board.id, { ...observer, seenAt, taskId: 'task-recent' });
+
+    const loaded = await getBoardWithLivePresence(
+      tmpDir,
+      board.id,
+      new Date('2026-07-16T10:01:45.000Z'),
+    );
+    expect(loaded?.presence).toMatchObject([
+      {
+        firstSeenAt: '2026-07-16T10:01:00.000Z',
+        lastSeenAt: taskId === 'task-current' ? '2026-07-16T10:01:00.000Z' : seenAt,
+        taskId,
+        activeUntil,
+        active: true,
+      },
+    ]);
   });
 
   it('derives inactive state after the active-until deadline', async () => {

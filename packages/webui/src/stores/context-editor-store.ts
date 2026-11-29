@@ -1,3 +1,4 @@
+import type { StateCreator } from 'zustand/vanilla';
 import type {
   ContextEditorConflict,
   ContextEditorDiagnostics,
@@ -8,7 +9,6 @@ import type {
   ContextEditorValidationError,
   ContextEditorWarning,
 } from '@/types/runtime';
-import type { StateCreator } from 'zustand/vanilla';
 import { createSessionScopedStore } from './session-scoped-store';
 
 type ContextEditorPhase =
@@ -25,6 +25,7 @@ type ContextEditorPhase =
   | 'apply_failed';
 
 interface ReadonlyContext {
+  agentOwned?: true | undefined;
   systemPromptTokens: number;
   toolSchemaTokens: number;
   toolCount: number;

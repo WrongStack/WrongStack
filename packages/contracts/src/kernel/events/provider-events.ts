@@ -81,6 +81,8 @@ export interface ProviderEventMap {
     model: string;
     content?: ContentBlock[] | undefined;
     usage: Usage;
+    /** Usage can cover multiple requests when the agent manages its own context. */
+    agentOwned?: true | undefined;
     stopReason: string;
   };
   'provider.text_delta': { sessionId?: string | undefined; ctx: AgentContext; text: string };

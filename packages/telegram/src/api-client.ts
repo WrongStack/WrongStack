@@ -181,6 +181,8 @@ export function classifyRetry(err: unknown, attempt: number): RetryDecision {
         err.retryAfterSeconds !== undefined
           ? err.retryAfterSeconds * 1000
           : BACKOFF_BASE_MS * 2 ** (attempt - 1);
+      // If Telegram's minimum exceeds our wait budget, surface the 429 rather than retry early.
+      if (baseDelay > BACKOFF_MAX_MS) return { retry: false, delayMs: 0 };
       const delayMs = Math.min(Math.ceil(baseDelay * (1 + Math.random() * 0.3)), BACKOFF_MAX_MS);
       return { retry: true, delayMs };
     }

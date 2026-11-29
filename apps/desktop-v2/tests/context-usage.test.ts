@@ -61,6 +61,22 @@ describe('context usage under the chat', () => {
     // 600000 / 30000 read as 2000 % before; the share comes from one usage report now.
     expect(cacheHitPercent(state.context)).toBe(95);
   });
+  it('keeps agent turn spend out of window fill and accepts a zero context report', () => {
+    let state = emptyEngineState;
+    for (const event of frames('s1', [
+      ['session.start', { provider: 'acp', model: 'm', maxContext: 200000 }],
+      ['ctx.pct', { tokens: 30000, maxContext: 200000 }],
+      [
+        'provider.response',
+        { agentOwned: true, usage: { input: 100000, cacheRead: 400000, output: 2000 } },
+      ],
+    ]))
+      state = reduceEngine(state, event);
+    expect(state.context.tokens).toBe(30000);
+    expect(state.context.totals).toMatchObject({ input: 100000, cacheRead: 400000 });
+    state = reduceEngine(state, { type: 'ctx.pct', payload: { sessionId: 's1', tokens: 0 } });
+    expect(state.context.tokens).toBe(0);
+  });
   it('records a provider limit below the configured window until it is reset', () => {
     let state = reduceEngine(emptyEngineState, {
       type: 'session.start',

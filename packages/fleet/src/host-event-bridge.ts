@@ -26,7 +26,14 @@ function compactText(value: string, cap = BRIDGE_TEXT_CAP): string {
 }
 
 function lineCount(value: string): number {
-  return value.length === 0 ? 0 : value.split(/\r?\n/).length;
+  if (value.length === 0) return 0;
+  const lines = value.split(/\r?\n/);
+  // A trailing newline TERMINATES the last line; `split` leaves a phantom empty
+  // element for it, inflating `inputLines`/`newLines`/`oldLines` (and the
+  // host's activity totals) by one for content that ends with a newline. Same
+  // rule as `read`'s `total_lines` and `sizeSignals`.
+  if (value.endsWith('\n') && lines.at(-1) === '') lines.pop();
+  return lines.length;
 }
 
 /** Hunk header; an omitted line count means one line, per unified-diff convention. */

@@ -125,6 +125,7 @@ export function handleSessionStart(msg: WSServerMessage) {
     outputCost?: number | undefined;
     cacheReadCost?: number | undefined;
     lastInputTokens?: number | undefined;
+    agentOwned?: true | undefined;
     reasoningEffortLevels?: string[] | undefined;
     /** Tri-state: undefined = undocumented vocabulary, false = no effort control. */
     effortSupported?: boolean | undefined;
@@ -433,7 +434,10 @@ export function handleSessionStart(msg: WSServerMessage) {
   // its window. A session the server cannot measure yet keeps the bar unset;
   // the cumulative numbers still reach the usage and cost readouts above.
   const serverLastInput = payload.lastInputTokens;
-  if (typeof serverLastInput === 'number' && serverLastInput > 0) {
+  if (
+    typeof serverLastInput === 'number' &&
+    (serverLastInput > 0 || (payload.agentOwned && serverLastInput === 0))
+  ) {
     meta.patch({ lastInputTokens: serverLastInput });
   }
 

@@ -15,6 +15,7 @@ const FIRST_SNAPSHOT_TIMEOUT_MS = 5_000;
  */
 interface LiveContextDebugPayload {
   total: number;
+  agentOwned?: true | undefined;
   mode?: string | undefined;
   policy?: unknown | undefined;
   systemPrompt: number;

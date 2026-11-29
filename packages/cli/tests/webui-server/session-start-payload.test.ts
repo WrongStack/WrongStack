@@ -41,6 +41,21 @@ function mockDeps(overrides?: Partial<SessionStartPayloadDeps>): SessionStartPay
 // ── Tests ───────────────────────────────────────────────────────────────
 
 describe('createSessionStartPayloadBuilder', () => {
+  it('does not use the local transcript estimate when reconnecting to an agent-owned context', async () => {
+    const { createSessionStartPayloadBuilder } = await import(
+      '../../src/webui-server/session-start-payload.js'
+    );
+    const ctx = mockAgentCtx({
+      provider: { id: 'acp', capabilities: { keepsOwnContext: true, maxContext: 200_000 } },
+      lastRequestTokens: 45_000,
+    });
+    const build = createSessionStartPayloadBuilder(mockDeps({ agent: { ctx } }));
+    expect(await build()).toMatchObject({
+      agentOwned: true,
+      lastInputTokens: 0,
+      maxContext: 200_000,
+    });
+  });
   it('includes version fields when updateInfo is provided', async () => {
     const { createSessionStartPayloadBuilder } = await import(
       '../../src/webui-server/session-start-payload.js'

@@ -24,6 +24,7 @@
 
 import {
   estimateTextTokens,
+  estimateToolDefTokens,
   estimateToolInputTokens,
   estimateToolResultTokens,
 } from '@wrongstack/core/utils';
@@ -82,6 +83,7 @@ export interface MessageTokenEntry {
 
 export interface ContextBreakdown {
   total: number;
+  agentOwned?: true | undefined;
   systemPrompt: number;
   tools: { total: number; count: number; breakdown: ToolTokenEntry[] };
   messages: { total: number; count: number; breakdown: MessageTokenEntry[] };
@@ -140,18 +142,16 @@ export function estimateContextBreakdown(input: {
   systemPrompt: ReadonlyArray<PromptBlock>;
   tools: ReadonlyArray<ToolLike>;
   messages: ReadonlyArray<MessageLike>;
+  agentOwned?: boolean | undefined;
 }): ContextBreakdown {
-  const sysTokens = input.systemPrompt.reduce((acc, b) => acc + estimateTokens(b.text ?? ''), 0);
+  const system = input.agentOwned ? [] : input.systemPrompt;
+  const tools = input.agentOwned ? [] : input.tools;
+  const sysTokens = system.reduce((acc, b) => acc + estimateTokens(b.text ?? ''), 0);
 
-  const toolBreakdown: ToolTokenEntry[] = input.tools.map((t) => {
-    const schema = t.inputSchema ?? {};
-    const desc = t.description ?? '';
-    return {
-      name: t.name,
-      tokens:
-        estimateTokens(t.name) + estimateTokens(desc) + estimateTokens(stringifyContent(schema)),
-    };
-  });
+  const toolBreakdown: ToolTokenEntry[] = tools.map((tool) => ({
+    name: tool.name,
+    tokens: estimateToolDefTokens({ ...tool, inputSchema: tool.inputSchema }),
+  }));
   const toolTokens = toolBreakdown.reduce((a, b) => a + b.tokens, 0);
 
   const messageBreakdown: MessageTokenEntry[] = input.messages.map((m, i) => ({
@@ -163,9 +163,10 @@ export function estimateContextBreakdown(input: {
   const msgTokens = messageBreakdown.reduce((a, b) => a + b.tokens, 0);
 
   return {
-    total: sysTokens + toolTokens + msgTokens,
+    ...(input.agentOwned ? { agentOwned: true as const } : {}),
+    total: input.agentOwned ? 0 : sysTokens + toolTokens + msgTokens,
     systemPrompt: sysTokens,
-    tools: { total: toolTokens, count: input.tools.length, breakdown: toolBreakdown },
+    tools: { total: toolTokens, count: tools.length, breakdown: toolBreakdown },
     messages: { total: msgTokens, count: input.messages.length, breakdown: messageBreakdown },
   };
 }

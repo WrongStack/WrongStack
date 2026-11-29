@@ -24,11 +24,13 @@ import {
 } from 'ink';
 import {
   type ComponentProps,
+  createContext,
   type ForwardRefExoticComponent,
   forwardRef,
   type ReactElement,
   type ReactNode,
   type RefAttributes,
+  useContext,
 } from 'react';
 import { softColor } from './theme.js';
 
@@ -133,9 +135,12 @@ export function useStdout(): Omit<ReturnType<typeof useInkStdout>, 'stdout'> & {
 
 // `exactOptionalPropertyTypes` forbids passing `color={undefined}`, so we only
 // attach a color prop when it actually resolves to a value.
+const resolveBackground = (color?: string) =>
+  color === 'transparent' ? undefined : softColor(color);
+
 const colorProps = (color?: string, backgroundColor?: string) => {
   const c = softColor(color);
-  const bg = softColor(backgroundColor);
+  const bg = resolveBackground(backgroundColor);
   return { ...(c ? { color: c } : {}), ...(bg ? { backgroundColor: bg } : {}) };
 };
 
@@ -159,6 +164,9 @@ export function Text({ color, backgroundColor, children, ...rest }: TextOwnProps
   );
 }
 
+// Ink inherits Box backgrounds for Text, but not for border cells.
+const BoxBackgroundContext = createContext<string | undefined>(undefined);
+
 /**
  * Ink `Box` with named border/background colors resolved against the theme. Forwards
  * `ref` so `measureElement` (used by the scrollable history) keeps working.
@@ -167,15 +175,22 @@ export const Box: ForwardRefExoticComponent<BoxOwnProps & RefAttributes<DOMEleme
   DOMElement,
   BoxOwnProps
 >(function Box({ borderColor, backgroundColor, ...rest }, ref) {
+  const inheritedBackground = useContext(BoxBackgroundContext);
   const bc = softColor(borderColor);
-  const bg = softColor(backgroundColor);
+  const bg = resolveBackground(backgroundColor);
+  const borderBg = rest.borderStyle
+    ? (rest.borderBackgroundColor ?? bg ?? inheritedBackground)
+    : undefined;
   return (
-    <InkBox
-      ref={ref}
-      {...rest}
-      {...(ASCII_MODE && rest.borderStyle ? { borderStyle: 'classic' as const } : {})}
-      {...(bc ? { borderColor: bc } : {})}
-      {...(bg ? { backgroundColor: bg } : {})}
-    />
+    <BoxBackgroundContext value={bg ?? inheritedBackground}>
+      <InkBox
+        ref={ref}
+        {...rest}
+        {...(ASCII_MODE && rest.borderStyle ? { borderStyle: 'classic' as const } : {})}
+        {...(bc ? { borderColor: bc } : {})}
+        {...(bg ? { backgroundColor: bg } : {})}
+        {...(borderBg ? { borderBackgroundColor: borderBg } : {})}
+      />
+    </BoxBackgroundContext>
   );
 });

@@ -129,7 +129,16 @@ export async function handleGitConflict(
         'The conflict or working file changed since review. Reload the conflict before resolving.',
       );
     const choice = value['choice'] ?? 'text';
-    if (!['text', 'ours', 'theirs', 'delete'].includes(String(choice)))
+    if (
+      // The raw value must be the string: `String(['delete']) === 'delete'` let
+      // an array through the closed set, while every branch below compares
+      // strictly — so the request fell into the TEXT branch and resolved the
+      // conflict with caller-supplied text (reported as `outcome: 'kept'`)
+      // instead of deleting the file or keeping the requested side. Never coerce
+      // before a closed-set check (project anti-pattern).
+      typeof choice !== 'string' ||
+      !['text', 'ours', 'theirs', 'delete'].includes(choice)
+    )
       throw Error('Choose merged text, an existing side, or explicit deletion.');
     if (choice === 'delete') {
       changed = true;

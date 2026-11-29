@@ -1,4 +1,4 @@
-import type { Context } from '@wrongstack/core/agent';
+import { type Context, keepsOwnContext } from '@wrongstack/core/agent';
 import { getHistoryRetention } from '@wrongstack/core/execution';
 import {
   CACHE_LANE_HINTS,
@@ -92,6 +92,9 @@ function renderRetention(h: HistoryRetention): string[] {
 
 /** Full `/context residency` report. */
 export function renderResidencyReport(ctx: Context): string {
+  if (keepsOwnContext(ctx.provider)) {
+    return 'This agent manages its own context. Request residency is unavailable.';
+  }
   const lines: string[] = [];
   const r = safe(() => getRequestResidency(ctx));
   if (r) {

@@ -6,6 +6,6 @@
     "allowImportingTsExtensions": true,
     "types": ["node", "vitest"]
   },
-  "include": ["src/**/*", "tests/**/*", "../../vitest.workers.ts"],
+  "include": ["src/**/*", "tests/**/*", "../../vitest.workers.ts", "../tools/src/turndown.d.ts"],
   "exclude": ["dist", "node_modules", "tests/fixtures/**/*"]
 }

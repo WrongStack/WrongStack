@@ -10,13 +10,18 @@ import {
   resetSessionSubagentPolicy,
   unlockSessionSubagentPolicyForSession,
 } from '@wrongstack/coordination';
-import { type ContextBreakdown, getContextBreakdown } from '@wrongstack/core/agent';
+import {
+  type ContextBreakdown,
+  getContextBreakdown,
+  keepsOwnContext,
+} from '@wrongstack/core/agent';
 import {
   compactionReportStillCurrent,
   describePriceCliffForContext,
   getHistoryRetention,
 } from '@wrongstack/core/execution';
 import {
+  compactToolDefinitionForWire,
   getRequestResidency,
   type HistoryRetention,
   type RequestResidency,
@@ -150,26 +155,30 @@ export function createSessionContextHandlers(
         sendContextUnavailable(ws, msg, 'context.debug');
         return;
       }
+      const agentOwned = keepsOwnContext(target.provider);
       const breakdown = estimateContextBreakdown({
         systemPrompt: target.systemPrompt,
         // The schemas this conversation actually sends (its identity's surface),
         // not the whole registry: Scout and Quick send a fraction of it.
-        tools: target.tools ?? ctx.listTools?.() ?? ctx.toolRegistry?.list(),
+        tools: target.tools ?? [],
         messages: target.messages,
+        agentOwned,
       });
       // The cliff report must use the rungs in THIS session's policy meta, not
       // the mode defaults — otherwise the viewer shows a trigger that is not
       // the one the compaction ladder reads back.
       const policy = target.meta['contextWindowPolicy'] as ContextWindowPolicy | undefined;
-      const cliff = safeSnapshot(() =>
-        describePriceCliffForContext(
-          target,
-          breakdown.total,
-          target.provider?.capabilities?.maxContext ?? 0,
-          policy?.thresholds,
-          policy?.targetLoad,
-        ),
-      );
+      const cliff = agentOwned
+        ? undefined
+        : safeSnapshot(() =>
+            describePriceCliffForContext(
+              target,
+              breakdown.total,
+              target.provider?.capabilities?.maxContext ?? 0,
+              policy?.thresholds,
+              policy?.targetLoad,
+            ),
+          );
       sendTo(ws, {
         type: 'context.debug',
         payload: withRequestId(msg.payload, {
@@ -181,7 +190,9 @@ export function createSessionContextHandlers(
           // per-turn blocks. Core's canonical accounting, so it reconciles with
           // the CLI `/context` report and the TUI bar. Display-only: a failure
           // here must never fail the debug reply it rides on.
-          xray: safeSnapshot<ContextBreakdown | undefined>(() => getContextBreakdown(target)),
+          xray: agentOwned
+            ? undefined
+            : safeSnapshot<ContextBreakdown | undefined>(() => getContextBreakdown(target)),
           // The long-context price cliff, computed by the SAME arithmetic the
           // compaction ladder uses — what the viewer shows is what fires.
           cliff,
@@ -190,8 +201,12 @@ export function createSessionContextHandlers(
           // What the last request sent was cached / written / never cached,
           // and what the next compaction keeps — the same core snapshots the
           // CLI `/context residency` and the TUI Residency tab render.
-          residency: safeSnapshot<RequestResidency | undefined>(() => getRequestResidency(target)),
-          retention: safeSnapshot<HistoryRetention | undefined>(() => getHistoryRetention(target)),
+          residency: agentOwned
+            ? undefined
+            : safeSnapshot<RequestResidency | undefined>(() => getRequestResidency(target)),
+          retention: agentOwned
+            ? undefined
+            : safeSnapshot<HistoryRetention | undefined>(() => getHistoryRetention(target)),
           sessionId: actingSessionId(msg),
         }),
       });
@@ -310,17 +325,13 @@ export function createSessionContextHandlers(
         payload: {
           ...snapshot,
           sessionId: actingSessionId(msg),
-          ...(isRecordPayload(msg.payload) && msg.payload['includeReadonlyContent'] === true
+          ...(!snapshot.readonlyContext.agentOwned &&
+          isRecordPayload(msg.payload) &&
+          msg.payload['includeReadonlyContent'] === true
             ? {
                 readonlyContent: {
                   systemPrompt: target.systemPrompt,
-                  tools: (target.tools ?? ctx.listTools?.() ?? ctx.toolRegistry?.list() ?? []).map(
-                    (tool) => ({
-                      name: tool.name,
-                      description: tool.description,
-                      inputSchema: tool.inputSchema,
-                    }),
-                  ),
+                  tools: (target.tools ?? []).map((tool) => compactToolDefinitionForWire(tool)),
                 },
               }
             : {}),

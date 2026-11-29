@@ -106,6 +106,7 @@ export async function runWstack(opts: RunWstackOptions): Promise<RawRun> {
     let stdout = '';
     let stderr = '';
     let timedOut = false;
+    let aborted = false;
     let settled = false;
     let killBackstop: ReturnType<typeof setTimeout> | undefined;
 
@@ -133,7 +134,20 @@ export async function runWstack(opts: RunWstackOptions): Promise<RawRun> {
       }, chunkMs);
     };
     scheduleTimeout();
-    const onAbort = () => treeKill(child);
+    const onAbort = () => {
+      if (timedOut || aborted) return;
+      aborted = true;
+      clearTimeout(timer);
+      treeKill(child);
+      // A surviving descendant can hold the output pipes open after the
+      // aborted child exits. Bound the wait just as the timeout path does.
+      const graceMs = process.platform === 'win32' ? WIN32_TREE_KILL_BUDGET_MS + 1000 : 5_000;
+      killBackstop ??= setTimeout(() => {
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+        finishAborted(child.exitCode);
+      }, graceMs);
+    };
     if (opts.signal?.aborted) onAbort();
     else opts.signal?.addEventListener('abort', onAbort, { once: true });
 
@@ -170,6 +184,18 @@ export async function runWstack(opts: RunWstackOptions): Promise<RawRun> {
         exitCode: code,
       });
     };
+    const finishAborted = (code: number | null) => {
+      finish({
+        status: 'aborted',
+        finalText: null,
+        iterations: 0,
+        tokensIn: 0,
+        tokensOut: 0,
+        costUsd: 0,
+        elapsedMs: performance.now() - startedAt,
+        exitCode: code,
+      });
+    };
 
     child.on('error', (err) => {
       finish(crashed(startedAt, `process error: ${err.message}`));
@@ -178,6 +204,10 @@ export async function runWstack(opts: RunWstackOptions): Promise<RawRun> {
     child.on('close', (code) => {
       if (timedOut) {
         finishTimeout(code);
+        return;
+      }
+      if (aborted) {
+        finishAborted(code);
         return;
       }
       const elapsedMs = performance.now() - startedAt;

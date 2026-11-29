@@ -199,8 +199,6 @@ describe('explore companion through the real subagent factory', () => {
         'codebase-skeleton',
         'codebase-context',
         'codebase-calls',
-        'codebase-incoming-calls',
-        'codebase-outgoing-calls',
       ]);
       expect(agent.ctx.meta?.mailboxSendPolicy).toBe('leaders-only');
       expect(text.length).toBeLessThan(5_000);

@@ -44,6 +44,22 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('ContextBreakdownModal', () => {
+  it('labels direct schemas and hides the local composition when an agent owns the context', async () => {
+    render(<ContextBreakdownModal open onClose={() => {}} />);
+    const payload = {
+      total: 600,
+      systemPrompt: 200,
+      tools: { total: 300, count: 4, breakdown: [] },
+      messages: { total: 100, count: 1, breakdown: [] },
+    };
+    await act(async () => emitContextDebug(payload));
+    expect(screen.getByText('Direct tool schemas')).toBeTruthy();
+
+    await act(async () => emitContextDebug({ ...payload, agentOwned: true }));
+    expect(screen.queryByText('Direct tool schemas')).toBeNull();
+    expect(screen.getByText(/agent manages its own system prompt and tools/i)).toBeTruthy();
+  });
+
   it('renders MiniMax and Anthropic cache hit ratios from the live stats snapshot', async () => {
     useSessionStore.setState({
       cacheStats: {

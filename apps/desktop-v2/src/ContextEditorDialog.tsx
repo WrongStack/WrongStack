@@ -198,14 +198,17 @@ export function ContextEditorDialog({
         ) : (
           <>
             <p className="field-help">
-              {t('contextEdit.summary', {
-                count: snapshot.rows.length,
-                tokens: snapshot.totalTokens.toLocaleString(displayLocale()),
-                removed: removed.size,
-              })}
+              {snapshot.agentOwned
+                ? t('activity:ctxDash.agentOwnedComposition')
+                : t('contextEdit.summary', {
+                    count: snapshot.rows.length,
+                    tokens: snapshot.totalTokens.toLocaleString(displayLocale()),
+                    removed: removed.size,
+                  })}
               {activeRanges.length > 0 &&
                 ` · ${t('contextEdit.cuts', { count: activeRanges.length })}`}
               {editing &&
+                !snapshot.agentOwned &&
                 ` · ${t('contextEdit.after', {
                   tokens: draftTokenEstimate(
                     snapshot,

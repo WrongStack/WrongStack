@@ -290,6 +290,7 @@ describe('wireMetricsToEvents', () => {
     bus.emit('tool.executed', { id: 'call-3', name: 'bash', durationMs: 200, ok: false });
     bus.emit('provider.response', {
       ctx: {} as any,
+      model: 'test-model',
       usage: { input: 1000, output: 500, cacheRead: 200, cacheWrite: 0 },
       stopReason: 'end_turn',
     });
@@ -345,6 +346,7 @@ describe('wireMetricsToEvents', () => {
     });
     bus.emit('provider.response', {
       ctx: {} as any,
+      model: 'test-model',
       usage: { input: 100, output: 50, cacheRead: 7, cacheWrite: 3 },
       stopReason: 'end_turn',
     });

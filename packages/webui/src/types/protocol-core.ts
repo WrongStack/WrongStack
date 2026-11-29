@@ -72,6 +72,7 @@ export interface WSProviderResponse {
   payload: SessionScopedPayload & {
     content?: unknown;
     usage: Usage;
+    agentOwned?: true | undefined;
     stopReason: string;
     messageId: string;
   };

@@ -530,8 +530,9 @@ export function createAgentLoopContextManager(
   }
 
   function emitContextPct(): void {
+    const agentOwned = keepsOwnContext(a.ctx.provider);
     const agentContext = readAgentContext(a.ctx);
-    const anchored = agentContext ? agentContext.used : readRealAnchoredContextTokens(a.ctx);
+    const anchored = agentOwned ? (agentContext?.used ?? 0) : readRealAnchoredContextTokens(a.ctx);
     const msgCount = a.ctx.messages.length;
     const toolCount = (a.ctx.tools ?? []).length;
     const maxContext = agentContext?.size || currentMaxContext();
@@ -561,10 +562,11 @@ export function createAgentLoopContextManager(
     _lastEmittedToolsRef = toolsRef;
 
     if (
-      overheadChanged ||
-      msgCount !== _lastPreFlightMsgCount ||
-      toolCount !== _lastPreFlightToolCount ||
-      revision !== _lastPreFlightRevision
+      !agentOwned &&
+      (overheadChanged ||
+        msgCount !== _lastPreFlightMsgCount ||
+        toolCount !== _lastPreFlightToolCount ||
+        revision !== _lastPreFlightRevision)
     ) {
       refreshContextRequestTokenStash({ force: true });
     }

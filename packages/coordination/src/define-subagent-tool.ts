@@ -188,7 +188,9 @@ export function createDefineSubagentTool(
       // then fails or stubs when called.
       const baseTools = ['read', 'glob', 'grep'];
       if (input.enable_network_tools) {
-        baseTools.push('read_url_content');
+        // `read_url_content` is a deprecated alias of `fetch`, not a registered
+        // tool name. Naming it here made a spawned worker fail its tool contract.
+        baseTools.push('fetch');
       }
       if (input.enable_write_tools) {
         baseTools.push('write', 'edit', 'replace', 'diff', 'patch');

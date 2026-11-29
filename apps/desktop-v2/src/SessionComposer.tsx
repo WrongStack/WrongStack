@@ -158,8 +158,7 @@ export function SessionComposer({
     (prompts: string[]) => setJournalRecall({ session: state.sessionId, prompts }),
     [state.sessionId],
   );
-  // Prompt recall reads the conversation's prompts; re-split only when the messages change,
-  // not on every keystroke.
+  // Prompt recall re-splits the conversation's prompts when messages change, not per keystroke.
   const recallMessages = useMemo(
     () =>
       state.messages.map((message) => ({
@@ -974,6 +973,7 @@ export function SessionComposer({
       )}
       {contextPanel && (
         <SessionContextPanel
+          systemPromptInfo={state.results['system_prompt.info']}
           command={command}
           running={state.running}
           usage={state.context}

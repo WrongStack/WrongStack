@@ -41,7 +41,15 @@ export interface CompletedToolPayload {
 }
 
 function lineCount(value: string): number {
-  return value.length === 0 ? 0 : value.split(/\r?\n/).length;
+  if (value.length === 0) return 0;
+  const lines = value.split(/\r?\n/);
+  // A trailing newline TERMINATES the last line; `split` leaves a phantom empty
+  // element for it. Counting it added one line to every receipt whose content
+  // ends with a newline — nearly every `write` file and `edit` new side — and so
+  // inflated `linesWritten`/`linesAdded`. Same rule as `read`'s `total_lines`
+  // and `sizeSignals`' shell line count.
+  if (value.endsWith('\n') && lines.at(-1) === '') lines.pop();
+  return lines.length;
 }
 
 function patchDelta(value: string): { addedLines: number; removedLines: number } {

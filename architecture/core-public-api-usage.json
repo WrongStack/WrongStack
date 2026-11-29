@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 555,
-      "typeOnly": 405,
-      "runtimeOrMixed": 182
+      "files": 556,
+      "typeOnly": 401,
+      "runtimeOrMixed": 187
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -209,9 +209,9 @@
       "runtimeOrMixed": 4
     },
     "@wrongstack/core/utils/tree-kill": {
-      "files": 35,
+      "files": 36,
       "typeOnly": 2,
-      "runtimeOrMixed": 33
+      "runtimeOrMixed": 34
     },
     "@wrongstack/core/vcs": {
       "files": 3,
@@ -612,8 +612,8 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/cli/src/slash-commands/context-residency.ts",
-      "typeOnly": 1,
-      "runtimeOrMixed": 0
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -774,8 +774,8 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/cli/src/webui-server/session-start-payload.ts",
-      "typeOnly": 1,
-      "runtimeOrMixed": 0
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -2585,6 +2585,12 @@
     },
     {
       "specifier": "@wrongstack/core/agent",
+      "file": "packages/tui/src/app-status-region.tsx",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
       "file": "packages/tui/src/components/context-panel-sections.tsx",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -2952,14 +2958,14 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/webui-server/src/server/connection-handler.ts",
-      "typeOnly": 1,
-      "runtimeOrMixed": 0
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/webui-server/src/server/context-editor.ts",
-      "typeOnly": 1,
-      "runtimeOrMixed": 0
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -18840,6 +18846,12 @@
     {
       "specifier": "@wrongstack/core/utils/tree-kill",
       "file": "packages/bench/tests/exec-command.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils/tree-kill",
+      "file": "packages/bench/tests/runner-abort-settlement.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

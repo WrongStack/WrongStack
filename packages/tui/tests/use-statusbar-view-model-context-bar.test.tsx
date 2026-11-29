@@ -346,6 +346,65 @@ describe('useStatusbarViewModel — /context composition freshness', () => {
     } as unknown as AppProps['agent'];
   }
 
+  it('refreshes a mounted composition when only the prompt or a same-sized tool list changes', () => {
+    const agent = makeLiveAgent([], { current: 1 });
+    agent.ctx.systemPrompt = [{ type: 'text', text: 'Short prompt.' }];
+    agent.ctx.tools = [
+      { name: 'read', description: 'Read.', inputSchema: {} },
+    ] as typeof agent.ctx.tools;
+    const state = makeState();
+    state.contextPanelOpen = true;
+    const props = {
+      agent,
+      state,
+      tokenCounter: undefined,
+      activeMaxContext: undefined,
+      effectiveMaxContext: undefined,
+      liveProvider: 'openai',
+      liveModel: 'gpt-4o',
+      liveTodos: [],
+    };
+    const { result, rerender } = renderHook((input) => useStatusbarViewModel(input), {
+      initialProps: props,
+    });
+    const before = result.current.contextBreakdown!;
+
+    agent.ctx.systemPrompt = [{ type: 'text', text: 'A longer prompt. '.repeat(100) }];
+    rerender({ ...props, state: { ...state } });
+    expect(result.current.contextBreakdown?.system.total).toBeGreaterThan(before.system.total);
+
+    agent.ctx.tools = [
+      { ...agent.ctx.tools[0]!, description: 'A more detailed declaration. '.repeat(30) },
+    ];
+    rerender({ ...props, state: { ...state } });
+    expect(result.current.contextBreakdown?.tools.total).toBeGreaterThan(before.tools.total);
+  });
+
+  it('does not estimate local prompt or tools for an agent-owned context', () => {
+    const agent = makeLiveAgent([], { current: 1 });
+    agent.ctx.provider.capabilities.keepsOwnContext = true;
+    agent.ctx.systemPrompt = [{ type: 'text', text: 'Local prompt. '.repeat(100) }];
+    const state = makeState();
+    state.contextPanelOpen = true;
+    const { result } = renderHook(() =>
+      useStatusbarViewModel({
+        agent,
+        state,
+        tokenCounter: makeTokenCounter({
+          currentRequest: { input: 7_000, cacheRead: 0, cacheWrite: 0 },
+          cumulative: { input: 7_000, cacheRead: 0, cacheWrite: 0 },
+        }),
+        activeMaxContext: undefined,
+        effectiveMaxContext: undefined,
+        liveProvider: 'acp',
+        liveModel: 'agent',
+        liveTodos: [],
+      }),
+    );
+    expect(result.current.contextBreakdown).toBeUndefined();
+    expect(result.current.contextWindow?.used).toBe(0);
+  });
+
   it('recomputes the breakdown when the conversation grows', () => {
     const messages: Message[] = [{ role: 'user', content: 'hello there' }];
     const revision = { current: 1 };

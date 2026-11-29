@@ -72,18 +72,15 @@ export function handleProviderResponse(msg: WSServerMessage) {
         }
       | undefined;
     provider?: string | undefined;
+    agentOwned?: true | undefined;
     stopReason: string;
     messageId: string;
     content?: unknown;
   };
   const responseText = providerResponseText(payload.content);
 
-  const u = payload.usage;
-  const delta = (u?.input ?? 0) + (u?.cacheRead ?? 0) + (u?.cacheWrite ?? 0);
-  if (delta > 0) meta.patch({ lastInputTokens: delta });
-
   if (payload.usage) {
-    meta.updateUsage(payload.usage, payload.provider);
+    meta.updateUsage(payload.usage, payload.provider, payload.agentOwned);
     const { inputCost, outputCost, cacheReadCost } = meta.data;
     const dCost =
       ((payload.usage.input ?? 0) * inputCost +

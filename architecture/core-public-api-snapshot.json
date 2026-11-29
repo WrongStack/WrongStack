@@ -120,7 +120,7 @@
         "export { formatModelRef, type ModelRef, normalizeModelRef, parseModelRef, } from './model-ref.js';",
         "export { isSealedAgent, SEALED_AGENT_META_KEY, sealedSubagentRefusal } from './sealed-agent.js';",
         "export { isToolReachable, reachableTools, reachesCatalog, } from '../registry/session-tool-reach.js';",
-        "export { keepsOwnContext } from './agent-owned-context.js';",
+        "export { keepsOwnContext, readAgentContext } from './agent-owned-context.js';",
         "export { markUserInputObserver, userInputObserverCount } from '../hooks/user-input-observers.js';",
         "export { providerToolSurfaceForVariant, providerToolsForVariant, SCOUT_DIRECT_TOOL_NAMES, } from '../registry/scout-tool-surface.js';",
         "export { readUserInstructions, type UserInstructionsDocument, userInstructionsFile, writeUserInstructions, } from './project-instructions.js';",
@@ -1094,7 +1094,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core",
       "sourceFiles": 82,
-      "sourceLines": 17639
+      "sourceLines": 17748
     },
     {
       "directory": "design",
@@ -1108,7 +1108,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime pilot candidate after R2/R3",
       "sourceFiles": 112,
-      "sourceLines": 31600
+      "sourceLines": 31605
     },
     {
       "directory": "extension",
@@ -1185,7 +1185,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime composition",
       "sourceFiles": 14,
-      "sourceLines": 2709
+      "sourceLines": 2707
     },
     {
       "directory": "replay",
@@ -1248,7 +1248,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or focused TypeSafe integration",
       "sourceFiles": 15,
-      "sourceLines": 2656
+      "sourceLines": 2679
     },
     {
       "directory": "utils",

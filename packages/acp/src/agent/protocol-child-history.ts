@@ -1,3 +1,4 @@
+import { clipChildTextTail as clipTail } from '../child-text.js';
 import type { ChildHistoryEntry, SessionState } from './protocol-contract.js';
 
 const CHILD_LIMIT = 256;
@@ -23,15 +24,6 @@ function clip(value: string, max: number): string {
   const last = value.charCodeAt(end - 1);
   if (last >= 0xd800 && last <= 0xdbff) end -= 1;
   return value.slice(0, end);
-}
-
-/** Same rule for a tail slice: never START on the low half of a pair. */
-function clipTail(value: string, max: number): string {
-  if (value.length <= max) return value;
-  let start = value.length - max;
-  const first = value.charCodeAt(start);
-  if (first >= 0xdc00 && first <= 0xdfff) start += 1;
-  return value.slice(start);
 }
 
 export function readChildHistory(value: unknown, rootId: string): ChildHistoryEntry[] {

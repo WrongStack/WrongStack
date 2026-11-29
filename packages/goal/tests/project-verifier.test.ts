@@ -50,6 +50,36 @@ describe('verifyGoalProject', () => {
     expect(args.join(' ')).not.toContain('lint');
   });
 
+  it.each([
+    { lockfile: undefined, manager: 'pnpm' },
+    { lockfile: 'bun.lock', manager: 'bun' },
+  ])(
+    'uses $manager when the verification checkout lockfile is $lockfile',
+    async ({ lockfile, manager }) => {
+      const root = path.join(dir, 'host');
+      const checkout = path.join(dir, 'checkout');
+      await fs.mkdir(root);
+      await fs.mkdir(path.join(checkout, 'node_modules'), { recursive: true });
+      await fs.writeFile(path.join(root, 'pnpm-lock.yaml'), '');
+      await fs.writeFile(
+        path.join(checkout, 'package.json'),
+        JSON.stringify({ scripts: { typecheck: 'tsc' } }),
+      );
+      if (lockfile) await fs.writeFile(path.join(checkout, lockfile), '');
+      execFile.mockImplementation((_command, _args, _options, callback) => callback(null, '', ''));
+
+      await expect(verifyGoalProject({ cwd: checkout, projectRoot: root })).resolves.toEqual({
+        ok: true,
+      });
+      expect(execFile).toHaveBeenCalledOnce();
+      expect(execFile.mock.calls[0]?.[2]).toMatchObject({ cwd: checkout });
+      const [command, args] = execFile.mock.calls[0] ?? [];
+      expect([command, ...args].join(' ').replaceAll('"', '')).toMatch(
+        new RegExp(`\\b${manager}(?:\\.exe|\\.cmd)? run typecheck$`),
+      );
+    },
+  );
+
   it('runs the scripts of a package.json saved with a UTF-8 BOM', async () => {
     // A BOM used to read as "no configured scripts" → skipped, which the Goal
     // hosts count as a pass: a failing typecheck was waved through.

@@ -1,5 +1,5 @@
 import type { Message, SessionEvent, TokenCounter, Usage } from '@wrongstack/contracts/types';
-import type { Context } from '@wrongstack/core/agent';
+import { type Context, keepsOwnContext, readAgentContext } from '@wrongstack/core/agent';
 import {
   buildReplayPayload,
   decodeProtocolFrame,
@@ -157,7 +157,12 @@ export function createConnectionHandler(
       payload['protocolCapabilities'] = [
         ...new Set([...priorCapabilities, ...advertisement.protocolCapabilities]),
       ];
-      if (
+      if (keepsOwnContext(options.context.provider)) {
+        const agentContext = readAgentContext(options.context);
+        payload['agentOwned'] = true;
+        payload['lastInputTokens'] = agentContext?.used ?? 0;
+        if (agentContext?.size) payload['maxContext'] = agentContext.size;
+      } else if (
         typeof options.context.lastRequestTokens === 'number' &&
         options.context.lastRequestTokens > 0
       ) {

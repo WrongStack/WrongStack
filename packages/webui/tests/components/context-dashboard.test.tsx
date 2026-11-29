@@ -34,7 +34,7 @@ const breakdown = (systemPrompt: number): ContextDebugPayload => ({
 });
 
 /** A feed whose `context.debug` requests the test answers one by one. */
-function fakeFeed(sessionId: { current: string }) {
+function fakeFeed(sessionId: { current: string }, sessionState = { current: session }) {
   const requests: Array<{
     signal: AbortSignal;
     resolve: (payload: ContextDebugPayload) => void;
@@ -42,7 +42,7 @@ function fakeFeed(sessionId: { current: string }) {
   }> = [];
   const feed: ContextFeed = {
     useSessionId: () => sessionId.current,
-    useSession: () => session,
+    useSession: () => sessionState.current,
     useAgents: () => [],
     requestDebug: (signal) =>
       new Promise((resolve, reject) => requests.push({ signal, resolve, reject })),
@@ -91,6 +91,26 @@ describe('ContextDashboard', () => {
     expect(screen.getByText('4.0k (57.1%)')).toBeTruthy();
   });
 
+  it('reloads composition when the active prompt changes in the same conversation', async () => {
+    const sessionState = { current: { ...session, systemPromptInfo: {} } };
+    const { feed, requests } = fakeFeed({ current: 'tab-a' }, sessionState);
+    const host = hostFor(feed);
+    const page = () => (
+      <SurfaceHostProvider host={host}>
+        <ContextDashboard />
+      </SurfaceHostProvider>
+    );
+    const view = render(page());
+    await act(async () => requests[0]?.resolve(breakdown(4_000)));
+    expect(screen.getByText('4.0k (57.1%)')).toBeTruthy();
+
+    sessionState.current = { ...sessionState.current, systemPromptInfo: {} };
+    view.rerender(page());
+    expect(requests).toHaveLength(2);
+    await act(async () => requests[1]?.resolve(breakdown(9_000)));
+    expect(screen.getByText('9.0k (75.0%)')).toBeTruthy();
+  });
+
   it('shows why the breakdown could not be read, and reads again on refresh', async () => {
     const { feed, requests } = fakeFeed({ current: 'tab-a' });
     renderDashboard(feed);
@@ -125,17 +145,22 @@ describe('the WebUI context feed', () => {
     ];
     try {
       const reply = webuiContextFeed.requestDebug(new AbortController().signal);
+      const requestId = send.mock.calls[0]?.[0]?.payload.requestId;
       expect(send).toHaveBeenCalledWith(
-        { type: 'context.debug', payload: { sessionId: 'tab-a' } },
-        { echoToChat: false },
+        { type: 'context.debug', payload: { sessionId: 'tab-a', requestId: expect.any(String) } },
+        { echoToChat: false, requestId },
       );
       handlers.get('context.debug')?.({
         type: 'context.debug',
-        payload: { ...breakdown(1), sessionId: 'tab-b' },
+        payload: { ...breakdown(1), sessionId: 'tab-b', requestId },
       });
       handlers.get('context.debug')?.({
         type: 'context.debug',
-        payload: { ...breakdown(2), sessionId: 'tab-a' },
+        payload: { ...breakdown(3), sessionId: 'tab-a', requestId: 'superseded' },
+      });
+      handlers.get('context.debug')?.({
+        type: 'context.debug',
+        payload: { ...breakdown(2), sessionId: 'tab-a', requestId },
       });
       await expect(reply).resolves.toMatchObject({ systemPrompt: 2 });
       expect(handlers.has('context.debug')).toBe(false);

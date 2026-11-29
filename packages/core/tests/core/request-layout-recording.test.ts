@@ -200,17 +200,47 @@ describe('publishResidency on a route that keeps its own context', () => {
       agentId: 'leader',
       messages: [],
       provider: agent,
+      model: 'claude-code',
       session: { id: 'thread' },
       tokenCounter: { setCurrentRequestTokens: () => {} },
     } as unknown as AgentInternals['ctx'];
     recordAgentContext(ctx, { used: 9_000, size: 1_000_000 });
     const { emitted, events } = collect();
-    publishResidency(events, ctx, agent, { model: 'claude-code' }, {
+    publishResidency(events, ctx, agent, { model: 'claude-code', cache: { sessionId: 'thread' } }, {
       content: [],
       stopReason: 'end_turn',
       usage: { input: 10, output: 5 },
     } as never);
     expect(emitted[0]).toMatchObject({ total: 9_000, maxContext: 1_000_000, usageCacheRead: 0 });
+  });
+
+  it('does not borrow the live model’s last report for a response from a previous model', () => {
+    const ctx = {
+      agentId: 'leader',
+      provider: agent,
+      model: 'gemini',
+      session: { id: 'thread' },
+      tokenCounter: { setCurrentRequestTokens: () => {} },
+    } as unknown as AgentInternals['ctx'];
+    recordAgentContext(ctx, { used: 9_000, size: 1_000_000 });
+    const { emitted, events } = collect();
+    const response = {
+      content: [],
+      stopReason: 'end_turn',
+      usage: { input: 10, output: 5 },
+    } as const;
+
+    publishResidency(
+      events,
+      ctx,
+      agent,
+      {
+        model: 'claude-code',
+        cache: { sessionId: 'thread' },
+      },
+      response as never,
+    );
+    expect(emitted[0]).toMatchObject({ model: 'claude-code', total: 0 });
   });
 
   it('keeps the measured request on every other route', async () => {

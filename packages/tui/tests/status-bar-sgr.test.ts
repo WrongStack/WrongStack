@@ -1,7 +1,9 @@
 import { stripVTControlCharacters } from 'node:util';
+import { EventBus } from '@wrongstack/contracts/kernel';
 import { render } from 'ink-testing-library';
 import React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { App } from '../src/app.js';
 import { AssistantBody } from '../src/components/history/assistant.js';
 import { CodeBlock } from '../src/components/history/code-block.js';
 import { PowerlineRail } from '../src/components/powerline-rail.js';
@@ -9,13 +11,17 @@ import { Card } from '../src/components/sidebar-card.js';
 import { StatusBar, type StatusBarProps } from '../src/components/status-bar.js';
 import { Text } from '../src/ink.js';
 import { statuslineBackgrounds } from '../src/statusline-palette.js';
+import { displayWidth } from '../src/terminal-width.js';
 import {
+  getActiveThemeName,
   setActiveTheme,
   sidebarCardSurface,
   THEME_OPTIONS,
   theme,
   themePresets,
 } from '../src/theme.js';
+import { createAppJourney } from './helpers/app-journey-harness.js';
+import { renderRealTty } from './helpers/real-tty.js';
 
 /**
  * Raw-SGR color pins for the status bar — the only statusline tests that
@@ -165,10 +171,74 @@ describe('StatusBar version-chip SGR color pins', () => {
   });
 });
 
+function expectScreenFill(view: ReturnType<typeof renderRealTty>, background: string) {
+  const lines = view.stdout.frames.at(-1)?.split('\n') ?? [];
+  expect(lines).toHaveLength(view.stdout.rows);
+  expect(lines.map((line) => displayWidth(stripVTControlCharacters(line)))).toEqual(
+    Array<number>(view.stdout.rows).fill(view.stdout.columns),
+  );
+  const lastLine = lines.at(-1) ?? '';
+  expect(lastLine).toContain(background);
+  expect(lines.some((line) => line.includes(`${background} `))).toBe(true);
+}
+
+describe('TUI screen background SGR pins', () => {
+  it('paints empty terminal cells, including after a theme change and resize', async () => {
+    const previous = getActiveThemeName();
+    const view = renderRealTty(
+      React.createElement(App, { ...createAppJourney().props, banner: false }),
+      { columns: 100, rows: 30 },
+    );
+    try {
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('anthropic-test-model'));
+      setActiveTheme('catppuccin');
+      await vi.waitFor(() => expectScreenFill(view, '\x1b[48;2;14;14;22m'));
+      setActiveTheme('gruvbox-dark');
+      view.resize(58, 12);
+      await vi.waitFor(() => expectScreenFill(view, '\x1b[48;2;24;24;24m'));
+    } finally {
+      view.unmount();
+      setActiveTheme(previous);
+    }
+  });
+
+  it('keeps painting the empty viewport around a full-screen question', async () => {
+    const previous = getActiveThemeName();
+    const events = new EventBus();
+    const view = renderRealTty(React.createElement(App, { ...createAppJourney().props, events }), {
+      columns: 100,
+      rows: 30,
+    });
+    try {
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('anthropic-test-model'));
+      setActiveTheme('catppuccin');
+      events.emit('user.input_requested', {
+        request: {
+          id: 'question',
+          title: 'Screen background test',
+          tabs: [
+            {
+              id: 'tab',
+              label: 'Questions',
+              questions: [{ id: 'answer', kind: 'text', prompt: 'Your answer?' }],
+            },
+          ],
+        },
+        resolve: vi.fn(),
+      });
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('Screen background test'));
+      expectScreenFill(view, '\x1b[48;2;14;14;22m');
+    } finally {
+      view.unmount();
+      setActiveTheme(previous);
+    }
+  });
+});
+
 describe('Sidebar card background SGR pins', () => {
-  it('paints the vertical frame cells with the card surface', () => {
+  it('paints the vertical frame cells with the card surface when optional fills are off', () => {
     const previous = theme.supportsBackground;
-    theme.supportsBackground = true;
+    theme.supportsBackground = false;
     try {
       const { lastFrame, unmount } = render(
         React.createElement(Card, {

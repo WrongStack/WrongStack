@@ -1,6 +1,11 @@
 import * as fs from 'node:fs/promises';
 import type { CacheStats } from '@wrongstack/contracts/types';
-import { type ContextBreakdown, getContextBreakdown } from '@wrongstack/core/agent';
+import {
+  type ContextBreakdown,
+  getContextBreakdown,
+  keepsOwnContext,
+  readAgentContext,
+} from '@wrongstack/core/agent';
 import { getHistoryRetention } from '@wrongstack/core/execution';
 import {
   getRequestResidency,
@@ -145,7 +150,10 @@ export function useStatusbarViewModel({
   // null`, but partial state stubs leave it absent, and an `undefined` must
   // read as "no resume in flight" rather than blanking every reading below.
   const resuming = Boolean(state.resumeLoad);
-  const maxContext = activeMaxContext ?? agent.ctx.provider.capabilities.maxContext;
+  const agentOwnedContext = keepsOwnContext(agent.ctx.provider);
+  const reportedAgentContext = readAgentContext(agent.ctx);
+  const maxContext =
+    reportedAgentContext?.size || (activeMaxContext ?? agent.ctx.provider.capabilities.maxContext);
   // `currentRequestTokens()` is the per-request snapshot — the right number
   // for the status bar. `tokenCounter.total()` is cumulative across the
   // entire session and the `TokenCounter` type contract explicitly warns
@@ -155,8 +163,9 @@ export function useStatusbarViewModel({
   // any model switch that targets a smaller context window, because the
   // cumulative from the previous model can dwarf the new maxContext.
   const perRequest = tokenCounter?.currentRequestTokens();
-  const perRequestTokens =
-    (perRequest?.input ?? 0) + (perRequest?.cacheRead ?? 0) + (perRequest?.cacheWrite ?? 0);
+  const perRequestTokens = agentOwnedContext
+    ? 0
+    : (perRequest?.input ?? 0) + (perRequest?.cacheRead ?? 0) + (perRequest?.cacheWrite ?? 0);
   // The agent loop's own `ctx.pct` measurement, mirrored into state by the
   // `leaderCtxPct` reducer. This is the number `/context` displays, so feeding
   // it to `resolveContextFill` as the first-choice source is what keeps the
@@ -164,7 +173,9 @@ export function useStatusbarViewModel({
   // chip *live*: it is refreshed by a reducer dispatch on every iteration,
   // whereas `currentRequestTokens()` is a mutable snapshot read during render
   // that only moves when some unrelated re-render happens to observe it.
-  const loopReportedTokens = state.leader.ctxTokens;
+  const loopReportedTokens = agentOwnedContext
+    ? reportedAgentContext?.used
+    : state.leader.ctxTokens;
   // Two-pass so the expensive local estimate is only computed when the cheap
   // sources have nothing usable. `needsLocalEstimate` from the first pass is
   // the authoritative "loop and provider both failed" signal — it replaces the
@@ -180,7 +191,7 @@ export function useStatusbarViewModel({
   // with a fresh `currentRequestTokens` snapshot (and still want the visual
   // composition), while both can be closed and the bar still needs its local
   // fallback. Compute the breakdown whenever any consumer needs it.
-  const needLocalEstimate = cheapFill.needsLocalEstimate;
+  const needLocalEstimate = !agentOwnedContext && cheapFill.needsLocalEstimate;
   const panelWantsBreakdown = state.contextPanelOpen;
   const sidebarWantsBreakdown = sidebarVisible;
   // Skipped outright during a resume: the walk would measure the OLD
@@ -188,7 +199,9 @@ export function useStatusbarViewModel({
   // the writer swap), and the result is discarded below anyway. Not paying for
   // it also keeps the spinner moving while a large journal parses.
   const needBreakdown =
-    !resuming && (needLocalEstimate || panelWantsBreakdown || sidebarWantsBreakdown);
+    !resuming &&
+    !agentOwnedContext &&
+    (needLocalEstimate || panelWantsBreakdown || sidebarWantsBreakdown);
 
   // Invalidation fingerprint for the breakdown. `getContextBreakdown` walks
   // `ctx.systemPrompt`, `ctx.tools` and `ctx.messages`, so the snapshot goes
@@ -196,12 +209,14 @@ export function useStatusbarViewModel({
   // for the whole session and `contextChipVersion` only bumps on /clear and
   // /rewind. Keyed on those alone, the Composition tab froze at whatever it
   // measured when the panel was first opened and never moved again. Use the
-  // same (messages, tools, revision) triple the agent loop uses to gate its own
-  // `ctx.pct` emit, so the panel and the loop agree on when the number changed.
+  // message revision and the actual prompt/tool references, since replacing
+  // either array can change the cost without changing any counts.
   const conversationRevision =
     (agent.ctx.state as { revision?: number } | undefined)?.revision ?? 0;
   const messageCount = agent.ctx.messages?.length ?? 0;
-  const toolDefCount = agent.ctx.tools?.length ?? 0;
+  const systemPrompt = agent.ctx.systemPrompt;
+  const providerTools = agent.ctx.tools;
+  const toolDefCount = providerTools?.length ?? 0;
 
   const contextBreakdown = useMemo<ContextBreakdown | undefined>(() => {
     if (!needBreakdown) return undefined;
@@ -216,6 +231,8 @@ export function useStatusbarViewModel({
     state.contextChipVersion,
     conversationRevision,
     messageCount,
+    systemPrompt,
+    providerTools,
     toolDefCount,
   ]);
 
@@ -229,7 +246,8 @@ export function useStatusbarViewModel({
     residency: RequestResidency | undefined;
     retention: HistoryRetention | undefined;
   }>(() => {
-    if (resuming || !panelWantsBreakdown) return { residency: undefined, retention: undefined };
+    if (resuming || agentOwnedContext || !panelWantsBreakdown)
+      return { residency: undefined, retention: undefined };
     let residency: RequestResidency | undefined;
     let retention: HistoryRetention | undefined;
     try {
@@ -242,6 +260,7 @@ export function useStatusbarViewModel({
   }, [
     agent.ctx,
     resuming,
+    agentOwnedContext,
     panelWantsBreakdown,
     state.contextChipVersion,
     conversationRevision,

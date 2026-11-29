@@ -28,7 +28,13 @@ import { toErrorMessage } from '../utils/error.js';
 import { hasMeaningfulContent, repairToolUseAdjacency } from '../utils/message-invariants.js';
 import { resolveArchitectureDecisionContext } from './agent-coordination.js';
 import type { AgentInternals } from './agent-internals.js';
-import { keepsOwnContext, recordAgentContext } from './agent-owned-context.js';
+import {
+  agentContextRouteForRequest,
+  agentContextRouteStillCurrent,
+  keepsOwnContext,
+  readAgentContext,
+  recordAgentContext,
+} from './agent-owned-context.js';
 import { buildAgentOwnedRequest } from './agent-owned-request.js';
 import { refreshAgentToolSurface } from './agent-tool-surface.js';
 import { type RunOptions, resolveEventSessionId } from './context.js';
@@ -542,6 +548,7 @@ export function createAgentResponseHandler(
       model: req.model,
       content: res.content,
       usage: res.usage,
+      ...(keepsOwnContext(requestProvider) ? { agentOwned: true as const } : {}),
       stopReason: res.stopReason,
     });
     // Once per change, not per request: every request of a rerouted account
@@ -562,8 +569,25 @@ export function createAgentResponseHandler(
         });
       }
     }
-    a.ctx.tokenCounter.account(res.usage, req.model, requestProvider.id);
-    if (res.agentContext) recordAgentContext(a.ctx, res.agentContext);
+    const counter = a.ctx.tokenCounter;
+    const agentRoute = keepsOwnContext(requestProvider)
+      ? agentContextRouteForRequest(requestProvider, req)
+      : undefined;
+    const priorWindow = agentRoute ? counter.currentRequestTokens?.() : undefined;
+    counter.account(res.usage, req.model, requestProvider.id);
+    if (agentRoute && !recordAgentContext(a.ctx, res.agentContext, agentRoute)) {
+      // The response can sum many requests. Keep the matching agent report,
+      // or restore the current route's window when this answer belongs elsewhere.
+      if (agentContextRouteStillCurrent(a.ctx, agentRoute)) {
+        counter.setCurrentRequestTokens?.(readAgentContext(a.ctx, agentRoute)?.used ?? 0);
+      } else if (priorWindow) {
+        counter.setCurrentRequestTokens?.(
+          priorWindow.input,
+          priorWindow.cacheRead,
+          priorWindow.cacheWrite,
+        );
+      }
+    }
 
     // Issue #271: never append or persist a semantically empty assistant
     // response (e.g. a stream interrupted before the first meaningful delta,

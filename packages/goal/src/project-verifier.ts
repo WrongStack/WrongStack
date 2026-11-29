@@ -34,9 +34,12 @@ async function exists(filePath: string): Promise<boolean> {
   }
 }
 
-async function detectPackageManager(root: string): Promise<string> {
-  for (const [lockfile, manager] of PACKAGE_MANAGERS) {
-    if (await exists(path.join(root, lockfile))) return manager;
+async function detectPackageManager(targetDir: string, root: string): Promise<string> {
+  // A verification checkout can have a different lockfile from the host project.
+  for (const dir of new Set([targetDir, root])) {
+    for (const [lockfile, manager] of PACKAGE_MANAGERS) {
+      if (await exists(path.join(dir, lockfile))) return manager;
+    }
   }
   return 'npm';
 }
@@ -307,7 +310,7 @@ export async function verifyGoalProject(
     return { ok: true, skipped: true, output: 'verify skipped: no configured scripts' };
   }
 
-  const manager = await detectPackageManager(root);
+  const manager = await detectPackageManager(jsTargetDir, root);
   for (const step of steps) {
     const result = await runStep(manager, step, jsTargetDir, options.timeoutMs ?? 120_000);
     if (!result.ok) return { ok: false, output: `[${step}] ${result.output}` };

@@ -30,6 +30,18 @@ import {
 /** Default agent used when nothing else matches — the generalist builder. */
 export const DEFAULT_DISPATCH_ROLE = 'executor';
 
+/**
+ * Minimum heuristic score that may lock in a pick without the classifier.
+ *
+ * A single keyword (score 1) — or two loose keywords (score 2) — is not enough
+ * evidence to choose between 79 specialists. Before this guard, "investigate
+ * why the windows CI job times out after the dependency upgrade" scored `tech-stack`
+ * at 2 points and 0.444 confidence, just over the 0.4 threshold, so the
+ * classifier never saw `devops` or `debugger`. A two-word phrase scores 3, and
+ * that is the smallest signal concrete enough to trust on its own.
+ */
+export const MIN_CONFIDENT_HEURISTIC_SCORE = 3;
+
 /** Fallback agent definition for catalog lookup failures. */
 const FALLBACK_DEFINITION: AgentDefinition = {
   config: { role: 'unknown', name: 'Unknown Agent' },
@@ -248,8 +260,10 @@ export async function dispatchAgent(
   const confidence = heuristicConfidence(candidates);
   const top = candidates[0];
 
-  // Confident heuristic pick — done, no provider call.
-  if (top && confidence >= threshold) {
+  // Confident heuristic pick — done, no provider call. A weak score must reach
+  // stage 2 even when the margin happens to look comfortable: two loose words
+  // outscoring nothing is not evidence that the right specialist was found.
+  if (top && top.score >= MIN_CONFIDENT_HEURISTIC_SCORE && confidence >= threshold) {
     return {
       role: top.role,
       definition: catalog[top.role] ?? FALLBACK_DEFINITION,
@@ -278,8 +292,16 @@ export async function dispatchAgent(
     // Below two candidates, offer the whole catalog instead. One Choice holds
     // a roster this size comfortably, and it is the only way the classifier
     // can see the role the keywords missed.
+    //
+    // The same holds when the heuristic found several candidates but none of
+    // them is a concrete phrase hit: a shortlist built from loose single words
+    // has already discarded the specialist whose summary fits best. Only a
+    // real contest (multiple candidates, at least one phrase-strength hit)
+    // is worth narrowing; everything else gets the whole catalog.
+    const hasRealContest =
+      candidates.length > 1 && (top?.score ?? 0) >= MIN_CONFIDENT_HEURISTIC_SCORE;
     const pool = (
-      candidates.length > 1
+      hasRealContest
         ? candidates.slice(0, maxCandidates).map((c) => catalog[c.role] ?? FALLBACK_DEFINITION)
         : Object.values(catalog)
     ).map((d) => ({
@@ -348,7 +370,27 @@ export function rosterDispatchCatalog(
   return Object.fromEntries(
     Object.entries(roster).map(([role, config]) => {
       const builtIn = getAgentDefinition(role);
-      if (builtIn) return [role, builtIn];
+      if (builtIn) {
+        // A project may teach a built-in role new work via its config.json.
+        // Keep the catalog's prompt, phase and rationale, but let the project's
+        // `dispatch` metadata decide both what the leader reads in the menu and
+        // which keywords the heuristic scores against.
+        const summary = config.dispatch?.summary?.trim();
+        if (!summary) return [role, builtIn];
+        return [
+          role,
+          {
+            ...builtIn,
+            capability: {
+              ...builtIn.capability,
+              summary,
+              keywords: config.dispatch?.keywords?.length
+                ? [...config.dispatch.keywords]
+                : builtIn.capability.keywords,
+            },
+          },
+        ];
+      }
       return [
         role,
         {

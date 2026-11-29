@@ -164,9 +164,11 @@ export function PressureSection({
  * of the total, plus a muted sub-line of the biggest constituents.
  */
 export function CompositionSection({
+  agentOwned,
   breakdown,
   contentWidth,
 }: {
+  agentOwned?: boolean | undefined;
   breakdown: ContextBreakdown | undefined;
   contentWidth: number;
 }): React.ReactElement {
@@ -175,7 +177,9 @@ export function CompositionSection({
       <Box flexDirection="column" marginTop={1}>
         <SectionLabel>CONTEXT COMPOSITION</SectionLabel>
         <Text color={theme.textMuted}>
-          No request assembled yet — composition appears once the request begins assembling.
+          {agentOwned
+            ? 'The agent manages its own system prompt and tools. Composition is unavailable.'
+            : 'No request assembled yet — composition appears once the request begins assembling.'}
         </Text>
       </Box>
     );
@@ -239,7 +243,7 @@ export function CompositionSection({
     <Box flexDirection="column" marginTop={1}>
       <SectionLabel>CONTEXT COMPOSITION</SectionLabel>
       <Text color={theme.textMuted}>
-        Measured breakdown of {total.toLocaleString('en-US')} tokens ·{' '}
+        Estimated breakdown of {total.toLocaleString('en-US')} tokens ·{' '}
         {fmtRatioPct(Number.isFinite(breakdown.usedPct) ? breakdown.usedPct : 0)} of{' '}
         {fmtTok(breakdown.effectiveMaxContext)}
       </Text>

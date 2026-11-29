@@ -10,6 +10,18 @@ export interface ProjectAgentConfig {
   /** Static skill name override. Replaces catalog skillNames entirely. */
   skillNames?: string[] | undefined;
   /**
+   * Routing metadata override for this role. Without it, a project can edit a
+   * built-in role's prompt and tools but not the description the leader sees or
+   * the signals the dispatcher scores — so self-learning could never move work
+   * toward a role the project has taught new tricks.
+   */
+  dispatch?:
+    | {
+        summary: string;
+        keywords: string[];
+      }
+    | undefined;
+  /**
    * Budget overrides. Each field individually overrides the catalog budget.
    */
   budget?:

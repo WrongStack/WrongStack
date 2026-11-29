@@ -137,33 +137,56 @@ export function findSemanticLintCandidates(
   };
 
   let newLine = 0;
+  // Declared body counts of the current hunk. A `--- `/`+++ ` pair is a FILE
+  // HEADER only outside an active hunk: inside one, a removed `-- note` comment
+  // renders as `--- note` and an added `++ counter;` as `+++ counter;` — body
+  // lines, not headers. An exhausted declared body ends the hunk, so the next
+  // pair is a header again. Same rule as `countUnifiedDiffLines`/`patchDelta`.
+  let inHunk = false;
+  let oldLeft = 0;
+  let newLeft = 0;
   for (const raw of diff.split('\n')) {
     if (raw.startsWith('diff --git')) {
       flush();
       file = '';
+      inHunk = false;
+      oldLeft = 0;
+      newLeft = 0;
       continue;
     }
-    if (raw.startsWith('+++ ')) {
-      const target = unquoteDiffPath(raw.slice(4).trim());
-      file = target === '/dev/null' ? '' : target.replace(/^b\//, '');
-      continue;
-    }
-    if (raw.startsWith('--- ')) continue;
-    const header = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw);
+    const header = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(raw);
     if (header) {
       flush();
-      newLine = Number(header[1]);
+      inHunk = true;
+      newLine = Number(header[3]);
+      oldLeft = header[2] === undefined ? 1 : Number(header[2]);
+      newLeft = header[4] === undefined ? 1 : Number(header[4]);
       continue;
+    }
+    if (!(inHunk && (oldLeft > 0 || newLeft > 0))) {
+      if (raw.startsWith('--- ')) continue;
+      if (raw.startsWith('+++ ')) {
+        const target = unquoteDiffPath(raw.slice(4).trim());
+        file = target === '/dev/null' ? '' : target.replace(/^b\//, '');
+        continue;
+      }
     }
     if (!file) continue;
     if (raw.startsWith('+')) {
       hunk.push({ line: newLine, text: raw.slice(1), added: true });
       newLine++;
+      newLeft--;
+    } else if (raw.startsWith('-')) {
+      // Old-side only: never a candidate, but it consumes the hunk's old count.
+      oldLeft--;
     } else if (raw.startsWith(' ')) {
       hunk.push({ line: newLine, text: raw.slice(1), added: false });
       newLine++;
+      oldLeft--;
+      newLeft--;
     }
-    // '-' lines are old-side only; '\' is "No newline at end of file".
+    // '\' is "No newline at end of file": it consumes neither side's count.
+    if (inHunk && oldLeft <= 0 && newLeft <= 0) inHunk = false;
   }
   flush();
   return out;

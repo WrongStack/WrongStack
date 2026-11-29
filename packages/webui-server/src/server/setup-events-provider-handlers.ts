@@ -30,6 +30,7 @@ export function registerSetupEventsProviderHandlers({
         sessionId: e.sessionId,
         content: e.content,
         usage: e.usage,
+        ...(e.agentOwned ? { agentOwned: true as const } : {}),
         provider: e.ctx.provider.id,
         stopReason: e.stopReason,
         messageId: 'current',

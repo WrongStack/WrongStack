@@ -352,6 +352,21 @@ describe('a background run reaches its own tab and no other', () => {
     expect(useSessionStore.getState().cost).toBe(0);
   });
 
+  it('accounts agent turn spend without replacing its reported window fill', () => {
+    sessionLane('sess_a').setContextUsage(30_000, 200_000);
+    fire('provider.response', 'sess_a', {
+      agentOwned: true,
+      usage: { input: 100_000, output: 2_000, cacheRead: 400_000 },
+      stopReason: 'end_turn',
+      messageId: 'm1',
+    });
+    expect(readSessionLane('sess_a').lastInputTokens).toBe(30_000);
+    expect(readSessionLane('sess_a').totalTokens).toMatchObject({
+      input: 100_000,
+      cacheRead: 400_000,
+    });
+  });
+
   it('runs the iteration counter per tab', () => {
     fire('iteration.started', 'sess_a', { index: 7, maxIterations: 10 });
 

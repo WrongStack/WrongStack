@@ -73,8 +73,6 @@ export const RUNTIME_CAPABILITY_MANIFEST = [
       'codebase-stats',
       'codebase-search',
       'codebase-calls',
-      'codebase-incoming-calls',
-      'codebase-outgoing-calls',
       'codebase-index',
       'codebase-skeleton',
       'codebase-read-symbol',

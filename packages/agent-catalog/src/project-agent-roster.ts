@@ -46,6 +46,12 @@ export function applyProjectAgentConfig(
     result.capabilities = inferRuntimeCapabilities(result.tools ?? []);
   }
   if (projectConfig.skillNames !== undefined) result.skillNames = [...projectConfig.skillNames];
+  if (projectConfig.dispatch !== undefined) {
+    result.dispatch = {
+      summary: projectConfig.dispatch.summary,
+      keywords: [...projectConfig.dispatch.keywords],
+    };
+  }
   if (projectConfig.provider !== undefined) result.provider = projectConfig.provider;
   if (projectConfig.model !== undefined) result.model = projectConfig.model;
   if (projectConfig.modelRuntime !== undefined)

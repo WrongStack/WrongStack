@@ -9,7 +9,12 @@ import {
   type RequestLayoutTailEntry,
   recordRequestLayout,
 } from '../utils/request-layout.js';
-import { keepsOwnContext, readAgentContext } from './agent-owned-context.js';
+import {
+  type AgentContextRoute,
+  agentContextRouteForRequest,
+  keepsOwnContext,
+  readAgentContext,
+} from './agent-owned-context.js';
 import { type Context, resolveEventSessionId } from './context.js';
 
 /**
@@ -174,16 +179,18 @@ export function publishResidency(
   events: ResidencyEmitter,
   ctx: Context,
   provider: Provider,
-  request: Pick<Request, 'model'>,
+  request: Pick<Request, 'model' | 'cache'>,
   response: Response,
 ): void {
   const sessionId = resolveEventSessionId(ctx);
   if (keepsOwnContext(provider)) {
-    publishAgentContextResidency(events, ctx, sessionId, {
-      providerId: provider.id,
-      model: request.model,
+    publishAgentContextResidency(
+      events,
+      ctx,
+      sessionId,
+      agentContextRouteForRequest(provider, request),
       response,
-    });
+    );
   } else {
     publishRequestResidency(events, ctx, sessionId);
   }
@@ -206,22 +213,23 @@ function nextAgentTurn(ctx: object): number {
  * its context fill and window, and the turn's usage — with no lanes or
  * segments, under `mechanism: 'agent'`.
  */
-export function publishAgentContextResidency(
+function publishAgentContextResidency(
   events: ResidencyEmitter,
   ctx: Context,
   sessionId: string | undefined,
-  answered: { providerId: string; model: string; response: Response },
+  route: AgentContextRoute,
+  response: Response,
 ): void {
   try {
-    const reported = answered.response.agentContext ?? readAgentContext(ctx);
-    const usage = answered.response.usage;
-    const providerMax = ctx.provider?.capabilities?.maxContext;
+    const reported = response.agentContext ?? readAgentContext(ctx, route);
+    const usage = response.usage;
+    const providerMax = route.provider.capabilities?.maxContext;
     events.emit('context.residency', {
       sessionId,
       agentId: ctx.agentId,
       seq: nextAgentTurn(ctx),
-      provider: answered.providerId,
-      model: answered.model,
+      provider: route.provider.id,
+      model: route.model,
       mechanism: 'agent',
       maxContext:
         reported && reported.size > 0

@@ -125,6 +125,36 @@ describe('context dialogs in the display language', () => {
     await surfaceI18n.changeLanguage('en');
   });
 
+  it('shows the agent-owned composition state in the inspector and editor', async () => {
+    await surfaceI18n.changeLanguage('en');
+    const ownedCommand = vi.fn(async (type: string) => {
+      if (type === 'context.debug') return { ...debug, agentOwned: true };
+      if (type === 'context.modes.list') return modes;
+      return { ...editor, readonlyContext: { agentOwned: true, totalTokens: 0 } };
+    });
+    const inspector = await render(
+      createElement(SessionContextPanel, {
+        command: ownedCommand,
+        running: false,
+        onClose: () => undefined,
+      }),
+    );
+    expect(inspector.text).toContain('The agent manages its own system prompt and tools.');
+    expect(inspector.text).not.toContain('Tool definitions · 2');
+    expect(inspector.text).not.toContain('Read effective instructions');
+
+    const editorView = await render(
+      createElement(ContextEditorDialog, {
+        command: ownedCommand,
+        running: false,
+        onClose: () => undefined,
+        onApplied: () => undefined,
+      }),
+    );
+    expect(editorView.text).toContain('The agent manages its own system prompt and tools.');
+    expect(editorView.text).not.toContain('tokens in the full request');
+  });
+
   it('keeps the English inspector and editor and translates them in Turkish', async () => {
     await surfaceI18n.changeLanguage('en');
     const english = await render(panel());

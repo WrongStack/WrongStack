@@ -51,8 +51,7 @@ describe('Memory Companion role overrides', () => {
     for (const name of [
       'codebase-context',
       'codebase-read-symbol',
-      'codebase-incoming-calls',
-      'codebase-outgoing-calls',
+      'codebase-calls',
       'codebase-impact-analysis',
       'tree',
       'codebase-repo-map',

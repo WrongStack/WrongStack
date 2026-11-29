@@ -343,7 +343,7 @@ export interface SessionLaneActions {
   setSession: (session: SessionInfo | null) => void;
   startSession: (session: SessionInfo) => void;
   endSession: () => void;
-  updateUsage: (usage: Usage, providerId?: string) => void;
+  updateUsage: (usage: Usage, providerId?: string, agentOwned?: boolean) => void;
   addCost: (cost: number) => void;
   setEnvRates: (env: {
     maxContext?: number | undefined;
@@ -449,7 +449,7 @@ export function sessionLane(sessionId: string): SessionLaneActions {
         effortSupported: undefined,
       })),
 
-    updateUsage: (usage, providerId) =>
+    updateUsage: (usage, providerId, agentOwned) =>
       mutate(sid, (lane) => {
         const inputDelta = usage.input + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0);
         const cacheReadDelta = usage.cacheRead ?? 0;
@@ -487,12 +487,12 @@ export function sessionLane(sessionId: string): SessionLaneActions {
             cacheRead: nextCacheRead,
             cacheWrite: nextCacheWrite,
           },
-          lastInputTokens: inputDelta || lane.lastInputTokens,
+          lastInputTokens: agentOwned ? lane.lastInputTokens : inputDelta || lane.lastInputTokens,
           cacheStats: {
             readTokens: nextCacheRead,
             writeTokens: nextCacheWrite,
             hitRatio: totalPrompt > 0 ? Math.min(1, Math.max(0, nextCacheRead / totalPrompt)) : 0,
-            coverageTokens: cacheReadDelta,
+            coverageTokens: agentOwned ? 0 : cacheReadDelta,
             providers,
             last:
               inputDelta > 0
