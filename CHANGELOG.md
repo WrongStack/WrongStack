@@ -7,6 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.28] — 2026-11-29
+
+A fixes release. Kanban test verification no longer passes a failing suite,
+diff readers stop mistaking `--- ` / `+++ ` content lines for file headers,
+a council veto survives a missed quorum, and compaction keeps the whole
+verbatim tail it promises. ACP leaders learn the modes of nine more agents.
+
+### Added
+
+- ACP: leader mode lists for Copilot, Codex full access, Kimi, Goose, Qwen
+  Code, oh-my-pi, Antigravity, Command Code and Factory Droid, with risk
+  levels for the permissive modes; `docs/slash/acp.md` lists them.
+- ACP: a saved mode or model the agent no longer offers is reported as
+  unavailable; WebUI, Desktop and the composer chip show it disabled and ask
+  for a replacement.
+
+### Fixed
+
+- Kanban: test verification counts the worst of the per-test results, the
+  summary counts and the suite status, so a failing or unloadable suite no
+  longer verifies as passed.
+- Diffs: a removed `-- x` or added `++ x` line inside a hunk is content, not
+  a file header. auto-review no longer skips real code as comment-only, the
+  host event bridge counts both lines, and the evidence analyzer no longer
+  invents a phantom file.
+- Brain: a council veto is no longer downgraded to an abstention when failed
+  seats drop the panel below quorum, and `/brain` refuses a
+  `council.maxConcurrency` above the cap instead of breaking every decision.
+- Compaction keeps the full `preserveK` window verbatim (it protected only
+  half) and never replaces a tool result with a longer receipt.
+- Sessions: a summary update without storage data keeps a cold record's
+  hash, archive time and sizes; store bookkeeping directories are not listed
+  as sessions; the doctor checks legacy flat journals; the disk summary
+  counts compactions; date filters skip summaries without a start time.
+- auto-review's diff cap counts UTF-8 bytes, so a CJK diff no longer keeps up
+  to three times its budget.
+- MCP: a 408 or 429 on token refresh is retried instead of treated as a
+  revoked grant.
+- Tool errors: the structured error detail in the audit log and
+  observability is scrubbed like the visible copy.
+- A resumed Claude ACP leader keeps the mode Claude restored; the design gate
+  no longer treats an in-root directory such as `..frames` as leaving the
+  root; `</NextSteps>` matches in any case and spacing; a context-window mode
+  named like an `Object.prototype` key resolves to nothing.
+- WebUI: a transcript search hit across the first chunk is windowed, and a
+  refresh restores a bug hunt only when the latest user turn belongs to it.
+- Connections: closing a project server stops its election retries, fleet
+  notifications are dropped after disposal or a project switch, and a WebUI
+  WebSocket disconnect rejects pending connects and clears stale timers.
+
 ## [1.7.27] — 2026-11-28
 
 One `codebase-calls` tool replaces the incoming/outgoing pair, and tools

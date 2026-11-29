@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.7.27 → 1.1.0); 1.0.x lives in changelog-1x-early.ts.
+// Changelog — recent 1.x era (1.7.28 → 1.1.0); 1.0.x lives in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes. 1.1.0 absorbs the 1.0.38
 // bump, which was never published; 1.7.8 and 1.7.10 were never tagged either.
 // The 1.1.5 entry summarizes the commits in v1.1.4..v1.1.5, the 1.1.6 entry
@@ -11,10 +11,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.7.28',
+    date: '2026-11-29',
+    tagline: 'Verification that cannot pass a failing suite',
+    latest: true,
+    highlights: [
+      'Kanban test verification counts the worst failure source, so a failing suite never verifies',
+      'In-hunk --- / +++ lines are content, not file headers, for auto-review, events and evidence',
+      'A council veto survives a missed quorum; compaction keeps its whole verbatim tail',
+      'Mode lists for nine more ACP agents; a dropped saved choice shows as unavailable',
+    ],
+  },
+  {
     version: '1.7.27',
     date: '2026-11-28',
     tagline: 'One call-graph tool, and plugins that stay on this session',
-    latest: true,
     highlights: [
       'codebase-calls replaces the incoming/outgoing pair; overlapping tools name what to use instead',
       "ACP agents' tool calls show as the WrongStack tools they match, with paths and diffs",

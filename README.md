@@ -55,16 +55,16 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.7.27
+### What's new in 1.7.28
 
-- **One call-graph tool:** `codebase-calls` replaces the incoming/outgoing
-  pair, and overlapping tools tell the model what to use instead.
-- **ACP tool calls in WrongStack's shape:** an ACP agent's reads, edits and
-  commands show as the matching WrongStack tools, with paths and diffs.
-- **Only this session's work:** auto-review, specialists and the dependency
-  watcher no longer act on a peer session's changes.
-- **Fixes:** symlink-aware write guards, a TUI panel launcher, a Desktop
-  session bar, WebUI credential reloads and plain-language Desktop states.
+- **Honest test verification:** Kanban no longer passes a card whose test
+  suite failed or never loaded.
+- **Diff readers fixed:** `--- ` / `+++ ` content lines inside a hunk no
+  longer read as file headers, so auto-review stops skipping real changes.
+- **Council and compaction:** a veto survives a missed quorum, and compaction
+  keeps the whole verbatim tail it promises.
+- **More ACP agents:** mode lists for nine more ACP agents, and a saved
+  choice the agent dropped shows as unavailable.
 
 Every earlier release is in the [changelog](CHANGELOG.md).
 
@@ -382,7 +382,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- Release notes: **v1.7.27**; versions follow semver
+- Release notes: **v1.7.28**; versions follow semver
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements
