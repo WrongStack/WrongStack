@@ -388,6 +388,35 @@ describe('parseGitNumstat', () => {
       skipped: 0,
     });
   });
+
+  it('never lets one failure source erase another in tryParseTestJson', () => {
+    // A partial assertion list must not hide failures the summary reports.
+    const partialAssertions = tryParseTestJson(
+      JSON.stringify({
+        numPassedTests: 1,
+        numFailedTests: 2,
+        testResults: [{ assertionResults: [{ status: 'passed' }] }],
+      }),
+      'partial.test.ts',
+    );
+    expect(partialAssertions?.failed).toBe(2);
+
+    // A suite that failed to load has no assertions and numFailedTests 0.
+    const loadFailure = tryParseTestJson(
+      JSON.stringify({
+        success: false,
+        numFailedTestSuites: 1,
+        numPassedTests: 1,
+        numFailedTests: 0,
+        testResults: [
+          { assertionResults: [{ status: 'passed' }] },
+          { status: 'failed', assertionResults: [] },
+        ],
+      }),
+      'load.test.ts',
+    );
+    expect(loadFailure?.failed).toBe(1);
+  });
 });
 
 // ── DEFAULT_ALLOWED_COMMANDS / DEFAULT_BLOCKED_COMMANDS ──────────────────

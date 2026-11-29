@@ -200,15 +200,18 @@ export function tryParseTestJson(
               ? 1
               : 0
             : 0;
-      const numFailed = aggregated
-        ? aggregated.failed
-        : isTestCount(numFailedTestsValue)
-          ? numFailedTestsValue
-          : typeof successValue === 'boolean'
-            ? successValue
-              ? 0
-              : 1
-            : 0;
+      // Failures take the WORST of every source, never one replacing another: a
+      // partial assertion list must not erase a summary failure, a summary that
+      // says 0 must not erase a failed assertion, and a suite that failed to
+      // load (no assertions, numFailedTests 0) still fails the run.
+      const failedSuites = parsed['numFailedTestSuites'];
+      const runFailed =
+        successValue === false || (isTestCount(failedSuites) && failedSuites > 0) ? 1 : 0;
+      const numFailed = Math.max(
+        aggregated?.failed ?? 0,
+        isTestCount(numFailedTestsValue) ? numFailedTestsValue : 0,
+        runFailed,
+      );
       // vitest and jest report skipped tests as `numPendingTests` (+ `numTodoTests`)
       // and never emit `numSkippedTests`, so reading only that key recorded 0.
       const pending = parsed['numPendingTests'];
