@@ -20,6 +20,8 @@ export interface SessionToolCalls {
   counts: ReadonlyMap<string, number>;
   active: ReadonlyMap<string, string>;
   anonymous: ReadonlyMap<string, { started: number; executed: number }>;
+  /** Live calls whose name a `view` (or the ACP agent bucket) settled; bare frames keep it. */
+  resolved: ReadonlySet<string>;
 }
 
 export interface EngineEvent {

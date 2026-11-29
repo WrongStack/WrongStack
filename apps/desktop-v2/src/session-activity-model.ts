@@ -29,18 +29,10 @@ export interface ActivityRow {
   /** Catalog wording for run rows; `title` stays the English plain-text form. */
   label?: { key: string; values?: Record<string, string | number> };
 }
-/** A tool event's display view (`view`): the WrongStack tool an ACP agent's call matches. */
-export function toolView(
-  payload: Record<string, unknown>,
-): { name: string; input: unknown; server?: string } | undefined {
-  const view = record(payload['view']);
-  if (typeof view['name'] !== 'string' || !view['name']) return undefined;
-  return {
-    name: view['name'],
-    input: view['input'],
-    ...(typeof view['server'] === 'string' ? { server: view['server'] } : {}),
-  };
-}
+
+import { toolView } from './tool-view';
+
+export { toolView };
 
 /** Build readable activity from engine frames and locally observed process boundaries. */
 export function activityRows(events: readonly EngineEvent[]): ActivityRow[] {

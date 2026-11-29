@@ -39,12 +39,22 @@ async function mount(state = initial, command = vi.fn<EngineCommand>(async () =>
       ),
     );
   await render(state);
-  const tabs = () => Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  // The rail's own tabs; the Details panel has sub-tabs of its own.
+  const tabs = () =>
+    Array.from(host.querySelectorAll<HTMLButtonElement>('.session-inspector-rail [role="tab"]'));
   const select = (index: number) => act(async () => tabs()[index]?.click());
   const toggle = () =>
     act(async () => host.querySelector<HTMLButtonElement>('.session-inspector-toggle')?.click());
-  const visiblePanel = () => host.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])');
-  return { host, render, tabs, select, toggle, visiblePanel, command };
+  const visiblePanel = () =>
+    host.querySelector<HTMLElement>('.session-inspector-panel[role="tabpanel"]:not([hidden])');
+  /** Radix tab triggers activate on a primary-button press, not on click. */
+  const section = (name: string) =>
+    act(async () =>
+      Array.from(host.querySelectorAll<HTMLButtonElement>('.session-details [role="tab"]'))
+        .find((tab) => tab.textContent === name)
+        ?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })),
+    );
+  return { host, render, tabs, select, toggle, visiblePanel, section, command };
 }
 
 describe('session inspector', () => {
@@ -71,6 +81,10 @@ describe('session inspector', () => {
     expect(view.visiblePanel()?.textContent).toContain('No plan yet');
     await key('End');
     expect(document.activeElement).toBe(view.tabs()[3]);
+    expect(view.visiblePanel()?.textContent).toContain('Tool calls');
+    await view.section('Overview');
+    // Pressing a sub-tab focuses it; the rail's keyboard checks below start from the rail again.
+    view.tabs()[3]?.focus();
     expect(view.visiblePanel()?.textContent).toContain('fixture-provider');
     expect(view.visiblePanel()?.textContent).toContain('fixture-model');
     await key('ArrowRight');

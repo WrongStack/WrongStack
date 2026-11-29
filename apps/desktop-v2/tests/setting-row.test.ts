@@ -13,6 +13,20 @@ import {
 import { prepareSettingsPatch } from '../src/settings-save-model';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// Radix Select scrolls its options into view and captures the pointer; jsdom has neither.
+Element.prototype.scrollIntoView ??= () => {};
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.releasePointerCapture ??= () => {};
+
+/** Opens a row's Radix Select from the keyboard and returns its listed options. */
+function openSelect(host: HTMLElement): HTMLElement[] {
+  const trigger = host.querySelector<HTMLElement>('[role="combobox"]')!;
+  act(() => {
+    trigger.focus();
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  });
+  return [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+}
 
 const field = (key: string) =>
   settingsSections
@@ -21,7 +35,7 @@ const field = (key: string) =>
 
 function row(item: SettingField, value: unknown) {
   const onChange = vi.fn();
-  const host = document.createElement('div');
+  const host = document.body.appendChild(document.createElement('div'));
   act(() => createRoot(host).render(createElement(SettingRow, { field: item, value, onChange })));
   return { host, onChange };
 }
@@ -29,7 +43,7 @@ function row(item: SettingField, value: unknown) {
 describe('select options the engine cannot honor', () => {
   it('lists them disabled with the reason, keeping the rest choosable', () => {
     const autonomy = field('autonomy')!;
-    const host = document.createElement('div');
+    const host = document.body.appendChild(document.createElement('div'));
     act(() =>
       createRoot(host).render(
         createElement(SettingRow, {
@@ -40,12 +54,13 @@ describe('select options the engine cannot honor', () => {
         }),
       ),
     );
-    const option = (value: string) =>
-      host.querySelector<HTMLOptionElement>(`option[value="${value}"]`)!;
-    expect(option('eternal').disabled).toBe(true);
-    expect(option('eternal').title).toBe('Not here');
-    expect(option('eternal-parallel').disabled).toBe(false);
-    expect(option('auto').disabled).toBe(false);
+    const options = openSelect(host);
+    const disabled = options.filter((option) => option.hasAttribute('data-disabled'));
+    // Only the option the engine cannot honor is listed unchoosable, with its reason.
+    expect(disabled).toHaveLength(1);
+    expect(disabled[0]?.title).toBe('Not here');
+    expect(options.length).toBeGreaterThan(2);
+    act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
   });
 });
 
@@ -107,20 +122,22 @@ describe('engine settings the WebUI already offered', () => {
   it('shows the SAGE threshold as a number and stores a number', () => {
     const threshold = field('sageMemoryInjectThreshold') as SettingField;
     const { host, onChange } = row(threshold, 0.9);
-    const select = host.querySelector('select') as HTMLSelectElement;
-    expect(select.value).toBe('0.90');
-    expect([...select.options].map((option) => option.textContent)).toContain('0.85 (default)');
+    expect(host.querySelector('[role="combobox"]')?.textContent).toContain('0.90');
+    const options = openSelect(host);
+    expect(options.map((option) => option.textContent)).toContain('0.85 (default)');
+    const next = options.find((option) => option.textContent?.startsWith('0.95'))!;
     act(() => {
-      select.value = '0.95';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
+      next.focus();
+      next.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
     expect(onChange).toHaveBeenCalledWith(0.95);
   });
 
   it('words the filesystem scope with the field’s own labels', () => {
     const { host } = row(field('fsAccess') as SettingField, 'project');
-    expect((host.querySelector('select') as HTMLSelectElement).value).toBe('project');
-    expect(host.textContent).toContain('Project — confined to the project root');
+    expect(host.querySelector('[role="combobox"]')?.textContent).toBe(
+      'Project — confined to the project root',
+    );
   });
 });
 

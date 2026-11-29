@@ -12,8 +12,8 @@ import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand } from './engine-operations';
 import type { EngineEvent } from './engine-state';
 import { LazyDetails } from './LazyDetails';
-import { activityRows } from './session-activity-model';
-import { ToolKindIcon } from './ToolKindIcon';
+import { type ActivityRow, activityRows } from './session-activity-model';
+import { ToolKindIcon, toolFamily } from './ToolKindIcon';
 import { toolInputHint } from './tool-input-view';
 import { turnToolSummary } from './turn-tools';
 import './session-status.css';
@@ -62,6 +62,7 @@ export function TurnTools({
               events={events}
               onOpenFile={onOpenFile}
               command={command}
+              fold
             />
           </LazyDetails>
         ) : (
@@ -183,6 +184,25 @@ export function AgentWorking({
     </div>
   );
 }
+/** Calls the header strip draws; a longer turn shows its latest ones. */
+const SPECTRUM_LIMIT = 80;
+
+/**
+ * A thin strip along the bottom of the turn's header, one segment per call in its tool's
+ * colour (failed calls red, running ones pulsing): the shape of the turn at a glance.
+ */
+function StepSpectrum({ rows }: { rows: readonly ActivityRow[] }) {
+  const calls = rows.filter((row) => row.kind === 'tool').slice(-SPECTRUM_LIMIT);
+  if (calls.length < 2) return null;
+  return (
+    <span className="turn-spectrum" aria-hidden="true">
+      {calls.map((row) => (
+        <i key={row.id} data-family={toolFamily(row.title)} data-status={row.status} />
+      ))}
+    </span>
+  );
+}
+
 /**
  * The running turn's work starts open, then respects the reader's disclosure choice through
  * updates and completion. Calls, thinking and retries are grouped by their originating iteration.
@@ -219,6 +239,7 @@ export function LiveRunActivity({
       onOpenFile={onOpenFile}
       onOpenDesign={onOpenDesign}
       command={command}
+      fold={display.groupToolCalls}
     />
   );
   // A finished turn says which files it changed, outside its (usually closed) group.
@@ -283,6 +304,7 @@ export function LiveRunActivity({
                 {summary.text}
               </span>
             ) : null}
+            <StepSpectrum rows={rows} />
           </summary>
         }
       >

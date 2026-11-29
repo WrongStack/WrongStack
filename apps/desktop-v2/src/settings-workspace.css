@@ -344,3 +344,43 @@
     min-height: 0;
   }
 }
+
+/* Consecutive setting rows read as one raised card, divided inside, instead of ruled lines on
+   the page. A run of rows opens and closes the card, so a section's own panels between rows
+   keep their layout. */
+.wrongstack-settings .setting-row {
+  padding: 14px 18px;
+  border: solid var(--ds-border-subtle, var(--border));
+  border-width: 0 1px 1px;
+  background: var(--ds-raised, var(--raised));
+  transition: background-color 140ms ease;
+}
+.wrongstack-settings .setting-row:hover {
+  background: color-mix(in oklab, var(--ds-raised, var(--raised)) 94%, var(--text));
+}
+.wrongstack-settings .setting-row:not(.setting-row + .setting-row) {
+  border-top-width: 1px;
+  border-start-start-radius: var(--corner-lg);
+  border-start-end-radius: var(--corner-lg);
+}
+.wrongstack-settings .setting-row:not(:has(+ .setting-row)) {
+  margin-block-end: 18px;
+  border-end-start-radius: var(--corner-lg);
+  border-end-end-radius: var(--corner-lg);
+  box-shadow: var(--ds-shadow-xs, none);
+}
+.wrongstack-settings .setting-row label {
+  font-size: 13.5px;
+  font-weight: 560;
+}
+.wrongstack-settings .setting-row:not(.setting-toggle) .setting-control {
+  min-width: min(260px, 100%);
+}
+.wrongstack-settings .settings-save-bar {
+  padding-inline: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wrongstack-settings .setting-row {
+    transition: none;
+  }
+}

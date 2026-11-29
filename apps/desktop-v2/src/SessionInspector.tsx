@@ -10,9 +10,10 @@ import { paneBounds } from './pane-layout';
 import { usePaneLayout } from './pane-layout-context';
 import { native, scanOrphanEngines } from './platform';
 import { SessionCompanions } from './SessionCompanions';
+import { SessionDetails } from './SessionDetails';
 import { SessionTodos } from './SessionTodos';
-import { SessionToolSummary } from './SessionToolSummary';
 import { surfaceI18n } from './surface-i18n';
+import { Button, TooltipHint } from './ui';
 import './session-inspector.css';
 
 const tabs = [
@@ -68,16 +69,16 @@ function BackgroundEnginePids() {
         </span>
       </dd>
       <dd>
-        <button
-          type="button"
-          className="button secondary small"
+        <Button
+          variant="secondary"
+          size="xs"
           aria-disabled={pids === undefined}
           onClick={() => {
             if (pids !== undefined) setScan(scan + 1);
           }}
         >
           {t('engineCleanup.refreshPids', { defaultValue: 'Refresh PIDs' })}
-        </button>
+        </Button>
       </dd>
     </div>
   );
@@ -219,37 +220,40 @@ export function SessionInspector({
           onKeyDown={navigate}
         >
           {tabs.map(({ id: value, Icon }) => (
-            <button
-              key={value}
-              id={`${id}-${value}-tab`}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              aria-controls={`${id}-${value}-panel`}
-              title={words(value)}
-              tabIndex={tab === value ? 0 : -1}
-              onClick={(event) => open(value, event.currentTarget)}
-            >
-              <Icon size={16} aria-hidden="true" />
-              <span className="session-inspector-rail-label">{words(value)}</span>
-            </button>
+            <TooltipHint key={value} label={words(value)} side="left">
+              <button
+                id={`${id}-${value}-tab`}
+                type="button"
+                data-ds="true"
+                role="tab"
+                aria-selected={tab === value}
+                aria-controls={`${id}-${value}-panel`}
+                tabIndex={tab === value ? 0 : -1}
+                onClick={(event) => open(value, event.currentTarget)}
+              >
+                <Icon size={16} aria-hidden="true" />
+                <span className="session-inspector-rail-label">{words(value)}</span>
+              </button>
+            </TooltipHint>
           ))}
         </div>
-        <button
-          type="button"
-          className="session-inspector-toggle"
-          aria-label={words(collapsed ? 'expand' : 'collapse')}
-          title={words(collapsed ? 'expand' : 'collapse')}
-          aria-expanded={!collapsed}
-          aria-controls={`${id}-body`}
-          onClick={(event) => setCollapsed(!collapsed, event.currentTarget)}
-        >
-          {collapsed ? (
-            <PanelRightOpen size={16} aria-hidden="true" />
-          ) : (
-            <PanelRightClose size={16} aria-hidden="true" />
-          )}
-        </button>
+        <TooltipHint label={words(collapsed ? 'expand' : 'collapse')} side="left">
+          <button
+            type="button"
+            data-ds="true"
+            className="session-inspector-toggle"
+            aria-label={words(collapsed ? 'expand' : 'collapse')}
+            aria-expanded={!collapsed}
+            aria-controls={`${id}-body`}
+            onClick={(event) => setCollapsed(!collapsed, event.currentTarget)}
+          >
+            {collapsed ? (
+              <PanelRightOpen size={16} aria-hidden="true" />
+            ) : (
+              <PanelRightClose size={16} aria-hidden="true" />
+            )}
+          </button>
+        </TooltipHint>
       </div>
       <aside
         ref={panel}
@@ -305,27 +309,11 @@ export function SessionInspector({
                 )
               ) : (
                 <div className="session-inspector-details">
-                  <SessionToolSummary activity={state} />
-                  <p>{words('detailsHint')}</p>
-                  <dl>
-                    <div>
-                      <dt>{words('session')}</dt>
-                      <dd>{state.sessionId || '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>{words('provider')}</dt>
-                      <dd>{state.provider || '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>{words('model')}</dt>
-                      <dd>{state.model || '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>{words('connection')}</dt>
-                      <dd>{words(state.connected ? 'connected' : 'offline')}</dd>
-                    </div>
-                    {native && tab === 'details' && !collapsed && <BackgroundEnginePids />}
-                  </dl>
+                  <SessionDetails
+                    state={state}
+                    active={tab === 'details' && !collapsed}
+                    extra={native && tab === 'details' && !collapsed && <BackgroundEnginePids />}
+                  />
                 </div>
               )}
             </div>

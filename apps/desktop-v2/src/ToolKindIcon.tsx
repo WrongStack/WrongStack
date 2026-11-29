@@ -28,10 +28,19 @@ const FAMILIES: ReadonlyArray<[RegExp, LucideIcon, string]> = [
   [/(read|view|list|file|project_kit)/, FileText, 'read'],
 ];
 
+const familyOf = (name: string) => {
+  const key = name.toLowerCase().replace(/[.:/-]+/g, '_');
+  return FAMILIES.find(([pattern]) => pattern.test(key));
+};
+
+/** A tool's family (read, edit, shell, search, web, …), for colouring its row. */
+export function toolFamily(name: string): string {
+  return familyOf(name)?.[2] ?? 'other';
+}
+
 /** A registered tool's family icon, so a 118-tool list is not 118 identical wrenches. */
 export function ToolKindIcon({ name, size }: { name: string; size: number }) {
-  const key = name.toLowerCase().replace(/[.:/-]+/g, '_');
-  const found = FAMILIES.find(([pattern]) => pattern.test(key));
+  const found = familyOf(name);
   const Icon = found?.[1] ?? Wrench;
   return <Icon size={size} className={`tool-kind tool-kind-${found?.[2] ?? 'other'}`} />;
 }

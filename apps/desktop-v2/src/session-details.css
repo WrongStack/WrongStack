@@ -1,0 +1,228 @@
+/* Details tab of the session panel: sub-tabs for overview, tools, files and calls. */
+.session-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  container-type: inline-size;
+}
+.session-details-tabs.session-details-tabs {
+  display: flex;
+  width: 100%;
+}
+.session-details-tabs > [role="tab"] {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 6px;
+}
+.session-details-tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Four labels do not fit a default-width panel (Turkish and German run long): there the tabs
+   show their icons, the label stays for assistive technology and the tooltip names the tab. */
+@container (max-width: 340px) {
+  .session-details-tab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.session-details-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.session-details-panel[hidden] {
+  display: none;
+}
+.session-details-card {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-lg);
+  background: color-mix(in srgb, var(--text) 2.5%, transparent);
+}
+.session-details-card h3 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.session-details-figure {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.session-details-figure strong {
+  font-size: 18px;
+  font-weight: 650;
+}
+.session-details-meter {
+  height: 6px;
+  margin: 8px 0 4px;
+  overflow: hidden;
+  border-radius: var(--corner-pill);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.session-details-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 240ms ease-out;
+}
+.session-details-meter[data-level="mid"] > span {
+  background: hsl(var(--ws-warning));
+}
+.session-details-meter[data-level="high"] > span {
+  background: var(--danger);
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-details-meter > span {
+    transition: none;
+  }
+}
+/* Token figures sit in a two-column grid of small tiles rather than a ledger. */
+.session-inspector-details .session-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 0;
+}
+.session-inspector-details .session-details-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+}
+.session-details-grid dd {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.session-inspector-details .session-details-list {
+  margin: 0;
+}
+.session-details-list code {
+  font-size: 11.5px;
+}
+.session-details-note,
+.session-details-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.session-tool-summary dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.session-details-agents,
+.session-details-files,
+.session-details-calls {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.session-details-agents li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.session-details-agent-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.session-details-agents strong {
+  font-variant-numeric: tabular-nums;
+}
+.session-details-files {
+  gap: 2px;
+}
+.session-details-files li,
+.session-details-calls li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: var(--corner-md);
+}
+.session-details-files li:hover,
+.session-details-calls li:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.session-details-file-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.session-details-file-name strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.session-details-file-name small,
+.session-details-call-title {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.session-details-file-meta,
+.session-details-call-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.session-details-file-meta small {
+  margin-inline-start: auto;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.session-details-calls li {
+  border-inline-start: 2px solid transparent;
+}
+.session-details-calls li[data-status="failed"] {
+  border-inline-start-color: var(--danger);
+}
+.session-details-calls li[data-status="running"] {
+  border-inline-start-color: var(--accent);
+}
+.session-details-call-status {
+  align-self: flex-start;
+  max-width: 100%;
+}
+.session-details-call-status code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.session-details-call-meta {
+  font-variant-numeric: tabular-nums;
+}
+.session-details-call-meta > :not(:first-child)::before {
+  content: "·";
+  margin-inline-end: 6px;
+}

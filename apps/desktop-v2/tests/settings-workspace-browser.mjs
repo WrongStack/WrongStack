@@ -92,9 +92,14 @@ try {
     await expect(search).toHaveValue('');
     await expect(search).toBeFocused();
 
-    const level = settings.getByLabel('Log detail', { exact: true });
-    await expect(level).toHaveValue('info');
-    await level.selectOption('warn');
+    // A Radix Select: the trigger shows the chosen option; choosing opens its listbox.
+    const level = settings.getByRole('combobox', { name: 'Log detail', exact: true });
+    const choose = async (name) => {
+      await level.click();
+      await page.getByRole('option', { name: new RegExp(`^${name}`, 'i') }).click();
+    };
+    await expect(level).toHaveText(/^info/i);
+    await choose('warn');
     const debug = settings.getByRole('switch', { name: 'Stream diagnostics' });
     await debug.focus();
     await debug.press('Space');
@@ -104,10 +109,14 @@ try {
     await save.click();
     await expect(settings.getByRole('button', { name: 'Saving…' })).toBeDisabled();
     await expect(debug).toBeDisabled();
+    // The Radix Select trigger is a button in the disabled fieldset: it cannot open mid-save.
+    await expect(level).toBeDisabled();
+    await level.click({ force: true });
+    await expect(page.getByRole('listbox')).toHaveCount(0);
     assert.equal(await page.evaluate(() => window.settingsFixture.writes), 1);
     await page.evaluate(() => window.settingsFixture.release());
     await expect(settings.getByRole('alert')).toContainText('Test profile rejected the update');
-    await expect(level).toHaveValue('warn');
+    await expect(level).toHaveText(/^warn/i);
     await expect(debug).toHaveAttribute('aria-checked', 'true');
     await page.evaluate(() => {
       window.settingsFixture.reject = false;
@@ -118,10 +127,10 @@ try {
     ).toBeVisible();
     await go('context', 'Context & reasoning');
     await go('logging', 'Logs & diagnostics');
-    await expect(level).toHaveValue('warn');
-    await level.selectOption('error');
+    await expect(level).toHaveText(/^warn/i);
+    await choose('error');
     await settings.getByRole('button', { name: /Discard/ }).click();
-    await expect(level).toHaveValue('warn');
+    await expect(level).toHaveText(/^warn/i);
     const sections = await nav
       .locator('select option')
       .evaluateAll((items) => items.map((item) => [item.value, item.textContent]));

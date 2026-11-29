@@ -1,5 +1,6 @@
 import type { EngineEvent, EngineState } from './engine-state';
 import { entries, record } from './engine-values';
+import { settledCountName, toolCountName } from './tool-view';
 
 /** Calls of one tool (or by one agent): started, finished well, failed, and their time. */
 export interface ToolBucket {
@@ -33,10 +34,22 @@ export function conversationToolStats(events: readonly EngineEvent[]): ToolStats
     map.set(key, found);
     return found;
   };
+  // A call's start may lack the `view` its outcome carries: count both under the settled name.
+  const settledNames = new Map<string, string>();
+  for (const event of events) {
+    const id = typeof event.payload['id'] === 'string' ? event.payload['id'] : '';
+    if (id && event.type === 'tool.executed' && settledCountName(event.payload))
+      settledNames.set(
+        `${String(event.payload['agentId'] ?? '')}:${id}`,
+        toolCountName(event.payload),
+      );
+  }
   for (const event of events) {
     if (event.type !== 'tool.started' && event.type !== 'tool.executed') continue;
-    const rawName = typeof event.payload['name'] === 'string' ? event.payload['name'].trim() : '';
-    const name = rawName || 'tool';
+    const id = typeof event.payload['id'] === 'string' ? event.payload['id'] : '';
+    const name =
+      (id && settledNames.get(`${String(event.payload['agentId'] ?? '')}:${id}`)) ||
+      toolCountName(event.payload, 'tool');
     const agent =
       typeof event.payload['agentName'] === 'string' && event.payload['agentName'].trim()
         ? event.payload['agentName'].trim()

@@ -1,0 +1,235 @@
+/* The turn's steps as a timeline: each call's icon is a node tinted in its tool family's colour,
+   joined by a quiet rail, instead of a ledger of identical grey rows. Loaded after
+   chat-steps.css, whose layout it keeps. */
+.chat-run-activity,
+.chat-steps {
+  --fam-read: light-dark(oklch(0.56 0.13 240), oklch(0.74 0.11 240));
+  --fam-search: light-dark(oklch(0.55 0.17 295), oklch(0.75 0.13 295));
+  --fam-edit: light-dark(oklch(0.6 0.15 65), oklch(0.8 0.13 75));
+  --fam-shell: light-dark(oklch(0.55 0.13 155), oklch(0.76 0.13 155));
+  --fam-web: light-dark(oklch(0.56 0.11 205), oklch(0.77 0.1 205));
+  --fam-git: light-dark(oklch(0.6 0.16 40), oklch(0.76 0.13 45));
+  --fam-memory: light-dark(oklch(0.57 0.17 340), oklch(0.76 0.13 340));
+  --fam-plan: light-dark(oklch(0.52 0.15 270), oklch(0.74 0.12 270));
+  --fam-agent: light-dark(oklch(0.55 0.11 185), oklch(0.77 0.1 185));
+  --fam-design: light-dark(oklch(0.58 0.17 10), oklch(0.77 0.13 10));
+  --fam-mcp: light-dark(oklch(0.58 0.14 125), oklch(0.8 0.13 125));
+  --fam-other: var(--muted);
+}
+[data-family="read"] {
+  --fam: var(--fam-read);
+}
+[data-family="search"] {
+  --fam: var(--fam-search);
+}
+[data-family="edit"] {
+  --fam: var(--fam-edit);
+}
+[data-family="shell"] {
+  --fam: var(--fam-shell);
+}
+[data-family="web"] {
+  --fam: var(--fam-web);
+}
+[data-family="git"] {
+  --fam: var(--fam-git);
+}
+[data-family="memory"] {
+  --fam: var(--fam-memory);
+}
+[data-family="plan"] {
+  --fam: var(--fam-plan);
+}
+[data-family="agent"] {
+  --fam: var(--fam-agent);
+}
+[data-family="design"] {
+  --fam: var(--fam-design);
+}
+[data-family="mcp"] {
+  --fam: var(--fam-mcp);
+}
+[data-family="other"] {
+  --fam: var(--fam-other);
+}
+
+/* The rail: one line behind the column of icons, which sit on it as nodes. */
+.session-activity.chat-steps {
+  position: relative;
+  /* Narrow columns (the agent rail, a split pane) tighten the indent below, whatever the window. */
+  container: chat-steps / inline-size;
+}
+.session-activity.chat-steps::before {
+  content: "";
+  position: absolute;
+  inset-block: 19px;
+  inset-inline-start: 26px;
+  width: 1px;
+  background: var(--step-line);
+  pointer-events: none;
+}
+.chat-steps > * + *,
+.chat-steps > .chat-step.activity-entry {
+  border-top: 0;
+}
+.chat-steps > .chat-step > summary .chat-step-icon {
+  position: relative;
+  border-color: color-mix(in oklch, var(--fam, var(--muted)) 32%, var(--step-line));
+  border-radius: var(--corner-pill);
+  background: color-mix(in oklch, var(--fam, var(--muted)) 13%, var(--raised));
+  color: var(--fam, var(--muted));
+}
+.chat-steps > .chat-step.activity-failed > summary .chat-step-icon {
+  border-color: color-mix(in oklch, var(--danger) 50%, var(--step-line));
+  background: color-mix(in oklch, var(--danger) 14%, var(--raised));
+  color: var(--danger);
+}
+.chat-steps > .chat-step.activity-running > summary .chat-step-icon {
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--fam, var(--accent)) 18%, transparent);
+}
+.chat-steps > .chat-step > summary .chat-step-label strong {
+  font-weight: 560;
+}
+
+/* A file target reads as its name; the folder before it stays quiet. */
+.chat-step-path {
+  display: inline-flex;
+  min-width: 0;
+}
+.chat-step-folder {
+  flex: 0 1 auto;
+  min-width: 2ch;
+  overflow: hidden;
+  color: var(--subtle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-step-file {
+  flex: none;
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* Opened rows and inline extras line up with the label, right of the rail. */
+.chat-steps > .chat-step > .activity-entry-body {
+  border-top: 0;
+  padding-inline-start: 52px;
+}
+.chat-steps > .chat-step-diff {
+  margin-inline-start: 52px;
+  margin-inline-end: 14px;
+  margin-block-end: 6px;
+  border-radius: var(--corner-sm);
+  overflow: hidden;
+}
+
+/* A failed call's first error lines, readable without opening it. */
+.chat-step-error {
+  margin: -2px 14px 8px 52px;
+  padding: 7px 10px;
+  border-inline-start: 2px solid var(--danger);
+  border-radius: var(--corner-xs);
+  background: color-mix(in oklch, var(--danger) 8%, transparent);
+  color: color-mix(in oklch, var(--danger) 70%, var(--text));
+  font: 11.5px / 1.5 var(--user-font-code, Consolas, monospace);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A folded run of look-ups: its targets as chips. */
+.chat-step-chips {
+  display: inline-flex;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.chat-step-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 22ch;
+  padding: 1px 7px;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--fam, var(--muted)) 24%, var(--step-line));
+  border-radius: var(--corner-pill);
+  background: color-mix(in oklch, var(--fam, var(--muted)) 7%, transparent);
+  color: var(--muted);
+  font: 11.5px / 1.5 var(--user-font-code, Consolas, monospace);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-step-chips small {
+  flex: none;
+  align-self: center;
+  color: var(--subtle);
+  font-size: 11px;
+}
+.chat-steps > .chat-step-group > .chat-step-group-body {
+  margin: 0 0 4px 26px;
+  border-inline-start: 0;
+}
+.chat-step-group-body.chat-steps::before {
+  display: none;
+}
+
+/* The header strip: one segment per call in its family's colour. */
+.chat-run-activity > summary {
+  position: relative;
+}
+.turn-spectrum {
+  position: absolute;
+  inset-inline: 14px;
+  bottom: 0;
+  display: flex;
+  gap: 2px;
+  height: 2px;
+  pointer-events: none;
+}
+.turn-spectrum > i {
+  flex: 1 1 0;
+  max-width: 28px;
+  border-radius: var(--corner-pill);
+  background: var(--fam, var(--muted));
+  opacity: 0.75;
+}
+.turn-spectrum > i[data-status="failed"] {
+  background: var(--danger);
+  opacity: 1;
+}
+.turn-spectrum > i[data-status="running"] {
+  animation: turn-spectrum-pulse 1.2s ease-in-out infinite;
+}
+@keyframes turn-spectrum-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-spectrum > i[data-status="running"] {
+    animation: none;
+  }
+}
+.chat-turn-file {
+  font-family: var(--user-font-code, Consolas, monospace);
+}
+
+/* Narrow panes (the agent rail, a phone-width window): a tighter rail and indent. */
+@container chat-steps (max-width: 440px) {
+  .chat-steps > .chat-step > .activity-entry-body {
+    padding-inline-start: 14px;
+  }
+  .chat-step-error,
+  .chat-steps > .chat-step-diff {
+    margin-inline-start: 14px;
+  }
+  .chat-step-chips {
+    display: none;
+  }
+}
+
+/* An opened row shows the whole call; its inline diff and error lines would repeat it. */
+.chat-steps > .chat-step[open] + .chat-step-diff,
+.chat-steps > .chat-step[open] + .chat-step-error,
+.chat-steps > .chat-step[open] + .chat-step-diff + .chat-step-error {
+  display: none;
+}

@@ -10,8 +10,9 @@ import {
   TerminalSquare,
   XCircle,
 } from 'lucide-react';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { ActivityEntryBody } from './ActivityEntryBody';
+import { type ChatStepItem, errorExcerpt, groupChatSteps, pathParts } from './chat-steps-group';
 import {
   type ChangedFile,
   type ChatStep,
@@ -28,10 +29,12 @@ import type { EngineCommand } from './engine-operations';
 import type { EngineEvent } from './engine-state';
 import { LazyDetails } from './LazyDetails';
 import { type ActivityRow, activityRows } from './session-activity-model';
-import { ToolKindIcon } from './ToolKindIcon';
+import { ToolKindIcon, toolFamily } from './ToolKindIcon';
+import { Button } from './ui';
 import './session-activity.css';
 import './chat-steps.css';
 import './chat-chrome.css';
+import './chat-steps-timeline.css';
 
 /**
  * A turn's work as the conversation shows it: one line per call ("Searched", "Read", "Edited"
@@ -47,10 +50,13 @@ export function ChatSteps({
   onOpenFile,
   onOpenDesign,
   command,
+  fold = false,
 }: {
   events: readonly EngineEvent[];
   /** The turn is still running: running calls stay running, edits show their diff inline. */
   live?: boolean | undefined;
+  /** Folds runs of finished reads and searches into one line (the "group tool calls" setting). */
+  fold?: boolean | undefined;
   showThinking?: boolean | undefined;
   projectRoot?: string | null | undefined;
   onOpenFile: (path: string) => void;
@@ -61,24 +67,100 @@ export function ChatSteps({
     const rows = activityRows(events).map((row) =>
       !live && row.status === 'running' ? { ...row, status: 'info' as const } : row,
     );
-    return chatSteps(rows, showThinking);
-  }, [events, live, showThinking]);
+    return groupChatSteps(chatSteps(rows, showThinking), fold);
+  }, [events, live, showThinking, fold]);
   if (!steps.length) return null;
+  const view = (step: ChatStep, last: boolean) => (
+    <StepView
+      key={step.row.id}
+      step={step}
+      live={live}
+      last={last}
+      projectRoot={projectRoot}
+      onOpenFile={onOpenFile}
+      onOpenDesign={onOpenDesign}
+      command={command}
+    />
+  );
   return (
     <div className="session-activity session-activity-compact chat-steps">
-      {steps.map((step, index) => (
-        <StepView
-          key={step.row.id}
-          step={step}
-          live={live}
-          last={index === steps.length - 1}
-          projectRoot={projectRoot}
-          onOpenFile={onOpenFile}
-          onOpenDesign={onOpenDesign}
-          command={command}
-        />
-      ))}
+      {steps.map((item, index) =>
+        item.kind === 'group' ? (
+          <StepGroup key={item.id} group={item}>
+            {item.steps.map((step) => view(step, false))}
+          </StepGroup>
+        ) : (
+          view(item.step, index === steps.length - 1)
+        ),
+      )}
     </div>
+  );
+}
+
+const GROUP_LABEL = {
+  read: 'chatSteps.groupRead',
+  searched: 'chatSteps.groupSearched',
+  listed: 'chatSteps.groupListed',
+} as const;
+/** Chips shown for a closed group's targets before "+N". */
+const GROUP_CHIPS = 4;
+
+/** A run of finished look-ups as one line: what they were, their targets as chips, their time. */
+function StepGroup({
+  group,
+  children,
+}: {
+  group: Extract<ChatStepItem, { kind: 'group' }>;
+  children: ReactNode;
+}) {
+  const { t } = useDesktopText();
+  const first = group.steps[0];
+  const duration = group.steps.reduce((sum, step) => sum + (step.row.durationMs ?? 0), 0);
+  const chips = group.steps.slice(0, GROUP_CHIPS);
+  return (
+    <LazyDetails
+      className="chat-step chat-step-group activity-entry activity-done"
+      summary={
+        <summary data-family={first ? toolFamily(first.row.title) : 'other'}>
+          <span className="chat-step-icon">
+            {first ? <ToolKindIcon name={first.row.title} size={13} /> : null}
+          </span>
+          <span className="activity-entry-label chat-step-label">
+            <strong>{t(GROUP_LABEL[group.verb], { count: group.steps.length })}</strong>
+            <span className="chat-step-chips">
+              {chips.map((step) => (
+                <code key={step.row.id} className="chat-step-chip" title={step.path ?? step.target}>
+                  {group.verb === 'read' ? pathParts(step.target).name : step.target}
+                </code>
+              ))}
+              {group.steps.length > GROUP_CHIPS ? (
+                <small>{t('chatSteps.more', { count: group.steps.length - GROUP_CHIPS })}</small>
+              ) : null}
+            </span>
+          </span>
+          {duration >= MEASURABLE_MS && (
+            <small className="chat-step-time">{stepSeconds(duration)}</small>
+          )}
+          <Check size={14} className="chat-step-status done" aria-hidden="true" />
+        </summary>
+      }
+    >
+      <div className="chat-steps chat-step-group-body">{children}</div>
+    </LazyDetails>
+  );
+}
+
+/** Verbs whose target is a file path: shown as its name, with the folder quieter before it. */
+const FILE_VERBS = new Set(['read', 'edited', 'wrote']);
+
+function StepTarget({ verb, target }: { verb: string | null | undefined; target: string }) {
+  if (!verb || !FILE_VERBS.has(verb)) return <code className="chat-step-target">{target}</code>;
+  const { folder, name } = pathParts(target);
+  return (
+    <code className="chat-step-target chat-step-path">
+      {folder ? <span className="chat-step-folder">{folder}</span> : null}
+      <span className="chat-step-file">{name}</span>
+    </code>
   );
 }
 
@@ -173,6 +255,7 @@ function StepView({
         className={`chat-step activity-entry activity-${row.status} activity-kind-tool${step.diff && live ? ' with-diff' : ''}`}
         summary={
           <summary
+            data-family={toolFamily(row.title)}
             title={
               row.agentTitle ??
               (step.verb ? `${row.title}${step.target ? ` · ${step.target}` : ''}` : undefined)
@@ -183,7 +266,7 @@ function StepView({
             </span>
             <span className="activity-entry-label chat-step-label">
               <strong>{verb}</strong>
-              {step.target ? <code className="chat-step-target">{step.target}</code> : null}
+              {step.target ? <StepTarget verb={step.verb} target={step.target} /> : null}
               {row.server ? <small className="chat-step-agent">{row.server}</small> : null}
               {/* The conversation is the leader's: only another agent's call names its agent. */}
               {row.agent && row.agent !== 'leader' ? (
@@ -207,6 +290,10 @@ function StepView({
       </LazyDetails>
       {/* A small edit in the live turn shows what changed without opening the row. */}
       {step.diff && live && <InlineDiff diff={step.diff} />}
+      {/* A failed call shows the start of its error without opening the row. */}
+      {row.status === 'failed' && (
+        <ErrorExcerpt output={row.output} fromEnd={toolFamily(row.title) === 'shell'} />
+      )}
     </>
   );
 }
@@ -234,6 +321,17 @@ function StatusIcon({ row }: { row: ActivityRow }) {
       <Check size={14} className="chat-step-status done" aria-label={t('runLog.status.done')} />
     );
   return null;
+}
+
+function ErrorExcerpt({ output, fromEnd }: { output: string | undefined; fromEnd: boolean }) {
+  const { t } = useDesktopText();
+  const text = errorExcerpt(output, 3, fromEnd);
+  if (!text) return null;
+  return (
+    <pre className="chat-step-error" role="note" aria-label={t('chatSteps.errorOutput')}>
+      {text}
+    </pre>
+  );
 }
 
 function InlineDiff({ diff }: { diff: { removed: string[]; added: string[] } }) {
@@ -347,21 +445,23 @@ export function TurnChanges({
       </span>
       <span className="chat-turn-files">
         {files.slice(0, 6).map((file) => (
-          <button
+          <Button
             key={file.path}
-            type="button"
+            variant="ghost"
+            size="xs"
+            className="chat-turn-file"
             title={file.path}
             onClick={() => onOpenFile(file.path)}
           >
             {file.path.split(/[/]/).at(-1)}
-          </button>
+          </Button>
         ))}
         {files.length > 6 ? <small>+{files.length - 6}</small> : null}
       </span>
       {onReview && (
-        <button type="button" className="button secondary small" onClick={onReview}>
+        <Button variant="secondary" size="xs" onClick={onReview}>
           {t('chatSteps.review')}
-        </button>
+        </Button>
       )}
     </section>
   );

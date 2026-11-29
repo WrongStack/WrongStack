@@ -10,7 +10,12 @@ import {
   replayEngineBatch,
 } from '../src/engine-state';
 import { SessionInspector } from '../src/SessionInspector';
-import { conversationToolCallCounts } from '../src/tool-stats-model';
+import {
+  callCount,
+  conversationToolCallCounts,
+  conversationToolStats,
+} from '../src/tool-stats-model';
+import { AGENT_OWN_TOOL } from '../src/tool-view';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const start = { ...emptyEngineState, sessionId: 'session-a' };
@@ -88,6 +93,59 @@ describe('session tool call totals', () => {
     });
   });
 
+  it('counts an ACP agent call as the WrongStack tool its view matches, never by its title', () => {
+    const acp = (type: string, id: string, title: string, extra: Record<string, unknown> = {}) => ({
+      type,
+      payload: { sessionId: 'session-a', agentId: 'leader', id, name: title, ...extra },
+    });
+    const events = [
+      // The start is announced before the agent's raw input (and so the view) is known.
+      acp('tool.started', 'a', 'Read D:\\x\\a.ts'),
+      acp('tool.executed', 'a', 'Read D:\\x\\a.ts', {
+        ok: true,
+        outsideConversation: true,
+        view: { name: 'read', input: { path: 'a.ts' } },
+      }),
+      acp('tool.executed', 'a', 'Read D:\\x\\a.ts', { ok: true }),
+      acp('tool.started', 'b', 'Read D:\\x\\b.ts', { view: { name: 'read', input: {} } }),
+      acp('tool.executed', 'b', 'Read D:\\x\\b.ts', {
+        ok: true,
+        outsideConversation: true,
+        view: { name: 'read', input: {} },
+      }),
+      acp('tool.started', 'c', 'git status'),
+      acp('tool.executed', 'c', 'git status', { ok: true, outsideConversation: true }),
+      acp('tool.started', 'd', 'npm test'),
+      acp('tool.executed', 'd', 'npm test', { ok: false, outsideConversation: true }),
+      // The ACP fleet's WrongStack call carries the marker too, under the tool's real name.
+      acp('tool.started', 'acp_fleet_1', 'delegate'),
+      acp('tool.executed', 'acp_fleet_1', 'delegate', { ok: true, outsideConversation: true }),
+      // An agent call named by its bare kind keeps that name.
+      acp('tool.executed', 'e', 'execute', { ok: true, outsideConversation: true }),
+    ];
+    const state = events.reduce(reduceEngine, start);
+    expect(conversationToolCallCounts(state)).toEqual({
+      total: 6,
+      tools: [
+        { name: AGENT_OWN_TOOL, calls: 2 },
+        { name: 'read', calls: 2 },
+        { name: 'delegate', calls: 1 },
+        { name: 'execute', calls: 1 },
+      ],
+    });
+    expect(replayEngineBatch(start, events, false).toolCalls.counts).toEqual(
+      state.toolCalls.counts,
+    );
+    // Statistics fold lifecycle frames (a duplicate outcome counts there), so leave it out.
+    const stats = conversationToolStats(events.filter((_, index) => index !== 2));
+    expect(stats.tools.map((tool) => [tool.name, callCount(tool), tool.failed])).toEqual([
+      ['read', 2, 0],
+      [AGENT_OWN_TOOL, 2, 1],
+      ['delegate', 1, 0],
+      ['execute', 1, 0],
+    ]);
+  });
+
   it('shows live totals in Details without recounting after completion or leaking into a new session', async () => {
     const host = document.createElement('div');
     const root = createRoot(host);
@@ -99,13 +157,19 @@ describe('session tool call totals', () => {
       );
     const counts = () =>
       [...host.querySelectorAll('.session-tool-summary dl > div')].map((row) => [
-        row.querySelector('dt')?.textContent,
+        (row.querySelector('dt code') ?? row.querySelector('dt'))?.textContent,
         row.querySelector('dd')?.textContent,
       ]);
+    const chips = () =>
+      [...host.querySelectorAll('.session-tool-summary dt [class*="rounded-ds-pill"]')].map(
+        (chip) => chip.textContent,
+      );
     try {
       await render(start);
       await act(async () =>
-        host.querySelector<HTMLButtonElement>('[role="tab"][title="Details"]')?.click(),
+        Array.from(host.querySelectorAll<HTMLButtonElement>('.session-inspector-rail [role="tab"]'))
+          .find((tab) => tab.textContent === 'Details')
+          ?.click(),
       );
       expect(counts()).toEqual([['Total', '0']]);
       const state = reduceEngine(start, frame('tool.started', 'one'));
@@ -114,11 +178,13 @@ describe('session tool call totals', () => {
         ['Total', '1'],
         ['read', '1'],
       ]);
+      expect(chips()).toEqual(['1 running']);
       await render(reduceEngine(state, frame('tool.executed', 'one')));
       expect(counts()).toEqual([
         ['Total', '1'],
         ['read', '1'],
       ]);
+      expect(chips()).toEqual([]);
       await render({ ...start, sessionId: 'session-b' });
       expect(counts()).toEqual([['Total', '0']]);
     } finally {

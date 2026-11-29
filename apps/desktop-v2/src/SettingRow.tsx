@@ -1,5 +1,15 @@
 import { useDesktopText } from './desktop-i18n';
 import type { SettingField } from './settings-fields';
+import {
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Switch,
+  Textarea,
+} from './ui';
 
 /**
  * One profile setting from the field registry: a switch, a select (of words or of numbers), a
@@ -63,42 +73,37 @@ export function SettingRow({
       </div>
       <div className="setting-control">
         {field.kind === 'toggle' ? (
-          <button
-            type="button"
+          <Switch
             {...control}
-            role="switch"
-            aria-checked={value === true}
+            checked={value === true}
             aria-label={label}
-            className="settings-switch"
-            onClick={() => onChange(value !== true)}
-          >
-            <span className="settings-switch-thumb" />
-          </button>
+            onCheckedChange={(checked) => onChange(checked)}
+          />
         ) : field.kind === 'select' ? (
-          <select
-            {...control}
+          // Nothing chosen shows the placeholder: Radix Select items never carry an empty value.
+          <Select
             value={selected}
-            onChange={(event) =>
-              onChange(field.numeric ? Number(event.target.value) : event.target.value)
-            }
+            onValueChange={(next) => onChange(field.numeric ? Number(next) : next)}
           >
-            <option value="" disabled>
-              {t('row.choose')}
-            </option>
-            {[...new Set([...options, ...(selected ? [selected] : [])])].map((option) => (
-              <option
-                key={option}
-                value={option}
-                disabled={unavailableOptions?.has(option)}
-                title={unavailableOptions?.get(option)}
-              >
-                {optionLabel(option)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger {...control} className="setting-select">
+              <SelectValue placeholder={t('row.choose')} />
+            </SelectTrigger>
+            <SelectContent>
+              {[...new Set([...options, ...(selected ? [selected] : [])])].map((option) => (
+                <SelectItem
+                  key={option}
+                  value={option}
+                  disabled={unavailableOptions?.has(option)}
+                  title={unavailableOptions?.get(option)}
+                >
+                  {optionLabel(option)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         ) : field.kind === 'number' ? (
           <span className="settings-number">
-            <input
+            <Input
               {...control}
               type="number"
               min={field.min ?? 0}
@@ -125,7 +130,7 @@ export function SettingRow({
             )}
           </span>
         ) : field.kind === 'text' || field.kind === 'secret' ? (
-          <input
+          <Input
             {...control}
             type={field.kind === 'secret' ? 'password' : 'text'}
             autoComplete="off"
@@ -142,7 +147,7 @@ export function SettingRow({
             }
           />
         ) : (
-          <textarea
+          <Textarea
             {...control}
             rows={5}
             value={Array.isArray(value) ? value.join('\n') : ''}

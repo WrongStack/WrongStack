@@ -1,10 +1,12 @@
 import { RefreshCw, Wrench } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDesktopText } from './desktop-i18n';
 import { displayLocale } from './display-dates';
 import type { EngineCommand } from './engine-operations';
 import type { EngineEvent } from './engine-state';
 import { durationText } from './engine-values';
+import { surfaceI18n } from './surface-i18n';
 import {
   type CatalogToolStats,
   callCount,
@@ -12,6 +14,7 @@ import {
   conversationToolStats,
   successRate,
 } from './tool-stats-model';
+import { AGENT_OWN_TOOL } from './tool-view';
 import './tool-stats.css';
 
 /** The conversation's tool events: every finished turn's, then the running turn's. */
@@ -48,6 +51,7 @@ export function SessionToolStats({
   command: EngineCommand;
 }) {
   const { t } = useDesktopText();
+  const { t: words } = useTranslation('sessionInspector', { i18n: surfaceI18n });
   const number = (value: number) => value.toLocaleString(displayLocale());
   const rate = (ok: number, failed: number) => {
     const value = successRate(ok, failed);
@@ -130,7 +134,11 @@ export function SessionToolStats({
                 return (
                   <tr key={tool.name}>
                     <th>
-                      <code>{tool.name}</code>
+                      {tool.name === AGENT_OWN_TOOL ? (
+                        <span title={words('agentOwnToolHint')}>{words('agentOwnTool')}</span>
+                      ) : (
+                        <code>{tool.name}</code>
+                      )}
                     </th>
                     <td>
                       <Ratio ok={tool.ok} failed={tool.failed} />
