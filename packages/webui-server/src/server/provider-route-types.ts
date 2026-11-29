@@ -99,7 +99,11 @@ export interface ProviderMutationHandlers {
 
 export interface ProviderRouteHandlers {
   acpConfigOptions?:
-    | ((agentId: string, values: Record<string, string>) => Promise<unknown>)
+    | ((
+        agentId: string,
+        values: Record<string, string>,
+        skipUnavailable?: boolean,
+      ) => Promise<unknown>)
     | undefined;
   acpMode?:
     | ((

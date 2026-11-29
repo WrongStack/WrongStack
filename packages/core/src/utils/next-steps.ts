@@ -205,20 +205,27 @@ export function indexInsideCodeFence(content: string, index: number): boolean {
   return fenceSpans(content).some(([start, end]) => index >= start && index < end);
 }
 
-/** First occurrence of `needle` at/after `fromIndex` that sits outside code fences. */
-function nonFencedIndexOf(
+/**
+ * First `</nextsteps>` at/after `fromIndex` that sits outside code fences.
+ * The close tag takes the same tolerance as the opening tag and the stripper:
+ * any casing and whitespace before `>`. A literal lowercase search left a
+ * `<NextSteps>…</NextSteps>` block unparsed, so its suggestions were lost and
+ * the raw XML stayed in `stripped`.
+ */
+function nonFencedCloseTag(
   content: string,
-  needle: string,
   fromIndex: number,
   spans: Array<[number, number]>,
-): number {
-  let at = fromIndex;
-  for (;;) {
-    const found = content.indexOf(needle, at);
-    if (found === -1) return -1;
-    if (!spans.some(([start, end]) => found >= start && found < end)) return found;
-    at = found + 1;
+): { index: number; length: number } | undefined {
+  const closeRe = /<\/nextsteps\s*>/gi;
+  closeRe.lastIndex = fromIndex;
+  for (let close = closeRe.exec(content); close !== null; close = closeRe.exec(content)) {
+    const found = close.index;
+    if (!spans.some(([start, end]) => found >= start && found < end)) {
+      return { index: found, length: close[0].length };
+    }
   }
+  return undefined;
 }
 
 /** Matches an item line: "1. text", "1) text", "- text", "* text". */
@@ -370,14 +377,14 @@ function parseWithHeading(raw: string): ParseNextStepsResult {
 
   for (const [i, heading] of headings.entries()) {
     const headingEnd = heading.index + heading[0].length;
-    const closeAbs = nonFencedIndexOf(content, '</nextsteps>', headingEnd, spans);
+    const close = nonFencedCloseTag(content, headingEnd, spans);
     // A later opening cannot donate its close to an unfinished earlier block.
-    if (closeAbs === -1 || closeAbs >= (headings[i + 1]?.index ?? Infinity)) continue;
-    const body = content.slice(headingEnd, closeAbs);
+    if (!close || close.index >= (headings[i + 1]?.index ?? Infinity)) continue;
+    const body = content.slice(headingEnd, close.index);
     const steps = parseItemTags(body) ?? parseItems(body, true);
     if (steps.length === 0) continue;
 
-    let blockEnd = closeAbs + '</nextsteps>'.length;
+    let blockEnd = close.index + close.length;
     if (content[blockEnd] === '\n') blockEnd++;
     const stripped = (content.slice(0, heading.index) + content.slice(blockEnd))
       .replace(/\n{3,}/g, '\n\n')

@@ -62,6 +62,20 @@ describe('bounded retained session transcript', () => {
     expect(all).not.toContain('opaque-thinking-signature');
     expect(all).toContain('Extracted PDF text');
   });
+  it.each([
+    ['ending at', 15_994],
+    ['starting after', 16_300],
+    ['crossing', 15_998],
+    ['starting at', 16_000],
+  ])('previews a complete match %s the first chunk boundary', (_position, matchOffset) => {
+    const query = 'needle';
+    const text = `${'a'.repeat(matchOffset)}${query} tail`;
+    const page = projectSessionTranscript([{ role: 'user', content: text }], { query });
+    const preview = page.messages[0]?.blocks[0];
+    expect(page.matching).toBe(1);
+    expect(preview).toMatchObject({ text: expect.stringContaining(query) });
+    expect(preview && 'text' in preview && preview.text.length).toBeLessThanOrEqual(16_000);
+  });
   it('reads all long text in bounded Unicode-safe chunks and refuses stale text reads', () => {
     const text = 'a'.repeat(15999) + '😀' + 'b'.repeat(17000);
     const messages: Message[] = [{ role: 'assistant', content: text }];

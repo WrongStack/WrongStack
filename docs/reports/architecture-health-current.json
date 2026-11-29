@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T01:05:28.626Z",
+  "generatedAt": "2026-11-29T01:10:20.073Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 51,
     "sourceFiles": 6683,
-    "testFiles": 6631,
-    "sourceLines": 1371743,
+    "testFiles": 6632,
+    "sourceLines": 1371910,
     "workspaceEdges": 268,
     "moduleEdges": 19642,
     "nonCommandSlashImports": 0,
@@ -1201,7 +1201,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 814,
-      "testFiles": 607,
+      "testFiles": 608,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1227,7 +1227,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 607
+          "testFiles": 608
         }
       ]
     },
@@ -39613,6 +39613,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/hooks/ws-handlers-bug-hunt-replay.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/hooks/ws-handlers-chat-tools.test.ts",
         "projects": [
           "webui-jsdom"
@@ -42684,7 +42690,7 @@
     },
     {
       "file": "packages/runtime/src/acp-leader/acp-leader-provider.ts",
-      "lines": 718,
+      "lines": 722,
       "relativeImports": 12
     },
     {
@@ -42834,7 +42840,7 @@
     },
     {
       "file": "packages/webui-server/src/server/provider-routes.ts",
-      "lines": 770,
+      "lines": 771,
       "relativeImports": 6
     },
     {
@@ -43111,7 +43117,7 @@
     },
     {
       "file": "packages/webui-server/src/server/provider-routes.ts",
-      "lines": 770,
+      "lines": 771,
       "relativeImports": 6
     },
     {

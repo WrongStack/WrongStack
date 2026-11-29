@@ -18,4 +18,16 @@ describe('acpModeRisk', () => {
     expect(acpModeRisk('claude-code', 'plan')).toBeUndefined();
     expect(acpModeRisk('claude-code', 'constructor')).toBeUndefined();
   });
+
+  it('uses the approval semantics of each ACP agent', () => {
+    expect(acpModeRisk('command-code', 'bypass')).toBe('danger');
+    expect(acpModeRisk('kimi', 'yolo')).toBe('caution');
+    expect(acpModeRisk('kimi-code', 'auto')).toBe('danger');
+    expect(acpModeRisk('qwen-code', 'yolo')).toBe('danger');
+    expect(acpModeRisk('goose', 'auto')).toBe('danger');
+    expect(acpModeRisk('goose', 'approve')).toBeUndefined();
+    expect(acpModeRisk('antigravity-acp', 'auto')).toBe('caution');
+    expect(acpModeRisk('factory-droid', 'auto-high')).toBe('danger');
+    expect(acpModeRisk('factory-droid', 'spec')).toBeUndefined();
+  });
 });

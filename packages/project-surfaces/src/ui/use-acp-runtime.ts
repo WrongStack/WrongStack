@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 export type AcpRuntimeRequest = (
   agentId: string,
   values: AcpRuntimeValues,
+  skipUnavailable?: boolean,
 ) => Promise<AcpRuntimeOptionsResult>;
 
 export type AcpModeRequest = (
@@ -154,12 +155,17 @@ export function useAcpRuntime({
     setPendingValues(save ? next : undefined);
     setError('');
     try {
-      const response = await request(agentId, next);
+      const response = await request(agentId, next, !save);
       if (sequence.current !== version) return;
       if (save) await onChange(next);
       if (sequence.current === version) {
         setResult(response);
         setPendingValues(undefined);
+        if (Object.keys(response.unavailableValues ?? {}).length > 0) {
+          setError(
+            'Some saved ACP settings are unavailable. Select an available value to update them.',
+          );
+        }
       }
     } catch (e) {
       if (sequence.current === version) {
@@ -176,7 +182,10 @@ export function useAcpRuntime({
 
   const applySelection = (option: AcpRuntimeOption, value: string) => {
     if (!result) return;
-    const next = nextValuesForChange(option, value, values, result.options);
+    const available = Object.fromEntries(
+      Object.entries(values).filter(([id]) => !Object.hasOwn(result.unavailableValues ?? {}, id)),
+    );
+    const next = nextValuesForChange(option, value, available, result.options);
     void load(next, true);
   };
 

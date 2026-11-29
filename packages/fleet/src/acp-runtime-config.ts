@@ -25,6 +25,7 @@ export function inspectAcpRuntime(
   agentId: string,
   values: AcpRuntimeValues = {},
   live: AcpLiveCatalog = readCachedAcpRegistry()?.byId ?? {},
+  { skipUnavailable = false }: { skipUnavailable?: boolean } = {},
 ): Promise<AcpRuntimeOptionsResult> {
   const invalid = acpRuntimeValuesError(values);
   if (invalid) return Promise.reject(new Error(invalid));
@@ -40,7 +41,7 @@ export function inspectAcpRuntime(
       ? { ...values }
       : { ...(config.modelRuntime?.acp?.[agentId] ?? {}) };
   const key = createHash('sha256')
-    .update(JSON.stringify([agentId, projectRoot, cmd, desiredValues]))
+    .update(JSON.stringify([agentId, projectRoot, cmd, desiredValues, skipUnavailable]))
     .digest('hex');
   const existing = pending.get(key);
   if (existing) return existing;
@@ -62,7 +63,20 @@ export function inspectAcpRuntime(
         permissionPolicy: readOnlyPermissionPolicy,
       });
       await session.openSession();
-      const options = await applyAcpRuntimeValues(session, desiredValues);
+      const unavailableValues: AcpRuntimeValues = {};
+      const options = await applyAcpRuntimeValues(
+        session,
+        desiredValues,
+        undefined,
+        skipUnavailable
+          ? (id, value) => {
+              unavailableValues[id] = value;
+            }
+          : undefined,
+      );
+      const applied = Object.fromEntries(
+        Object.entries(values).filter(([id]) => !Object.hasOwn(unavailableValues, id)),
+      );
       const caps = session.getCapabilities();
       const commands = session
         .getAvailableCommands()
@@ -95,7 +109,8 @@ export function inspectAcpRuntime(
       return {
         agentId,
         options,
-        applied: { ...values },
+        applied,
+        ...(Object.keys(unavailableValues).length ? { unavailableValues } : {}),
         ...(commands.length > 0 ? { commands } : {}),
         ...(modes.length > 0 ? { modes } : {}),
         ...(currentModeId ? { currentModeId } : {}),

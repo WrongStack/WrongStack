@@ -408,7 +408,9 @@ export async function executeCreateSession(ctx: ACPSessionOpContext): Promise<Se
         );
       }
       if (resumeMethod === 'session/load') ctx.resetScratch();
-      return adoptSessionMode(ctx, resumeId as SessionId, resumed);
+      return ctx.opts.preserveModeOnResume
+        ? (resumeId as SessionId)
+        : adoptSessionMode(ctx, resumeId as SessionId, resumed);
     }
     if (resumeMethod) {
       // An agent that no longer has the session (deleted, another machine)
@@ -420,7 +422,9 @@ export async function executeCreateSession(ctx: ACPSessionOpContext): Promise<Se
       if (ctx.closed) throw new ACPSessionError('closed', 'session is closed');
       if (resumed !== refused && !isJsonRpcError(resumed)) {
         if (resumeMethod === 'session/load') ctx.resetScratch();
-        return adoptSessionMode(ctx, resumeId as SessionId, resumed);
+        return ctx.opts.preserveModeOnResume
+          ? (resumeId as SessionId)
+          : adoptSessionMode(ctx, resumeId as SessionId, resumed);
       }
     }
   }

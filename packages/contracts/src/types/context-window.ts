@@ -129,7 +129,10 @@ export function normalizeContextWindowModeId(
 ): ContextWindowModeId | null {
   if (!id) return null;
   if (isContextWindowModeId(id)) return id;
-  return DEPRECATED_CONTEXT_WINDOW_MODE_ALIASES[id as DeprecatedContextWindowModeId] ?? null;
+  // Own keys only: bracket access also sees Object.prototype, so a mode named
+  // `constructor`/`toString` returned the inherited FUNCTION (not null) and made
+  // resolveContextWindowPolicy throw instead of falling back to the default.
+  return isDeprecatedContextWindowModeId(id) ? DEPRECATED_CONTEXT_WINDOW_MODE_ALIASES[id] : null;
 }
 
 export function isDeprecatedContextWindowModeId(id: string): id is DeprecatedContextWindowModeId {

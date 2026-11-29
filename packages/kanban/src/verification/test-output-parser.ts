@@ -187,19 +187,23 @@ export function tryParseTestJson(
       const numSkippedTestsValue = parsed['numSkippedTests'];
       const successValue = parsed['success'];
       const aggregated = aggregateAssertionCounts(parsed['testResults']);
-      const numPassed = isTestCount(numPassedTestsValue)
-        ? numPassedTestsValue
-        : aggregated
-          ? aggregated.passed
+      // assertionResults is the per-test record. A present list wins over the
+      // summary counts: those counts have been observed disagreeing with the
+      // statuses (a failed assertion under numFailedTests: 0), and trusting
+      // the summary let a failing suite read as passed.
+      const numPassed = aggregated
+        ? aggregated.passed
+        : isTestCount(numPassedTestsValue)
+          ? numPassedTestsValue
           : typeof successValue === 'boolean'
             ? successValue
               ? 1
               : 0
             : 0;
-      const numFailed = isTestCount(numFailedTestsValue)
-        ? numFailedTestsValue
-        : aggregated
-          ? aggregated.failed
+      const numFailed = aggregated
+        ? aggregated.failed
+        : isTestCount(numFailedTestsValue)
+          ? numFailedTestsValue
           : typeof successValue === 'boolean'
             ? successValue
               ? 0
@@ -210,11 +214,11 @@ export function tryParseTestJson(
       const pending = parsed['numPendingTests'];
       const todo = parsed['numTodoTests'];
       const pendingPlusTodo = (isTestCount(pending) ? pending : 0) + (isTestCount(todo) ? todo : 0);
-      const numSkipped = isTestCount(numSkippedTestsValue)
-        ? numSkippedTestsValue
-        : pendingPlusTodo > 0 || !aggregated
-          ? pendingPlusTodo
-          : aggregated.skipped;
+      const numSkipped = aggregated
+        ? aggregated.skipped
+        : isTestCount(numSkippedTestsValue)
+          ? numSkippedTestsValue
+          : pendingPlusTodo;
       return {
         testPattern: pattern,
         passed: numPassed,

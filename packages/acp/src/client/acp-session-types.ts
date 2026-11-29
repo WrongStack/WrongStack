@@ -91,6 +91,8 @@ export interface ACPSessionOptions {
    * commands instead of following the user's own Claude permission mode).
    */
   initialModeId?: string | undefined;
+  /** Let the adapter restore its own mode when it successfully resumes a session. */
+  preserveModeOnResume?: boolean | undefined;
   /**
    * Refuse the session when the agent does not offer `initialModeId`: the
    * host depends on that mode (an agent left in its own mode may never ask).

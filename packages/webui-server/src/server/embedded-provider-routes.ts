@@ -73,10 +73,19 @@ export function createEmbeddedProviderRoutes(
   });
 
   const provider: ProviderRouteHandlers = {
-    acpConfigOptions: async (agentId, values) => {
+    acpConfigOptions: async (agentId, values, skipUnavailable) => {
       const config = deps.agentConfigCtx.getConfig?.();
       if (!config) throw new Error('ACP agent configuration is unavailable.');
-      return inspectAcpRuntime(config, opts.projectRoot ?? process.cwd(), agentId, values);
+      return inspectAcpRuntime(
+        config,
+        opts.projectRoot ?? process.cwd(),
+        agentId,
+        values,
+        undefined,
+        {
+          skipUnavailable: skipUnavailable === true,
+        },
+      );
     },
     acpMode: async (agentId, sessionId, choice) => {
       const targetSessionId = sessionId ?? deps.agentConfigCtx.agent.ctx.session?.id;

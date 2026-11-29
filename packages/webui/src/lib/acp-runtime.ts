@@ -46,6 +46,7 @@ export function saveSessionAcpRuntime(
 export function requestAcpRuntime(
   agentId: string,
   values: AcpRuntimeValues,
+  skipUnavailable = false,
 ): Promise<AcpRuntimeOptionsResult> {
   const client = getWSClient();
   if (client.status.state !== 'open')
@@ -65,7 +66,12 @@ export function requestAcpRuntime(
         reject(new Error(String(payload['error'] ?? 'ACP settings request failed.')));
       else resolve(payload as unknown as AcpRuntimeOptionsResult);
     });
-    if (!client.send({ type: 'acp.config_options', payload: { agentId, values, requestId } })) {
+    if (
+      !client.send({
+        type: 'acp.config_options',
+        payload: { agentId, values, requestId, ...(skipUnavailable ? { skipUnavailable } : {}) },
+      })
+    ) {
       clearTimeout(timer);
       off();
       reject(new Error('ACP settings require a connected session.'));

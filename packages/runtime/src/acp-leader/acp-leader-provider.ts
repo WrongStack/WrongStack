@@ -611,6 +611,9 @@ export class AcpLeaderProvider implements Provider {
     }
     let session: ACPSession | undefined;
     let opened: { sessionId: string; resumed: boolean };
+    const initialMode = prepared.permissionPolicy
+      ? acp.resolveAcpClientProfile(agentId).initialMode
+      : undefined;
     try {
       session = await acp.ACPSession.start({
         command: prepared.cmd.command,
@@ -637,12 +640,13 @@ export class AcpLeaderProvider implements Provider {
         ...(prepared.elicitForm ? { elicitForm: prepared.elicitForm } : {}),
         ...(prepared.mcpServers.length > 0 ? { mcpServers: prepared.mcpServers } : {}),
         ...(prepared.sessionMeta ? { sessionMeta: prepared.sessionMeta } : {}),
-        // Claude asks before edits and commands only in `default`.
+        // Start new Claude sessions in the bridge's ask-first mode. A resumed
+        // leader keeps the adapter's restored mode for that conversation.
         ...(prepared.permissionPolicy
           ? {
-              initialModeId: 'default',
-              requireInitialMode:
-                acp.resolveAcpClientProfile(agentId).initialMode?.require ?? false,
+              initialModeId: initialMode?.id ?? 'default',
+              requireInitialMode: initialMode?.require ?? false,
+              ...(initialMode?.preserveOnLeaderResume ? { preserveModeOnResume: true } : {}),
             }
           : {}),
         ...(resumeSessionId ? { resumeSessionId } : {}),

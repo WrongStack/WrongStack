@@ -345,6 +345,34 @@ describe('parseGitNumstat', () => {
       skipped: 1,
     });
 
+    const contradictorySummary = tryParseTestJson(
+      JSON.stringify({
+        success: false,
+        numPassedTests: 1,
+        numFailedTests: 0,
+        numPendingTests: 0,
+        testResults: [{ assertionResults: [{ status: 'failed' }] }],
+      }),
+      'contradictory.test.ts',
+    );
+    expect(contradictorySummary).toEqual({
+      testPattern: 'contradictory.test.ts',
+      passed: 0,
+      failed: 1,
+      skipped: 0,
+    });
+
+    const summaryOnly = tryParseTestJson(
+      JSON.stringify({ numPassedTests: 3, numFailedTests: 1, numPendingTests: 2 }),
+      'summary.test.ts',
+    );
+    expect(summaryOnly).toEqual({
+      testPattern: 'summary.test.ts',
+      passed: 3,
+      failed: 1,
+      skipped: 2,
+    });
+
     const negativeCounts = tryParseTestJson(
       JSON.stringify({
         testResults: [],

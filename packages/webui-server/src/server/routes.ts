@@ -126,8 +126,10 @@ export function buildRoutes(
     ? createProviderStatusPersistence(statusTracker, deps.profileConfigPath)
     : undefined;
   const providerRoutes: ProviderRouteHandlers = {
-    acpConfigOptions: (agentId, values) =>
-      inspectAcpRuntime(state.getConfig(), state.getProjectRoot(), agentId, values),
+    acpConfigOptions: (agentId, values, skipUnavailable) =>
+      inspectAcpRuntime(state.getConfig(), state.getProjectRoot(), agentId, values, undefined, {
+        skipUnavailable: skipUnavailable === true,
+      }),
     acpMode: async (agentId, sessionId, choice) => {
       const targetSessionId = sessionId ?? state.getSession().id;
       const provider = sessionContext(targetSessionId).provider;

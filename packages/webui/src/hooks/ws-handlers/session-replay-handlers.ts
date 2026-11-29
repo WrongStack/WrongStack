@@ -393,14 +393,12 @@ export function handleSessionStart(msg: WSServerMessage) {
   }
   chat.setLoading(isRunning);
 
-  // A page refresh loses the in-memory request id, but the latest bug-hunt
-  // user turn retains scope, budget, and round in the session journal. Recover
-  // only while the server says this session is still running; a completed hunt
-  // must not restart just because its transcript is replayed.
+  // Recover a hunt only if the running session's latest user turn carries
+  // hunt metadata. A normal prompt can run after a hunt was stopped.
   if (isRunning && !useBugHuntRunStore.getState().runs[sessionId]) {
     const latestBugHunt = [...hydrated]
       .reverse()
-      .find((message) => message.role === 'user' && message.bugHunt)?.bugHunt;
+      .find((message) => message.role === 'user')?.bugHunt;
     if (latestBugHunt && latestBugHunt.currentRound < latestBugHunt.maxBugs) {
       useBugHuntRunStore.getState().recover(sessionId, {
         scope: latestBugHunt.scope,

@@ -27,10 +27,10 @@ export function AcpRuntimeSettings({
       values={values}
       disabled={disabled}
       onChange={onChange}
-      request={async (id, selected) => {
+      request={async (id, selected, skipUnavailable) => {
         const result = await command(
           'acp.config_options',
-          { agentId: id, values: selected },
+          { agentId: id, values: selected, ...(skipUnavailable ? { skipUnavailable } : {}) },
           ['acp.config_options'],
           { timeoutMs: 100_000 },
         );

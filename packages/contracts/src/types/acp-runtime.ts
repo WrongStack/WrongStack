@@ -90,6 +90,8 @@ export interface AcpRuntimeOptionsResult {
   agentId: string;
   options: AcpRuntimeOption[];
   applied: AcpRuntimeValues;
+  /** Saved values no longer advertised while discovering the agent's options. */
+  unavailableValues?: AcpRuntimeValues | undefined;
   commands?: AcpRuntimeCommand[] | undefined;
   modes?: AcpRuntimeMode[] | undefined;
   currentModeId?: string | null | undefined;

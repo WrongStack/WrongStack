@@ -15,6 +15,37 @@ const mockUse: ToolUseBlock = {
 };
 
 describe('toolErrorResult', () => {
+  it('scrubs a session-registered secret from the structured detail as well as the visible text', () => {
+    // `_toolErrorInfo` rides on the tool-result block into the audit log and
+    // observability sinks. The classifier only applies the built-in patterns,
+    // and for an unclassified error `detail` IS the message — so the session
+    // scrubber has to be applied to the structured copy too.
+    const secret = ['SESSION', 'ONLY', 'VALUE', '42'].join('_');
+    const scrubber = (value: string): string => value.replaceAll(secret, '[redacted]');
+
+    const block = toolErrorResult(
+      mockUse,
+      new Error(`write failed: refused ${secret} while opening /tmp/x`),
+      { scrubber },
+    );
+    const info = getToolErrorInfo(block);
+
+    expect(block.content).not.toContain(secret);
+    expect(info?.userMessage).not.toContain(secret);
+    expect(info?.detail ?? '').not.toContain(secret);
+  });
+
+  it('keeps a useful errno detail and shows it in the content bracket', () => {
+    const err = Object.assign(new Error('permission denied opening /etc/shadow'), {
+      code: 'EACCES',
+    });
+
+    const block = toolErrorResult(mockUse, err);
+
+    expect(getToolErrorInfo(block)?.detail).toBe('EACCES');
+    expect(block.content).toContain('[EACCES]');
+  });
+
   it('classifies a network error as transient + retryable', () => {
     const err = new Error('ETIMEDOUT');
     (err as NodeJS.ErrnoException).code = 'ETIMEDOUT';

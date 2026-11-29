@@ -15,11 +15,23 @@ describe('ACP runtime settings routes', () => {
       expect(
         await handleProviderRoute(
           ws,
-          { type: 'acp.config_options', payload: { agentId: 'fixture', values: {}, requestId } },
+          {
+            type: 'acp.config_options',
+            payload: {
+              agentId: 'fixture',
+              values: {},
+              requestId,
+              skipUnavailable: requestId === 'read',
+            },
+          },
           { acpConfigOptions: inspect } as unknown as ProviderRouteHandlers,
         ),
       ).toBe(true);
     }
+    expect(inspect.mock.calls).toEqual([
+      ['fixture', {}, true],
+      ['fixture', {}, false],
+    ]);
     expect(send.mock.calls.map((call) => JSON.parse(call[0]).payload)).toEqual([
       { ok: true, agentId: 'fixture', options: [], applied: {}, requestId: 'read' },
       { ok: false, agentId: 'fixture', error: 'Agent login required', requestId: 'error' },

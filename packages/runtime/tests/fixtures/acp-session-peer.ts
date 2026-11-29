@@ -14,11 +14,19 @@ const modeProtocol = process.argv.includes('mode-modern')
   : process.argv.includes('mode-legacy')
     ? 'legacy'
     : undefined;
-let mode = 'auto';
-const modeIds = ['auto', 'default', 'plan', 'acceptEdits', 'bypassPermissions', 'dontAsk'];
+const codex = process.argv.includes('codex');
+const modeId = process.argv.find((arg) => arg.startsWith('mode-id='))?.slice(8) ?? 'mode';
+const modesArg = process.argv.indexOf('modes-override');
+const modeIds =
+  modesArg >= 0
+    ? process.argv.slice(modesArg + 1)
+    : codex
+      ? ['read-only', 'workspace-write', 'agent', 'agent-full-access']
+      : ['auto', 'default', 'plan', 'acceptEdits', 'bypassPermissions', 'dontAsk'];
+let mode = codex ? 'agent' : modeIds[0]!;
 const modeOptions = () => [
   {
-    id: 'mode',
+    id: modeId,
     name: 'Mode',
     category: 'mode',
     type: 'select',
@@ -34,6 +42,12 @@ const modeOptions = () => [
     options: [{ value: 'inspect', name: 'Inspect' }],
   },
 ];
+const modeState = () => ({
+  ...(modeProtocol === 'modern' ? { configOptions: modeOptions() } : {}),
+  ...(modeProtocol === 'legacy'
+    ? { modes: { currentModeId: mode, availableModes: modeIds.map((id) => ({ id, name: id })) } }
+    : {}),
+});
 let formSupported = false;
 let promptId: string | number | undefined;
 const formId = 900;
@@ -110,21 +124,11 @@ lines.on('line', (line) => {
     case 'session/fork':
       if (params.sessionId !== original) return error('Session not found');
       active = method === 'session/fork' ? 'forked-session' : original;
-      return result({ sessionId: active });
+      if (process.argv.includes('resume-bypass')) mode = 'bypassPermissions';
+      return result({ sessionId: active, ...modeState() });
     case 'session/new':
       active = 'fresh-session';
-      return result({
-        sessionId: active,
-        ...(modeProtocol === 'modern' ? { configOptions: modeOptions() } : {}),
-        ...(modeProtocol === 'legacy'
-          ? {
-              modes: {
-                currentModeId: mode,
-                availableModes: modeIds.map((id) => ({ id, name: id })),
-              },
-            }
-          : {}),
-      });
+      return result({ sessionId: active, ...modeState() });
     case 'session/set_mode':
       if (
         modeProtocol !== 'legacy' ||
@@ -138,7 +142,7 @@ lines.on('line', (line) => {
       if (
         modeProtocol !== 'modern' ||
         params.sessionId !== active ||
-        params.configId !== 'mode' ||
+        params.configId !== modeId ||
         !modeIds.includes(params.value)
       ) {
         return error('Unexpected config mode switch');

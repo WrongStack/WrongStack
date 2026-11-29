@@ -455,6 +455,29 @@ Some commentary
     const content = 'Done.\n<nextsteps>2024 budget review</nextsteps>';
     expect(parseNextSteps(content).steps).toEqual([]);
   });
+
+  // The opening tag is case-insensitive and the stripper accepts any casing
+  // and whitespace on the close; a literal `</nextsteps>` search dropped
+  // these blocks' suggestions and left their raw XML in `stripped`.
+  it.each([
+    ['a mixed-case block', 'Done.\n<NextSteps>\n1. Run the tests\n</NextSteps>\nAfter.'],
+    ['an upper-case single-line block', 'Done.\n<NEXTSTEPS>1. Run the tests</NEXTSTEPS>\nAfter.'],
+    [
+      'a close tag with whitespace before >',
+      'Done.\n<nextsteps>\n1. Run the tests\n</nextsteps >\nAfter.',
+    ],
+  ])('accepts %s in both parsing and stripping', (_label, content) => {
+    const parsed = parseNextSteps(content);
+    expect(parsed.texts).toEqual(['Run the tests']);
+    expect(parsed.stripped).toBe('Done.\nAfter.');
+    // The standalone stripper keeps the line breaks on both sides of the block.
+    expect(stripNextStepsBlock(content)).toBe('Done.\n\nAfter.');
+  });
+
+  it('still ignores a mixed-case close inside a code fence', () => {
+    const content = ['<nextsteps>', '1. Run the tests', '```', '</NextSteps>', '```'].join('\n');
+    expect(parseNextSteps(content).steps).toEqual([]);
+  });
 });
 
 describe('stripNextStepsBlock', () => {

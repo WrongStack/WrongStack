@@ -27,11 +27,19 @@ export function toolErrorResult(
 
   const userMessage = opts.scrubber ? opts.scrubber(rawMessage) : rawMessage;
 
+  // The STRUCTURED copy is the one that reaches the audit log and observability
+  // sinks, so it must carry the same session-scrubbed text as the visible one.
+  // `classifyToolError` applies only the built-in patterns, and for an
+  // unclassified error `detail` IS the message — so a secret the session
+  // scrubber knows about survived here even after the bracket copy was fixed.
+  const safeDetail =
+    detail === undefined ? undefined : opts.scrubber ? opts.scrubber(detail) : detail;
+
   const info: ToolErrorInfo = {
     category,
     retryable,
     userMessage,
-    ...(detail !== undefined ? { detail } : {}),
+    ...(safeDetail !== undefined ? { detail: safeDetail } : {}),
   };
 
   // Format the content string with the category prefix so the LLM
@@ -40,16 +48,11 @@ export function toolErrorResult(
   // For an unclassified error the classifier's `detail` IS the message
   // (scrubbed, cut at 100 chars) — useful in the durable log, pure repetition
   // in the model's view ("Error: tree: cannot list X [tree: cannot list X…]").
-  // Worse, that copy was scrubbed only by the built-in patterns, not by the
-  // session scrubber applied to `userMessage`, so a session-registered secret
-  // survived in the bracket. Keep the suffix only when it adds information
-  // (an errno code, `HTTP 404`, `CODE [subsystem]`), and scrub it too.
-  const shownDetail =
-    detail && !restatesMessage(detail, rawMessage)
-      ? opts.scrubber
-        ? opts.scrubber(detail)
-        : detail
-      : undefined;
+  // Keep the suffix only when it adds information (an errno code, `HTTP 404`,
+  // `CODE [subsystem]`). The decision is taken on the raw detail so the
+  // rendering rule is unchanged; what is rendered is the scrubbed text.
+  const detailAddsInformation = detail !== undefined && !restatesMessage(detail, rawMessage);
+  const shownDetail = detailAddsInformation ? safeDetail : undefined;
   const detailSuffix = shownDetail ? ` [${shownDetail}]` : '';
 
   return {

@@ -734,6 +734,84 @@ describe('MCP refreshing authorization provider', () => {
       }
     });
 
+    it.each([429, 408] as const)(
+      'treats HTTP %d from the token endpoint as transient and recovers on retry',
+      async (status) => {
+        const fixture = await createFixture();
+        const endpoint = await tokenEndpoint(async (call) =>
+          call === 1
+            ? {
+                status,
+                body: { error: status === 429 ? 'rate_limit_exceeded' : 'request_timeout' },
+              }
+            : {
+                status: 200,
+                body: {
+                  access_token: `access-recovered-${status}`,
+                  refresh_token: `refresh-recovered-${status}`,
+                  token_type: 'Bearer',
+                  expires_in: 3600,
+                },
+              },
+        );
+        const value = expiringAuthorization(endpoint.origin);
+        await fixture.store.save(value);
+        const onStateChange = vi.fn();
+        const provider = new MCPRefreshingAuthorizationProvider({
+          serverName: value.serverName,
+          resource: value.resource,
+          store: fixture.store,
+          onStateChange,
+        });
+        const context = { serverName: value.serverName, resource: value.resource };
+        try {
+          await expect(provider.getAccessToken(context)).rejects.toThrow(
+            new RegExp(`token endpoint HTTP ${status}`),
+          );
+          expect(
+            onStateChange.mock.calls.filter(([event]) => event.state === 'reauth_required'),
+          ).toHaveLength(0);
+          await expect(provider.getAccessToken(context)).resolves.toMatchObject({
+            accessToken: `access-recovered-${status}`,
+          });
+          expect(endpoint.calls()).toBe(2);
+          expect(
+            onStateChange.mock.calls.filter(([event]) => event.state === 'refreshed'),
+          ).toHaveLength(1);
+        } finally {
+          await endpoint.close();
+        }
+      },
+    );
+
+    it('still treats HTTP 401 from the token endpoint as a permanent refresh rejection', async () => {
+      const fixture = await createFixture();
+      const endpoint = await tokenEndpoint(async () => ({
+        status: 401,
+        body: { error: 'invalid_client' },
+      }));
+      const value = expiringAuthorization(endpoint.origin);
+      await fixture.store.save(value);
+      const onStateChange = vi.fn();
+      const provider = new MCPRefreshingAuthorizationProvider({
+        serverName: value.serverName,
+        resource: value.resource,
+        store: fixture.store,
+        onStateChange,
+      });
+      const context = { serverName: value.serverName, resource: value.resource };
+      try {
+        await expect(provider.getAccessToken(context)).resolves.toBeUndefined();
+        await expect(provider.getAccessToken(context)).resolves.toBeUndefined();
+        expect(endpoint.calls()).toBe(1);
+        expect(
+          onStateChange.mock.calls.filter(([event]) => event.state === 'reauth_required'),
+        ).toHaveLength(1);
+      } finally {
+        await endpoint.close();
+      }
+    });
+
     // Regression: a caller whose signal is already aborted never attached a
     // handler to the shared refresh promise (awaitWithAbort's fast path
     // rejects immediately), so a transient token-endpoint failure rejected

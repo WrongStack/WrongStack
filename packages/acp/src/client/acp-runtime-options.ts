@@ -177,11 +177,15 @@ export function acpLegacyModelOption(input: unknown): AcpRuntimeOption | undefin
   };
 }
 
-/** Apply dependencies first, and re-read the agent's revised vocabulary after every change. */
+/**
+ * Apply dependencies first, then read the agent's revised options.
+ * Discovery may report and skip saved selections that disappeared from the catalog.
+ */
 export async function applyAcpRuntimeValues(
   session: AcpRuntimeSession,
   values: AcpRuntimeValues,
   onUnavailableRestore?: (id: string, value: string) => void,
+  onUnavailableSelection?: (id: string, value: string) => void,
 ): Promise<AcpRuntimeOption[]> {
   const invalid = acpRuntimeValuesError(values);
   if (invalid) throw new Error(invalid);
@@ -215,11 +219,17 @@ export async function applyAcpRuntimeValues(
     ...Object.fromEntries(restoreIds.map((id) => [id, state.original[id]!])),
     ...values,
   };
+  const requested = { ...values };
   for (const [id, value] of Object.entries(effective).sort(([a], [b]) => rank(a) - rank(b))) {
     const before = session.getConfigOptions();
     const option = before.find((x) => x.id === id);
     const offered = option?.options.some((x) => x.value === value);
-    if (!Object.hasOwn(values, id) && !offered) {
+    if (!offered && Object.hasOwn(values, id) && onUnavailableSelection) {
+      onUnavailableSelection(id, value);
+      delete requested[id];
+      continue;
+    }
+    if (!offered && !Object.hasOwn(values, id)) {
       if (option?.currentValue === value) continue;
       if (onUnavailableRestore) {
         onUnavailableRestore(id, value);
@@ -251,7 +261,7 @@ export async function applyAcpRuntimeValues(
     if (after.find((x) => x.id === id)?.currentValue !== value)
       throw new Error(`ACP agent did not confirm "${id}" = "${value}"`);
   }
-  state.requested = { ...values };
+  state.requested = requested;
   if (!Object.keys(values).some((id) => rank(id) < 2)) state.changedByModel.clear();
   applied.set(session, state);
   return session.getConfigOptions();

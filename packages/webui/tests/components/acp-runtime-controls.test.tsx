@@ -57,8 +57,31 @@ it('loads on demand, refreshes model-dependent options and saves the exact nativ
   await screen.findByLabelText('ACP Model');
   fireEvent.change(screen.getByLabelText('ACP Model'), { target: { value: 'vendor/deep' } });
   await waitFor(() => expect(save).toHaveBeenCalledWith({ engine: 'vendor/deep' }));
-  expect(request).toHaveBeenLastCalledWith('fixture', { engine: 'vendor/deep' });
+  expect(request).toHaveBeenLastCalledWith('fixture', { engine: 'vendor/deep' }, false);
   expect((screen.getByLabelText('ACP Effort') as HTMLSelectElement).value).toBe('ultra');
+});
+
+it('lets OpenCode replace a missing model with the current available default', async () => {
+  const saved = { engine: 'removed-model', provider: 'removed-provider' };
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce({ ...snapshot, unavailableValues: saved })
+    .mockResolvedValueOnce({ ...snapshot, applied: { engine: 'fast' } });
+  const save = vi.fn();
+  const { container } = render(
+    <AcpRuntimeControls agentId="opencode" values={saved} request={request} onChange={save} />,
+  );
+  const details = container.querySelector('details')!;
+  details.open = true;
+  fireEvent(details, new Event('toggle'));
+  const models = (await screen.findByLabelText('ACP Model')) as HTMLSelectElement;
+  expect(request).toHaveBeenCalledWith('opencode', saved, true);
+  expect(models.value).toBe('removed-model');
+  expect(models.disabled).toBe(false);
+  fireEvent.change(models, { target: { value: 'fast' } });
+  await waitFor(() => expect(save).toHaveBeenCalledWith({ engine: 'fast' }));
+  expect(request).toHaveBeenLastCalledWith('opencode', { engine: 'fast' }, false);
+  expect(models.value).toBe('fast');
 });
 it('shows agent errors and never saves a rejected configuration', async () => {
   const request = vi.fn().mockRejectedValue(Error('Agent login required'));

@@ -125,7 +125,7 @@ function projectBlock(block: ContentBlock, index: number, budget: { left: number
     };
   const text = blockText(block);
   const match = query ? foldCaseSameLength(text).indexOf(query) : -1;
-  const offset = match > TEXT_CHUNK ? Math.max(0, match - 300) : 0;
+  const offset = match >= 0 && match + query.length > TEXT_CHUNK ? Math.max(0, match - 300) : 0;
   const window = textWindow(text, offset, Math.min(TEXT_CHUNK, Math.max(0, budget.left)));
   budget.left -= window.text.length;
   return {

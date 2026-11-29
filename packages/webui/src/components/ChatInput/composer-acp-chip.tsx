@@ -63,7 +63,9 @@ function OptionChoices({
       className="w-full min-w-0 border border-border bg-background px-2 py-1 text-xs text-foreground outline-none focus:border-primary"
     >
       {!option.options.some((choice) => choice.value === value) && (
-        <option value={value}>{value}</option>
+        <option value={value} disabled>
+          {value}
+        </option>
       )}
       {option.options.map((choice) => (
         <option key={choice.value} value={choice.value}>
@@ -180,7 +182,11 @@ export function ComposerAcpChip({
               </span>
               <OptionChoices
                 option={option}
-                value={pendingValues?.[option.id] ?? option.currentValue}
+                value={
+                  pendingValues?.[option.id] ??
+                  result?.unavailableValues?.[option.id] ??
+                  option.currentValue
+                }
                 disabled={busy}
                 onPick={(value) => runtime.applySelection(option, value)}
               />

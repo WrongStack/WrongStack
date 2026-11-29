@@ -156,7 +156,14 @@ function designGateSteer(
       : (state.lastInspect?.file ?? pageFile)
         ? { key: 'file', value: (state.lastInspect?.file ?? pageFile) as string }
         : undefined;
-  if (!target || target.value.startsWith('..')) return undefined;
+  if (!target) return undefined;
+  // Canonical escape test (paths.ts escapesRoot, shell-open.ts, flow-trace-tool.ts):
+  // only '..' itself or a '../'-prefixed path leaves the root. A bare
+  // startsWith('..') also matched a legal in-root FIRST SEGMENT — a directory
+  // NAMED '..frames', which the index walk keeps — and silently skipped this
+  // gate's inspect steer for every project laid out that way.
+  const targetPath = target.value.replace(/\\/g, '/');
+  if (targetPath === '..' || targetPath.startsWith('../')) return undefined;
   const url = target.value;
   const files = state.writes.slice(0, 6).join(', ') + (state.writes.length > 6 ? ', …' : '');
   const call = `${DESIGN_INSPECT_TOOL} {action:"inspect", ${target.key}:"${url}"}`;

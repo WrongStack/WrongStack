@@ -265,6 +265,7 @@ async function dispatchProviderRoute(
             ...((await routes.acpConfigOptions(
               agentId,
               values as Record<string, string>,
+              payload?.['skipUnavailable'] === true,
             )) as object),
           },
         });

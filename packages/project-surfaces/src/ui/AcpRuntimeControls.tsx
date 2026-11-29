@@ -77,7 +77,10 @@ export function AcpRuntimeControls({
           </span>
         )}
         {result?.options.map((option) => {
-          const selectedValue = pendingValues?.[option.id] ?? option.currentValue;
+          const selectedValue =
+            pendingValues?.[option.id] ??
+            result.unavailableValues?.[option.id] ??
+            option.currentValue;
           const showEffortPills =
             isEffortOption(option) && option.options.length >= 2 && option.options.length <= 6;
           return (
@@ -92,7 +95,11 @@ export function AcpRuntimeControls({
                   onChange={(event) => applySelection(option, event.target.value)}
                 >
                   {!option.options.some((x) => x.value === selectedValue) && (
-                    <option className="bg-background text-foreground" value={selectedValue}>
+                    <option
+                      className="bg-background text-foreground"
+                      value={selectedValue}
+                      disabled
+                    >
                       {selectedValue}
                     </option>
                   )}

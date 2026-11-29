@@ -5,7 +5,12 @@ import type { OAuthKind } from './system.js';
 export type ClientMessageSettings =
   | {
       type: 'acp.config_options';
-      payload: { agentId: string; values: Record<string, string>; requestId: string };
+      payload: {
+        agentId: string;
+        values: Record<string, string>;
+        skipUnavailable?: boolean | undefined;
+        requestId: string;
+      };
     }
   | {
       type: 'acp.mode';

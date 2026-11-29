@@ -33,7 +33,9 @@ export interface AcpClientProfile {
   /** How MCP tool references should be written in prompts/reminders for this client. */
   readonly mcpToolNaming: AcpMcpToolNamingStyle;
   /** Initial ACP mode forced when WrongStack's permission bridge is active. */
-  readonly initialMode?: { readonly id: string; readonly require: boolean } | undefined;
+  readonly initialMode?:
+    | { readonly id: string; readonly require: boolean; readonly preserveOnLeaderResume?: boolean }
+    | undefined;
   /** Documented modes available as interactive WrongStack leader controls. */
   readonly leaderModes?: Readonly<Record<string, readonly string[]>> | undefined;
   /**
@@ -70,7 +72,7 @@ const CLAUDE_PROFILE: AcpClientProfile = {
   mcpInjection: 'acp-session-new',
   systemPromptChannel: 'meta-system-prompt-append',
   mcpToolNaming: 'claude-double-underscore',
-  initialMode: { id: 'default', require: true },
+  initialMode: { id: 'default', require: true, preserveOnLeaderResume: true },
   leaderModes: { mode: ['default', 'plan', 'acceptEdits', 'auto', 'bypassPermissions'] },
   bridgeByDefault: true,
 };
@@ -80,6 +82,11 @@ const COPILOT_PROFILE: AcpClientProfile = {
   mcpInjection: 'copilot-temp-json',
   systemPromptChannel: 'first-turn-context-block',
   mcpToolNaming: 'adapted-on-server',
+  leaderModes: {
+    mode: ['agent', 'plan', 'autopilot'].map(
+      (mode) => `https://agentclientprotocol.com/protocol/session-modes#${mode}`,
+    ),
+  },
   bridgeByDefault: true,
 };
 
@@ -95,9 +102,23 @@ const CODEX_PROFILE: AcpClientProfile = {
   ...DEFAULT_GENERIC_ACP_PROFILE,
   id: 'codex-cli',
   leaderModes: {
-    mode: ['read-only', 'workspace-write', 'agent'],
+    mode: ['read-only', 'workspace-write', 'agent', 'agent-full-access', 'full-access'],
     collaboration_mode: ['default', 'plan'],
   },
+};
+
+const KIMI_PROFILE: AcpClientProfile = {
+  ...DEFAULT_GENERIC_ACP_PROFILE,
+  id: 'kimi',
+  preferCliIndexSurface: true,
+  supportsSessionMcp: false,
+  leaderModes: { mode: ['default', 'plan', 'auto', 'yolo'] },
+};
+
+const OPENCODE_PROFILE: AcpClientProfile = {
+  ...DEFAULT_GENERIC_ACP_PROFILE,
+  id: 'opencode',
+  leaderModes: { mode: ['build', 'plan'] },
 };
 
 const ACP_CLIENT_PROFILES: Readonly<Record<string, AcpClientProfile>> = {
@@ -111,44 +132,48 @@ const ACP_CLIENT_PROFILES: Readonly<Record<string, AcpClientProfile>> = {
   'codex-acp': { ...CODEX_PROFILE, id: 'codex-acp' },
   'gemini-cli': { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'gemini-cli' },
   gemini: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'gemini' },
-  opencode: {
-    ...DEFAULT_GENERIC_ACP_PROFILE,
-    id: 'opencode',
-    leaderModes: { mode: ['build', 'plan'] },
-  },
-  'kimi-code': {
-    ...DEFAULT_GENERIC_ACP_PROFILE,
-    id: 'kimi-code',
-    preferCliIndexSurface: true,
-    supportsSessionMcp: false,
-  },
-  kimi: {
-    ...DEFAULT_GENERIC_ACP_PROFILE,
-    id: 'kimi',
-    preferCliIndexSurface: true,
-    supportsSessionMcp: false,
-  },
+  opencode: OPENCODE_PROFILE,
+  'opencode-classic': { ...OPENCODE_PROFILE, id: 'opencode-classic' },
+  'kimi-code': { ...KIMI_PROFILE, id: 'kimi-code' },
+  kimi: KIMI_PROFILE,
   cursor: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'cursor' },
   cline: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'cline' },
-  goose: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'goose' },
+  goose: {
+    ...DEFAULT_GENERIC_ACP_PROFILE,
+    id: 'goose',
+    leaderModes: { mode: ['auto', 'approve', 'smart_approve'] },
+  },
   kiro: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'kiro' },
   'kiro-cli': { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'kiro-cli' },
-  'qwen-code': { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'qwen-code' },
+  'qwen-code': {
+    ...DEFAULT_GENERIC_ACP_PROFILE,
+    id: 'qwen-code',
+    leaderModes: { mode: ['default', 'auto-edit', 'auto', 'plan', 'yolo'] },
+  },
+  'oh-my-pi': {
+    ...DEFAULT_GENERIC_ACP_PROFILE,
+    id: 'oh-my-pi',
+    leaderModes: { mode: ['default', 'plan'] },
+  },
   'mistral-vibe': { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'mistral-vibe' },
   'antigravity-acp': {
     ...DEFAULT_GENERIC_ACP_PROFILE,
     id: 'antigravity-acp',
-    leaderModes: { mode: ['default', 'plan'] },
+    leaderModes: { mode: ['default', 'accept-edits', 'auto', 'plan'] },
   },
   'command-code': {
     ...DEFAULT_GENERIC_ACP_PROFILE,
     id: 'command-code',
-    leaderModes: { mode: ['default', 'plan'] },
+    leaderModes: { mode: ['default', 'auto-accept', 'plan', 'dont-ask', 'bypass'] },
   },
   'amp-acp': { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'amp-acp' },
   auggie: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'auggie' },
   devin: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'devin' },
-  'factory-droid': { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'factory-droid' },
+  'factory-droid': {
+    ...DEFAULT_GENERIC_ACP_PROFILE,
+    id: 'factory-droid',
+    leaderModes: { autonomy_level: ['normal', 'spec', 'auto-low', 'auto-medium', 'auto-high'] },
+  },
   'grok-build': { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'grok-build' },
   junie: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'junie' },
   kilo: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'kilo' },

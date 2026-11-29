@@ -50,3 +50,20 @@ describe('design turn gate write targets (F908)', () => {
     ).toContain('[design-gate]');
   });
 });
+
+// The escape test must reject a path that LEAVES the root and nothing else:
+// `..frames/index.html` is in-root (the index walk keeps exact-segment dirs whose
+// name merely starts with dots), so a bare startsWith('..') silenced the steer.
+describe('design turn gate root containment', () => {
+  it('steers a page in a legal in-root directory whose name starts with dots', async () => {
+    expect(
+      await steerAfter('write', { path: '..frames/index.html', content: '<html></html>' }),
+    ).toContain('[design-gate]');
+  });
+
+  it('does not steer a page whose path leaves the project root', async () => {
+    expect(
+      await steerAfter('write', { path: '../outside/index.html', content: '<html></html>' }),
+    ).toBeUndefined();
+  });
+});

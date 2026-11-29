@@ -52,3 +52,26 @@ it('isolates profile defaults in concurrent option discovery', async () => {
     results.map((x) => x.options.find((option) => option.id === 'engine')?.currentValue),
   ).toEqual(['fast', 'deep']);
 });
+
+it('lists OpenCode models when a persisted model is gone, and validates the replacement', async () => {
+  const config = { acp: { agents: { opencode: agent } } } as never;
+  const root = process.cwd();
+  const stale = { engine: 'removed-model', thought: 'medium' };
+  const discover = { skipUnavailable: true };
+
+  const valid = await inspectAcpRuntime(config, root, 'opencode', { engine: 'deep' }, {}, discover);
+  expect(valid.options.find((option) => option.id === 'engine')?.currentValue).toBe('deep');
+  await expect(inspectAcpRuntime(config, root, 'opencode', stale, {})).rejects.toThrow(
+    'does not offer "removed-model"',
+  );
+
+  const result = await inspectAcpRuntime(config, root, 'opencode', stale, {}, discover);
+  expect(result.unavailableValues).toEqual({ engine: 'removed-model' });
+  expect(result.applied).toEqual({ thought: 'medium' });
+  expect(result.options.find((option) => option.id === 'engine')?.options).toEqual([
+    { value: 'fast', name: 'fast' },
+    { value: 'deep', name: 'deep' },
+  ]);
+  const replacement = await inspectAcpRuntime(config, root, 'opencode', { engine: 'deep' }, {});
+  expect(replacement.options.find((option) => option.id === 'engine')?.currentValue).toBe('deep');
+});

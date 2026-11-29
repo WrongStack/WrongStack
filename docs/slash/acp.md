@@ -374,7 +374,18 @@ prompt and model routing do not apply to it.
   the same prompt as WrongStack's own tools: the REPL's, or the TUI and WebUI
   approval prompt in the session's tab, beside the call's tool card. Nobody
   answering within two minutes refuses it; with YOLO on, your rules allow it
-  without a question.
+  without a question. Use the ACP mode selector or `/acp mode` to change the
+  agent's own mode. Codex Full access and Claude Bypass Permissions are available
+  when the adapter advertises them. A resumed Claude leader keeps the mode
+  restored by Claude. Hooks configured in Codex or Claude run under the
+  adapter's own hook rules.
+  Command Code exposes its YOLO mode as `bypass` in ACP. Kimi exposes `yolo` for
+  routine operations and `auto` for unattended tool approvals. Qwen Code also
+  exposes `yolo` and Goose exposes `auto`. Select these modes in the active
+  session's ACP mode picker. Factory Droid offers Normal, Spec, and three
+  autonomy levels through the same picker.
+  Grok Build sends tool permission requests through ACP. Use the
+  conversation's WrongStack approval controls to handle those requests.
 - **Side requests** — session titles, summaries, next-step suggestions and any
   WrongStack subagent that inherits the leader's model never reach the agent;
   they go to `acp.leader.sideModel` (falling back to `fallbackBridge`, then the

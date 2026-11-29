@@ -22,6 +22,30 @@ const RISKS: ReadonlyArray<{
     agents: new Set(['codex-acp', 'codex-cli']),
     modes: { 'agent-full-access': 'danger', 'full-access': 'danger' },
   },
+  {
+    agents: new Set(['command-code']),
+    modes: { bypass: 'danger', 'auto-accept': 'caution' },
+  },
+  {
+    agents: new Set(['kimi', 'kimi-code']),
+    modes: { yolo: 'caution', auto: 'danger' },
+  },
+  {
+    agents: new Set(['qwen-code']),
+    modes: { yolo: 'danger', 'auto-edit': 'caution', auto: 'caution' },
+  },
+  {
+    agents: new Set(['goose']),
+    modes: { auto: 'danger', smart_approve: 'caution' },
+  },
+  {
+    agents: new Set(['antigravity-acp']),
+    modes: { 'accept-edits': 'caution', auto: 'caution' },
+  },
+  {
+    agents: new Set(['factory-droid']),
+    modes: { 'auto-low': 'caution', 'auto-medium': 'caution', 'auto-high': 'danger' },
+  },
 ];
 
 export function acpModeRisk(agentId: string, value: string): AcpModeRisk | undefined {

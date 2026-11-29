@@ -179,7 +179,7 @@
       "relativeImports": 17
     },
     "packages/runtime/src/acp-leader/acp-leader-provider.ts": {
-      "lines": 718,
+      "lines": 722,
       "relativeImports": 12
     },
     "packages/runtime/src/chimera/execution-chimera-review.ts": {
@@ -299,7 +299,7 @@
       "relativeImports": 7
     },
     "packages/webui-server/src/server/provider-routes.ts": {
-      "lines": 770,
+      "lines": 771,
       "relativeImports": 6
     },
     "apps/desktop-v2/src/AutomationWorkspace.tsx": {

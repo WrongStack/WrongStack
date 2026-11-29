@@ -120,3 +120,36 @@ describe('context window modes', () => {
     expect(formatContextWindowModeList('archival')).not.toContain('archival');
   });
 });
+
+describe('normalizeContextWindowModeId rejects inherited Object.prototype keys', () => {
+  // Bracket access on the alias map also sees Object.prototype, so a mode named
+  // `constructor`/`toString` used to return the inherited FUNCTION instead of
+  // null — making resolveContextWindowPolicy throw and config validation store a
+  // function as the mode. Only OWN deprecated aliases may normalize.
+  it.each(['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__'])(
+    'normalizes inherited key %j to null, not a prototype value',
+    (key) => {
+      expect(normalizeContextWindowModeId(key)).toBeNull();
+      expect(isContextWindowModeSelectionId(key)).toBe(false);
+    },
+  );
+
+  it.each(['constructor', 'toString'])(
+    'resolveContextWindowPolicy falls back to the default for mode %j instead of throwing',
+    (mode) => {
+      const policy = resolveContextWindowPolicy({ mode });
+      expect(policy.id).toBe(DEFAULT_CONTEXT_WINDOW_MODE_ID);
+    },
+  );
+
+  it('config-style sanitization (normalize(mode) ?? default) yields the default', () => {
+    expect(normalizeContextWindowModeId('constructor') ?? DEFAULT_CONTEXT_WINDOW_MODE_ID).toBe(
+      'balanced',
+    );
+  });
+
+  it('still normalizes an own deprecated alias and rejects an unknown id', () => {
+    expect(normalizeContextWindowModeId('archival')).toBe('balanced');
+    expect(normalizeContextWindowModeId('bogus')).toBeNull();
+  });
+});

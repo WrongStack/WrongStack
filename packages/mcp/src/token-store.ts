@@ -346,9 +346,9 @@ export class MCPRefreshingAuthorizationProvider implements MCPAuthorizationProvi
       // A rejection (invalid_grant / revoked client) is permanent until the
       // user re-authorizes. Throwing here failed EVERY request on the server
       // with an opaque HTTP error and never emitted `reauth_required`. A
-      // transient fault (network, timeout, 5xx) still throws so the caller
-      // can retry.
-      if (err instanceof MCPOAuthHttpError && err.status >= 400 && err.status < 500) {
+      // transient fault (network, timeout, 408, 429, 5xx) still throws so the
+      // caller can retry without poisoning the grant.
+      if (isPermanentRefreshRejection(err)) {
         this.rejectedRefresh = { fingerprint: refreshToken, updatedAt: state.updatedAt };
         this.emit('reauth_required', state);
         return undefined;
@@ -406,6 +406,16 @@ export function createVaultBackedMcpAuthorizationProviderFactory(
     }
     return provider;
   };
+}
+
+function isPermanentRefreshRejection(err: unknown): boolean {
+  return (
+    err instanceof MCPOAuthHttpError &&
+    err.status >= 400 &&
+    err.status < 500 &&
+    err.status !== 408 &&
+    err.status !== 429
+  );
 }
 
 function awaitWithAbort<T>(promise: Promise<T>, signal?: AbortSignal | undefined): Promise<T> {
