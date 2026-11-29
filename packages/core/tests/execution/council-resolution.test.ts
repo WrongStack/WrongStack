@@ -89,6 +89,20 @@ describe('resolveCouncilVotes', () => {
     });
   });
 
+  it('honours a veto refusal even when the panel lost quorum', () => {
+    // Provider failures surface as `failed` votes, which the caller filters out
+    // before resolution, so the veto seat's refusal can be the only valid ballot.
+    // Quorum decides whether the panel SPEAKS; a veto is a hard deny, and an
+    // abstention is non-terminal — the autonomy ladder falls through to the
+    // single-LLM tier, which would then decide what the veto refused.
+    expect(resolve({ votes: [{ seatId: 'skeptic', optionId: REFUSE }] })).toEqual({
+      status: 'denied',
+      method: 'veto',
+      optionId: REFUSE,
+      seatId: 'skeptic',
+    });
+  });
+
   it('denies when refusal wins without a veto', () => {
     expect(
       resolve({

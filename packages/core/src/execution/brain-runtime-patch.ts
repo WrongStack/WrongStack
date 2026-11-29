@@ -19,6 +19,7 @@ import {
   requirePositiveMs,
 } from './brain-runtime-normalize.js';
 import type { BrainConfigPatch } from './brain-runtime-types.js';
+import { MAX_COUNCIL_CONCURRENCY } from './council-orchestrator-helpers.js';
 import { MAX_COUNCIL_DELIBERATION_ROUNDS } from './council-profiles.js';
 
 /** Merge + validate a patch into a NEW config. Throws before any state changes. */
@@ -163,6 +164,17 @@ export function mergeBrainConfigPatch(
         if (key === 'deliberationRounds' && v !== null && v > MAX_COUNCIL_DELIBERATION_ROUNDS) {
           throw new Error(
             `Invalid council.deliberationRounds: ${String(v)} (max ${MAX_COUNCIL_DELIBERATION_ROUNDS})`,
+          );
+        }
+        // The council runtime refuses anything outside [1, MAX_COUNCIL_CONCURRENCY]
+        // — `validateConcurrency` runs in the orchestrator's constructor, so a
+        // value accepted here and persisted made every council decision throw.
+        // The tiered arbiter swallows that throw and silently drops to the
+        // single-LLM tier while `/brain status` still shows the council
+        // convened; council-brain.ts documents this field as "1..8".
+        if (key === 'maxConcurrency' && v !== null && v > MAX_COUNCIL_CONCURRENCY) {
+          throw new Error(
+            `Invalid council.maxConcurrency: ${String(v)} (max ${MAX_COUNCIL_CONCURRENCY})`,
           );
         }
         c[key] = v ?? undefined;

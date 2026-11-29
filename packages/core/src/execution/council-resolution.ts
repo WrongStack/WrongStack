@@ -75,15 +75,12 @@ export function resolveCouncilVotes(input: CouncilResolutionInput): CouncilResol
     validVotes.push(vote);
   }
 
-  if (validVotes.length / input.seats.length < input.quorumFraction) {
-    return {
-      status: 'abstained',
-      reason: 'quorum_not_met',
-      validVoteCount: validVotes.length,
-      seatCount: input.seats.length,
-    };
-  }
-
+  // A veto is a hard deny, not a vote, so it must not be masked by a panel that
+  // lost seats (provider errors return status 'failed', which the caller filters
+  // out before resolution). Downgrading it to `abstained` is not neutral: an
+  // abstention is non-terminal — the autonomy ladder only returns on a council
+  // decision that is not `ask_human` (autonomy-brain.ts) — so the single-LLM
+  // tier would decide the very proposal the veto seat refused.
   const veto = validVotes.find(
     (vote) => vote.optionId === input.refusalOptionId && seatById.get(vote.seatId)?.veto === true,
   );
@@ -93,6 +90,15 @@ export function resolveCouncilVotes(input: CouncilResolutionInput): CouncilResol
       method: 'veto',
       optionId: veto.optionId,
       seatId: veto.seatId,
+    };
+  }
+
+  if (validVotes.length / input.seats.length < input.quorumFraction) {
+    return {
+      status: 'abstained',
+      reason: 'quorum_not_met',
+      validVoteCount: validVotes.length,
+      seatCount: input.seats.length,
     };
   }
 

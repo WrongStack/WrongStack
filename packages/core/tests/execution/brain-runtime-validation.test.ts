@@ -9,6 +9,7 @@ import type { Provider } from '@wrongstack/contracts/types/provider';
 import { describe, expect, it, vi } from 'vitest';
 import type { BrainRuntimeOptions } from '../../src/execution/brain-runtime.js';
 import { createBrainRuntime } from '../../src/execution/brain-runtime.js';
+import { MAX_COUNCIL_CONCURRENCY } from '../../src/execution/council-orchestrator-helpers.js';
 
 function fakeProvider(text: string): Provider {
   return {
@@ -194,6 +195,26 @@ describe('brain-runtime apply() validation', () => {
     expect(() => r.apply({ council: { voterMaxTokens: 0 } }, { persist: false })).toThrow(
       'Invalid council',
     );
+  });
+
+  it('rejects council concurrency above the orchestrator ceiling', () => {
+    const r = rt();
+    // `validateConcurrency` runs in the CouncilOrchestrator constructor and
+    // refuses anything above MAX_COUNCIL_CONCURRENCY. A larger value used to be
+    // accepted here, persisted, and then threw on EVERY council decision —
+    // which the tiered arbiter swallows into a silent single-LLM fallback while
+    // the surfaces still showed the council convened.
+    expect(() =>
+      r.apply({ council: { maxConcurrency: MAX_COUNCIL_CONCURRENCY + 1 } }, { persist: false }),
+    ).toThrow('Invalid council.maxConcurrency');
+    expect(() => r.apply({ council: { maxConcurrency: 50 } }, { persist: false })).toThrow(
+      'Invalid council.maxConcurrency',
+    );
+    // The documented ceiling still applies, and clearing still works.
+    expect(() =>
+      r.apply({ council: { maxConcurrency: MAX_COUNCIL_CONCURRENCY } }, { persist: false }),
+    ).not.toThrow();
+    expect(() => r.apply({ council: { maxConcurrency: null } }, { persist: false })).not.toThrow();
   });
 
   it('rejects invalid council distinctness', () => {
