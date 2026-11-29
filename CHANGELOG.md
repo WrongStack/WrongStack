@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.30] — 2026-11-29
+
+A Desktop built on a shared Radix UI component layer, tool calls that read as
+a timeline instead of a ledger, and tool statistics that count an ACP agent's
+calls by the tool they match.
+
+### Changed
+
+- Desktop: a Radix UI component layer (buttons, badges, cards, dialogs, menus,
+  popovers, tabs, tooltips, switches, inputs, selects and text areas) with
+  shared design tokens now backs the shell, composer, sidebar, workspace
+  dialogs, project views and settings sections.
+- Desktop chat: a turn's tool calls read as a timeline whose nodes take their
+  tool family's colour. Consecutive finished reads, searches and listings fold
+  into one line ("Read 3 files") with their targets as chips; a failed or
+  running call never folds. File targets show the file name with a quieter
+  folder, a failed call shows its error lines without opening it (a command's
+  last lines), and the turn header carries one coloured segment per call.
+- Desktop session panel: Details has Tools, Calls, Files and Overview tabs:
+  calls per tool with failures and running calls, the latest calls with their
+  status and time, the files the conversation touched, and context, token and
+  session figures.
+- Desktop settings: registry rows use the Radix select, input and text area,
+  and a run of rows reads as one card.
+
+### Fixed
+
+- Desktop tool statistics counted an ACP agent's call under the agent's own
+  title, so every file and command appeared as a tool of its own. Calls now
+  count as the WrongStack tool their view matches, and calls that match none
+  share one "agent's own tools" line. The ACP fleet's WrongStack calls keep
+  their tool names.
+- Desktop settings: a select inside a saving form could still be opened, and a
+  disabled option hid the reason it is unavailable.
+- Session story statistics merged case-distinct POSIX paths into one file and
+  read count; only a Windows drive root now matches regardless of case.
+
 ## [1.7.29] — 2026-11-29
 
 Context numbers you can trust for agents that manage their own context, a

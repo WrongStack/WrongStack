@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.7.29',
-  title: 'Numbers that match the agent.',
+  version: '1.7.30',
+  title: 'A Desktop that reads at a glance.',
   summary:
-    'Agents that manage their own context now show the window they report in every surface, and a reply for another session no longer overwrites it. Thin keyword matches reach the classifier, which sees the whole catalog and what sets similar roles apart, and fleet roles name only tools that exist.',
+    'Desktop now runs on one shared Radix UI component layer. A turn\'s tool calls read as a colour-coded timeline with grouped look-ups and inline errors, the session panel gains tabs for tools, calls, files and context, and an ACP agent\'s calls count as the tool they match.',
   socialDescription:
-    'WrongStack 1.7.29: agent-owned context shown as the agent reports it, sharper specialist picks and fleet roles that name only real tools.',
+    'WrongStack 1.7.30: a Desktop built on Radix UI, tool calls that read as a timeline and ACP tool counts by the tool each call matches.',
   cards: [
     {
-      title: 'Agent-owned context',
-      body: 'When an ACP agent keeps its own prompt and tools, /context, the TUI, WebUI, VibeUI and Desktop show its reported window instead of an estimate.',
+      title: 'Radix UI in Desktop',
+      body: 'Buttons, menus, dialogs, tabs, selects and fields share one accessible component layer and one set of design tokens across the app.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },
     {
-      title: 'Sharper specialist picks',
-      body: 'One or two loose keywords no longer lock in a role; the classifier sees every specialist and the line that sets each apart from its siblings.',
-      href: '/tools',
-      linkLabel: 'Browse the tools',
+      title: 'Tool calls as a timeline',
+      body: 'Steps take their tool family\'s colour, consecutive reads fold into one line, and a failed command shows its error without opening it.',
+      href: '/interfaces',
+      linkLabel: 'See the Desktop',
     },
     {
-      title: 'Proof-driven fixes',
-      body: 'Line counts, the ReDoS guard, Git conflict requests, bench aborts, file locks and Telegram rate limits, each fixed with a regression test.',
+      title: 'Honest ACP tool counts',
+      body: 'An ACP agent\'s calls count as the WrongStack tool they match, so statistics list tools instead of one entry per file name or command.',
       href: '/getting-started',
       linkLabel: 'Upgrade your installation',
     },
