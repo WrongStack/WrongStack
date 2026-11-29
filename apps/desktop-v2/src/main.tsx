@@ -26,6 +26,8 @@ import './settings-workspace.css';
 import './ide-workbench.css';
 // After the workbench: the tinted canvas and the raised working card.
 import './shell-canvas.css';
+// Last: older .button and native field classes take the Radix design system's look.
+import './legacy-controls.css';
 
 applyAppearance(
   cachedAppearance(),

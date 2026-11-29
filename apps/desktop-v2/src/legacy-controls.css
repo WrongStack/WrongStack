@@ -1,0 +1,104 @@
+/* The bridge from the older control classes to the Radix design system. About 640 `.button`
+   buttons and the native fields of older panels predate `ui/`; this file gives them the same
+   edge, fill, type, hover and focus as `Button` and `Input`, so the app reads as one system
+   while panels move over. Loaded last (main.tsx).
+
+   Specificity is kept equal to the rules it restyles (`.button:where(...)` = one class), so a
+   panel's own `.panel .button` rule still wins; native fields sit in the `base` layer, under
+   every component rule and Tailwind utility. */
+
+/* Older panels' native fields take the design-system edge. High contrast raises it to the
+   text colour through the token itself. */
+:is(.wrongstack-settings, .appearance-settings) {
+  --settings-field-edge: var(--ds-border-strong);
+  --settings-field-radius: var(--corner-sm);
+}
+
+.button:where(:not([data-ds])) {
+  gap: 8px;
+  min-height: 34px;
+  padding: 7px 13px;
+  border-radius: var(--corner-sm);
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.button:where(.small) {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+}
+.button:where(.secondary) {
+  border-color: var(--border);
+  background: var(--ds-raised);
+  color: var(--text);
+  box-shadow: var(--ds-shadow-xs);
+}
+.button:where(.secondary):where(:hover:not(:disabled, [aria-disabled="true"])) {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-overlay);
+}
+.button:where(.primary) {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--ds-shadow-xs);
+}
+.button:where(.primary):where(:hover:not(:disabled, [aria-disabled="true"])) {
+  background: color-mix(in oklab, var(--accent) 90%, var(--text));
+}
+.button:where(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.button:where(:disabled, [aria-disabled="true"]) {
+  cursor: default;
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+@layer base {
+  :where(
+    select,
+    textarea,
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"],
+      [type="color"],
+      [type="hidden"],
+      [type="button"],
+      [type="submit"]
+    )
+  ) {
+    border: 1px solid var(--border);
+    border-radius: var(--corner-sm);
+    background-color: var(--ds-raised);
+    color: var(--text);
+    font: inherit;
+    transition:
+      border-color 150ms var(--ds-ease),
+      box-shadow 150ms var(--ds-ease);
+  }
+  :where(select, textarea, input):where(:hover:not(:disabled, :focus)) {
+    border-color: var(--ds-border-strong);
+  }
+  :where(select, textarea, input):where(:focus-visible) {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  :where(input[type="checkbox"], input[type="radio"], input[type="range"], progress) {
+    accent-color: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @layer base {
+    :where(select, textarea, input) {
+      transition: none;
+    }
+  }
+}
