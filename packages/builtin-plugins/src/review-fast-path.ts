@@ -96,12 +96,17 @@ function isCommentOrWhitespaceOnlyDiff(filePath: string, diff: string): boolean 
       inHunk = true;
       continue;
     }
-    if (
-      line.startsWith('diff --git ') ||
-      line.startsWith('index ') ||
-      line.startsWith('--- ') ||
-      line.startsWith('+++ ')
-    ) {
+    // Only these are FILE BOUNDARIES. `--- `/`+++ ` are NOT: inside an active
+    // hunk they are CONTENT — `git diff` renders a removed `-- i;` as `--- i;`
+    // and an added `++ i;` as `+++ i;`. Treating them as headers cleared
+    // `inHunk` and skipped the rest of the hunk, so a diff that added real code
+    // after such a line was classified comment/whitespace-only and the whole
+    // automated review was skipped (0 LLM tokens). Same header-pair contract as
+    // packages/core/src/utils/countUnifiedDiffLines: only a `--- `/`+++ ` PAIR
+    // outside a hunk is a header. A plain-unified second-file header without a
+    // `diff --git` line now reads as content, which only ever makes this
+    // function return false — the safe direction for a review-skipping gate.
+    if (line.startsWith('diff --git ') || line.startsWith('index ')) {
       inHunk = false;
       continue;
     }
@@ -114,9 +119,12 @@ function isCommentOrWhitespaceOnlyDiff(filePath: string, diff: string): boolean 
     } else if (/^\s*\d+\s*\|\s(?: |$)/.test(line)) {
       // Annotated context line — unchanged
       continue;
-    } else if (line.startsWith('+') && !line.startsWith('+++')) {
+    } else if (line.startsWith('+')) {
+      // In-hunk `+++ …` is an ADDED line whose body begins `++ ` (e.g. `++ i;`),
+      // not a file header — same contract as countUnifiedDiffLines.
       changedBody = line.slice(1);
-    } else if (line.startsWith('-') && !line.startsWith('---')) {
+    } else if (line.startsWith('-')) {
+      // In-hunk `--- …` is a REMOVED line whose body begins `-- ` (e.g. `-- i;`).
       changedBody = line.slice(1);
     } else {
       continue;

@@ -29,22 +29,51 @@ function lineCount(value: string): number {
   return value.length === 0 ? 0 : value.split(/\r?\n/).length;
 }
 
+/** Hunk header; an omitted line count means one line, per unified-diff convention. */
+const HUNK_HEADER_RE = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/;
+
 function patchDelta(value: string): { addedLines: number; removedLines: number } {
   let addedLines = 0;
   let removedLines = 0;
   const hunkStart = value.indexOf('@@');
   if (hunkStart === -1) return { addedLines, removedLines };
   const lines = value.slice(hunkStart).split(/\r?\n/);
+  // Header detection is hunk-aware (canonical rule: core countUnifiedDiffLines).
+  // Inside a hunk, `--- x` / `+++ y` are CONTENT — `git diff` renders a removed
+  // `-- x` that way, and an added `++ y`. Skipping an adjacent pair there lost
+  // BOTH counts from the host's added/removed totals. A pair is a file header
+  // only outside a hunk, or once the hunk's declared lines are consumed (the
+  // multi-file patch case).
+  let inHunk = false;
+  let oldLeft = 0;
+  let newLeft = 0;
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index]!;
-    // Only a `--- ` line directly followed by `+++ ` is a file header; a
-    // removed `-- comment` (`--- comment`) or an added `++i` (`+++i`) is content.
-    if (line.startsWith('--- ') && lines[index + 1]?.startsWith('+++ ')) {
+    const hunk = HUNK_HEADER_RE.exec(line);
+    if (hunk) {
+      inHunk = true;
+      oldLeft = hunk[1] === undefined ? 1 : Number(hunk[1]);
+      newLeft = hunk[2] === undefined ? 1 : Number(hunk[2]);
+      continue;
+    }
+    const outsideHunk = !inHunk || (oldLeft <= 0 && newLeft <= 0);
+    if (outsideHunk && line.startsWith('--- ') && lines[index + 1]?.startsWith('+++ ')) {
       index += 1;
       continue;
     }
-    if (line.startsWith('+')) addedLines += 1;
-    else if (line.startsWith('-')) removedLines += 1;
+    if (line.startsWith('+')) {
+      addedLines += 1;
+      if (inHunk) newLeft -= 1;
+    } else if (line.startsWith('-')) {
+      removedLines += 1;
+      if (inHunk) oldLeft -= 1;
+    } else if (inHunk && (line.startsWith(' ') || line === '')) {
+      // A blank source line's context marker is a single space, which some
+      // producers deliver as an empty string. It consumes one line per side, or
+      // the hunk never exhausts and the next file's header reads as content.
+      oldLeft -= 1;
+      newLeft -= 1;
+    }
   }
   return { addedLines, removedLines };
 }

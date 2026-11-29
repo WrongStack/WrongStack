@@ -112,4 +112,42 @@ describe('host-event-bridge session stamping and payload bounds', () => {
     }
     expect(compactBridgeToolInput('short 😀')).toBe('short 😀');
   });
+
+  it('counts in-hunk header-shaped patch lines instead of skipping them as headers', () => {
+    // `git diff` renders a removed `-- i;` as `--- i;` and an added `++ j;` as
+    // `+++ j;`. Inside a hunk they are CONTENT; skipping the adjacent pair as a
+    // file header dropped both counts from the host's added/removed totals.
+    const compact = compactBridgeToolInput({
+      path: 'src/a.ts',
+      patch: [
+        '@@ -1,3 +1,4 @@',
+        '--- i;',
+        '+++ j;',
+        '+const liveKey = "sk_live_example";',
+        ' export const keep = 1;',
+      ].join('\n'),
+    }) as { addedLines: number; removedLines: number };
+
+    expect(compact.removedLines).toBe(1);
+    expect(compact.addedLines).toBe(2);
+  });
+
+  it('still skips the next file header pair once the hunk is consumed', () => {
+    const compact = compactBridgeToolInput({
+      path: 'src/a.ts',
+      patch: [
+        '@@ -1,1 +1,1 @@',
+        '-const a = 1;',
+        '+const a = 2;',
+        '--- a/src/b.ts',
+        '+++ b/src/b.ts',
+        '@@ -1,1 +1,1 @@',
+        '-const b = 1;',
+        '+const b = 2;',
+      ].join('\n'),
+    }) as { addedLines: number; removedLines: number };
+
+    expect(compact.addedLines).toBe(2);
+    expect(compact.removedLines).toBe(2);
+  });
 });
