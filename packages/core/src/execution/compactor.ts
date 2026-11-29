@@ -108,8 +108,13 @@ export class HybridCompactor implements Compactor {
 
     // Phase 1: elision (shared core handles tool_use/tool_result pair preservation).
     // A configured `keepTokens` tail stays verbatim: no elision inside it.
+    // `preserveK` is PAIRS ("Recent user/assistant pairs to always preserve") and
+    // `findPreserveStart` counts MESSAGES, so the window is `preserveK * 2` — the
+    // same arithmetic the digest phase below and every LLM compactor already use.
+    // Passing the bare `k` protected only half the promised window, so tool I/O
+    // the operator asked to keep verbatim was replaced with a receipt.
     const elide = eliseOldToolResults(ctx.messages, { preserveK, eliseThreshold }, (msgs, k) =>
-      widenTailCut(ctx, msgs, findPreserveStart(msgs, k)),
+      widenTailCut(ctx, msgs, findPreserveStart(msgs, k * 2)),
     );
     if (elide.changed) ctx.state.replaceMessages(elide.messages);
     if (elide.saved > 0) reductions.push({ phase: 'elision', saved: elide.saved });
@@ -119,7 +124,7 @@ export class HybridCompactor implements Compactor {
       ctx.messages,
       ctx.contextEvidence?.repeatedReads ?? [],
       { preserveK },
-      (msgs, k) => widenTailCut(ctx, msgs, findPreserveStart(msgs, k)),
+      (msgs, k) => widenTailCut(ctx, msgs, findPreserveStart(msgs, k * 2)),
     );
     if (dedup.changed) ctx.state.replaceMessages(dedup.messages);
     if (dedup.saved > 0) reductions.push({ phase: 'elision', saved: dedup.saved });

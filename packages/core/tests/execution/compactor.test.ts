@@ -55,6 +55,46 @@ describe('HybridCompactor', () => {
     expect(ctx.messages.length).toBeLessThan(before);
   });
 
+  it('treats preserveK as PAIRS for elision, not messages', async () => {
+    // 6 pairs / 12 messages. `preserveK: 4` promises the last 4 PAIRS (8
+    // messages) verbatim; the oversized result sits in the OLDEST preserved pair
+    // (index 5). Elision used to pass the bare `k` to findPreserveStart, which
+    // counts messages, so it protected only 4 messages and rewrote index 5.
+    const big = 'o'.repeat(600);
+    const makePair = (id: string, result: string): Message[] => [
+      {
+        role: 'assistant',
+        content: [{ type: 'tool_use', id, name: 'read', input: { path: `src/${id}.ts` } }],
+      },
+      {
+        role: 'user',
+        content: [{ type: 'tool_result', tool_use_id: id, name: 'read', content: result }],
+      },
+    ];
+    const messages: Message[] = [
+      ...makePair('old1', 'ok'),
+      ...makePair('old2', big), // outside the window → elided
+      ...makePair('keep3', big), // oldest preserved pair → must stay verbatim
+      ...makePair('keep4', 'ok'),
+      ...makePair('keep5', 'ok'),
+      ...makePair('keep6', 'ok'),
+    ];
+    const ctx = fakeContext(messages);
+
+    await new HybridCompactor({ preserveK: 4, eliseThreshold: 50 }).compact(ctx);
+
+    const resultAt = (index: number): string => {
+      const message = ctx.messages[index];
+      if (!message || typeof message.content === 'string') return '';
+      const block = message.content.find((candidate) => candidate.type === 'tool_result');
+      return block && block.type === 'tool_result' && typeof block.content === 'string'
+        ? block.content
+        : '';
+    };
+    expect(resultAt(5)).toBe(big);
+    expect(resultAt(3).startsWith('[elided:')).toBe(true);
+  });
+
   it('preserves recent turns', async () => {
     const messages: Message[] = [];
     for (let i = 0; i < 20; i++) {

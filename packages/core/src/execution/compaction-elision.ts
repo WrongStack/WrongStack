@@ -207,7 +207,19 @@ export function eliseAcknowledgedToolResults(
         const receipt = stalePath
           ? `[stale read of ${stalePath} — invalidated by a later successful mutation; see session log]`
           : summarizeToolResultElision(block, before);
-        saved += Math.max(0, before - estimateToolResultTokens(receipt));
+        const receiptTokens = estimateToolResultTokens(receipt);
+        // Same rule the tool_use branch above (and eliseOldToolResults) enforces:
+        // the receipt only exists to shrink the block, so one that is not
+        // strictly smaller must not be written. This branch is driven by the
+        // PAIR's size, so a small result is still eligible when its tool_use
+        // input is what pushed the pair over budget — and a path-heavy listing
+        // then came back as a longer receipt (measured 161 -> 314 tokens inside
+        // a reported 2,217 saving, i.e. 153 tokens of prompt bloat hidden by the
+        // Math.max(0, ...) floor). The stale-read marker is exempt: it is
+        // written to correct the model's view of an invalidated read, not to
+        // save tokens.
+        if (!stalePath && receiptTokens >= before) continue;
+        saved += Math.max(0, before - receiptTokens);
         elidedResults++;
         content ??= message.content.slice();
         content[j] = { ...block, content: receipt };
