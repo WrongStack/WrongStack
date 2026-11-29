@@ -1,19 +1,57 @@
+/** UTF-8 length of `text`, counting an unpaired surrogate as the 3 bytes U+FFFD encodes to. */
+function utf8ByteLength(text: string): number {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 0x80) bytes += 1;
+    else if (code < 0x800) bytes += 2;
+    else if (
+      code >= 0xd800 &&
+      code <= 0xdbff &&
+      i + 1 < text.length &&
+      (text.charCodeAt(i + 1) & 0xfc00) === 0xdc00
+    ) {
+      bytes += 4;
+      i++;
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
+/** Longest prefix of `text` whose UTF-8 length stays within `maxBytes`, never splitting a pair. */
+function utf8PrefixLength(text: string, maxBytes: number): number {
+  let used = 0;
+  let i = 0;
+  while (i < text.length) {
+    const code = text.codePointAt(i) ?? 0;
+    const width = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+    if (used + width > maxBytes) break;
+    used += width;
+    i += code > 0xffff ? 2 : 1;
+  }
+  return i;
+}
+
+/**
+ * Cap a diff at `maxBytes` UTF-8 bytes.
+ *
+ * Callers pass a BYTE budget (`MAX_DIFF_BYTES`) and the notice says "bytes", so
+ * the cap has to be measured in bytes: slicing by UTF-16 code units kept up to
+ * 3,000 bytes of a CJK diff under a 1,000-byte budget, or 4 bytes per emoji,
+ * blowing the payload cap this function exists to enforce. ASCII behaviour is
+ * unchanged (one byte per unit), and the cut still never splits a surrogate pair.
+ */
 export function truncateDiffSurrogateSafe(
   text: string,
-  maxChars: number,
+  maxBytes: number,
 ): {
   text: string;
   truncated: boolean;
 } {
-  const limit = Number.isFinite(maxChars) ? Math.max(0, Math.floor(maxChars)) : 0;
-  if (text.length <= limit) return { text, truncated: false };
-  let end = limit;
-  if (end > 0) {
-    const lastKept = text.charCodeAt(end - 1);
-    if (lastKept >= 0xd800 && lastKept <= 0xdbff) end -= 1;
-  }
+  const limit = Number.isFinite(maxBytes) ? Math.max(0, Math.floor(maxBytes)) : 0;
+  if (utf8ByteLength(text) <= limit) return { text, truncated: false };
   return {
-    text: `${text.slice(0, end)}\n... (diff truncated at ${limit} bytes — please use the read tool to view full file content)`,
+    text: `${text.slice(0, utf8PrefixLength(text, limit))}\n... (diff truncated at ${limit} bytes — please use the read tool to view full file content)`,
     truncated: true,
   };
 }
