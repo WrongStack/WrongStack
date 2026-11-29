@@ -60,12 +60,14 @@ export function storyStats(story: ReturnType<typeof buildSessionStory>, projectR
   >();
   const files = new Map<string, FileRow>();
   const FILE_TOOLS = new Set(['read', 'edit', 'write', 'patch']);
+  const root = projectRoot.replace(/\\/g, '/').replace(/\/$/, '');
   const normalize = (path: string) => {
     const normalized = path.replace(/\\/g, '/');
-    const root = projectRoot.replace(/\\/g, '/').replace(/\/$/, '');
-    return root && normalized.toLowerCase().startsWith(`${root.toLowerCase()}/`)
-      ? normalized.slice(root.length + 1)
-      : normalized;
+    // Match buildSessionStory: only Windows drive roots are case-insensitive.
+    const withinRoot = /^[a-z]:/i.test(root)
+      ? normalized.toLowerCase().startsWith(`${root.toLowerCase()}/`)
+      : normalized.startsWith(`${root}/`);
+    return root && withinRoot ? normalized.slice(root.length + 1) : normalized;
   };
   for (const path of story.files) {
     const normalized = normalize(path);

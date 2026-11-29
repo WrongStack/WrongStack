@@ -74,6 +74,34 @@ describe('dashboard evidence', () => {
       partial: true,
     });
   });
+  it.each([
+    {
+      label: 'keeps case-distinct POSIX paths and their read counts separate',
+      projectRoot: '/work/Repo',
+      paths: ['/work/Repo/src/main.ts', '/work/repo/src/main.ts'],
+      expected: { 'src/main.ts': 2, '/work/repo/src/main.ts': 5 },
+    },
+    {
+      label: 'matches a Windows drive root regardless of case',
+      projectRoot: 'D:/Work/Repo',
+      paths: ['d:\\work\\repo\\src\\main.ts'],
+      expected: { 'src/main.ts': 2 },
+    },
+  ])('$label', ({ projectRoot, paths, expected }) => {
+    const records = paths.map((path, index) =>
+      record(String(index), 'tool.executed', 'read', {
+        outcome: 'success',
+        resource: { kind: 'file', id: path, path },
+        attributes: { toolName: 'read', outputLines: 2 + index * 3 },
+      }),
+    );
+    const story = buildSessionStory('a', records, [], [], [], projectRoot);
+    const stats = storyStats(story, projectRoot);
+    expect(Object.fromEntries(stats.files.map((row) => [row.path, row.readLines]))).toEqual(
+      expected,
+    );
+  });
+
   it('derives line evidence from outputLines/outputPreview when fileStats is absent', () => {
     // Journals recorded before the producer learned to parse the serialized
     // output carry no `fileStats` — the Files tab showed "—" for both line
