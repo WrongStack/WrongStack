@@ -77,6 +77,8 @@ export class ProjectServerConnection {
   private health: ProjectIndexServerClientHealth | null = null;
   private healthCheck: Promise<ProjectIndexServerClientHealth> | null = null;
   private connecting: Promise<void> | null = null;
+  /** Bumped by close(); an election started before it must not spawn or retry. */
+  private connectEpoch = 0;
   private connectResolve: (() => void) | null = null;
   private connectReject: ((error: unknown) => void) | null = null;
   private nextId = 1;
@@ -262,6 +264,9 @@ export class ProjectServerConnection {
 
   close(): void {
     const socket = this.socket;
+    // An election already awaiting a socket must not spawn or retry after
+    // explicit teardown; it captures this epoch before its first suspension.
+    this.connectEpoch += 1;
     this.socket = null;
     this.info = null;
     this.activity = null;
@@ -378,9 +383,12 @@ export class ProjectServerConnection {
     if (this.socket && !this.socket.destroyed && this.info) return;
     if (this.connecting) return this.connecting;
     this.transition('connecting');
+    const epoch = this.connectEpoch;
     this.connecting = this.connectWithElection(spawnIfMissing)
       .catch((error) => {
-        this.transition('error', { error });
+        // close() already published 'offline'; a stale election must not
+        // overwrite that state with an error after teardown.
+        if (this.connectEpoch === epoch) this.transition('error', { error });
         throw error;
       })
       .finally(() => {
@@ -390,16 +398,21 @@ export class ProjectServerConnection {
   }
 
   private async connectWithElection(spawnIfMissing: boolean): Promise<void> {
+    const epoch = this.connectEpoch;
+    const closedError = (): Error => new Error('codebase-index client disconnected');
     const deadline =
       Date.now() + (spawnIfMissing ? SERVER_START_TIMEOUT_MS : CONNECT_ATTEMPT_TIMEOUT_MS);
     let lastSpawnAt = 0;
     let staleAttempts = 0;
     let lastError: unknown = new Error('codebase-index server unavailable');
     while (Date.now() < deadline) {
+      if (this.connectEpoch !== epoch) throw closedError();
       try {
         await this.connectOnce();
+        if (this.connectEpoch !== epoch) throw closedError();
         return;
       } catch (error) {
+        if (this.connectEpoch !== epoch) throw closedError();
         lastError = error;
         if (error instanceof StaleProjectIndexServerError) {
           staleAttempts++;

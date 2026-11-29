@@ -92,6 +92,8 @@ export class FleetNotifier {
   private cache: { at: number; targets: PingTarget[] } | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
+  /** Bumped by setProjectRoot(); an in-flight flush must not ping old targets. */
+  private projectEpoch = 0;
 
   constructor(opts: FleetNotifierOptions) {
     this.baseDir = opts.baseDir;
@@ -135,16 +137,23 @@ export class FleetNotifier {
 
   /** Re-scope notifications after an in-process project switch. */
   setProjectRoot(projectRoot: string): void {
+    this.projectEpoch += 1;
     this.projectRoot = normRoot(projectRoot);
     this.cache = null;
   }
 
   private async flush(): Promise<void> {
+    const epoch = this.projectEpoch;
     const targets = await this.targets();
-    // dispose() can land while discovery is in flight; do not deliver a ping
-    // whose owner has already been torn down.
-    if (this.disposed) return;
-    await Promise.all(targets.map((t) => this.doPost(t.url, t.token).catch(() => undefined)));
+    // dispose() or a project switch can land while discovery is in flight;
+    // neither a torn-down owner nor the old project may receive this ping.
+    if (this.disposed || this.projectEpoch !== epoch) return;
+    await Promise.all(
+      targets.map(async (t) => {
+        if (this.disposed || this.projectEpoch !== epoch) return;
+        await this.doPost(t.url, t.token).catch(() => undefined);
+      }),
+    );
   }
 
   private async discover(): Promise<PingTarget[]> {

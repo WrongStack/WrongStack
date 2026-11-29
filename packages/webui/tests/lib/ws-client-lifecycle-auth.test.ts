@@ -353,3 +353,57 @@ describe('retryNow', () => {
     expect(instances().length).toBeGreaterThan(before);
   });
 });
+
+describe('connect teardown ownership', () => {
+  function deferred(): { promise: Promise<void>; resolve: () => void } {
+    let resolve!: () => void;
+    const promise = new Promise<void>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  }
+
+  /** Deterministic microtask drain: no wall-clock wait. */
+  async function flush(): Promise<void> {
+    for (let i = 0; i < 12; i += 1) await Promise.resolve();
+  }
+
+  it('normal order opens one socket after the auth-cookie suspension', async () => {
+    const client = new WrongStackWebSocketClient(URL_);
+    const auth = deferred();
+    client.ensureAuthCookie = () => auth.promise;
+
+    const pending = client.connect().catch((err: unknown) => err);
+    await flush();
+    expect(instances()).toHaveLength(0);
+
+    auth.resolve();
+    await flush();
+    expect(instances()).toHaveLength(1);
+    const ws = last();
+    ws.readyState = 1;
+    ws.onopen?.();
+    await pending;
+    expect(client.isConnected).toBe(true);
+    client.disconnect();
+  });
+
+  it('disconnect during the auth-cookie suspension cancels the stale connect', async () => {
+    vi.useFakeTimers();
+    const client = new WrongStackWebSocketClient(URL_);
+    const auth = deferred();
+    client.ensureAuthCookie = () => auth.promise;
+
+    const pending = client.connect().catch((err: unknown) => err);
+    await flush();
+    expect(instances()).toHaveLength(0);
+
+    client.disconnect();
+    auth.resolve();
+    await flush();
+
+    expect(instances()).toHaveLength(0);
+    expect(client.status.state).toBe('closed');
+    await expect(pending).resolves.toMatchObject({ message: 'WebSocket client disconnected' });
+  });
+});

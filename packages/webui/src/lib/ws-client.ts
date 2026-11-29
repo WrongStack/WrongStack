@@ -60,6 +60,8 @@ class WrongStackWebSocketClientBase {
   private shouldReconnect = true;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private connectPromise: Promise<void> | null = null;
+  /** Rejects a connect() still waiting for socket open when teardown wins. */
+  private pendingConnectReject: ((reason?: unknown) => void) | null = null;
   /** Monotonic generation counter. Each openSocket() call increments it;
    *  event handlers capture the generation at creation time and ignore
    *  events from older sockets (e.g. a timed-out socket that fires onopen
@@ -272,14 +274,37 @@ class WrongStackWebSocketClientBase {
     if (this.ws?.readyState === WebSocket.OPEN) return Promise.resolve();
     if (this.connectPromise) return this.connectPromise;
 
-    this.connectPromise = this.openSocket().finally(() => {
-      this.connectPromise = null;
+    let connectPromise!: Promise<void>;
+    connectPromise = new Promise<void>((resolve, reject) => {
+      const clear = (): void => {
+        if (this.connectPromise === connectPromise) this.connectPromise = null;
+        if (this.pendingConnectReject === reject) this.pendingConnectReject = null;
+      };
+      this.pendingConnectReject = reject;
+      void this.openSocket().then(
+        () => {
+          clear();
+          resolve();
+        },
+        (err: unknown) => {
+          clear();
+          reject(err);
+        },
+      );
     });
-    return this.connectPromise;
+    this.connectPromise = connectPromise;
+    return connectPromise;
   }
 
   private async openSocket(): Promise<void> {
+    // Capture the owner generation BEFORE suspending on auth. disconnect()
+    // bumps it, so a connect already in flight cannot open a socket after
+    // teardown completed.
+    const gen = ++this.socketGeneration;
     await this.ensureAuthCookie();
+    if (this.socketGeneration !== gen) {
+      throw new Error('WebSocket connection cancelled by disconnect');
+    }
     this.connectionState = markConnectionConnecting(this.connectionState);
 
     return new Promise((resolve, reject) => {
@@ -289,7 +314,10 @@ class WrongStackWebSocketClientBase {
       }
 
       this.setStatus({ state: 'connecting' });
-      const gen = ++this.socketGeneration;
+      this.pendingConnectReject = reject;
+      const clearPendingReject = (): void => {
+        if (this.pendingConnectReject === reject) this.pendingConnectReject = null;
+      };
 
       try {
         const ws = new WebSocket(this.url);
@@ -315,6 +343,7 @@ class WrongStackWebSocketClientBase {
             // connected (or reconnected) after a reading landed — without it
             // the chip stays blank until the next turn completes.
             this.send({ type: 'provider.quota.get' });
+            clearPendingReject();
             resolve();
           },
           onMessage: (msg) => {
@@ -323,6 +352,7 @@ class WrongStackWebSocketClientBase {
           },
           onError: (errText) => {
             this.lastErrorText = errText;
+            clearPendingReject();
             reject(new Error(errText));
             scheduleReconnect();
           },
@@ -331,6 +361,7 @@ class WrongStackWebSocketClientBase {
             this.requestedSwitchSessionId = null;
             if (isInitialFailure) {
               this.lastErrorText = reasonText;
+              clearPendingReject();
               reject(new Error(reasonText));
               scheduleReconnect();
               return;
@@ -343,6 +374,7 @@ class WrongStackWebSocketClientBase {
           onTimeout: () => {
             if (this.ws === ws) this.ws = null;
             this.lastErrorText = 'Connection timeout';
+            clearPendingReject();
             reject(new Error('Connection timeout'));
             scheduleReconnect();
           },
@@ -351,6 +383,7 @@ class WrongStackWebSocketClientBase {
         if (this.socketGeneration !== gen) return;
         this.lastErrorText = toErrorMessage(err);
         this.setStatus({ state: 'closed', error: this.lastErrorText });
+        clearPendingReject();
         reject(err);
       }
     });
@@ -629,7 +662,15 @@ class WrongStackWebSocketClientBase {
 
   disconnect() {
     this.shouldReconnect = false;
+    // Invalidate a connect() suspended in ensureAuthCookie() and settle it.
+    // Without this the stale task resumes after teardown and opens a socket
+    // nobody owns, with live handlers and a pending connect timeout.
+    this.socketGeneration += 1;
+    const rejectPendingConnect = this.pendingConnectReject;
+    this.pendingConnectReject = null;
+    this.connectPromise = null;
     this.connectionState = stopConnection(this.connectionState);
+    this.setStatus({ state: 'closed' });
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -651,6 +692,7 @@ class WrongStackWebSocketClientBase {
     this.echoSuppression.clear();
     this.ws?.close();
     this.ws = null;
+    rejectPendingConnect?.(new Error('WebSocket client disconnected'));
     // C-2 fix: no client-side token storage to clear — the token lives
     // in the HttpOnly cookie (set by `/ws-auth`, expires on its own) or
     // in the WS URL `?token=…` query param (re-issued on every page load).

@@ -43,15 +43,24 @@ export function bindSocketLifecycle(
     callbacks.onTimeout();
   }, timeoutMs);
 
+  // A superseded socket must release its own connect timeout as soon as any
+  // event proves it is stale. Otherwise a late open leaves a live timer for
+  // the rest of the connect window, even though its callback is inert.
+  const stale = (): boolean => {
+    if (callbacks.isCurrentGeneration()) return false;
+    clearTimeout(timer);
+    return true;
+  };
+
   ws.onopen = () => {
-    if (!callbacks.isCurrentGeneration()) return;
+    if (stale()) return;
     clearTimeout(timer);
     established = true;
     callbacks.onOpen();
   };
 
   ws.onmessage = (event) => {
-    if (!callbacks.isCurrentGeneration()) return;
+    if (stale()) return;
     const decoded = decodeProtocolFrame(String(event.data), 'server');
     if (decoded.ok) {
       callbacks.onMessage(decoded.message as WSServerMessage);
@@ -69,7 +78,7 @@ export function bindSocketLifecycle(
   };
 
   ws.onerror = (error) => {
-    if (!callbacks.isCurrentGeneration()) return;
+    if (stale()) return;
     console.error(
       JSON.stringify({
         level: 'error',
@@ -86,7 +95,7 @@ export function bindSocketLifecycle(
   };
 
   ws.onclose = (ev) => {
-    if (!callbacks.isCurrentGeneration()) return;
+    if (stale()) return;
     if (!established) {
       clearTimeout(timer);
       const reason = ev.reason || `Closed with code ${ev.code}`;

@@ -266,6 +266,10 @@
       "lines": 848,
       "relativeImports": 0
     },
+    "packages/webui/src/lib/ws-client.ts": {
+      "lines": 736,
+      "relativeImports": 14
+    },
     "packages/webui-server/src/server/completion-handlers.ts": {
       "lines": 744,
       "relativeImports": 3

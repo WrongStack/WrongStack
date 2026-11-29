@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T01:14:58.845Z",
+  "generatedAt": "2026-11-29T02:28:15.823Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,14 +13,14 @@
   "summary": {
     "packages": 51,
     "sourceFiles": 6683,
-    "testFiles": 6632,
-    "sourceLines": 1371913,
+    "testFiles": 6635,
+    "sourceLines": 1371986,
     "workspaceEdges": 268,
     "moduleEdges": 19642,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 25,
+    "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1064
   },
@@ -313,7 +313,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 115,
-      "testFiles": 24,
+      "testFiles": 25,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -377,7 +377,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 193,
-      "testFiles": 249,
+      "testFiles": 250,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -395,7 +395,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 249
+          "testFiles": 250
         }
       ]
     },
@@ -1201,7 +1201,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 814,
-      "testFiles": 608,
+      "testFiles": 609,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1227,7 +1227,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 608
+          "testFiles": 609
         }
       ]
     },
@@ -10747,6 +10747,12 @@
         ]
       },
       {
+        "file": "packages/codebase/tests/project-server-election-close-race.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/codebase/tests/project-server-watcher-generation.test.ts",
         "projects": [
           "root-node"
@@ -11594,6 +11600,12 @@
       },
       {
         "file": "packages/coordination/tests/fleet-manager.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/fleet-notifier-project-switch.test.ts",
         "projects": [
           "root-node"
         ]
@@ -40393,6 +40405,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/lib/ws-client-stale-timer.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/lib/ws-client-subscribe-cursors.test.ts",
         "projects": [
           "webui-jsdom"
@@ -41319,6 +41337,13 @@
       },
       {
         "file": "packages/codebase/tests/project-server-cache-bounds.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
+        "file": "packages/codebase/tests/project-server-election-close-race.test.ts",
         "runtimeProjects": [
           "root-node"
         ],
@@ -42797,6 +42822,11 @@
       "file": "packages/webui/src/components/DesignGalleryView.tsx",
       "lines": 848,
       "relativeImports": 0
+    },
+    {
+      "file": "packages/webui/src/lib/ws-client.ts",
+      "lines": 736,
+      "relativeImports": 14
     },
     {
       "file": "packages/webui-server/src/server/completion-handlers.ts",
