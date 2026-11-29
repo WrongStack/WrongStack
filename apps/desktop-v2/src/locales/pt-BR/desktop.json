@@ -1066,12 +1066,13 @@
   },
   "nextSteps": {
     "title": "Próximos passos sugeridos",
-    "body": "Escolha sugestões, adicione sua própria mensagem se quiser e envie tudo junto, ou adicione ao rascunho para editar antes.",
+    "hint": "Selecione passos e adicione sua mensagem",
     "message": "Sua mensagem",
     "placeholder": "Adicione outra instrução ou escreva seu próprio próximo passo…",
     "add": "Adicionar a seleção ao rascunho",
     "sendOne": "Enviar {{count}} passo",
-    "sendMany": "Enviar {{count}} passos"
+    "sendMany": "Enviar {{count}} passos",
+    "auto": "Auto"
   },
   "value": {
     "none": "Nenhum",

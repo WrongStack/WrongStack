@@ -1066,12 +1066,13 @@
   },
   "nextSteps": {
     "title": "Önerilen sonraki adımlar",
-    "body": "Önerileri seç, istersen kendi mesajını ekle ve hepsini birlikte gönder ya da önce düzenlemek için taslağına ekle.",
+    "hint": "Adımları seçin ve mesajınızı ekleyin",
     "message": "Mesajın",
     "placeholder": "Başka bir talimat ekle ya da kendi sonraki adımını yaz…",
     "add": "Seçilenleri taslağa ekle",
     "sendOne": "{{count}} adımı gönder",
-    "sendMany": "{{count}} adımı gönder"
+    "sendMany": "{{count}} adımı gönder",
+    "auto": "Otomatik"
   },
   "value": {
     "none": "Yok",

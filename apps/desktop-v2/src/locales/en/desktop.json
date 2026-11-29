@@ -1066,12 +1066,13 @@
   },
   "nextSteps": {
     "title": "Suggested next steps",
-    "body": "Choose suggestions, add your own message if you like, and send them together, or add them to your draft to edit first.",
+    "hint": "Select steps and add your message",
     "message": "Your message",
     "placeholder": "Add another instruction or write your own next step…",
     "add": "Add selected to draft",
     "sendOne": "Send {{count}} step",
-    "sendMany": "Send {{count}} steps"
+    "sendMany": "Send {{count}} steps",
+    "auto": "Auto"
   },
   "value": {
     "none": "None",

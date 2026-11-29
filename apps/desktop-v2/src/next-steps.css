@@ -1,82 +1,280 @@
+/* Suggestions are actions, grouped apart from the answer (WebUI parity): an accent-tinted card
+   on the composer's column, a tinted header strip, whole-row choices whose index badge is the
+   checkbox and turns into a check, and a footer that sends the selection with an optional
+   message. Radii come from the tokens only; square-corners.css owns the square invariant. */
 .next-steps-panel {
   margin: 0 var(--composer-inline) 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
-  background: var(--raised);
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--accent) 35%, var(--border));
+  border-radius: var(--corner-lg);
+  background: color-mix(in oklch, var(--accent) 4%, var(--raised));
+  box-shadow:
+    0 1px 2px color-mix(in srgb, black 14%, transparent),
+    0 10px 28px -16px color-mix(in srgb, black 35%, transparent);
 }
 .next-steps-panel > summary {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 10px;
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--muted);
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 12px;
   list-style: none;
+  cursor: pointer;
+  user-select: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  background: color-mix(in oklch, var(--accent) 7%, var(--raised));
+  border-bottom: 1px solid color-mix(in oklch, var(--accent) 15%, var(--border));
 }
 .next-steps-panel > summary::-webkit-details-marker {
   display: none;
 }
-.next-steps-panel > summary svg {
+.next-steps-panel:not([open]) > summary {
+  border-bottom-color: transparent;
+}
+.next-steps-emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
   color: var(--accent);
+  background: color-mix(in oklch, var(--accent) 15%, transparent);
+  border-radius: var(--corner-sm);
 }
-.next-steps-panel > summary small {
+.next-steps-title {
+  flex: none;
+}
+.next-steps-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.next-steps-count {
+  flex: none;
   margin-left: auto;
+  font: 500 11px / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
 }
-.next-steps-body {
+.next-steps-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 140ms ease;
+}
+.next-steps-panel:not([open]) .next-steps-chevron {
+  transform: rotate(-90deg);
+}
+
+.next-steps-list {
+  display: grid;
+  gap: 2px;
+  padding: 6px;
   max-height: min(36vh, 20rem);
   overflow: auto;
-  border-top: 1px solid var(--border);
-  padding: 10px;
 }
-.next-steps-body p {
-  font-size: 11px;
-  color: var(--muted);
-  margin: 0 0 8px;
+.next-step-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .next-step {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 7px 0;
-  font-size: 12px;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--corner-md);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.next-step:hover {
+  background: color-mix(in oklch, var(--accent) 8%, transparent);
+  border-color: color-mix(in oklch, var(--accent) 22%, transparent);
+}
+.next-step:has(input:checked) {
+  background: color-mix(in oklch, var(--accent) 11%, transparent);
+  border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--accent) 25%, transparent);
+}
+/* The badge is the checkbox: it shows the step's index and becomes a check when chosen. */
+.next-step > input {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  font: 600 11px / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: color-mix(in oklch, var(--muted) 14%, transparent);
+  border-radius: var(--corner-sm);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.next-step > input::before {
+  content: attr(data-index);
+}
+.next-step:hover > input {
+  color: var(--accent);
+  background: color-mix(in oklch, var(--accent) 18%, transparent);
+}
+.next-step > input:checked,
+.next-step > input:checked:hover {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.next-step > input:checked::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+/* Focus is drawn on the whole row, which is what the eye follows. */
+.next-step:has(> input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.next-step > input:focus-visible {
+  outline: none;
+}
+.next-step-arrow {
+  flex: none;
+  color: var(--muted);
+  opacity: 0.75;
+  transition:
+    color 120ms ease,
+    opacity 120ms ease,
+    transform 120ms ease;
+}
+.next-step:hover .next-step-arrow {
+  transform: translateX(2px);
+}
+.next-step:hover .next-step-arrow,
+.next-step:has(input:checked) .next-step-arrow {
+  color: var(--accent);
+  opacity: 1;
+}
+.next-step-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
-.next-step input {
+.next-step:has(input:checked) .next-step-text {
+  font-weight: 500;
+}
+.next-step-click {
   flex: none;
-  margin-top: 2px;
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.next-step:hover .next-step-click {
+  opacity: 0.8;
+}
+.next-step:has(input:checked) .next-step-click {
+  display: none;
+}
+.next-step-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 2px 7px;
+  font-size: 11px;
+  color: var(--text);
+  background: color-mix(in oklch, var(--accent) 10%, transparent);
+  border-radius: var(--corner-sm);
+}
+.next-step-auto svg {
+  color: var(--accent);
+}
+
+.next-steps-footer {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid color-mix(in oklch, var(--accent) 15%, var(--border));
 }
 .next-steps-message {
   display: grid;
-  gap: 5px;
-  margin: 6px 0 0;
+  gap: 6px;
+}
+.next-steps-message-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
+  font-weight: 500;
   color: var(--muted);
 }
+.next-steps-message-label svg {
+  color: var(--accent);
+}
 .next-steps-message textarea {
-  min-height: 3.2em;
-  padding: 6px 8px;
+  min-height: 4.6em;
+  padding: 7px 9px;
   font: inherit;
   font-size: 13px;
+  line-height: 1.5;
   color: var(--text);
   resize: vertical;
   background: var(--base);
   border: 1px solid var(--border);
   border-radius: var(--corner-sm);
 }
+.next-steps-message textarea::placeholder {
+  color: var(--muted);
+}
+.next-steps-message textarea:focus-visible {
+  border-color: var(--accent-border);
+}
 .next-steps-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  margin-top: 8px;
+}
+/* A narrow composer keeps the header's name and count and drops its hint. */
+@container composer (max-width: 560px) {
+  .next-steps-hint {
+    display: none;
+  }
 }
 .auto-continue {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 0 0 8px;
+  margin: 0 var(--composer-inline) 8px;
   padding: 8px 12px;
   border: 1px solid var(--accent);
   border-radius: var(--corner-md);

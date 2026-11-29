@@ -1066,12 +1066,13 @@
   },
   "nextSteps": {
     "title": "Passaggi successivi suggeriti",
-    "body": "Scegli i suggerimenti, aggiungi un tuo messaggio se vuoi e inviali insieme, oppure aggiungili alla bozza per modificarli prima.",
+    "hint": "Seleziona i passaggi e aggiungi un messaggio",
     "message": "Il tuo messaggio",
     "placeholder": "Aggiungi un’altra istruzione o scrivi il tuo passaggio successivo…",
     "add": "Aggiungi la selezione alla bozza",
     "sendOne": "Invia {{count}} passaggio",
-    "sendMany": "Invia {{count}} passaggi"
+    "sendMany": "Invia {{count}} passaggi",
+    "auto": "Auto"
   },
   "value": {
     "none": "Nessuno",

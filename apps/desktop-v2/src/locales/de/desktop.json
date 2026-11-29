@@ -1066,12 +1066,13 @@
   },
   "nextSteps": {
     "title": "Vorgeschlagene nächste Schritte",
-    "body": "Wähle Vorschläge, füge bei Bedarf eine eigene Nachricht hinzu und sende sie zusammen, oder übernimm sie zum Bearbeiten in deinen Entwurf.",
+    "hint": "Schritte auswählen und deine Nachricht hinzufügen",
     "message": "Deine Nachricht",
     "placeholder": "Füge eine weitere Anweisung hinzu oder schreibe deinen eigenen nächsten Schritt…",
     "add": "Auswahl zum Entwurf hinzufügen",
     "sendOne": "{{count}} Schritt senden",
-    "sendMany": "{{count}} Schritte senden"
+    "sendMany": "{{count}} Schritte senden",
+    "auto": "Auto"
   },
   "value": {
     "none": "Keine",

@@ -1066,12 +1066,13 @@
   },
   "nextSteps": {
     "title": "Prochaines étapes suggérées",
-    "body": "Choisissez des suggestions, ajoutez votre propre message si vous le souhaitez et envoyez-les ensemble, ou ajoutez-les à votre brouillon pour les modifier.",
+    "hint": "Sélectionnez des étapes et ajoutez votre message",
     "message": "Votre message",
     "placeholder": "Ajoutez une autre instruction ou rédigez votre propre prochaine étape…",
     "add": "Ajouter la sélection au brouillon",
     "sendOne": "Envoyer {{count}} étape",
-    "sendMany": "Envoyer {{count}} étapes"
+    "sendMany": "Envoyer {{count}} étapes",
+    "auto": "Auto"
   },
   "value": {
     "none": "Aucune",

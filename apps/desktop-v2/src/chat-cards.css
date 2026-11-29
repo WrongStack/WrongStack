@@ -268,7 +268,7 @@
   border-radius: var(--corner-lg);
   background: color-mix(in oklch, hsl(var(--ws-warning)) 5%, var(--raised));
 }
-.engine-workspace :is(.scheduled-jobs, .session-todos, .next-steps-panel, .composer-queue) {
+.engine-workspace :is(.scheduled-jobs, .session-todos, .composer-queue) {
   border-color: var(--border);
   border-radius: var(--corner-lg);
   background: var(--raised);
