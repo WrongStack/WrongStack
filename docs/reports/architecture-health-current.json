@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T19:51:25.040Z",
+  "generatedAt": "2026-11-29T21:19:48.206Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6707,
-    "testFiles": 6646,
-    "sourceLines": 1375254,
+    "sourceFiles": 6708,
+    "testFiles": 6647,
+    "sourceLines": 1375260,
     "workspaceEdges": 268,
-    "moduleEdges": 19755,
+    "moduleEdges": 19759,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -427,8 +427,8 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 614,
-      "testFiles": 425,
+      "sourceFiles": 615,
+      "testFiles": 426,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -447,7 +447,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 425
+          "testFiles": 426
         }
       ]
     },
@@ -2084,6 +2084,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/display-language.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/display-path.test.ts",
         "projects": [
           "root-node"
         ]

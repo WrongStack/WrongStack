@@ -22,6 +22,7 @@ import {
   useState,
 } from 'react';
 import { useDesktopText } from './desktop-i18n';
+import { displayPath } from './display-path';
 import { projectHttp } from './engine-http';
 import { entries, record } from './engine-values';
 import { FileWorkspace } from './FileWorkspace';
@@ -483,7 +484,7 @@ function ProjectOverview({
           <h1>{project.name}</h1>
           <span>
             <Folder size={14} aria-hidden="true" />
-            <code>{project.root}</code>
+            <code>{displayPath(project.root)}</code>
           </span>
         </div>
         <div className="overview-actions">

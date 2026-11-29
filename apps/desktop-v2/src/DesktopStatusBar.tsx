@@ -1,6 +1,7 @@
 import { Folder } from 'lucide-react';
 import { useDesktopText } from './desktop-i18n';
 import { desktopVersion } from './desktop-version';
+import { displayPath } from './display-path';
 import type { Project } from './model';
 import { TooltipHint } from './ui';
 import './desktop-chrome.css';
@@ -24,9 +25,7 @@ export function DesktopStatusBar({
   const connection = t(connected ? 'topbar.connected' : 'topbar.disconnected');
   const version = desktopVersion();
   // Keep the canonical project root intact; only the label uses ordinary Windows spelling.
-  const displayRoot = project?.root
-    .replace(/^\\\\\?\\UNC\\/i, '\\\\')
-    .replace(/^\\\\\?\\(?=[a-z]:\\)/i, '');
+  const displayRoot = project?.root === undefined ? undefined : displayPath(project.root);
   return (
     <footer className="desktop-status-bar select-none">
       <div className="desktop-status-context">

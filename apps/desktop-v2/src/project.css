@@ -1881,8 +1881,15 @@
   }
 }
 .project-tools-menu.overview .mailbox-unread {
+  display: -webkit-box;
   margin-top: 4px;
+  overflow: hidden;
   color: var(--accent);
+  overflow-wrap: anywhere;
+  /* The newest subject can be a long recap line; the Mailbox page shows it whole. */
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 .project-tools-menu.overview .mailbox-unread strong {
   display: inline;

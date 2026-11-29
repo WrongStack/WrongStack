@@ -15,6 +15,7 @@ import {
   Map as MapIcon,
 } from 'lucide-react';
 import { useDesktopText } from './desktop-i18n';
+import { displayPath } from './display-path';
 import { Button } from './ui';
 import './conversation-welcome.css';
 // The DESIGN.md callout shares Design Studio's look.
@@ -73,7 +74,7 @@ export function ConversationWelcome({
           {root && (
             <div>
               <dt>{t('chatView.welcomeDirectory')}</dt>
-              <dd title={root}>{root}</dd>
+              <dd title={displayPath(root)}>{displayPath(root)}</dd>
             </div>
           )}
         </dl>

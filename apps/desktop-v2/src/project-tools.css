@@ -155,6 +155,9 @@
 }
 .project-tools-menu.overview .project-tool-copy {
   display: grid;
+  /* One track no wider than the card: an auto track grew to the longest unbroken word in a
+     badge (a mailbox subject's session ID) and pushed every line past the card's edge. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   flex: 1;
   min-width: 0;

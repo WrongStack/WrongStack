@@ -70,19 +70,14 @@ export function MailboxUnread({
     return () => clearTimeout(timer);
   }, [command, trigger]);
   if (!summary || summary.count === '0') return null;
+  const newest = summary.latest
+    ? t('shellText.newestFrom', { from: summary.latest.from, subject: summary.latest.subject })
+    : '';
+  // The overview clamps a long subject to three lines; the tooltip keeps it whole.
   return (
-    <span className="mailbox-unread" role="status">
+    <span className="mailbox-unread" role="status" title={newest || undefined}>
       <strong>{t('shellText.unread', { count: summary.count })}</strong>
-      {summary.latest && (
-        <>
-          {' '}
-          ·{' '}
-          {t('shellText.newestFrom', {
-            from: summary.latest.from,
-            subject: summary.latest.subject,
-          })}
-        </>
-      )}
+      {newest && <> · {newest}</>}
     </span>
   );
 }

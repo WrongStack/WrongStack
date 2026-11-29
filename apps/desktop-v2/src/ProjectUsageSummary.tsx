@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { displayLocale } from './display-dates';
+import { displayPath } from './display-path';
 import type { EngineCommand } from './engine-operations';
 import { entries, record } from './engine-values';
 import { ProjectSideEffectsSummary } from './ProjectSideEffectsSummary';
@@ -184,7 +185,7 @@ export function ProjectUsageSummary({
                 <tbody>
                   {usage.projects.map((row) => (
                     <tr key={row.root}>
-                      <td title={row.root}>{row.name}</td>
+                      <td title={displayPath(row.root)}>{row.name}</td>
                       <td>
                         {row.error
                           ? t('historyView.usage.notRead', { error: row.error })
