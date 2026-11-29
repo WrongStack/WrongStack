@@ -2,12 +2,12 @@ import { Folder } from 'lucide-react';
 import { useDesktopText } from './desktop-i18n';
 import { desktopVersion } from './desktop-version';
 import type { Project } from './model';
+import { TooltipHint } from './ui';
 import './desktop-chrome.css';
 
 /**
  * The window's bottom line: where the open project lives on disk, then the version, the live
- * sessions and the engine connection. The project's and session's names are the top bar's; the
- * status bar repeated them (and said "Mission control" on Settings and Appearance).
+ * sessions and the engine connection.
  */
 export function DesktopStatusBar({
   project,
@@ -28,37 +28,47 @@ export function DesktopStatusBar({
     .replace(/^\\\\\?\\UNC\\/i, '\\\\')
     .replace(/^\\\\\?\\(?=[a-z]:\\)/i, '');
   return (
-    <footer className="desktop-status-bar">
+    <footer className="desktop-status-bar select-none">
       <div className="desktop-status-context">
         {displayRoot && (
-          <span title={displayRoot}>
-            <Folder size={13} aria-hidden="true" />
-            <span>{displayRoot}</span>
-          </span>
+          <TooltipHint label={displayRoot} side="top" align="start">
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-ds-muted transition-colors hover:text-ds-ink">
+              <Folder size={12} aria-hidden="true" className="shrink-0" />
+              <span>{displayRoot}</span>
+            </span>
+          </TooltipHint>
         )}
       </div>
       <div className="desktop-status-meta">
-        {version && <span className="desktop-status-version">v{version}</span>}
-        {liveCount > 0 && (
-          <button
-            type="button"
-            className="desktop-status-live"
-            title={t('topbar.liveTitle')}
-            onClick={onShowLive}
-          >
-            {t('topbar.live', { count: liveCount })}
-          </button>
+        {version && (
+          <span className="desktop-status-version font-ds-mono text-[10.5px] text-ds-subtle">
+            v{version}
+          </span>
         )}
-        <span
-          className="desktop-status-connection"
-          role="status"
-          aria-label={connection}
-          title={connection}
-          data-connected={connected}
-        >
-          <i aria-hidden="true" />
-          <span>{connection}</span>
-        </span>
+        {liveCount > 0 && (
+          <TooltipHint label={t('topbar.liveTitle')} side="top">
+            <button
+              type="button"
+              data-ds="true"
+              className="desktop-status-live inline-flex h-5 items-center gap-1.5 rounded-ds-pill bg-ds-accent-soft px-2 text-[11px] font-medium text-ds-accent-ink tabular-nums transition-colors hover:bg-[color-mix(in_oklab,var(--accent)_22%,var(--base))]"
+              onClick={onShowLive}
+            >
+              <span aria-hidden="true" className="size-1.5 rounded-ds-pill bg-ds-accent" />
+              {t('topbar.live', { count: liveCount })}
+            </button>
+          </TooltipHint>
+        )}
+        <TooltipHint label={connection} side="top" align="end">
+          <span
+            className="desktop-status-connection inline-flex items-center gap-1.5 rounded-ds-pill px-1.5 py-0.5 text-[11px] text-ds-muted"
+            role="status"
+            aria-label={connection}
+            data-connected={connected}
+          >
+            <i aria-hidden="true" className="rounded-ds-pill" />
+            <span>{connection}</span>
+          </span>
+        </TooltipHint>
       </div>
     </footer>
   );

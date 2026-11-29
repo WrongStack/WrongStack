@@ -1,22 +1,12 @@
-/* The composer's model switcher: a light list above the composer, one row per provider/agent. */
+/* The composer's model switcher: a Radix Popover above the composer, one row per provider/agent. */
 .model-switcher {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  inset-inline-start: 6px;
-  z-index: 26;
   display: flex;
   flex-direction: column;
-  inline-size: min(400px, calc(100cqw - 24px));
-  max-block-size: min(560px, 50dvh);
+  inline-size: min(400px, var(--radix-popover-content-available-width, calc(100vw - 20px)));
+  max-block-size: min(560px, var(--radix-popover-content-available-height, 50dvh));
   container: model-switcher / inline-size;
   overflow: hidden;
-  border: 1px solid var(--border);
   border-radius: var(--corner-lg);
-  background: var(--raised);
-  box-shadow:
-    0 18px 44px -14px color-mix(in srgb, black 55%, transparent),
-    0 2px 6px color-mix(in srgb, black 18%, transparent);
-  color: var(--text);
 }
 .model-switcher-body {
   display: flex;

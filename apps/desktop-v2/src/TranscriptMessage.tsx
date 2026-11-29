@@ -25,6 +25,7 @@ import { MarkdownContent } from './MarkdownContent';
 import type { MessageAction } from './message-action';
 import { TranscriptTimestamp } from './TranscriptTimestamp';
 import { LiveRunActivity, TurnTools } from './TurnTools';
+import { TooltipHint } from './ui';
 import './transcript-message.css';
 
 const CouncilCard = lazy(() => import('./CouncilCard'));
@@ -109,16 +110,18 @@ export function TranscriptMessage({
           </span>
           <span className="message-actions">
             {pin && (
-              <button
-                type="button"
-                className="copy-button"
-                aria-pressed={pin.active}
-                onClick={pin.toggle}
-                title={t(pin.active ? 'messagePins.unpin' : 'messagePins.pin')}
-              >
-                {pin.active ? <PinOff size={12} /> : <Pin size={12} />}
-                <span>{t(pin.active ? 'messagePins.unpin' : 'messagePins.pin')}</span>
-              </button>
+              <TooltipHint label={t(pin.active ? 'messagePins.unpin' : 'messagePins.pin')}>
+                <button
+                  type="button"
+                  data-ds="true"
+                  className="copy-button rounded-ds-sm transition-colors hover:bg-ds-hover hover:text-ds-ink"
+                  aria-pressed={pin.active}
+                  onClick={pin.toggle}
+                >
+                  {pin.active ? <PinOff size={12} /> : <Pin size={12} />}
+                  <span>{t(pin.active ? 'messagePins.unpin' : 'messagePins.pin')}</span>
+                </button>
+              </TooltipHint>
             )}
             {edit && (
               <ActionButton action={edit} label={t('message.edit')} title={t('message.editTitle')}>
@@ -135,16 +138,18 @@ export function TranscriptMessage({
               </ActionButton>
             )}
             {answer && (
-              <button
-                type="button"
-                className="copy-button"
-                aria-pressed={source}
-                title={source ? t('message.showFormatted') : t('message.showSource')}
-                onClick={() => setSource(!source)}
-              >
-                <Code2 size={12} />{' '}
-                <span>{source ? t('message.formatted') : t('message.source')}</span>
-              </button>
+              <TooltipHint label={source ? t('message.showFormatted') : t('message.showSource')}>
+                <button
+                  type="button"
+                  data-ds="true"
+                  className="copy-button rounded-ds-sm transition-colors hover:bg-ds-hover hover:text-ds-ink"
+                  aria-pressed={source}
+                  onClick={() => setSource(!source)}
+                >
+                  <Code2 size={12} />{' '}
+                  <span>{source ? t('message.formatted') : t('message.source')}</span>
+                </button>
+              </TooltipHint>
             )}
             <CopyButton text={message.text} label={t('message.copy')} />
           </span>

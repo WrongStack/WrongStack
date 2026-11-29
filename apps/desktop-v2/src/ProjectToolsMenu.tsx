@@ -52,6 +52,7 @@ export function ProjectToolsMenu({
                 return (
                   <button
                     type="button"
+                    data-ds="true"
                     key={id}
                     className="project-tool"
                     aria-label={launcher ? t(`pages.${id}`) : undefined}

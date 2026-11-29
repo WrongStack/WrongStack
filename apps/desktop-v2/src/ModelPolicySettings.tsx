@@ -6,8 +6,9 @@ import { record } from './engine-values';
 import { FallbackSuggestions } from './FallbackSuggestions';
 import { ModelReferenceField } from './ModelReferenceField';
 import { modelRef, modelRefPatch } from './model-reference-options';
-import { validSettingsName, withoutSetting } from './settings-save-model';
 import { ModelCatalogProvider } from './saved-model-catalog';
+import { validSettingsName, withoutSetting } from './settings-save-model';
+import { Badge, Button, TooltipHint } from './ui';
 
 type Row = Record<string, unknown>;
 export interface PolicyProps {
@@ -35,7 +36,7 @@ export function OrderedModelChain({
     <section className="policy-chain" aria-label={label}>
       <header>
         <h3>{label}</h3>
-        <span>{t('modelPolicy.chainCount', { count: chain.length })}</span>
+        <Badge tone="neutral">{t('modelPolicy.chainCount', { count: chain.length })}</Badge>
       </header>
       {chain.map((model, i) => (
         <div className="policy-chain-row" key={i}>
@@ -47,43 +48,42 @@ export function OrderedModelChain({
             value={model}
             onChange={(v) => onChange(chain.map((old, n) => (n === i ? v : old)))}
           />
-          <button
+          <Button
             type="button"
-            className="icon-button"
+            variant="icon"
+            size="icon-sm"
             disabled={i === 0}
             aria-label={t('modelPolicy.moveUp', { label, number: i + 1 })}
             onClick={() => move(i, -1)}
           >
             <ArrowUp size={14} />
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="icon-button"
+            variant="icon"
+            size="icon-sm"
             disabled={i === chain.length - 1}
             aria-label={t('modelPolicy.moveDown', { label, number: i + 1 })}
             onClick={() => move(i, 1)}
           >
             <ArrowDown size={14} />
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="icon-button danger"
+            variant="danger"
+            size="icon-sm"
             aria-label={t('modelPolicy.removeModel', { label, number: i + 1 })}
             onClick={() => onChange(chain.filter((_, n) => n !== i))}
           >
             <Trash2 size={14} />
-          </button>
+          </Button>
         </div>
       ))}
       {!chain.length && <p className="field-help">{t('modelPolicy.noModels')}</p>}
-      <button
-        type="button"
-        className="button secondary small"
-        onClick={() => onChange([...chain, ''])}
-      >
+      <Button type="button" variant="secondary" size="sm" onClick={() => onChange([...chain, ''])}>
         <Plus size={13} />
         {t('modelPolicy.addModel')}
-      </button>
+      </Button>
     </section>
   );
 }
@@ -135,10 +135,10 @@ export function FallbackPolicySettings({ draft, change, command }: PolicyProps) 
               placeholder={t('modelPolicy.newProfilePlaceholder')}
             />
           </label>
-          <button type="button" className="button secondary" disabled={!name.trim()} onClick={add}>
+          <Button type="button" variant="secondary" disabled={!name.trim()} onClick={add}>
             <Plus size={14} />
             {t('modelPolicy.createProfile')}
-          </button>
+          </Button>
         </section>
         {error && (
           <p className="session-error" role="alert">
@@ -152,25 +152,30 @@ export function FallbackPolicySettings({ draft, change, command }: PolicyProps) 
                 <span className="eyebrow">{t('modelPolicy.profileEyebrow')}</span>
                 <h3>{id}</h3>
               </div>
-              <button
+              <Button
                 type="button"
-                className="button secondary small"
+                variant="secondary"
+                size="sm"
                 onClick={() => change('fallbackModels', Array.isArray(chain) ? [...chain] : [])}
               >
                 {t('modelPolicy.useDefault')}
-              </button>
-              <button
-                type="button"
-                className="icon-button danger"
-                disabled={refs(id)}
-                title={
+              </Button>
+              <TooltipHint
+                label={
                   refs(id) ? t('modelPolicy.removeBlocked') : t('modelPolicy.removeProfileTitle')
                 }
-                aria-label={t('modelPolicy.removeProfile', { id })}
-                onClick={() => change('fallbackProfiles', withoutSetting(profiles, id))}
               >
-                <Trash2 size={15} />
-              </button>
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="icon-sm"
+                  disabled={refs(id)}
+                  aria-label={t('modelPolicy.removeProfile', { id })}
+                  onClick={() => change('fallbackProfiles', withoutSetting(profiles, id))}
+                >
+                  <Trash2 size={15} />
+                </Button>
+              </TooltipHint>
             </header>
             <OrderedModelChain
               label={t('modelPolicy.profileChain', { id })}
@@ -275,10 +280,10 @@ export function RoutingPolicySettings({ draft, change, command }: PolicyProps) {
               <option key={id} value={id} />
             ))}
           </datalist>
-          <button type="button" className="button secondary" disabled={!name.trim()} onClick={add}>
+          <Button type="button" variant="secondary" disabled={!name.trim()} onClick={add}>
             <Plus size={14} />
             {t('modelPolicy.addRoute')}
-          </button>
+          </Button>
         </section>
         {error && (
           <p role="alert" className="session-error">
@@ -298,14 +303,15 @@ export function RoutingPolicySettings({ draft, change, command }: PolicyProps) {
                   </span>
                   <h3>{id}</h3>
                 </div>
-                <button
+                <Button
                   type="button"
-                  className="icon-button danger"
+                  variant="danger"
+                  size="icon-sm"
                   aria-label={t('modelPolicy.removeRoute', { id })}
                   onClick={() => change('modelMatrix', withoutSetting(routes, id))}
                 >
                   <Trash2 size={15} />
-                </button>
+                </Button>
               </header>
               <div className="policy-field-grid">
                 <ModelReferenceField

@@ -1,5 +1,5 @@
 import { Copy, FolderOpen, Pencil, Trash2, Undo2, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { FileContextMenu } from './FileContextMenu';
 import { fileName } from './file-model';
@@ -8,6 +8,8 @@ import type { FileWorkspaceModel } from './file-workspace-model';
 import type { Action } from './file-workspace-types';
 import { GitHunkReview } from './GitHunkReview';
 import { MergeConflictReview } from './MergeConflictReview';
+import { Modal } from './Modal';
+import { Button } from './ui';
 
 export function FileWorkspaceActionDialogs({ model }: { model: FileWorkspaceModel }) {
   const {
@@ -186,24 +188,22 @@ function FileActionDialog({
   onReload: () => void;
 }) {
   const { t } = useDesktopText();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
+  const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const title = t(`fileView.title.${action.kind}`);
   const destructive = ['delete', 'discard'].includes(action.kind);
   return (
-    <dialog ref={dialog} className="modal file-action-dialog" aria-label={title} onCancel={onClose}>
+    <Modal title={title} className="file-action-dialog" initialFocus={field} onClose={onClose}>
       <header>
         <h2>{title}</h2>
-        <button
+        <Button
           type="button"
-          className="icon-button"
+          variant="icon"
+          size="icon-sm"
           aria-label={t('fileView.closeAction')}
           onClick={onClose}
         >
           <X size={16} />
-        </button>
+        </Button>
       </header>
       <form
         onSubmit={(event) => {
@@ -237,24 +237,24 @@ function FileActionDialog({
                   : t('fileView.relativePath')}
             {action.kind === 'comment' || action.kind === 'commit' ? (
               <textarea
+                ref={field}
                 id="file-action-value"
                 aria-label={
                   action.kind === 'comment' ? t('fileView.reviewNote') : t('fileView.commitMessage')
                 }
                 rows={4}
                 required
-                autoFocus
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
               />
             ) : (
               <input
+                ref={field}
                 id="file-action-value"
                 aria-label={
                   action.kind === 'move' ? t('fileView.destination') : t('fileView.relativePath')
                 }
                 required={action.kind !== 'move'}
-                autoFocus
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
               />
@@ -262,38 +262,34 @@ function FileActionDialog({
           </label>
         )}
         <footer>
-          <button type="button" className="button secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             {t('fileView.cancel')}
-          </button>
+          </Button>
           {action.kind === 'close' ? (
             <>
-              <button type="button" className="button secondary danger" onClick={onDiscard}>
+              <Button type="button" variant="danger" onClick={onDiscard}>
                 {t('fileView.discardDraft')}
-              </button>
-              <button type="button" className="button primary" disabled={busy} onClick={onSave}>
+              </Button>
+              <Button type="button" variant="primary" disabled={busy} onClick={onSave}>
                 {t('fileView.saveClose')}
-              </button>
+              </Button>
             </>
           ) : action.kind === 'conflict' ? (
             <>
-              <button type="button" className="button secondary" onClick={onReload}>
+              <Button type="button" variant="secondary" onClick={onReload}>
                 {t('fileView.reload')}
-              </button>
-              <button type="button" className="button primary" disabled={busy} onClick={onDiscard}>
+              </Button>
+              <Button type="button" variant="primary" disabled={busy} onClick={onDiscard}>
                 {t('fileView.overwrite')}
-              </button>
+              </Button>
             </>
           ) : (
-            <button
-              type="submit"
-              disabled={busy}
-              className={`button ${destructive ? 'secondary danger' : 'primary'}`}
-            >
+            <Button type="submit" disabled={busy} variant={destructive ? 'danger' : 'primary'}>
               {busy ? t('fileView.working') : title}
-            </button>
+            </Button>
           )}
         </footer>
       </form>
-    </dialog>
+    </Modal>
   );
 }

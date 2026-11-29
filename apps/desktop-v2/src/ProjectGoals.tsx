@@ -21,6 +21,7 @@ import { matchingGoalAssessment } from './goal-assessment';
 import { type GoalBudgetWords, goalBudgetPayload, goalBudgetText } from './goal-budget-model';
 import type { RunFocus } from './kanban-board-source';
 import { ProjectMission } from './ProjectMission';
+import { Badge, Button, SearchField } from './ui';
 import './project-goals.css';
 
 const label = (value: unknown, fallback = '—') =>
@@ -266,19 +267,19 @@ export function ProjectGoals({
           <p>{t('goals.intro')}</p>
         </div>
         <div className="goal-header-actions">
-          <button
+          <Button
             type="button"
-            className="button secondary"
+            variant="secondary"
             onClick={() => {
               void sendRequest('goal.list', {}, 'refresh');
               void send('goal-state.get').catch((e) => setError(String(e)));
             }}
           >
             <RefreshCw size={14} /> {t('goals.refresh')}
-          </button>
-          <button type="button" className="button primary" onClick={startNew}>
+          </Button>
+          <Button type="button" variant="primary" onClick={startNew}>
             <Plus size={14} /> {t('goals.new')}
-          </button>
+          </Button>
         </div>
       </header>
       {error && (
@@ -330,14 +331,14 @@ export function ProjectGoals({
               <strong>{t('goals.feasibility')}</strong>
               <p>{t('goals.feasibilityHelp')}</p>
             </div>
-            <button
+            <Button
               type="button"
-              className="button secondary"
+              variant="secondary"
               disabled={!title.trim() || assessing}
               onClick={() => void assess()}
             >
               {assessing ? t('goals.assessing') : t('goals.assess')}
-            </button>
+            </Button>
           </div>
           {assessment && (
             <div className="goal-assessment-result" role="status">
@@ -466,17 +467,17 @@ export function ProjectGoals({
             </label>
           </div>
           <div className="goal-create-actions">
-            <button type="button" className="button secondary" onClick={() => setCreating(false)}>
+            <Button type="button" variant="secondary" onClick={() => setCreating(false)}>
               {t('goals.cancel')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="button primary"
+              variant="primary"
               disabled={!title.trim()}
               onClick={() => void start()}
             >
               <Target size={14} /> {t('goals.start')}
-            </button>
+            </Button>
           </div>
         </section>
       ) : selected ? (
@@ -497,27 +498,45 @@ export function ProjectGoals({
               <h2>{label(goal?.['title'] ?? summary?.['title'], t('goals.goal'))}</h2>
               <p>{label(goal?.['goal'], '')}</p>
               <div className="goal-chips">
-                <span>{named(status)}</span>
-                <span>{readOnly ? t('goals.otherOwner') : t('goals.projectEngine')}</span>
-                {goal?.['verifyTasks'] === true && <span>{t('goals.taskVerification')}</span>}
-                {goal?.['multiBoard'] === true && <span>{t('goals.multipleBoards')}</span>}
+                <Badge
+                  tone={
+                    status === 'running' || status === 'completed'
+                      ? 'success'
+                      : status === 'failed' || status === 'stopped'
+                        ? 'danger'
+                        : status === 'paused'
+                          ? 'warning'
+                          : 'neutral'
+                  }
+                >
+                  {named(status)}
+                </Badge>
+                <Badge tone="neutral">
+                  {readOnly ? t('goals.otherOwner') : t('goals.projectEngine')}
+                </Badge>
+                {goal?.['verifyTasks'] === true && (
+                  <Badge tone="accent">{t('goals.taskVerification')}</Badge>
+                )}
+                {goal?.['multiBoard'] === true && (
+                  <Badge tone="neutral">{t('goals.multipleBoards')}</Badge>
+                )}
                 {goalBudgetText(goal?.['budget'], goal?.['budgetUsage'], budgetWords) && (
-                  <span>
+                  <Badge tone="info">
                     {goalBudgetText(goal?.['budget'], goal?.['budgetUsage'], budgetWords)}
-                  </span>
+                  </Badge>
                 )}
               </div>
             </div>
             <div className="goal-controls">
               {status === 'running' && (
-                <button
+                <Button
                   type="button"
-                  className="button secondary"
+                  variant="secondary"
                   disabled={readOnly}
                   onClick={() => void sendRequest('goal.pause', { goalId: selected }, 'pause')}
                 >
                   <Pause size={14} /> {t('goals.pause')}
-                </button>
+                </Button>
               )}
               {['stopped', 'failed'].includes(status) && !readOnly && (
                 // New limits replace the saved budget when the run resumes; blank keeps it.
@@ -561,9 +580,9 @@ export function ProjectGoals({
                 </details>
               )}
               {['paused', 'stopped', 'failed'].includes(status) && (
-                <button
+                <Button
                   type="button"
-                  className="button secondary"
+                  variant="secondary"
                   disabled={readOnly}
                   onClick={() => {
                     let budget: ReturnType<typeof goalBudgetPayload>;
@@ -590,35 +609,35 @@ export function ProjectGoals({
                   }}
                 >
                   <Play size={14} /> {t('goals.resume')}
-                </button>
+                </Button>
               )}
               {['running', 'paused'].includes(status) &&
                 (stopConfirm ? (
                   <>
                     <span>{t('goals.stopAsk')}</span>
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="danger"
                       onClick={() => {
                         setStopConfirm(false);
                         void sendRequest('goal.stop', { goalId: selected }, 'stop');
                       }}
                     >
                       {t('goals.confirmStop')}
-                    </button>
-                    <button type="button" onClick={() => setStopConfirm(false)}>
+                    </Button>
+                    <Button type="button" variant="ghost" onClick={() => setStopConfirm(false)}>
                       {t('goals.cancel')}
-                    </button>
+                    </Button>
                   </>
                 ) : (
-                  <button
+                  <Button
                     type="button"
-                    className="button secondary"
+                    variant="secondary"
                     disabled={readOnly}
                     onClick={() => setStopConfirm(true)}
                   >
                     <Square size={14} /> {t('goals.stop')}
-                  </button>
+                  </Button>
                 ))}
               {selected && (
                 <GoalRevert
@@ -630,9 +649,9 @@ export function ProjectGoals({
                   readOnly={readOnly}
                 />
               )}
-              <button
+              <Button
                 type="button"
-                className="button secondary"
+                variant="secondary"
                 title={selected ? t('goals.boardHelp') : undefined}
                 onClick={() =>
                   onKanban(
@@ -649,7 +668,7 @@ export function ProjectGoals({
                 }
               >
                 {selected ? t('goals.openBoard') : t('goals.openKanban')}
-              </button>
+              </Button>
             </div>
           </div>
           {!goal ? (
@@ -657,9 +676,9 @@ export function ProjectGoals({
               {!goalError && <LoaderCircle size={22} className="spin" />}
               <p>{goalError ? t('goals.notLoaded') : t('goals.waiting')}</p>
               {selected === pendingStart && (
-                <button
+                <Button
                   type="button"
-                  className="button secondary"
+                  variant="secondary"
                   onClick={() => {
                     setSelected('');
                     setPendingStart('');
@@ -667,7 +686,7 @@ export function ProjectGoals({
                   }}
                 >
                   {t('goals.returnDraft')}
-                </button>
+                </Button>
               )}
             </div>
           ) : (
@@ -872,9 +891,9 @@ export function ProjectGoals({
                             </select>
                           </label>
                           {['failed', 'blocked'].includes(String(task['status'])) && (
-                            <button
+                            <Button
                               type="button"
-                              className="button secondary"
+                              variant="secondary"
                               onClick={() =>
                                 void sendRequest(
                                   'goal.retryTask',
@@ -884,7 +903,7 @@ export function ProjectGoals({
                               }
                             >
                               {t('goals.retryTask')}
-                            </button>
+                            </Button>
                           )}
                           {liveBoard && (
                             <div className="goal-task-actions">
@@ -910,13 +929,13 @@ export function ProjectGoals({
                                     placeholder={t('goals.agentPlaceholder')}
                                   />
                                 </label>
-                                <button
+                                <Button
                                   type="submit"
-                                  className="button secondary"
+                                  variant="secondary"
                                   disabled={Boolean(action)}
                                 >
                                   {t('goals.updateAssignment')}
-                                </button>
+                                </Button>
                               </form>
                               {phases.length > 1 && (
                                 <form
@@ -954,9 +973,9 @@ export function ProjectGoals({
                                   {confirmMove ? (
                                     <>
                                       <p>{t('goals.moveWarning')}</p>
-                                      <button
+                                      <Button
                                         type="button"
-                                        className="button secondary"
+                                        variant="secondary"
                                         disabled={Boolean(action)}
                                         onClick={() => {
                                           setConfirmMove(false);
@@ -972,19 +991,23 @@ export function ProjectGoals({
                                         }}
                                       >
                                         {t('goals.confirmMove')}
-                                      </button>
-                                      <button type="button" onClick={() => setConfirmMove(false)}>
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() => setConfirmMove(false)}
+                                      >
                                         {t('goals.cancel')}
-                                      </button>
+                                      </Button>
                                     </>
                                   ) : (
-                                    <button
+                                    <Button
                                       type="submit"
-                                      className="button secondary"
+                                      variant="secondary"
                                       disabled={!destination || Boolean(action)}
                                     >
                                       {t('goals.moveTask')}
-                                    </button>
+                                    </Button>
                                   )}
                                 </form>
                               )}
@@ -1013,15 +1036,14 @@ export function ProjectGoals({
               <h2>{t('goals.executionGoals')}</h2>
               <p>{t('goals.recordedRuns', { count: goals.length })}</p>
             </div>
-            <label>
-              <span className="sr-only">{t('goals.search')}</span>
-              <input
-                aria-label={t('goals.search')}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('goals.searchPlaceholder')}
-              />
-            </label>
+            <SearchField
+              aria-label={t('goals.search')}
+              value={query}
+              onChange={setQuery}
+              onClear={() => setQuery('')}
+              placeholder={t('goals.searchPlaceholder')}
+              className="w-[240px] max-w-full"
+            />
           </div>
           {!state.results['goal.list'] ? (
             <div className="goal-empty">
@@ -1066,9 +1088,9 @@ export function ProjectGoals({
               <h2>{query ? t('goals.noMatch') : t('goals.none')}</h2>
               <p>{query ? t('goals.tryAnother') : t('goals.createHint')}</p>
               {!query && (
-                <button type="button" className="button primary" onClick={startNew}>
+                <Button type="button" variant="primary" onClick={startNew}>
                   <Plus size={14} /> {t('goals.new')}
-                </button>
+                </Button>
               )}
             </div>
           )}

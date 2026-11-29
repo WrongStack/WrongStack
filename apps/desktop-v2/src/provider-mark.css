@@ -1,0 +1,29 @@
+.provider-mark {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+.provider-mark-logo.is-sm {
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 2px;
+  border-radius: 5px;
+}
+.provider-mark-logo.is-md {
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 4px;
+  border-radius: 6px;
+}
+.provider-mark-agent {
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  padding: 1px;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--muted);
+  box-shadow: 0 0 0 1px var(--border);
+}

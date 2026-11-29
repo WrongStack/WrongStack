@@ -79,13 +79,15 @@ export function AppearanceSettings({ vm }: { vm: DesktopController }) {
           ).map(({ id, label, Icon }) => (
             <button
               type="button"
+              data-ds="true"
+              className="transition-[border-color,background-color,box-shadow,transform] duration-150 hover:border-ds-border-strong hover:bg-ds-overlay"
               key={id}
               aria-pressed={appearance.mode === id}
               onClick={() => changeAppearance({ mode: id })}
             >
-              <Icon size={19} />
+              <Icon size={18} />
               <span>{label}</span>
-              {appearance.mode === id && <Check size={13} />}
+              {appearance.mode === id && <Check size={13} className="text-ds-accent" />}
             </button>
           ))}
         </fieldset>
@@ -203,6 +205,8 @@ export function AppearanceSettings({ vm }: { vm: DesktopController }) {
           {accentThemes.map((theme) => (
             <button
               type="button"
+              data-ds="true"
+              className="transition-[border-color,background-color,box-shadow,transform] duration-150 hover:border-ds-border-strong hover:bg-ds-overlay"
               key={theme.id}
               aria-pressed={appearance.accent === theme.id}
               onClick={() => changeAppearance({ accent: theme.id })}
@@ -222,7 +226,7 @@ export function AppearanceSettings({ vm }: { vm: DesktopController }) {
               </span>
               <span className="theme-label">
                 <strong>{theme.name}</strong>
-                {appearance.accent === theme.id && <Check size={14} />}
+                {appearance.accent === theme.id && <Check size={14} className="text-ds-accent" />}
               </span>
             </button>
           ))}

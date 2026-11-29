@@ -32,10 +32,10 @@ export function Modal({
   useLayoutEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog?.showModal();
+    dialog?.showModal?.();
     initialFocus?.current?.focus();
     return () => {
-      dialog?.close();
+      dialog?.close?.();
       if (!opener?.isConnected) return;
       opener.focus();
       if (document.activeElement !== opener) {

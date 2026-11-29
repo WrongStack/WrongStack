@@ -4,6 +4,7 @@ import { useDesktopText } from './desktop-i18n';
 import { Modal } from './Modal';
 import { sessionStatus, sessionTitle, visibleSessions } from './model';
 import { usePaletteActions } from './palette-actions';
+import { Button } from './ui';
 import type { DesktopController } from './useDesktop';
 import './dialog-search.css';
 
@@ -89,14 +90,14 @@ export function WorkspacePalette({ vm }: { vm: DesktopController }) {
     <Modal className="workspace-palette" onClose={close} initialFocus={input}>
       <header>
         <h2 id="dialog-title">{t('explorer.findAnything')}</h2>
-        <button
-          type="button"
-          className="icon-button"
+        <Button
+          variant="icon"
+          size="icon-sm"
           aria-label={t('workspaceDialog.close')}
           onClick={close}
         >
-          <X size={18} aria-hidden="true" />
-        </button>
+          <X size={16} aria-hidden="true" />
+        </Button>
       </header>
       <div className="dialog-search-field workspace-palette-search">
         <Search size={17} aria-hidden="true" />

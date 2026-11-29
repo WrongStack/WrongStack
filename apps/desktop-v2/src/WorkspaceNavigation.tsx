@@ -10,6 +10,7 @@ import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand } from './engine-operations';
 import type { EngineTab } from './engine-workspace-tabs';
 import { GitChip } from './GitChip';
+import { Button, TooltipHint } from './ui';
 
 /** Navigation stays outside the independently scrolling leader and agent transcripts. */
 export function WorkspaceNavigation({
@@ -40,6 +41,7 @@ export function WorkspaceNavigation({
       ).map(({ name, label, Icon }) => (
         <button
           type="button"
+          data-ds="true"
           key={name}
           className={tab === name ? 'chosen-tab' : ''}
           title={label}
@@ -53,6 +55,7 @@ export function WorkspaceNavigation({
       ))}
       <button
         type="button"
+        data-ds="true"
         className={
           [
             'activity',
@@ -76,15 +79,17 @@ export function WorkspaceNavigation({
         {t('workspace.tools')}
         <ChevronDown size={11} />
       </button>
-      <button
-        type="button"
-        className="icon-button project-tools-button"
-        aria-label={t('workspace.settings')}
-        title={t('workspace.settingsTitle')}
-        onClick={onSettings}
-      >
-        <Settings2 size={15} />
-      </button>
+      <TooltipHint label={t('workspace.settingsTitle')}>
+        <Button
+          variant="icon"
+          size="icon-sm"
+          className="project-tools-button"
+          aria-label={t('workspace.settings')}
+          onClick={onSettings}
+        >
+          <Settings2 size={14} />
+        </Button>
+      </TooltipHint>
       {git && <GitChip {...git} onOpen={() => onSelect('changes')} />}
     </nav>
   );

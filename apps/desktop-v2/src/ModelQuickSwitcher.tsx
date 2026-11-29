@@ -1,13 +1,6 @@
 import type { QuotaSnapshot } from '@wrongstack/project-surfaces/providers/provider-quota-store';
-import { Bot, Check, ChevronDown, KeyRound, LoaderCircle, Search, TimerOff } from 'lucide-react';
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { Check, ChevronDown, KeyRound, LoaderCircle, Search, TimerOff } from 'lucide-react';
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { displayLocale } from './display-dates';
 import type { EngineCommand } from './engine-operations';
@@ -17,12 +10,12 @@ import { compactCount, type PickerModel, pickerModel } from './model-picker-deta
 import { RECENT_MODELS_KEY, readRecentModels, withRecentModel } from './model-recents';
 import { type SwitcherRow, type SwitcherStatus, switcherRows } from './model-switcher-model';
 import { selectableCatalogModels } from './model-visibility';
+import { ProviderMark } from './ProviderMark';
 import { emptyModelPolicy, readProfileModelPolicy } from './profile-model-policy';
 import { providerChoices } from './provider-settings-model';
 import { RuntimeGate } from './RuntimeGate';
 import { useProfileEngine } from './useEngine';
 import './model-switcher.css';
-import { markHue } from './mark-hue';
 
 interface Props {
   session: EngineState;
@@ -232,19 +225,18 @@ function LiveSwitcher({
                   <div className="model-switcher-line">
                     <button
                       type="button"
+                      data-ds="true"
                       className="model-switcher-pick"
                       aria-current={row.current ? 'true' : undefined}
                       disabled={switching !== ''}
                       onClick={() => pick(row)}
                     >
-                      <span
-                        className="model-switcher-mark"
-                        style={{ '--mark-hue': markHue(row.name) } as CSSProperties}
-                        aria-hidden="true"
-                      >
-                        {row.name.slice(0, 1).toUpperCase()}
-                        {row.agent && <Bot size={10} className="model-switcher-agent" />}
-                      </span>
+                      <ProviderMark
+                        size="md"
+                        provider={row.provider}
+                        agent={row.agent}
+                        model={row.model}
+                      />
                       <span className="model-switcher-copy">
                         <strong>{row.name}</strong>
                         {row.subtitle && <small>{row.subtitle}</small>}
@@ -260,7 +252,8 @@ function LiveSwitcher({
                     {!row.agent && (
                       <button
                         type="button"
-                        className="model-switcher-expand icon-button"
+                        data-ds="true"
+                        className="model-switcher-expand"
                         aria-expanded={open}
                         aria-label={t('switcher.models', { name: row.name })}
                         title={t('switcher.models', { name: row.name })}
@@ -283,6 +276,7 @@ function LiveSwitcher({
                           return (
                             <button
                               type="button"
+                              data-ds="true"
                               key={model.id}
                               className="model-switcher-model"
                               aria-current={chosen ? 'true' : undefined}
@@ -309,7 +303,7 @@ function LiveSwitcher({
         </div>
       )}
       <div className="model-switcher-footer">
-        <button type="button" className="model-switcher-all" onClick={onAllModels}>
+        <button type="button" data-ds="true" className="model-switcher-all" onClick={onAllModels}>
           <Search size={13} aria-hidden="true" /> {t('switcher.all')}
         </button>
       </div>

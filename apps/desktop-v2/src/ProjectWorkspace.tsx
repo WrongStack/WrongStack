@@ -50,6 +50,7 @@ import {
 import { RuntimeGate } from './RuntimeGate';
 import { Metric } from './SessionCard';
 import { SkillLibrary } from './SkillLibrary';
+import { Button } from './ui';
 import type { DesktopController } from './useDesktop';
 import { useProjectEngine } from './useEngine';
 import './project-overview.css';
@@ -486,17 +487,17 @@ function ProjectOverview({
           </span>
         </div>
         <div className="overview-actions">
-          <button type="button" className="button secondary" onClick={onOpenPrompts}>
-            <BookOpen size={15} aria-hidden="true" /> {t('composer.library')}
-          </button>
-          <button
-            type="button"
-            className="button primary"
+          <Button variant="secondary" size="sm" onClick={onOpenPrompts}>
+            <BookOpen size={14} aria-hidden="true" /> {t('composer.library')}
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             disabled={vm.pending}
             onClick={() => vm.newSession(project.id)}
           >
-            <Plus size={15} aria-hidden="true" /> {t('fleetView.newSession')}
-          </button>
+            <Plus size={14} aria-hidden="true" /> {t('fleetView.newSession')}
+          </Button>
         </div>
       </header>
       <div className="metrics-strip fleet-kpis project-kpis">
@@ -541,14 +542,14 @@ function ProjectOverview({
             <h2>{t('overview.sessions.title')}</h2>
             <p>{t('overview.sessions.active', { count: sessions.filter(isLive).length })}</p>
           </div>
-          <button
-            type="button"
-            className="button secondary small"
+          <Button
+            variant="secondary"
+            size="xs"
             onClick={() => vm.newSession(project.id, 'terminal')}
           >
             <Terminal size={13} />
             {t('overview.sessions.terminal')}
-          </button>
+          </Button>
         </header>
         {sessions.length ? (
           <div className="project-session-rows">

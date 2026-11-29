@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-11-29T15:00:10.601Z
+**Generated:** 2026-11-29T19:42:47.057Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 51 |
-| Production source files | 6685 |
-| Production source lines | 1372820 |
-| Test files | 6643 |
+| Production source files | 6703 |
+| Production source lines | 1374405 |
+| Test files | 6644 |
 | Workspace dependency edges | 268 |
-| Relative module edges | 19650 |
+| Relative module edges | 19732 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
@@ -40,7 +40,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/contracts | 133 | 15 | @wrongstack/kanban, @wrongstack/primitives |
 | @wrongstack/coordination | 193 | 251 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/core | 665 | 875 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
-| @wrongstack/desktop-v2 | 592 | 422 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/webui-protocol, @wrongstack/webui-server |
+| @wrongstack/desktop-v2 | 610 | 423 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/webui-protocol, @wrongstack/webui-server |
 | @wrongstack/fleet | 65 | 43 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/codebase-index-mcp, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban-mcp, @wrongstack/mailbox-mcp, @wrongstack/mcp, @wrongstack/providers, @wrongstack/requirement-intake-mcp, @wrongstack/sage, @wrongstack/sage-mcp, @wrongstack/sdd, @wrongstack/worktree |
 | @wrongstack/goal | 24 | 40 | @wrongstack/contracts, @wrongstack/core, @wrongstack/worktree |
 | @wrongstack/governance | 45 | 47 | @wrongstack/persistence |
@@ -98,14 +98,14 @@ None.
 | 1162 | `packages/core/src/execution/design-md.ts` |
 | 1146 | `packages/acp/src/client/acp-session.ts` |
 | 1118 | `packages/project-surfaces/src/atlas/codemap-model.ts` |
-| 1080 | `apps/desktop-v2/src/ProjectGoals.tsx` |
+| 1102 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 1042 | `packages/webui/src/components/ChimeraReviewsView.tsx` |
-| 998 | `apps/desktop-v2/src/SessionComposer.tsx` |
+| 1025 | `apps/desktop-v2/src/SessionComposer.tsx` |
 | 965 | `apps/desktop-v2/src/ProjectChimera.tsx` |
-| 962 | `apps/desktop-v2/src/ModelCatalogSettings.tsx` |
-| 957 | `apps/desktop-v2/src/ProjectRequirements.tsx` |
+| 961 | `apps/desktop-v2/src/ProjectRequirements.tsx` |
+| 955 | `apps/desktop-v2/src/ModelCatalogSettings.tsx` |
+| 917 | `apps/desktop-v2/src/SkillLibrary.tsx` |
 | 904 | `packages/codebase/src/infra-parser.ts` |
-| 898 | `apps/desktop-v2/src/SkillLibrary.tsx` |
 | 883 | `packages/builtin-plugins/src/review-followup-briefing.ts` |
 | 878 | `apps/desktop-v2/src/ProjectDesignStudio.tsx` |
 | 872 | `packages/builtin-plugins/src/review-claim-registry.ts` |
@@ -119,7 +119,7 @@ None.
 | 839 | `apps/desktop-v2/src/ProjectMailbox.tsx` |
 | 831 | `packages/core/src/execution/design-draw.ts` |
 | 816 | `packages/client/src/client.ts` |
-| 807 | `apps/desktop-v2/src/WrongStackSettings.tsx` |
+| 809 | `apps/desktop-v2/src/WrongStackSettings.tsx` |
 | 800 | `apps/desktop-v2/src/RosterRuntimeEditor.tsx` |
 | 800 | `packages/vibeui/src/components/resource-hub.tsx` |
 | 792 | `apps/desktop-v2/src/EngineWorkspace.tsx` |
@@ -138,10 +138,10 @@ None.
 | 761 | `packages/coordination/src/multi-agent-coordinator.ts` |
 | 760 | `packages/tools/src/read.ts` |
 | 759 | `packages/coordination/src/sqlite-mailbox.ts` |
+| 758 | `apps/desktop-v2/src/ProjectSdd.tsx` |
 | 758 | `packages/tools/src/process-registry.ts` |
 | 758 | `packages/vector-memory/src/store.ts` |
 | 756 | `packages/fleet/src/host-skill-companion.ts` |
-| 755 | `apps/desktop-v2/src/ProjectSdd.tsx` |
 | 754 | `apps/desktop-v2/src/ProjectSessionHistory.tsx` |
 
 ## Exports only tests reference

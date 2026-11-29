@@ -16,6 +16,7 @@ import type { MemoryContext, MemoryInjectorRun } from './memory-injections';
 import { SessionMemoryInjections } from './SessionMemoryInjections';
 import './composer-dialog.css';
 import { displayLocale } from './display-dates';
+import { Button } from './ui';
 
 export function SessionContextPanel({
   command,
@@ -136,15 +137,15 @@ export function SessionContextPanel({
               <Gauge size={20} /> {t('contextPanel.title')}
             </h2>
           </div>
-          <button
-            type="button"
-            className="icon-button"
+          <Button
+            variant="icon"
+            size="icon-sm"
             aria-label={t('contextPanel.close')}
             disabled={busy}
             onClick={onClose}
           >
-            <X size={18} />
-          </button>
+            <X size={16} />
+          </Button>
         </header>
         <div className="context-inspector-body">
           <p>{t('contextPanel.body')}</p>
@@ -314,67 +315,68 @@ export function SessionContextPanel({
           <SessionMemoryInjections runs={memoryRuns} context={memoryContext} />
         </div>
         <footer>
-          <button
-            type="button"
-            className="button secondary"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy || loading}
             onClick={() => void refresh().catch((e) => setError(String(e)))}
           >
             <RefreshCw size={13} /> {t('contextPanel.refresh')}
-          </button>
-          <button
-            type="button"
-            className="button secondary"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy || running}
             onClick={() => void mutate('repair')}
           >
             {t('contextPanel.repair')}
-          </button>
-          <button
-            type="button"
-            className="button secondary"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy || running}
             onClick={() => void mutate('compact')}
           >
             {t('contextPanel.compact')}
-          </button>
-          <button
-            type="button"
-            className="button secondary"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy || running}
             onClick={() => void mutate('compact-aggressive')}
           >
             {t('contextPanel.compactAggressive')}
-          </button>
-          <button
-            type="button"
-            className="button secondary context-clear-action"
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            className="context-clear-action"
             disabled={busy || running}
             onClick={() => setConfirmClear(true)}
           >
             {t('contextPanel.clear')}
-          </button>
+          </Button>
         </footer>
         {confirmClear && (
           <div className="context-clear-confirm">
             <h3>{t('contextPanel.clearTitle')}</h3>
             <p>{t('contextPanel.clearBody')}</p>
-            <button
-              type="button"
-              className="button secondary"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={busy}
               onClick={() => setConfirmClear(false)}
             >
               {t('contextPanel.keep')}
-            </button>
-            <button
-              type="button"
-              className="button primary"
+            </Button>
+            <Button
+              variant="danger-solid"
+              size="sm"
               disabled={busy || running}
               onClick={() => void mutate('clear')}
             >
               {t('contextPanel.confirmClear')}
-            </button>
+            </Button>
           </div>
         )}
       </div>

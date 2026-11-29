@@ -2,6 +2,7 @@ import { Terminal, Workflow, X } from 'lucide-react';
 import { useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { type Session, sessionTitle } from './model';
+import { TooltipHint } from './ui';
 
 /**
  * One tab of the session strip. Its name is the session's: the first prompt of an agent
@@ -86,6 +87,7 @@ export function SessionTab({
       ) : (
         <button
           type="button"
+          data-ds="true"
           className="session-tab-label"
           id={tabId}
           role="tab"
@@ -112,16 +114,18 @@ export function SessionTab({
         </button>
       )}
       {/* Delete on a focused tab detaches it; this button leaves the Tab order. */}
-      <button
-        type="button"
-        className="session-tab-close"
-        tabIndex={-1}
-        title={t('workbench.detach', { title })}
-        aria-label={t('workbench.detach', { title })}
-        onClick={onClose}
-      >
-        <X size={12} />
-      </button>
+      <TooltipHint label={t('workbench.detach', { title })}>
+        <button
+          type="button"
+          data-ds="true"
+          className="session-tab-close rounded-ds-xs transition-colors hover:bg-ds-hover hover:text-ds-ink"
+          tabIndex={-1}
+          aria-label={t('workbench.detach', { title })}
+          onClick={onClose}
+        >
+          <X size={12} />
+        </button>
+      </TooltipHint>
     </div>
   );
 }

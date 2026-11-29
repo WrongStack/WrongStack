@@ -1,6 +1,8 @@
 import { Plus, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
+import { Modal } from './Modal';
+import { Button } from './ui';
 
 /** Tasks the engine's `kanban.generate` makes from a list: one per non-empty line. */
 export function boardListTasks(text: string): string[] {
@@ -29,35 +31,28 @@ export function BoardDialog({
   onGenerate: (title: string, list: string) => void;
 }) {
   const { t } = useDesktopText();
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    ref.current?.showModal();
-  }, []);
+  const nameField = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<'empty' | 'list'>('empty'),
     [title, setTitle] = useState(''),
     [description, setDescription] = useState(''),
     [list, setList] = useState('');
   const tasks = boardListTasks(list);
   return (
-    <dialog
-      ref={ref}
-      className="modal"
-      aria-label={t('kanbanBoard.createLabel')}
-      onCancel={onClose}
-    >
+    <Modal title={t('kanbanBoard.createLabel')} initialFocus={nameField} onClose={onClose}>
       <header>
         <div>
           <span className="eyebrow">{t('kanbanBoard.eyebrow')}</span>
           <h2>{t('kanbanBoard.title')}</h2>
         </div>
-        <button
+        <Button
           type="button"
-          className="icon-button"
+          variant="icon"
+          size="icon-sm"
           aria-label={t('kanbanBoard.cancelLabel')}
           onClick={onClose}
         >
           <X size={16} />
-        </button>
+        </Button>
       </header>
       <form
         onSubmit={(event) => {
@@ -90,9 +85,9 @@ export function BoardDialog({
         <label>
           {t('kanbanBoard.name')}
           <input
+            ref={nameField}
             aria-label={t('kanbanBoard.name')}
             required
-            autoFocus
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder={t('kanbanBoard.namePlaceholder')}
@@ -142,21 +137,21 @@ export function BoardDialog({
           </>
         )}
         <footer>
-          <button type="button" className="button secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             {t('kanbanBoard.cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
-            className="button primary"
+            variant="primary"
             disabled={busy || !title.trim() || (mode === 'list' && tasks.length === 0)}
           >
             <Plus size={14} />
             {mode === 'list'
               ? t('kanbanBoard.createWith', { count: tasks.length })
               : t('kanbanBoard.create')}
-          </button>
+          </Button>
         </footer>
       </form>
-    </dialog>
+    </Modal>
   );
 }

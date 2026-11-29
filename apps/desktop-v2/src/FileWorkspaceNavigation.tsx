@@ -7,6 +7,7 @@ import { fileName, parentPath } from './file-model';
 import type { FileWorkspaceModel } from './file-workspace-model';
 import { PaneSplitter } from './PaneSplitter';
 import { paneBounds } from './pane-layout';
+import { TooltipHint } from './ui';
 
 export function FileWorkspaceNavigation({
   model,
@@ -64,25 +65,32 @@ export function FileWorkspaceNavigation({
         <span>{panelTitle}</span>
         <span className="file-navigation-actions">
           {mode === 'files' && (
+            <TooltipHint label={t('fileView.collapseAll')}>
+              <button
+                type="button"
+                data-ds="true"
+                className="rounded-ds-xs transition-colors hover:bg-ds-hover hover:text-ds-ink"
+                aria-label={t('fileView.collapseAll')}
+                onClick={() => setExpanded([])}
+              >
+                <LayoutList size={13} />
+              </button>
+            </TooltipHint>
+          )}
+          <TooltipHint label={panelTitle}>
             <button
               type="button"
-              aria-label={t('fileView.collapseAll')}
-              onClick={() => setExpanded([])}
+              data-ds="true"
+              className="rounded-ds-xs transition-colors hover:bg-ds-hover hover:text-ds-ink"
+              ref={collapseButton}
+              aria-label={panelTitle}
+              aria-expanded={!treeCollapsed}
+              aria-controls={treePanelId}
+              onClick={() => setTreeCollapsed(true)}
             >
-              <LayoutList size={13} />
+              <PanelLeftClose size={13} />
             </button>
-          )}
-          <button
-            type="button"
-            ref={collapseButton}
-            aria-label={panelTitle}
-            title={panelTitle}
-            aria-expanded={!treeCollapsed}
-            aria-controls={treePanelId}
-            onClick={() => setTreeCollapsed(true)}
-          >
-            <PanelLeftClose size={13} />
-          </button>
+          </TooltipHint>
         </span>
       </header>
       {treeLoading ? (

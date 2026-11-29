@@ -7,7 +7,6 @@ import {
   FolderPlus,
   Layers3,
   Plus,
-  Search,
   Terminal,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -20,6 +19,7 @@ import {
 } from './model';
 import { addProject, native } from './platform';
 import { Metric, SessionCard } from './SessionCard';
+import { Badge, Button, SearchField, Tabs, TabsList, TabsTrigger } from './ui';
 import type { DesktopController } from './useDesktop';
 
 export function FleetPanel({ vm }: { vm: DesktopController }) {
@@ -120,45 +120,40 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
         />
       </div>
       <div className="workspace-overview">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           className="overview-terminal"
           disabled={!native || !snapshot.projects.length}
           onClick={() => newSession(undefined, 'terminal')}
         >
           <Terminal size={14} />
           {t('fleetView.openTerminal')}
-        </button>
+        </Button>
       </div>
-      <div className="section-toolbar">
-        <div className="tab-list" role="tablist" aria-label={t('fleetView.filterSessions')}>
-          {[
-            { id: 'all', label: t('fleetView.tab.all') },
-            { id: 'active', label: t('fleetView.tab.active') },
-            { id: 'attention', label: t('fleetView.tab.attention') },
-            { id: 'history', label: t('fleetView.tab.history') },
-          ].map((item) => (
-            <button
-              type="button"
-              role="tab"
-              key={item.id}
-              aria-selected={filter === item.id}
-              className={filter === item.id ? 'current' : ''}
-              onClick={() => setFilter(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <label className="inline-search">
-          <Search size={14} />
-          <input
-            aria-label={t('fleetView.searchSessions')}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('fleetView.findSession')}
-          />
-        </label>
+      <div className="section-toolbar flex flex-wrap items-center justify-between gap-3">
+        <Tabs value={filter} onValueChange={setFilter}>
+          <TabsList aria-label={t('fleetView.filterSessions')}>
+            {[
+              { id: 'all', label: t('fleetView.tab.all') },
+              { id: 'active', label: t('fleetView.tab.active') },
+              { id: 'attention', label: t('fleetView.tab.attention') },
+              { id: 'history', label: t('fleetView.tab.history') },
+            ].map((item) => (
+              <TabsTrigger key={item.id} value={item.id}>
+                {item.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <SearchField
+          className="w-full max-w-[280px] sm:w-[240px]"
+          aria-label={t('fleetView.searchSessions')}
+          value={search}
+          onChange={setSearch}
+          onClear={() => setSearch('')}
+          placeholder={t('fleetView.findSession')}
+        />
       </div>
       {projects.map((item) => (
         <section
@@ -167,27 +162,27 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
           aria-label={t('fleetView.groupSessions', { name: item.name })}
         >
           <header>
-            <div>
+            <div className="flex min-w-0 items-center gap-2.5">
               <span className={`project-symbol color-${snapshot.projects.indexOf(item) % 4}`}>
                 {item.name.slice(0, 1).toUpperCase()}
               </span>
               <h2 title={item.name}>{item.name}</h2>
-              <span>
+              <Badge tone="neutral">
                 {sessionCount(
                   t,
                   sessions.filter((session) => session.projectId === item.id).length,
                 )}
-              </span>
+              </Badge>
             </div>
-            <button
-              type="button"
-              className="button secondary small"
+            <Button
+              variant="secondary"
+              size="xs"
               disabled={!native || pending}
               onClick={() => newSession(item.id)}
             >
               <Plus size={13} />
               {t('fleetView.newSession')}
-            </button>
+            </Button>
           </header>
           <div className="session-grid">
             {sortSessions(
@@ -211,7 +206,7 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
       {!sessions.length && (
         <div className="empty-state">
           <div className="empty-illustration">
-            <Layers3 size={32} />
+            <Layers3 size={30} />
           </div>
           <h2>
             {search || filter !== 'all'
@@ -225,9 +220,9 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
               ? t('fleetView.empty.tryFilter')
               : t('fleetView.empty.start')}
           </p>
-          <button
-            type="button"
-            className="button primary"
+          <Button
+            variant="primary"
+            size="md"
             disabled={!native || pending}
             onClick={() => (snapshot.projects.length ? newSession() : void run(addProject))}
           >
@@ -236,7 +231,7 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
               ? t('fleetView.createSession')
               : t('fleetView.addFirstProject')}
             <ArrowRight size={14} />
-          </button>
+          </Button>
         </div>
       )}
     </section>

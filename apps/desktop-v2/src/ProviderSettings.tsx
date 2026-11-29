@@ -11,6 +11,7 @@ import { ProviderKeyReplace } from './ProviderKeyReplace';
 import { ProviderOAuth } from './ProviderOAuth';
 import { ProviderProbe } from './ProviderProbe';
 import { buildProviderSave, providerChoices, providerModels } from './provider-settings-model';
+import { Badge, Button, TooltipHint } from './ui';
 import './provider-management.css';
 
 export function ProviderSettings({
@@ -183,15 +184,18 @@ export function ProviderSettings({
           </h2>
           <p>{t('providerSettings.intro')}</p>
         </div>
-        <button
-          type="button"
-          className="icon-button"
-          title={t('providerSettings.refresh')}
-          onClick={refresh}
-          disabled={!state.connected || pending}
-        >
-          <RefreshCw size={15} />
-        </button>
+        <TooltipHint label={t('providerSettings.refresh')}>
+          <Button
+            type="button"
+            variant="icon"
+            size="icon-sm"
+            aria-label={t('providerSettings.refresh')}
+            onClick={refresh}
+            disabled={!state.connected || pending}
+          >
+            <RefreshCw size={15} />
+          </Button>
+        </TooltipHint>
       </header>
       {status && (
         <p
@@ -274,14 +278,14 @@ export function ProviderSettings({
                   )
                 : t('providerSettings.catalogHint')}
             </p>
-            <button
+            <Button
               type="submit"
-              className="button primary"
+              variant="primary"
               disabled={!state.connected || pending || !selected || !model.trim()}
             >
               {pending ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}
               {t('providerSettings.useModel')}
-            </button>
+            </Button>
           </form>
           <ProviderHqImport command={command} connected={state.connected} onChanged={refresh} />
           {providers.some((provider) => provider.saved) && (
@@ -303,12 +307,11 @@ export function ProviderSettings({
                       <strong>{provider.name}</strong>
                       <span className="saved-provider-family">{provider.family}</span>
                       {provider.hq && (
-                        <span
-                          className="saved-provider-hq"
-                          title={t('providerSettings.hq.badgeHint')}
-                        >
-                          {t('providerSettings.hq.badge')}
-                        </span>
+                        <TooltipHint label={t('providerSettings.hq.badgeHint')}>
+                          <Badge tone="accent" className="saved-provider-hq">
+                            {t('providerSettings.hq.badge')}
+                          </Badge>
+                        </TooltipHint>
                       )}
                     </button>
                     {provider.keys.length ? (
@@ -323,12 +326,15 @@ export function ProviderSettings({
                             <small>{t('providerSettings.expires', { date: key.expiresAt })}</small>
                           )}
                           <code>{key.maskedKey}</code>
-                          {key.active && <small>{t('providerSettings.active')}</small>}
+                          {key.active && (
+                            <Badge tone="success">{t('providerSettings.active')}</Badge>
+                          )}
                           <div className="saved-key-actions">
                             {!key.active && (
-                              <button
+                              <Button
                                 type="button"
-                                className="button secondary small"
+                                variant="secondary"
+                                size="sm"
                                 disabled={pending}
                                 aria-label={t('providerSettings.useKeyLabel', {
                                   label: key.label,
@@ -339,7 +345,7 @@ export function ProviderSettings({
                                 }
                               >
                                 {t('providerSettings.useKey')}
-                              </button>
+                              </Button>
                             )}
                             {key.authMethod !== 'oauth' && (
                               <ProviderKeyReplace
@@ -350,9 +356,10 @@ export function ProviderSettings({
                                 onStatus={setStatus}
                               />
                             )}
-                            <button
+                            <Button
                               type="button"
-                              className="button secondary small"
+                              variant="secondary"
+                              size="sm"
                               disabled={pending}
                               aria-label={t('providerSettings.deleteKeyLabel', {
                                 label: key.label,
@@ -365,7 +372,7 @@ export function ProviderSettings({
                               {key.authMethod === 'oauth'
                                 ? t('providerSettings.removeSignIn')
                                 : t('providerSettings.deleteKey')}
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       ))
@@ -404,17 +411,17 @@ export function ProviderSettings({
                             : t('providerSettings.removeAsk', { provider: provider.id })}
                         </p>
                         <div className="sdd-actions">
-                          <button
+                          <Button
                             type="button"
-                            className="button secondary"
+                            variant="secondary"
                             disabled={pending}
                             onClick={() => setConfirmation(null)}
                           >
                             {t('providerSettings.keepConnection')}
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
-                            className="button secondary danger"
+                            variant="danger"
                             disabled={pending}
                             onClick={() =>
                               void manage(
@@ -427,7 +434,7 @@ export function ProviderSettings({
                             {confirmation.label
                               ? t('providerSettings.confirmDeleteKey')
                               : t('providerSettings.confirmRemove')}
-                          </button>
+                          </Button>
                         </div>
                       </fieldset>
                     )}
@@ -585,10 +592,10 @@ export function ProviderSettings({
                 />
               </label>
             )}
-            <button type="submit" className="button primary" disabled={!state.connected || pending}>
+            <Button type="submit" variant="primary" disabled={!state.connected || pending}>
               {pending ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />}{' '}
               {mode === 'custom' ? t('providerSettings.saveAndUse') : t('providerSettings.saveKey')}
-            </button>
+            </Button>
           </form>
         </section>
       </div>

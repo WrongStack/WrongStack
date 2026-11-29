@@ -9992,7 +9992,12 @@
     "fileChanged": "{{count}} file changed",
     "filesChanged": "{{count}} files changed",
     "review": "Review changes",
-    "changesLabel": "Files this turn changed"
+    "changesLabel": "Files this turn changed",
+    "groupRead": "Read {{count}} files",
+    "groupSearched": "Ran {{count}} searches",
+    "groupListed": "Listed {{count}} folders",
+    "more": "+{{count}}",
+    "errorOutput": "Error output"
   },
   "councilCard": {
     "title": "Brain council",
@@ -10032,5 +10037,22 @@
   "githubPage": {
     "targetLabel": "GitHub hand-off target conversation",
     "cancel": "Cancel"
+  },
+  "composerAcp": {
+    "default": "Agent default",
+    "title": "{{agent}} model and effort",
+    "hint": "Applies on the next turn or subagent start.",
+    "loading": "Reading agent settings…",
+    "unsupported": "This agent does not expose model or effort settings through ACP.",
+    "defaults": "Use defaults"
+  },
+  "composerAccess": {
+    "approvals": "WrongStack approvals",
+    "agentMode": "{{agent}} mode",
+    "agentModeUnread": "agent mode not read",
+    "agentModeNone": "This agent reports no modes.",
+    "agentModeManaged": "WrongStack cannot switch to this mode.",
+    "skipsPrompts": "Skips prompts",
+    "fewerPrompts": "Fewer prompts"
   }
 }

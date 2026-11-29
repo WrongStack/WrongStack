@@ -11,6 +11,7 @@ import { SessionTab } from './SessionTab';
 import { nextSessionAfterDetach } from './session-layout';
 import { nextRovingIndex } from './session-tab-navigation';
 import { requestSettingsSection } from './settings-section-request';
+import { Button, TooltipHint } from './ui';
 import type { TerminalTabPlacement } from './WorkbenchTerminals';
 import './draft-conflict.css';
 
@@ -146,14 +147,17 @@ export function SessionWorkbench({
               onRename={(title) => void run(() => request('session.rename', { id: s.id, title }))}
             />
           ))}
-          <button
-            type="button"
-            className="icon-button new-session-tab"
-            aria-label={t('workbench.new')}
-            onClick={() => vm.newSession(session.projectId)}
-          >
-            <Plus size={15} />
-          </button>
+          <TooltipHint label={t('workbench.new')} shortcut="Ctrl N">
+            <Button
+              variant="icon"
+              size="icon-sm"
+              className="new-session-tab ml-1"
+              aria-label={t('workbench.new')}
+              onClick={() => vm.newSession(session.projectId)}
+            >
+              <Plus size={15} />
+            </Button>
+          </TooltipHint>
         </div>
       </nav>
       {/* The open session's own bar, under its tab: its views (Chat, Files, Changes, Tools) and
@@ -167,27 +171,30 @@ export function SessionWorkbench({
               <SandboxChip key={session.id} sessionId={session.id} />
             )}
             {session.kind === 'terminal' && terminal?.dock && (
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Dock terminal"
-                title="Dock terminal"
-                ref={terminal.dockButtonRef}
-                onClick={terminal.dock}
-              >
-                <PanelBottom size={16} aria-hidden="true" />
-              </button>
+              <TooltipHint label="Dock terminal">
+                <Button
+                  variant="icon"
+                  size="icon-sm"
+                  aria-label="Dock terminal"
+                  ref={terminal.dockButtonRef}
+                  onClick={terminal.dock}
+                >
+                  <PanelBottom size={15} aria-hidden="true" />
+                </Button>
+              </TooltipHint>
             )}
             {isLive(session) && (
-              <button
-                type="button"
-                className="session-stop"
-                title={t('workbench.stopTitle')}
-                onClick={() => void run(() => request('session.kill', { id: session.id }))}
-              >
-                <Square size={10} />
-                {t('workbench.stop')}
-              </button>
+              <TooltipHint label={t('workbench.stopTitle')}>
+                <Button
+                  variant="danger"
+                  size="xs"
+                  className="session-stop h-6 px-2 text-[11.5px]"
+                  onClick={() => void run(() => request('session.kill', { id: session.id }))}
+                >
+                  <Square size={9} />
+                  {t('workbench.stop')}
+                </Button>
+              </TooltipHint>
             )}
           </div>
         </div>

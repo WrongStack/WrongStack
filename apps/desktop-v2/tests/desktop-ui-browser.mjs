@@ -3,7 +3,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { createServer, transformWithOxc } from 'vite';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -559,15 +559,10 @@ try {
         const desktopPopup = page.getByRole('menu', { name: 'Desktop', exact: true });
         await desktopPopup.waitFor();
         await assertCorners(page, 'Desktop menu');
-        assert.ok(
-          await desktopPopup
-            .getByRole('menuitem')
-            .first()
-            .evaluate((el) => el === document.activeElement),
-        );
+        await expect(desktopPopup.getByRole('menuitem').first()).toBeFocused();
         await page.keyboard.press('ArrowDown');
         const menuExplorer = desktopPopup.getByRole('menuitemcheckbox');
-        assert.ok(await menuExplorer.evaluate((el) => el === document.activeElement));
+        await expect(menuExplorer).toBeFocused();
         await page.keyboard.press('Enter');
         await desktopPopup.waitFor({ state: 'hidden' });
         await explorer.waitFor({ state: compact ? 'visible' : 'hidden' });
@@ -590,7 +585,7 @@ try {
         await desktopPopup.waitFor();
         await page.keyboard.press('Escape');
         await desktopPopup.waitFor({ state: 'hidden' });
-        assert.ok(await desktopMenu.evaluate((el) => el === document.activeElement));
+        await expect(desktopMenu).toBeFocused();
         await desktopMenu.click();
         await desktopPopup.getByRole('menuitem').first().click();
         const palette = page.getByRole('dialog', { name: 'Find anything', exact: true });
@@ -785,7 +780,7 @@ try {
         assert.equal(await modelButton.getAttribute('aria-expanded'), 'true');
         await page.keyboard.press('Escape');
         await switcher.waitFor({ state: 'detached' });
-        assert.ok(await modelButton.evaluate((el) => el === document.activeElement));
+        await expect(modelButton).toBeFocused();
         const allModels = switcher.getByRole('button', { name: 'All models and search…' });
         await modelButton.click();
         await allModels.click();
@@ -855,31 +850,37 @@ try {
         await contextDialog.waitFor({ state: 'hidden' });
 
         if (width === 800) {
-          const trigger = page.locator('.session-model-controls .acp-runtime-controls > summary');
+          const trigger = page.locator('.composer-acp-trigger');
           const composer = page.locator('.native-composer');
           const before = await composer.boundingBox();
           await page.evaluate(() => {
             window.failAcpOptions = true;
           });
-          // ACP runtime options live in the composer's session settings.
-          await page.locator('.composer-settings > summary').click();
+          // ACP runtime options live in the composer's dedicated ACP chip popover.
+          await trigger.focus();
           await trigger.press('Enter');
-          const runtimePanel = page.locator('.session-model-controls .acp-runtime-controls');
+          const runtimePanel = page.locator('.composer-acp-panel');
           await runtimePanel.getByRole('alert').getByText('Fixture agent unavailable').waitFor();
           await runtimePanel.getByRole('button', { name: 'Refresh', exact: true }).click();
-          const acpModel = page.getByRole('combobox', { name: 'ACP Model', exact: true });
-          await acpModel.waitFor();
-          const acpBox = await acpModel.boundingBox();
-          assert.ok(acpBox && before && acpBox.y >= 0 && acpBox.y + acpBox.height < before.y);
-          assert.deepEqual(await composer.boundingBox(), before, 'ACP options do not resize input');
           const value = 'review-model-with-a-long-qualified-name';
-          await acpModel.selectOption(value);
+          const acpChoice = runtimePanel.getByRole('button', { name: value, exact: true });
+          await acpChoice.waitFor();
+          await expect
+            .poll(async () => {
+              const triggerBox = await trigger.boundingBox();
+              const acpBox = await acpChoice.boundingBox();
+              return Boolean(
+                acpBox && triggerBox && acpBox.y >= 0 && acpBox.y + acpBox.height < triggerBox.y,
+              );
+            })
+            .toBe(true);
+          assert.deepEqual(await composer.boundingBox(), before, 'ACP options do not resize input');
+          await acpChoice.click();
           await trigger.getByText(value, { exact: false }).waitFor();
           await page.screenshot({ path: join(artifacts, `${mode}-${width}-${height}-acp.png`) });
-          await trigger.press('Enter');
-          await acpModel.waitFor({ state: 'hidden' });
           await page.keyboard.press('Escape');
-          await page.locator('.composer-settings-panel').waitFor({ state: 'hidden' });
+          await runtimePanel.waitFor({ state: 'hidden' });
+          await expect(trigger).toBeFocused();
         }
 
         const options = page.locator('.composer-options > summary');
@@ -1021,14 +1022,14 @@ try {
         await page.locator('.office-shortcut[aria-current="page"]').waitFor();
 
         await page.getByRole('button', { name: 'Activity', exact: true }).click();
-        const chooser = page.locator('.office-shortcut > summary');
+        const chooser = page.locator('.topbar .office-shortcut');
         await chooser.press('Enter');
         await page
           .locator('.office-projects')
           .getByRole('button', { name: 'WrongStack UI' })
           .waitFor();
         await page.keyboard.press('Escape');
-        assert.equal(await chooser.evaluate((node) => node === document.activeElement), true);
+        await expect(chooser).toBeFocused();
 
         const cleanup = page.getByRole('region', { name: 'Background engines' });
         const scan = cleanup.getByRole('button', { name: 'Scan for orphaned engines' });

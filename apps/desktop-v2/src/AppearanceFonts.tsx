@@ -142,12 +142,13 @@ export function AppearanceFonts({
           {[textSizes[0], undefined, ...textSizes.slice(1)].map((size) => (
             <button
               type="button"
+              data-ds="true"
               key={size ?? 100}
               aria-pressed={appearance.textSize === size}
               onClick={() => changeAppearance({ textSize: size })}
             >
               <span>{t('appearance.textSize.percent', { n: size ?? 100 })}</span>
-              {appearance.textSize === size && <Check size={13} />}
+              {appearance.textSize === size && <Check size={13} className="text-ds-accent" />}
             </button>
           ))}
         </fieldset>
@@ -166,12 +167,13 @@ export function AppearanceFonts({
           ).map(({ id, label }) => (
             <button
               type="button"
+              data-ds="true"
               key={label}
               aria-pressed={appearance.ligatures === id}
               onClick={() => changeAppearance({ ligatures: id })}
             >
               <span>{label}</span>
-              {appearance.ligatures === id && <Check size={13} />}
+              {appearance.ligatures === id && <Check size={13} className="text-ds-accent" />}
             </button>
           ))}
         </fieldset>

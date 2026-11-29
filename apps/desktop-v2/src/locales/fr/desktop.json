@@ -9992,7 +9992,12 @@
     "fileChanged": "{{count}} fichier modifié",
     "filesChanged": "{{count}} fichiers modifiés",
     "review": "Examiner les modifications",
-    "changesLabel": "Fichiers modifiés par ce tour"
+    "changesLabel": "Fichiers modifiés par ce tour",
+    "groupRead": "{{count}} fichiers lus",
+    "groupSearched": "{{count}} recherches effectuées",
+    "groupListed": "{{count}} dossiers listés",
+    "more": "+{{count}}",
+    "errorOutput": "Sortie d'erreur"
   },
   "councilCard": {
     "title": "Conseil Brain",
@@ -10032,5 +10037,22 @@
   "githubPage": {
     "targetLabel": "Conversation cible pour la transmission GitHub",
     "cancel": "Annuler"
+  },
+  "composerAcp": {
+    "default": "Par défaut de l’agent",
+    "title": "Modèle et effort de {{agent}}",
+    "hint": "S’applique au prochain tour ou au démarrage d’un sous-agent.",
+    "loading": "Lecture des paramètres de l’agent…",
+    "unsupported": "Cet agent n’expose pas de paramètres de modèle ou d’effort via ACP.",
+    "defaults": "Utiliser les valeurs par défaut"
+  },
+  "composerAccess": {
+    "approvals": "Approbations WrongStack",
+    "agentMode": "Mode {{agent}}",
+    "agentModeUnread": "mode de l’agent non lu",
+    "agentModeNone": "Cet agent ne signale aucun mode.",
+    "agentModeManaged": "WrongStack ne peut pas basculer vers ce mode.",
+    "skipsPrompts": "Ignore les invites",
+    "fewerPrompts": "Moins d’invites"
   }
 }

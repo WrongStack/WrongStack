@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { setDesktopVersion } from './desktop-version';
 import { hostInfo, native, restartHost } from './platform';
+import { Button } from './ui';
 import './update-notice.css';
 
 /**
@@ -56,22 +57,22 @@ export function HostBuildNotice() {
       </span>
       {confirming ? (
         <>
-          <button type="button" className="button small" disabled={restarting} onClick={restart}>
+          <Button variant="primary" size="xs" disabled={restarting} onClick={restart}>
             {restarting ? t('hostBuild.restarting') : t('hostBuild.restartNow')}
-          </button>
-          <button
-            type="button"
-            className="button secondary small"
+          </Button>
+          <Button
+            variant="secondary"
+            size="xs"
             disabled={restarting}
             onClick={() => setConfirming(false)}
           >
             {t('hostBuild.cancel')}
-          </button>
+          </Button>
         </>
       ) : (
-        <button type="button" className="button small" onClick={() => setConfirming(true)}>
+        <Button variant="primary" size="xs" onClick={() => setConfirming(true)}>
           {t('hostBuild.restart')}
-        </button>
+        </Button>
       )}
     </div>
   );

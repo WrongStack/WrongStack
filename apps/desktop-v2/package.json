@@ -49,6 +49,7 @@
     "i18next-resources-to-backend": "1.2.4",
     "lucide-react": "1.74.0",
     "monaco-editor": "0.57.0",
+    "radix-ui": "1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "18.0.2",

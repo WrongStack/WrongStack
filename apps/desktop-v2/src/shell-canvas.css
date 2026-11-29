@@ -1,3 +1,5 @@
+@import "./design-system-polish.css";
+
 /* The shell as two planes: the chrome (activity rail, explorer, title bar, status bar) sits
    flat on one tinted canvas with no rules between its parts, and the working surface is a
    single raised card inset on it. The card goes flush again where every pixel counts: a
@@ -36,11 +38,11 @@
   border: 1px solid var(--border);
   border-radius: var(--corner-lg);
   background: var(--base);
-  box-shadow: 0 1px 3px color-mix(in srgb, black 10%, transparent);
+  box-shadow: var(--ds-card-shadow);
 }
 :root[data-mode="dark"] .workspace-card {
-  border-color: color-mix(in srgb, var(--border) 70%, transparent);
-  box-shadow: 0 1px 2px color-mix(in srgb, black 35%, transparent);
+  border-color: color-mix(in oklab, var(--border) 74%, transparent);
+  box-shadow: var(--ds-card-shadow);
 }
 /* The card follows the shell's height, so a focused workbench still fits the window. */
 .workspace-card > .main-content {

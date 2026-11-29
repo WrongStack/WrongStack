@@ -259,7 +259,7 @@ body {
 /* Light mode only. The shared hover rule (brightness 1.1) bleached pale accent fills — the
    selected settings or sidebar item under the pointer all but vanished — and lightened white
    text on blue buttons. Darken slightly instead. */
-:root:not([data-mode="dark"]) button:not(:disabled):hover {
+:root:not([data-mode="dark"]) button:not(:disabled, [data-ds]):hover {
   filter: brightness(0.96);
 }
 /* Disabled controls stay legible on a light page (0.4 left white-on-pale-blue at ~1.5:1). */

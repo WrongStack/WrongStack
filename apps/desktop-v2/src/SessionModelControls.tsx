@@ -12,6 +12,8 @@ import { identityLabel, sessionIdentity } from './identity-model';
 import { Modal } from './Modal';
 import { ModelQuickSwitcher } from './ModelQuickSwitcher';
 import { ProfileModelPicker } from './ProfileModelPicker';
+import { ProviderMark } from './ProviderMark';
+import { Popover, PopoverContent, PopoverTrigger } from './ui';
 
 export function SessionModelControls({
   state,
@@ -85,7 +87,7 @@ export function SessionModelControls({
   };
   const settingsGroup: ReactNode = (
     <div className="session-model-controls composer-setting-group">
-      {state.provider === 'acp' && state.sessionId && (
+      {settingsTarget === undefined && state.provider === 'acp' && state.sessionId && (
         <AcpSessionModes
           key={`${state.sessionId}:${state.model}`}
           agentId={state.model}
@@ -96,7 +98,7 @@ export function SessionModelControls({
           command={command}
         />
       )}
-      {state.provider === 'acp' && (
+      {settingsTarget === undefined && state.provider === 'acp' && (
         <AcpRuntimeSettings
           key={state.model}
           agentId={state.model}
@@ -227,48 +229,53 @@ export function SessionModelControls({
   );
   return (
     <div className="session-model-controls">
-      <button
-        type="button"
-        className="composer-chip model-selector"
-        aria-label={t('modelControls.choose')}
-        disabled={!state.connected || busy}
-        title={t('modelControls.title', { provider: state.provider, model: state.model })}
-        ref={chip}
-        aria-expanded={open === 'switcher'}
-        onClick={() => {
+      <Popover
+        open={open === 'switcher'}
+        onOpenChange={(next) => {
           if (state.needsSetup) {
-            onSettings();
+            if (next) onSettings();
             return;
           }
           setError('');
-          setOpen(open === 'switcher' ? '' : 'switcher');
+          setOpen(next ? 'switcher' : '');
         }}
       >
-        <span className={`status-dot ${state.connected ? 'running' : 'starting'}`} />
-        <span>
-          {state.needsSetup
-            ? t('modelControls.connect')
-            : isAcpProvider(state.provider) && state.model
-              ? acpAgentName(state.model)
-              : state.model || t('modelControls.connecting')}
-        </span>
-        <ChevronDown size={11} />
-      </button>
-      {/* Undefined: no popover, draw inline. Null: the popover's slot has not mounted yet, so
-          draw nothing rather than mount the group twice (ACP mode reads would run twice). */}
-      {settingsTarget === undefined
-        ? settingsGroup
-        : settingsTarget && createPortal(settingsGroup, settingsTarget)}
-      {!open && error && (
-        <p className="composer-error" role="alert">
-          {error}
-        </p>
-      )}
-      {open === 'switcher' && (
-        <SwitcherPopover
-          chip={chip.current}
-          label={t('switcher.label')}
-          onClose={() => setOpen('')}
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            data-ds="true"
+            className="composer-chip model-selector"
+            aria-label={t('modelControls.choose')}
+            disabled={!state.connected || busy}
+            title={t('modelControls.title', { provider: state.provider, model: state.model })}
+            ref={chip}
+          >
+            {state.provider && !state.needsSetup ? (
+              <ProviderMark
+                size="sm"
+                provider={state.provider}
+                agent={isAcpProvider(state.provider)}
+                model={state.model}
+              />
+            ) : (
+              <span className={`status-dot ${state.connected ? 'running' : 'starting'}`} />
+            )}
+            <span>
+              {state.needsSetup
+                ? t('modelControls.connect')
+                : isAcpProvider(state.provider) && state.model
+                  ? acpAgentName(state.model)
+                  : state.model || t('modelControls.connecting')}
+            </span>
+            <ChevronDown size={11} className="model-selector-chevron" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          side="top"
+          align="start"
+          sideOffset={8}
+          aria-label={t('switcher.label')}
+          className="model-switcher p-0"
         >
           <ModelQuickSwitcher
             session={state}
@@ -281,7 +288,17 @@ export function SessionModelControls({
               onSettings();
             }}
           />
-        </SwitcherPopover>
+        </PopoverContent>
+      </Popover>
+      {/* Undefined: no popover, draw inline. Null: the popover's slot has not mounted yet, so
+          draw nothing rather than mount the group twice (ACP mode reads would run twice). */}
+      {settingsTarget === undefined
+        ? settingsGroup
+        : settingsTarget && createPortal(settingsGroup, settingsTarget)}
+      {!open && error && (
+        <p className="composer-error" role="alert">
+          {error}
+        </p>
       )}
       {open === 'all' && (
         <Modal
@@ -301,52 +318,6 @@ export function SessionModelControls({
           />
         </Modal>
       )}
-    </div>
-  );
-}
-
-/**
- * The switcher's frame above the composer: Escape or a press outside it closes it, and focus
- * goes back to the model chip that opened it.
- */
-function SwitcherPopover({
-  chip,
-  label,
-  onClose,
-  children,
-}: {
-  chip: HTMLButtonElement | null;
-  label: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const frame = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-  useEffect(() => {
-    const outside = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!frame.current?.contains(target) && !chip?.contains(target)) close.current();
-    };
-    // Escape closes it wherever focus is, as rows may still be loading when it is pressed.
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      event.preventDefault();
-      close.current();
-      chip?.focus();
-    };
-    // Keyboard use starts inside the switcher; its rows take focus once they arrive.
-    if (!frame.current?.contains(document.activeElement)) frame.current?.focus();
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', onEscape);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', onEscape);
-    };
-  }, [chip]);
-  return (
-    <div ref={frame} className="model-switcher" role="dialog" aria-label={label} tabIndex={-1}>
-      {children}
     </div>
   );
 }

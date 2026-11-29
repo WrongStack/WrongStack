@@ -2,6 +2,7 @@ import { PLUGIN_AUDIT_ENTRIES } from '@wrongstack/plugins/plugin-audit-catalog';
 import { Puzzle } from 'lucide-react';
 import { useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
+import { Badge, Button, SearchField, Switch } from './ui';
 
 /** A plugin's readable name: the catalog id without its scope or `wstack-` prefix, in words. */
 function pluginLabel(name: string) {
@@ -58,24 +59,27 @@ export function PluginToggles({
       </h3>
       <p className="field-help">{t('pluginToggles.intro')}</p>
       <div className="plugin-toggle-filters">
-        <input
+        <SearchField
           type="search"
           aria-label={t('pluginToggles.search')}
           placeholder={t('pluginToggles.search')}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={setQuery}
+          onClear={() => setQuery('')}
+          className="flex-1"
         />
-        <button
+        <Button
           type="button"
-          className="button secondary small"
+          variant={enabledOnly ? 'primary' : 'secondary'}
+          size="sm"
           aria-pressed={enabledOnly}
           onClick={() => setEnabledOnly((value) => !value)}
         >
           {t('pluginToggles.enabledOnly')}
-        </button>
-        <span className="plugin-toggle-count" aria-live="polite">
+        </Button>
+        <Badge tone="neutral" className="plugin-toggle-count tabular-nums" aria-live="polite">
           {visible.length} / {PLUGINS.length}
-        </span>
+        </Badge>
       </div>
       {visible.length === 0 && <p className="field-help">{t('pluginToggles.noMatch')}</p>}
       {visible.map((entry) => {
@@ -90,19 +94,16 @@ export function PluginToggles({
               )}
             </div>
             <div className="setting-control">
-              <button
-                type="button"
+              <Switch
                 id={`plugin-${entry.name}`}
-                role="switch"
-                aria-checked={on}
+                checked={on}
                 aria-label={pluginLabel(entry.name)}
                 aria-describedby={`plugin-${entry.name}-description${entry.canDisable ? '' : ` plugin-${entry.name}-required`}`}
-                className="settings-switch"
                 disabled={!entry.canDisable}
-                onClick={() => change('pluginsEnabled', { ...decided, [entry.name]: !on })}
-              >
-                <span className="settings-switch-thumb" />
-              </button>
+                onCheckedChange={(checked) =>
+                  change('pluginsEnabled', { ...decided, [entry.name]: checked })
+                }
+              />
             </div>
           </div>
         );

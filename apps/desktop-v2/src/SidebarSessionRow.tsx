@@ -5,6 +5,7 @@ import { Modal } from './Modal';
 import { compactAge } from './mark-hue';
 import { isLive, type Session, sessionStatus, sessionTitle } from './model';
 import { request } from './platform';
+import { Button } from './ui';
 import './sidebar-sessions.css';
 
 /** A session host started before `session.remove` existed answers with this. */
@@ -129,12 +130,12 @@ export function SidebarSessionRow({
           </h2>
           <p className="session-remove-body">{t('explorer.removeBody')}</p>
           <div className="session-remove-actions">
-            <button type="button" className="button secondary" onClick={() => setConfirming(false)}>
+            <Button variant="secondary" size="sm" onClick={() => setConfirming(false)}>
               {t('explorer.cancel')}
-            </button>
-            <button type="button" className="button primary danger" onClick={() => void remove()}>
+            </Button>
+            <Button variant="danger-solid" size="sm" onClick={() => void remove()}>
               {t('explorer.removeConfirm')}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

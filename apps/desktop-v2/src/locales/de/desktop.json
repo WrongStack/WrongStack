@@ -9992,7 +9992,12 @@
     "fileChanged": "{{count}} Datei geändert",
     "filesChanged": "{{count}} Dateien geändert",
     "review": "Änderungen prüfen",
-    "changesLabel": "In diesem Durchgang geänderte Dateien"
+    "changesLabel": "In diesem Durchgang geänderte Dateien",
+    "groupRead": "{{count}} Dateien gelesen",
+    "groupSearched": "{{count}} Suchen ausgeführt",
+    "groupListed": "{{count}} Ordner aufgelistet",
+    "more": "+{{count}}",
+    "errorOutput": "Fehlerausgabe"
   },
   "councilCard": {
     "title": "Brain-Rat",
@@ -10032,5 +10037,22 @@
   "githubPage": {
     "targetLabel": "Zielkonversation für die GitHub-Übergabe",
     "cancel": "Abbrechen"
+  },
+  "composerAcp": {
+    "default": "Agenten-Standard",
+    "title": "{{agent}} Modell und Aufwand",
+    "hint": "Gilt beim nächsten Zug oder Subagent-Start.",
+    "loading": "Agenteneinstellungen werden gelesen…",
+    "unsupported": "Dieser Agent stellt keine Modell- oder Aufwandseinstellungen über ACP bereit.",
+    "defaults": "Standard verwenden"
+  },
+  "composerAccess": {
+    "approvals": "WrongStack-Freigaben",
+    "agentMode": "{{agent}}-Modus",
+    "agentModeUnread": "Agentenmodus nicht gelesen",
+    "agentModeNone": "Dieser Agent meldet keine Modi.",
+    "agentModeManaged": "WrongStack kann nicht in diesen Modus wechseln.",
+    "skipsPrompts": "Überspringt Rückfragen",
+    "fewerPrompts": "Weniger Rückfragen"
   }
 }

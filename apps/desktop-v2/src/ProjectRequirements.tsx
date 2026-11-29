@@ -23,6 +23,7 @@ import {
 } from './requirement-draft';
 import type { RequirementRecordDraftStorageFactory } from './requirement-record-draft';
 import { isVibeIntake, readable, strings, text } from './requirement-values';
+import { Badge, Button } from './ui';
 import { useRequirementDraft } from './useRequirementDraft';
 import { useRequirementRecordDraft } from './useRequirementRecordDraft';
 
@@ -352,9 +353,9 @@ export function ProjectRequirements({
           <p>{t('req.intro')}</p>
         </div>
         <div className="sdd-actions">
-          <button
+          <Button
             type="button"
-            className="button primary"
+            variant="primary"
             disabled={!projectId || !draft.ready || busy || editing || creating}
             onClick={() => {
               setCreating(true);
@@ -365,7 +366,7 @@ export function ProjectRequirements({
             }}
           >
             <Plus size={14} /> {t('req.new')}
-          </button>
+          </Button>
         </div>
       </header>
       {error && (
@@ -397,14 +398,14 @@ export function ProjectRequirements({
             </p>
           )}
           {!draft.ready && draft.status === 'error' && (
-            <button type="button" className="button secondary" onClick={draft.retryLoad}>
+            <Button type="button" variant="secondary" onClick={draft.retryLoad}>
               {t('req.retryDraft')}
-            </button>
+            </Button>
           )}
           {draft.status === 'conflict' && (
-            <button
+            <Button
               type="button"
-              className="button secondary"
+              variant="secondary"
               disabled={draft.resolving}
               onClick={() => {
                 setDraftChoice(null);
@@ -412,7 +413,7 @@ export function ProjectRequirements({
               }}
             >
               {t('req.compare')}
-            </button>
+            </Button>
           )}
           {draft.review && (
             <>
@@ -456,9 +457,9 @@ export function ProjectRequirements({
               <div className="sdd-actions">
                 {draftChoice ? (
                   <>
-                    <button
+                    <Button
                       type="button"
-                      className="button primary"
+                      variant="primary"
                       disabled={draft.resolving}
                       onClick={() => {
                         void draft.resolve(draftChoice).then(() => {
@@ -470,33 +471,34 @@ export function ProjectRequirements({
                       {draftChoice === 'saved'
                         ? t('req.confirmUseSaved')
                         : t('req.confirmKeepLocal')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="ghost"
                       disabled={draft.resolving}
                       onClick={() => setDraftChoice(null)}
                     >
                       {t('req.cancelChoice')}
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <>
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={draft.resolving}
                       onClick={() => setDraftChoice('saved')}
                     >
                       {t('req.useSaved')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={draft.resolving}
                       onClick={() => setDraftChoice('local')}
                     >
                       {t('req.keepLocal')}
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -608,9 +610,9 @@ export function ProjectRequirements({
                 />
               )}
               <div className="sdd-actions">
-                <button
+                <Button
                   type="button"
-                  className="button primary"
+                  variant="primary"
                   disabled={
                     busy ||
                     (!creating &&
@@ -623,7 +625,7 @@ export function ProjectRequirements({
                   onClick={creating ? create : save}
                 >
                   {busy ? t('req.saving') : creating ? t('req.saveDraft') : t('req.saveInfo')}
-                </button>
+                </Button>
               </div>
             </>
           ) : detail ? (
@@ -632,21 +634,23 @@ export function ProjectRequirements({
                 <div>
                   <span className="eyebrow">{named('type', detail['requestType'])}</span>
                   <h3>{text(detail['title']) || t('req.requirement')}</h3>
-                  <span className="sdd-chip">{named('status', detail['status'])}</span>
+                  <Badge tone="accent" className="sdd-chip">
+                    {named('status', detail['status'])}
+                  </Badge>
                 </div>
                 <div className="sdd-actions">
-                  <button
+                  <Button
                     type="button"
-                    className="button secondary"
+                    variant="secondary"
                     disabled={busy}
                     onClick={() => void select(selected)}
                   >
                     {t('req.reload')}
-                  </button>
+                  </Button>
                   {mutable && (
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={
                         busy ||
                         !recordDraft.ready ||
@@ -659,17 +663,17 @@ export function ProjectRequirements({
                       }}
                     >
                       {t('req.editInformation')}
-                    </button>
+                    </Button>
                   )}
                   {!['cancelled', 'archived'].includes(String(detail['status'])) && (
-                    <button
+                    <Button
                       type="button"
-                      className="button primary"
+                      variant="primary"
                       disabled={busy}
                       onClick={() => onStartSdd(text(detail['originalRequest']))}
                     >
                       {t('req.prepareSdd')}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -734,9 +738,9 @@ export function ProjectRequirements({
                               detail['version'] && (
                               <div className="requirement-answer-version">
                                 <p>{t('req.answerStale')}</p>
-                                <button
+                                <Button
                                   type="button"
-                                  className="button secondary"
+                                  variant="secondary"
                                   disabled={
                                     busy ||
                                     recordDraft.resolving ||
@@ -751,12 +755,12 @@ export function ProjectRequirements({
                                   }}
                                 >
                                   {t('req.useCurrent')}
-                                </button>
+                                </Button>
                               </div>
                             )}
-                          <button
+                          <Button
                             type="submit"
-                            className="button secondary"
+                            variant="secondary"
                             disabled={
                               busy ||
                               !recordDraft.ready ||
@@ -766,7 +770,7 @@ export function ProjectRequirements({
                             }
                           >
                             {t('req.recordAnswer')}
-                          </button>
+                          </Button>
                         </form>
                       )}
                     </article>
@@ -776,33 +780,33 @@ export function ProjectRequirements({
               <div className="sdd-actions">
                 {mutable && (
                   <>
-                    <button
+                    <Button
                       type="button"
-                      className="button primary"
+                      variant="primary"
                       disabled={busy}
                       onClick={() => transition('submit')}
                     >
                       {t('req.submit')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="danger"
                       disabled={busy}
                       onClick={() => setConfirm('cancel')}
                     >
                       {t('req.cancel')}
-                    </button>
+                    </Button>
                   </>
                 )}
                 {['submitted', 'cancelled'].includes(String(detail['status'])) && (
-                  <button
+                  <Button
                     type="button"
-                    className="button secondary"
+                    variant="secondary"
                     disabled={busy}
                     onClick={() => setConfirm('archive')}
                   >
                     {t('req.archive')}
-                  </button>
+                  </Button>
                 )}
               </div>
               {confirm && (
@@ -819,22 +823,22 @@ export function ProjectRequirements({
                     </label>
                   )}
                   <div className="sdd-actions">
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={busy}
                       onClick={() => setConfirm(null)}
                     >
                       {t('req.keep')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="button primary"
+                      variant={confirm === 'cancel' ? 'danger-solid' : 'primary'}
                       disabled={busy}
                       onClick={() => transition(confirm)}
                     >
                       {confirm === 'cancel' ? t('req.confirmCancel') : t('req.confirmArchive')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}

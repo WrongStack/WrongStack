@@ -25,6 +25,7 @@ import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand } from './engine-operations';
 import { entries, record } from './engine-values';
 import { MarkdownContent } from './MarkdownContent';
+import { Modal } from './Modal';
 import { markdownTarget } from './markdown-target';
 import { openExternal } from './platform';
 import { SkillDraftNotice, useSkillDraftBinding } from './SkillDraftNotice';
@@ -38,6 +39,7 @@ import {
   skillWritable,
 } from './skill-model';
 import { surfaceI18n } from './surface-i18n';
+import { Badge, Button, TooltipHint } from './ui';
 
 export function SkillLibrary({
   command,
@@ -323,18 +325,20 @@ export function SkillLibrary({
       <header className="studio-heading">
         <SkillLibraryHeading scope={scope} />
         <div className="skill-library-actions">
-          <button
+          <Button
             type="button"
-            className="button secondary small"
+            variant="secondary"
+            size="sm"
             disabled={busy || dirty || !enabled}
             onClick={() => void exportAll()}
           >
             <Download size={14} />
             {t('skillLib.export')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="button secondary small"
+            variant="secondary"
+            size="sm"
             disabled={busy || dirty || !enabled}
             onClick={() => {
               setRef('');
@@ -343,10 +347,11 @@ export function SkillLibrary({
           >
             <Globe size={14} />
             {t('skillLib.installGit')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="button primary small"
+            variant="primary"
+            size="sm"
             disabled={busy || dirty || !enabled}
             onClick={() => {
               setName('');
@@ -356,7 +361,7 @@ export function SkillLibrary({
           >
             <Plus size={14} />
             {t('skillLib.new')}
-          </button>
+          </Button>
         </div>
       </header>
       {error && (
@@ -416,15 +421,18 @@ export function SkillLibrary({
                     </option>
                   ))}
                 </select>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t('skillLib.refresh')}
-                  disabled={busy || dirty}
-                  onClick={() => void run(load)}
-                >
-                  <RefreshCw size={14} />
-                </button>
+                <TooltipHint label={t('skillLib.refresh')}>
+                  <Button
+                    type="button"
+                    variant="icon"
+                    size="icon-sm"
+                    aria-label={t('skillLib.refresh')}
+                    disabled={busy || dirty}
+                    onClick={() => void run(load)}
+                  >
+                    <RefreshCw size={14} />
+                  </Button>
+                </TooltipHint>
               </div>
               <div className="skill-catalog-list">
                 {visible.map((skill) => (
@@ -464,41 +472,48 @@ export function SkillLibrary({
               {selected ? (
                 <>
                   <header>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={t('skillLib.close')}
-                      onClick={() => choose(null)}
-                    >
-                      <ArrowLeft size={15} />
-                    </button>
-                    <span>{sourceName(selected['source'])}</span>
-                    {writable && content && !editing && (
-                      <button
+                    <TooltipHint label={t('skillLib.close')}>
+                      <Button
                         type="button"
-                        className="button secondary small"
+                        variant="icon"
+                        size="icon-sm"
+                        aria-label={t('skillLib.close')}
+                        onClick={() => choose(null)}
+                      >
+                        <ArrowLeft size={15} />
+                      </Button>
+                    </TooltipHint>
+                    <Badge tone="accent">{sourceName(selected['source'])}</Badge>
+                    {writable && content && !editing && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
                         disabled={busy}
                         onClick={() => setEditing(true)}
                       >
                         <Pencil size={13} />
                         {t('skillLib.edit')}
-                      </button>
+                      </Button>
                     )}
                     {content && (
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label={t('skillLib.download')}
-                        onClick={() =>
-                          downloadSkillFile(
-                            String(content['body']),
-                            `${selected['name']}-SKILL.md`,
-                            'text/markdown',
-                          )
-                        }
-                      >
-                        <Download size={14} />
-                      </button>
+                      <TooltipHint label={t('skillLib.download')}>
+                        <Button
+                          type="button"
+                          variant="icon"
+                          size="icon-sm"
+                          aria-label={t('skillLib.download')}
+                          onClick={() =>
+                            downloadSkillFile(
+                              String(content['body']),
+                              `${selected['name']}-SKILL.md`,
+                              'text/markdown',
+                            )
+                          }
+                        >
+                          <Download size={14} />
+                        </Button>
+                      </TooltipHint>
                     )}
                   </header>
                   <h2>{String(selected['name'])}</h2>
@@ -564,9 +579,10 @@ export function SkillLibrary({
                               />
                             )}
                             <footer>
-                              <button
+                              <Button
                                 type="button"
-                                className="button secondary small"
+                                variant="secondary"
+                                size="sm"
                                 disabled={busy}
                                 onClick={() => {
                                   if (dirty) {
@@ -576,16 +592,17 @@ export function SkillLibrary({
                                 }}
                               >
                                 {t('skillLib.cancelEditing')}
-                              </button>
-                              <button
+                              </Button>
+                              <Button
                                 type="button"
-                                className="button primary small"
+                                variant="primary"
+                                size="sm"
                                 disabled={busy || !dirty || !draft.trim()}
                                 onClick={() => void save()}
                               >
                                 <Save size={13} />
                                 {busy ? t('skillLib.saving') : t('skillLib.save')}
-                              </button>
+                              </Button>
                             </footer>
                           </div>
                         ) : (
@@ -676,24 +693,26 @@ export function SkillLibrary({
                         </div>
                         {installed && !editing && (
                           <footer className="skill-install-controls">
-                            <button
+                            <Button
                               type="button"
-                              className="button secondary small"
+                              variant="secondary"
+                              size="sm"
                               disabled={busy}
                               onClick={() => void update()}
                             >
                               <RefreshCw size={13} />
                               {t('skillLib.checkUpdates')}
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
-                              className="button secondary small"
+                              variant="danger"
+                              size="sm"
                               disabled={busy}
                               onClick={() => setDialog('uninstall')}
                             >
                               <Trash2 size={13} />
                               {t('skillLib.uninstall')}
-                            </button>
+                            </Button>
                           </footer>
                         )}
                       </>
@@ -712,185 +731,185 @@ export function SkillLibrary({
         </>
       )}
       {dialog && (
-        <div className="modal-backdrop">
-          <section
-            className="modal skill-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label={
-              dialog === 'create'
-                ? t('skillLib.dialog.create')
+        <Modal
+          className="skill-dialog"
+          title={
+            dialog === 'create'
+              ? t('skillLib.dialog.create')
+              : dialog === 'install'
+                ? t('skillLib.dialog.install')
+                : dialog === 'leave'
+                  ? t('skillLib.dialog.leave')
+                  : t('skillLib.dialog.uninstall')
+          }
+          onClose={() => {
+            if (!busy) setDialog(null);
+          }}
+        >
+          <header>
+            <h2>
+              {dialog === 'create'
+                ? t('skillLib.heading.create')
                 : dialog === 'install'
-                  ? t('skillLib.dialog.install')
+                  ? t('skillLib.installGit')
                   : dialog === 'leave'
-                    ? t('skillLib.dialog.leave')
-                    : t('skillLib.dialog.uninstall')
-            }
-          >
-            <header>
-              <h2>
-                {dialog === 'create'
-                  ? t('skillLib.heading.create')
-                  : dialog === 'install'
-                    ? t('skillLib.installGit')
-                    : dialog === 'leave'
-                      ? t('skillLib.heading.leave')
-                      : t('skillLib.dialog.uninstall')}
-              </h2>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={t('skillLib.closeDialog')}
-                disabled={busy}
-                onClick={() => setDialog(null)}
-              >
-                <X size={17} />
-              </button>
-            </header>
-            {error && (
-              <p className="session-error" role="alert">
-                {error}
-              </p>
-            )}
-            {dialog === 'leave' ? (
-              <>
-                <p>{t('skillLib.leaveHelp')}</p>
-                <footer>
-                  <button
-                    type="button"
-                    className="button secondary"
-                    onClick={() =>
-                      void navigator.clipboard
-                        .writeText(draft)
-                        .then(() => setNotice(t('skillLib.draftCopied')))
-                        .catch((e) => setError(String(e)))
+                    ? t('skillLib.heading.leave')
+                    : t('skillLib.dialog.uninstall')}
+            </h2>
+            <Button
+              type="button"
+              variant="icon"
+              size="icon-sm"
+              aria-label={t('skillLib.closeDialog')}
+              disabled={busy}
+              onClick={() => setDialog(null)}
+            >
+              <X size={17} />
+            </Button>
+          </header>
+          {error && (
+            <p className="session-error" role="alert">
+              {error}
+            </p>
+          )}
+          {dialog === 'leave' ? (
+            <>
+              <p>{t('skillLib.leaveHelp')}</p>
+              <footer>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() =>
+                    void navigator.clipboard
+                      .writeText(draft)
+                      .then(() => setNotice(t('skillLib.draftCopied')))
+                      .catch((e) => setError(String(e)))
+                  }
+                >
+                  <Copy size={13} />
+                  {t('skillLib.copyDraft')}
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setDialog(null)}>
+                  {t('skillLib.keepEditing')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="danger-solid"
+                  onClick={() => {
+                    const target = next.current;
+                    drafts.discard();
+                    setDialog(null);
+                    if (target) void read(target);
+                    else {
+                      generation.current++;
+                      setSelected(null);
+                      setContent(null);
+                      setEditing(false);
                     }
-                  >
-                    <Copy size={13} />
-                    {t('skillLib.copyDraft')}
-                  </button>
-                  <button
-                    type="button"
-                    className="button secondary"
-                    onClick={() => setDialog(null)}
-                  >
-                    {t('skillLib.keepEditing')}
-                  </button>
-                  <button
-                    type="button"
-                    className="button primary"
-                    onClick={() => {
-                      const target = next.current;
-                      drafts.discard();
-                      setDialog(null);
-                      if (target) void read(target);
-                      else {
-                        generation.current++;
-                        setSelected(null);
-                        setContent(null);
-                        setEditing(false);
-                      }
-                    }}
-                  >
-                    {t('skillLib.discardDraft')}
-                  </button>
-                </footer>
-              </>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void confirm();
-                }}
-              >
-                {dialog === 'create' ? (
-                  <>
-                    <p>
-                      {scope === 'profile'
-                        ? t('skillLib.createProfile')
-                        : t('skillLib.createProject')}
-                    </p>
-                    <label>
-                      {t('skillLib.name')}
-                      <input
-                        aria-label={t('skillLib.nameLabel')}
-                        placeholder="review-project-boundaries"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                        required
-                        maxLength={100}
-                      />
-                    </label>
-                    <label>
-                      {t('skillLib.description')}
-                      <textarea
-                        aria-label={t('skillLib.descriptionLabel')}
-                        placeholder={t('skillLib.descriptionPlaceholder')}
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        required
-                        maxLength={1024}
-                        rows={4}
-                      />
-                    </label>
-                  </>
-                ) : dialog === 'install' ? (
-                  <>
-                    <p>
-                      {scope === 'profile'
-                        ? t('skillLib.installProfile')
-                        : t('skillLib.installProject')}
-                    </p>
-                    <label>
-                      {t('skillLib.gitSource')}
-                      <input
-                        aria-label={t('skillLib.gitLabel')}
-                        placeholder="owner/repository or https://github.com/owner/repository"
-                        value={ref}
-                        onChange={(e) => setRef(e.target.value)}
-                        required
-                      />
-                    </label>
-                  </>
-                ) : (
+                  }}
+                >
+                  {t('skillLib.discardDraft')}
+                </Button>
+              </footer>
+            </>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void confirm();
+              }}
+            >
+              {dialog === 'create' ? (
+                <>
                   <p>
-                    <Trans
-                      i18n={surfaceI18n}
-                      ns="desktop"
-                      i18nKey={
-                        scope === 'profile'
-                          ? 'skillLib.uninstallProfile'
-                          : 'skillLib.uninstallProject'
-                      }
-                      values={{ name: String(selected?.['name']) }}
-                      components={{ strong: <strong /> }}
-                    />
+                    {scope === 'profile'
+                      ? t('skillLib.createProfile')
+                      : t('skillLib.createProject')}
                   </p>
-                )}
-                <footer>
-                  <button
-                    type="button"
-                    className="button secondary"
-                    disabled={busy}
-                    onClick={() => setDialog(null)}
-                  >
-                    {t('skillLib.cancel')}
-                  </button>
-                  <button type="submit" className="button primary" disabled={busy}>
-                    {busy
-                      ? t('skillLib.working')
-                      : dialog === 'create'
-                        ? t('skillLib.dialog.create')
-                        : dialog === 'install'
-                          ? t('skillLib.dialog.install')
-                          : t('skillLib.dialog.uninstall')}
-                  </button>
-                </footer>
-              </form>
-            )}
-          </section>
-        </div>
+                  <label>
+                    {t('skillLib.name')}
+                    <input
+                      aria-label={t('skillLib.nameLabel')}
+                      placeholder="review-project-boundaries"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                      required
+                      maxLength={100}
+                    />
+                  </label>
+                  <label>
+                    {t('skillLib.description')}
+                    <textarea
+                      aria-label={t('skillLib.descriptionLabel')}
+                      placeholder={t('skillLib.descriptionPlaceholder')}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      required
+                      maxLength={1024}
+                      rows={4}
+                    />
+                  </label>
+                </>
+              ) : dialog === 'install' ? (
+                <>
+                  <p>
+                    {scope === 'profile'
+                      ? t('skillLib.installProfile')
+                      : t('skillLib.installProject')}
+                  </p>
+                  <label>
+                    {t('skillLib.gitSource')}
+                    <input
+                      aria-label={t('skillLib.gitLabel')}
+                      placeholder="owner/repository or https://github.com/owner/repository"
+                      value={ref}
+                      onChange={(e) => setRef(e.target.value)}
+                      required
+                    />
+                  </label>
+                </>
+              ) : (
+                <p>
+                  <Trans
+                    i18n={surfaceI18n}
+                    ns="desktop"
+                    i18nKey={
+                      scope === 'profile'
+                        ? 'skillLib.uninstallProfile'
+                        : 'skillLib.uninstallProject'
+                    }
+                    values={{ name: String(selected?.['name']) }}
+                    components={{ strong: <strong /> }}
+                  />
+                </p>
+              )}
+              <footer>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => setDialog(null)}
+                >
+                  {t('skillLib.cancel')}
+                </Button>
+                <Button
+                  type="submit"
+                  variant={dialog === 'uninstall' ? 'danger-solid' : 'primary'}
+                  disabled={busy}
+                >
+                  {busy
+                    ? t('skillLib.working')
+                    : dialog === 'create'
+                      ? t('skillLib.dialog.create')
+                      : dialog === 'install'
+                        ? t('skillLib.dialog.install')
+                        : t('skillLib.dialog.uninstall')}
+                </Button>
+              </footer>
+            </form>
+          )}
+        </Modal>
       )}
     </section>
   );

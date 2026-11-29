@@ -17,6 +17,7 @@ import { inlineUsageEstimate } from './session-usage-model';
 import './session-status.css';
 import { DesktopSessionBranchAndPlugins } from './DesktopSessionBranchAndPlugins';
 import { displayDecimal, displayLocale } from './display-dates';
+import { TooltipHint } from './ui';
 
 const number = (value: unknown) => (typeof value === 'number' ? value : null);
 
@@ -78,23 +79,25 @@ export function SessionStatusBar({
         }
         since={!stopped && state.running ? state.runStartAt : null}
       />
-      <button
-        type="button"
-        className={`context-meter context-${zone}`}
-        disabled={!state.connected}
-        onClick={() => setDetails(true)}
-        aria-label={t('statusBar.openDetails', { context: label })}
-        title={t('statusBar.meterTitle')}
-      >
-        {zone === 'critical' ? <AlertTriangle size={12} /> : <Gauge size={12} />}
-        {/* No bar without a known window: an always-empty bar read as "nothing used". */}
-        {percent !== null && (
-          <span className="context-meter-bar" aria-hidden="true">
-            <span style={{ width: `${percent}%` }} />
-          </span>
-        )}
-        <span>{label}</span>
-      </button>
+      <TooltipHint label={t('statusBar.meterTitle')} side="top">
+        <button
+          type="button"
+          data-ds="true"
+          className={`context-meter context-${zone}`}
+          disabled={!state.connected}
+          onClick={() => setDetails(true)}
+          aria-label={t('statusBar.openDetails', { context: label })}
+        >
+          {zone === 'critical' ? <AlertTriangle size={12} /> : <Gauge size={12} />}
+          {/* No bar without a known window: an always-empty bar read as "nothing used". */}
+          {percent !== null && (
+            <span className="context-meter-bar" aria-hidden="true">
+              <span style={{ width: `${percent}%` }} />
+            </span>
+          )}
+          <span>{label}</span>
+        </button>
+      </TooltipHint>
       {hit !== null && (
         <span
           data-chip="cache"
@@ -144,15 +147,18 @@ export function SessionStatusBar({
           {t('statusBar.estimated', { value: displayDecimal(estimate, 4) })}
         </span>
       )}
-      <button
-        type="button"
-        title={t('statusBar.refresh')}
-        aria-label={t('statusBar.refresh')}
-        onClick={refresh}
-        disabled={!state.connected}
-      >
-        <RefreshCw size={12} />
-      </button>
+      <TooltipHint label={t('statusBar.refresh')} side="top">
+        <button
+          type="button"
+          data-ds="true"
+          className="rounded-ds-sm transition-colors hover:bg-ds-hover hover:text-ds-ink"
+          aria-label={t('statusBar.refresh')}
+          onClick={refresh}
+          disabled={!state.connected}
+        >
+          <RefreshCw size={12} />
+        </button>
+      </TooltipHint>
       {details && (
         <SessionContextPanel
           systemPromptInfo={state.results['system_prompt.info']}

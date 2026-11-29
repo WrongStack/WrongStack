@@ -1,7 +1,10 @@
+import type { AcpRuntimeSelections } from '@wrongstack/contracts/types/acp-runtime';
+import { isAcpProvider } from '@wrongstack/contracts/types/agent-identity';
 import { ArrowUp, CornerDownLeft, ListPlus, LoaderCircle, Pencil, Square, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BtwReceipts } from './BtwReceipts';
 import { btwReceiptKey, btwReceipts, type SavedBtwReceipts } from './btw-receipts';
+import { ComposerAcpChip } from './ComposerAcpChip';
 import {
   ComposerAttachments,
   ComposerInputChips,
@@ -47,6 +50,7 @@ import { SessionAgentPlan } from './SessionAgentPlan';
 import { SessionContextPanel } from './SessionContextPanel';
 import { SessionModelControls } from './SessionModelControls';
 import { TurnFollowUps } from './TurnFollowUps';
+import { Button, TooltipHint } from './ui';
 import { useComposerInput } from './useComposerInput';
 import { usePendingPreference } from './usePendingPreference';
 import { SavedRefinementNotice, useRefinementDraft } from './useRefinementDraft';
@@ -556,14 +560,15 @@ export function SessionComposer({
                 <span className="eyebrow">{t('composer.topic.eyebrow')}</span>
                 <h2 id="dialog-title">{t('composer.topic.title')}</h2>
               </div>
-              <button
+              <Button
                 type="button"
-                className="icon-button"
+                variant="icon"
+                size="icon-sm"
                 aria-label={t('composer.topic.cancel')}
                 onClick={() => resolveTopic(null)}
               >
                 <X size={18} />
-              </button>
+              </Button>
             </header>
             <p>{localizedText(topic.reason, 'composerMessage', t)}</p>
             {topic.nextTopic && (
@@ -573,19 +578,15 @@ export function SessionComposer({
             )}
             <p>{t('composer.topic.body')}</p>
             <footer>
-              <button type="button" className="button secondary" onClick={() => resolveTopic(null)}>
+              <Button type="button" variant="secondary" onClick={() => resolveTopic(null)}>
                 {t('composer.topic.keep')}
-              </button>
-              <button
-                type="button"
-                className="button secondary"
-                onClick={() => resolveTopic(false)}
-              >
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => resolveTopic(false)}>
                 {t('composer.topic.same')}
-              </button>
-              <button type="button" className="button primary" onClick={() => resolveTopic(true)}>
+              </Button>
+              <Button type="button" variant="primary" onClick={() => resolveTopic(true)}>
                 {t('composer.topic.fresh')}
-              </button>
+              </Button>
             </footer>
           </div>
         </Modal>
@@ -647,8 +648,10 @@ export function SessionComposer({
       {restore !== null && (
         <div className="composer-restore">
           <span>{t('composer.restore.text')}</span>
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="xs"
             onClick={() => {
               onDraftChange(restore.text);
               onReferencesChange(restore.references);
@@ -657,10 +660,10 @@ export function SessionComposer({
             }}
           >
             {t('composer.restore.replace')}
-          </button>
-          <button type="button" onClick={() => setRestore(null)}>
+          </Button>
+          <Button type="button" variant="ghost" size="xs" onClick={() => setRestore(null)}>
             {t('composer.restore.keep')}
-          </button>
+          </Button>
         </div>
       )}
       <form
@@ -764,6 +767,24 @@ export function SessionComposer({
               onSettings={onSettings}
               settingsTarget={settingsSlot}
             />
+            {isAcpProvider(state.provider) && state.model && (
+              <ComposerAcpChip
+                key={state.model}
+                agentId={state.model}
+                values={
+                  (
+                    state.results['prefs.updated']?.['acpRuntime'] as
+                      | AcpRuntimeSelections
+                      | undefined
+                  )?.[state.model]
+                }
+                allValues={
+                  state.results['prefs.updated']?.['acpRuntime'] as AcpRuntimeSelections | undefined
+                }
+                command={command}
+                disabled={!state.connected || state.needsSetup}
+              />
+            )}
             <ComposerSettingsMenu
               state={state}
               command={command}
@@ -811,27 +832,31 @@ export function SessionComposer({
             />
             {state.running && (
               <>
-                <button
-                  type="button"
-                  className="composer-chip"
-                  aria-label={t('composer.stopEdit')}
-                  title={t('composer.stopEdit')}
-                  disabled={sending || !state.connected}
-                  onClick={() => stop(true)}
-                >
-                  <Pencil size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="composer-chip composer-stop"
-                  aria-label={t('composer.stopRun')}
-                  title={t('composer.stopRunTitle')}
-                  disabled={sending || !state.connected}
-                  onClick={() => stop()}
-                >
-                  <Square size={10} fill="currentColor" />{' '}
-                  <span className="composer-stop-label">{t('composer.stopRun')}</span>
-                </button>
+                <TooltipHint label={t('composer.stopEdit')}>
+                  <button
+                    type="button"
+                    data-ds="true"
+                    className="composer-chip"
+                    aria-label={t('composer.stopEdit')}
+                    disabled={sending || !state.connected}
+                    onClick={() => stop(true)}
+                  >
+                    <Pencil size={14} />
+                  </button>
+                </TooltipHint>
+                <TooltipHint label={t('composer.stopRunTitle')}>
+                  <button
+                    type="button"
+                    data-ds="true"
+                    className="composer-chip composer-stop"
+                    aria-label={t('composer.stopRun')}
+                    disabled={sending || !state.connected}
+                    onClick={() => stop()}
+                  >
+                    <Square size={10} fill="currentColor" />{' '}
+                    <span className="composer-stop-label">{t('composer.stopRun')}</span>
+                  </button>
+                </TooltipHint>
               </>
             )}
             <label className="composer-chip submit-mode" title={t(`composer.modeTitle.${mode}`)}>
@@ -850,27 +875,29 @@ export function SessionComposer({
                 <option value="steer">{t('composer.mode.steer')}</option>
               </select>
             </label>
-            <button
-              type="submit"
-              className="button primary composer-send"
-              aria-label={
-                state.running || mode !== 'btw'
-                  ? t('composer.send', { mode: modeLabel })
-                  : t('composer.sendMessage')
-              }
-              disabled={!canSend}
-              title={t('composer.sendTitle', { mode: modeLabel })}
-            >
-              {sending ? (
-                <LoaderCircle className="spin" size={16} />
-              ) : mode === 'queue' ? (
-                <ListPlus size={17} />
-              ) : mode === 'steer' ? (
-                <CornerDownLeft size={17} />
-              ) : (
-                <ArrowUp size={17} />
-              )}
-            </button>
+            <TooltipHint label={t('composer.sendTitle', { mode: modeLabel })}>
+              <Button
+                type="submit"
+                variant="primary"
+                className="composer-send"
+                aria-label={
+                  state.running || mode !== 'btw'
+                    ? t('composer.send', { mode: modeLabel })
+                    : t('composer.sendMessage')
+                }
+                disabled={!canSend}
+              >
+                {sending ? (
+                  <LoaderCircle className="spin" size={16} />
+                ) : mode === 'queue' ? (
+                  <ListPlus size={17} />
+                ) : mode === 'steer' ? (
+                  <CornerDownLeft size={17} />
+                ) : (
+                  <ArrowUp size={17} />
+                )}
+              </Button>
+            </TooltipHint>
           </div>
         </footer>
       </form>

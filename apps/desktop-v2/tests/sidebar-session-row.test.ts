@@ -89,7 +89,7 @@ describe('a session row in the sidebar', () => {
     });
     const { host, button, removed, modes } = await mount('running');
     await click(button('Remove Refactor'));
-    await click(host.querySelector('[role="dialog"] .button.danger'));
+    await click(host.querySelector('[role="dialog"] [data-variant="danger-solid"]'));
     expect(modes).toEqual([true]);
     expect(removed).toEqual([]);
     expect(host.querySelector('[aria-busy="true"]')).not.toBeNull();
@@ -113,7 +113,7 @@ describe('a session row in the sidebar', () => {
     expect(calls.requests).toEqual([]);
     const dialog = host.querySelector('[role="dialog"]');
     expect(dialog?.getAttribute('aria-label')).toBe('Remove Refactor?');
-    await click(dialog?.querySelector('.button.danger'));
+    await click(dialog?.querySelector('[data-variant="danger-solid"]'));
     await settle();
     expect(calls.requests).toEqual([['session.remove', { id: 's1' }]]);
     expect(removed).toEqual(['s1']);
@@ -123,7 +123,7 @@ describe('a session row in the sidebar', () => {
     calls.fail = 'Unknown method: session.remove';
     const { host, button, errors, removed } = await mount('stopped');
     await click(button('Remove Refactor'));
-    await click(host.querySelector('[role="dialog"] .button.danger'));
+    await click(host.querySelector('[role="dialog"] [data-variant="danger-solid"]'));
     await settle();
     expect(errors).toHaveLength(1);
     expect(String(errors[0])).toContain('older than this desktop');

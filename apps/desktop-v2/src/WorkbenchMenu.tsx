@@ -2,16 +2,26 @@ import {
   ChevronDown,
   FileCode2,
   GitCompareArrows,
+  LayoutPanelLeft,
   Menu,
   PanelLeft,
   Plus,
   Search,
   Terminal,
 } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { usePaneLayout } from './pane-layout-context';
 import { native } from './platform';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from './ui';
 import type { DesktopController } from './useDesktop';
 import type { WorkbenchExplorer } from './useWorkbenchExplorer';
 import './workbench-menu.css';
@@ -25,202 +35,95 @@ export function WorkbenchMenu({
 }) {
   const { t } = useDesktopText();
   const layout = usePaneLayout();
-  const id = useId();
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const popup = useRef<HTMLDivElement>(null);
-  const startAtEnd = useRef(false);
   const label = t('shortcutsView.group.desktop');
   const project = vm.currentProject?.id ?? vm.snapshot.projects[0]?.id;
   const sessionDisabled = !native || !project || vm.pending;
-  const items = () =>
-    Array.from(popup.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
-
-  useEffect(() => {
-    if (!open) return;
-    const available = Array.from(
-      popup.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [],
-    );
-    (startAtEnd.current ? available.at(-1) : available[0])?.focus();
-    const dismiss = (event: Event) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', dismiss);
-    document.addEventListener('focusin', dismiss);
-    return () => {
-      document.removeEventListener('pointerdown', dismiss);
-      document.removeEventListener('focusin', dismiss);
-    };
-  }, [open]);
-
-  function choose(action: () => void) {
-    setOpen(false);
-    trigger.current?.focus();
-    action();
-  }
-
-  function onKeys(event: KeyboardEvent<HTMLDivElement>) {
-    if (!open) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      setOpen(false);
-      trigger.current?.focus();
-      return;
-    }
-    const available = items();
-    const focused = document.activeElement;
-    const index = focused instanceof HTMLButtonElement ? available.indexOf(focused) : -1;
-    let next: number;
-    switch (event.key) {
-      case 'ArrowDown':
-        next = (index + 1) % available.length;
-        break;
-      case 'ArrowUp':
-        next = index < 0 ? available.length - 1 : (index - 1 + available.length) % available.length;
-        break;
-      case 'Home':
-        next = 0;
-        break;
-      case 'End':
-        next = available.length - 1;
-        break;
-      case 'Tab':
-        trigger.current?.focus();
-        setOpen(false);
-        return;
-      default:
-        return;
-    }
-    event.preventDefault();
-    available[next]?.focus();
-  }
 
   return (
-    <div className="workbench-menu" ref={root}>
-      <button
-        type="button"
-        ref={trigger}
-        className="workbench-menu-trigger"
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => {
-          startAtEnd.current = false;
-          setOpen(!open);
-        }}
-        onKeyDown={(event) => {
-          if (open || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
-          event.preventDefault();
-          startAtEnd.current = event.key === 'ArrowUp';
-          setOpen(true);
-        }}
-      >
-        <span>{label}</span>
-        <ChevronDown className="workbench-menu-caret" size={14} aria-hidden="true" />
-        <Menu className="workbench-menu-icon" size={14} aria-hidden="true" />
-      </button>
-      {open && (
-        <div
-          className="workbench-menu-popup"
-          id={id}
-          role="menu"
-          aria-label={label}
-          ref={popup}
-          onKeyDown={onKeys}
-        >
+    <div className="workbench-menu">
+      <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
+        <DropdownMenuTrigger asChild>
           <button
             type="button"
-            role="menuitem"
-            tabIndex={-1}
-            onClick={() =>
-              choose(() => {
-                vm.setSearch('');
-                vm.setDialog('palette');
-              })
-            }
+            data-ds="true"
+            className="workbench-menu-trigger inline-flex h-7 items-center gap-1.5 rounded-ds-sm px-2 text-[12px] font-medium text-ds-ink transition-colors hover:bg-ds-hover data-[state=open]:bg-ds-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent"
+            aria-label={label}
+            onKeyDown={(event) => {
+              if (!open && event.key === 'ArrowUp') {
+                event.preventDefault();
+                setOpen(true);
+              }
+            }}
           >
-            <Search size={15} aria-hidden="true" />
-            <span>{t('explorer.findAnything')}</span>
-            <kbd>Ctrl K</kbd>
+            <span>{label}</span>
+            <ChevronDown
+              className="workbench-menu-caret text-ds-muted transition-transform duration-150 [[data-state=open]_&]:rotate-180"
+              size={13}
+              aria-hidden="true"
+            />
+            <Menu className="workbench-menu-icon" size={14} aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={explorer.open}
-            tabIndex={-1}
-            onClick={() => choose(explorer.toggle)}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="min-w-[272px]" aria-label={label}>
+          <DropdownMenuItem
+            onSelect={() => {
+              vm.setSearch('');
+              vm.setDialog('palette');
+            }}
           >
-            <PanelLeft size={15} aria-hidden="true" />
-            <span>{t('explorer.toggle')}</span>
-            <kbd>Ctrl B</kbd>
-          </button>
+            <Search size={14} aria-hidden="true" />
+            <span className="truncate">{t('explorer.findAnything')}</span>
+            <DropdownMenuShortcut>Ctrl K</DropdownMenuShortcut>
+          </DropdownMenuItem>
+          <DropdownMenuCheckboxItem
+            checked={explorer.open}
+            onCheckedChange={() => explorer.toggle()}
+          >
+            <PanelLeft size={14} aria-hidden="true" />
+            <span className="truncate">{t('explorer.toggle')}</span>
+            <DropdownMenuShortcut>Ctrl B</DropdownMenuShortcut>
+          </DropdownMenuCheckboxItem>
           {layout && (
-            <button
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              onClick={() => choose(layout.showSettings)}
-            >
-              <PanelLeft size={15} aria-hidden="true" />
-              <span>{t('workspaceDialog.layout')}</span>
-            </button>
+            <DropdownMenuItem onSelect={() => layout.showSettings()}>
+              <LayoutPanelLeft size={14} aria-hidden="true" />
+              <span className="truncate">{t('workspaceDialog.layout')}</span>
+            </DropdownMenuItem>
           )}
-          <hr />
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
             disabled={!project}
-            onClick={() =>
-              choose(() => {
-                if (project) vm.openProjectPage(project, 'files');
-              })
-            }
+            onSelect={() => {
+              if (project) vm.openProjectPage(project, 'files');
+            }}
           >
-            <FileCode2 size={15} aria-hidden="true" />
-            <span>{t('pages.files')}</span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
+            <FileCode2 size={14} aria-hidden="true" />
+            <span className="truncate">{t('pages.files')}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
             disabled={!project}
-            onClick={() =>
-              choose(() => {
-                if (project) vm.openProjectPage(project, 'changes');
-              })
-            }
+            onSelect={() => {
+              if (project) vm.openProjectPage(project, 'changes');
+            }}
           >
-            <GitCompareArrows size={15} aria-hidden="true" />
-            <span>{t('pages.changes')}</span>
-          </button>
-          <hr />
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
+            <GitCompareArrows size={14} aria-hidden="true" />
+            <span className="truncate">{t('pages.changes')}</span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem disabled={sessionDisabled} onSelect={() => vm.newSession(project)}>
+            <Plus size={14} aria-hidden="true" />
+            <span className="truncate">{t('topbar.newSession')}</span>
+            <DropdownMenuShortcut>Ctrl N</DropdownMenuShortcut>
+          </DropdownMenuItem>
+          <DropdownMenuItem
             disabled={sessionDisabled}
-            onClick={() => choose(() => vm.newSession(project))}
+            onSelect={() => vm.newSession(project, 'terminal')}
           >
-            <Plus size={15} aria-hidden="true" />
-            <span>{t('topbar.newSession')}</span>
-            <kbd>Ctrl N</kbd>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            disabled={sessionDisabled}
-            onClick={() => choose(() => vm.newSession(project, 'terminal'))}
-          >
-            <Terminal size={15} aria-hidden="true" />
-            <span>{t('paletteActions.newTerminal')}</span>
-          </button>
-        </div>
-      )}
+            <Terminal size={14} aria-hidden="true" />
+            <span className="truncate">{t('paletteActions.newTerminal')}</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

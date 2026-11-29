@@ -1,0 +1,580 @@
+/* WrongStack Desktop v2 — Cohesive Design System Surface Polish
+   Unifies elevation, hairline borders, hover/focus craft, and spacing rhythm across
+   the workbench chrome, Mission Control, Session Workbench, Settings, Appearance Studio,
+   and Dialogs using semantic design-system tokens. Respects all 13 canonical brand
+   palettes, Light/Dark/High Contrast modes, Compact Density, and Soft/Sharp corners. */
+
+/* ------------------------------------------------------------------ *
+ * Workbench Chrome & Two-Plane Elevation
+ * ------------------------------------------------------------------ */
+
+.app-shell .workspace-card {
+  box-shadow: var(--ds-card-shadow);
+  border-color: color-mix(in oklab, var(--border) 88%, transparent);
+}
+
+:root[data-mode="dark"] .app-shell .workspace-card {
+  border-color: color-mix(in oklab, var(--border) 74%, transparent);
+}
+
+.app-shell .topbar {
+  gap: 8px;
+  padding-inline: 10px 12px;
+}
+
+.app-shell .rail-button {
+  transition:
+    background-color 140ms var(--ds-ease),
+    color 140ms var(--ds-ease),
+    border-color 140ms var(--ds-ease);
+}
+
+.app-shell .rail-button.active {
+  border-inline-start-color: var(--accent);
+}
+
+.app-shell .explorer .quick-search {
+  border-radius: var(--corner-sm);
+  border-color: var(--ds-border-subtle);
+  background: color-mix(in oklab, var(--base) 82%, transparent);
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease),
+    color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease);
+}
+
+.app-shell .explorer .quick-search:hover {
+  border-color: var(--ds-border-strong);
+  background: var(--base);
+  color: var(--text);
+}
+
+.explorer .project-views > :where(button),
+.explorer .rail-tools > :where(.rail-button),
+.session-view-slot .workspace-tabs :where(button) {
+  border-radius: var(--corner-sm);
+  transition:
+    background-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease),
+    box-shadow 130ms var(--ds-ease);
+}
+
+.app-shell .explorer .add-project {
+  border-radius: var(--corner-sm);
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease),
+    color 140ms var(--ds-ease);
+}
+
+/* ------------------------------------------------------------------ *
+ * Mission Control — KPI Tiles & Session Cards
+ * ------------------------------------------------------------------ */
+
+.metric {
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color 160ms var(--ds-ease),
+    box-shadow 160ms var(--ds-ease),
+    transform 160ms var(--ds-ease);
+}
+
+.metric.metric-link:hover {
+  border-color: color-mix(in oklab, var(--tone) 46%, var(--border));
+  box-shadow: var(--ds-shadow-sm);
+  transform: translateY(-1px);
+}
+
+.session-card {
+  border-color: var(--ds-border-subtle);
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color 160ms var(--ds-ease),
+    box-shadow 160ms var(--ds-ease),
+    background-color 160ms var(--ds-ease),
+    transform 160ms var(--ds-ease);
+}
+
+.session-card:hover {
+  border-color: var(--accent-border);
+  background: var(--ds-overlay);
+  box-shadow: var(--ds-shadow-sm);
+  transform: translateY(-1px);
+}
+
+.session-card.selected {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent),
+    var(--ds-shadow-sm);
+}
+
+.session-card .session-card-open {
+  transition:
+    transform 160ms var(--ds-ease),
+    opacity 160ms var(--ds-ease);
+}
+
+.session-card:hover .session-card-open {
+  transform: translateX(2px);
+}
+
+.session-card .card-pin {
+  border-radius: var(--corner-sm);
+  transition:
+    background-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease);
+}
+
+.session-card .card-pin:hover {
+  background: var(--ds-hover);
+  color: var(--text);
+}
+
+.session-card .card-pin.is-pinned {
+  color: var(--accent);
+}
+
+.empty-state {
+  border: 1px dashed var(--ds-border-subtle);
+  border-radius: var(--corner-lg);
+  background: color-mix(in oklab, var(--ds-raised) 58%, transparent);
+}
+
+.empty-illustration {
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight),
+    0 0 0 6px color-mix(in oklab, var(--accent) 7%, transparent);
+}
+
+/* ------------------------------------------------------------------ *
+ * Session Workbench & Composer Polish
+ * ------------------------------------------------------------------ */
+
+.app-shell .workspace-shell .session-tab {
+  transition:
+    background-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease),
+    border-color 130ms var(--ds-ease);
+}
+
+.native-composer {
+  border-color: var(--border);
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-sm);
+  transition:
+    border-color 160ms var(--ds-ease),
+    box-shadow 160ms var(--ds-ease);
+}
+
+.native-composer:focus-within {
+  border-color: var(--accent-border);
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--accent) 14%, transparent),
+    var(--ds-shadow-md);
+}
+
+/* ------------------------------------------------------------------ *
+ * Settings Workspace & Appearance Studio
+ * ------------------------------------------------------------------ */
+
+.wrongstack-settings .settings-navigation {
+  border-color: var(--ds-border-subtle);
+  background: color-mix(in oklab, var(--ds-raised) 70%, var(--base));
+  box-shadow: var(--ds-shadow-xs);
+}
+
+.wrongstack-settings .settings-navigation > :where(button) {
+  border-radius: var(--corner-sm);
+  transition:
+    background-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease);
+}
+
+.wrongstack-settings .settings-save-bar {
+  border-color: var(--border);
+  border-radius: var(--corner-md);
+  background: color-mix(in oklab, var(--ds-overlay) 90%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--ds-shadow-md);
+}
+
+.appearance-modes button,
+.theme-choices > button {
+  border-color: var(--ds-border-subtle);
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color 150ms var(--ds-ease),
+    background-color 150ms var(--ds-ease),
+    box-shadow 150ms var(--ds-ease),
+    transform 150ms var(--ds-ease);
+}
+
+.appearance-modes button:hover,
+.theme-choices > button:hover {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-overlay);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.appearance-modes [aria-pressed="true"],
+.theme-choices [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent-soft) 55%, var(--ds-raised));
+  box-shadow:
+    0 0 0 1px var(--accent),
+    var(--ds-shadow-xs);
+}
+
+.theme-pair {
+  border: 1px solid color-mix(in oklab, black 12%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 18%, transparent);
+}
+
+/* ------------------------------------------------------------------ *
+ * Dialogs & Command Palette Polish
+ * ------------------------------------------------------------------ */
+
+.modal.new-session-dialog > header,
+.modal.workspace-palette > header,
+.modal.session-tools-dialog > header,
+.modal .composer-dialog > header {
+  border-bottom: 1px solid var(--ds-border-subtle);
+  background: color-mix(in oklab, var(--ds-raised) 68%, transparent);
+}
+
+.new-session-actions {
+  border-top: 1px solid var(--ds-border-subtle);
+  background: color-mix(in oklab, var(--ds-raised) 76%, transparent);
+}
+
+.modal .kind-picker > button {
+  border-radius: var(--corner-md);
+  border-color: var(--ds-border-subtle);
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color 150ms var(--ds-ease),
+    background-color 150ms var(--ds-ease),
+    box-shadow 150ms var(--ds-ease);
+}
+
+.modal .kind-picker > button:hover {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-overlay);
+}
+
+.modal .kind-picker > button.picked {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent-soft) 60%, var(--ds-raised));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
+}
+
+.workspace-palette-group > button[role="option"] {
+  border-radius: var(--corner-sm);
+  transition:
+    background-color 110ms var(--ds-ease),
+    color 110ms var(--ds-ease);
+}
+
+.workspace-palette-group > button[role="option"][aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.modal.workspace-palette > footer {
+  border-top: 1px solid var(--ds-border-subtle);
+  background: color-mix(in oklab, var(--ds-raised) 72%, transparent);
+}
+
+.pane-layout-preset {
+  border-radius: var(--corner-md);
+  border-color: var(--ds-border-subtle);
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease);
+}
+
+.pane-layout-preset[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent-soft) 50%, var(--ds-raised));
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.pane-layout-thumbnail {
+  border-radius: var(--corner-xs);
+}
+
+/* ------------------------------------------------------------------ *
+ * Projects Grid, Activity Timeline & Project Overview
+ * ------------------------------------------------------------------ */
+
+.project-card {
+  border-color: var(--ds-border-subtle);
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color 160ms var(--ds-ease),
+    background-color 160ms var(--ds-ease),
+    box-shadow 160ms var(--ds-ease),
+    transform 160ms var(--ds-ease);
+}
+
+.project-card:hover {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-overlay);
+  box-shadow: var(--ds-shadow-sm);
+  transform: translateY(-1px);
+}
+
+.project-card.add-card {
+  border-style: dashed;
+  border-color: var(--border);
+  background: color-mix(in oklab, var(--ds-raised) 62%, transparent);
+}
+
+.project-card.add-card:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  background: color-mix(in oklab, var(--accent-soft) 32%, var(--ds-raised));
+}
+
+.workspace-card .timeline > :where(button),
+.workspace-card .project-session-rows > :where(button) {
+  border-color: var(--ds-border-subtle);
+  border-radius: var(--corner-md);
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color 150ms var(--ds-ease),
+    background-color 150ms var(--ds-ease),
+    box-shadow 150ms var(--ds-ease);
+}
+
+.workspace-card .timeline > :where(button):hover,
+.workspace-card .project-session-rows > :where(button):hover {
+  border-color: var(--accent-border);
+  background: var(--ds-overlay);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.project-tools-menu.overview .project-tool {
+  border-color: var(--ds-border-subtle);
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-xs);
+}
+
+.project-tools-menu.overview .project-tool:hover {
+  box-shadow: var(--ds-shadow-sm);
+}
+
+/* ------------------------------------------------------------------ *
+ * Session Tools Dialog, Welcome Hero & Inspector Rail
+ * ------------------------------------------------------------------ */
+
+.modal .session-tool-choices > :where(button),
+.modal .session-tool-shared > :where(button) {
+  border-color: var(--ds-border-subtle);
+  border-radius: var(--corner-md);
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    transform 140ms var(--ds-ease);
+}
+
+.modal .session-tool-choices > :where(button):hover,
+.modal .session-tool-shared > :where(button):hover {
+  border-color: var(--accent-border);
+  background: var(--ds-overlay);
+  box-shadow: var(--ds-shadow-sm);
+  transform: translateY(-1px);
+}
+
+.conversation-welcome-starter {
+  border-color: var(--ds-border-subtle);
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color 150ms var(--ds-ease),
+    background-color 150ms var(--ds-ease),
+    box-shadow 150ms var(--ds-ease),
+    transform 150ms var(--ds-ease);
+}
+
+.conversation-welcome-starter:hover {
+  border-color: var(--accent-border);
+  background: var(--ds-overlay);
+  box-shadow: var(--ds-shadow-sm);
+  transform: translateY(-1px);
+}
+
+.session-inspector-rail .session-inspector-rail-tabs > :where(button),
+.session-inspector-toggle {
+  border-radius: var(--corner-sm);
+  transition:
+    background-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease);
+}
+
+.project-branch-heading,
+.tree-session-row {
+  border-radius: var(--corner-sm);
+  transition:
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
+}
+
+/* ------------------------------------------------------------------ *
+ * Approvals, Context Inspector, Banners & File Workspace
+ * ------------------------------------------------------------------ */
+
+.approval-card {
+  border-color: var(--ds-border-subtle);
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.update-banner {
+  margin: 0 8px 6px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--corner-md);
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-xs);
+}
+
+.file-workspace-toolbar {
+  border-bottom-color: var(--ds-border-subtle);
+  background: color-mix(in oklab, var(--ds-raised) 70%, var(--base));
+}
+
+/* ------------------------------------------------------------------ *
+ * Feature Workspaces, Settings Cards & Secondary Controls
+ * ------------------------------------------------------------------ */
+
+:where(
+  .provider-card,
+  .integration-card,
+  .policy-profile,
+  .policy-chain,
+  .model-catalog-detail,
+  .sdd-card,
+  .sdd-aside,
+  .goal-phase,
+  .goal-inspector,
+  .roster-facts,
+  .roster-resolved,
+  .roster-teach,
+  .roster-improve,
+  .skill-reader,
+  .requirements-detail,
+  .prompt-preset-variant
+) {
+  border-color: var(--ds-border-subtle);
+  border-radius: var(--corner-lg);
+  box-shadow: var(--ds-shadow-xs);
+}
+
+:where(
+  .roster-catalog-card,
+  .skill-catalog-list > button,
+  .goal-catalog > button,
+  .requirements-list > button,
+  .sdd-list > button,
+  .model-catalog-list > button
+) {
+  border-color: var(--ds-border-subtle);
+  border-radius: var(--corner-md);
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color 150ms var(--ds-ease),
+    background-color 150ms var(--ds-ease),
+    box-shadow 150ms var(--ds-ease),
+    transform 150ms var(--ds-ease);
+}
+
+:where(
+  .roster-catalog-card,
+  .skill-catalog-list > button,
+  .goal-catalog > button,
+  .requirements-list > button,
+  .sdd-list > button,
+  .model-catalog-list > button
+):hover:not(:disabled) {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-overlay);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+:where(
+  .roster-catalog-card[aria-pressed="true"],
+  .skill-catalog-list > button.selected-skill-card,
+  .requirements-list > button[aria-pressed="true"],
+  .sdd-list > button[aria-pressed="true"],
+  .model-catalog-list > button[aria-pressed="true"]
+) {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent-soft) 55%, var(--ds-raised));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--accent) 42%, transparent),
+    var(--ds-shadow-xs);
+}
+
+:where(.sdd-navigation > button, .roster-sections > button, .provider-mode > button) {
+  border-radius: var(--corner-sm);
+  transition:
+    background-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease),
+    border-color 130ms var(--ds-ease);
+}
+
+:where(.button:not([data-ds]), .icon-button:not([data-ds])) {
+  transition:
+    background-color 140ms var(--ds-ease),
+    border-color 140ms var(--ds-ease),
+    color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    transform 140ms var(--ds-ease);
+}
+
+:where(.button:not([data-ds])):active:not(:disabled),
+:where(.icon-button:not([data-ds])):active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metric,
+  .session-card,
+  .session-card .session-card-open,
+  .appearance-modes button,
+  .theme-choices > button,
+  .project-card,
+  .session-tool-choices > :where(button),
+  .session-tool-shared > :where(button),
+  .conversation-welcome-starter,
+  :where(
+    .roster-catalog-card,
+    .skill-catalog-list > button,
+    .goal-catalog > button,
+    .requirements-list > button,
+    .sdd-list > button,
+    .model-catalog-list > button,
+    .button:not([data-ds]),
+    .icon-button:not([data-ds])
+  ) {
+    transition: none;
+    transform: none;
+  }
+}

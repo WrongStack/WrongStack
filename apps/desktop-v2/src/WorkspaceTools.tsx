@@ -15,8 +15,9 @@ import {
   Terminal,
   X,
 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 import { useDesktopText } from './desktop-i18n';
+import { Modal } from './Modal';
+import { Button } from './ui';
 
 export function WorkspaceTools({
   onClose,
@@ -50,30 +51,25 @@ export function WorkspaceTools({
   onSettings: () => void;
 }) {
   const { t } = useDesktopText();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
   return (
-    <dialog
-      ref={dialog}
+    <Modal
       className="tools-dialog session-tools-dialog"
-      aria-label={t('sessionTools.label')}
-      onCancel={onClose}
+      title={t('sessionTools.label')}
+      onClose={onClose}
     >
       <header>
         <div>
           <span className="eyebrow">{t('sessionTools.eyebrow')}</span>
           <h2>{t('sessionTools.title')}</h2>
         </div>
-        <button
-          type="button"
-          className="icon-button"
+        <Button
+          variant="icon"
+          size="icon-sm"
           aria-label={t('sessionTools.close')}
           onClick={onClose}
         >
-          <X size={17} />
-        </button>
+          <X size={16} />
+        </Button>
       </header>
       <div className="session-tool-choices">
         <button type="button" onClick={onDesign}>
@@ -179,6 +175,6 @@ export function WorkspaceTools({
           <ArrowUpRight size={14} />
         </button>
       </div>
-    </dialog>
+    </Modal>
   );
 }

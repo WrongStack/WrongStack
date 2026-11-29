@@ -10,6 +10,7 @@ import {
   panePresets,
 } from './pane-layout';
 import { usePaneLayout } from './pane-layout-context';
+import { Button } from './ui';
 import './pane-layout-dialog.css';
 
 export function PaneLayoutDialog({ onClose }: { onClose: () => void }) {
@@ -23,14 +24,14 @@ export function PaneLayoutDialog({ onClose }: { onClose: () => void }) {
       <div className="pane-layout-dialog">
         <header>
           <h2>{title}</h2>
-          <button
-            className="icon-button"
-            type="button"
+          <Button
+            variant="icon"
+            size="icon-sm"
             aria-label="Close layout settings"
             onClick={onClose}
           >
             <X size={16} />
-          </button>
+          </Button>
         </header>
         <p>
           Resize by dragging a pane edge, using the arrow keys on its divider, or entering a width
@@ -96,16 +97,12 @@ export function PaneLayoutDialog({ onClose }: { onClose: () => void }) {
             </div>
           ))}
           <footer className="pane-layout-actions">
-            <button
-              className="button secondary small"
-              type="button"
-              onClick={() => apply(defaultPaneLayout)}
-            >
+            <Button variant="secondary" size="sm" onClick={() => apply(defaultPaneLayout)}>
               Reset layout
-            </button>
-            <button className="button primary small" type="submit">
+            </Button>
+            <Button variant="primary" size="sm" type="submit">
               Apply pane settings
-            </button>
+            </Button>
           </footer>
         </form>
         {layout.storageFailed && (

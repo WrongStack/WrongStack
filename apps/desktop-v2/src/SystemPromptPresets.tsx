@@ -11,6 +11,7 @@ import {
   promptPresets,
   variantNames,
 } from './system-prompt-presets-model';
+import { Badge, Button } from './ui';
 import './system-prompt-presets.css';
 
 type Catalog = ReturnType<typeof promptPresets>;
@@ -153,21 +154,27 @@ export function SystemPromptPresets({ command }: { command: EngineCommand }) {
                       <li key={preset.id}>
                         <span>
                           {preset.name}
-                          {preset.sourceChanged && <em>{t('systemPrompts.sourceChanged')}</em>}
+                          {preset.sourceChanged && (
+                            <Badge tone="warning" className="ms-2">
+                              {t('systemPrompts.sourceChanged')}
+                            </Badge>
+                          )}
                         </span>
-                        <button
+                        <Button
                           type="button"
-                          className="button secondary small"
+                          variant="secondary"
+                          size="sm"
                           disabled={busy || dirty}
                           onClick={() => open(preset)}
                         >
                           {t('systemPrompts.edit')}
-                        </button>
+                        </Button>
                         {deleting === preset.id ? (
                           <>
-                            <button
+                            <Button
                               type="button"
-                              className="button danger small"
+                              variant="danger-solid"
+                              size="sm"
                               disabled={busy}
                               onClick={() =>
                                 void run(async () => {
@@ -179,24 +186,26 @@ export function SystemPromptPresets({ command }: { command: EngineCommand }) {
                               }
                             >
                               {t('systemPrompts.confirmDelete')}
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
-                              className="button secondary small"
+                              variant="secondary"
+                              size="sm"
                               onClick={() => setDeleting('')}
                             >
                               {t('systemPrompts.keep')}
-                            </button>
+                            </Button>
                           </>
                         ) : (
-                          <button
+                          <Button
                             type="button"
-                            className="button secondary small"
+                            variant="secondary"
+                            size="sm"
                             disabled={busy}
                             onClick={() => setDeleting(preset.id)}
                           >
                             {t('systemPrompts.delete')}
-                          </button>
+                          </Button>
                         )}
                       </li>
                     ))}
@@ -240,13 +249,14 @@ export function SystemPromptPresets({ command }: { command: EngineCommand }) {
             ))}
           </select>
         </label>
-        <button
+        <Button
           type="submit"
-          className="button secondary small"
+          variant="secondary"
+          size="sm"
           disabled={busy || !newName.trim() || dirty}
         >
           {t('systemPrompts.create')}
-        </button>
+        </Button>
       </form>
       {editing && (
         <form
@@ -310,9 +320,10 @@ export function SystemPromptPresets({ command }: { command: EngineCommand }) {
             </div>
           )}
           <div className="prompt-preset-actions">
-            <button
+            <Button
               type="button"
-              className="button secondary small"
+              variant="secondary"
+              size="sm"
               disabled={busy}
               onClick={() =>
                 void run(async () => {
@@ -327,10 +338,11 @@ export function SystemPromptPresets({ command }: { command: EngineCommand }) {
               }
             >
               {t('systemPrompts.check')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="button secondary small"
+              variant="secondary"
+              size="sm"
               disabled={busy}
               onClick={() =>
                 void run(async () => {
@@ -347,22 +359,24 @@ export function SystemPromptPresets({ command }: { command: EngineCommand }) {
               }
             >
               {t('systemPrompts.previewSession')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className="button primary small"
+              variant="primary"
+              size="sm"
               disabled={busy || (!dirty && !reviewedSource)}
             >
               {t('systemPrompts.save')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="button secondary small"
+              variant="secondary"
+              size="sm"
               disabled={busy}
               onClick={() => setEditing(null)}
             >
               {dirty ? t('systemPrompts.discardChanges') : t('systemPrompts.close')}
-            </button>
+            </Button>
           </div>
           {issues && (
             <ul className="prompt-preset-issues" aria-label={t('systemPrompts.issues')}>

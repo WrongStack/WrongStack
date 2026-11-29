@@ -1,15 +1,8 @@
-import {
-  Check,
-  Eye,
-  FilePlus2,
-  FolderPlus,
-  GitBranch,
-  RefreshCw,
-  Search,
-} from 'lucide-react';
+import { Check, Eye, FilePlus2, FolderPlus, GitBranch, RefreshCw, Search } from 'lucide-react';
 import { FileContentSearch } from './FileContentSearch';
 import { fileErrorText } from './file-model';
 import type { FileWorkspaceModel } from './file-workspace-model';
+import { Button, TooltipHint } from './ui';
 
 export function FileWorkspaceToolbar({ model }: { model: FileWorkspaceModel }) {
   const {
@@ -59,71 +52,73 @@ export function FileWorkspaceToolbar({ model }: { model: FileWorkspaceModel }) {
           />
         </div>
         {mode === 'files' && (
-          <button
-            type="button"
-            className="button secondary small"
-            onClick={() => setContentSearch(true)}
-          >
+          <Button variant="secondary" size="xs" onClick={() => setContentSearch(true)}>
             <Search size={13} />
             {t('fileView.searchContents')}
-          </button>
+          </Button>
         )}
-        <button type="button" className="button secondary small" onClick={() => setHistory(true)}>
+        <Button variant="secondary" size="xs" onClick={() => setHistory(true)}>
           <GitBranch size={13} />
           {t('fileView.history')}
-        </button>
+        </Button>
         {mode === 'files' ? (
           <>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t('fileView.newFile')}
-              title={t('fileView.newFile')}
-              onClick={() => startAction('file')}
-            >
-              <FilePlus2 size={16} />
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t('fileView.newFolder')}
-              title={t('fileView.newFolder')}
-              onClick={() => startAction('directory')}
-            >
-              <FolderPlus size={16} />
-            </button>
+            <TooltipHint label={t('fileView.newFile')}>
+              <Button
+                variant="icon"
+                size="icon-sm"
+                aria-label={t('fileView.newFile')}
+                onClick={() => startAction('file')}
+              >
+                <FilePlus2 size={15} />
+              </Button>
+            </TooltipHint>
+            <TooltipHint label={t('fileView.newFolder')}>
+              <Button
+                variant="icon"
+                size="icon-sm"
+                aria-label={t('fileView.newFolder')}
+                onClick={() => startAction('directory')}
+              >
+                <FolderPlus size={15} />
+              </Button>
+            </TooltipHint>
           </>
         ) : (
-          <button
-            type="button"
-            className="button primary small"
+          <Button
+            variant="primary"
+            size="xs"
             disabled={!changes.some((file) => file['staged']) || busy}
             onClick={() => startAction('commit')}
           >
             <Check size={13} />
             {t('fileView.commitStaged')}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t('fileView.refresh')}
-          disabled={busy}
-          onClick={() => void run(reload)}
-        >
-          <RefreshCw size={15} />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t('fileView.showIgnored')}
-          title={t('fileView.showIgnoredTitle')}
-          aria-pressed={includeIgnored}
-          disabled={busy}
-          onClick={() => setIncludeIgnored(!includeIgnored)}
-        >
-          <Eye size={15} />
-        </button>
+        <TooltipHint label={t('fileView.refresh')}>
+          <Button
+            variant="icon"
+            size="icon-sm"
+            aria-label={t('fileView.refresh')}
+            disabled={busy}
+            onClick={() => void run(reload)}
+          >
+            <RefreshCw size={14} />
+          </Button>
+        </TooltipHint>
+        <TooltipHint label={t('fileView.showIgnoredTitle')}>
+          <Button
+            variant="icon"
+            size="icon-sm"
+            className={includeIgnored ? 'bg-ds-accent-soft text-ds-accent-ink' : undefined}
+            aria-label={t('fileView.showIgnored')}
+            aria-pressed={includeIgnored}
+            disabled={busy}
+            onClick={() => setIncludeIgnored(!includeIgnored)}
+          >
+            <Eye size={14} />
+          </Button>
+        </TooltipHint>
       </header>
       {contentSearch && (
         <FileContentSearch

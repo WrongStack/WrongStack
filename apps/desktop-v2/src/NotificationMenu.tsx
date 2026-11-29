@@ -10,7 +10,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { displayDateTime } from './display-dates';
 import {
@@ -22,20 +22,30 @@ import {
   notificationView,
   useNotifications,
 } from './notification-center';
-import { useDetailsDismiss } from './useDetailsDismiss';
+import {
+  Badge,
+  Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from './ui';
 import './notification-center.css';
 
 function VariantIcon({ variant }: { variant: DesktopNotification['variant'] }) {
-  if (variant === 'success') return <Check size={14} className="notification-icon success" />;
-  if (variant === 'error') return <XCircle size={14} className="notification-icon error" />;
-  if (variant === 'warn') return <AlertTriangle size={14} className="notification-icon warn" />;
-  return <Info size={14} className="notification-icon info" />;
+  if (variant === 'success') return <Check size={14} className="mt-0.5 shrink-0 text-ds-success" />;
+  if (variant === 'error') return <XCircle size={14} className="mt-0.5 shrink-0 text-ds-danger" />;
+  if (variant === 'warn')
+    return <AlertTriangle size={14} className="mt-0.5 shrink-0 text-ds-warning" />;
+  return <Info size={14} className="mt-0.5 shrink-0 text-ds-info" />;
 }
 
 /**
- * The top bar's bell: the notification history with a type filter, all/unread tabs, mark-read and
- * clear, as the WebUI's notification menu offers. The conversations needing attention stay one
- * press away inside it.
+ * The top bar's bell: a Radix Popover housing the notification history with a type filter,
+ * Radix Tabs (All / Unread), mark-read and clear, plus direct jump to conversations needing
+ * attention.
  */
 export function NotificationMenu({
   attention,
@@ -47,64 +57,78 @@ export function NotificationMenu({
 }) {
   const { t } = useDesktopText();
   const state = useNotifications();
+  const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'all' | 'unread'>('all');
-  const details = useRef<HTMLDetailsElement | null>(null);
-  const dismiss = useDetailsDismiss();
   const { scoped, unread, rows } = notificationView(state, tab);
   const title = t('notificationCenter.title');
+
   return (
-    <details
-      className="notification-menu"
-      ref={(element) => {
-        details.current = element;
-        return dismiss(element);
-      }}
-    >
-      <summary
-        className="icon-button"
-        data-testid="notification-menu-trigger"
-        title={unread ? t('notificationCenter.unreadTitle', { count: unread }) : title}
-        aria-label={title}
-      >
-        {unread ? <BellRing size={16} /> : <Bell size={16} />}
-        {unread > 0 ? (
-          <span className="notification-badge" data-testid="notification-badge">
-            {unread > 99 ? '99+' : unread}
-          </span>
-        ) : (
-          attention > 0 && <span className="notification-dot" />
-        )}
-      </summary>
-      <div className="notification-panel">
-        <header>
-          <strong>{title}</strong>
-          {unread > 0 && (
-            <span className="notification-unread">
-              {t('notificationCenter.unread', { count: unread })}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="icon"
+          size="icon-md"
+          className="relative"
+          data-testid="notification-menu-trigger"
+          title={unread ? t('notificationCenter.unreadTitle', { count: unread }) : title}
+          aria-label={title}
+        >
+          {unread ? <BellRing size={16} /> : <Bell size={16} />}
+          {unread > 0 ? (
+            <span
+              className="pointer-events-none absolute -right-1 -top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-ds-pill bg-ds-danger px-1 text-[9.5px] font-semibold leading-none text-white tabular-nums shadow-ds-xs"
+              data-testid="notification-badge"
+            >
+              {unread > 99 ? '99+' : unread}
             </span>
+          ) : (
+            attention > 0 && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-1 top-1 size-2 rounded-ds-pill bg-ds-warning ring-2 ring-ds-canvas"
+              />
+            )
           )}
-          <span className="notification-actions">
-            <button
-              type="button"
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        sideOffset={8}
+        className="notification-panel flex max-h-[min(560px,calc(100dvh-76px))] w-[min(392px,calc(100vw-24px))] flex-col overflow-hidden p-0 text-[12px]"
+      >
+        <header className="flex flex-wrap items-center gap-2 border-b border-ds-border-subtle bg-ds-raised/80 px-3.5 py-2.5">
+          <strong className="text-[13px] font-semibold text-ds-ink">{title}</strong>
+          {unread > 0 && (
+            <Badge tone="accent">{t('notificationCenter.unread', { count: unread })}</Badge>
+          )}
+          <div className="ml-auto flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="xs"
+              className="h-6 px-2 text-[11px]"
               disabled={!state.notifications.some((n) => !n.read)}
               onClick={() => notificationStore.markAllRead()}
             >
               <CheckCheck size={13} />
               {t('notificationCenter.markAllRead')}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              className="h-6 px-2 text-[11px]"
               disabled={!state.notifications.length}
               onClick={() => notificationStore.clear()}
             >
               <Trash2 size={13} />
               {t('notificationCenter.clearAll')}
-            </button>
-          </span>
+            </Button>
+          </div>
         </header>
-        <label className="notification-filter">
-          <span>{t('notificationCenter.show')}</span>
+
+        <label className="flex items-center gap-2.5 border-b border-ds-border-subtle px-3.5 py-2 text-ds-muted">
+          <span className="shrink-0 text-[11.5px] font-medium">{t('notificationCenter.show')}</span>
           <select
+            className="min-h-[30px] flex-1 py-1 text-[12px]"
             aria-label={t('notificationCenter.show')}
             value={state.filter}
             onChange={(event) =>
@@ -118,46 +142,55 @@ export function NotificationMenu({
             ))}
           </select>
         </label>
-        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's border and padding would change this segmented control. */}
-        <div className="notification-tabs" role="group" aria-label={t('notificationCenter.tabs')}>
-          {(['all', 'unread'] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={tab === name}
-              onClick={() => setTab(name)}
-            >
-              {t(`notificationCenter.tab.${name}`, {
-                n: name === 'all' ? scoped.length : unread,
-              })}
-            </button>
-          ))}
+
+        <div className="border-b border-ds-border-subtle px-3.5 py-2">
+          <Tabs value={tab} onValueChange={(next) => setTab(next as 'all' | 'unread')}>
+            <TabsList className="grid w-full grid-cols-2" aria-label={t('notificationCenter.tabs')}>
+              {(['all', 'unread'] as const).map((name) => (
+                <TabsTrigger key={name} value={name} className="w-full text-[12px]">
+                  {t(`notificationCenter.tab.${name}`, {
+                    n: name === 'all' ? scoped.length : unread,
+                  })}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
+
         {attention > 0 && (
-          <button
-            type="button"
-            className="notification-attention"
-            onClick={() => {
-              if (details.current) details.current.open = false;
-              onAttention();
-            }}
-          >
-            <AlertTriangle size={13} />
-            {t('notificationCenter.attention', { count: attention })}
-          </button>
+          <div className="px-3 pt-2.5">
+            <Button
+              variant="danger"
+              size="xs"
+              className="w-full justify-start"
+              onClick={() => {
+                setOpen(false);
+                onAttention();
+              }}
+            >
+              <AlertTriangle size={13} />
+              {t('notificationCenter.attention', { count: attention })}
+            </Button>
+          </div>
         )}
-        <ul className="notification-list" aria-label={title}>
+
+        <ul
+          className="m-0 flex-1 list-none divide-y divide-ds-border-subtle/70 overflow-y-auto overscroll-contain py-1"
+          aria-label={title}
+        >
           {rows.length === 0 ? (
-            <li className="notification-empty">
-              <BellOff size={22} />
-              <strong>
+            <li className="flex flex-col items-center justify-center gap-1.5 px-5 py-8 text-center text-ds-muted">
+              <span className="mb-1 flex size-10 items-center justify-center rounded-ds-pill bg-ds-raised text-ds-muted">
+                <BellOff size={18} />
+              </span>
+              <strong className="text-[13px] font-medium text-ds-ink">
                 {tab === 'unread' && scoped.length
                   ? t('notificationCenter.allRead')
                   : state.notifications.length
                     ? t('notificationCenter.emptyFiltered')
                     : t('notificationCenter.empty')}
               </strong>
-              <small>
+              <small className="max-w-[26ch] text-[11.5px] leading-relaxed text-ds-muted">
                 {tab === 'unread' && scoped.length
                   ? t('notificationCenter.allReadHint')
                   : state.notifications.length
@@ -167,11 +200,26 @@ export function NotificationMenu({
             </li>
           ) : (
             rows.map((item) => (
-              <li key={item.id} className={item.read ? 'read' : 'unread'} data-unread={!item.read}>
+              <li
+                key={item.id}
+                className={`flex items-start gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-ds-hover ${
+                  item.read ? '' : 'bg-ds-accent-soft/35'
+                }`}
+                data-unread={!item.read}
+              >
                 <VariantIcon variant={item.variant} />
-                <div>
-                  <p>{item.message}</p>
-                  <time dateTime={new Date(item.timestamp).toISOString()}>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={`m-0 whitespace-pre-wrap break-words leading-relaxed text-ds-ink ${
+                      item.read ? 'font-normal' : 'font-medium'
+                    }`}
+                  >
+                    {item.message}
+                  </p>
+                  <time
+                    className="mt-1 block text-[10.5px] text-ds-muted tabular-nums"
+                    dateTime={new Date(item.timestamp).toISOString()}
+                  >
                     <span title={displayDateTime(item.timestamp)}>
                       {notificationAge(item.timestamp, (key, count) =>
                         count === undefined ? t(key) : t(key, { count }),
@@ -179,31 +227,33 @@ export function NotificationMenu({
                     </span>
                   </time>
                 </div>
-                {!item.read && (
-                  <button
-                    type="button"
-                    className="icon-button"
-                    title={t('notificationCenter.markRead')}
-                    aria-label={t('notificationCenter.markRead')}
-                    onClick={() => notificationStore.markRead(item.id)}
+                <div className="flex shrink-0 items-center gap-0.5">
+                  {!item.read && (
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      title={t('notificationCenter.markRead')}
+                      aria-label={t('notificationCenter.markRead')}
+                      onClick={() => notificationStore.markRead(item.id)}
+                    >
+                      <Check size={12} />
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    title={t('notificationCenter.remove')}
+                    aria-label={t('notificationCenter.remove')}
+                    onClick={() => notificationStore.remove(item.id)}
                   >
-                    <Check size={12} />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="icon-button"
-                  title={t('notificationCenter.remove')}
-                  aria-label={t('notificationCenter.remove')}
-                  onClick={() => notificationStore.remove(item.id)}
-                >
-                  <X size={12} />
-                </button>
+                    <X size={12} />
+                  </Button>
+                </div>
               </li>
             ))
           )}
         </ul>
-      </div>
-    </details>
+      </PopoverContent>
+    </Popover>
   );
 }

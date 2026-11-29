@@ -25,6 +25,7 @@ import { addProject, native } from './platform';
 import { owningTool, projectTools } from './project-tools';
 import { SidebarProjects } from './SidebarProjects';
 import { requestSettingsSection, useShownSettingsSection } from './settings-section-request';
+import { Popover, PopoverContent, PopoverTrigger, TooltipHint } from './ui';
 import type { DesktopController, ProjectPage } from './useDesktop';
 import type { WorkbenchExplorer } from './useWorkbenchExplorer';
 
@@ -53,43 +54,37 @@ function pinnedViews(conversationOpen: boolean): typeof PINNED {
 
 function ToolsLauncher({
   page,
+  compact,
   onOpen,
 }: {
   page: ProjectPage | undefined;
+  compact: boolean;
   onOpen: (page: ProjectPage) => void;
 }) {
   const { t } = useDesktopText();
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: Event) => {
-      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
-      if (event instanceof MouseEvent && root.current?.contains(event.target as Node)) return;
-      setOpen(false);
-    };
-    window.addEventListener('mousedown', close);
-    window.addEventListener('keydown', close);
-    return () => {
-      window.removeEventListener('mousedown', close);
-      window.removeEventListener('keydown', close);
-    };
-  }, [open]);
   const active = projectTools.some((tool) => tool.id === owningTool(page));
   return (
-    <div className="rail-tools" ref={root}>
-      <button
-        type="button"
-        className={`rail-button ${active ? 'active' : ''}`}
-        title={t('rail.projectTools')}
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <Shapes size={17} />
-        <span>{t('rail.projectTools')}</span>
-      </button>
-      {open && (
-        <div className="rail-popover">
+    <div className="rail-tools">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            data-ds="true"
+            className={`rail-button ${active ? 'active' : ''}`}
+            title={t('rail.projectTools')}
+          >
+            <Shapes size={17} />
+            <span>{t('rail.projectTools')}</span>
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          side={compact ? 'bottom' : 'right'}
+          align="start"
+          sideOffset={8}
+          collisionPadding={{ top: 8, right: 8, bottom: 36, left: 8 }}
+          className="rail-popover"
+        >
           <ProjectToolsMenu
             page={owningTool(page)}
             onOpen={(id) => {
@@ -98,8 +93,8 @@ function ToolsLauncher({
             }}
             variant="launcher"
           />
-        </div>
-      )}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -131,7 +126,7 @@ export function Sidebar({ vm, explorer }: { vm: DesktopController; explorer: Wor
       if (
         !(target instanceof Element) ||
         sidebar.current?.contains(target) ||
-        target.closest('.workbench-menu')
+        target.closest('.workbench-menu, .rail-popover, [data-radix-popper-content-wrapper]')
       )
         return;
       dismissOverlay();
@@ -140,7 +135,7 @@ export function Sidebar({ vm, explorer }: { vm: DesktopController; explorer: Wor
       if (
         event.defaultPrevented ||
         event.key !== 'Escape' ||
-        document.querySelector('dialog[open]')
+        document.querySelector('dialog[open], [role="dialog"][data-state="open"], .rail-popover')
       )
         return;
       if (event.target instanceof Element && event.target.closest('.workbench-menu')) return;
@@ -165,7 +160,7 @@ export function Sidebar({ vm, explorer }: { vm: DesktopController; explorer: Wor
         event.shiftKey ||
         event.key.toLowerCase() !== 'b' ||
         isTypingTarget(event.target) ||
-        document.querySelector('dialog[open]')
+        document.querySelector('dialog[open], [role="dialog"][data-state="open"]')
       )
         return;
       event.preventDefault();
@@ -191,84 +186,97 @@ export function Sidebar({ vm, explorer }: { vm: DesktopController; explorer: Wor
     Icon: typeof Brain,
     count?: number,
   ) => (
-    <button
-      type="button"
-      className={`rail-button ${section === id && !project ? 'active' : ''}`}
-      aria-label={label}
-      title={label}
-      onClick={() => goTo(id)}
-    >
-      <Icon size={17} />
-      {count ? <span className="rail-count">{count}</span> : null}
-    </button>
+    <TooltipHint label={label} side="right">
+      <button
+        type="button"
+        data-ds="true"
+        className={`rail-button ${section === id && !project ? 'active' : ''}`}
+        aria-label={label}
+        onClick={() => goTo(id)}
+      >
+        <Icon size={17} />
+        {count ? <span className="rail-count">{count}</span> : null}
+      </button>
+    </TooltipHint>
   );
   return (
     <aside className="sidebar" ref={sidebar} data-explorer-open={explorerOpen}>
       <nav className="rail" aria-label={t('rail.navigation')}>
-        <button
-          type="button"
-          className="rail-brand"
-          aria-label={t('rail.home')}
-          title="WrongStack"
-          onClick={() => goTo('fleet')}
-        >
-          <span className="brand-mark">
-            <img src="/wrongstack-mark.svg" alt="" width="28" height="14" />
-          </span>
-        </button>
+        <TooltipHint label="WrongStack" side="right">
+          <button
+            type="button"
+            data-ds="true"
+            className="rail-brand rounded-ds-sm transition-colors"
+            aria-label={t('rail.home')}
+            onClick={() => goTo('fleet')}
+          >
+            <span className="brand-mark">
+              <img src="/wrongstack-mark.svg" alt="" width="28" height="14" />
+            </span>
+          </button>
+        </TooltipHint>
         {main('fleet', t('rail.missionControl'), LayoutGrid, vm.active.length)}
         {main('projects', t('rail.projects'), Folder)}
         {main('activity', t('rail.activity'), Activity)}
-        <button
-          type="button"
-          // A toggle, not a place: its open state is a plain icon, never the active page's edge.
-          className="rail-button explorer-toggle"
-          ref={explorerToggle}
-          aria-label={t('explorer.toggle')}
-          title={`${t('explorer.toggle')} (Ctrl+B)`}
-          aria-controls={explorerId}
-          aria-expanded={explorerOpen}
-          aria-keyshortcuts="Control+B Meta+B"
-          onClick={toggle}
-        >
-          <PanelLeft size={17} />
-        </button>
+        <TooltipHint label={t('explorer.toggle')} shortcut="Ctrl+B" side="right">
+          <button
+            type="button"
+            data-ds="true"
+            // A toggle, not a place: its open state is a plain icon, never the active page's edge.
+            className="rail-button explorer-toggle"
+            ref={explorerToggle}
+            aria-label={t('explorer.toggle')}
+            aria-controls={explorerId}
+            aria-expanded={explorerOpen}
+            aria-keyshortcuts="Control+B Meta+B"
+            onClick={toggle}
+          >
+            <PanelLeft size={17} />
+          </button>
+        </TooltipHint>
         <div className="rail-spacer" />
-        <button
-          type="button"
-          className={`rail-button ${quotaShown ? 'active' : ''}`}
-          aria-label={t('rail.quota')}
-          title={t('rail.quota')}
-          onClick={() => {
-            requestSettingsSection('quota');
-            goTo('wrongstack');
-          }}
-        >
-          <Gauge size={17} />
-        </button>
-        <button
-          type="button"
-          className={`rail-button ${section === 'engine' ? 'active' : ''}`}
-          aria-label={t('rail.appearance')}
-          title={t('rail.appearance')}
-          onClick={() => goTo('engine')}
-        >
-          <Palette size={17} />
-        </button>
-        <button
-          type="button"
-          className={`rail-button ${section === 'wrongstack' && !quotaShown ? 'active' : ''}`}
-          aria-label={t('rail.settings')}
-          title={t('rail.settings')}
-          onClick={() => goTo('wrongstack')}
-        >
-          <Settings size={17} />
-        </button>
+        <TooltipHint label={t('rail.quota')} side="right">
+          <button
+            type="button"
+            data-ds="true"
+            className={`rail-button ${quotaShown ? 'active' : ''}`}
+            aria-label={t('rail.quota')}
+            onClick={() => {
+              requestSettingsSection('quota');
+              goTo('wrongstack');
+            }}
+          >
+            <Gauge size={17} />
+          </button>
+        </TooltipHint>
+        <TooltipHint label={t('rail.appearance')} side="right">
+          <button
+            type="button"
+            data-ds="true"
+            className={`rail-button ${section === 'engine' ? 'active' : ''}`}
+            aria-label={t('rail.appearance')}
+            onClick={() => goTo('engine')}
+          >
+            <Palette size={17} />
+          </button>
+        </TooltipHint>
+        <TooltipHint label={t('rail.settings')} side="right">
+          <button
+            type="button"
+            data-ds="true"
+            className={`rail-button ${section === 'wrongstack' && !quotaShown ? 'active' : ''}`}
+            aria-label={t('rail.settings')}
+            onClick={() => goTo('wrongstack')}
+          >
+            <Settings size={17} />
+          </button>
+        </TooltipHint>
       </nav>
       <div className="explorer" id={explorerId} data-expanded={explorerOpen}>
         <button
           type="button"
-          className="quick-search"
+          data-ds="true"
+          className="quick-search transition-[border-color,background-color,color] duration-150"
           ref={explorerSearch}
           onClick={() => {
             setSearch('');
@@ -277,7 +285,7 @@ export function Sidebar({ vm, explorer }: { vm: DesktopController; explorer: Wor
         >
           <Search size={14} />
           <span>{t('explorer.findAnything')}</span>
-          <kbd>Ctrl K</kbd>
+          <kbd className="ds-kbd">Ctrl K</kbd>
         </button>
         {currentProject && (
           <>
@@ -303,6 +311,7 @@ export function Sidebar({ vm, explorer }: { vm: DesktopController; explorer: Wor
               )}
               <ToolsLauncher
                 page={page}
+                compact={compact}
                 onOpen={(id) => vm.openProjectPage(currentProject.id, id)}
               />
             </nav>

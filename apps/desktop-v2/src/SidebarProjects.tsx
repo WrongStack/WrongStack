@@ -8,6 +8,7 @@ import { native, request } from './platform';
 import { useProjectMenuText } from './project-menu-text';
 import { SidebarSessionRow } from './SidebarSessionRow';
 import { sidebarSessionsByProject } from './session-layout';
+import { Button } from './ui';
 import type { DesktopController } from './useDesktop';
 import './sidebar-projects.css';
 
@@ -302,21 +303,22 @@ export function SidebarProjects({ vm }: { vm: ProjectMenuController }) {
               </p>
             )}
             <div className="session-remove-actions">
-              <button
-                type="button"
-                className="button secondary"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={moving}
                 onClick={() => setReorderId('')}
               >
                 {t('explorer.cancel')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                className="button primary"
+                variant="primary"
+                size="sm"
                 disabled={disabled || to < 0 || to === from}
               >
                 {text(moving ? 'saving' : 'save')}
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>
@@ -326,17 +328,17 @@ export function SidebarProjects({ vm }: { vm: ProjectMenuController }) {
           <h2>{text('title', confirming.name)}</h2>
           <p className="session-remove-body">{text('body')}</p>
           <div className="session-remove-actions">
-            <button
-              type="button"
-              className="button secondary"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={vm.pending}
               onClick={() => setConfirming(null)}
             >
               {t('explorer.cancel')}
-            </button>
-            <button
-              type="button"
-              className="button danger"
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
               disabled={disabled}
               onClick={() => {
                 const id = confirming.id;
@@ -347,7 +349,7 @@ export function SidebarProjects({ vm }: { vm: ProjectMenuController }) {
               }}
             >
               {t('explorer.removeConfirm')}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

@@ -6,6 +6,8 @@ import type { EngineCommand } from './engine-operations';
 import { entries, record } from './engine-values';
 import { McpAuthorization } from './McpAuthorization';
 import { McpRecommendedPicker, recommendedExtras } from './McpRecommendedPicker';
+import { Modal } from './Modal';
+import { Badge, Button, TooltipHint } from './ui';
 
 const McpContentBrowser = lazy(() =>
   import('./McpContentBrowser').then((module) => ({ default: module.McpContentBrowser })),
@@ -63,10 +65,10 @@ export function IntegrationSettings({
           <h2>{t('integrations.title')}</h2>
           <p>{t('integrations.intro')}</p>
         </div>
-        <button type="button" className="button primary" onClick={() => setCreating(true)}>
+        <Button type="button" variant="primary" onClick={() => setCreating(true)}>
           <Plus size={14} />
           {t('integrations.add')}
-        </button>
+        </Button>
       </header>
       {error && (
         <p className="session-error" role="alert">
@@ -106,22 +108,31 @@ export function IntegrationSettings({
                 </span>
                 <div>
                   <h3>{name}</h3>
-                  <span
+                  <Badge
+                    tone={
+                      server['enabled'] === false
+                        ? 'neutral'
+                        : status.toLowerCase().includes('connect')
+                          ? 'success'
+                          : 'accent'
+                    }
                     className={`integration-status ${server['enabled'] === false ? 'disabled' : ''}`}
                   >
                     {statusLabel}
-                  </span>
+                  </Badge>
                 </div>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t('integrations.restartLabel', { name })}
-                  title={t('integrations.restartTitle')}
-                  disabled={Boolean(busy)}
-                  onClick={() => void action(name, 'mcp.restart')}
-                >
-                  <RefreshCw size={14} />
-                </button>
+                <TooltipHint label={t('integrations.restartTitle')}>
+                  <Button
+                    type="button"
+                    variant="icon"
+                    size="icon-sm"
+                    aria-label={t('integrations.restartLabel', { name })}
+                    disabled={Boolean(busy)}
+                    onClick={() => void action(name, 'mcp.restart')}
+                  >
+                    <RefreshCw size={14} />
+                  </Button>
+                </TooltipHint>
               </header>
               <p className="integration-endpoint">
                 {String(
@@ -173,25 +184,28 @@ export function IntegrationSettings({
                 <McpAuthorization name={name} command={command} />
               )}
               <footer>
-                <button
+                <Button
                   type="button"
-                  className="button secondary small"
+                  variant="secondary"
+                  size="sm"
                   disabled={Boolean(busy)}
                   onClick={() => setEditing(server)}
                 >
                   {t('integrations.edit')}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="button secondary small"
+                  variant="secondary"
+                  size="sm"
                   disabled={Boolean(busy) || server['enabled'] === false}
                   onClick={() => setBrowsing(name)}
                 >
                   {t('integrations.browse')}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="button secondary small"
+                  variant="secondary"
+                  size="sm"
                   disabled={Boolean(busy)}
                   onClick={() =>
                     void action(name, server['enabled'] === false ? 'mcp.enable' : 'mcp.disable')
@@ -201,62 +215,69 @@ export function IntegrationSettings({
                   {server['enabled'] === false
                     ? t('integrations.enable')
                     : t('integrations.disable')}
-                </button>
+                </Button>
                 {status.toLowerCase().includes('sleep') ? (
-                  <button
+                  <Button
                     type="button"
-                    className="button secondary small"
+                    variant="secondary"
+                    size="sm"
                     disabled={Boolean(busy)}
                     onClick={() => void action(name, 'mcp.wake')}
                   >
                     {t('integrations.wake')}
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button
                     type="button"
-                    className="button secondary small"
+                    variant="secondary"
+                    size="sm"
                     disabled={Boolean(busy)}
                     onClick={() => void action(name, 'mcp.sleep')}
                   >
                     {t('integrations.pause')}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <TooltipHint label={t('integrations.discoverTitle')}>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={Boolean(busy) || server['enabled'] === false}
+                    onClick={() => void action(name, 'mcp.discover')}
+                  >
+                    {t('integrations.discover')}
+                  </Button>
+                </TooltipHint>
+                <Button
                   type="button"
-                  className="button secondary small"
-                  disabled={Boolean(busy) || server['enabled'] === false}
-                  title={t('integrations.discoverTitle')}
-                  onClick={() => void action(name, 'mcp.discover')}
-                >
-                  {t('integrations.discover')}
-                </button>
-                <button
-                  type="button"
-                  className="icon-button danger"
+                  variant="danger"
+                  size="icon-sm"
                   aria-label={t('integrations.removeLabel', { name })}
                   disabled={Boolean(busy)}
                   onClick={() => setRemoving(name)}
                 >
                   <Trash2 size={13} />
-                </button>
+                </Button>
               </footer>
               {removing === name && (
                 <div className="integration-remove">
                   <p>{t('integrations.removeAsk')}</p>
-                  <button
+                  <Button
                     type="button"
-                    className="button secondary danger small"
+                    variant="danger"
+                    size="sm"
                     onClick={() => void action(name, 'mcp.remove')}
                   >
                     {t('integrations.remove')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
-                    className="button secondary small"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setRemoving('')}
                   >
                     {t('integrations.keep')}
-                  </button>
+                  </Button>
                 </div>
               )}
             </article>
@@ -268,9 +289,9 @@ export function IntegrationSettings({
           <Plug size={35} />
           <h3>{t('integrations.emptyTitle')}</h3>
           <p>{t('integrations.emptyBody')}</p>
-          <button type="button" className="button secondary" onClick={() => setCreating(true)}>
+          <Button type="button" variant="secondary" onClick={() => setCreating(true)}>
             {t('integrations.addFirst')}
-          </button>
+          </Button>
         </div>
       )}
       {creating && (
@@ -322,10 +343,7 @@ function IntegrationDialog({
   onSave: (payload: Record<string, unknown>) => void;
 }) {
   const { t } = useDesktopText();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
+  const nameField = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(''),
     [mode, setMode] = useState('remote'),
     [url, setUrl] = useState(''),
@@ -343,25 +361,21 @@ function IntegrationDialog({
     setArgs((server.args ?? []).join('\n'));
   };
   return (
-    <dialog
-      ref={dialog}
-      className="modal"
-      aria-label={t('integrations.dialog.label')}
-      onCancel={onClose}
-    >
+    <Modal title={t('integrations.dialog.label')} initialFocus={nameField} onClose={onClose}>
       <header>
         <div>
           <span className="eyebrow">{t('integrations.dialog.eyebrow')}</span>
           <h2>{t('integrations.dialog.title')}</h2>
         </div>
-        <button
+        <Button
           type="button"
-          className="icon-button"
+          variant="icon"
+          size="icon-sm"
           aria-label={t('integrations.dialog.cancelLabel')}
           onClick={onClose}
         >
           <X size={16} />
-        </button>
+        </Button>
       </header>
       <form
         onSubmit={(event) => {
@@ -387,8 +401,8 @@ function IntegrationDialog({
         <label>
           {t('integrations.dialog.name')}
           <input
+            ref={nameField}
             aria-label={t('integrations.dialog.nameLabel')}
-            autoFocus
             required
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -457,15 +471,15 @@ function IntegrationDialog({
         )}
         <p className="form-note">{t('integrations.dialog.note')}</p>
         <footer>
-          <button type="button" className="button secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             {t('integrations.dialog.cancel')}
-          </button>
-          <button type="submit" className="button primary" disabled={busy || !name.trim()}>
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
             <Plus size={14} />
             {t('integrations.dialog.save')}
-          </button>
+          </Button>
         </footer>
       </form>
-    </dialog>
+    </Modal>
   );
 }

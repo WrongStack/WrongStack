@@ -9992,7 +9992,12 @@
     "fileChanged": "{{count}} dosya değişti",
     "filesChanged": "{{count}} dosya değişti",
     "review": "Değişiklikleri incele",
-    "changesLabel": "Bu turun değiştirdiği dosyalar"
+    "changesLabel": "Bu turun değiştirdiği dosyalar",
+    "groupRead": "{{count}} dosya okundu",
+    "groupSearched": "{{count}} arama yapıldı",
+    "groupListed": "{{count}} klasör listelendi",
+    "more": "+{{count}}",
+    "errorOutput": "Hata çıktısı"
   },
   "councilCard": {
     "title": "Brain konseyi",
@@ -10032,5 +10037,22 @@
   "githubPage": {
     "targetLabel": "GitHub devri için hedef konuşma",
     "cancel": "Vazgeç"
+  },
+  "composerAcp": {
+    "default": "Ajan varsayılanı",
+    "title": "{{agent}} modeli ve eforu",
+    "hint": "Bir sonraki turda veya alt ajan başlatıldığında uygulanır.",
+    "loading": "Ajan ayarları okunuyor…",
+    "unsupported": "Bu ajan ACP üzerinden model veya efor ayarları sunmuyor.",
+    "defaults": "Varsayılanları kullan"
+  },
+  "composerAccess": {
+    "approvals": "WrongStack onayları",
+    "agentMode": "{{agent}} modu",
+    "agentModeUnread": "ajan modu okunmadı",
+    "agentModeNone": "Bu ajan herhangi bir mod bildirmiyor.",
+    "agentModeManaged": "WrongStack bu moda geçemiyor.",
+    "skipsPrompts": "Onayları atlar",
+    "fewerPrompts": "Daha az onay"
   }
 }

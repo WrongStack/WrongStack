@@ -5,6 +5,7 @@ import { displayDateTime } from './display-dates';
 import { EngineCleanup } from './EngineCleanup';
 import { isLive } from './model';
 import { addProject, native } from './platform';
+import { Badge, Button, TooltipHint } from './ui';
 import type { DesktopController } from './useDesktop';
 
 export function ProjectViews({ vm }: { vm: DesktopController }) {
@@ -22,43 +23,53 @@ export function ProjectViews({ vm }: { vm: DesktopController }) {
               </span>
               <h2>{p.name}</h2>
               <p className="mono">{p.root.replace(/^\\\\\?\\/, '')}</p>
-              <div className="project-card-stats">
-                <span>
+              <div className="project-card-stats flex flex-wrap items-center gap-1.5">
+                <Badge
+                  tone={
+                    snapshot.sessions.some((s) => s.projectId === p.id && isLive(s))
+                      ? 'accent'
+                      : 'neutral'
+                  }
+                  dot={snapshot.sessions.some((s) => s.projectId === p.id && isLive(s))}
+                >
                   {t('projects.active', {
                     count: snapshot.sessions.filter((s) => s.projectId === p.id && isLive(s))
                       .length,
                   })}
-                </span>
-                <span>
+                </Badge>
+                <Badge tone="neutral">
                   {t('projects.sessions', {
                     count: snapshot.sessions.filter((s) => s.projectId === p.id).length,
                   })}
-                </span>
+                </Badge>
               </div>
               <footer>
-                <button
-                  type="button"
-                  className="button secondary"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     vm.openProjectPage(p.id);
                   }}
                 >
                   {t('projects.open')}
                   <ArrowRight size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  title={t('explorer.newSession')}
-                  onClick={() => newSession(p.id)}
-                >
-                  <Plus size={17} />
-                </button>
+                </Button>
+                <TooltipHint label={t('explorer.newSession')}>
+                  <Button
+                    variant="icon"
+                    size="icon-md"
+                    aria-label={t('explorer.newSession')}
+                    onClick={() => newSession(p.id)}
+                  >
+                    <Plus size={16} />
+                  </Button>
+                </TooltipHint>
               </footer>
             </article>
           ))}
           <button
             type="button"
+            data-ds="true"
             className="project-card add-card"
             disabled={!native}
             onClick={() => void run(addProject)}

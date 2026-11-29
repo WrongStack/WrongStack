@@ -3,6 +3,7 @@ import { commandDescription } from './desktop-command-text';
 import { useDesktopText } from './desktop-i18n';
 import { shortcutGroups } from './desktop-shortcuts';
 import { Modal } from './Modal';
+import { Button } from './ui';
 import './composer-dialog.css';
 import './shortcuts.css';
 
@@ -14,14 +15,14 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
       <div className="composer-dialog shortcuts-dialog">
         <header>
           <h2 id="dialog-title">{t('shortcutsView.title')}</h2>
-          <button
-            type="button"
-            className="icon-button"
+          <Button
+            variant="icon"
+            size="icon-sm"
             aria-label={t('shortcutsView.close')}
             onClick={onClose}
           >
-            <X size={18} />
-          </button>
+            <X size={16} />
+          </Button>
         </header>
         {shortcutGroups().map((group) => (
           <section key={group.id} aria-label={t(`shortcutsView.group.${group.id}`)}>

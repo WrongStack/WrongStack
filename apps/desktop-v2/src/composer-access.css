@@ -1,9 +1,10 @@
-/* The composer's access chip: approvals on, YOLO or YOLO+, beside the model. Its panel opens above
-   the composer like the session settings, so the composer is its containing block. */
+/* The composer's access chip: approvals on, YOLO or YOLO+, beside the model. Its panel opens in
+   a Radix Popover above the composer with automatic viewport collision avoidance. */
 .composer-access {
-  position: static;
+  display: inline-flex;
+  align-items: center;
 }
-.composer-access > summary {
+.composer-access-trigger {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -11,77 +12,142 @@
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--corner-sm);
+  background: transparent;
   color: var(--muted);
   font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
-  list-style: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
 }
-.composer-access > summary::-webkit-details-marker {
-  display: none;
-}
-.composer-access > summary:hover,
-.composer-access[open] > summary {
+.composer-access-trigger:hover,
+.composer-access-trigger[data-state="open"] {
   background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--text);
 }
-.composer-access.level-on > summary {
+.composer-access.level-on .composer-access-trigger,
+.composer-access[data-risk="caution"] .composer-access-trigger {
   border-color: color-mix(in srgb, hsl(var(--ws-warning)) 45%, transparent);
   background: color-mix(in srgb, hsl(var(--ws-warning)) 10%, transparent);
   color: hsl(var(--ws-warning));
 }
-.composer-access.level-plus > summary {
+.composer-access.level-plus .composer-access-trigger,
+.composer-access[data-risk="danger"] .composer-access-trigger {
   border-color: color-mix(in srgb, var(--danger) 50%, transparent);
   background: color-mix(in srgb, var(--danger) 12%, transparent);
   color: var(--danger);
 }
+.composer-access-mode {
+  min-width: 0;
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.9;
+}
 .composer-access-chevron {
   opacity: 0.6;
+  transition: transform 140ms ease;
+}
+.composer-access-trigger[data-state="open"] .composer-access-chevron {
+  transform: rotate(180deg);
 }
 .composer-access-panel {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  inset-inline-start: 6px;
-  z-index: 25;
+  display: grid;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--corner-lg);
+}
+.composer-access-section {
   display: grid;
   gap: 2px;
-  width: 300px;
-  max-width: calc(100cqw - 24px);
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-lg);
-  background: var(--raised);
-  box-shadow:
-    0 16px 40px -12px color-mix(in srgb, black 55%, transparent),
-    0 2px 6px color-mix(in srgb, black 20%, transparent);
-  color: var(--text);
 }
-.composer-access-option {
+.composer-access-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 8px 4px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.composer-access-option,
+.composer-access-mode-option {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 8px;
+  gap: 8px;
+  padding: 7px 8px;
   border-radius: var(--corner-md);
   color: var(--text);
   text-align: start;
 }
+.composer-access-mode-option {
+  align-items: center;
+  font-size: 12.5px;
+}
 .composer-access-option:hover:not(:disabled),
-.composer-access-option:focus-visible {
+.composer-access-option:focus-visible,
+.composer-access-mode-option:hover:not(:disabled),
+.composer-access-mode-option:focus-visible {
   background: color-mix(in srgb, var(--text) 7%, transparent);
 }
-.composer-access-option[aria-pressed="true"] {
+.composer-access-option[aria-pressed="true"],
+.composer-access-mode-option[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
-.composer-access-option > svg:first-child {
-  flex: none;
-  margin-top: 1px;
-  color: hsl(var(--ws-success));
+.composer-access-mode-option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
-.composer-access-option.level-on > svg:first-child {
+.composer-access-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 999px;
+}
+.composer-access-dot.is-safe {
+  background: hsl(var(--ws-success));
+}
+.composer-access-dot.is-caution {
+  background: hsl(var(--ws-warning));
+}
+.composer-access-dot.is-danger {
+  background: var(--danger);
+}
+.composer-access-mode-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.composer-access-badge {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid transparent;
+  border-radius: var(--corner-sm);
+  font-size: 10px;
+}
+.composer-access-badge.is-danger {
+  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+}
+.composer-access-badge.is-caution {
+  border-color: color-mix(in srgb, hsl(var(--ws-warning)) 50%, transparent);
+  background: color-mix(in srgb, hsl(var(--ws-warning)) 10%, transparent);
   color: hsl(var(--ws-warning));
 }
-.composer-access-option.level-plus > svg:first-child {
-  color: var(--danger);
+.composer-access-empty {
+  margin: 0;
+  padding: 2px 8px;
+  color: var(--muted);
+  font-size: 11.5px;
 }
 .composer-access-copy {
   display: grid;

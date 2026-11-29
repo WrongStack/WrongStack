@@ -2,6 +2,7 @@ import { Check, Download, RefreshCw, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { checkForUpdate, installUpdate, native, openExternal } from './platform';
+import { Button } from './ui';
 import {
   CHECK_INTERVAL_MS,
   noticeFor,
@@ -78,37 +79,37 @@ export function UpdateNotice() {
         )}
       </span>
       {notice.canInstall ? (
-        <button type="button" className="button small" disabled={installing} onClick={install}>
+        <Button variant="primary" size="xs" disabled={installing} onClick={install}>
           {installing ? t('updates.installing') : t('updates.install')}
-        </button>
+        </Button>
       ) : (
-        <button
-          type="button"
-          className="button small"
+        <Button
+          variant="primary"
+          size="xs"
           onClick={() => void openExternal(notice.releaseUrl).catch(() => {})}
         >
           {t('updates.download')}
-        </button>
+        </Button>
       )}
       {notice.canInstall && (
-        <button
-          type="button"
-          className="button secondary small"
+        <Button
+          variant="secondary"
+          size="xs"
           onClick={() => void openExternal(notice.releaseUrl).catch(() => {})}
         >
           {t('updates.notes')}
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        className="icon-button"
+      <Button
+        variant="icon"
+        size="icon-xs"
         disabled={installing}
         title={t('updates.later')}
         aria-label={t('updates.later')}
         onClick={() => setPrefs({ ...prefs, dismissed: notice.version })}
       >
-        <X size={15} />
-      </button>
+        <X size={14} />
+      </Button>
     </div>
   );
 }
@@ -159,15 +160,10 @@ export function UpdateSettings() {
       </fieldset>
       {native && (
         <div className="update-settings-check">
-          <button
-            type="button"
-            className="button secondary small"
-            disabled={checking}
-            onClick={checkNow}
-          >
+          <Button variant="secondary" size="xs" disabled={checking} onClick={checkNow}>
             <RefreshCw size={13} />
             {checking ? t('updates.settings.checking') : t('updates.settings.checkNow')}
-          </button>
+          </Button>
           {result && <small role="status">{result}</small>}
         </div>
       )}

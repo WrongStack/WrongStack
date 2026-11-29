@@ -159,6 +159,7 @@ export function SessionCard({
       <footer>
         <button
           type="button"
+          data-ds="true"
           className={`card-pin ${pinned ? 'is-pinned' : ''}`}
           aria-pressed={pinned}
           title={pinned ? t('fleetView.unpinTitle') : t('fleetView.pinTitle')}

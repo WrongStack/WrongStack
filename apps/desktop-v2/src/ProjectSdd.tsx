@@ -21,6 +21,7 @@ import { SddBoardDetail } from './SddBoardDetail';
 import { SddDependencyGraph, SddTaskColumns } from './SddDependencyGraph';
 import { SddLifecycle } from './SddLifecycle';
 import { RunOptions, runModelPayload, type SddRunModel } from './SddRunOptions';
+import { Badge, Button } from './ui';
 import './project-sdd.css';
 
 const text = (value: unknown, fallback = 'Not reported') =>
@@ -180,9 +181,9 @@ export function ProjectSdd({
           <h1>SDD</h1>
           <p>{t('sddView.intro')}</p>
         </div>
-        <button
+        <Button
           type="button"
-          className="button secondary"
+          variant="secondary"
           onClick={() => {
             for (const type of ['sdd.spec.get', 'specs.list', 'sdd.board.list', 'sdd.board.get'])
               void send(type).catch((e) => setError(String(e)));
@@ -190,7 +191,7 @@ export function ProjectSdd({
           }}
         >
           <RefreshCw size={14} /> {t('sddView.refresh')}
-        </button>
+        </Button>
       </header>
       <nav className="sdd-navigation" aria-label={t('sddView.nav')}>
         <button
@@ -229,12 +230,12 @@ export function ProjectSdd({
         <div className="sdd-card">
           <p>{t('sddView.transferAsk')}</p>
           <div className="sdd-actions">
-            <button type="button" className="button secondary" onClick={() => setTransfer(null)}>
+            <Button type="button" variant="secondary" onClick={() => setTransfer(null)}>
               {t('sddView.keepDraft')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="button primary"
+              variant="primary"
               onClick={() => {
                 setGoal(transfer);
                 setTransfer(null);
@@ -242,7 +243,7 @@ export function ProjectSdd({
               }}
             >
               {t('sddView.useRequirement')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -284,14 +285,14 @@ export function ProjectSdd({
                     placeholder={t('sddView.outcomePlaceholder')}
                   />
                 </label>
-                <button
+                <Button
                   type="button"
-                  className="button primary"
+                  variant="primary"
                   disabled={!goal.trim() || Boolean(waiting)}
                   onClick={submitGoal}
                 >
                   {t('sddView.startInterview')}
-                </button>
+                </Button>
               </div>
             ) : (
               <>
@@ -301,7 +302,9 @@ export function ProjectSdd({
                     <h2>{text(snapshot['title'], t('sddView.projectInterview'))}</h2>
                     <p>{text(snapshot['goal'], '')}</p>
                   </div>
-                  <span className="sdd-chip">{named(phase)}</span>
+                  <Badge tone="accent" className="sdd-chip">
+                    {named(phase)}
+                  </Badge>
                 </div>
                 <div className="sdd-transcript">
                   {answers.map((answer, index) => (
@@ -347,21 +350,21 @@ export function ProjectSdd({
                         placeholder={t('sddView.answerPlaceholder')}
                       />
                     </label>
-                    <button
+                    <Button
                       type="submit"
-                      className="button primary"
+                      variant="primary"
                       disabled={!reply.trim() || busy || Boolean(waiting)}
                     >
                       {t('sddView.sendFeedback')}
-                    </button>
+                    </Button>
                     <small>{t('sddView.textStays')}</small>
                   </form>
                 )}
                 <div className="sdd-actions">
                   {['spec_review', 'task_review'].includes(phase) && (
-                    <button
+                    <Button
                       type="button"
-                      className="button primary"
+                      variant="primary"
                       disabled={busy || Boolean(waiting)}
                       onClick={() =>
                         void request('sdd.spec.approve', {}, t('sddView.action.approval'))
@@ -371,46 +374,46 @@ export function ProjectSdd({
                       {phase === 'spec_review'
                         ? t('sddView.approveSpec')
                         : t('sddView.approveTasks')}
-                    </button>
+                    </Button>
                   )}
                   {['spec_review', 'implementation', 'task_review'].includes(phase) && (
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={busy || Boolean(waiting)}
                       onClick={() =>
                         void request('sdd.spec.rewind', {}, t('sddView.action.rewind'))
                       }
                     >
                       {t('sddView.rewind')}
-                    </button>
+                    </Button>
                   )}
                   {confirm === 'discard' ? (
                     <>
                       <span>{t('sddView.discardAsk')}</span>
-                      <button
+                      <Button
                         type="button"
-                        className="button secondary"
+                        variant="danger"
                         onClick={() => {
                           setConfirm('');
                           void request('sdd.spec.discard', {}, t('sddView.action.discard'));
                         }}
                       >
                         {t('sddView.confirmDiscard')}
-                      </button>
-                      <button type="button" onClick={() => setConfirm('')}>
+                      </Button>
+                      <Button type="button" variant="ghost" onClick={() => setConfirm('')}>
                         {t('sddView.cancel')}
-                      </button>
+                      </Button>
                     </>
                   ) : (
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={busy || Boolean(waiting)}
                       onClick={() => setConfirm('discard')}
                     >
                       {t('sddView.discardInterview')}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 {['task_review', 'executing'].includes(phase) && (
@@ -430,26 +433,26 @@ export function ProjectSdd({
                     {confirm === 'start' ? (
                       <div className="sdd-actions">
                         <span>{t('sddView.startAsk')}</span>
-                        <button
+                        <Button
                           type="button"
-                          className="button primary"
+                          variant="primary"
                           onClick={() => beginRun('sdd.run.start')}
                         >
                           {t('sddView.confirmStart')}
-                        </button>
-                        <button type="button" onClick={() => setConfirm('')}>
+                        </Button>
+                        <Button type="button" variant="ghost" onClick={() => setConfirm('')}>
                           {t('sddView.cancel')}
-                        </button>
+                        </Button>
                       </div>
                     ) : (
-                      <button
+                      <Button
                         type="button"
-                        className="button primary"
+                        variant="primary"
                         disabled={busy || Boolean(waiting)}
                         onClick={() => setConfirm('start')}
                       >
                         <Play size={14} /> {t('sddView.startRun')}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}
@@ -546,22 +549,24 @@ export function ProjectSdd({
                 <h2>{text(detail['title'], t('sddView.specification'))}</h2>
                 <p>{text(detail['overview'], '')}</p>
                 <nav className="sdd-graph-controls" aria-label={t('sddView.specViewLabel')}>
-                  <button
+                  <Button
                     type="button"
-                    className="button secondary"
+                    variant={specView === 'list' ? 'primary' : 'secondary'}
+                    size="sm"
                     aria-pressed={specView === 'list'}
                     onClick={() => setSpecView('list')}
                   >
                     {t('sddView.taskList')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
-                    className="button secondary"
+                    variant={specView === 'graph' ? 'primary' : 'secondary'}
+                    size="sm"
                     aria-pressed={specView === 'graph'}
                     onClick={() => setSpecView('graph')}
                   >
                     {t('sddView.dependencyGraph')}
-                  </button>
+                  </Button>
                 </nav>
                 {specView === 'graph' ? (
                   <SddDependencyGraph columns={columns} />
@@ -585,9 +590,9 @@ export function ProjectSdd({
                   {confirm === 'run-spec' ? (
                     <div className="sdd-actions">
                       <span>{t('sddView.startAsk')}</span>
-                      <button
+                      <Button
                         type="button"
-                        className="button primary"
+                        variant="primary"
                         onClick={() =>
                           graphId
                             ? beginRun('sdd.run.from_graph', { graphId })
@@ -595,20 +600,20 @@ export function ProjectSdd({
                         }
                       >
                         {t('sddView.confirmStart')}
-                      </button>
-                      <button type="button" onClick={() => setConfirm('')}>
+                      </Button>
+                      <Button type="button" variant="ghost" onClick={() => setConfirm('')}>
                         {t('sddView.cancel')}
-                      </button>
+                      </Button>
                     </div>
                   ) : (
-                    <button
+                    <Button
                       type="button"
-                      className="button primary"
+                      variant="primary"
                       disabled={Boolean(waiting)}
                       onClick={() => setConfirm('run-spec')}
                     >
                       <Play size={14} /> {t('sddView.runAsSdd')}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </>
@@ -653,65 +658,63 @@ export function ProjectSdd({
                 <span className="eyebrow">{t('sddView.currentBoard')}</span>
                 <h2>{text(board['title'], t('sddView.sddRun'))}</h2>
                 <div className="sdd-actions">
-                  <span className="sdd-chip">{named(board['status'])}</span>
+                  <Badge tone="accent" className="sdd-chip">
+                    {named(board['status'])}
+                  </Badge>
                   {onKanban && (
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       title={t('sddView.openBoardTitle')}
                       onClick={() => onKanban({ system: 'sdd', runId })}
                     >
                       {t('sddView.openBoard')}
-                    </button>
+                    </Button>
                   )}
                   {board['status'] === 'running' && (
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       onClick={() =>
                         void request('sdd.board.pause', { runId }, t('sddView.action.pause'))
                       }
                     >
                       {t('sddView.pause')}
-                    </button>
+                    </Button>
                   )}
                   {board['status'] === 'paused' && (
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       onClick={() =>
                         void request('sdd.board.resume', { runId }, t('sddView.action.resume'))
                       }
                     >
                       {t('sddView.resume')}
-                    </button>
+                    </Button>
                   )}
                   {['running', 'paused'].includes(String(board['status'])) &&
                     (confirm === 'stop' ? (
                       <>
                         <span>{t('sddView.stopAsk')}</span>
-                        <button
+                        <Button
                           type="button"
-                          className="button secondary"
+                          variant="danger"
                           onClick={() => {
                             setConfirm('');
                             void request('sdd.board.stop', { runId }, t('sddView.action.stop'));
                           }}
                         >
                           {t('sddView.confirmStop')}
-                        </button>
-                        <button type="button" onClick={() => setConfirm('')}>
+                        </Button>
+                        <Button type="button" variant="ghost" onClick={() => setConfirm('')}>
                           {t('sddView.cancel')}
-                        </button>
+                        </Button>
                       </>
                     ) : (
-                      <button
-                        type="button"
-                        className="button secondary"
-                        onClick={() => setConfirm('stop')}
-                      >
+                      <Button type="button" variant="secondary" onClick={() => setConfirm('stop')}>
                         {t('sddView.stop')}
-                      </button>
+                      </Button>
                     ))}
                 </div>
                 <div className="sdd-progress">

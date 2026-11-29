@@ -1,0 +1,278 @@
+/* WrongStack Desktop v2 — Tailwind CSS v4 + Radix UI Design System
+   Semantic surface hierarchy, radius tokens (synchronized with Soft/Sharp geometry),
+   tactile elevation shadows, and Radix motion primitives.
+   Reads WrongStack's canonical brand palette tokens (`--ws-*`, `--base`, `--raised`,
+   `--accent`, `--corner-*`) so all 13 palettes, Light/Dark/System, High Contrast,
+   Compact Density, and Soft/Sharp corners stay 100% unified. */
+
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./";
+
+@theme inline {
+  /* Surface elevation planes */
+  --color-ds-canvas: var(--ds-canvas);
+  --color-ds-surface: var(--base);
+  --color-ds-raised: var(--ds-raised);
+  --color-ds-overlay: var(--ds-overlay);
+  --color-ds-sunken: var(--ds-sunken);
+  --color-ds-hover: var(--ds-hover);
+  --color-ds-active: var(--ds-active);
+
+  /* Ink & typography hierarchy */
+  --color-ds-ink: var(--text);
+  --color-ds-muted: var(--muted);
+  --color-ds-subtle: var(--subtle);
+
+  /* Hairlines & borders */
+  --color-ds-border: var(--border);
+  --color-ds-border-subtle: var(--ds-border-subtle);
+  --color-ds-border-strong: var(--ds-border-strong);
+
+  /* Brand accents & feedback */
+  --color-ds-accent: var(--accent);
+  --color-ds-accent-fg: var(--on-accent);
+  --color-ds-accent-soft: var(--accent-soft);
+  --color-ds-accent-ink: var(--accent-ink);
+  --color-ds-accent-border: var(--accent-border);
+  --color-ds-secondary: var(--brand-secondary);
+  --color-ds-danger: var(--danger);
+  --color-ds-danger-soft: var(--danger-soft);
+  --color-ds-success: hsl(var(--ws-success));
+  --color-ds-warning: hsl(var(--ws-warning));
+  --color-ds-info: hsl(var(--ws-info));
+
+  /* Geometry synchronized with Soft / Sharp corner preference */
+  --radius-ds-xs: var(--corner-xs);
+  --radius-ds-sm: var(--corner-sm);
+  --radius-ds-md: var(--corner-md);
+  --radius-ds-lg: var(--corner-lg);
+  --radius-ds-xl: var(--corner-xl);
+  --radius-ds-pill: var(--corner-pill);
+
+  /* Tactile elevation shadows */
+  --shadow-ds-xs: var(--ds-shadow-xs);
+  --shadow-ds-sm: var(--ds-shadow-sm);
+  --shadow-ds-md: var(--ds-shadow-md);
+  --shadow-ds-popover: var(--ds-shadow-popover);
+  --shadow-ds-dialog: var(--ds-shadow-dialog);
+
+  /* Typography families */
+  --font-ds-sans: var(--user-font-ui, "Geist Variable", "Segoe UI", system-ui, sans-serif);
+  --font-ds-mono: var(--user-font-code, "JetBrains Mono", "Cascadia Code", Consolas, monospace);
+}
+
+:root {
+  --ds-canvas: var(--sidebar);
+  --ds-raised: var(--raised);
+  --ds-overlay: color-mix(in oklab, var(--raised) 96%, white);
+  --ds-sunken: color-mix(in oklab, var(--base) 96%, var(--text));
+  --ds-hover: color-mix(in oklab, var(--text) 6%, transparent);
+  --ds-active: color-mix(in oklab, var(--text) 10%, transparent);
+  --ds-border-subtle: color-mix(in oklab, var(--border) 62%, transparent);
+  --ds-border-strong: color-mix(in oklab, var(--text) 24%, var(--border));
+  --ds-highlight: color-mix(in oklab, white 55%, transparent);
+  --ds-scrim: color-mix(in oklab, var(--text) 28%, transparent);
+
+  --ds-shadow-xs: 0 1px 2px color-mix(in oklab, black 6%, transparent);
+  --ds-shadow-sm:
+    0 1px 2px color-mix(in oklab, black 7%, transparent),
+    0 2px 6px -1px color-mix(in oklab, black 5%, transparent);
+  --ds-shadow-md:
+    0 4px 12px -2px color-mix(in oklab, black 10%, transparent),
+    0 2px 4px -2px color-mix(in oklab, black 6%, transparent);
+  --ds-shadow-popover:
+    0 0 0 1px color-mix(in oklab, var(--border) 90%, transparent),
+    0 12px 32px -6px color-mix(in oklab, black 16%, transparent),
+    0 4px 10px -4px color-mix(in oklab, black 8%, transparent);
+  --ds-shadow-dialog:
+    0 0 0 1px color-mix(in oklab, var(--border) 95%, transparent),
+    0 24px 64px -12px color-mix(in oklab, black 24%, transparent),
+    0 8px 20px -6px color-mix(in oklab, black 12%, transparent);
+  --ds-card-shadow:
+    inset 0 1px 0 var(--ds-highlight), 0 1px 3px color-mix(in oklab, black 8%, transparent),
+    0 8px 24px -12px color-mix(in oklab, black 10%, transparent);
+  --ds-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-mode="dark"] {
+  --ds-canvas: color-mix(in oklab, var(--base) 74%, black);
+  --ds-raised: color-mix(in oklab, var(--raised) 96%, white);
+  --ds-overlay: color-mix(in oklab, var(--raised) 92%, white);
+  --ds-sunken: color-mix(in oklab, var(--base) 80%, black);
+  --ds-hover: color-mix(in oklab, var(--text) 7%, transparent);
+  --ds-active: color-mix(in oklab, var(--text) 12%, transparent);
+  --ds-border-subtle: color-mix(in oklab, var(--border) 55%, transparent);
+  --ds-border-strong: color-mix(in oklab, var(--text) 28%, var(--border));
+  --ds-highlight: color-mix(in oklab, white 7%, transparent);
+  --ds-scrim: color-mix(in oklab, black 58%, transparent);
+
+  --ds-shadow-xs: 0 1px 2px color-mix(in oklab, black 28%, transparent);
+  --ds-shadow-sm:
+    inset 0 1px 0 var(--ds-highlight), 0 2px 8px -2px color-mix(in oklab, black 38%, transparent);
+  --ds-shadow-md:
+    inset 0 1px 0 var(--ds-highlight), 0 8px 20px -4px color-mix(in oklab, black 46%, transparent);
+  --ds-shadow-popover:
+    inset 0 1px 0 var(--ds-highlight),
+    0 0 0 1px color-mix(in oklab, var(--border) 85%, transparent),
+    0 16px 40px -8px color-mix(in oklab, black 58%, transparent),
+    0 4px 12px -2px color-mix(in oklab, black 35%, transparent);
+  --ds-shadow-dialog:
+    inset 0 1px 0 var(--ds-highlight),
+    0 0 0 1px color-mix(in oklab, var(--border) 90%, transparent),
+    0 28px 72px -12px color-mix(in oklab, black 72%, transparent),
+    0 10px 24px -6px color-mix(in oklab, black 45%, transparent);
+  --ds-card-shadow:
+    inset 0 1px 0 var(--ds-highlight), 0 1px 2px color-mix(in oklab, black 35%, transparent),
+    0 12px 32px -16px color-mix(in oklab, black 55%, transparent);
+}
+
+:root[data-contrast="more"] {
+  --ds-border-subtle: var(--border);
+  --ds-border-strong: var(--text);
+  --ds-hover: color-mix(in oklab, var(--text) 12%, transparent);
+}
+
+/* Crisp text selection tinted by the active brand palette */
+::selection {
+  background: color-mix(in oklab, var(--accent) 28%, transparent);
+  color: var(--text);
+}
+
+/* Radix UI entrance & exit keyframes */
+@keyframes ds-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ds-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ds-popover-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-2px) scale(0.98);
+  }
+}
+
+@keyframes ds-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ds-tooltip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@layer components {
+  .ds-popover-motion[data-state="open"] {
+    animation: ds-popover-in 140ms var(--ds-ease);
+  }
+  .ds-tooltip-motion[data-state="delayed-open"],
+  .ds-tooltip-motion[data-state="instant-open"] {
+    animation: ds-tooltip-in 120ms var(--ds-ease);
+  }
+  .ds-dialog-motion[data-state="open"],
+  dialog.modal[open] {
+    animation: ds-dialog-in 170ms var(--ds-ease);
+  }
+  .ds-overlay-motion[data-state="open"] {
+    animation: ds-fade-in 150ms var(--ds-ease);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-popover-motion[data-state="open"],
+  .ds-popover-motion[data-state="closed"],
+  .ds-tooltip-motion[data-state="delayed-open"],
+  .ds-tooltip-motion[data-state="instant-open"],
+  .ds-dialog-motion[data-state="open"],
+  .ds-overlay-motion[data-state="open"],
+  dialog.modal[open] {
+    animation: none;
+  }
+
+  .app-shell *,
+  [data-ds] {
+    transition-duration: 0ms;
+  }
+}
+
+/* Polished surface refinements for shell & modal geometry */
+.app-shell .workspace-card {
+  box-shadow: var(--ds-card-shadow);
+  transition: border-color 180ms var(--ds-ease);
+}
+
+.modal {
+  border: 1px solid var(--border);
+  border-radius: var(--corner-lg);
+  background: var(--ds-overlay);
+  color: var(--text);
+  box-shadow: var(--ds-shadow-dialog);
+}
+
+.modal::backdrop {
+  background: var(--ds-scrim);
+  backdrop-filter: blur(4px);
+}
+
+/* Compact kbd chip used across menus, tooltips, palette, shortcuts, and search triggers */
+.ds-kbd,
+.shortcuts-dialog kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--corner-xs);
+  background: color-mix(in oklab, var(--base) 72%, var(--raised));
+  box-shadow: 0 1px 0 var(--ds-border-subtle);
+  color: var(--muted);
+  font-family: var(--font-ds-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}

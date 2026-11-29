@@ -86,6 +86,7 @@ import {
 } from './settings-fields';
 import { useInitialSettingsSection } from './settings-initial-section';
 import { useReportSettingsSection, useRequestedSettingsSection } from './settings-section-request';
+import { Button } from './ui';
 import type { DesktopController } from './useDesktop';
 import { useProfileEngine } from './useEngine';
 
@@ -486,14 +487,14 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
       {error && (
         <div className="session-error settings-feedback-error" role="alert">
           <span>{localizedText(error, 'settingsMessage', t)}</span>
-          <button
-            type="button"
-            className="button secondary small"
+          <Button
+            variant="secondary"
+            size="xs"
             disabled={busy || (!loaded && loading)}
             onClick={() => void reload()}
           >
             {loaded ? t('settings.saveBar.reloadSaved') : t('gate.retry')}
-          </button>
+          </Button>
         </div>
       )}
       <div className={notice ? 'studio-notice settings-notice' : 'settings-notice'} role="status">
@@ -511,9 +512,9 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
       {/* The header row already names this page; only the way back gets a row of its own. */}
       {vm.settingsReturnSession && (
         <header className="wrongstack-settings-heading">
-          <button
-            type="button"
-            className="button secondary"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               const session = vm.snapshot.sessions.find(
                 (session) => session.id === vm.settingsReturnSession,
@@ -524,7 +525,7 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
           >
             <ArrowLeft size={14} />
             {t('settings.back')}
-          </button>
+          </Button>
         </header>
       )}
       <div className="settings-workspace">
@@ -771,9 +772,9 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
                       ? t('settings.saveBar.unsaved', { count: Object.keys(dirty).length })
                       : t('settings.saveBar.allSaved')}
                   </span>
-                  <button
-                    type="button"
-                    className="button secondary"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     disabled={busy || !Object.keys(dirty).length}
                     onClick={() => {
                       setDraft(base);
@@ -782,15 +783,16 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
                     }}
                   >
                     {t('settings.saveBar.discard')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="submit"
-                    className="button primary"
+                    variant="primary"
+                    size="sm"
                     aria-disabled={busy || !Object.keys(dirty).length}
                   >
                     <Save size={14} aria-hidden="true" />
                     {busy ? t('settings.saveBar.saving') : t('settings.saveBar.save')}
-                  </button>
+                  </Button>
                 </div>
               </form>
               {section === 'capabilities' && <PluginInstaller command={command} />}

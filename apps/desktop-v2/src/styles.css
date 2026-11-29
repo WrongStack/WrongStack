@@ -1,4 +1,5 @@
 @import "@fontsource-variable/geist";
+@import "./design-system.css";
 
 /* `hidden` always hides: a class that sets `display` (.field-help, flex rows…) otherwise
    overrode the attribute and left "0 matching reports" beside "Reading…". */
@@ -66,7 +67,7 @@
     outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
-  button:not(:disabled):hover {
+  button:not(:disabled, [data-ds]):hover {
     filter: brightness(1.1);
   }
   svg {

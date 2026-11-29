@@ -1,4 +1,4 @@
-import { Check, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { Check, Plus, RefreshCw, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Trans } from 'react-i18next';
 import { CatalogModelSearch } from './CatalogModelSearch';
@@ -36,6 +36,7 @@ import { surfaceI18n } from './surface-i18n';
 import { useModelEditorDraft } from './useModelEditorDraft';
 import './model-catalog.css';
 import { displayLocale } from './display-dates';
+import { Badge, Button, SearchField } from './ui';
 
 type Editor = ModelEditorState;
 function makeEditor(id: string, initial?: Record<string, unknown>, name = ''): Editor {
@@ -56,9 +57,9 @@ export function ModelCatalogSettings({ command }: { command: EngineCommand }) {
           {context.error || t('modelCatalog.identifying')}
         </p>
         {context.error && (
-          <button type="button" className="button secondary" onClick={context.retry}>
+          <Button type="button" variant="secondary" onClick={context.retry}>
             {t('modelCatalog.reconnect')}
-          </button>
+          </Button>
         )}
       </section>
     );
@@ -306,9 +307,9 @@ function ProfileModelCatalogSettings({
             ))}
           </select>
         </label>
-        <button
+        <Button
           type="button"
-          className="button secondary"
+          variant="secondary"
           disabled={loading || busy || !!editor || remove}
           onClick={() => {
             void command('providers.saved', {}, ['providers.saved'])
@@ -324,10 +325,10 @@ function ProfileModelCatalogSettings({
         >
           <RefreshCw size={14} />
           {t('modelCatalog.refresh')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="button primary"
+          variant="primary"
           disabled={loading || busy || !!editor || remove || !provider['id'] || blockedDraft}
           onClick={() => {
             setError('');
@@ -336,15 +337,15 @@ function ProfileModelCatalogSettings({
         >
           <Plus size={14} />
           {t('modelCatalog.add')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="button secondary"
+          variant="secondary"
           disabled={loading || busy || !!editor || remove || !provider['id'] || blockedDraft}
           onClick={() => setRegistrySearch((value) => !value)}
         >
           {t('modelCatalog.registry')}
-        </button>
+        </Button>
         <ModelDraftAdministration
           profile={profile}
           savedProviders={providerIds}
@@ -412,15 +413,13 @@ function ProfileModelCatalogSettings({
         providerId && (
           <div className="model-catalog-layout">
             <aside className="model-catalog-list">
-              <label className="search-field">
-                <Search size={14} />
-                <input
-                  aria-label={t('modelCatalog.searchLabel')}
-                  placeholder={t('modelCatalog.search')}
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </label>
+              <SearchField
+                aria-label={t('modelCatalog.searchLabel')}
+                placeholder={t('modelCatalog.search')}
+                value={query}
+                onChange={setQuery}
+                onClear={() => setQuery('')}
+              />
               <small>
                 {t('modelCatalog.counts', {
                   models: t('counts.models', { count: rows.length }),
@@ -611,7 +610,9 @@ function ProfileModelCatalogSettings({
                   <div className="model-capabilities">
                     {(Array.isArray(current['capabilities']) ? current['capabilities'] : []).map(
                       (cap) => (
-                        <span key={String(cap)}>{String(cap)}</span>
+                        <Badge key={String(cap)} tone="neutral">
+                          {String(cap)}
+                        </Badge>
                       ),
                     )}
                   </div>
@@ -666,9 +667,9 @@ function ProfileModelCatalogSettings({
                     ))}
                   </dl>
                   <div className="sdd-actions">
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={busy || remove || blockedDraft}
                       onClick={() => {
                         setError('');
@@ -676,16 +677,16 @@ function ProfileModelCatalogSettings({
                       }}
                     >
                       {t('modelCatalog.edit')}
-                    </button>
+                    </Button>
                     {definition && (
-                      <button
+                      <Button
                         type="button"
-                        className="button secondary danger"
+                        variant="danger"
                         disabled={busy}
                         onClick={() => setRemove(true)}
                       >
                         {t('modelCatalog.removeCustom')}
-                      </button>
+                      </Button>
                     )}
                   </div>
                   {remove && (
@@ -699,22 +700,22 @@ function ProfileModelCatalogSettings({
                           components={{ strong: <strong /> }}
                         />
                       </p>
-                      <button
+                      <Button
                         type="button"
-                        className="button secondary"
+                        variant="secondary"
                         disabled={busy}
                         onClick={() => setRemove(false)}
                       >
                         {t('modelCatalog.keep')}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
-                        className="button primary"
+                        variant="danger-solid"
                         disabled={busy}
                         onClick={() => void mutate('remove')}
                       >
                         {t('modelCatalog.confirmRemove')}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </>
@@ -736,15 +737,16 @@ function ProfileModelCatalogSettings({
                 {editor.draft.id ? t('modelCatalog.editorTitle') : t('modelCatalog.add')}
               </h2>
             </div>
-            <button
+            <Button
               type="button"
-              className="icon-button"
+              variant="icon"
+              size="icon-sm"
               aria-label={t('modelCatalog.close')}
               disabled={busy}
               onClick={closeEditor}
             >
               <X size={16} />
-            </button>
+            </Button>
           </header>
           <form
             className="model-editor"
@@ -911,37 +913,28 @@ function ProfileModelCatalogSettings({
             {discard ? (
               <div>
                 <p>{t('modelCatalog.discardAsk')}</p>
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => setDiscard(false)}
-                >
+                <Button type="button" variant="secondary" onClick={() => setDiscard(false)}>
                   {t('modelCatalog.keepEditing')}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="button secondary danger"
+                  variant="danger"
                   disabled={busy}
                   onClick={() => {
                     void dismissEditor();
                   }}
                 >
                   {t('modelCatalog.discard')}
-                </button>
+                </Button>
               </div>
             ) : (
               <footer>
-                <button
-                  type="button"
-                  className="button secondary"
-                  disabled={busy}
-                  onClick={closeEditor}
-                >
+                <Button type="button" variant="secondary" disabled={busy} onClick={closeEditor}>
                   {t('modelCatalog.cancel')}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  className="button primary"
+                  variant="primary"
                   disabled={
                     busy ||
                     !modelDraft.state.ready ||
@@ -950,7 +943,7 @@ function ProfileModelCatalogSettings({
                   }
                 >
                   {busy ? t('modelCatalog.saving') : t('modelCatalog.save')}
-                </button>
+                </Button>
               </footer>
             )}
           </form>

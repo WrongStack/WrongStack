@@ -41,6 +41,7 @@ import { type RosterRecord, rosterBudgetFields, rosterCatalog } from './roster-m
 import { usePersistedFields } from './usePersistedFields';
 import './project-agent-roster.css';
 import { displayCount as count, displayDecimal, displayLocale } from './display-dates';
+import { Badge, Button } from './ui';
 
 const RosterRuntimeEditor = lazy(() =>
   import('./RosterRuntimeEditor').then((module) => ({ default: module.RosterRuntimeEditor })),
@@ -381,19 +382,19 @@ export function ProjectAgentRoster({
           <p>{t('roster.intro')}</p>
         </div>
         <div>
-          <button
+          <Button
             type="button"
-            className="button secondary"
+            variant="secondary"
             disabled={busy}
             onClick={() => void run(refresh)}
           >
             <RefreshCw size={14} />
             {t('roster.refresh')}
-          </button>
-          <button type="button" className="button primary" onClick={() => setCreate(true)}>
+          </Button>
+          <Button type="button" variant="primary" onClick={() => setCreate(true)}>
             <Plus size={14} />
             {t('roster.create')}
-          </button>
+          </Button>
         </div>
       </header>
       <div className="roster-summary" hidden={!loaded}>
@@ -416,9 +417,10 @@ export function ProjectAgentRoster({
           </strong>
           {t('roster.recordedDirectives')}
         </span>
-        <button
+        <Button
           type="button"
-          className="button secondary small"
+          variant="secondary"
+          size="sm"
           disabled={busy || !catalog.some((entry) => record(entry['stats'])['exists'] === true)}
           onClick={() => {
             setConfirmation({ action: 'reset', role: '*' });
@@ -426,7 +428,7 @@ export function ProjectAgentRoster({
           }}
         >
           {t('roster.resetAll')}
-        </button>
+        </Button>
       </div>
       {error && (
         <p role="alert" className="session-error">
@@ -441,16 +443,16 @@ export function ProjectAgentRoster({
       {inputState.review && (
         <div className="roster-confirm" role="alert">
           <p>{t('roster.notesConflict')}</p>
-          <button
+          <Button
             type="button"
-            className="button secondary"
+            variant="secondary"
             onClick={() => void inputStore.resolve('local')}
           >
             {t('roster.keepWindowNotes')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="button secondary"
+            variant="secondary"
             onClick={() => {
               const saved = inputState.review?.value ?? {};
               void inputStore.resolve('saved').then((ok) => {
@@ -459,7 +461,7 @@ export function ProjectAgentRoster({
             }}
           >
             {t('roster.useSavedNotes')}
-          </button>
+          </Button>
         </div>
       )}
       {notice && (
@@ -537,13 +539,9 @@ export function ProjectAgentRoster({
                 </button>
               ))}
               {shown.length > visible && (
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => setVisible(visible + 100)}
-                >
+                <Button type="button" variant="secondary" onClick={() => setVisible(visible + 100)}>
                   {t('roster.showMore', { count: shown.length - visible })}
-                </button>
+                </Button>
               )}
             </>
           ) : (
@@ -573,14 +571,15 @@ export function ProjectAgentRoster({
                     <small>{t('roster.basedOn', { role: String(row['baseRole']) })}</small>
                   )}
                 </div>
-                <button
+                <Button
                   type="button"
-                  className="button secondary small"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setGraph(!graph)}
                 >
                   <GitFork size={14} />
                   {graph ? t('roster.hideInheritance') : t('roster.inheritance')}
-                </button>
+                </Button>
               </header>
               {graph && (
                 <Suspense fallback={<p>{t('roster.openingInheritance')}</p>}>
@@ -613,18 +612,18 @@ export function ProjectAgentRoster({
               {section === 'overview' && (
                 <>
                   <div className="roster-role-actions">
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={detailLoading || !Object.keys(customization).length}
                       onClick={() => setDocument({ kind: 'identity' })}
                     >
                       <BookOpen size={14} />
                       {t('roster.readIdentity')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="button primary"
+                      variant="primary"
                       disabled={
                         detailLoading ||
                         !Object.keys(customization).length ||
@@ -634,15 +633,15 @@ export function ProjectAgentRoster({
                     >
                       <Settings2 size={14} />
                       {t('roster.editRuntime')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       onClick={() => onOpenFile(`.wrongstack/agents/${selected}/config.json`)}
                     >
                       <FileCode2 size={14} />
                       {t('roster.configFile')}
-                    </button>
+                    </Button>
                   </div>
                   {customization['configState'] === 'unreadable' && (
                     <p className="session-error" role="alert">
@@ -694,9 +693,9 @@ export function ProjectAgentRoster({
                       onChange={(event) => setImprove(event.target.value)}
                       placeholder={t('roster.improvePlaceholder')}
                     />
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={busy || !improve.trim()}
                       onClick={() =>
                         void run(async () => {
@@ -713,7 +712,7 @@ export function ProjectAgentRoster({
                     >
                       <Sparkles size={14} />
                       {t('roster.prepareImprovement')}
-                    </button>
+                    </Button>
                   </section>
                 </>
               )}
@@ -753,25 +752,25 @@ export function ProjectAgentRoster({
                     })}
                   </p>
                   <div className="roster-role-actions">
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       onClick={() => setDocument({ kind: 'learned' })}
                     >
                       <Pencil size={14} />
                       {t('roster.editDirectives')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       onClick={() => setDocument({ kind: 'consolidated' })}
                     >
                       <BookOpen size={14} />
                       {t('roster.consolidated')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={busy || typeof stats['learningEnabled'] !== 'boolean'}
                       onClick={() =>
                         void run(async () => {
@@ -797,26 +796,26 @@ export function ProjectAgentRoster({
                       {stats['learningEnabled'] === true
                         ? t('roster.pauseLearning')
                         : t('roster.enableLearning')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={busy}
                       onClick={() => setConfirmation({ action: 'optimize', role: selected })}
                     >
                       <Sparkles size={14} />
                       {t('roster.optimizeLearning')}
-                    </button>
+                    </Button>
                     {stats['isConsolidated'] === true && (
-                      <button
+                      <Button
                         type="button"
-                        className="button secondary danger"
+                        variant="danger"
                         onClick={() =>
                           setConfirmation({ action: 'clear-consolidated', role: selected })
                         }
                       >
                         {t('roster.clearConsolidated')}
-                      </button>
+                      </Button>
                     )}
                   </div>
                   <section className="roster-teach">
@@ -827,9 +826,9 @@ export function ProjectAgentRoster({
                       value={teach}
                       onChange={(event) => setTeach(event.target.value)}
                     />
-                    <button
+                    <Button
                       type="button"
-                      className="button primary"
+                      variant="primary"
                       disabled={busy || !teach.trim()}
                       onClick={() =>
                         void run(async () => {
@@ -848,7 +847,7 @@ export function ProjectAgentRoster({
                     >
                       <Plus size={14} />
                       {t('roster.addInstruction')}
-                    </button>
+                    </Button>
                   </section>
                   <AutoOptimizeStatus data={record(detail['agent-roster.auto-optimize-status'])} />
                   <section className="roster-facts">
@@ -919,9 +918,9 @@ export function ProjectAgentRoster({
                       value={capture}
                       onChange={(event) => updateInput({ capture: event.target.value })}
                     />
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={busy || !capture.trim()}
                       onClick={() =>
                         void run(async () => {
@@ -941,7 +940,7 @@ export function ProjectAgentRoster({
                       }
                     >
                       {t('roster.captureButton')}
-                    </button>
+                    </Button>
                     {roleInput.captureResult && (
                       <p role="status">
                         {t('roster.captureResult', {
@@ -958,9 +957,9 @@ export function ProjectAgentRoster({
                   <section className="roster-overlap">
                     <h3>{t('roster.overlapTitle')}</h3>
                     <p className="field-help">{t('roster.overlapHelp')}</p>
-                    <button
+                    <Button
                       type="button"
-                      className="button secondary"
+                      variant="secondary"
                       disabled={busy}
                       onClick={() =>
                         void run(async () => {
@@ -972,7 +971,7 @@ export function ProjectAgentRoster({
                       }
                     >
                       {t('roster.checkOverlap')}
-                    </button>
+                    </Button>
                     {overlap && (
                       <>
                         <p>
@@ -1109,11 +1108,11 @@ export function ProjectAgentRoster({
                               })}
                             </small>
                           </div>
-                          <span>
+                          <Badge tone={entry['developed'] ? 'accent' : 'neutral'}>
                             {entry['developed']
                               ? t('roster.projectAddendum')
                               : t('roster.baseSkill')}
-                          </span>
+                          </Badge>
                         </header>
                         {Boolean(entry['blocked']) && (
                           <p className="session-error">
@@ -1130,16 +1129,16 @@ export function ProjectAgentRoster({
                           })}
                         </p>
                         <div>
-                          <button
+                          <Button
                             type="button"
-                            className="button secondary"
+                            variant="secondary"
                             onClick={() => setDocument({ kind: 'skill', skill })}
                           >
                             {t('roster.editAddendum')}
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
-                            className="button secondary"
+                            variant="secondary"
                             disabled={busy}
                             onClick={() =>
                               void run(async () => {
@@ -1158,17 +1157,17 @@ export function ProjectAgentRoster({
                             }
                           >
                             {affinity['pinned'] ? t('roster.unpin') : t('roster.pin')}
-                          </button>
+                          </Button>
                           {entry['developed'] === true && (
-                            <button
+                            <Button
                               type="button"
-                              className="button secondary danger"
+                              variant="danger"
                               onClick={() =>
                                 setConfirmation({ action: 'clear-skill', role: selected, skill })
                               }
                             >
                               {t('roster.clearAddendum')}
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </article>
@@ -1183,9 +1182,9 @@ export function ProjectAgentRoster({
                 >
                   <h3>{t('roster.prepared')}</h3>
                   <MarkdownContent text={instruction} onLink={link} />
-                  <button
+                  <Button
                     type="button"
-                    className="button secondary"
+                    variant="secondary"
                     onClick={() =>
                       void navigator.clipboard
                         .writeText(instruction)
@@ -1195,7 +1194,7 @@ export function ProjectAgentRoster({
                   >
                     <Copy size={14} />
                     {t('roster.copyInstruction')}
-                  </button>
+                  </Button>
                   <label>
                     {t('roster.conversation')}
                     <select
@@ -1213,23 +1212,23 @@ export function ProjectAgentRoster({
                         ))}
                     </select>
                   </label>
-                  <button
+                  <Button
                     type="button"
-                    className="button primary"
+                    variant="primary"
                     disabled={!targetSession}
                     onClick={() => onPrepare(targetSession, instruction)}
                   >
                     {t('roster.appendDraft')}
-                  </button>
-                  <button type="button" className="button secondary" onClick={onNewSession}>
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={onNewSession}>
                     {t('roster.newConversation')}
-                  </button>
+                  </Button>
                 </section>
               )}
               <footer className="roster-role-maintenance">
-                <button
+                <Button
                   type="button"
-                  className="button secondary danger"
+                  variant="danger"
                   disabled={busy || stats['exists'] !== true}
                   onClick={() => {
                     setConfirmation({ action: 'reset', role: selected });
@@ -1238,7 +1237,7 @@ export function ProjectAgentRoster({
                 >
                   <Trash2 size={14} />
                   {t('roster.resetRole')}
-                </button>
+                </Button>
               </footer>
             </>
           )}
@@ -1315,15 +1314,16 @@ export function ProjectAgentRoster({
           >
             <header>
               <h2>{t('roster.create')}</h2>
-              <button
+              <Button
                 type="button"
-                className="icon-button"
+                variant="icon"
+                size="icon-sm"
                 aria-label={t('roster.closeCreate')}
                 disabled={busy}
                 onClick={() => setCreate(false)}
               >
                 <X size={18} />
-              </button>
+              </Button>
             </header>
             {createInput.notice}
             {createInput.restored && (createDraft.name || createDraft.purpose) && (
@@ -1378,9 +1378,9 @@ export function ProjectAgentRoster({
               </select>
             </label>
             <footer>
-              <button type="submit" className="button primary" disabled={busy}>
+              <Button type="submit" variant="primary" disabled={busy}>
                 {t('roster.create')}
-              </button>
+              </Button>
             </footer>
           </form>
         </Modal>
@@ -1438,17 +1438,17 @@ export function ProjectAgentRoster({
               </p>
             )}
             <footer>
-              <button
+              <Button
                 type="button"
-                className="button secondary"
+                variant="secondary"
                 disabled={busy}
                 onClick={() => setConfirmation(null)}
               >
                 {t('fileView.cancel')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="button primary"
+                variant={confirmation.action === 'optimize' ? 'primary' : 'danger-solid'}
                 disabled={
                   busy ||
                   (confirmation.action === 'reset' &&
@@ -1457,7 +1457,7 @@ export function ProjectAgentRoster({
                 onClick={() => void run(confirm)}
               >
                 {t('roster.confirm.action')}
-              </button>
+              </Button>
             </footer>
           </div>
         </Modal>

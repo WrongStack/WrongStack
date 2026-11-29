@@ -1,3 +1,162 @@
+/* Composer ACP chip: dedicated model/effort/options popover right beside the model chip,
+   matching the WebUI's ComposerAcpChip. */
+.composer-acp {
+  display: inline-flex;
+  align-items: center;
+}
+.composer-acp-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 18rem;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  border-radius: var(--corner-sm);
+  background: color-mix(in srgb, var(--base) 55%, transparent);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+.composer-acp-trigger:hover,
+.composer-acp-trigger[data-state="open"] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--text);
+}
+.composer-acp-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.composer-acp-chevron {
+  flex: none;
+  opacity: 0.6;
+  transition: transform 140ms ease;
+}
+.composer-acp-trigger[data-state="open"] .composer-acp-chevron {
+  transform: rotate(180deg);
+}
+.composer-acp-panel {
+  display: grid;
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--corner-lg);
+}
+.composer-acp-header {
+  display: grid;
+  gap: 2px;
+}
+.composer-acp-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.composer-acp-title > svg {
+  color: var(--accent);
+}
+.composer-acp-header > small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.composer-acp-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.composer-acp-option {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.composer-acp-option-name {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.composer-acp-option select {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-sm);
+  background: var(--base);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.composer-acp-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.composer-acp-pills button {
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+.composer-acp-pills button:hover:not(:disabled) {
+  border-color: var(--text);
+  color: var(--text);
+}
+.composer-acp-pills button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--text);
+  font-weight: 500;
+}
+.composer-acp-pills button:disabled {
+  opacity: 0.55;
+}
+.composer-acp-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.composer-acp-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+.composer-acp-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 2px 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.composer-acp-reset:hover:not(:disabled) {
+  color: var(--text);
+}
+
 /* ACP advertises its own model/effort independently of the selected session agent. In the
    session settings it is one more row that expands in place. */
 .session-model-controls .acp-runtime-controls {

@@ -315,12 +315,12 @@
       "relativeImports": 61
     },
     "apps/desktop-v2/src/ModelCatalogSettings.tsx": {
-      "lines": 962,
-      "relativeImports": 20
+      "lines": 955,
+      "relativeImports": 21
     },
     "apps/desktop-v2/src/ProjectAgentRoster.tsx": {
       "lines": 1589,
-      "relativeImports": 18
+      "relativeImports": 19
     },
     "apps/desktop-v2/src/ProjectChimera.tsx": {
       "lines": 965,
@@ -335,20 +335,20 @@
       "relativeImports": 12
     },
     "apps/desktop-v2/src/ProjectGoals.tsx": {
-      "lines": 1080,
-      "relativeImports": 11
+      "lines": 1102,
+      "relativeImports": 12
     },
     "apps/desktop-v2/src/ProjectMailbox.tsx": {
       "lines": 839,
       "relativeImports": 12
     },
     "apps/desktop-v2/src/ProjectRequirements.tsx": {
-      "lines": 957,
-      "relativeImports": 14
+      "lines": 961,
+      "relativeImports": 15
     },
     "apps/desktop-v2/src/ProjectSdd.tsx": {
-      "lines": 755,
-      "relativeImports": 14
+      "lines": 758,
+      "relativeImports": 15
     },
     "apps/desktop-v2/src/ProjectSessionHistory.tsx": {
       "lines": 754,
@@ -359,12 +359,12 @@
       "relativeImports": 11
     },
     "apps/desktop-v2/src/SessionComposer.tsx": {
-      "lines": 998,
-      "relativeImports": 37
+      "lines": 1025,
+      "relativeImports": 39
     },
     "apps/desktop-v2/src/SkillLibrary.tsx": {
-      "lines": 898,
-      "relativeImports": 10
+      "lines": 917,
+      "relativeImports": 12
     },
     "apps/desktop-v2/src/useDesktop.ts": {
       "lines": 730,
@@ -375,8 +375,8 @@
       "relativeImports": 19
     },
     "apps/desktop-v2/src/WrongStackSettings.tsx": {
-      "lines": 807,
-      "relativeImports": 49
+      "lines": 809,
+      "relativeImports": 50
     }
   }
 }

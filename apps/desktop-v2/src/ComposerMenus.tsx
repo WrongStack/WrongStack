@@ -1,3 +1,4 @@
+import { isAcpProvider } from '@wrongstack/contracts/types/agent-identity';
 import {
   BookOpen,
   Clock3,
@@ -98,6 +99,10 @@ export function ComposerSettingsMenu({
         prefs={prefs}
         command={command}
         disabled={!state.connected || state.needsSetup}
+        acpAgentId={isAcpProvider(state.provider) && state.model ? state.model : undefined}
+        sessionId={state.sessionId}
+        connected={state.connected && !state.hydrating}
+        running={state.running}
       />
     </>
   );

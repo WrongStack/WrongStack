@@ -164,13 +164,20 @@ describe('the bell’s notification menu', () => {
   async function render(attention = 0) {
     await act(async () => root.render(createElement(NotificationMenu, { attention, onAttention })));
   }
-  const buttons = () => [...host.querySelectorAll('button')];
+  const openMenu = () =>
+    act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="notification-menu-trigger"]')?.click();
+    });
+  const panel = () => document.querySelector<HTMLElement>('.notification-panel') ?? host;
+  const buttons = () => [...panel().querySelectorAll('button')];
   const press = (text: string) =>
-    act(async () =>
-      buttons()
-        .find((button) => button.textContent?.includes(text))
-        ?.click(),
-    );
+    act(async () => {
+      const target = buttons().find((button) => button.textContent?.includes(text));
+      if (!target) return;
+      // Radix Tabs activates on pointerdown/mouseDown (with button 0) or click.
+      target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+      target.click();
+    });
 
   beforeEach(async () => {
     await surfaceI18n.changeLanguage('en');
@@ -185,30 +192,31 @@ describe('the bell’s notification menu', () => {
 
   it('counts unread reports of the chosen type, filters, marks read and clears', async () => {
     await render(2);
+    await openMenu();
     expect(host.querySelector('[data-testid="notification-badge"]')).toBeNull();
-    expect(host.textContent).toContain('No notifications');
+    expect(panel().textContent).toContain('No notifications');
     await act(async () => {
       notificationStore.push({ message: 'Engine crashed', variant: 'error' });
       notificationStore.push({ message: 'Saved the file', variant: 'success' });
     });
     expect(host.querySelector('[data-testid="notification-badge"]')?.textContent).toBe('1');
-    expect(host.textContent).toContain('Engine crashed');
-    expect(host.textContent).not.toContain('Saved the file');
-    const select = host.querySelector('select')!;
+    expect(panel().textContent).toContain('Engine crashed');
+    expect(panel().textContent).not.toContain('Saved the file');
+    const select = panel().querySelector('select')!;
     await act(async () => {
       select.value = 'all';
       select.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    expect(host.textContent).toContain('Saved the file');
+    expect(panel().textContent).toContain('Saved the file');
     expect(host.querySelector('[data-testid="notification-badge"]')?.textContent).toBe('2');
     await press('Unread (2)');
     await press('Mark all as read');
     expect(host.querySelector('[data-testid="notification-badge"]')).toBeNull();
-    expect(host.textContent).toContain('All caught up');
+    expect(panel().textContent).toContain('All caught up');
     await press('All (2)');
     await press('Clear all');
     expect(notificationStore.get().notifications).toEqual([]);
-    expect(host.textContent).toContain('No notifications');
+    expect(panel().textContent).toContain('No notifications');
     // The conversations needing attention stay reachable from the bell.
     await press('2 conversations need attention');
     expect(onAttention).toHaveBeenCalledTimes(1);
@@ -218,17 +226,18 @@ describe('the bell’s notification menu', () => {
   it('marks one read and removes one, in Turkish too', async () => {
     await surfaceI18n.changeLanguage('tr');
     await render();
+    await openMenu();
     await act(async () => {
       notificationStore.push({ message: 'first', variant: 'warn' });
       notificationStore.push({ message: 'second', variant: 'error' });
     });
-    expect(host.textContent).toContain('Bildirimler');
-    const markRead = host.querySelector<HTMLButtonElement>('button[aria-label="Okundu say"]')!;
+    expect(panel().textContent).toContain('Bildirimler');
+    const markRead = panel().querySelector<HTMLButtonElement>('button[aria-label="Okundu say"]')!;
     await act(async () => markRead.click());
     expect(notificationStore.get().notifications.find((n) => n.message === 'second')?.read).toBe(
       true,
     );
-    const remove = host.querySelectorAll<HTMLButtonElement>(
+    const remove = panel().querySelectorAll<HTMLButtonElement>(
       'button[aria-label="Bildirimi kaldır"]',
     );
     await act(async () => remove[1]!.click());

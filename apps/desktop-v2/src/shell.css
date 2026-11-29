@@ -126,23 +126,18 @@
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
-/* Use the sidebar's full height so the menu fits regardless of the launcher's row. */
+/* Project tools launcher popover is positioned by Radix Popover with viewport collision handling. */
 .rail-popover {
-  position: absolute;
-  z-index: 20;
-  inset-inline-start: calc(100% + 6px);
-  inset-block-start: 50%;
-  translate: 0 -50%;
-  width: min(492px, calc(100vw - 100% - 14px));
-  max-height: calc(100% - 16px);
+  width: min(492px, calc(100vw - 16px));
+  max-width: min(492px, var(--radix-popover-content-available-width, calc(100vw - 16px)));
+  max-height: min(
+    calc(100dvh - 48px),
+    var(--radix-popover-content-available-height, calc(100dvh - 48px))
+  );
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding-block: 10px;
   padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  background: var(--raised);
-  box-shadow: 0 10px 30px color-mix(in srgb, var(--text) 14%, transparent);
 }
 
 .explorer-caption {
@@ -295,10 +290,6 @@
     width: min(260px, calc(100vw - 48px));
     border-right: 1px solid var(--border);
     background: var(--sidebar);
-  }
-  .rail-popover {
-    inset-inline: 8px;
-    width: auto;
   }
   .workspace-shell,
   .sidebar[data-explorer-open="false"] + .workspace-shell {

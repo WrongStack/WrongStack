@@ -14,6 +14,7 @@ import { useDesktopText } from './desktop-i18n';
 import type { EngineSend } from './engine-operations';
 import { record } from './engine-values';
 import { toolInputHint, toolInputView } from './tool-input-view';
+import { Button } from './ui';
 
 /** How long a card that just became first ignores Y/N, so no key lands on an unseen call. */
 export const SHORTCUT_ARM_MS = 600;
@@ -229,22 +230,17 @@ export function ToolApprovalCard({
           ) : null}
         </div>
         <div className="approval-banner-actions" title={keys ? t('approval.shortcuts') : undefined}>
-          <button
-            type="button"
-            className="button primary small"
-            disabled={busy}
-            onClick={() => void decide('yes')}
-          >
+          <Button variant="primary" size="xs" disabled={busy} onClick={() => void decide('yes')}>
             <Check size={13} /> {t('approval.allowOnce')}
             {keys ? (
               <span className="approval-key" aria-hidden="true">
                 Y
               </span>
             ) : null}
-          </button>
-          <button
-            type="button"
-            className="button secondary small"
+          </Button>
+          <Button
+            variant="secondary"
+            size="xs"
             disabled={busy}
             title={t('approval.denyTitle')}
             onClick={() => void decide('no')}
@@ -255,17 +251,17 @@ export function ToolApprovalCard({
                 N
               </span>
             ) : null}
-          </button>
+          </Button>
           {!isRule && (
-            <button
-              type="button"
-              className="button secondary small"
+            <Button
+              variant="secondary"
+              size="xs"
               disabled={busy}
               title={t(`approval.scope.${scopeKey(scope)}`, { tool })}
               onClick={() => void decide(scope)}
             >
               {t('approval.allowRemember')}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -342,15 +338,15 @@ export function ToolApprovalCard({
         )}
         <p className="approval-decision-hint">{t('approval.hint')}</p>
         <footer className="approval-actions">
-          <button
-            type="button"
-            className="button secondary small"
+          <Button
+            variant="danger"
+            size="xs"
             title={t('approval.rememberDenialTitle')}
             disabled={busy}
             onClick={() => void decide('deny')}
           >
             {t('approval.rememberDenial')}
-          </button>
+          </Button>
         </footer>
       </details>
     </article>

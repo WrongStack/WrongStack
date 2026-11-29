@@ -19,7 +19,8 @@ export function ProjectBreadcrumb({ project, vm }: { project: Project; vm: Deskt
     <nav className="project-breadcrumb" aria-label={t('project.breadcrumb')}>
       <button
         type="button"
-        className="project-home-button"
+        data-ds="true"
+        className="project-home-button rounded-ds-sm transition-colors hover:bg-ds-hover"
         title={project.root.replace(/^\\\\\?\\/, '')}
         aria-current={overview ? 'page' : undefined}
         onClick={() => vm.setProjectPage('overview')}

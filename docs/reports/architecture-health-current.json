@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T15:00:10.601Z",
+  "generatedAt": "2026-11-29T19:42:47.057Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6685,
-    "testFiles": 6643,
-    "sourceLines": 1372820,
+    "sourceFiles": 6703,
+    "testFiles": 6644,
+    "sourceLines": 1374405,
     "workspaceEdges": 268,
-    "moduleEdges": 19650,
+    "moduleEdges": 19732,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -427,8 +427,8 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 592,
-      "testFiles": 422,
+      "sourceFiles": 610,
+      "testFiles": 423,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -447,7 +447,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 422
+          "testFiles": 423
         }
       ]
     },
@@ -1760,6 +1760,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/compaction-outcome.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/composer-acp-parity.test.ts",
         "projects": [
           "root-node"
         ]
@@ -42253,6 +42259,11 @@
       "syntax": "import"
     },
     {
+      "from": "apps/desktop-v2/src/ProviderMark.tsx",
+      "specifier": "./provider-mark.css",
+      "syntax": "import"
+    },
+    {
       "from": "apps/desktop-v2/src/ProviderOAuth.tsx",
       "specifier": "./provider-oauth.css",
       "syntax": "import"
@@ -42933,13 +42944,13 @@
     },
     {
       "file": "apps/desktop-v2/src/ModelCatalogSettings.tsx",
-      "lines": 962,
-      "relativeImports": 20
+      "lines": 955,
+      "relativeImports": 21
     },
     {
       "file": "apps/desktop-v2/src/ProjectAgentRoster.tsx",
       "lines": 1589,
-      "relativeImports": 18
+      "relativeImports": 19
     },
     {
       "file": "apps/desktop-v2/src/ProjectChimera.tsx",
@@ -42958,8 +42969,8 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "lines": 1080,
-      "relativeImports": 11
+      "lines": 1102,
+      "relativeImports": 12
     },
     {
       "file": "apps/desktop-v2/src/ProjectMailbox.tsx",
@@ -42968,13 +42979,13 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectRequirements.tsx",
-      "lines": 957,
-      "relativeImports": 14
+      "lines": 961,
+      "relativeImports": 15
     },
     {
       "file": "apps/desktop-v2/src/ProjectSdd.tsx",
-      "lines": 755,
-      "relativeImports": 14
+      "lines": 758,
+      "relativeImports": 15
     },
     {
       "file": "apps/desktop-v2/src/ProjectSessionHistory.tsx",
@@ -42988,13 +42999,13 @@
     },
     {
       "file": "apps/desktop-v2/src/SessionComposer.tsx",
-      "lines": 998,
-      "relativeImports": 37
+      "lines": 1025,
+      "relativeImports": 39
     },
     {
       "file": "apps/desktop-v2/src/SkillLibrary.tsx",
-      "lines": 898,
-      "relativeImports": 10
+      "lines": 917,
+      "relativeImports": 12
     },
     {
       "file": "apps/desktop-v2/src/useDesktop.ts",
@@ -43008,15 +43019,15 @@
     },
     {
       "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
-      "lines": 807,
-      "relativeImports": 49
+      "lines": 809,
+      "relativeImports": 50
     }
   ],
   "hotspots": [
     {
       "file": "apps/desktop-v2/src/ProjectAgentRoster.tsx",
       "lines": 1589,
-      "relativeImports": 18
+      "relativeImports": 19
     },
     {
       "file": "packages/core/src/execution/design-dna.ts",
@@ -43040,8 +43051,8 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "lines": 1080,
-      "relativeImports": 11
+      "lines": 1102,
+      "relativeImports": 12
     },
     {
       "file": "packages/webui/src/components/ChimeraReviewsView.tsx",
@@ -43050,8 +43061,8 @@
     },
     {
       "file": "apps/desktop-v2/src/SessionComposer.tsx",
-      "lines": 998,
-      "relativeImports": 37
+      "lines": 1025,
+      "relativeImports": 39
     },
     {
       "file": "apps/desktop-v2/src/ProjectChimera.tsx",
@@ -43059,24 +43070,24 @@
       "relativeImports": 11
     },
     {
-      "file": "apps/desktop-v2/src/ModelCatalogSettings.tsx",
-      "lines": 962,
-      "relativeImports": 20
+      "file": "apps/desktop-v2/src/ProjectRequirements.tsx",
+      "lines": 961,
+      "relativeImports": 15
     },
     {
-      "file": "apps/desktop-v2/src/ProjectRequirements.tsx",
-      "lines": 957,
-      "relativeImports": 14
+      "file": "apps/desktop-v2/src/ModelCatalogSettings.tsx",
+      "lines": 955,
+      "relativeImports": 21
+    },
+    {
+      "file": "apps/desktop-v2/src/SkillLibrary.tsx",
+      "lines": 917,
+      "relativeImports": 12
     },
     {
       "file": "packages/codebase/src/infra-parser.ts",
       "lines": 904,
       "relativeImports": 2
-    },
-    {
-      "file": "apps/desktop-v2/src/SkillLibrary.tsx",
-      "lines": 898,
-      "relativeImports": 10
     },
     {
       "file": "packages/builtin-plugins/src/review-followup-briefing.ts",
@@ -43145,8 +43156,8 @@
     },
     {
       "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
-      "lines": 807,
-      "relativeImports": 49
+      "lines": 809,
+      "relativeImports": 50
     },
     {
       "file": "apps/desktop-v2/src/RosterRuntimeEditor.tsx",
@@ -43239,6 +43250,11 @@
       "relativeImports": 14
     },
     {
+      "file": "apps/desktop-v2/src/ProjectSdd.tsx",
+      "lines": 758,
+      "relativeImports": 15
+    },
+    {
       "file": "packages/tools/src/process-registry.ts",
       "lines": 758,
       "relativeImports": 3
@@ -43252,11 +43268,6 @@
       "file": "packages/fleet/src/host-skill-companion.ts",
       "lines": 756,
       "relativeImports": 3
-    },
-    {
-      "file": "apps/desktop-v2/src/ProjectSdd.tsx",
-      "lines": 755,
-      "relativeImports": 14
     },
     {
       "file": "apps/desktop-v2/src/ProjectSessionHistory.tsx",

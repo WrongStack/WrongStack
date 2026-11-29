@@ -15,6 +15,7 @@ import {
   Map as MapIcon,
 } from 'lucide-react';
 import { useDesktopText } from './desktop-i18n';
+import { Button } from './ui';
 import './conversation-welcome.css';
 // The DESIGN.md callout shares Design Studio's look.
 import './project-design-studio.css';
@@ -84,15 +85,16 @@ export function ConversationWelcome({
             <strong>{t('chatView.designTitle')}</strong>
             <span>{t('chatView.designBody')}</span>
           </div>
-          <button type="button" className="button secondary small" onClick={onOpenDesign}>
+          <Button variant="secondary" size="xs" onClick={onOpenDesign}>
             {t('designFlow.launch')}
-          </button>
+          </Button>
         </div>
       )}
       <div className="conversation-welcome-starters">
         {STARTERS.map(({ id, Icon }) => (
           <button
             type="button"
+            data-ds="true"
             key={id}
             className="conversation-welcome-starter"
             onClick={() => onStart(t(`chatView.starter${id}Prompt`))}

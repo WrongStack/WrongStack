@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { Modal } from './Modal';
 import { openPreview } from './platform';
-
+import { Button } from './ui';
 import type { DesktopController } from './useDesktop';
 import { WorkspacePalette } from './WorkspacePalette';
 import './workspace-dialogs.css';
@@ -47,14 +47,15 @@ export function WorkspaceDialogs({ vm }: { vm: DesktopController }) {
                 {dialog === 'session' ? t('topbar.newSession') : t('workspaceDialog.title.preview')}
               </h2>
             </div>
-            <button
-              type="button"
-              className="icon-button"
+            <Button
+              variant="icon"
+              size="icon-sm"
               title={t('workspaceDialog.close')}
+              aria-label={t('workspaceDialog.close')}
               onClick={() => setDialog(null)}
             >
-              <X size={19} />
-            </button>
+              <X size={17} />
+            </Button>
           </header>
           {dialog === 'session' && (
             <form
@@ -130,19 +131,20 @@ export function WorkspaceDialogs({ vm }: { vm: DesktopController }) {
                 </p>
               </div>
               <footer className="new-session-actions">
-                <button type="button" className="button secondary" onClick={() => setDialog(null)}>
+                <Button variant="secondary" size="md" onClick={() => setDialog(null)}>
                   {t('shellText.cancel')}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  className="button primary"
+                  variant="primary"
+                  size="md"
                   disabled={pending || !sessionProject}
                 >
-                  {pending ? <LoaderCircle className="spin" size={16} /> : <Plus size={16} />}
+                  {pending ? <LoaderCircle className="spin" size={15} /> : <Plus size={15} />}
                   {kind === 'agent'
                     ? t('workspaceDialog.createAgent')
                     : t('workspaceDialog.createTerminal')}
-                </button>
+                </Button>
               </footer>
             </form>
           )}
@@ -175,10 +177,10 @@ export function WorkspaceDialogs({ vm }: { vm: DesktopController }) {
                 {t('workspaceDialog.devtools')}
               </label>
               <p className="form-note">{t('workspaceDialog.previewNote')}</p>
-              <button type="submit" className="button primary full">
+              <Button type="submit" variant="primary" size="md" className="w-full">
                 {t('workspaceDialog.openPreview')}
-                <ArrowUpRight size={16} />
-              </button>
+                <ArrowUpRight size={15} />
+              </Button>
             </form>
           )}
         </Modal>

@@ -80,7 +80,7 @@ export function FileContextMenu({
       />
       <div
         ref={box}
-        className="file-context-menu"
+        className="file-context-menu ds-popover-motion rounded-ds-md border border-ds-border bg-ds-overlay p-1 shadow-ds-popover"
         role="menu"
         aria-label={label}
         tabIndex={-1}

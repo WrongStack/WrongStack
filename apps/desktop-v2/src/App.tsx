@@ -20,6 +20,7 @@ import { SurfaceLanguageSync } from './SurfaceLanguageSync';
 import { useShownSettingsSection } from './settings-section-request';
 import { cachedLanguage, surfaceI18n } from './surface-i18n';
 import { UpdateNotice } from './UpdateNotice';
+import { Button, TooltipHint, TooltipProvider } from './ui';
 import { useDesktop } from './useDesktop';
 import { useProfileEngine } from './useEngine';
 import { useWorkbenchExplorer } from './useWorkbenchExplorer';
@@ -40,10 +41,12 @@ const WrongStackSettings = lazy(() =>
 export function App() {
   const [layoutOpen, setLayoutOpen] = useState(false);
   return (
-    <PaneLayoutProvider scope={layoutKey ?? 'layout'} showSettings={() => setLayoutOpen(true)}>
-      <DesktopShell />
-      {layoutOpen && <PaneLayoutDialog onClose={() => setLayoutOpen(false)} />}
-    </PaneLayoutProvider>
+    <TooltipProvider delayDuration={320} skipDelayDuration={120}>
+      <PaneLayoutProvider scope={layoutKey ?? 'layout'} showSettings={() => setLayoutOpen(true)}>
+        <DesktopShell />
+        {layoutOpen && <PaneLayoutDialog onClose={() => setLayoutOpen(false)} />}
+      </PaneLayoutProvider>
+    </TooltipProvider>
   );
 }
 
@@ -193,40 +196,43 @@ function DesktopShell() {
               {sessionTitle(currentSession, t('workbench.untitled'))}
             </span>
           )}
-          <div className="topbar-right">
+          <div className="topbar-right flex items-center gap-1.5">
             {currentProject && !focused && section !== 'wrongstack' && (
-              <button
-                type="button"
-                className="icon-button"
-                title={t('topbar.openInWindow')}
-                aria-label={t('topbar.projectWindow')}
-                onClick={() => void run(() => openProjectWindow(currentProject.id))}
-              >
-                <ExternalLink size={15} />
-              </button>
+              <TooltipHint label={t('topbar.openInWindow')}>
+                <Button
+                  variant="icon"
+                  size="icon-md"
+                  aria-label={t('topbar.projectWindow')}
+                  onClick={() => void run(() => openProjectWindow(currentProject.id))}
+                >
+                  <ExternalLink size={15} />
+                </Button>
+              </TooltipHint>
             )}
             {section !== 'wrongstack' && section !== 'engine' && (
-              <button
-                type="button"
-                className="button secondary small"
-                aria-label={t('topbar.newSession')}
-                title={t('topbar.newSession')}
-                disabled={!native || !snapshot.projects.length || pending}
-                onClick={() => newSession()}
-              >
-                <Plus size={14} />
-                {t('topbar.newSession')}
-              </button>
+              <TooltipHint label={t('topbar.newSession')} shortcut="Ctrl N">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={t('topbar.newSession')}
+                  disabled={!native || !snapshot.projects.length || pending}
+                  onClick={() => newSession()}
+                >
+                  <Plus size={14} />
+                  {t('topbar.newSession')}
+                </Button>
+              </TooltipHint>
             )}
-            <button
-              type="button"
-              className="icon-button"
-              title={t(vm.mode === 'dark' ? 'topbar.toLight' : 'topbar.toDark')}
-              aria-label={t(vm.mode === 'dark' ? 'topbar.toLight' : 'topbar.toDark')}
-              onClick={() => vm.changeAppearance({ mode: vm.mode === 'dark' ? 'light' : 'dark' })}
-            >
-              {vm.mode === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
+            <TooltipHint label={t(vm.mode === 'dark' ? 'topbar.toLight' : 'topbar.toDark')}>
+              <Button
+                variant="icon"
+                size="icon-md"
+                aria-label={t(vm.mode === 'dark' ? 'topbar.toLight' : 'topbar.toDark')}
+                onClick={() => vm.changeAppearance({ mode: vm.mode === 'dark' ? 'light' : 'dark' })}
+              >
+                {vm.mode === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              </Button>
+            </TooltipHint>
             <OfficeShortcut vm={vm} />
             <NotificationMenu
               attention={attention.length}
@@ -240,27 +246,32 @@ function DesktopShell() {
           </div>
         </header>
         {error && (
-          <div className="error-banner" role="alert">
-            <span>{error}</span>
-            <button
-              type="button"
+          <div
+            className="error-banner mx-2 mb-1.5 flex items-center justify-between gap-3 rounded-ds-md border border-[color-mix(in_oklab,var(--danger)_34%,transparent)] bg-ds-danger-soft px-3 py-2 text-[12.5px] text-ds-danger"
+            role="alert"
+          >
+            <span className="min-w-0 flex-1 leading-snug">{error}</span>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="text-ds-danger hover:bg-[color-mix(in_oklab,var(--danger)_16%,transparent)] hover:text-ds-danger"
               aria-label={t('topbar.dismissError')}
               onClick={() => setError('')}
             >
-              <X size={15} />
-            </button>
+              <X size={14} />
+            </Button>
           </div>
         )}
         <HostBuildNotice />
         <UpdateNotice />
         {!native && (
-          <div className="preview-banner">
-            <Radio size={15} />{' '}
+          <div className="preview-banner mx-2 mb-1.5 flex items-center gap-2 rounded-ds-md border border-ds-accent-border/70 bg-ds-accent-soft/55 px-3 py-1.5 text-[12px] text-ds-accent-ink">
+            <Radio size={14} className="shrink-0" />{' '}
             <Trans
               i18n={surfaceI18n}
               ns="desktop"
               i18nKey="topbar.preview"
-              components={{ code: <code /> }}
+              components={{ code: <code className="font-ds-mono text-[11.5px]" /> }}
             />
           </div>
         )}
