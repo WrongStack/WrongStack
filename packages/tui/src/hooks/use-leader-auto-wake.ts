@@ -1,10 +1,11 @@
 import type { EventBus } from '@wrongstack/contracts/kernel';
 import type { ContentBlock } from '@wrongstack/contracts/types';
-import type { LeaderWakePort } from '@wrongstack/coordination';
+import { type LeaderWakePort, leaderDeliveryHub } from '@wrongstack/coordination';
 import { useEffect, useRef } from 'react';
 import type { TuiLeaderAutoWake } from '../app-props.js';
 import type { Action, State } from '../app-reducer.js';
 import type { RunBlocksOptions } from '../tui-host-capabilities.js';
+import { attachRuntimeNoticeLines } from './runtime-notice-lines.js';
 
 interface Cell<T> {
   current: T;
@@ -76,6 +77,17 @@ export function useLeaderAutoWake(args: UseLeaderAutoWakeArgs): void {
   argsRef.current = args;
   const pendingForms = useRef(0);
   const { leaderAutoWake, events } = args;
+
+  // Notices print whether or not auto-wake is on: a running loop reads them too.
+  useEffect(
+    () =>
+      attachRuntimeNoticeLines(
+        leaderDeliveryHub,
+        () => argsRef.current.getSessionId(),
+        (action) => argsRef.current.dispatch(action),
+      ),
+    [],
+  );
 
   useEffect(() => {
     if (!leaderAutoWake) return;
