@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T19:52:35.787Z",
+  "generatedAt": "2026-11-30T20:02:17.445Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 51,
     "sourceFiles": 6737,
-    "testFiles": 6679,
-    "sourceLines": 1380067,
+    "testFiles": 6681,
+    "sourceLines": 1380073,
     "workspaceEdges": 268,
     "moduleEdges": 19855,
     "nonCommandSlashImports": 0,
@@ -428,7 +428,7 @@
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
       "sourceFiles": 619,
-      "testFiles": 430,
+      "testFiles": 432,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -447,7 +447,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 430
+          "testFiles": 432
         }
       ]
     },
@@ -2180,6 +2180,18 @@
       },
       {
         "file": "apps/desktop-v2/tests/engine-interaction-lifecycle.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/engine-login-path-boot.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/engine-login-path.test.ts",
         "projects": [
           "root-node"
         ]

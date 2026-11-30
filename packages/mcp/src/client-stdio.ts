@@ -152,7 +152,13 @@ export async function connectStdio(host: ClientStdioHost): Promise<void> {
     // failing in-flight requests here, callers awaiting the startup
     // `initialize` (or any tools/call) hang until their timeout instead of
     // rejecting promptly.
-    host.failPending(`MCP "${host.opts.name}" child error: ${toErrorMessage(err)}`);
+    // A missing command is the common case (npx/uvx/node outside this process's PATH, as in a
+    // macOS app opened from Finder); name it instead of a bare `spawn npx ENOENT`.
+    host.failPending(
+      (err as NodeJS.ErrnoException).code === 'ENOENT'
+        ? `MCP "${host.opts.name}" could not start: "${host.opts.command}" was not found on PATH`
+        : `MCP "${host.opts.name}" child error: ${toErrorMessage(err)}`,
+    );
   });
 
   const startupTimeoutMs =

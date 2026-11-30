@@ -14,7 +14,16 @@ const backend = vi.hoisted(() => ({
   started: Promise.withResolvers<void>(),
   claim: Promise.withResolvers<{ fork: boolean }>(),
 }));
-vi.mock('@wrongstack/core/utils', () => ({ hardenWin32ExecutableSearch: () => {} }));
+vi.mock('@wrongstack/core/utils', () => ({
+  buildChildEnv: () => ({}),
+  hardenWin32ExecutableSearch: () => {},
+  wstackGlobalRoot: () => '/nonexistent/wrongstack-home',
+}));
+// Boot behaviour only: never run the user's login shell (macOS/Linux) from a test.
+vi.mock('../engine/login-path', () => ({
+  adoptLoginPath: () => undefined,
+  systemLoginPathHost: () => ({}),
+}));
 vi.mock('@wrongstack/webui-server', () => ({
   startWebUI: async (opts: typeof backend.opts) => {
     backend.opts = opts;

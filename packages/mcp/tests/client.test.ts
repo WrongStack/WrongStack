@@ -116,6 +116,21 @@ describe('MCPClient', () => {
     expect(c.getState()).toBe('failed');
   });
 
+  it.skipIf(process.platform === 'win32')(
+    'names a command missing from PATH instead of a bare spawn ENOENT',
+    async () => {
+      const c = new MCPClient({
+        name: 'missing',
+        transport: 'stdio',
+        command: 'wrongstack-no-such-mcp-command',
+        startupTimeoutMs: 5000,
+      });
+      await expect(c.connect()).rejects.toThrow(
+        'MCP "missing" could not start: "wrongstack-no-such-mcp-command" was not found on PATH',
+      );
+    },
+  );
+
   it('callTool rejects when not connected', async () => {
     const c = new MCPClient({ name: 'idle', transport: 'stdio', command: 'noop' });
     await expect(c.callTool('any', {})).rejects.toThrow(/not connected/);

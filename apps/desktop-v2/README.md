@@ -26,6 +26,16 @@ attestation (`gh attestation verify <file> --repo WrongStack/WrongStack`). No Ap
 published: the session host outlives the window and keeps running engines from the install
 path, which an AppImage unmounts when the window closes.
 
+The app needs no extra macOS permission for MCP servers, tools or projects (it is not
+sandboxed). An app opened from Finder, the Dock or Spotlight, though, gets launchd's PATH
+(`/usr/bin:/bin:/usr/sbin:/sbin`), where `npx`, `uvx`, `bunx` and `node` are not found. On macOS
+and Linux each engine therefore puts the PATH of the user's login shell (`$SHELL -ilc`) first,
+then the common tool directories that exist (Homebrew, `~/.bun/bin`, `~/.local/bin`, volta, cargo,
+deno). The first engine waits for the shell (at most 4 s); later ones use the copy cached in
+`~/.wrongstack/cache/desktop-login-path.json` and refresh it in the background.
+`WRONGSTACK_DESKTOP_LOGIN_PATH=0` turns this off. An MCP command that is still missing is
+reported as "`<command>` was not found on PATH".
+
 ### Install / open / update from the CLI
 
 With the WrongStack CLI installed, `wstack desktop` does the same from a terminal:

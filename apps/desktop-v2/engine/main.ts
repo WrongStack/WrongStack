@@ -27,8 +27,22 @@ if (hostPid)
     stopGracefully();
   });
 
-const { hardenWin32ExecutableSearch } = await import('@wrongstack/core/utils');
+const { buildChildEnv, hardenWin32ExecutableSearch, wstackGlobalRoot } = await import(
+  '@wrongstack/core/utils'
+);
 hardenWin32ExecutableSearch();
+// Opened from Finder or the Dock, the app has launchd's PATH; MCP servers (npx, uvx, node) need
+// the user's. Before the backend starts, so its MCP servers and tools see it.
+if (process.platform !== 'win32') {
+  const { adoptLoginPath, systemLoginPathHost } = await import('./login-path');
+  const { join } = await import('node:path');
+  adoptLoginPath(
+    systemLoginPathHost(
+      join(wstackGlobalRoot(), 'cache', 'desktop-login-path.json'),
+      buildChildEnv(),
+    ),
+  );
+}
 const { startWebUI } = await import('@wrongstack/webui-server');
 const resumeIndex = process.argv.indexOf('--resume');
 const resumeSource = resumeIndex >= 0 ? process.argv[resumeIndex + 1] : undefined;

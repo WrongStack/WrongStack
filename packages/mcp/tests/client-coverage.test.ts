@@ -382,6 +382,14 @@ describe('MCPClient coverage', () => {
       internals.child.emit('error', new Error('child failed'));
       expect(failPending).toHaveBeenCalledWith(expect.stringContaining('stdin failed'));
       expect(failPending).toHaveBeenCalledWith(expect.stringContaining('child failed'));
+      // A command missing from PATH is named, not reported as a bare spawn ENOENT.
+      internals.child.emit(
+        'error',
+        Object.assign(new Error(`spawn ${process.execPath} ENOENT`), { code: 'ENOENT' }),
+      );
+      expect(failPending).toHaveBeenLastCalledWith(
+        `MCP "stdio" could not start: "${process.execPath}" was not found on PATH`,
+      );
     } finally {
       delete process.env[existingName];
       await client.close();
