@@ -51,7 +51,7 @@ import { SessionStatusBar } from './SessionStatusBar';
 import { SessionWorklist } from './SessionWorklist';
 import { useTranscriptFind } from './TranscriptFind';
 import { type MessageAction, TranscriptMessage } from './TranscriptMessage';
-import { TranscriptPins } from './TranscriptPins';
+import { TranscriptPins, TranscriptPromptRail } from './TranscriptPins';
 import { type TranscriptHandle, TranscriptVirtualizer } from './TranscriptVirtualizer';
 import { AgentWorking, LiveRunActivity } from './TurnTools';
 import {
@@ -212,6 +212,18 @@ export function EngineWorkspace({
   const followHandlers = useTranscriptFollowHandlers(following, pauseFollowing, resumeFollowing);
   const composerOps = useFollowOnSend(send, command, resumeFollowing);
   const [showConversation, setShowConversation] = useState(false);
+  const shown = state.synced && (!state.inputs.length || showConversation) ? state.messages : [];
+  const reveal = (index: number) => {
+    pauseFollowing();
+    // Pins stay available while pending questions hide the transcript. Revealing one must
+    // bring the conversation back before asking the virtualizer to scroll to it.
+    if (state.inputs.length > 0 && !showConversation) {
+      setShowConversation(true);
+      requestAnimationFrame(() => transcript.current?.scrollToMessage(index));
+      return;
+    }
+    transcript.current?.scrollToMessage(index);
+  };
   const hadQuestions = useRef(false);
   useEffect(() => {
     if (state.inputs.length) {
@@ -452,14 +464,8 @@ export function EngineWorkspace({
                   </div>
                 )}
                 {finder.bar}
-                <TranscriptPins
-                  messages={state.messages}
-                  pins={pins}
-                  onReveal={(index) => {
-                    pauseFollowing();
-                    transcript.current?.scrollToMessage(index);
-                  }}
-                />
+                <TranscriptPins messages={state.messages} pins={pins} onReveal={reveal} />
+                <TranscriptPromptRail messages={shown} transcript={transcript} onJump={reveal} />
               </>
             )}
             {/* The scroll element, measured rows and open disclosures belong to the conversation. */}
@@ -478,9 +484,7 @@ export function EngineWorkspace({
                 ref={transcript}
                 scrollRef={chatPane}
                 following={chatActive ? following : undefined}
-                messages={
-                  state.synced && (!state.inputs.length || showConversation) ? state.messages : []
-                }
+                messages={shown}
                 header={
                   <>
                     {/* A conversation read for the first time appears once read to its end, not

@@ -1239,7 +1239,7 @@ try {
       await mascotPage.reload();
       await mascotPage.getByText('Ready', { exact: true }).waitFor();
       await expect(actor).toHaveCount(0);
-      await mascotPage.getByRole('button', { name: 'Change workspace view', exact: true }).click();
+      await mascotPage.getByRole('button', { name: /^Change workspace view: / }).click();
       await mascotPage
         .getByRole('combobox', { name: 'Little mascot', exact: true })
         .selectOption('quiet');
@@ -1247,7 +1247,7 @@ try {
       await expect(actor).toBeVisible();
       await expect(home).toHaveAttribute('data-roaming', 'false');
       await mascotPage.emulateMedia({ reducedMotion: 'reduce' });
-      await mascotPage.getByRole('button', { name: 'Change workspace view', exact: true }).click();
+      await mascotPage.getByRole('button', { name: /^Change workspace view: / }).click();
       await mascotPage
         .getByRole('combobox', { name: 'Little mascot', exact: true })
         .selectOption('roam');
@@ -1325,7 +1325,7 @@ try {
         status: 'failed',
       });
       await expect(home).toHaveAttribute('data-mood', 'attention');
-      await mascotPage.getByRole('button', { name: 'Change workspace view', exact: true }).click();
+      await mascotPage.getByRole('button', { name: /^Change workspace view: / }).click();
       await mascotPage.getByRole('button', { name: /^Just chat/ }).click();
       await expect(actor).toHaveCount(0);
     } finally {
@@ -1365,7 +1365,7 @@ try {
       await cozy.getByRole('button', { name: 'Tuck the ideas away', exact: true }).click();
       await draft.fill('Keep my little draft.');
       const changeView = async (name) => {
-        await cozy.getByRole('button', { name: 'Change workspace view', exact: true }).click();
+        await cozy.getByRole('button', { name: /^Change workspace view: / }).click();
         await cozy
           .getByRole('dialog', { name: 'Make yourself at home' })
           .getByRole('button', { name: new RegExp(`^${name}`) })
@@ -1392,7 +1392,7 @@ try {
       await expect(cozy.locator('aside.workspace-panel')).toHaveCount(0);
       await expect(draft).toHaveValue('Keep my little draft.');
       await expect(cozy.getByRole('navigation', { name: 'Handy shortcuts' })).toHaveCount(0);
-      await cozy.getByRole('button', { name: 'Change workspace view', exact: true }).click();
+      await cozy.getByRole('button', { name: /^Change workspace view: / }).click();
       await cozy.getByRole('checkbox', { name: 'Quick shortcuts', exact: true }).check();
       await cozy.getByRole('checkbox', { name: 'Helpful introductions', exact: true }).uncheck();
       await cozy.getByRole('button', { name: 'Close view options', exact: true }).click();
@@ -1404,7 +1404,7 @@ try {
         0,
       );
       await cozy.getByRole('button', { name: 'Close dialog', exact: true }).click();
-      await cozy.getByRole('button', { name: 'Change workspace view', exact: true }).click();
+      await cozy.getByRole('button', { name: /^Change workspace view: / }).click();
       await cozy.getByRole('checkbox', { name: 'Helpful introductions', exact: true }).check();
       await cozy.getByRole('button', { name: 'Close view options', exact: true }).click();
       await cozy
@@ -3157,7 +3157,10 @@ try {
   const settingsWrites = received.filter((entry) => entry.type === 'prefs.update').length;
   const settingsSearch = page.getByRole('textbox', { name: 'Search settings', exact: true });
   await settingsSearch.fill('not-an-existing-setting');
-  await page.getByText('0 matching settings', { exact: true }).waitFor();
+  await page
+    .getByRole('region', { name: 'Matching settings' })
+    .getByText('0 matching settings', { exact: true })
+    .waitFor();
   await settingsSearch.fill('subagents');
   await page
     .getByRole('region', { name: 'Matching settings' })

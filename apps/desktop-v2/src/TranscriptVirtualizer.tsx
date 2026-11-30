@@ -76,6 +76,18 @@ export function TranscriptVirtualizer({
           offset: Math.round(scrollTop - current.getItemOffset(index)),
         };
       },
+      readingIndex() {
+        const current = list.current;
+        const view = scrollRef.current;
+        const count = liveMessages.current.length;
+        if (!current || !view || !count) return;
+        // Row 0 is the header, so a message's row is its index plus one.
+        const row = current.findItemIndex(view.scrollTop + 1);
+        return {
+          index: Math.min(count - 1, row - 1),
+          atEnd: view.scrollHeight - view.scrollTop - view.clientHeight < 48,
+        };
+      },
     }),
     [scrollRef],
   );

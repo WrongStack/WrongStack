@@ -10,6 +10,8 @@ export interface TranscriptReadingPosition {
 export interface TranscriptHandle {
   scrollToMessage(index: number, offset?: number): void;
   readingPosition(): TranscriptReadingPosition | undefined;
+  /** The message at the top of the view (-1 above the first) and whether the view is at the end. */
+  readingIndex(): { index: number; atEnd: boolean } | undefined;
 }
 
 const STORAGE_KEY = 'wrongstack.desktop.transcript-reading.v1';

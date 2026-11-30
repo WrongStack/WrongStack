@@ -37,6 +37,7 @@ import { shouldAutoClearSubagentFocus } from './AgentTabs';
 import { BackgroundShellStrip } from './BackgroundShellStrip';
 import { ChatDisplayToggles } from './ChatDisplayToggles';
 import { ChatHeader } from './ChatHeader';
+import { ChatPromptRail } from './ChatPromptRail';
 import { ChatRowView } from './ChatRowView';
 import { SubagentTranscriptView } from './SubagentTranscriptView';
 import { TerminalStrip } from './TerminalStrip';
@@ -282,6 +283,9 @@ export function ChatView() {
               <ArrowUp className="h-3 w-3" />
               <span>{t('activity:chatView.top')}</span>
             </button>
+          )}
+          {state.rows.length > 0 && (
+            <ChatPromptRail rows={state.rows} list={state.vlistRef} onJump={state.jumpToRow} />
           )}
           {state.rows.length === 0 && !state.isLoading ? (
             <div className="h-full overflow-y-auto overscroll-contain">

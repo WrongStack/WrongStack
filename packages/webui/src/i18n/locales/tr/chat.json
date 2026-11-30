@@ -145,5 +145,10 @@
     "quotaLeft": "{{window}} · %{{percent}} kaldı",
     "skipsPrompts": "Soru sormaz",
     "switchModel": "Model değiştir"
+  },
+  "promptRail": {
+    "label": "Promptların",
+    "tick": "Prompt {{n}}",
+    "attachmentOnly": "Yalnızca ek"
   }
 }

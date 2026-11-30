@@ -9880,6 +9880,11 @@
     "list": "Sabitlenen mesajlar ({{count}})",
     "unavailable": "Mesaj saklanan konuşmada bulunmuyor."
   },
+  "promptRail": {
+    "label": "Promptların",
+    "tick": "Prompt {{n}}",
+    "attachmentOnly": "Yalnızca ek"
+  },
   "parityUi": {
     "performance": "Performans turu",
     "wholeProject": "Tüm proje"

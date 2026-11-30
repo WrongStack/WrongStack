@@ -324,6 +324,12 @@ export function useChatViewState() {
     lastSeenCount.current = useChatStore.getState().messages.length;
   }, []);
 
+  /** A jump to one row stops following first, or the next streamed chunk pulls the view back. */
+  const jumpToRow = useCallback((idx: number) => {
+    setPinnedToBottom(false);
+    vlistRef.current?.scrollToIndex(idx, { align: 'start' });
+  }, []);
+
   const scrollToTop = useCallback(() => {
     vlistRef.current?.scrollToIndex(0, { align: 'start', smooth: true });
   }, []);
@@ -451,6 +457,7 @@ export function useChatViewState() {
     handleScroll,
     scrollToBottom,
     scrollToTop,
+    jumpToRow,
     runningStatus,
     formatDuration,
     agentState,

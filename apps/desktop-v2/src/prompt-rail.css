@@ -1,0 +1,93 @@
+/* Prompt rail: one tick per prompt along the conversation's right edge. */
+.session-leader-column {
+  position: relative;
+}
+.prompt-rail {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  z-index: 4;
+  transform: translateY(-50%);
+  display: flex;
+  max-height: calc(100% - 96px);
+}
+.prompt-rail-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.prompt-rail-track::-webkit-scrollbar {
+  display: none;
+}
+.prompt-rail-tick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  width: 18px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.prompt-rail-tick::before {
+  content: "";
+  width: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+  transition:
+    width 120ms ease,
+    background-color 120ms ease;
+}
+.prompt-rail-tick:hover::before,
+.prompt-rail-tick:focus-visible::before {
+  width: 20px;
+  background: var(--text);
+}
+.prompt-rail-tick[aria-current="location"]::before {
+  width: 16px;
+  background: var(--accent);
+}
+.prompt-rail-tick:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.prompt-rail-tip {
+  position: absolute;
+  right: calc(100% + 8px);
+  width: max-content;
+  max-width: min(340px, 60vw);
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-sm);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--ds-shadow-md);
+  font-size: 12px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.prompt-rail-tip strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.prompt-rail-tip span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .prompt-rail {
+    display: none;
+  }
+}

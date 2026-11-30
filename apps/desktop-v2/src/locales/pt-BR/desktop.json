@@ -9880,6 +9880,11 @@
     "list": "Mensagens fixados ({{count}})",
     "unavailable": "A mensagem não está na transcrição mantida."
   },
+  "promptRail": {
+    "label": "Seus prompts",
+    "tick": "Prompt {{n}}",
+    "attachmentOnly": "Somente anexo"
+  },
   "parityUi": {
     "performance": "Rodada de desempenho",
     "wholeProject": "Projeto inteiro"

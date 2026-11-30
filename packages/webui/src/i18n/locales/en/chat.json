@@ -145,5 +145,10 @@
     "quotaLeft": "{{window}} · {{percent}}% left",
     "skipsPrompts": "Skips prompts",
     "switchModel": "Switch model"
+  },
+  "promptRail": {
+    "label": "Your prompts",
+    "tick": "Prompt {{n}}",
+    "attachmentOnly": "Attachment only"
   }
 }

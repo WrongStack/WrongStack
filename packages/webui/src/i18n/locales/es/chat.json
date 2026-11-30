@@ -145,5 +145,10 @@
     "quotaLeft": "{{window}} · {{percent}} % restante",
     "skipsPrompts": "Sin preguntas",
     "switchModel": "Cambiar modelo"
+  },
+  "promptRail": {
+    "label": "Tus prompts",
+    "tick": "Prompt {{n}}",
+    "attachmentOnly": "Solo adjunto"
   }
 }

@@ -20,6 +20,7 @@ import { Composer } from './composer';
 import { Modal } from './dialogs';
 import { FileBrowser } from './file-browser';
 import { DetailSwitch, usePresentation } from './presentation-mode';
+import { ConversationPromptRail } from './prompt-rail';
 import type { ResourceTab } from './resource-hub';
 import { SessionToolbar } from './session-toolbar';
 import { SessionWorkStatus } from './session-work-status';
@@ -141,7 +142,8 @@ export function Workspace() {
       notice('Clipboard is unavailable in this browser. Select the text to copy it.');
     }
   };
-  const jumpToMessage = (id: string) => {
+  /** The prompt rail keeps keyboard focus on its ticks, so the next prompt is one arrow away. */
+  const jumpToMessage = (id: string, block: ScrollLogicalPosition = 'center', focus = true) => {
     conversation.release();
     requestAnimationFrame(() => {
       const target = document.getElementById(`chat-${id}`);
@@ -150,8 +152,8 @@ export function Workspace() {
         if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
         ancestor = ancestor.parentElement;
       }
-      target?.scrollIntoView({ block: 'center' });
-      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block });
+      if (focus) target?.focus({ preventScroll: true });
     });
   };
   return (
@@ -319,6 +321,11 @@ export function Workspace() {
                 onWatch={revealAgents}
               />
             </main>
+            <ConversationPromptRail
+              messages={state.messages}
+              scroller={conversation.ref}
+              onJump={(id) => jumpToMessage(id, 'start', false)}
+            />
             {conversation.showLatest && state.messages.length > 0 && (
               <button type="button" className="jump-latest" onClick={conversation.jumpToLatest}>
                 <ArrowDown size={13} />

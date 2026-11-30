@@ -9880,6 +9880,11 @@
     "list": "Angeheftete Nachrichten ({{count}})",
     "unavailable": "Nachricht ist nicht im erhaltenen Verlauf."
   },
+  "promptRail": {
+    "label": "Deine Prompts",
+    "tick": "Prompt {{n}}",
+    "attachmentOnly": "Nur Anhang"
+  },
   "parityUi": {
     "performance": "Leistungsrunde",
     "wholeProject": "Ganzes Projekt"

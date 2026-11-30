@@ -9880,6 +9880,11 @@
     "list": "Mensajes fijados ({{count}})",
     "unavailable": "El mensaje no está en la transcripción conservada."
   },
+  "promptRail": {
+    "label": "Tus prompts",
+    "tick": "Prompt {{n}}",
+    "attachmentOnly": "Solo adjunto"
+  },
   "parityUi": {
     "performance": "Ronda de rendimiento",
     "wholeProject": "Todo el proyecto"
