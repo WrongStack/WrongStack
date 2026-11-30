@@ -3874,17 +3874,18 @@ try {
       sessionId: 'session-one',
       id: 'recent-proof-1',
       name: 'search_files',
-      ok: true,
+      ok: false,
       output: 'hidden activity result',
       durationMs: 5,
     });
-  await page.waitForFunction(
-    () => document.querySelector('.recent-tool-name')?.textContent === 'search_files',
-  );
+  // An updated call changes its status in place; it does not jump to the top (64b7c098eb).
+  await recentTools
+    .getByRole('button', { name: 'Inspect search_files · Failed', exact: true })
+    .waitFor();
   assert.deepEqual(await recentTools.locator('.recent-tool-name').allTextContents(), [
-    'search_files',
     'apply_patch',
     'run_tests',
+    'search_files',
   ]);
   await page
     .getByRole('navigation', { name: 'Workspace shortcuts', exact: true })
