@@ -36,6 +36,11 @@ export function sweepHqBrowserSessions(
     }
     if (session.lastSeenAt < idleCutoff) {
       sessions.delete(id);
+      // The browser socket authenticated under this session is still open and
+      // stays in `browsers` unless it is closed here. Max-age removal above
+      // does exactly that; idle removal must too, or an idle-expired session
+      // keeps a live control-plane socket after its authority is gone.
+      socketCredentials.closeSessionSockets(id, 'Browser session expired');
     }
   }
   for (const [ip, entry] of loginAttempts.entries()) {

@@ -105,12 +105,19 @@ async function batchGitBlobHashes(
       child.stdin?.once('error', reject);
       child.stdin?.end(`${pairs.map((p) => p.real).join('\n')}\n`);
     });
-    const lines = stdout.split('\n');
+    const lines = stdout
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    // `--stdin-paths` emits NO line for a failing read, so a short batch would
+    // shift later hashes onto earlier paths and turn an unreadable file into a
+    // false "Git blob hash changed" stale verdict. Any count mismatch is a
+    // batch failure: return no hashes so every anchor reports 'unknown'.
+    if (lines.length !== pairs.length) return cache;
     // Cache is keyed by the ORIGINAL absolutePath (what verifyAnchor looks
     // up); the real path is only what gets hashed (symlink parity).
     pairs.forEach((pair, index) => {
-      const hash = lines[index]?.trim();
-      if (hash) cache.set(pair.target, hash);
+      cache.set(pair.target, lines[index]!);
     });
   } catch {
     // Per-anchor branch falls back to 'unknown'.

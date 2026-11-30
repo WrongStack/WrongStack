@@ -73,6 +73,7 @@ describe('HelpOverlay', () => {
     expect(frame).toContain('[Start]');
     expect(frame).toContain('Send a message');
     expect(frame).toContain('Find and run a command');
+    expect(frame).toContain('Choose workflow tags');
     expect(frame).not.toContain('Tool Colors');
     view.unmount();
   });

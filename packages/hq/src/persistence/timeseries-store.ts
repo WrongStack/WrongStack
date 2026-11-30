@@ -155,6 +155,14 @@ export class HqTimeseriesStore {
       typeof signal.activeAgents === 'number' && Number.isFinite(signal.activeAgents)
         ? signal.activeAgents
         : undefined;
+    const cacheRead =
+      typeof signal.cacheRead === 'number' && Number.isFinite(signal.cacheRead)
+        ? signal.cacheRead
+        : undefined;
+    const cacheWrite =
+      typeof signal.cacheWrite === 'number' && Number.isFinite(signal.cacheWrite)
+        ? signal.cacheWrite
+        : undefined;
     if (costUsd !== undefined) bucket.costUsd += costUsd;
     if (inputTokens !== undefined) bucket.inputTokens += inputTokens;
     if (outputTokens !== undefined) bucket.outputTokens += outputTokens;
@@ -164,11 +172,11 @@ export class HqTimeseriesStore {
     // so trend charts can break spend down without scraping the event log.
     if (signal.model !== undefined || signal.provider !== undefined) {
       const entry: HqTimeseriesBreakdownEntry = {
-        costUsd: signal.costUsd ?? 0,
-        inputTokens: signal.inputTokens ?? 0,
-        outputTokens: signal.outputTokens ?? 0,
-        ...(signal.cacheRead !== undefined ? { cacheRead: signal.cacheRead } : {}),
-        ...(signal.cacheWrite !== undefined ? { cacheWrite: signal.cacheWrite } : {}),
+        costUsd: costUsd ?? 0,
+        inputTokens: inputTokens ?? 0,
+        outputTokens: outputTokens ?? 0,
+        ...(cacheRead !== undefined ? { cacheRead } : {}),
+        ...(cacheWrite !== undefined ? { cacheWrite } : {}),
       };
       if (signal.model !== undefined) {
         bucket.byModel = foldBreakdown(bucket.byModel, signal.model, entry);
@@ -179,10 +187,10 @@ export class HqTimeseriesStore {
     }
     if (signal.projectId !== undefined || signal.machineKey !== undefined) {
       const entry: HqTimeseriesBreakdownEntry = {
-        costUsd: signal.costUsd ?? 0,
-        inputTokens: signal.inputTokens ?? 0,
-        outputTokens: signal.outputTokens ?? 0,
-        ...(signal.toolCalls !== undefined ? { toolCalls: signal.toolCalls } : {}),
+        costUsd: costUsd ?? 0,
+        inputTokens: inputTokens ?? 0,
+        outputTokens: outputTokens ?? 0,
+        ...(toolCalls !== undefined ? { toolCalls } : {}),
       };
       if (signal.projectId !== undefined) {
         bucket.byProject = foldBreakdown(bucket.byProject, signal.projectId, entry);

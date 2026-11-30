@@ -42,6 +42,13 @@ describe('helpSections', () => {
     expect(mouse?.desc).toContain('select + copy');
   });
 
+  it('explains how to insert workflow tags from the composer', () => {
+    const editing = helpSections().find((section) => section.title === 'Editing')?.entries ?? [];
+    const workflowTags = editing.find((entry) => entry.keys === ':');
+    expect(workflowTags?.desc).toContain('workflow tags');
+    expect(workflowTags?.desc).toContain('Enter/Tab inserts');
+  });
+
   it('renders every F-key monitor row verbatim from the shared metadata', () => {
     // Single source of truth: the Monitors section must consume helpKeys /
     // helpDescription from F_KEY_PANEL_ENTRIES, not hand-copy labels that

@@ -611,6 +611,21 @@ describe('runChatSlashCommand — agent/autonomy commands', () => {
     expect(opts.client?.send).toHaveBeenCalledWith({ type, payload: {} });
   });
 
+  // `/goal-state` is advertised in SLASH_COMMANDS and documented in docs/slash/goal-state.md as
+  // the mission-state route; without a case it was submitted to the model as prose.
+  it('/goal-state shows the mission state and opens the goal-state chip', () => {
+    const opts = makeOptions({ raw: '/goal-state' });
+    expect(runChatSlashCommand(opts)).toBe(true);
+    expect(opts.client?.send).toHaveBeenCalledWith({ type: 'goal-state.get' });
+    expect(mocks.setDockSection).toHaveBeenCalledWith('goal-state');
+  });
+
+  it('/goal-state clear reaches the mission router instead of the model', () => {
+    const opts = makeOptions({ raw: '/goal-state clear' });
+    expect(runChatSlashCommand(opts)).toBe(true);
+    expect(opts.client?.send).toHaveBeenCalledWith({ type: 'goal-state.clear', payload: {} });
+  });
+
   it('/review sends a review prompt to the agent', () => {
     const opts = makeOptions({ raw: '/review' });
     expect(runChatSlashCommand(opts)).toBe(true);

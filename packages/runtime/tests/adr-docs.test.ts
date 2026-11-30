@@ -10,10 +10,17 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import type { Tool } from '@wrongstack/contracts/types/tool';
-import { ArchitectureDecisionStore } from '@wrongstack/core/storage';
+import { type ArchitectureDecision, ArchitectureDecisionStore } from '@wrongstack/core/storage';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAdrCommand } from '../src/portable-commands/adr.js';
-import { type AdrDocsPlan, adrDocsFileName } from '../src/portable-commands/adr-docs.js';
+import {
+  type AdrDocsPlan,
+  adrDocsFileName,
+  adrDocsIndexEntry,
+  planAdrDocs,
+  renderAdrDocument,
+  writeAdrDocs,
+} from '../src/portable-commands/adr-docs.js';
 
 describe('/adr docs-preview and docs-write', () => {
   let dir: string;
@@ -221,6 +228,61 @@ describe('/adr docs-preview and docs-write', () => {
     writeFileSync(file, text.replace(/\n/g, '\r\n'));
     const plan = await json(command, 'docs-preview-json');
     expect(plan.files.every((entry) => entry.action === 'unchanged')).toBe(true);
+  });
+
+  it('reads the Reviewed date rather than the earlier Proposed row when rebuilding the index across machines', async () => {
+    const decision: ArchitectureDecision = {
+      ...content,
+      id: 'ADR-12345678-aaaa-4bbb-8ccc-1234567890ab',
+      projectId: 'proj-a',
+      revision: 2,
+      contentHash: 'a'.repeat(64),
+      status: 'accepted',
+      createdAt: '2026-10-01T10:00:00.000Z',
+      updatedAt: '2026-11-15T14:30:00.000Z',
+      proposedBy: 'agent',
+      resolvedBy: 'user:session-a',
+      resolutionReason: 'Approved after review',
+    };
+    const fileName = adrDocsFileName(decision);
+    const rendered = renderAdrDocument(decision, (id) => `\`${id}\``);
+
+    expect(adrDocsIndexEntry(fileName, rendered)).toEqual({
+      title: decision.title,
+      status: 'accepted',
+      date: '2026-11-15',
+      file: fileName,
+    });
+    expect(adrDocsIndexEntry(fileName, rendered.replace(/\n/g, '\r\n'))?.date).toBe('2026-11-15');
+
+    // Fallback when no Reviewed row exists in the header; a matching row in the body must not override it.
+    const proposedOnly = [
+      `<!-- wrongstack-adr id=${decision.id} -->`,
+      '# Proposed only',
+      '',
+      '| Field | Value |',
+      '|---|---|',
+      '| Status | Accepted |',
+      '| Proposed | 2026-10-01 by agent |',
+      '',
+      '## Context',
+      '',
+      '| Field | Value |',
+      '|---|---|',
+      '| Reviewed | 1999-01-01 by example |',
+      '',
+    ].join('\n');
+    expect(adrDocsIndexEntry('adr-proposed.md', proposedOnly)?.date).toBe('2026-10-01');
+
+    // Machine A exports the reviewed decision; Machine B (without it in its register) must agree on README.md.
+    await writeAdrDocs(root, 'docs/adr', [decision]);
+    const machineAReadme = readFileSync(docs('README.md'), 'utf8');
+    expect(machineAReadme).toContain(`[${decision.title}](${fileName}) | accepted | 2026-11-15`);
+
+    const machineB = await planAdrDocs(root, 'docs/adr', []);
+    expect(machineB.plan.files.find((file) => file.path === 'docs/adr/README.md')?.action).toBe(
+      'unchanged',
+    );
   });
 
   it('takes a folder name with spaces whole', async () => {

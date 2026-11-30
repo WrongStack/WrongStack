@@ -1164,7 +1164,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core plugin API",
       "sourceFiles": 13,
-      "sourceLines": 3773
+      "sourceLines": 3795
     },
     {
       "directory": "prompts",
@@ -1255,7 +1255,7 @@
       "classification": "kernel primitive",
       "intendedOwner": "split dependency-free primitives from concrete helpers",
       "sourceFiles": 98,
-      "sourceLines": 16422
+      "sourceLines": 16427
     },
     {
       "directory": "vcs",

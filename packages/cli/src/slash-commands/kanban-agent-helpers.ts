@@ -53,6 +53,14 @@ export function parseKanbanAgentFlags(args: string[]): {
                   const caps = readValue('--capabilities') ?? readValue('--caps');
                   if (caps) flags.allowedCapabilities = splitCsv(caps);
                   else if (!arg.startsWith('--')) positional.push(arg);
+                  else {
+                    // An unrecognised long flag's value belongs to that flag, not
+                    // to the positional target. Without consuming it here, a typo
+                    // like `--provier anthropic` silently assigns the task to
+                    // "anthropic" instead of showing the usage error.
+                    const next = args[i + 1];
+                    if (!arg.includes('=') && next && !next.startsWith('--')) i += 1;
+                  }
                 }
               }
             }

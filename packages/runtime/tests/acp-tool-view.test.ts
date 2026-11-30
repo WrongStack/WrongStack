@@ -15,6 +15,7 @@ import {
   acpToolOutputText,
   acpToolView,
   changedLines,
+  projectPath,
   shellCommand,
 } from '../src/acp-leader/acp-tool-view.js';
 
@@ -315,5 +316,14 @@ describe('ToolCardRelay', () => {
       output: 'ok',
       outsideConversation: true,
     });
+  });
+});
+
+describe('projectPath', () => {
+  it('renders an in-root ..frames path relative without weakening true escapes', () => {
+    expect(projectPath(join(root, 'src', 'a.ts'), root)).toBe('src/a.ts');
+    const outside = resolve('/elsewhere/a.ts');
+    expect(projectPath(outside, root)).toBe(outside);
+    expect(projectPath(join(root, '..frames', 'hero.html'), root)).toBe('..frames/hero.html');
   });
 });

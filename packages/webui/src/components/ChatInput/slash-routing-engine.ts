@@ -43,7 +43,14 @@ export function requestEngineCommands(client: SlashRoutingClient | null | undefi
       ? commands.map(entry).filter((item): item is EngineCommandEntry => item !== null)
       : [];
   });
-  client.send({ type: 'command.list', payload: {} });
+  // The real WS client returns `false` when the frame never left the tab (socket closed with a
+  // full outbound queue). That is a request that did not happen: drop the listener and leave the
+  // latch open, so the next call asks again. Latching it anyway kept the catalog empty for the
+  // page's lifetime, and every portable engine command then fell through to the model as prose.
+  if (client.send({ type: 'command.list', payload: {} }) === false) {
+    off();
+    requested = false;
+  }
 }
 
 /** The engine's commands as slash suggestions, skipping names the WebUI already owns. */
@@ -132,7 +139,7 @@ export function runDirectEngineSlashCommand(
     const followUp = typeof payload['runText'] === 'string' ? payload['runText'].trim() : '';
     if (!error && followUp) sendMsg?.(followUp);
   });
-  client.send({
+  const delivered = client.send({
     type: 'command.run',
     payload: sessionId
       ? { name: bareName, args, requestId, sessionId }
@@ -142,12 +149,30 @@ export function runDirectEngineSlashCommand(
           requestId,
         }),
   });
+  // `false`: the frame never left the tab (closed socket with a full outbound queue). No result
+  // can arrive, so nothing may keep listening and the caller must not be told "handled" silently.
+  if (delivered === false) {
+    off?.();
+    addMessage({
+      role: 'assistant',
+      content: `⚠️ /${bareName} was not sent: the connection is unavailable.`,
+    });
+  }
   return true;
 }
 
 /**
+ * A dry run is a LEADING flag. Matching the token anywhere let a free-text argument that merely
+ * quotes it (`/commit docs: explain --dry-run usage`) skip the confirmation of a destructive
+ * command, which then changed project data without being asked about.
+ */
+const DRY_RUN_FLAG = /^--dry-run(?:\s|$)/;
+
+/**
  * Runs an engine command and writes what it printed into the chat. A command that changes or
- * deletes data asks first; `--dry-run` runs at once. False when the engine has no such command.
+ * deletes data asks first; a LEADING `--dry-run` flag runs at once. The flag is the first token of
+ * the argument list: the same word inside a free-text argument (`/commit docs: explain --dry-run`)
+ * is message text, not a dry run, and must not skip the confirmation.
  */
 export function runEngineSlashCommand(
   cmd: string,
@@ -178,7 +203,7 @@ export function runEngineSlashCommand(
       const followUp = typeof payload['runText'] === 'string' ? payload['runText'].trim() : '';
       if (!error && followUp) sendMsg?.(followUp);
     });
-    client.send?.({
+    const delivered = client.send?.({
       type: 'command.run',
       payload: client.withSession?.({ name: command.name, args, requestId }) ?? {
         name: command.name,
@@ -186,8 +211,17 @@ export function runEngineSlashCommand(
         requestId,
       },
     });
+    // Never claim "handled" for a frame the socket refused (closed with a full queue): no result
+    // can arrive, so release the listener and tell the user instead of losing the command.
+    if (delivered === false) {
+      off?.();
+      addMessage({
+        role: 'assistant',
+        content: `⚠️ /${command.name} was not sent: the connection is unavailable.`,
+      });
+    }
   };
-  if (command.destructive && !/(^|\s)--dry-run(\s|$)/.test(args)) {
+  if (command.destructive && !DRY_RUN_FLAG.test(args.trim())) {
     void confirmModal({
       title: `Run /${command.name}?`,
       message: `${command.description} This changes or deletes project data.`,

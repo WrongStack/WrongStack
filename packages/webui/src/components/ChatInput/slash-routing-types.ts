@@ -63,7 +63,7 @@ export interface SlashRoutingClient {
   isConnected?: boolean | undefined;
   on?: RoundLauncherClient['on'] | undefined;
   sendMessage?: RoundLauncherClient['sendMessage'] | undefined;
-  send?: (message: SlashRoutingClientMessage) => void;
+  send?: (message: SlashRoutingClientMessage) => boolean | void;
   /**
    * Stamp a payload with the foreground session's id, when one is bound.
    * Session-sensitive commands (/autonomy, /mode) MUST route through this —

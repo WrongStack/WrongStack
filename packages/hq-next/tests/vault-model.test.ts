@@ -113,6 +113,14 @@ describe('forms', () => {
     expect(profileIdError('team-proxy', [profile('openai')])).toBeNull();
   });
 
+  it('refuses aliases the server reserves at boot', () => {
+    for (const id of ['acp', 'ACP', 'wrongforge', 'prototype', 'constructor', 'toString']) {
+      expect(profileIdError(id, []), `reserved alias ${id}`).toMatch(/reserved/);
+    }
+    expect(profileIdError('hasOwnProperty', [])).toMatch(/reserved/);
+    expect(profileIdError('openai', [])).toBeNull();
+  });
+
   it('checks keys and endpoints', () => {
     expect(keyFormError({ label: '', apiKey: 'k' })).toBe('Name the key.');
     expect(keyFormError({ label: 'team', apiKey: ' ' })).toBe('Paste the key.');

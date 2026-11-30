@@ -48,7 +48,12 @@ export function countUnifiedDiffLines(diff: string): { added: number; removed: n
       continue;
     }
     if (!sawHunk) continue;
+    // A file header is a pair OUTSIDE a hunk, and only a header that declared
+    // its counts can be exhausted — that is what puts the pair outside. A
+    // counts-less header leaves both counters at 0 from the start, so reading
+    // that as "outside" dropped a real `--- `/`+++ ` content pair in its body.
     if (
+      hunkCountsDeclared &&
       oldRemaining <= 0 &&
       newRemaining <= 0 &&
       line.startsWith('--- ') &&

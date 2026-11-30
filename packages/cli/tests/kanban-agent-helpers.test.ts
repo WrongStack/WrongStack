@@ -65,6 +65,15 @@ describe('kanban agent helpers', () => {
     });
   });
 
+  it('does not promote a value after an unknown long flag to the target', () => {
+    expect(parseKanbanAgentFlags(['agent-1', '--provider=anthropic'])).toEqual({
+      target: 'agent-1',
+      flags: { provider: 'anthropic' },
+    });
+    expect(parseKanbanAgentFlags(['agent-1', '--bogus', 'value']).target).toBe('agent-1');
+    expect(parseKanbanAgentFlags(['--bogus', 'not-an-agent', 'agent-1']).target).toBe('agent-1');
+  });
+
   it('splits and trims CSV values', () => {
     expect(splitCsv(' one, two ,,three ')).toEqual(['one', 'two', 'three']);
     expect(splitCsv('')).toEqual([]);

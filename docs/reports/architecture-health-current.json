@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T08:25:44.822Z",
+  "generatedAt": "2026-11-30T14:53:58.731Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 51,
     "sourceFiles": 6730,
-    "testFiles": 6672,
-    "sourceLines": 1378872,
+    "testFiles": 6675,
+    "sourceLines": 1379009,
     "workspaceEdges": 268,
     "moduleEdges": 19839,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1073
+    "testOnlyExports": 1075
   },
   "errors": [],
   "packageCycles": [],
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 656,
-      "testFiles": 759,
+      "testFiles": 760,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -284,7 +284,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 759
+          "testFiles": 760
         }
       ]
     },
@@ -812,7 +812,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 142,
-      "testFiles": 163,
+      "testFiles": 164,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -826,7 +826,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 163
+          "testFiles": 164
         }
       ]
     },
@@ -920,7 +920,7 @@
       "name": "@wrongstack/sage",
       "dir": "packages/sage",
       "sourceFiles": 179,
-      "testFiles": 203,
+      "testFiles": 204,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -940,7 +940,7 @@
         {
           "path": "packages/sage/tsconfig.test.json",
           "error": null,
-          "testFiles": 203
+          "testFiles": 204
         }
       ]
     },
@@ -7568,6 +7568,12 @@
       },
       {
         "file": "packages/cli/tests/hq-browser-protocol-parity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/hq-browser-session-sweep.test.ts",
         "projects": [
           "root-node"
         ]
@@ -23959,6 +23965,12 @@
         ]
       },
       {
+        "file": "packages/providers/tests/capabilities-cache-options.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/providers/tests/capabilities-proto.test.ts",
         "projects": [
           "root-node"
@@ -26888,6 +26900,12 @@
       },
       {
         "file": "packages/sage/tests/verify-for-paths-ipc.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sage/tests/verify-git-batch-alignment.test.ts",
         "projects": [
           "root-node"
         ]
@@ -42876,6 +42894,11 @@
       "relativeImports": 2
     },
     {
+      "file": "packages/core/src/plugin/loader.ts",
+      "lines": 707,
+      "relativeImports": 5
+    },
+    {
       "file": "packages/core/src/registry/tool-registry.ts",
       "lines": 731,
       "relativeImports": 7
@@ -46019,6 +46042,14 @@
     {
       "file": "packages/runtime/src/portable-commands/adr-docs.ts",
       "name": "adrDocsFileName"
+    },
+    {
+      "file": "packages/runtime/src/portable-commands/adr-docs.ts",
+      "name": "adrDocsIndexEntry"
+    },
+    {
+      "file": "packages/runtime/src/portable-commands/adr-docs.ts",
+      "name": "renderAdrDocument"
     },
     {
       "file": "packages/runtime/src/portable-commands/tuneup-report.ts",

@@ -1420,7 +1420,9 @@
       "parseAdrMarkdown"
     ],
     "packages/runtime/src/portable-commands/adr-docs.ts": [
-      "adrDocsFileName"
+      "adrDocsFileName",
+      "adrDocsIndexEntry",
+      "renderAdrDocument"
     ],
     "packages/runtime/src/portable-commands/tuneup-report.ts": [
       "checkConfigDoctor",

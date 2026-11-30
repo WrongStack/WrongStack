@@ -119,7 +119,18 @@ function items(lines: readonly string[], grouped = false): string[] {
   const out: string[] = [];
   for (const group of groups) {
     const bullets: string[] = [];
+    // A fenced example is code, not the list: its `- ` / `1. ` lines are not items, and a fence
+    // never continues the bullet above it. The `clean(group.lines)` paths below keep the whole
+    // fence for a section that has no real list.
+    let groupFence: string | null = null;
     for (const line of group.lines) {
+      const marker = /^\s*(```|~~~)/.exec(line)?.[1];
+      if (marker) {
+        if (groupFence === null) groupFence = marker;
+        else if (groupFence === marker) groupFence = null;
+        continue;
+      }
+      if (groupFence !== null) continue;
       const bullet = /^(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line);
       if (bullet) bullets.push(bullet[1]!.trim());
       else if (bullets.length && /^\s+\S/.test(line))
@@ -318,7 +329,8 @@ export async function planAdrDocsImport(
         continue;
       }
     }
-    const text = await fs.readFile(absolute, 'utf8');
+    // An editor may save with a byte-order mark; it would hide the marker and the title.
+    const text = (await fs.readFile(absolute, 'utf8')).replace(/^\uFEFF/, '');
     if (GENERATED.test(text)) continue; // written from the register: already a decision there
     const parsed = parseAdrMarkdown(text, source);
     const existing = imported.get(adrDocsImportActor(source));

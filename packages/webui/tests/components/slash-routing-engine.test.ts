@@ -10,7 +10,7 @@ vi.mock('../../src/components/ConfirmModal', () => ({
 
 type Handler = (message: { type: string; payload: unknown }) => void;
 
-function fakeClient() {
+function fakeClient(delivered = true) {
   const handlers = new Map<string, Set<Handler>>();
   const sent: Array<{ type: string; payload: Record<string, unknown> }> = [];
   const client = {
@@ -20,7 +20,12 @@ function fakeClient() {
       set.add(handler);
       return () => set.delete(handler);
     },
-    send: (message: { type: string; payload: Record<string, unknown> }) => sent.push(message),
+    send: (message: { type: string; payload: Record<string, unknown> }) => {
+      // The real WS client returns false when the frame never left the tab.
+      if (!delivered) return false;
+      sent.push(message);
+      return true;
+    },
   };
   const emit = (type: string, payload: unknown) => {
     for (const handler of [...(handlers.get(type) ?? [])]) handler({ type, payload });
@@ -45,6 +50,58 @@ describe('engine commands in the WebUI chat', () => {
   beforeEach(() => {
     confirm.answer = true;
     confirm.asked = 0;
+  });
+
+  // A refused frame (ws-client.send() === false: closed socket with a full outbound queue) must
+  // not be reported as handled. The caller clears the draft on `true`, so silence lost the command
+  // and left a `command.result` listener that could never be released.
+  it('reports a command the socket refused instead of claiming it ran', async () => {
+    const bridge = await load();
+    const live = fakeClient();
+    bridge.requestEngineCommands(live.client);
+    live.emit('command.catalog', catalog);
+    const refused = fakeClient(false);
+    const messages: Array<{ content: string }> = [];
+    expect(
+      bridge.runDirectEngineSlashCommand('panel', '', refused.client, (m) => messages.push(m)),
+    ).toBe(true);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.content).toContain('/panel');
+    expect(messages[0]?.content).toContain('not sent');
+  });
+
+  // A destructive command asks unless `--dry-run` is typed as the LEADING flag. The token inside a
+  // free-text argument (`/commit docs: explain --dry-run usage`) is message text, not a dry run.
+  it('does not let a --dry-run token inside the arguments skip the confirmation', async () => {
+    const bridge = await load();
+    const { client, sent, emit } = fakeClient();
+    bridge.requestEngineCommands(client);
+    emit('command.catalog', catalog);
+    expect(bridge.runEngineSlashCommand('/prune', 'keep --dry-run notes', client, () => {})).toBe(
+      true,
+    );
+    await settle();
+    expect(confirm.asked).toBe(1);
+    expect(sent.filter((message) => message.type === 'command.run')).toHaveLength(1);
+  });
+
+  // ws-client.send() returns false when the frame never left the tab (closed socket with a full
+  // outbound queue). Latching that as "asked" kept the catalog empty for the page's lifetime, so
+  // every portable engine command fell through to the model as prose.
+  it('asks again when the first catalog request never left the socket', async () => {
+    const bridge = await load();
+    const lost = fakeClient(false);
+    bridge.requestEngineCommands(lost.client);
+    expect(lost.sent).toEqual([]);
+
+    const live = fakeClient();
+    bridge.requestEngineCommands(live.client);
+    expect(live.sent).toEqual([{ type: 'command.list', payload: {} }]);
+    live.emit('command.catalog', catalog);
+    const messages: Array<{ content: string }> = [];
+    expect(bridge.runEngineSlashCommand('/sandbox', '', live.client, (m) => messages.push(m))).toBe(
+      true,
+    );
   });
 
   it('asks for the catalog once and runs a listed command into the chat', async () => {

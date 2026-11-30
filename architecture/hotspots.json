@@ -114,6 +114,10 @@
       "lines": 1162,
       "relativeImports": 2
     },
+    "packages/core/src/plugin/loader.ts": {
+      "lines": 707,
+      "relativeImports": 5
+    },
     "packages/core/src/registry/tool-registry.ts": {
       "lines": 731,
       "relativeImports": 7

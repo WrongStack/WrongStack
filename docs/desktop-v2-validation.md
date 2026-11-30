@@ -8905,5 +8905,7 @@ commands.
   unrecoverable notices (iteration limits, loop stops, damaged journals, blocked providers, tier
   proposals and update banners) remain lasting, as does the WebUI's persistent update banner.
 - Checks: extended `run-event-notices.test.ts` to render all four and assert they are gone after
-  the passing-notice window; the full desktop suite (397 files, 1582 tests), desktop typecheck and
-  Biome on the changed files pass.
+  the passing-notice window; new `conversation-notices-browser.mjs` mounts the real
+  `ConversationNotices` in Chromium, sees all five on arrival and, after a real eight-second wait,
+  only the lasting stream warning. The full desktop suite (397 files, 1582 tests), desktop
+  typecheck and Biome on the changed files pass.

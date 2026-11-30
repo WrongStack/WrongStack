@@ -214,6 +214,12 @@ export function runChatSlashCommand(options: RunChatSlashCommandOptions): boolea
       return true;
     case '/goal': // mission set/status + phase-run start/pause/resume/stop.
       return runGoalSlashCommand(args, client, addMessage);
+    // `/goal-state` is the mission-state compatibility route: it is advertised in
+    // SLASH_COMMANDS and documented in docs/slash/goal-state.md, so it must reach the mission
+    // router rather than the model. Bare, it shows the state and opens the Goal State chip;
+    // with args (`pause`, `resume`, `clear`, `journal`, a new mission) it acts on the mission.
+    case '/goal-state':
+      return runGoalSlashCommand(args.trim() ? args : 'status', client, addMessage);
     case '/fleet':
       useUIStore.getState().setFleetMonitorOpen(true);
       return true;

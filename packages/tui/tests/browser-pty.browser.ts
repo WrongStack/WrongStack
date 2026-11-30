@@ -59,12 +59,13 @@ interface TerminalClient {
 
 describe('full App through PTY / WebSocket / xterm.js', () => {
   it.each([
-    ['scroll, resize, paste and reconnect (sidebar=false)', false, false],
-    ['scroll, resize, paste and reconnect (sidebar=true)', true, false],
-    ['project selection with a detailed statusline at 40x8', false, true],
+    ['scroll, resize, paste and reconnect (sidebar=false)', false, false, false],
+    ['scroll, resize, paste and reconnect (sidebar=true)', true, false, false],
+    ['project selection with a detailed statusline at 40x8', false, true, false],
+    ['workflow tags through xterm.js keyboard input', false, false, true],
   ] as const)(
     'keeps %s usable',
-    async (_name, sidebar, detailed) => {
+    async (_name, sidebar, detailed, workflowTags) => {
       const base = join(repo, '.temp_files', 'tui-browser-terminals');
       mkdirSync(base, { recursive: true });
       const root = mkdtempSync(join(base, 'pty-'));
@@ -264,6 +265,51 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         },
       });
       await page.screenshot({ path: join(root, 'boot.png') });
+      if (workflowTags) {
+        const frame = () => expect.poll(async () => (await screen()).join('\n'));
+        await page.keyboard.type('?');
+        await frame().toContain('Choose workflow tags');
+        await page.keyboard.press('Escape');
+        await frame().not.toContain('Choose workflow tags');
+
+        await page.keyboard.type('Check importer. :pla');
+        await frame().toMatch(/Workflow tags[\s\S]*:plan:/);
+        await page.locator('.xterm-screen').screenshot({ path: join(root, 'workflow-tags.png') });
+        await page.keyboard.press('Enter');
+        await frame().not.toContain('Workflow tags');
+        await frame().toContain(':plan:');
+        expect(runs()).toHaveLength(0);
+
+        await page.evaluate(() =>
+          (globalThis as unknown as TerminalClient).terminal.resize(28, 14),
+        );
+        await page.keyboard.type(':ka');
+        await frame().toContain(':kanban:');
+        await frame().not.toContain('Workflow tags');
+        await page
+          .locator('.xterm-screen')
+          .screenshot({ path: join(root, 'workflow-tags-28x14.png') });
+        await page.keyboard.press('Escape');
+        await frame().not.toContain(':kanban:');
+        await frame().toContain(':ka');
+        await page.keyboard.type('n');
+        await frame().toContain(':kanban:');
+        await page.keyboard.press('Tab');
+        await frame().toContain(':plan: :kanban:');
+        expect(runs()).toHaveLength(0);
+
+        await page.keyboard.press('Enter');
+        await expect.poll(runs).toHaveLength(1);
+        expect(
+          runs()[0]
+            ?.blocks?.map((block) => block.text ?? '')
+            .join(''),
+        ).toBe('Check importer.\n\n:plan: :kanban:');
+        await frame().toMatch(/PTY completed[^\n]*\n[^\n]*request 1/);
+        expect(errors).toEqual([]);
+        checked('workflow tags insert twice and submit one canonical prompt through xterm.js');
+        return;
+      }
       if (detailed) {
         const resize = (rows: number) =>
           page.evaluate(

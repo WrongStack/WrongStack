@@ -96,6 +96,10 @@ export async function readCollabSnapshotFiles(
             `tools.restrictToProjectRoot is enabled.`,
         );
       }
+      // `maxTargetFiles` limits FILES, not paths. A literal directory target
+      // passes through `expandGlob` unchanged and would otherwise be counted
+      // toward the limit and snapshotted as an empty-content "file".
+      if ((await fsp.stat(resolved).catch(() => undefined))?.isDirectory()) continue;
       allFiles.push(file);
     }
   }

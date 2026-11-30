@@ -15,6 +15,9 @@ import type {
 /** Mirrors the server's profile id rule (`store-profiles.ts`). */
 export const PROFILE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 
+/** Reserved by the server (`store-profiles.ts`) and by devices at boot. */
+const RESERVED_PROFILE_IDS = new Set(['acp', 'wrongforge']);
+
 /** The wire families a custom provider can speak (`store-profiles.ts`). */
 export const WIRE_FAMILIES = [
   { id: 'openai-compatible', label: 'OpenAI-compatible (most gateways, vLLM, LiteLLM)' },
@@ -213,6 +216,15 @@ export function profileIdError(id: string, profiles: readonly HqVaultProfileMeta
   const value = id.trim();
   if (!PROFILE_ID_PATTERN.test(value)) {
     return 'Alias: letters, digits and . _ : - (for example openai or team-proxy).';
+  }
+  // Same reserved ids as the server (`store-profiles.ts`), checked before save
+  // so the form cannot accept an alias that the server will then reject.
+  if (
+    RESERVED_PROFILE_IDS.has(value.toLowerCase()) ||
+    value === 'prototype' ||
+    Object.hasOwn(Object.prototype, value)
+  ) {
+    return `"${value}" is reserved; pick another alias.`;
   }
   if (profiles.some((p) => p.id === value))
     return `"${value}" is already saved; pick another alias.`;

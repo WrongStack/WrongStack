@@ -129,4 +129,48 @@ describe('PluginHostHandle', () => {
     await secondHost.dispose();
     expect(tornDownApis).toEqual([firstApi, secondApi]);
   });
+
+  it('enforces dependency versions during reload pre-flight', async () => {
+    const dependency = plugin({ name: 'auth', version: '1.5.0' });
+    const extension = (version: string): Plugin =>
+      plugin({
+        name: 'ext',
+        version,
+        dependsOn: [{ name: 'auth', version: '^1.0.0' }],
+      });
+    const host = await loadPlugins([dependency, extension('1.0.0')], {
+      apiFactory: () => apiWithCleanup(vi.fn()),
+      log,
+    });
+
+    try {
+      await expect(host.reloadPlugin(extension('2.0.0'))).resolves.toMatchObject({
+        status: 'reloaded',
+      });
+
+      await expect(
+        host.reloadPlugin(
+          plugin({
+            name: 'ext',
+            version: '3.0.0',
+            dependsOn: [{ name: 'auth', version: '^2.0.0' }],
+          }),
+        ),
+      ).rejects.toThrow('Plugin "ext" requires "auth@^2.0.0", found 1.5.0');
+      expect(host.loaded.find((candidate) => candidate.name === 'ext')?.version).toBe('2.0.0');
+
+      await expect(
+        host.reloadPlugin(
+          plugin({
+            name: 'ext',
+            version: '3.0.0',
+            optionalDeps: [{ name: 'auth', version: '^2.0.0' }],
+          }),
+        ),
+      ).rejects.toThrow('Plugin "ext" optional dep "auth@^2.0.0" found 1.5.0');
+      expect(host.loaded.find((candidate) => candidate.name === 'ext')?.version).toBe('2.0.0');
+    } finally {
+      await host.dispose();
+    }
+  });
 });

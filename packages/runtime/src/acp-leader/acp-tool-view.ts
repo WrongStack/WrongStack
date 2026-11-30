@@ -13,7 +13,7 @@
  * `rawInput` only for a shell command and describes reads, searches and
  * file changes through `kind`, `title`, `locations` and diff content.
  */
-import { isAbsolute, relative } from 'node:path';
+import { isAbsolute, relative, sep } from 'node:path';
 import type { ACPCapturedDiff, ACPCapturedToolCall } from '@wrongstack/acp';
 import type { EventMap } from '@wrongstack/contracts/kernel';
 
@@ -33,7 +33,7 @@ function compact(input: Input): Input {
 export function projectPath(path: string, cwd: string | undefined): string {
   if (!cwd || !isAbsolute(path)) return path;
   const rel = relative(cwd, path);
-  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return path;
+  if (!rel || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return path;
   return rel.replaceAll('\\', '/');
 }
 

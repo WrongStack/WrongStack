@@ -257,7 +257,13 @@ export async function capabilitiesFor(
   const registryCache = capabilityCacheFor(registry);
 
   const key = cacheKey(providerId, modelId, customModels);
-  const cached = registryCache.get(key);
+  // `options` change the answer but are not part of the key: a transport's declared
+  // `baseCapabilities` and a `catalogProviderId` alias both alter what this pair must resolve to.
+  // Serving the first call's result to the other pinned a capable gateway to the `unsupported`
+  // baseline (tools/streaming/systemPrompt off) for the life of the process.
+  const cacheable =
+    options?.baseCapabilities === undefined && options?.catalogProviderId === undefined;
+  const cached = cacheable ? registryCache.get(key) : undefined;
   if (cached) {
     return cached;
   }
@@ -324,7 +330,7 @@ export async function capabilitiesFor(
         ? { vision: gateVision(true, base.vision, family, Boolean(options?.baseCapabilities)) }
         : {}),
     };
-    registryCache.set(key, value);
+    if (cacheable) registryCache.set(key, value);
     return value;
   }
 
@@ -425,7 +431,7 @@ export async function capabilitiesFor(
     audio: customCaps?.audio ?? base.audio,
     multipleCompletions: customCaps?.multipleCompletions ?? base.multipleCompletions,
   };
-  registryCache.set(key, value);
+  if (cacheable) registryCache.set(key, value);
   return value;
 }
 

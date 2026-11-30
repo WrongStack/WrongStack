@@ -139,10 +139,16 @@ export interface AdrDocsIndexEntry {
 
 /** The row a generated decision file describes, read back from its header. */
 export function adrDocsIndexEntry(file: string, text: string): AdrDocsIndexEntry | undefined {
-  const title = /^# (.+)$/m.exec(text)?.[1]?.trim();
+  const header = text.split(/^## /m, 1)[0] ?? text;
+  const title = /^# (.+)$/m.exec(header)?.[1]?.trim();
   if (!title) return undefined;
-  const status = /^\| Status \| ([A-Za-z]+) \|/m.exec(text)?.[1]?.toLowerCase() ?? 'unknown';
-  const date = /^\| (?:Reviewed|Proposed) \| (\d{4}-\d{2}-\d{2})/m.exec(text)?.[1] ?? '';
+  const status = /^\| Status \| ([A-Za-z]+) \|/m.exec(header)?.[1]?.toLowerCase() ?? 'unknown';
+  // `Proposed` always precedes `Reviewed` in rendered documents, so look for `Reviewed` first
+  // instead of alternating in one regex (which would match `Proposed` first every time).
+  const date =
+    /^\| Reviewed \| (\d{4}-\d{2}-\d{2})/m.exec(header)?.[1] ??
+    /^\| Proposed \| (\d{4}-\d{2}-\d{2})/m.exec(header)?.[1] ??
+    '';
   return { title, status, date, file };
 }
 

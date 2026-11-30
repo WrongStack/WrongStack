@@ -109,6 +109,56 @@ describe('/adr docs-import', () => {
     expect(parsed.truncated).toEqual([]);
   });
 
+  it('keeps a fenced example out of the lists it copies, because code is not a decision', () => {
+    const doc = [
+      '# ADR 12: Choose storage',
+      '',
+      '## Context',
+      '',
+      'Cold starts hurt.',
+      '',
+      '## Decision',
+      '',
+      'Persist the catalog locally.',
+      '',
+      '## Alternatives considered',
+      '',
+      '```yaml',
+      '- Postgres',
+      '- MySQL',
+      '```',
+      '',
+      '- A JSON file',
+      '',
+      '## Consequences',
+      '',
+      '```sh',
+      '1. run the migration',
+      '2. restart',
+      '```',
+      '',
+      '- Cold start drops',
+      '',
+      '## Constraints',
+      '',
+      '```md',
+      '* not a rule',
+      '```',
+      '',
+    ].join('\n');
+    const parsed = parseAdrMarkdown(doc, 'docs/adr/adr-012.md');
+    expect(parsed.proposal!.alternatives).toEqual(['A JSON file']);
+    expect(parsed.proposal!.consequences).toEqual(['Cold start drops']);
+    // A section holding only a fenced example keeps it whole instead of dropping it.
+    expect(parsed.proposal!.constraints).toEqual(['```md\n* not a rule\n```']);
+    const plain = doc.replace(/```(?:yaml|sh|md)\n/g, '').replace(/```\n/g, '');
+    expect(parseAdrMarkdown(plain, 'docs/adr/adr-012.md').proposal!.alternatives).toEqual([
+      'Postgres',
+      'MySQL',
+      'A JSON file',
+    ]);
+  });
+
   it('shortens a long decision with a pointer to the file and skips a file without one', () => {
     const long = HANDWRITTEN.replace(
       'Persist catalogs under the profile.',
@@ -161,6 +211,22 @@ describe('/adr docs-import', () => {
     });
     expect(store.list()).toHaveLength(1);
     expect((await command.run('docs-import-preview'))?.message).toContain('nothing is accepted');
+  });
+
+  it('reads a file saved with a UTF-8 byte-order mark like one without', async () => {
+    const generated =
+      '<!-- wrongstack-adr id=ADR-01ABC -->\n\n# Generated\n\n## Context\n\nx\n\n## Decision\n\ny\n';
+    // An editor that saves with a BOM must not turn a register file into a second proposal...
+    writeFileSync(docs('adr-01abc-generated.md'), `\uFEFF${generated}`);
+    // ...nor hide the title of a hand-written one.
+    writeFileSync(docs('adr-007-cache.md'), `\uFEFF${HANDWRITTEN.replace(/\n/g, '\r\n')}`);
+    const command = buildAdrCommand({ projectRoot: root });
+
+    const done = await json(command, 'docs-import-json');
+    expect(done.files.map((file) => [file.path, file.action, file.title])).toEqual([
+      ['docs/adr/adr-007-cache.md', 'proposed', 'Keep the cache local'],
+    ]);
+    expect(new ArchitectureDecisionStore(root).list()).toHaveLength(1);
   });
 
   it('skips a file the permission policy denies to the read tool', async () => {

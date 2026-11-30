@@ -493,6 +493,28 @@ export async function loadPlugins(
         context: { dependency: missingDep.name },
       });
     }
+    for (const [dependencies, optional] of [
+      [plugin.dependsOn ?? [], false],
+      [plugin.optionalDeps ?? [], true],
+    ] as const) {
+      for (const raw of dependencies) {
+        const dep = normalizeDep(raw);
+        if (dep.name === plugin.name || !dep.version) continue;
+        const loadedDep = registrations.find(
+          (registration) => !registration.disposed && registration.plugin.name === dep.name,
+        )?.plugin;
+        if (loadedDep?.version && !satisfies(dep.version, loadedDep.version)) {
+          throw new PluginError({
+            message: optional
+              ? `Plugin "${plugin.name}" optional dep "${dep.name}@${dep.version}" found ${loadedDep.version}`
+              : `Plugin "${plugin.name}" requires "${dep.name}@${dep.version}", found ${loadedDep.version}`,
+            code: ERROR_CODES.PLUGIN_LOAD_FAILED,
+            pluginName: plugin.name,
+            context: { dependency: dep.name, required: dep.version, found: loadedDep.version },
+          });
+        }
+      }
+    }
   };
 
   return {

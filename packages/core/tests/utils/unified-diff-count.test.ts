@@ -111,6 +111,34 @@ describe('countUnifiedDiffLines', () => {
     expect(countUnifiedDiffLines(patch)).toEqual({ added: 1, removed: 1 });
   });
 
+  // Boundary inside that same body: a counts-less header leaves both counters
+  // at 0 from the start, so the "declared lines are consumed" test that turns
+  // an adjacent `--- `/`+++ ` pair into a file header can never be true here.
+  // The pair is hunk content — dropping it reported 0/0 for the whole hunk.
+  it.each(['\n', '\r\n'])(
+    'counts an adjacent --- / +++ content pair inside a counts-less hunk (%j)',
+    (newline) => {
+      const patch = ['@@', '--- old comment', '+++ new comment'].join(newline);
+      expect(countUnifiedDiffLines(patch)).toEqual({ added: 1, removed: 1 });
+      expect(completedToolReceipt({ name: 'patch', input: { patch } })).toMatchObject({
+        addedLines: 1,
+        removedLines: 1,
+      });
+    },
+  );
+
+  it('counts a --- / +++ content pair inside a counts-less header that names a context', () => {
+    const patch = ['@@ class Notes', ' line1', '--- old comment', '+++ new comment'].join('\n');
+    expect(countUnifiedDiffLines(patch)).toEqual({ added: 1, removed: 1 });
+  });
+
+  // The rule the guard above replaces still holds: a header that DOES declare
+  // its counts bounds its body, so the next file's header pair stays a header.
+  it('still skips a file header pair after a declared-count hunk is exhausted', () => {
+    const patch = ['@@ -1,1 +1,1 @@', '-only', '+line', '--- a/b.ts', '+++ b/b.ts'].join('\n');
+    expect(countUnifiedDiffLines(patch)).toEqual({ added: 1, removed: 1 });
+  });
+
   // The mirror case: a header that DOES declare counts bounds its body, so a
   // line after the declared extent is not content.
   it('stops counting once a hunk header that declares counts is exhausted', () => {
