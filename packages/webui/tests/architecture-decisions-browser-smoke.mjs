@@ -367,9 +367,54 @@ try {
   assert.match(index, /Revised provider boundary/);
   await page.screenshot({ path: path.join(reportDir, 'mobile-docs-written.png'), fullPage: true });
 
+  // A hand-written ADR in the folder becomes a pending proposal on request, once, never accepted.
+  await writeFile(
+    path.join(projectRoot, 'docs', 'adr', 'adr-002-hand.md'),
+    [
+      '# Architecture Decision Record — 002: Keep catalogs on disk',
+      '',
+      '| **Status** | Accepted |',
+      '',
+      '## Context',
+      '',
+      'Cold starts fetch every catalog.',
+      '',
+      '## Decision',
+      '',
+      'Persist catalogs under the profile.',
+      '',
+    ].join('\n'),
+  );
+  const beforeHandImport = store.list().length;
+  await page.getByRole('button', { name: 'Check again', exact: true }).click();
+  await page.getByText('Keep catalogs on disk', { exact: true }).waitFor();
+  assert.equal(
+    store.list().length,
+    beforeHandImport,
+    'The import preview must not propose anything',
+  );
+  await page.screenshot({ path: path.join(reportDir, 'mobile-docs-import.png'), fullPage: true });
+  await page.getByRole('button', { name: /^Propose for review \(1\)/ }).click();
+  await page.getByRole('status').filter({ hasText: 'proposals added for review' }).waitFor();
+  const imported = store
+    .list()
+    .find((record) => record.proposedBy === 'user:docs-import:docs/adr/adr-002-hand.md');
+  assert.equal(imported?.status, 'proposed');
+  assert.equal(imported?.decision, 'Persist catalogs under the profile.');
+  const importSection = page.getByRole('region', {
+    name: 'Hand-written ADRs in this folder',
+    exact: true,
+  });
+  await importSection.getByText('Proposed', { exact: true }).waitFor();
+  await page.getByRole('button', { name: /Keep catalogs on disk/ }).first().waitFor();
+  // A second look offers nothing: the file was imported once.
+  await page.getByRole('button', { name: 'Check again', exact: true }).click();
+  await importSection.getByText('Already proposed', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: /^Propose for review/ }).count(), 0);
+
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: proposal inbox, explicit review, compliance, persistence, JSON/Markdown transfer, read-only revision history and explicit replacement acceptance with an atomically superseded predecessor; docs export preview and write; desktop/mobile geometry; no page errors.',
+    'PASS: proposal inbox, explicit review, compliance, persistence, JSON/Markdown transfer, read-only revision history and explicit replacement acceptance with an atomically superseded predecessor; docs export preview and write; hand-written ADR import as a proposal; desktop/mobile geometry; no page errors.',
   );
   console.log(`Screenshots: ${reportDir}`);
 } finally {

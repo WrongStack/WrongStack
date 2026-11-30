@@ -468,7 +468,7 @@ export const desktopCommands: readonly DesktopCommand[] = [
     name: '/adr',
     category: 'Project',
     usage:
-      '[list|show|propose|revise|accept|reject|deprecate|history|revision|export|import|check|docs-write]',
+      '[list|show|propose|revise|accept|reject|deprecate|history|revision|export|import|check|docs-write|docs-import]',
     description: 'Review and accept architecture decisions',
     action: 'adr',
   },

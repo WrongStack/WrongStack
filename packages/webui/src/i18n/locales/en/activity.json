@@ -5811,6 +5811,23 @@
   },
   "adr": {
     "docs": {
+      "import": {
+        "title": "Hand-written ADRs in this folder",
+        "description": "Bring them into the register as proposals. Nothing is accepted: each waits for your review, each file is imported once, and the status the file states is only noted. Accepting one guides agents; the file itself stays as it is.",
+        "none": "No hand-written ADR files here.",
+        "fileSays": "The file says: {{status}}",
+        "dropped": "Stays only in the file: {{sections}}",
+        "shortened": "Shortened to keep requests small: {{fields}}",
+        "propose": "Propose for review ({{count}})",
+        "proposed": "{{count}} proposals added for review.",
+        "actions": {
+          "import": "Ready",
+          "imported": "Already proposed",
+          "skipped": "Skipped",
+          "proposed": "Proposed",
+          "failed": "Failed"
+        }
+      },
       "open": "Write to docs",
       "title": "Write decisions to the repository",
       "description": "Every reviewed decision becomes a Markdown file, with an index, so it can be read and discussed in pull requests. Only files written here before are updated; hand-written files are left alone and nothing is deleted. The files are a copy: editing one never changes a decision.",

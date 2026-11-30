@@ -5811,6 +5811,23 @@
   },
   "adr": {
     "docs": {
+      "import": {
+        "title": "ADR écrits à la main dans ce dossier",
+        "description": "Ajoutez-les au registre comme propositions. Rien n’est accepté : chacune attend votre revue, chaque fichier est importé une fois et le statut indiqué par le fichier est seulement noté. Une proposition acceptée guide les agents ; le fichier reste tel quel.",
+        "none": "Aucun fichier ADR écrit à la main ici.",
+        "fileSays": "Le fichier indique : {{status}}",
+        "dropped": "Reste uniquement dans le fichier : {{sections}}",
+        "shortened": "Raccourci pour garder les requêtes légères : {{fields}}",
+        "propose": "Proposer pour revue ({{count}})",
+        "proposed": "{{count}} propositions ajoutées pour revue.",
+        "actions": {
+          "import": "Prêt",
+          "imported": "Déjà proposé",
+          "skipped": "Ignoré",
+          "proposed": "Proposé",
+          "failed": "Échec"
+        }
+      },
       "open": "Écrire dans docs",
       "title": "Écrire les décisions dans le dépôt",
       "description": "Chaque décision examinée devient un fichier Markdown, avec un index, pour être lue et discutée dans les pull requests. Seuls les fichiers écrits ici auparavant sont mis à jour ; les fichiers écrits à la main restent intacts et rien n’est supprimé. Les fichiers sont une copie : les modifier ne change jamais une décision.",

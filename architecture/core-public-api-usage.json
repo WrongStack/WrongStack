@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 236,
+      "files": 238,
       "typeOnly": 70,
-      "runtimeOrMixed": 203
+      "runtimeOrMixed": 205
     },
     "@wrongstack/core/tasking": {
       "files": 48,
@@ -11039,6 +11039,12 @@
     },
     {
       "specifier": "@wrongstack/core/storage",
+      "file": "packages/runtime/src/portable-commands/adr-docs-import.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
       "file": "packages/runtime/src/portable-commands/adr-docs.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -11076,6 +11082,12 @@
     {
       "specifier": "@wrongstack/core/storage",
       "file": "packages/runtime/tests/adr-command.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/runtime/tests/adr-docs-import.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

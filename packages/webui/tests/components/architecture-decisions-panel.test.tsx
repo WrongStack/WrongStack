@@ -63,8 +63,32 @@ describe('architecture decision review panel', () => {
       files: [{ ...preview.files[0], action: 'unchanged' }, preview.files[1]],
     };
     let written = false;
+    const handWritten = {
+      path: 'docs/adr/adr-001-layers.md',
+      title: 'Layer instead of split',
+      documentedStatus: 'Accepted',
+      dropped: ['Reasons'],
+      truncated: [],
+    };
+    let imported = false;
     fixture.rpc.mockImplementation(async (_name: string, args: string) => {
       if (args.startsWith('list-json')) return page;
+      if (args.startsWith('docs-import-preview-json'))
+        return {
+          message: JSON.stringify({
+            dir: 'docs/adr',
+            files: [{ ...handWritten, action: imported ? 'imported' : 'import' }],
+          }),
+        };
+      if (args.startsWith('docs-import-json')) {
+        imported = true;
+        return {
+          message: JSON.stringify({
+            dir: 'docs/adr',
+            files: [{ ...handWritten, action: 'proposed', id: 'ADR-new' }],
+          }),
+        };
+      }
       if (args.startsWith('docs-preview-json'))
         return { message: JSON.stringify(written ? after : preview) };
       if (args.startsWith('docs-write-json')) {
@@ -88,6 +112,21 @@ describe('architecture decision review panel', () => {
     );
     expect(await screen.findByText('activity:adr.docs.upToDate')).toBeTruthy();
     expect(screen.getByText('activity:adr.docs.written')).toBeTruthy();
+
+    // Hand-written ADRs: listed with what the file says, proposed only on request, never reviewed.
+    expect(screen.getByText('Layer instead of split')).toBeTruthy();
+    expect(fixture.rpc.mock.calls.some(([, args]) => args.startsWith('docs-import-json'))).toBe(
+      false,
+    );
+    const lists = fixture.rpc.mock.calls.filter(([, args]) => args.startsWith('list-json')).length;
+    fireEvent.click(screen.getByRole('button', { name: 'activity:adr.docs.import.propose' }));
+    expect(await screen.findByText('activity:adr.docs.import.proposed')).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        fixture.rpc.mock.calls.filter(([, args]) => args.startsWith('list-json')).length,
+      ).toBeGreaterThan(lists),
+    );
+    expect(fixture.rpc.mock.calls.some(([, args]) => /^(review|accept) /.test(args))).toBe(false);
   });
 
   it('starts a replacement of an accepted decision as a separate proposal with its checks', async () => {

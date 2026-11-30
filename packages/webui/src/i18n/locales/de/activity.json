@@ -5811,6 +5811,23 @@
   },
   "adr": {
     "docs": {
+      "import": {
+        "title": "Handgeschriebene ADRs in diesem Ordner",
+        "description": "Übernimm sie als Vorschläge ins Register. Nichts wird angenommen: Jeder wartet auf deine Prüfung, jede Datei wird einmal übernommen, und der in der Datei genannte Status wird nur vermerkt. Ein angenommener Vorschlag leitet Agenten; die Datei selbst bleibt unverändert.",
+        "none": "Hier gibt es keine handgeschriebenen ADR-Dateien.",
+        "fileSays": "Die Datei sagt: {{status}}",
+        "dropped": "Bleibt nur in der Datei: {{sections}}",
+        "shortened": "Gekürzt, damit Anfragen klein bleiben: {{fields}}",
+        "propose": "Zur Prüfung vorschlagen ({{count}})",
+        "proposed": "{{count}} Vorschläge zur Prüfung hinzugefügt.",
+        "actions": {
+          "import": "Bereit",
+          "imported": "Bereits vorgeschlagen",
+          "skipped": "Übersprungen",
+          "proposed": "Vorgeschlagen",
+          "failed": "Fehlgeschlagen"
+        }
+      },
       "open": "In Docs schreiben",
       "title": "Entscheidungen ins Repository schreiben",
       "description": "Jede geprüfte Entscheidung wird zu einer Markdown-Datei mit Index, damit sie in Pull Requests gelesen und diskutiert werden kann. Nur hier zuvor geschriebene Dateien werden aktualisiert; handgeschriebene bleiben unberührt, nichts wird gelöscht. Die Dateien sind eine Kopie: Eine Änderung daran ändert keine Entscheidung.",

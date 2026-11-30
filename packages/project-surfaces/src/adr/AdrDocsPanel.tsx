@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppTranslation } from '../lib/i18n';
 import { Button } from '../ui/button';
 import { HueChip } from '../ui/hue-chip';
+import { AdrDocsImport } from './AdrDocsImport';
 import type { AdrClient } from './adr-model';
 
 type DocsAction = 'create' | 'update' | 'unchanged' | 'blocked';
@@ -35,14 +36,19 @@ export function AdrDocsPanel({
   client,
   onClose,
   onWritten,
+  onImported,
 }: {
   client: AdrClient;
   onClose: () => void;
   onWritten: (message: string) => void;
+  /** Hand-written ADRs were proposed: the register has new pending records. */
+  onImported: (message: string) => void;
 }) {
   const { t } = useAppTranslation();
   const [dir, setDir] = useState(DEFAULT_DIR);
   const [plan, setPlan] = useState<AdrDocsPlan | null>(null);
+  // Each fresh look at the folder also re-reads its hand-written files.
+  const [looks, setLooks] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const sequence = useRef(0);
@@ -56,7 +62,10 @@ export function AdrDocsPanel({
         const next = JSON.parse(
           await client.run(`docs-preview-json ${folder.trim()}`),
         ) as AdrDocsPlan;
-        if (seq === sequence.current) setPlan(next);
+        if (seq === sequence.current) {
+          setPlan(next);
+          setLooks((count) => count + 1);
+        }
       } catch (err) {
         if (seq === sequence.current) {
           setPlan(null);
@@ -209,6 +218,7 @@ export function AdrDocsPanel({
               {t('activity:adr.docs.write', { count: pending.length })}
             </Button>
           </footer>
+          <AdrDocsImport key={looks} client={client} dir={plan.dir} onImported={onImported} />
         </div>
       )}
     </section>

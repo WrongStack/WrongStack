@@ -1415,6 +1415,10 @@
       "applyWrongStackPacks",
       "createRuntimeHostFromParts"
     ],
+    "packages/runtime/src/portable-commands/adr-docs-import.ts": [
+      "ADR_DOCS_IMPORT_MAX_BYTES",
+      "parseAdrMarkdown"
+    ],
     "packages/runtime/src/portable-commands/adr-docs.ts": [
       "adrDocsFileName"
     ],

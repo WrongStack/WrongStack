@@ -11,6 +11,7 @@ import {
   parseArchitectureDecisionTransfer,
 } from '@wrongstack/core/storage';
 import { formatAdrDocsPlan, planAdrDocs, writeAdrDocs } from './adr-docs.js';
+import { formatAdrDocsImport, importAdrDocs, planAdrDocsImport } from './adr-docs-import.js';
 
 const HELP = [
   '/adr — project Architecture Decision Records',
@@ -25,12 +26,14 @@ const HELP = [
   '/adr docs-preview [dir] — what docs-write would create or update (default docs/adr)',
   '/adr docs-write [dir] — write every reviewed decision and an index as Markdown; only',
   '  files generated earlier are updated, hand-written ones are left alone, nothing is deleted',
+  '/adr docs-import-preview [dir] — hand-written ADR files there, read as proposals',
+  '/adr docs-import [dir] — propose them for review; nothing is accepted, each file once',
   '/adr export-json <id> — portable proposal JSON without approvals or project links',
   '/adr import <portable JSON> — save transferred content for a separate local review',
   '/adr preview-import <portable JSON> — validate transferred content without saving it',
   'JSON views for applications: list-json [offset], show-json <id>, history-json <id> [before],',
   '  revision-json <id> <revision>, check-json [id], summary-json, docs-preview-json [dir],',
-  '  docs-write-json [dir]',
+  '  docs-write-json [dir], docs-import-preview-json [dir], docs-import-json [dir]',
   'Review commands act on the exact displayed revision. Only accepted records guide agents.',
   'To change an accepted decision, propose a replacement with supersedes set to its id.',
 ].join('\n');
@@ -60,7 +63,7 @@ export function buildAdrCommand(host: {
     category: 'Inspect',
     description: 'Review and manage persistent project architecture decisions',
     argsHint:
-      '[list|show|propose|accept|reject|deprecate|history|revision|export|export-json|import|check|docs-preview|docs-write]',
+      '[list|show|propose|accept|reject|deprecate|history|revision|export|export-json|import|check|docs-preview|docs-write|docs-import]',
     help: HELP,
     async run(args, ctx) {
       const store = new ArchitectureDecisionStore(host.projectRoot);
@@ -98,6 +101,26 @@ export function buildAdrCommand(host: {
         const { plan } = await planAdrDocs(host.projectRoot, folder, store.list());
         return {
           message: verb.endsWith('-json') ? JSON.stringify(plan) : formatAdrDocsPlan(plan, false),
+        };
+      }
+      if (
+        verb === 'docs-import-preview' ||
+        verb === 'docs-import-preview-json' ||
+        verb === 'docs-import' ||
+        verb === 'docs-import-json'
+      ) {
+        const folder = args.trim().slice(verb.length).trim();
+        const guard = {
+          policy: host.permissionPolicy,
+          readTool: host.toolRegistry?.get('read'),
+          ctx,
+        };
+        const write = verb === 'docs-import' || verb === 'docs-import-json';
+        const plan = write
+          ? await importAdrDocs(host.projectRoot, folder, store, guard)
+          : await planAdrDocsImport(host.projectRoot, folder, store, guard);
+        return {
+          message: verb.endsWith('-json') ? JSON.stringify(plan) : formatAdrDocsImport(plan, write),
         };
       }
       if (verb === 'docs-write' || verb === 'docs-write-json') {

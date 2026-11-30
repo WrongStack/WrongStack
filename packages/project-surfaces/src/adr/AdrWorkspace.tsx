@@ -304,6 +304,10 @@ export function AdrWorkspace({
               client={client}
               onClose={() => setDocs(false)}
               onWritten={(message) => registry.setNotice(message)}
+              onImported={(message) => {
+                registry.setNotice(message);
+                void registry.refresh();
+              }}
             />
           ) : form ? (
             <AdrEditor

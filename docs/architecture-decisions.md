@@ -75,6 +75,30 @@ preview before writing. The export only goes from the register to the files:
 - Editing a generated file never changes a decision: review and replace decisions
   through `/adr` or the panel, then write the docs again.
 
+Hand-written ADRs that predate the register can join it as proposals.
+`/adr docs-import-preview [dir]` reads each Markdown file in the folder that was not
+generated from the register (and is not its `README.md`) and shows the proposal it
+would become; `/adr docs-import [dir]` creates them. The panel lists the same files
+under **Hand-written ADRs in this folder**.
+
+- Nothing is accepted. Each file becomes a pending proposal for a person to review,
+  whatever status the file states; that status is only noted in the context.
+- The title loses its `Architecture Decision Record — 001:` prefix. `## Context` and
+  `## Decision` are required; alternatives (`Alternatives Considered`,
+  `Options considered`, one item per `###` option), consequences (bullets, with
+  `Positive`/`Negative` kept as a prefix), constraints (`Enforcement`) and the revisit
+  trigger (`When to Re-evaluate`) fill the matching fields. Headings inside fenced code
+  are ignored.
+- Sections with no matching field stay only in the file and are listed. The decision,
+  constraints and revisit trigger reach every model request once accepted, so they are
+  shortened to fixed limits, each cut ending with a pointer to the file; the preview
+  lists every shortened field. Edit the proposal before accepting it if needed.
+- Each file is imported once: the import is recorded as the proposal's first proposer
+  (`user:docs-import:<path>`), which later revisions do not change. Files over 256 KiB,
+  beyond the first 64, or denied to the read tool are skipped.
+- After acceptance, `docs-write` adds the generated file next to the hand-written one;
+  the hand-written file is never changed or deleted.
+
 Panel reviews also bind the response to the displayed project identity. A delayed
 response cannot authorize a different project after switching workspaces. The
 registry rejects records copied from another project's database; transfer decisions

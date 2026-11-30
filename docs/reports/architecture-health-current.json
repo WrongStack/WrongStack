@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T00:27:49.390Z",
+  "generatedAt": "2026-11-30T01:48:49.695Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6720,
-    "testFiles": 6651,
-    "sourceLines": 1376978,
+    "sourceFiles": 6722,
+    "testFiles": 6652,
+    "sourceLines": 1377554,
     "workspaceEdges": 268,
-    "moduleEdges": 19808,
+    "moduleEdges": 19815,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1070
+    "testOnlyExports": 1072
   },
   "errors": [],
   "packageCycles": [],
@@ -785,7 +785,7 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 289,
+      "sourceFiles": 290,
       "testFiles": 60,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -877,8 +877,8 @@
     {
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
-      "sourceFiles": 138,
-      "testFiles": 108,
+      "sourceFiles": 139,
+      "testFiles": 109,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -912,7 +912,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 108
+          "testFiles": 109
         }
       ]
     },
@@ -25111,6 +25111,12 @@
         ]
       },
       {
+        "file": "packages/runtime/tests/adr-docs-import.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/runtime/tests/adr-docs.test.ts",
         "projects": [
           "root-node"
@@ -45876,6 +45882,14 @@
     {
       "file": "packages/runtime/src/host.ts",
       "name": "createRuntimeHostFromParts"
+    },
+    {
+      "file": "packages/runtime/src/portable-commands/adr-docs-import.ts",
+      "name": "ADR_DOCS_IMPORT_MAX_BYTES"
+    },
+    {
+      "file": "packages/runtime/src/portable-commands/adr-docs-import.ts",
+      "name": "parseAdrMarkdown"
     },
     {
       "file": "packages/runtime/src/portable-commands/adr-docs.ts",
