@@ -49,6 +49,16 @@ function fakeSystem(overrides: Partial<DesktopSystem> = {}): DesktopSystem & {
       calls.push(`open ${dmg}`);
       return 0;
     },
+    runningEngines: () => [],
+    fileDigest: () => undefined,
+    stopProcess: (pid) => {
+      calls.push(`stop ${pid}`);
+      return true;
+    },
+    confirm: async (question) => {
+      calls.push(`ask ${question}`);
+      return undefined;
+    },
     ...overrides,
   };
   return Object.assign(system, { calls });
@@ -193,6 +203,104 @@ describe('wstack desktop install', () => {
       'download v1.5.0 wrongstack-desktop-1.5.0-windows-arm64-setup.exe',
       'setup C:\\dl/wrongstack-desktop-1.5.0-windows-arm64-setup.exe /S',
     ]);
+  });
+
+  describe('Windows: engines left running from before the install', () => {
+    const NEW_ENGINE = 'C:\\Program Files\\WrongStack Desktop\\wrongstack-engine.exe';
+    const OLD_COPY =
+      'C:\\Users\\ada\\AppData\\Local\\desktop-v2-native\\hosts\\a1\\wrongstack-engine.exe';
+    const NEW_COPY =
+      'C:\\Users\\ada\\AppData\\Local\\desktop-v2-native\\hosts\\b2\\wrongstack-engine.exe';
+    const engines = () => [
+      { pid: 11, path: OLD_COPY },
+      { pid: 12, path: OLD_COPY.toUpperCase() },
+      { pid: 13, path: NEW_COPY },
+      { pid: 14 },
+    ];
+    const windows = (overrides: Partial<DesktopSystem> = {}) => {
+      const digests = vi.fn((file: string) =>
+        file === NEW_ENGINE || file === NEW_COPY ? 'new' : 'old',
+      );
+      const system = fakeSystem({
+        platform: 'win32',
+        locate: () => ({
+          status: 'found',
+          install: { source: 'installed', app: 'C:\\x\\app.exe', engine: NEW_ENGINE },
+        }),
+        runningEngines: engines,
+        fileDigest: digests,
+        ...overrides,
+      });
+      return { system, digests };
+    };
+
+    it('lists the old-build engines, asks, and stops only those on yes', async () => {
+      const { system, digests } = windows();
+      system.confirm = async (question) => {
+        system.calls.push(`ask ${question}`);
+        return true;
+      };
+      const { code, out } = await run(['update'], system);
+      expect(code).toBe(0);
+      expect(out).toContain('3 WrongStack engines are still running from before this install');
+      expect(out).toContain(`PID 11  ${OLD_COPY}`);
+      expect(out).toContain('PID 14  (path hidden)');
+      expect(out).not.toContain('PID 13');
+      expect(out).toContain('Stopped 3 of 3.');
+      expect(system.calls.slice(-4)).toEqual([
+        'ask Stop them now? Conversations running in them will end.',
+        'stop 11',
+        'stop 12',
+        'stop 14',
+      ]);
+      // One read per engine file, case-insensitively, plus the newly installed engine.
+      expect(digests).toHaveBeenCalledTimes(3);
+    });
+
+    it('stops nothing on no, and does not ask during a silent install', async () => {
+      const { system } = windows();
+      system.confirm = async () => false;
+      const no = await run(['install'], system);
+      expect(no.out).toContain('Left them running.');
+      expect(system.calls.some((call) => call.startsWith('stop'))).toBe(false);
+
+      const silent = windows().system;
+      const quiet = await run(['install', '--silent'], silent);
+      expect(quiet.code).toBe(0);
+      expect(quiet.out).toContain('They keep running.');
+      expect(silent.calls.some((call) => /^(ask|stop)/.test(call))).toBe(false);
+    });
+
+    it('says which engines it could not stop', async () => {
+      const { system } = windows({ stopProcess: (pid) => pid !== 12 });
+      system.confirm = async () => true;
+      const { code, out } = await run(['install'], system);
+      expect(code).toBe(0);
+      expect(out).toContain('Stopped 2 of 3.');
+      expect(out).toContain('Could not stop PID 12');
+    });
+
+    it('stays quiet when no old engine runs or the list cannot be read', async () => {
+      for (const runningEngines of [
+        () => [],
+        () => undefined,
+        () => [{ pid: 13, path: NEW_COPY }],
+      ]) {
+        const { system } = windows({ runningEngines });
+        const { out } = await run(['install'], system);
+        expect(out).not.toContain('still running');
+        expect(system.calls.some((call) => call.startsWith('ask'))).toBe(false);
+      }
+    });
+
+    it('leaves a failed install alone, and never looks on macOS or Linux', async () => {
+      const runningEngines = vi.fn(engines);
+      const failed = windows({ runningEngines, runWindowsInstaller: async () => 1 }).system;
+      expect((await run(['install'], failed)).code).toBe(1);
+      for (const platform of ['darwin', 'linux'] as const)
+        await run(['install'], fakeSystem({ platform, runningEngines }));
+      expect(runningEngines).not.toHaveBeenCalled();
+    });
   });
 
   it('Windows: a failing installer fails the command', async () => {

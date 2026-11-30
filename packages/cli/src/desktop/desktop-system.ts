@@ -4,6 +4,8 @@
  * filtered `buildChildEnv()` environment; none of them needs a credential.
  */
 import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { buildChildEnv } from '@wrongstack/core/utils';
 import { windowsStartCommand } from './desktop-launch.js';
@@ -119,6 +121,75 @@ export function readInstalledDesktopVersion(
     return versionIn(quietText('rpm', ['-qf', '--qf', '%{VERSION}', install.app]));
   }
   return undefined;
+}
+
+/** A running `wrongstack-engine.exe`; `path` is missing when Windows hides it (another user, elevated). */
+export interface RunningEngine {
+  pid: number;
+  path?: string | undefined;
+}
+
+const ENGINE_QUERY =
+  'Get-CimInstance Win32_Process -Filter "Name=\'wrongstack-engine.exe\'" | ' +
+  'Select-Object ProcessId,ExecutablePath | ConvertTo-Json -Compress';
+
+/** `ConvertTo-Json` output of {@link ENGINE_QUERY}: one object, an array, or nothing. */
+function parseRunningEngines(output: string): RunningEngine[] | undefined {
+  const raw = output.trim();
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  const rows = Array.isArray(parsed) ? parsed : [parsed];
+  const engines: RunningEngine[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const { ProcessId: pid, ExecutablePath: file } = row as Record<string, unknown>;
+    if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) continue;
+    engines.push({ pid, path: typeof file === 'string' && file ? file : undefined });
+  }
+  return engines;
+}
+
+/**
+ * Every running Desktop engine on Windows, including the private copies session hosts
+ * start from (`hosts\<uuid>\`). Undefined when the process list cannot be read.
+ */
+export function listWindowsEngines(
+  env: NodeJS.ProcessEnv = process.env,
+  run: (command: string, args: string[]) => string | undefined = quietText,
+): RunningEngine[] | undefined {
+  const powershell = path.win32.join(
+    env['SystemRoot'] || 'C:\\Windows',
+    'System32',
+    'WindowsPowerShell',
+    'v1.0',
+    'powershell.exe',
+  );
+  const output = run(powershell, ['-NoProfile', '-NonInteractive', '-Command', ENGINE_QUERY]);
+  return output === undefined ? undefined : parseRunningEngines(output);
+}
+
+/** SHA-256 of a file, or undefined when it cannot be read. */
+export function fileDigest(file: string): string | undefined {
+  try {
+    return createHash('sha256').update(readFileSync(file)).digest('hex');
+  } catch {
+    return undefined;
+  }
+}
+
+/** End a process; false when it is already gone or cannot be stopped from here. */
+export function stopProcess(pid: number): boolean {
+  try {
+    process.kill(pid);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function exitCode(

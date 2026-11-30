@@ -42,7 +42,12 @@ and refuses a file that is not listed or does not match. Verified installers are
 `~/.wrongstack/downloads/desktop/`. Then:
 
 - Windows: runs `wrongstack-desktop-<version>-windows-<arch>-setup.exe` (per-user, no
-  administrator rights) and waits for it. `--silent` passes `/S`.
+  administrator rights) and waits for it. `--silent` passes `/S`. Session hosts start engines
+  from their own copies (`hosts\<uuid>\wrongstack-engine.exe`), which outlive the installer, so
+  after a successful install it lists the `wrongstack-engine` processes whose file differs from
+  the newly installed engine and asks whether to stop them (`[y/N]`; their running
+  conversations end). A `--silent` install, or one without a terminal, only lists them; Desktop
+  still offers **Restart engine** for conversations on the old build.
 - macOS: opens the `.dmg`; drag WrongStack Desktop into Applications.
 - Linux: never runs `sudo`. It prints the command to install the downloaded package:
   `sudo apt install <file>.deb` on dpkg systems, `sudo dnf install <file>.rpm` on rpm systems.

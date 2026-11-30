@@ -8,6 +8,7 @@
  */
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { createInterface } from 'node:readline';
 import { toErrorMessage, wstackGlobalRoot } from '@wrongstack/core/utils';
 import { launchDesktop } from '../../desktop/desktop-launch.js';
 import {
@@ -29,10 +30,14 @@ import {
 } from '../../desktop/desktop-release.js';
 import {
   detectLinuxPackageFormat,
+  fileDigest,
+  listWindowsEngines,
   openDiskImage,
+  type RunningEngine,
   readInstalledDesktopVersion,
   readWindowsInstallRecord,
   runWindowsInstaller,
+  stopProcess,
 } from '../../desktop/desktop-system.js';
 import type { TerminalRenderer } from '../../renderer.js';
 import { isNewer } from '../../update-check.js';
@@ -63,6 +68,12 @@ export interface DesktopSystem {
   download(request: DesktopDownloadRequest): Promise<string>;
   runWindowsInstaller(setup: string, silent: boolean): Promise<number>;
   openDiskImage(dmg: string): Promise<number>;
+  /** Running Desktop engines (Windows); undefined when the process list cannot be read. */
+  runningEngines(): RunningEngine[] | undefined;
+  fileDigest(file: string): string | undefined;
+  stopProcess(pid: number): boolean;
+  /** A yes/no answer from the user; undefined when nobody can answer (no terminal). */
+  confirm(question: string): Promise<boolean | undefined>;
 }
 
 const DESKTOP_USAGE = [
@@ -246,6 +257,59 @@ async function installDesktop(
   return handOver(system, parsed, file, format, out);
 }
 
+/**
+ * Engines still running from before the install: session hosts run their own copies
+ * (`hosts\<uuid>\`), which outlive the installer, so their conversations keep the old build.
+ * An engine whose file matches the newly installed one is the new build and is left alone.
+ */
+function staleEngines(system: DesktopSystem): RunningEngine[] | undefined {
+  const engines = system.runningEngines();
+  if (!engines?.length) return engines;
+  const location = system.locate();
+  const fresh =
+    location.status === 'found' ? system.fileDigest(location.install.engine) : undefined;
+  const digests = new Map<string, string | undefined>();
+  return engines.filter((engine) => {
+    if (!fresh || !engine.path) return true;
+    const key = engine.path.toLowerCase();
+    if (!digests.has(key)) digests.set(key, system.fileDigest(engine.path));
+    return digests.get(key) !== fresh;
+  });
+}
+
+/** After an install, offer to stop the engines left over from the previous build. */
+async function offerToStopOldEngines(
+  system: DesktopSystem,
+  parsed: DesktopArgs,
+  out: Output,
+): Promise<void> {
+  const stale = staleEngines(system);
+  if (!stale?.length) return;
+  const count =
+    stale.length === 1 ? '1 WrongStack engine is' : `${stale.length} WrongStack engines are`;
+  out.write(`${count} still running from before this install:\n`);
+  for (const engine of stale) out.write(`  PID ${engine.pid}  ${engine.path ?? '(path hidden)'}\n`);
+  // A silent install is unattended; nobody is there to answer.
+  const answer = parsed.silent
+    ? undefined
+    : await system.confirm('Stop them now? Conversations running in them will end.');
+  if (answer !== true) {
+    out.write(
+      `${answer === false ? 'Left them running.' : 'They keep running.'} ` +
+        'Desktop offers "Restart engine" for conversations on the old build.\n',
+    );
+    return;
+  }
+  const failed = stale.filter((engine) => !system.stopProcess(engine.pid));
+  const stopped = stale.length - failed.length;
+  if (stopped) out.write(`Stopped ${stopped} of ${stale.length}.\n`);
+  if (failed.length)
+    out.write(
+      `Could not stop PID ${failed.map((engine) => engine.pid).join(', ')}; it may have exited ` +
+        'already, or belong to another user.\n',
+    );
+}
+
 async function handOver(
   system: DesktopSystem,
   parsed: DesktopArgs,
@@ -264,6 +328,7 @@ async function handOver(
       return 1;
     }
     out.write('WrongStack Desktop is installed. Open it with: wstack desktop\n');
+    await offerToStopOldEngines(system, parsed, out);
     return 0;
   }
   if (system.platform === 'darwin') {
@@ -331,7 +396,25 @@ function systemDesktop(): DesktopSystem {
     download: downloadDesktopInstaller,
     runWindowsInstaller,
     openDiskImage,
+    runningEngines: () => (process.platform === 'win32' ? listWindowsEngines() : []),
+    fileDigest,
+    stopProcess,
+    confirm: confirmOnTerminal,
   };
+}
+
+/** Ask on the terminal; undefined when stdin or stdout is not one. Anything but yes is no. */
+async function confirmOnTerminal(question: string): Promise<boolean | undefined> {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return undefined;
+  const prompt = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = await new Promise<string>((resolve) =>
+      prompt.question(`${question} [y/N] `, resolve),
+    );
+    return /^y(es)?$/i.test(answer.trim());
+  } finally {
+    prompt.close();
+  }
 }
 
 /**

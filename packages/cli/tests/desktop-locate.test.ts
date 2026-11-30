@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type DesktopHost, locateDesktop } from '../src/desktop/desktop-locate.js';
 import {
   detectLinuxPackageFormat,
+  listWindowsEngines,
   readInstalledDesktopVersion,
   readWindowsInstallRecord,
 } from '../src/desktop/desktop-system.js';
@@ -363,5 +364,38 @@ describe('installed version and package format', () => {
     expect(
       detectLinuxPackageFormat(host({ platform: 'linux', env: { PATH: '/usr/bin' } })),
     ).toBeUndefined();
+  });
+});
+
+describe('running Desktop engines (Windows)', () => {
+  it('reads one engine, several, none, and skips rows without a usable pid', () => {
+    const parse = (output: string) => listWindowsEngines({}, () => output);
+    const copy = 'C:\\hosts\\a1\\wrongstack-engine.exe';
+    expect(parse(JSON.stringify({ ProcessId: 7, ExecutablePath: copy }))).toEqual([
+      { pid: 7, path: copy },
+    ]);
+    expect(
+      parse(
+        '[{"ProcessId":7,"ExecutablePath":null},{"ProcessId":0},{"ProcessId":"8"},{"ProcessId":9,"ExecutablePath":""}]',
+      ),
+    ).toEqual([
+      { pid: 7, path: undefined },
+      { pid: 9, path: undefined },
+    ]);
+    expect(parse('  ')).toEqual([]);
+    expect(parse('not json')).toBeUndefined();
+  });
+
+  it('asks Windows PowerShell for wrongstack-engine.exe only, and reports an unreadable list', () => {
+    const queries: string[][] = [];
+    expect(
+      listWindowsEngines({ SystemRoot: 'D:\\Win' }, (command, args) => {
+        queries.push([command, ...args]);
+        return '[]';
+      }),
+    ).toEqual([]);
+    expect(queries[0]?.[0]).toBe('D:\\Win\\System32\\WindowsPowerShell\\v1.0\\powershell.exe');
+    expect(queries[0]?.at(-1)).toContain("Name='wrongstack-engine.exe'");
+    expect(listWindowsEngines({}, () => undefined)).toBeUndefined();
   });
 });
