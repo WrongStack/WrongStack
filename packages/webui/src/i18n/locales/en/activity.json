@@ -5810,6 +5810,32 @@
     "providerModel": "Provider / Model"
   },
   "adr": {
+    "docs": {
+      "open": "Write to docs",
+      "title": "Write decisions to the repository",
+      "description": "Every reviewed decision becomes a Markdown file, with an index, so it can be read and discussed in pull requests. Only files written here before are updated; hand-written files are left alone and nothing is deleted. The files are a copy: editing one never changes a decision.",
+      "dir": "Folder in the project",
+      "preview": "Check again",
+      "loading": "Checking the folder…",
+      "write": "Write files ({{count}})",
+      "written": "{{dir}}: {{count}} files written.",
+      "upToDate": "The folder is up to date.",
+      "close": "Close",
+      "unknown": "Written from another register (another machine, say); kept as they are:",
+      "actions": {
+        "create": "New",
+        "update": "Update",
+        "unchanged": "Unchanged",
+        "blocked": "Left alone"
+      }
+    },
+    "lineage": "Line of succession",
+    "search": "Search decisions, ids or paths",
+    "filter": "Filter by status",
+    "filterAll": "All",
+    "noMatch": "No decision matches this filter.",
+    "selectHint": "Open a decision",
+    "selectHintBody": "Choose a record to read and review it, or start a new proposal. Only decisions you accept guide agents.",
     "replace": "Propose replacement",
     "replacementHint": "The current decision stays active until you separately accept this replacement.",
     "history": {

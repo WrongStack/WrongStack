@@ -5,11 +5,17 @@ import { ArchitectureDecisionHistory } from '../../src/components/ArchitectureDe
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/portable-command-rpc', () => ({ invokePortableCommand: rpc }));
-vi.mock('@/i18n', () => ({
+const translate = vi.hoisted(() => ({
   useAppTranslation: () => ({
     t: (key: string, opts?: { revision?: number }) =>
       opts?.revision ? `${key}:${opts.revision}` : key,
   }),
+}));
+vi.mock('@/i18n', () => translate);
+// The history is the shared surface's: it translates through the package's i18n module.
+vi.mock('@wrongstack/project-surfaces/lib/i18n', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  ...translate,
 }));
 const current: ArchitectureDecision = {
   id: 'ADR-current',

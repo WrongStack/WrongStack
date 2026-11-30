@@ -5810,6 +5810,32 @@
     "providerModel": "Proveedor / Modelo"
   },
   "adr": {
+    "docs": {
+      "open": "Escribir en docs",
+      "title": "Escribir las decisiones en el repositorio",
+      "description": "Cada decisión revisada se convierte en un archivo Markdown, con un índice, para leerla y discutirla en pull requests. Solo se actualizan los archivos escritos aquí antes; los escritos a mano no se tocan y nada se borra. Los archivos son una copia: editarlos nunca cambia una decisión.",
+      "dir": "Carpeta del proyecto",
+      "preview": "Comprobar de nuevo",
+      "loading": "Comprobando la carpeta…",
+      "write": "Escribir archivos ({{count}})",
+      "written": "{{dir}}: {{count}} archivos escritos.",
+      "upToDate": "La carpeta está al día.",
+      "close": "Cerrar",
+      "unknown": "Escritos desde otro registro (otra máquina, por ejemplo); se conservan tal cual:",
+      "actions": {
+        "create": "Nuevo",
+        "update": "Actualizar",
+        "unchanged": "Sin cambios",
+        "blocked": "Sin tocar"
+      }
+    },
+    "lineage": "Cadena de sucesión",
+    "search": "Buscar decisiones, ids o rutas",
+    "filter": "Filtrar por estado",
+    "filterAll": "Todas",
+    "noMatch": "Ninguna decisión coincide con este filtro.",
+    "selectHint": "Abre una decisión",
+    "selectHintBody": "Elige un registro para leerlo y revisarlo, o inicia una nueva propuesta. Solo las decisiones que aceptas guían a los agentes.",
     "replace": "Propose replacement",
     "replacementHint": "The current decision stays active until you separately accept this replacement.",
     "history": {

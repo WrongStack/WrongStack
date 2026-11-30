@@ -263,6 +263,12 @@ export function runDesktopCommand(
       return runTodos(argument, context);
     case 'next':
       return runNext(argument, context);
+    case 'adr':
+      if (!argument) {
+        context.navigate({ page: 'adr' });
+        return HANDLED;
+      }
+      return runEngineCommand(command, argument, context);
     case 'export':
       return runExport(context);
     case 'help':

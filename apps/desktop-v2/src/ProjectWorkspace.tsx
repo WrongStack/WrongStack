@@ -28,6 +28,8 @@ import { entries, record } from './engine-values';
 import { FileWorkspace } from './FileWorkspace';
 import { MailboxUnread } from './MailboxUnread';
 import { isLive, type Project, sessionStatus, sessionTitle, sortSessions } from './model';
+import { AdrPending } from './AdrPending';
+import { ProjectAdr } from './ProjectAdr';
 import { ProjectAgentWorkspace } from './ProjectAgentWorkspace';
 import { ProjectAnalytics } from './ProjectAnalytics';
 import { ProjectAtlas } from './ProjectAtlas';
@@ -401,6 +403,8 @@ function ProjectContent({
             vm.setProjectPage('memory');
           }}
         />
+      ) : vm.projectPage === 'adr' ? (
+        <ProjectAdr key={project.id} projectId={project.id} http={http} command={command} />
       ) : vm.projectPage === 'automations' ? (
         <section className="project-automations">
           <header className="studio-heading">
@@ -589,6 +593,7 @@ function ProjectOverview({
         variant="overview"
         badges={{
           mailbox: <MailboxUnread command={command} trigger={mailboxActivity} />,
+          adr: <AdrPending command={command} />,
         }}
         after={
           <section className="project-tools-group">

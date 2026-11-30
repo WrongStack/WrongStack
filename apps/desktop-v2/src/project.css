@@ -1880,7 +1880,8 @@
     width: 100%;
   }
 }
-.project-tools-menu.overview .mailbox-unread {
+/* Through the copy column: its `> span` muted colour otherwise wins over the badge's. */
+.project-tools-menu.overview .project-tool-copy > .mailbox-unread {
   display: -webkit-box;
   margin-top: 4px;
   overflow: hidden;
@@ -1895,4 +1896,8 @@
   display: inline;
   margin: 0;
   font-size: 11px;
+}
+/* Proposals waiting for a person read as a caution, not as news. */
+.project-tools-menu.overview .project-tool-copy > .adr-pending {
+  color: hsl(var(--ws-warning));
 }

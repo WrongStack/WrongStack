@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T00:23:30.804Z",
+  "generatedAt": "2026-11-30T00:27:49.390Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6709,
-    "testFiles": 6648,
-    "sourceLines": 1375778,
+    "sourceFiles": 6720,
+    "testFiles": 6651,
+    "sourceLines": 1376978,
     "workspaceEdges": 268,
-    "moduleEdges": 19761,
+    "moduleEdges": 19808,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1065
+    "testOnlyExports": 1070
   },
   "errors": [],
   "packageCycles": [],
@@ -427,8 +427,8 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 615,
-      "testFiles": 426,
+      "sourceFiles": 617,
+      "testFiles": 428,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -447,7 +447,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 426
+          "testFiles": 428
         }
       ]
     },
@@ -785,8 +785,8 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 280,
-      "testFiles": 59,
+      "sourceFiles": 289,
+      "testFiles": 60,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -804,7 +804,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 59
+          "testFiles": 60
         }
       ]
     },
@@ -1424,6 +1424,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/activity-timestamps.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/adr-pending.test.ts",
         "projects": [
           "root-node"
         ]
@@ -3032,6 +3038,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/profile-surface-host.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/project-adr-review.test.ts",
         "projects": [
           "root-node"
         ]
@@ -23473,6 +23485,12 @@
         ]
       },
       {
+        "file": "packages/project-surfaces/tests/adr-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/project-surfaces/tests/analytics-dashboard-poll.test.tsx",
         "projects": [
           "root-node"
@@ -43048,7 +43066,7 @@
     },
     {
       "file": "apps/desktop-v2/src/useDesktop.ts",
-      "lines": 730,
+      "lines": 731,
       "relativeImports": 15
     },
     {
@@ -43316,6 +43334,14 @@
   ],
   "testOnlyExports": [
     {
+      "file": "apps/desktop-v2/src/AdrPending.tsx",
+      "name": "ADR_PENDING_POLL_MS"
+    },
+    {
+      "file": "apps/desktop-v2/src/AdrPending.tsx",
+      "name": "adrPendingCount"
+    },
+    {
       "file": "apps/desktop-v2/src/appearance.ts",
       "name": "hslHex"
     },
@@ -43582,6 +43608,10 @@
     {
       "file": "apps/desktop-v2/src/PdfFrame.tsx",
       "name": "looksLikePdf"
+    },
+    {
+      "file": "apps/desktop-v2/src/ProjectAdr.tsx",
+      "name": "engineAdrClient"
     },
     {
       "file": "apps/desktop-v2/src/ProjectRequirements.tsx",
@@ -45632,6 +45662,10 @@
       "name": "windowSpend"
     },
     {
+      "file": "packages/project-surfaces/src/adr/adr-model.ts",
+      "name": "adrShortId"
+    },
+    {
       "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
       "name": "_clearNormalizedPathCacheForTests"
     },
@@ -47022,6 +47056,10 @@
     {
       "file": "packages/webui/src/components/AgentsPage.tsx",
       "name": "getLastEventAt"
+    },
+    {
+      "file": "packages/webui/src/components/ArchitectureDecisionHistory.tsx",
+      "name": "ArchitectureDecisionHistory"
     },
     {
       "file": "packages/webui/src/components/ChatInput/code-detect.ts",

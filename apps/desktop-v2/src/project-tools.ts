@@ -20,6 +20,7 @@ import {
   Boxes,
   Building2,
   CalendarClock,
+  FileText,
   Gauge,
   GitBranch,
   GitPullRequest,
@@ -100,6 +101,7 @@ export const projectToolGroups: ProjectToolGroup[] = [
     id: 'quality',
     tools: [
       tool('reviews', ShieldCheck, 'overview.links.reviews'),
+      tool('adr', FileText, 'overview.links.adr'),
       tool('design', Palette, 'overview.links.design'),
       tool('deadcode', ScanSearch, 'overview.links.deadcode'),
     ],

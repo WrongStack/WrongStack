@@ -1,6 +1,10 @@
 {
   "schemaVersion": 1,
   "files": {
+    "apps/desktop-v2/src/AdrPending.tsx": [
+      "ADR_PENDING_POLL_MS",
+      "adrPendingCount"
+    ],
     "apps/desktop-v2/src/appearance.ts": [
       "hslHex",
       "paletteColors",
@@ -161,6 +165,9 @@
     ],
     "apps/desktop-v2/src/PdfFrame.tsx": [
       "looksLikePdf"
+    ],
+    "apps/desktop-v2/src/ProjectAdr.tsx": [
+      "engineAdrClient"
     ],
     "apps/desktop-v2/src/ProjectRequirements.tsx": [
       "requirementFields"
@@ -1280,6 +1287,9 @@
       "pruneWindow",
       "windowSpend"
     ],
+    "packages/project-surfaces/src/adr/adr-model.ts": [
+      "adrShortId"
+    ],
     "packages/project-surfaces/src/atlas/codemap-model.ts": [
       "_clearNormalizedPathCacheForTests",
       "_normalizedPathCacheSizeForTests",
@@ -2065,6 +2075,9 @@
     "packages/webui/src/components/AgentsPage.tsx": [
       "getIterations",
       "getLastEventAt"
+    ],
+    "packages/webui/src/components/ArchitectureDecisionHistory.tsx": [
+      "ArchitectureDecisionHistory"
     ],
     "packages/webui/src/components/ChatInput/code-detect.ts": [
       "unfenceCode"

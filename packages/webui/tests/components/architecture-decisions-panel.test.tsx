@@ -9,6 +9,11 @@ vi.mock('@/stores', () => ({
     selector({ projectRoot: fixture.projectRoot }),
 }));
 vi.mock('@/i18n', () => ({ useAppTranslation: () => ({ t: (key: string) => key }) }));
+// The panel is the shared surface's: it translates through the package's i18n module.
+vi.mock('@wrongstack/project-surfaces/lib/i18n', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useAppTranslation: () => ({ t: (key: string) => key }),
+}));
 const record = {
   projectId: 'project-a',
   id: 'ADR-fixture',
@@ -39,6 +44,52 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('architecture decision review panel', () => {
+  it('previews the docs folder before writing, writes only on request and reports the result', async () => {
+    const preview = {
+      dir: 'docs/adr',
+      files: [
+        { path: 'docs/adr/adr-1-provider.md', id: 'ADR-fixture', action: 'create' },
+        {
+          path: 'docs/adr/README.md',
+          action: 'blocked',
+          reason: 'A file not generated from the register has this name; it is left alone.',
+        },
+      ],
+      unknown: ['docs/adr/adr-deadbeef-foreign.md'],
+    };
+    const done = { ...preview, files: [preview.files[0], preview.files[1]] };
+    const after = {
+      ...preview,
+      files: [{ ...preview.files[0], action: 'unchanged' }, preview.files[1]],
+    };
+    let written = false;
+    fixture.rpc.mockImplementation(async (_name: string, args: string) => {
+      if (args.startsWith('list-json')) return page;
+      if (args.startsWith('docs-preview-json'))
+        return { message: JSON.stringify(written ? after : preview) };
+      if (args.startsWith('docs-write-json')) {
+        written = true;
+        return { message: JSON.stringify(done) };
+      }
+      return { message: JSON.stringify(record) };
+    });
+    render(<ArchitectureDecisionsPanel sessionId="conversation-a" />);
+    fireEvent.click(await screen.findByRole('button', { name: /activity:adr\.docs\.open/ }));
+    expect(await screen.findByText('docs/adr/adr-1-provider.md')).toBeTruthy();
+    expect(screen.getByText(/left alone/)).toBeTruthy();
+    expect(screen.getByText('docs/adr/adr-deadbeef-foreign.md')).toBeTruthy();
+    expect(fixture.rpc.mock.calls.some(([, args]) => args.startsWith('docs-write'))).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'activity:adr.docs.write' }));
+    await waitFor(() =>
+      expect(fixture.rpc.mock.calls.some(([, args]) => args === 'docs-write-json docs/adr')).toBe(
+        true,
+      ),
+    );
+    expect(await screen.findByText('activity:adr.docs.upToDate')).toBeTruthy();
+    expect(screen.getByText('activity:adr.docs.written')).toBeTruthy();
+  });
+
   it('starts a replacement of an accepted decision as a separate proposal with its checks', async () => {
     const accepted = {
       ...record,

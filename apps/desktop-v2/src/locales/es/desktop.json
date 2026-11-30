@@ -62,6 +62,7 @@
     "commits": "{{count, number}} commits"
   },
   "pages": {
+    "adr": "Decisiones de arquitectura",
     "files": "Archivos",
     "changes": "Cambios",
     "memory": "Memoria",
@@ -267,6 +268,7 @@
     "mcpContent": "Recursos y prompts MCP",
     "addFile": "Añadir archivo del proyecto",
     "skillMention": "Insertar mención de habilidad",
+    "workflowTags": "Etiquetas de flujo de trabajo",
     "contextPanel": "Contexto e instrucciones",
     "commands": "Comandos de escritorio",
     "refineBeforeSend": "Refinar antes de enviar",
@@ -722,6 +724,7 @@
       "count": "Paquetes indexados: {{count}}"
     },
     "links": {
+      "adr": "Revisa propuestas y acepta las decisiones que guían a los agentes.",
       "techstack": "Inventario de dependencias, evidencias del registro, investigación y corrección.",
       "kit": "Capacidades reutilizables, contratos tipados, pruebas y evidencias de ejecución.",
       "mailbox": "Lee la correspondencia del proyecto, los acuses de recibo y las respuestas de los agentes.",
@@ -7189,6 +7192,7 @@
       "App": "Aplicación"
     },
     "cmd": {
+      "adr": "Revisar y aceptar decisiones de arquitectura",
       "stop": "Detener el turno activo",
       "queue": "Ver los prompts pendientes o poner en cola el texto tras este comando",
       "btw": "Enviar el texto siguiente con la entrega Mensaje / BTW",
@@ -9585,6 +9589,7 @@
     "visibleFiles": "{{count}} archivos visibles",
     "unread": "{{count}} sin leer",
     "newestFrom": "el más reciente de {{from}}: {{subject}}",
+    "adrPending": "{{count}} pendientes de revisión",
     "image": "Imagen",
     "openImage": "Abrir imagen",
     "mcp": {

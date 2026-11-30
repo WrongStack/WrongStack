@@ -5810,6 +5810,32 @@
     "providerModel": "Sağlayıcı / Model"
   },
   "adr": {
+    "docs": {
+      "open": "Docs’a yaz",
+      "title": "Kararları repoya yaz",
+      "description": "İncelenmiş her karar, bir dizinle birlikte Markdown dosyasına dönüşür; böylece pull request’lerde okunup tartışılabilir. Yalnızca daha önce buradan yazılan dosyalar güncellenir; elle yazılmış dosyalara dokunulmaz, hiçbir şey silinmez. Dosyalar bir kopyadır: birini düzenlemek kararı değiştirmez.",
+      "dir": "Projedeki klasör",
+      "preview": "Yeniden kontrol et",
+      "loading": "Klasör kontrol ediliyor…",
+      "write": "Dosyaları yaz ({{count}})",
+      "written": "{{dir}}: {{count}} dosya yazıldı.",
+      "upToDate": "Klasör güncel.",
+      "close": "Kapat",
+      "unknown": "Başka bir kayıttan (örneğin başka bir makineden) yazılmış; olduğu gibi bırakıldı:",
+      "actions": {
+        "create": "Yeni",
+        "update": "Güncellenecek",
+        "unchanged": "Değişmedi",
+        "blocked": "Dokunulmadı"
+      }
+    },
+    "lineage": "Ardıllık zinciri",
+    "search": "Karar, kimlik ya da yol ara",
+    "filter": "Duruma göre filtrele",
+    "filterAll": "Tümü",
+    "noMatch": "Bu filtreye uyan karar yok.",
+    "selectHint": "Bir karar aç",
+    "selectHintBody": "Okumak ve incelemek için bir kayıt seç ya da yeni bir öneri başlat. Yalnızca kabul ettiğin kararlar ajanlara yön verir.",
     "replace": "Yerine yeni karar öner",
     "replacementHint": "Mevcut karar, bu yeni öneriyi ayrıca kabul edene kadar etkin kalır.",
     "history": {

@@ -27,6 +27,7 @@ export const PROJECT_PAGES = [
   'chronicle',
   'mailbox',
   'worktrees',
+  'adr',
   'kit',
   'github',
   'techstack',

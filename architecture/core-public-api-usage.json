@@ -149,8 +149,8 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 229,
-      "typeOnly": 63,
+      "files": 236,
+      "typeOnly": 70,
       "runtimeOrMixed": 203
     },
     "@wrongstack/core/tasking": {
@@ -10973,6 +10973,60 @@
     },
     {
       "specifier": "@wrongstack/core/storage",
+      "file": "packages/project-surfaces/src/adr/adr-model.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/project-surfaces/src/adr/AdrChecksEditor.tsx",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/project-surfaces/src/adr/AdrDecisionView.tsx",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/project-surfaces/src/adr/AdrEditor.tsx",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/project-surfaces/src/adr/AdrFields.tsx",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/project-surfaces/src/adr/AdrHistory.tsx",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/project-surfaces/src/adr/AdrWorkspace.tsx",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/project-surfaces/src/adr/useAdrRegistry.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/project-surfaces/tests/adr-model.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
       "file": "packages/runtime/src/container.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -11633,19 +11687,7 @@
     },
     {
       "specifier": "@wrongstack/core/storage",
-      "file": "packages/webui/src/components/ArchitectureDecisionChecksEditor.tsx",
-      "typeOnly": 1,
-      "runtimeOrMixed": 0
-    },
-    {
-      "specifier": "@wrongstack/core/storage",
       "file": "packages/webui/src/components/ArchitectureDecisionHistory.tsx",
-      "typeOnly": 1,
-      "runtimeOrMixed": 0
-    },
-    {
-      "specifier": "@wrongstack/core/storage",
-      "file": "packages/webui/src/components/ArchitectureDecisionsPanel.tsx",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

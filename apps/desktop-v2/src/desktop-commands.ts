@@ -74,6 +74,7 @@ type CommandAction =
   | 'save'
   | 'todos'
   | 'next'
+  | 'adr'
   | 'export';
 
 export interface DesktopCommand {
@@ -462,6 +463,14 @@ export const desktopCommands: readonly DesktopCommand[] = [
     description: 'Open the project’s worktrees',
     action: 'open',
     opens: page('worktrees'),
+  },
+  {
+    name: '/adr',
+    category: 'Project',
+    usage:
+      '[list|show|propose|revise|accept|reject|deprecate|history|revision|export|import|check|docs-write]',
+    description: 'Review and accept architecture decisions',
+    action: 'adr',
   },
   {
     name: '/automations',

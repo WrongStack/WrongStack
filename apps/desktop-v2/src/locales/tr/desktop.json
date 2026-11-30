@@ -62,6 +62,7 @@
     "commits": "{{count, number}} commit"
   },
   "pages": {
+    "adr": "Mimari kararlar",
     "files": "Dosyalar",
     "changes": "Değişiklikler",
     "memory": "Bellek",
@@ -267,6 +268,7 @@
     "mcpContent": "MCP kaynakları ve promptları",
     "addFile": "Proje dosyası ekle",
     "skillMention": "Beceri anması ekle",
+    "workflowTags": "İş akışı etiketleri",
     "contextPanel": "Bağlam ve talimatlar",
     "commands": "Masaüstü komutları",
     "refineBeforeSend": "Göndermeden önce iyileştir",
@@ -722,6 +724,7 @@
       "count": "İndekslenen paket: {{count}}"
     },
     "links": {
+      "adr": "Önerileri inceleyin ve ajanları yönlendiren kararları kabul edin.",
       "techstack": "Bağımlılık envanteri, kayıt defteri kanıtları, araştırma ve düzeltme.",
       "kit": "Yeniden kullanılabilir yetenekler, tipli sözleşmeler, testler ve çalışma kanıtları.",
       "mailbox": "Proje yazışmalarını, alındıları ve ajan yanıtlarını oku.",
@@ -7189,6 +7192,7 @@
       "App": "Uygulama"
     },
     "cmd": {
+      "adr": "Mimari kararları inceleyin ve kabul edin",
       "stop": "Etkin turu durdur",
       "queue": "Bekleyen istemleri incele ya da bu komuttan sonraki metni sıraya al",
       "btw": "Sonraki metni Mesaj / BTW teslimiyle gönder",
@@ -9585,6 +9589,7 @@
     "visibleFiles": "{{count}} görünür dosya",
     "unread": "{{count}} okunmamış",
     "newestFrom": "en yenisi {{from}} kişisinden: {{subject}}",
+    "adrPending": "{{count}} inceleme bekliyor",
     "image": "Görsel",
     "openImage": "Görseli aç",
     "mcp": {

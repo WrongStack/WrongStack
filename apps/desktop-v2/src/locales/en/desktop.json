@@ -62,6 +62,7 @@
     "commits": "{{count, number}} commits"
   },
   "pages": {
+    "adr": "Architecture decisions",
     "files": "Files",
     "changes": "Changes",
     "memory": "Memory",
@@ -267,6 +268,7 @@
     "mcpContent": "MCP resources & prompts",
     "addFile": "Add project file",
     "skillMention": "Insert skill mention",
+    "workflowTags": "Workflow tags",
     "contextPanel": "Context & instructions",
     "commands": "Desktop commands",
     "refineBeforeSend": "Refine before sending",
@@ -722,6 +724,7 @@
       "count": "Indexed packages: {{count}}"
     },
     "links": {
+      "adr": "Review proposals and accept the decisions that guide agents.",
       "techstack": "Dependency inventory, registry evidence, research and remediation.",
       "kit": "Reusable capabilities, typed contracts, tests and run evidence.",
       "mailbox": "Read project correspondence, receipts and agent replies.",
@@ -7189,6 +7192,7 @@
       "App": "App"
     },
     "cmd": {
+      "adr": "Review and accept architecture decisions",
       "stop": "Stop the active turn",
       "queue": "Inspect pending prompts, or queue the text after this command",
       "btw": "Send the following text using Message / BTW delivery",
@@ -9585,6 +9589,7 @@
     "visibleFiles": "{{count}} visible files",
     "unread": "{{count}} unread",
     "newestFrom": "newest from {{from}}: {{subject}}",
+    "adrPending": "{{count}} awaiting review",
     "image": "Image",
     "openImage": "Open image",
     "mcp": {

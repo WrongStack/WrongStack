@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -341,9 +341,35 @@ try {
     path: path.join(reportDir, 'mobile-superseded-history.png'),
     fullPage: true,
   });
+  // Docs export into the scratch project: preview first, a hand-written file left alone.
+  await mkdir(path.join(projectRoot, 'docs', 'adr'), { recursive: true });
+  await writeFile(path.join(projectRoot, 'docs', 'adr', 'adr-001-manual.md'), '# Manual\n');
+  await page.getByRole('button', { name: 'Write to docs', exact: true }).click();
+  await page.getByText('docs/adr/README.md', { exact: true }).waitFor();
+  assert.deepEqual(
+    (await readdir(path.join(projectRoot, 'docs', 'adr'))).sort(),
+    ['adr-001-manual.md'],
+    'The preview must not write anything',
+  );
+  await page.screenshot({ path: path.join(reportDir, 'mobile-docs-preview.png'), fullPage: true });
+  await page.getByRole('button', { name: /^Write files \(/ }).click();
+  await page.getByRole('status').filter({ hasText: 'files written' }).waitFor();
+  await page.getByText('The folder is up to date.').waitFor();
+  const docsFiles = (await readdir(path.join(projectRoot, 'docs', 'adr'))).sort();
+  // Superseded predecessor, accepted replacement, rejected worker proposal, the index, the manual file.
+  assert.equal(docsFiles.length, 5, docsFiles.join(', '));
+  assert.ok(docsFiles.includes('README.md'));
+  assert.equal(
+    await readFile(path.join(projectRoot, 'docs', 'adr', 'adr-001-manual.md'), 'utf8'),
+    '# Manual\n',
+  );
+  const index = await readFile(path.join(projectRoot, 'docs', 'adr', 'README.md'), 'utf8');
+  assert.match(index, /Revised provider boundary/);
+  await page.screenshot({ path: path.join(reportDir, 'mobile-docs-written.png'), fullPage: true });
+
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: proposal inbox, explicit review, compliance, persistence, JSON/Markdown transfer, read-only revision history and explicit replacement acceptance with an atomically superseded predecessor; desktop/mobile geometry; no page errors.',
+    'PASS: proposal inbox, explicit review, compliance, persistence, JSON/Markdown transfer, read-only revision history and explicit replacement acceptance with an atomically superseded predecessor; docs export preview and write; desktop/mobile geometry; no page errors.',
   );
   console.log(`Screenshots: ${reportDir}`);
 } finally {

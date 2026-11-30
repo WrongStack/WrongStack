@@ -5810,6 +5810,32 @@
     "providerModel": "Fournisseur / Modèle"
   },
   "adr": {
+    "docs": {
+      "open": "Écrire dans docs",
+      "title": "Écrire les décisions dans le dépôt",
+      "description": "Chaque décision examinée devient un fichier Markdown, avec un index, pour être lue et discutée dans les pull requests. Seuls les fichiers écrits ici auparavant sont mis à jour ; les fichiers écrits à la main restent intacts et rien n’est supprimé. Les fichiers sont une copie : les modifier ne change jamais une décision.",
+      "dir": "Dossier du projet",
+      "preview": "Vérifier à nouveau",
+      "loading": "Vérification du dossier…",
+      "write": "Écrire les fichiers ({{count}})",
+      "written": "{{dir}} : {{count}} fichiers écrits.",
+      "upToDate": "Le dossier est à jour.",
+      "close": "Fermer",
+      "unknown": "Écrits depuis un autre registre (une autre machine, par exemple) ; conservés tels quels :",
+      "actions": {
+        "create": "Nouveau",
+        "update": "Mise à jour",
+        "unchanged": "Inchangé",
+        "blocked": "Laissé tel quel"
+      }
+    },
+    "lineage": "Chaîne de succession",
+    "search": "Rechercher décisions, identifiants ou chemins",
+    "filter": "Filtrer par statut",
+    "filterAll": "Toutes",
+    "noMatch": "Aucune décision ne correspond à ce filtre.",
+    "selectHint": "Ouvrir une décision",
+    "selectHintBody": "Choisissez un enregistrement à lire et à examiner, ou commencez une nouvelle proposition. Seules les décisions que vous acceptez guident les agents.",
     "replace": "Propose replacement",
     "replacementHint": "The current decision stays active until you separately accept this replacement.",
     "history": {

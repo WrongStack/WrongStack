@@ -5810,6 +5810,32 @@
     "providerModel": "Anbieter / Modell"
   },
   "adr": {
+    "docs": {
+      "open": "In Docs schreiben",
+      "title": "Entscheidungen ins Repository schreiben",
+      "description": "Jede geprüfte Entscheidung wird zu einer Markdown-Datei mit Index, damit sie in Pull Requests gelesen und diskutiert werden kann. Nur hier zuvor geschriebene Dateien werden aktualisiert; handgeschriebene bleiben unberührt, nichts wird gelöscht. Die Dateien sind eine Kopie: Eine Änderung daran ändert keine Entscheidung.",
+      "dir": "Ordner im Projekt",
+      "preview": "Erneut prüfen",
+      "loading": "Ordner wird geprüft…",
+      "write": "Dateien schreiben ({{count}})",
+      "written": "{{dir}}: {{count}} Dateien geschrieben.",
+      "upToDate": "Der Ordner ist aktuell.",
+      "close": "Schließen",
+      "unknown": "Aus einem anderen Register geschrieben (etwa von einem anderen Rechner); unverändert behalten:",
+      "actions": {
+        "create": "Neu",
+        "update": "Aktualisieren",
+        "unchanged": "Unverändert",
+        "blocked": "Unberührt"
+      }
+    },
+    "lineage": "Nachfolgekette",
+    "search": "Entscheidungen, IDs oder Pfade suchen",
+    "filter": "Nach Status filtern",
+    "filterAll": "Alle",
+    "noMatch": "Keine Entscheidung passt zu diesem Filter.",
+    "selectHint": "Eine Entscheidung öffnen",
+    "selectHintBody": "Wähle einen Eintrag zum Lesen und Prüfen oder beginne einen neuen Vorschlag. Nur Entscheidungen, die du annimmst, leiten Agenten.",
     "replace": "Propose replacement",
     "replacementHint": "The current decision stays active until you separately accept this replacement.",
     "history": {
