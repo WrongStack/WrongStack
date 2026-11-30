@@ -42,7 +42,7 @@ export function durationText(value: unknown, locale?: string): string {
  * emphasis, inline code, links and table rules give way to their words; long text ends in "…".
  */
 export function markdownExcerpt(markdown: string, max = 100): string {
-  const lines = markdown.slice(0, EXCERPT_SOURCE_LIMIT).split('\n');
+  const lines = excerptPrefix(markdown, EXCERPT_SOURCE_LIMIT).split('\n');
   let textFollows = false;
   for (let i = lines.length - 1; i >= 0; i--) {
     const line = lines[i] ?? '';
@@ -85,12 +85,18 @@ export function markdownExcerpt(markdown: string, max = 100): string {
   return plain.length > limit
     ? limit === 1
       ? '…'
-      : `${plain.slice(0, limit - 1).trimEnd()}…`
+      : `${excerptPrefix(plain, limit - 1).trimEnd()}…`
     : plain;
 }
 
 /** A preview reads only the start of a long message. */
 const EXCERPT_SOURCE_LIMIT = 4000;
+
+/** Keep the UTF-16 size limit without cutting a surrogate pair in half. */
+function excerptPrefix(text: string, limit: number): string {
+  const last = text.codePointAt(limit - 1);
+  return text.slice(0, last !== undefined && last > 0xffff ? limit - 1 : limit);
+}
 
 /** A closing ATX sequence ("## Title ##") is not part of the title. */
 function trimHeadingEnd(title: string): string {

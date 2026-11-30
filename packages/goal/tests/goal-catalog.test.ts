@@ -111,6 +111,23 @@ describe('project Goal catalog', () => {
     });
   });
 
+  it('never reads 100% while a task is unfinished', async () => {
+    const saved = await graph();
+    const phase = [...saved.phases.values()][0]!;
+    const template = [...phase.taskGraph.nodes.values()][0]!;
+    phase.taskGraph.nodes.clear();
+    for (let i = 0; i < 200; i++) {
+      const id = `t${i}`;
+      phase.taskGraph.nodes.set(id, { ...template, id, status: i < 199 ? 'completed' : 'pending' });
+    }
+    expect(summarizeGoal(saved)).toMatchObject({ completedTasks: 199, percentComplete: 99 });
+    phase.taskGraph.nodes.get('t199')!.status = 'completed';
+    expect(summarizeGoal(saved).percentComplete).toBe(100);
+    for (const node of phase.taskGraph.nodes.values()) node.status = 'pending';
+    phase.taskGraph.nodes.get('t0')!.status = 'completed';
+    expect(summarizeGoal(saved).percentComplete).toBe(1);
+  });
+
   it('reports persisted pause only for a live owner and stopped after owner exit', async () => {
     const saved = await graph();
     saved.runState = 'paused';

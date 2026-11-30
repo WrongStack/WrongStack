@@ -202,7 +202,8 @@ export async function handleProviderRoute(
     msg.type === 'providers.saved' ||
     msg.type === 'provider.models' ||
     msg.type === 'acp.config_options' ||
-    msg.type === 'acp.mode'
+    msg.type === 'acp.mode' ||
+    msg.type === 'acp.commands'
   )
     ws = correlatedReply(ws, msg.payload, [msg.type, 'key.operation_result']).socket;
   else if (msg.type.startsWith('hq.'))
@@ -322,6 +323,37 @@ async function dispatchProviderRoute(
             agentId,
             error: errMessage(error),
           },
+        });
+      }
+      return true;
+    }
+    case 'acp.commands': {
+      // The session's ACP agent's live native slash commands for the
+      // composer's autocomplete. The read never starts the agent: a session
+      // with no live leader (no turn yet) answers with an empty list.
+      const payload = asPayloadRecord(msg);
+      const agentId = payload && requiredString(payload, 'agentId');
+      const sessionId =
+        typeof payload?.['sessionId'] === 'string' && payload['sessionId'].trim().length > 0
+          ? payload['sessionId'].trim()
+          : undefined;
+      if (!agentId) {
+        send(ws, {
+          type: 'acp.commands',
+          payload: { ok: false, error: 'An ACP agent id is required' },
+        });
+        return true;
+      }
+      try {
+        if (!routes.acpCommands) throw new Error('ACP commands are unavailable in this host');
+        send(ws, {
+          type: 'acp.commands',
+          payload: { ok: true, ...(await routes.acpCommands(agentId, sessionId)) },
+        });
+      } catch (error) {
+        send(ws, {
+          type: 'acp.commands',
+          payload: { ok: false, agentId, error: errMessage(error) },
         });
       }
       return true;

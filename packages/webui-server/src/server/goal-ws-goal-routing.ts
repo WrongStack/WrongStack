@@ -120,6 +120,19 @@ export async function routeToSelectedGoal(
     }
   }
   await goal.handleMessage(ws, msg);
+  // A Goal left without a board — a start that never built one (lease busy,
+  // stopped while acquiring it) or a goal.clear / successful goal.revert —
+  // would stay registered as a graph-less entry, which the guard above counts
+  // as a live Goal: eight of them refused every further Goal until restart.
+  if (
+    !goal.graph &&
+    !goal.startInFlight &&
+    !goal.runPromise &&
+    host.goals.get(selectedId) === goal
+  ) {
+    host.goals.delete(selectedId);
+    goal.dispose();
+  }
   await host.broadcastCatalog();
   return true;
 }

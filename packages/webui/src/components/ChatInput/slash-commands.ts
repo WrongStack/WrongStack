@@ -3,7 +3,7 @@ import { engineSlashCommands } from './slash-routing-engine.js';
 
 // Slash command registry and matching utilities for ChatInput
 
-type SlashCategory = 'Run' | 'Session' | 'Inspect' | 'Agent' | 'Config' | 'App';
+type SlashCategory = 'Run' | 'Session' | 'Inspect' | 'Agent' | 'Config' | 'App' | 'External';
 
 export interface SlashCommandDef {
   name: string;
@@ -313,12 +313,30 @@ export const SLASH_CATEGORY_ORDER: SlashCategory[] = [
   'Agent',
   'Config',
   'App',
+  // The session's ACP agent's own commands, last so local ones never scroll.
+  'External',
 ];
 
-export function matchSlash(query: string): SlashCommandDef[] {
+export function matchSlash(
+  query: string,
+  external: readonly SlashCommandDef[] = [],
+): SlashCommandDef[] {
   const q = query.toLowerCase();
   // The engine's own commands (the TUI's that need no terminal) follow the WebUI's.
-  const all: SlashCommandDef[] = [...SLASH_COMMANDS, ...engineSlashCommands(SLASH_COMMANDS)];
+  const local: SlashCommandDef[] = [...SLASH_COMMANDS, ...engineSlashCommands(SLASH_COMMANDS)];
+  // An external agent's commands come last, and only under a name nothing
+  // local owns — a native `/review` must never shadow the WebUI's own.
+  const taken = new Set(
+    local.flatMap((c) => [c.name, ...(c.aliases ?? [])]).map((name) => name.toLowerCase()),
+  );
+  const seen = new Set<string>();
+  const externals = external.filter((c) => {
+    const name = c.name.toLowerCase();
+    if (taken.has(name) || seen.has(name)) return false;
+    seen.add(name);
+    return true;
+  });
+  const all: SlashCommandDef[] = [...local, ...externals];
   if (q === '/' || q === '') {
     // When no query is given, hide commands marked as hidden.
     return all.filter((c) => !c.hidden);

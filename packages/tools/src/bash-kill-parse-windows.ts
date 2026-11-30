@@ -205,11 +205,13 @@ export function parseWindowsKillCommand(command: string, input: string): KillCom
   // Uses greedier capture with end anchor to grab the full name. Also
   // accepts the colon-attached form `-Name:node` and a quoted value after
   // the colon (`-Name:'node'`, `-Name:"node"`), which PowerShell binds
-  // identically to the space form.
+  // identically to the space form, and allows preceding PowerShell flags
+  // such as `-Force` or `-ErrorAction SilentlyContinue` (without crossing
+  // shell separators `;`, `|`, `&`).
   // `*`, `?`, `[`/`]` are PowerShell wildcards (`-Name nod*`); excluding
   // them left a wildcard kill unparsed and therefore unblocked.
   const stopProcNameMatch = normalized.match(
-    /^(?:stop-process|kill|spps)\s+-(?:name|nam|na|n)(?::\s*['"]?([a-zA-Z0-9_.*?[\]-]+)['"]?|\s+(?:['"]([a-zA-Z0-9_.*?[\]-]+)['"]|([a-zA-Z0-9_.*?[\]-]+)))(?:\s|$)/i,
+    /^(?:stop-process|kill|spps)\s+(?:[^;|&]*?\s)?-(?:name|nam|na|n)(?::\s*['"]?([a-zA-Z0-9_.*?[\]-]+)['"]?|\s+(?:['"]([a-zA-Z0-9_.*?[\]-]+)['"]|([a-zA-Z0-9_.*?[\]-]+)))(?:\s|$)/i,
   );
   const stopProcName = stopProcNameMatch?.[1] ?? stopProcNameMatch?.[2] ?? stopProcNameMatch?.[3];
   if (stopProcName) {

@@ -45,6 +45,10 @@ export function movePhaseTask(
 
   const node = from.taskGraph.nodes.get(taskId);
   if (!node) return false;
+  // A worker is executing it in `from` (and its worktree) and reports back to
+  // that phase: the completion would miss the moved node and fail the phase,
+  // and the target phase would never run an `in_progress` task.
+  if (node.status === 'in_progress') return false;
 
   const dependents = from.taskGraph.edges
     .filter((e) => e.from === taskId && e.type === 'depends_on')
@@ -160,6 +164,12 @@ export function addPhaseTask(
 function clearPhaseIntegrationMetadata(phase: PhaseNode): void {
   if (!phase.metadata) return;
   const nextMeta = { ...phase.metadata };
+  // A merged phase's checkout was released with its work already on base.
+  // Keeping its resume identity would make acquirePhaseWorktree adopt that
+  // removed checkout once `integrationStatus` (the guard against exactly
+  // this) is cleared below, failing the reopened phase. Unmerged checkouts
+  // (needs review, failed phase) still hold work and stay adoptable.
+  if (nextMeta['integrationStatus'] === 'merged') delete nextMeta['worktreeResume'];
   delete nextMeta['integrationStatus'];
   delete nextMeta['integrationBranch'];
   delete nextMeta['integrationWorktreeDir'];
@@ -201,6 +211,9 @@ function reopenPhaseForPendingWork(ctx: PhaseBoardMutationContext, phase: PhaseN
 export function requeuePhaseTask(ctx: PhaseBoardMutationContext, taskId: string): boolean {
   const phase = findPhaseOfTaskInGraph(ctx.graph, taskId);
   if (!phase) return false;
+  // Its worker is still running: marking it pending would be overwritten by
+  // that worker's completion, so the requeue would silently never run.
+  if (phase.taskGraph.nodes.get(taskId)?.status === 'in_progress') return false;
   const tracker = ctx.getTrackerForPhase(phase);
   tracker.updateNodeStatus(taskId, 'pending');
   ctx.taskRetryCounts.delete(`${phase.id}:${taskId}`);

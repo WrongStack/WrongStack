@@ -8,6 +8,7 @@ import {
   type ArchitectureDecisionStore,
   validateDecisionContent,
 } from '@wrongstack/core/storage';
+import { toErrorMessage } from '@wrongstack/core/utils';
 import { ADR_DOCS_INDEX, resolveAdrDocsDir } from './adr-docs.js';
 
 /** Files read per run and bytes per file: a docs folder, not a dump. */
@@ -232,7 +233,7 @@ export function parseAdrMarkdown(
   try {
     valid = validateDecisionContent(proposal);
   } catch (error) {
-    return { ...base, reason: error instanceof Error ? error.message : String(error) };
+    return { ...base, reason: toErrorMessage(error) };
   }
   return {
     ...base,
@@ -351,7 +352,7 @@ export async function importAdrDocs(
       return {
         ...file,
         action: 'failed',
-        reason: error instanceof Error ? error.message : String(error),
+        reason: toErrorMessage(error),
       };
     }
   });

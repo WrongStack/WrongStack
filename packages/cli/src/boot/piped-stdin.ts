@@ -12,6 +12,7 @@
  */
 
 import type { Readable } from 'node:stream';
+import { normalizeWorkflowDraft } from '@wrongstack/contracts/types/workflow-tags';
 
 /** `process.stdin` in production; any readable in tests. */
 export type PipedStdinSource = Readable & {
@@ -115,7 +116,8 @@ export function readPipedStdin(
 
 /** Join the argv prompt with piped context. The prompt stays first: it is the instruction. */
 export function appendPipedStdin(query: string, piped: string): string {
-  if (!piped) return query;
+  const prompt = normalizeWorkflowDraft(query);
+  if (!piped) return prompt;
   if (!query.trim()) return piped;
-  return `${query}\n\n<stdin>\n${piped}\n</stdin>`;
+  return `${prompt}\n\n<stdin>\n${piped}\n</stdin>`;
 }

@@ -194,8 +194,24 @@ export function agentTabList(
     if (view.isLeader || view.id === 'leader' || view.id === fleet.leaderId) continue;
     const known = next[view.id];
     if (known) {
-      if (!known.task && view.description)
-        next = { ...next, [view.id]: { ...known, task: view.description } };
+      const task = known.task || view.description;
+      // A status update creates a transcript row, but it does not supply the worker's output.
+      const fallback = known.entries.every((entry) => entry.kind === 'status')
+        ? fleetEntries(view, fleet.agentTranscripts.get(view.id))
+        : [];
+      if (fallback.length || task !== known.task)
+        next = {
+          ...next,
+          [view.id]: {
+            ...known,
+            ...(task ? { task } : {}),
+            entries: fallback.length
+              ? [...fallback, ...known.entries]
+                  .sort((a, b) => a.ts.localeCompare(b.ts))
+                  .slice(-MAX_ENTRIES)
+              : known.entries,
+          },
+        };
       continue;
     }
     next = {

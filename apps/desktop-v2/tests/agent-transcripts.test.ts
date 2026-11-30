@@ -257,6 +257,51 @@ describe('subagent transcripts', () => {
     ]);
   });
 
+  it.each([false, true])(
+    'shows recorded fleet output for a worker without direct content (status frame: %s)',
+    (statusFrame) => {
+      const at = Date.parse('2026-11-18T10:11:12Z');
+      let state = reduceEngine(emptyEngineState, {
+        type: 'session.start',
+        payload: { sessionId: 's' },
+      });
+      state = reduceEngine(state, {
+        type: 'subagent.event',
+        at,
+        payload: { sessionId: 's', subagentId: 'w1', kind: 'spawned', name: 'Bob' },
+      });
+      state = reduceEngine(state, {
+        type: 'subagent.event',
+        at: at + 1000,
+        payload: {
+          sessionId: 's',
+          subagentId: 'w1',
+          kind: 'task_completed',
+          status: 'success',
+          finalText: 'Two issues found.',
+        },
+      });
+      if (statusFrame)
+        state = reduceEngine(state, {
+          type: 'agent.status_changed',
+          payload: {
+            sessionId: 's',
+            subagentId: 'w1',
+            agentName: 'Bob',
+            status: 'completed',
+            ts: new Date(at + 2000).toISOString(),
+          },
+        });
+      const tab = agentTabList(state.agents, state.fleet)['w1'];
+      expect(tab?.status).toBe('completed');
+      expect(
+        tab?.entries.filter((entry) => entry.kind === 'text').map((entry) => entry.content),
+      ).toEqual(['Two issues found.']);
+      if (statusFrame)
+        expect(tab?.entries.at(-1)).toMatchObject({ kind: 'status', content: 'completed' });
+    },
+  );
+
   it('shows the engine fleet gauge beside the agent tabs', () => {
     const subagent = {
       type: 'subagent.event',

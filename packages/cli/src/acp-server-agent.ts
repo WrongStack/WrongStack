@@ -104,6 +104,8 @@ export interface AcpServerAgentFactory {
     systemPrompt?: SessionSystemPrompt,
   ): Promise<Agent>;
   prepareProvider(): Promise<void>;
+  /** The same services the lazy session agents will use to build commands. */
+  commandContainer(): Agent['container'];
   /** Stop and forget the MCP servers connected for this ACP session. */
   disposeSession(sessionId: string): void;
   /**
@@ -556,6 +558,8 @@ export function buildAcpServerAgentFactory(
         : {}),
     });
   } as AcpServerAgentFactory;
+
+  agentFor.commandContainer = () => container;
 
   agentFor.selectModel = async (agent: Agent, providerId: string, modelId: string) => {
     const ctx = agent.ctx;

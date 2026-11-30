@@ -3,6 +3,8 @@
  * the ACP registry runs it on a fresh machine) and pick the provider up once
  * `wstack auth` has written it, without a restart.
  */
+import { TOKENS } from '@wrongstack/contracts/kernel';
+import { resolveWstackPaths } from '@wrongstack/core/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const built = vi.hoisted(() => ({
@@ -31,6 +33,10 @@ vi.mock('../src/acp-server-agent.js', () => {
       built.factories.push(record);
       return Object.assign(async (sessionId: string) => ({ sessionId }) as never, {
         prepareProvider: built.prepareProvider,
+        commandContainer: () => ({
+          safeResolve: (token: unknown) =>
+            token === TOKENS.ConfigStore ? { get: () => deps.config } : undefined,
+        }),
         disposeSession: (sessionId: string) => record.disposed.push(sessionId),
         selectModel: async (_agent: unknown, providerId: string, modelId: string) => {
           record.selected.push(`${providerId}/${modelId}`);
@@ -61,8 +67,8 @@ import { ACP_LOGIN_HINT, createAcpServerRuntime } from '../src/acp-server-runtim
 
 const CONFIGURED = { provider: 'openai', model: 'gpt-4o-mini' };
 
-function deps(config: Record<string, unknown> = {}) {
-  return { config, cwd: '/tmp/project', flags: {} } as never;
+function deps(config: Record<string, unknown> = {}, paths?: ReturnType<typeof resolveWstackPaths>) {
+  return { config, cwd: '/tmp/project', flags: {}, paths } as never;
 }
 
 beforeEach(() => {
@@ -73,6 +79,15 @@ beforeEach(() => {
 });
 
 describe('createAcpServerRuntime', () => {
+  it('announces commands needing profile services before building the first session agent', async () => {
+    const runtime = createAcpServerRuntime(
+      deps(CONFIGURED, resolveWstackPaths({ projectRoot: process.cwd() })),
+    );
+    expect(await runtime.authGate()).toEqual({ ok: true });
+    const names = (await runtime.sessionCommands('new-session')).map(({ name }) => name);
+    expect(names).toContain('sync');
+    expect(names).not.toContain('tree');
+  });
   it('requires provider initialization before auth succeeds and re-reads repaired settings', async () => {
     built.prepareProvider.mockRejectedValueOnce(new Error('missing api key'));
     const reloadConfig = vi.fn(async () => CONFIGURED as never);

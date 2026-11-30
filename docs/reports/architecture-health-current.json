@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T01:48:49.695Z",
+  "generatedAt": "2026-11-30T08:17:43.968Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6722,
-    "testFiles": 6652,
-    "sourceLines": 1377554,
+    "sourceFiles": 6730,
+    "testFiles": 6672,
+    "sourceLines": 1378872,
     "workspaceEdges": 268,
-    "moduleEdges": 19815,
+    "moduleEdges": 19839,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1072
+    "testOnlyExports": 1073
   },
   "errors": [],
   "packageCycles": [],
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 656,
-      "testFiles": 758,
+      "testFiles": 759,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -284,7 +284,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 758
+          "testFiles": 759
         }
       ]
     },
@@ -354,8 +354,8 @@
     {
       "name": "@wrongstack/contracts",
       "dir": "packages/contracts",
-      "sourceFiles": 133,
-      "testFiles": 15,
+      "sourceFiles": 134,
+      "testFiles": 16,
       "workspaceDependencies": [
         "@wrongstack/kanban",
         "@wrongstack/primitives"
@@ -369,7 +369,7 @@
         {
           "path": "packages/contracts/tsconfig.test.json",
           "error": null,
-          "testFiles": 15
+          "testFiles": 16
         }
       ]
     },
@@ -490,7 +490,7 @@
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
       "sourceFiles": 24,
-      "testFiles": 40,
+      "testFiles": 45,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -505,7 +505,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 40
+          "testFiles": 45
         }
       ]
     },
@@ -785,7 +785,7 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 290,
+      "sourceFiles": 291,
       "testFiles": 60,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -878,7 +878,7 @@
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
       "sourceFiles": 139,
-      "testFiles": 109,
+      "testFiles": 110,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -912,7 +912,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 109
+          "testFiles": 110
         }
       ]
     },
@@ -1118,8 +1118,8 @@
     {
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
-      "sourceFiles": 524,
-      "testFiles": 514,
+      "sourceFiles": 526,
+      "testFiles": 515,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1148,7 +1148,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 514
+          "testFiles": 515
         }
       ]
     },
@@ -1200,8 +1200,8 @@
     {
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
-      "sourceFiles": 814,
-      "testFiles": 609,
+      "sourceFiles": 818,
+      "testFiles": 610,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1227,7 +1227,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 609
+          "testFiles": 610
         }
       ]
     },
@@ -1235,7 +1235,7 @@
       "name": "@wrongstack/webui-protocol",
       "dir": "packages/webui-protocol",
       "sourceFiles": 31,
-      "testFiles": 21,
+      "testFiles": 22,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1250,7 +1250,7 @@
         {
           "path": "packages/webui-protocol/tsconfig.test.json",
           "error": null,
-          "testFiles": 21
+          "testFiles": 22
         }
       ]
     },
@@ -1258,7 +1258,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 367,
-      "testFiles": 461,
+      "testFiles": 470,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1293,7 +1293,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 461
+          "testFiles": 470
         }
       ]
     },
@@ -7399,6 +7399,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/goal-host-move-running-task.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/goal-host.gaps.test.ts",
         "projects": [
           "root-node"
@@ -10928,6 +10934,12 @@
       },
       {
         "file": "packages/contracts/tests/task-graph-progress-nan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/contracts/tests/worktree-timeline-ticks.test.ts",
         "projects": [
           "root-node"
         ]
@@ -18037,6 +18049,12 @@
         ]
       },
       {
+        "file": "packages/goal/tests/goal-resume-interrupted-merge.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/goal/tests/goal-run-lifecycle.test.ts",
         "projects": [
           "root-node"
@@ -18115,6 +18133,18 @@
         ]
       },
       {
+        "file": "packages/goal/tests/phase-move-in-progress-task.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/phase-orchestrator-concurrency-limits.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/goal/tests/phase-orchestrator-extra.test.ts",
         "projects": [
           "root-node"
@@ -18134,6 +18164,18 @@
       },
       {
         "file": "packages/goal/tests/phase-orchestrator.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/phase-reopen-merged-worktree.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/phase-requeue-live-run.test.ts",
         "projects": [
           "root-node"
         ]
@@ -25046,6 +25088,12 @@
       },
       {
         "file": "packages/runtime/tests/acp-leader-modes.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/runtime/tests/acp-leader-peek-commands.test.ts",
         "projects": [
           "root-node"
         ]
@@ -33955,6 +34003,12 @@
         ]
       },
       {
+        "file": "packages/tui/tests/workflow-tags-journey.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tui/tests/working-dir-chip.test.ts",
         "projects": [
           "root-node"
@@ -34682,6 +34736,18 @@
       },
       {
         "file": "packages/webui-protocol/tests/version.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-protocol/tests/workflow-tags.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/acp-native-commands-route.test.ts",
         "projects": [
           "root-node"
         ]
@@ -35503,6 +35569,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/goal-board-edit-without-live-run.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/goal-handlers.test.ts",
         "projects": [
           "root-node"
@@ -35533,13 +35605,43 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/goal-retry-task-finished-status.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/goal-route-cleared-goal-slot.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/goal-route-failed-start-slot.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/goal-run-budget.test.ts",
         "projects": [
           "root-node"
         ]
       },
       {
+        "file": "packages/webui-server/tests/goal-run-stop-elapsed.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/goal-setup-ownership.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/goal-start-stop-during-lease.test.ts",
         "projects": [
           "root-node"
         ]
@@ -35587,6 +35689,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/goal-ws-load-status.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/goal-ws-message-dispatch.test.ts",
         "projects": [
           "root-node"
@@ -35600,6 +35708,12 @@
       },
       {
         "file": "packages/webui-server/tests/goal-ws-run-controls-contracts.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/goal-ws-stop-finished-run.test.ts",
         "projects": [
           "root-node"
         ]
@@ -37450,6 +37564,12 @@
         "file": "packages/webui-server/tests/zip.test.ts",
         "projects": [
           "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/acp-slash-commands.test.ts",
+        "projects": [
+          "webui-jsdom"
         ]
       },
       {
@@ -42617,7 +42737,7 @@
   "hotspotCandidates": [
     {
       "file": "packages/acp/src/agent/protocol-session-management.ts",
-      "lines": 864,
+      "lines": 876,
       "relativeImports": 3
     },
     {
@@ -42776,6 +42896,11 @@
       "relativeImports": 3
     },
     {
+      "file": "packages/goal/src/phase-orchestrator.ts",
+      "lines": 727,
+      "relativeImports": 10
+    },
+    {
       "file": "packages/hq/src/commands.ts",
       "lines": 708,
       "relativeImports": 4
@@ -42837,7 +42962,7 @@
     },
     {
       "file": "packages/runtime/src/acp-leader/acp-leader-provider.ts",
-      "lines": 722,
+      "lines": 740,
       "relativeImports": 12
     },
     {
@@ -42862,7 +42987,7 @@
     },
     {
       "file": "packages/tools/src/bash-kill-guard.ts",
-      "lines": 739,
+      "lines": 740,
       "relativeImports": 5
     },
     {
@@ -42992,7 +43117,7 @@
     },
     {
       "file": "packages/webui-server/src/server/provider-routes.ts",
-      "lines": 771,
+      "lines": 803,
       "relativeImports": 6
     },
     {
@@ -43062,7 +43187,7 @@
     },
     {
       "file": "apps/desktop-v2/src/SessionComposer.tsx",
-      "lines": 1025,
+      "lines": 1056,
       "relativeImports": 39
     },
     {
@@ -43118,14 +43243,14 @@
       "relativeImports": 12
     },
     {
+      "file": "apps/desktop-v2/src/SessionComposer.tsx",
+      "lines": 1056,
+      "relativeImports": 39
+    },
+    {
       "file": "packages/webui/src/components/ChimeraReviewsView.tsx",
       "lines": 1042,
       "relativeImports": 3
-    },
-    {
-      "file": "apps/desktop-v2/src/SessionComposer.tsx",
-      "lines": 1025,
-      "relativeImports": 39
     },
     {
       "file": "apps/desktop-v2/src/ProjectChimera.tsx",
@@ -43163,6 +43288,11 @@
       "relativeImports": 12
     },
     {
+      "file": "packages/acp/src/agent/protocol-session-management.ts",
+      "lines": 876,
+      "relativeImports": 3
+    },
+    {
       "file": "packages/builtin-plugins/src/review-claim-registry.ts",
       "lines": 872,
       "relativeImports": 4
@@ -43175,11 +43305,6 @@
     {
       "file": "packages/runtime/src/chimera/execution-chimera-review.ts",
       "lines": 869,
-      "relativeImports": 3
-    },
-    {
-      "file": "packages/acp/src/agent/protocol-session-management.ts",
-      "lines": 864,
       "relativeImports": 3
     },
     {
@@ -43221,6 +43346,11 @@
       "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
       "lines": 809,
       "relativeImports": 50
+    },
+    {
+      "file": "packages/webui-server/src/server/provider-routes.ts",
+      "lines": 803,
+      "relativeImports": 6
     },
     {
       "file": "apps/desktop-v2/src/RosterRuntimeEditor.tsx",
@@ -43266,11 +43396,6 @@
       "file": "packages/mailbox-mcp/src/adapter.ts",
       "lines": 777,
       "relativeImports": 3
-    },
-    {
-      "file": "packages/webui-server/src/server/provider-routes.ts",
-      "lines": 771,
-      "relativeImports": 6
     },
     {
       "file": "apps/desktop-v2/src/useFileWorkspace.ts",
@@ -47074,6 +47199,10 @@
     {
       "file": "packages/webui/src/components/ArchitectureDecisionHistory.tsx",
       "name": "ArchitectureDecisionHistory"
+    },
+    {
+      "file": "packages/webui/src/components/ChatInput/acp-slash-commands.ts",
+      "name": "externalSlashCommands"
     },
     {
       "file": "packages/webui/src/components/ChatInput/code-detect.ts",

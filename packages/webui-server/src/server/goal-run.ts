@@ -100,6 +100,10 @@ export async function startGoalRun(
   payload?: Record<string, unknown>,
   resumeGraph?: PhaseGraph,
 ): Promise<void> {
+  // A stop that landed while the caller was acquiring the run lease has
+  // already told clients the run stopped. Planning now would spend a full LLM
+  // turn (and, with a goal id, save a planning board) for a run that never runs.
+  if (host.stopping) return;
   // The caller sends the operator's full prompt as the goal. We keep it intact
   // as the graph `description` and derive a short, human-readable `title` for
   // headers / the board switcher — pasting the whole prompt as the title made
@@ -409,8 +413,11 @@ export async function startGoalRun(
   };
   void runPromise
     .then(async () => {
-      if (host.orchestrator !== orchestrator) return;
+      // Count the run's last stretch before the ownership check: a user stop
+      // or dispose clears host.orchestrator first, then persists this graph,
+      // and the time since the last task start must reach that save.
       accrue();
+      if (host.orchestrator !== orchestrator) return;
       if (budgetStop) return finishBudgetStop(budgetStop);
       moveGoalRun(
         host,
@@ -446,8 +453,8 @@ export async function startGoalRun(
       if (host.runPromise === runPromise) host.runPromise = null;
     })
     .catch(async (err: unknown) => {
-      if (host.orchestrator !== orchestrator) return;
       accrue();
+      if (host.orchestrator !== orchestrator) return;
       if (budgetStop) return finishBudgetStop(budgetStop);
       host.logger.error(`[Goal] Aborted: ${toErrorMessage(err)}`);
       // Flip before saving: saving first persisted the aborted run as 'running'.

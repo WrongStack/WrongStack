@@ -1,3 +1,4 @@
+import { preserveWorkflowTags } from '@wrongstack/contracts/types/workflow-tags';
 import { detectContinueIntent, resolveContinuation, setBtwNote } from '@wrongstack/core/agent';
 import { PROMPT_JOURNAL_RAW_MARKER } from '@wrongstack/core/prompts';
 import { typeSafeJudgeFromContainer } from '@wrongstack/core/typesafe';
@@ -491,6 +492,9 @@ export function createSubmitController(host: SubmitControllerHost) {
     // running the pipeline (btw, cancel, continue edit/cancel) must not leave
     // a marker that a later, unrelated submission would wrongly consume.
     const refinedRaw = effectiveText !== trimmed && trimmed ? trimmed : undefined;
+    if (!continueResolved && !isAutomaticBugHuntReplay) {
+      effectiveText = preserveWorkflowTags(effectiveText, trimmed);
+    }
     const stampJournalMarker = (): void => {
       if (refinedRaw) agent.ctx.meta[PROMPT_JOURNAL_RAW_MARKER] = refinedRaw;
     };

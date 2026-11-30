@@ -1,4 +1,4 @@
-import { PhaseOrchestrator } from '@wrongstack/goal';
+import { PhaseOrchestrator, summarizeGoal } from '@wrongstack/goal';
 import type { WebSocket } from 'ws';
 import { setGoalRunState } from './goal-run-state-sync.js';
 import type { GoalWSMessage, GoalWsHandlerInternals } from './goal-ws-handler-internals.js';
@@ -92,7 +92,7 @@ export async function dispatchGoalMessage(
     }
     case 'goal.moveTask': {
       const { taskId, toPhaseId } = (msg.payload ?? {}) as { taskId: string; toPhaseId: string };
-      if (host.orchestrator?.moveTask(taskId, toPhaseId)) host.afterBoardMutation();
+      if (boardEditor(host)?.moveTask(taskId, toPhaseId)) afterBoardEdit(host);
       break;
     }
     case 'goal.assignTask': {
@@ -101,7 +101,7 @@ export async function dispatchGoalMessage(
         agentId?: string;
         agentName?: string;
       };
-      if (host.orchestrator?.setTaskAssignee(taskId, agentId, agentName)) host.afterBoardMutation();
+      if (boardEditor(host)?.setTaskAssignee(taskId, agentId, agentName)) afterBoardEdit(host);
       break;
     }
     case 'goal.addTask': {
@@ -114,21 +114,16 @@ export async function dispatchGoalMessage(
       };
       if (
         title?.trim() &&
-        host.orchestrator?.addTask(phaseId, { title: title.trim(), description, type, priority })
+        boardEditor(host)?.addTask(phaseId, { title: title.trim(), description, type, priority })
       ) {
-        host.afterBoardMutation();
+        afterBoardEdit(host);
       }
       break;
     }
     case 'goal.retryTask':
     case 'goal.runTask': {
       const { taskId } = (msg.payload ?? {}) as { taskId: string };
-      const editor =
-        host.orchestrator ??
-        (host.graph
-          ? new PhaseOrchestrator({ graph: host.graph, ctx: { executeTask: async () => {} } })
-          : null);
-      if (editor?.requeueTask(taskId)) host.afterBoardMutation();
+      if (boardEditor(host)?.requeueTask(taskId)) afterBoardEdit(host);
       break;
     }
     case 'goal.save': {
@@ -147,6 +142,31 @@ export async function dispatchGoalMessage(
       await handleLoad(host, msg);
       break;
   }
+}
+
+/**
+ * The orchestrator that edits the board: the live run's, or — for a stopped,
+ * loaded or restart-reopened Goal, which keeps its board without one — a
+ * detached editor over the same graph. Every board edit goes through here;
+ * gating move/add/assign on the live orchestrator dropped them silently.
+ */
+function boardEditor(host: GoalWsHandlerInternals): PhaseOrchestrator | null {
+  if (host.orchestrator) return host.orchestrator;
+  return host.graph
+    ? new PhaseOrchestrator({ graph: host.graph, ctx: { executeTask: async () => {} } })
+    : null;
+}
+
+function afterBoardEdit(host: GoalWsHandlerInternals): void {
+  // Requeuing, adding or moving in pending work reopens a finished board
+  // (phase pending, completedAt and the terminal run state cleared). Kept as
+  // `completed`, the host hid Resume and `/goal resume` skipped it, so the
+  // reopened work could never run.
+  if (host.graph && (host.runStatus === 'completed' || host.runStatus === 'failed')) {
+    const status = summarizeGoal(host.graph).status;
+    host.runStatus = status === 'pending' || status === 'planning' ? 'stopped' : status;
+  }
+  host.afterBoardMutation();
 }
 
 async function handleLoad(host: GoalWsHandlerInternals, msg: GoalWSMessage): Promise<void> {
@@ -182,15 +202,12 @@ async function handleLoad(host: GoalWsHandlerInternals, msg: GoalWSMessage): Pro
     if (graph) {
       host.orchestrator = null;
       host.graph = graph;
-      host.runStatus =
-        graph.finalVerification?.status === 'failed' || graph.failedPhaseIds.length > 0
-          ? 'failed'
-          : graph.completedAt ||
-              Array.from(graph.phases.values()).every(
-                (phase) => phase.status === 'completed' || phase.status === 'skipped',
-              )
-            ? 'completed'
-            : 'stopped';
+      // Same verdict as the multi-Goal router: finished phases are progress,
+      // not completion. Reading "all phases done" (or a phase-less, planning-
+      // failed graph) as completed hid Resume for a run stopped before its
+      // final verification and showed a failed plan as done.
+      const status = summarizeGoal(graph).status;
+      host.runStatus = status === 'pending' || status === 'planning' ? 'stopped' : status;
       host.broadcast({ type: 'goal.state', payload: host.buildState() });
       if (msg.payload?.resume === true) await host.handleResumeGraph(graph.id);
     } else {

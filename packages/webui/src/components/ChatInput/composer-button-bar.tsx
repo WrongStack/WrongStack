@@ -28,6 +28,7 @@ interface ComposerButtonBarProps {
   isListening?: boolean;
   isSpeechSupported?: boolean;
   onToggleSpeech?: () => void;
+  workflowMenu?: React.ReactNode;
 }
 
 export function ComposerButtonBar({
@@ -50,6 +51,7 @@ export function ComposerButtonBar({
   isListening,
   isSpeechSupported,
   onToggleSpeech,
+  workflowMenu,
 }: ComposerButtonBarProps) {
   const enhanceEnabled = useLocalPrefs((s) => s.enhanceEnabled);
   // Calm chrome drops the send-mode buttons that duplicate Send:
@@ -62,6 +64,7 @@ export function ComposerButtonBar({
 
   return (
     <div className="ws-composer-actions flex w-full flex-wrap justify-end gap-1 lg:w-auto lg:max-w-[50%]">
+      {workflowMenu}
       <ImageAttachControl
         imagePickerRef={imagePickerRef}
         disabled={disabled}

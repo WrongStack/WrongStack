@@ -15,7 +15,7 @@ interface CompactPickerProps {
   columns: number;
   rows: number;
   context?: string | undefined;
-  action?: 'run' | 'attach' | 'open';
+  action?: 'run' | 'attach' | 'open' | 'insert';
   preserveEnd?: boolean;
 }
 
@@ -47,7 +47,8 @@ export function CompactPicker({
       : `${prefix}${truncate(text, labelWidth)}${suffix}`;
   const count = oneLine(position);
   const confirm = selected && action ? `Enter ${action}` : '';
-  const completion = selected && action === 'run' ? 'Tab fill' : '';
+  const completion =
+    selected && action === 'run' ? 'Tab fill' : selected && action === 'insert' ? 'Tab insert' : '';
   const controls = [
     [count, '↑↓', confirm, completion, 'Esc'],
     [count, '↑↓', confirm, 'Esc'],

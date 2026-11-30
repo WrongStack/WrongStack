@@ -139,6 +139,17 @@ export function buildRoutes(
       const modes = await provider.configureNativeMode(agentId, targetSessionId, choice);
       return { agentId, modes };
     },
+    acpCommands: async (agentId, sessionId) => {
+      const targetSessionId = sessionId ?? state.getSession().id;
+      const provider = sessionContext(targetSessionId).provider;
+      if (!provider?.peekNativeCommands) {
+        throw new Error('ACP commands are only available when an ACP agent is active.');
+      }
+      // Peek only: the read answers from a session this host already leads
+      // and must never start the agent's subprocess for autocomplete.
+      const commands = await provider.peekNativeCommands(agentId, targetSessionId);
+      return { agentId, commands };
+    },
     statusTracker,
     ...(statusPersistence
       ? {

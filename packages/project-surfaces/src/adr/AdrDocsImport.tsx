@@ -1,4 +1,5 @@
 import { FileInput } from 'lucide-react';
+import { toErrorMessage } from '@wrongstack/core/utils/error';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppTranslation } from '../lib/i18n';
 import { Button } from '../ui/button';
@@ -62,7 +63,7 @@ export function AdrDocsImport({
         if (seq === sequence.current) setPlan(next);
         return seq === sequence.current ? next : null;
       } catch (err) {
-        if (seq === sequence.current) setError(err instanceof Error ? err.message : String(err));
+        if (seq === sequence.current) setError(toErrorMessage(err));
         return null;
       } finally {
         if (seq === sequence.current) setBusy(false);

@@ -92,4 +92,13 @@ describe('appendPipedStdin', () => {
   it('uses the piped text as the prompt when argv carried none', () => {
     expect(appendPipedStdin('  ', 'fix the build')).toBe('fix the build');
   });
+
+  it('normalizes workflow tags from argv and keeps piped context verbatim', () => {
+    expect(appendPipedStdin('Review the importer. :plan:', '')).toBe(
+      'Review the importer.\n\n:plan:',
+    );
+    expect(appendPipedStdin('Review the importer. :plan:', 'example input :kanban:')).toBe(
+      'Review the importer.\n\n:plan:\n\n<stdin>\nexample input :kanban:\n</stdin>',
+    );
+  });
 });

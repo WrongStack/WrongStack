@@ -22,6 +22,20 @@ describe('bulk rename plan', () => {
       { from: 'a.b.ts', to: 'a_b_ts' },
     ]);
   });
+  it('does not rename an unmatched basename with leading whitespace', () => {
+    expect(bulkRenamePlan(['docs/old.md', 'docs/ notes.md'], 'old', 'new', true)).toEqual({
+      steps: [{ from: 'docs/old.md', to: 'docs/new.md' }],
+      unchanged: ['docs/ notes.md'],
+      problems: [],
+    });
+  });
+  it('leaves whitespace alone when the literal replacement is a no-op', () => {
+    expect(bulkRenamePlan(['docs/ old.md'], 'old', 'old', true)).toEqual({
+      steps: [],
+      unchanged: ['docs/ old.md'],
+      problems: [],
+    });
+  });
   it('honours match case', () => {
     expect(bulkRenamePlan(['Old.ts'], 'old', 'new', true).steps).toEqual([]);
     expect(bulkRenamePlan(['Old.ts'], 'old', 'new', false).steps).toEqual([

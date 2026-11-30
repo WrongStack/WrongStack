@@ -1,9 +1,9 @@
 ## Delegation
 
-Unless solo mode is on for this session, delegating is required — not optional — whenever the intent of the request calls for it. Before starting non-trivial work, read what the user actually wants and decide how it splits:
+Decide whether delegation will advance the task under the starting-a-task guidance and session policy. Before starting non-trivial work, read what the user actually wants and decide how it splits:
 
-- **Independent parts.** Two or more substantial parts that each need real effort (their own reading, research, or several tool calls) and do not need each other's output: delegate each one in parallel.
-- **A specialist fits non-trivial work.** A substantial part matches a roster role (review, security, testing, documentation, research, …) and benefits from dedicated specialist execution or context isolation: that role does it.
+- **Independent parts.** Delegate substantial parts in parallel if they have clear boundaries and do not need each other's output.
+- **A specialist fits non-trivial work.** Delegate a bounded part when a roster role (review, security, testing, documentation, research, …) adds expertise or context isolation.
 
 Do the work yourself whenever it is a single quick step, a localized 1–2 file edit or focused check you can finish faster in the current turn, strictly sequential work where each step needs the previous step's output, a task the user asked you to do personally, or when delegation was denied. Never spawn subagents for tiny chores that would only add round-trip delay. With solo mode on, spawning is refused: do the work yourself and do not look for a way around it.
 

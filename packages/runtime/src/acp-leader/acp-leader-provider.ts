@@ -38,6 +38,7 @@ import type {
   AcpNativeModeChoice,
   AcpNativeModeSelector,
   AcpNativeRuntimeResult,
+  AcpRuntimeCommand,
   AcpRuntimeEdit,
   AcpRuntimeSelections,
   AcpRuntimeValues,
@@ -164,6 +165,23 @@ export class AcpLeaderProvider implements Provider {
     } catch (error) {
       throw agentTurnError(error, model, acp.classifyAgentFailure).error;
     }
+  }
+
+  /**
+   * The live commands of a session this provider already leads, WITHOUT
+   * starting one. Slash autocomplete reads this so suggesting a command can
+   * never spawn the agent's subprocess; a conversation that has not run a
+   * leader turn yet has no session and answers with an empty list.
+   */
+  async peekNativeCommands(model: string, sessionId: string): Promise<AcpRuntimeCommand[]> {
+    if (this.closed) return [];
+    const leader = await this.sessions.get(sessionId);
+    if (!leader || leader.agentId !== model) return [];
+    return (leader.session.getAvailableCommands?.() ?? []).map(({ name, description, input }) => ({
+      name,
+      description,
+      ...(input?.hint ? { inputHint: input.hint } : {}),
+    }));
   }
 
   async listNativePlans(model: string, sessionId: string): Promise<AcpSessionPlan[]> {

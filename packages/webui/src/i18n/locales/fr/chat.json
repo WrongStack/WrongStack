@@ -49,6 +49,7 @@
     "removeImageTitle": "Retirer l'image",
     "imagesLabel": "Images",
     "attachImagesTitle": "Joindre des images ou des PDF (ou coller / déposer)",
+    "workflowTags": "Étiquettes de flux de travail",
     "tooManyImages": "Au plus {{max}} images par message.",
     "imageProcessFailed": "Impossible de lire « {{name}} » comme image.",
     "imageTooLarge": "« {{name}} » est trop volumineux même après compression.",

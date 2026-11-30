@@ -26,6 +26,22 @@ describe('engine values in words', () => {
     expect(markdownExcerpt('Hello world', 0)).toBe('');
   });
 
+  it('keeps a complete emoji when it fits before the ellipsis', () => {
+    const prefix = 'a'.repeat(137);
+    expect(markdownExcerpt(`${prefix}🚀 continues`, 140)).toBe(`${prefix}🚀…`);
+  });
+
+  it('does not display half an emoji at the mailbox preview limit', () => {
+    const prefix = 'a'.repeat(138);
+    expect(markdownExcerpt(`${prefix}🚀 continues`, 140)).toBe(`${prefix}…`);
+  });
+
+  it('does not expose half an emoji at the Markdown source limit', () => {
+    const short = 'Ready';
+    const body = `${short}${' '.repeat(3999 - short.length)}🚀 continues`;
+    expect(markdownExcerpt(body, 140)).toBe(short);
+  });
+
   it('keeps "Label: value" lines apart and leaves wrapped prose joined', () => {
     expect(markdownExcerpt('Manifest: package.json\nFile: package.json\nEvent: change')).toBe(
       'Manifest: package.json · File: package.json · Event: change',

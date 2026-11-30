@@ -2,6 +2,7 @@ import type { ProviderConfig } from '@wrongstack/contracts/types';
 import type {
   AcpNativeModeChoice,
   AcpNativeModeSelector,
+  AcpRuntimeCommand,
 } from '@wrongstack/contracts/types/acp-runtime';
 import type { ProviderModelStatusTracker } from '@wrongstack/coordination';
 import type { WebSocket } from 'ws';
@@ -111,6 +112,17 @@ export interface ProviderRouteHandlers {
         sessionId: string | undefined,
         choice?: AcpNativeModeChoice,
       ) => Promise<{ agentId: string; modes: AcpNativeModeSelector[] }>)
+    | undefined;
+  /**
+   * The live native slash commands of the asking conversation's running ACP
+   * agent, WITHOUT starting one (`acp.commands`). Slash autocomplete reads
+   * this; a host without an active ACP session rejects the request.
+   */
+  acpCommands?:
+    | ((
+        agentId: string,
+        sessionId: string | undefined,
+      ) => Promise<{ agentId: string; commands: AcpRuntimeCommand[] }>)
     | undefined;
   listProviders: (ws: WebSocket, msg: WSClientMessage) => Promise<void>;
   listSavedProviders: (ws: WebSocket, msg: WSClientMessage) => Promise<void>;

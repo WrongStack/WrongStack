@@ -5,6 +5,7 @@ import { useGoalCatalogStore } from '@/stores/goal-catalog-store';
 import { useSystemPromptStore } from '@/stores/system-prompt-store';
 import { downloadChatAsMarkdown } from '../CommandPalette/export-utils.js';
 import { openPluginUiModal } from '../PluginUiModal.js';
+import { runAcpExternalSlashCommand } from './acp-slash-commands.js';
 import { SLASH_COMMANDS } from './slash-commands.js';
 
 import {
@@ -28,6 +29,8 @@ import type {
 export interface RunChatSlashCommandOptions {
   raw: string;
   sessionId?: string | null | undefined;
+  acpAgentId?: string | undefined;
+  isCurrentAcpTarget?: (() => boolean) | undefined;
   addMessage: (message: ChatAssistantMessage) => void;
   clearMessages: () => void;
   /**
@@ -71,6 +74,8 @@ export function runChatSlashCommand(options: RunChatSlashCommandOptions): boolea
     handleNextList,
     handleNextSelect,
     sessionId,
+    acpAgentId,
+    isCurrentAcpTarget,
   } = options;
 
   const trimmed = raw.trim();
@@ -532,6 +537,21 @@ export function runChatSlashCommand(options: RunChatSlashCommandOptions): boolea
     }
     default:
       // The engine's own commands (the TUI's that need no terminal) before the model.
-      return runEngineSlashCommand(cmd, args, client, addMessage, sendMsg);
+      if (runEngineSlashCommand(cmd, args, client, addMessage, sendMsg)) return true;
+      // An external ACP agent's advertised native command, dispatched through
+      // the explicit `/acp command` form. Only names THIS session's agent
+      // advertises route here, so a local name never redirects to the agent.
+      // Local portable names also take precedence before the engine catalog hydrates.
+      if (runDirectEngineSlashCommand(cmd.slice(1), args, client, addMessage, sendMsg)) return true;
+      return runAcpExternalSlashCommand(
+        cmd,
+        args,
+        sessionId,
+        acpAgentId,
+        client,
+        addMessage,
+        sendMsg,
+        isCurrentAcpTarget,
+      );
   }
 }

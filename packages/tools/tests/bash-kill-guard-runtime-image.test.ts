@@ -69,8 +69,14 @@ describe('bash-kill-guard — protects the running runtime image (empty registry
         `pwsh -NoProfile -Command "Stop-Process -Id ${process.pid}"`,
         `pwsh -Command "kill ${process.pid}"`,
         'Stop-Process -Name bun',
+        'Stop-Process -Force -Name bun',
+        'Stop-Process -ErrorAction SilentlyContinue -Name "bun"',
         'spps -Name bun',
+        'spps -Force -Name bun',
+        'kill -Force -Name bun',
+        `kill -Force -Id ${process.pid}`,
         'pwsh -Command "Stop-Process -Name bun"',
+        'pwsh -Command "Stop-Process -Force -Name bun"',
       ]) {
         expect((await checkAndBlockKillCommand(command)).blocked, command).toBe(true);
       }
@@ -85,6 +91,9 @@ describe('bash-kill-guard — protects the running runtime image (empty registry
       for (const command of [
         'Stop-Process -Id 2147483646',
         'Stop-Process -Name unrelated-test-image',
+        'Stop-Process -Force -Name unrelated-test-image',
+        'kill -Force -Name unrelated-test-image',
+        'Stop-Process -Id 2147483646; Write-Output -Name bun',
         'kill -9 2147483646',
         'Write-Output hello',
       ]) {
@@ -101,6 +110,13 @@ describe('bash-kill-guard — protects the running runtime image (empty registry
     'taskkill /F /FI "IMAGENAME eq bun.exe"',
     'Stop-Process -Name bun',
     'Stop-Process -Name bun -Force',
+    'Stop-Process -Force -Name bun',
+    'Stop-Process -Force -Name wrongstack',
+    'Stop-Process -Confirm:$false -Name:bun',
+    'Stop-Process -ErrorAction SilentlyContinue -Name "bun"',
+    'spps -Force -Name bun',
+    'kill -Force -Name bun',
+    'powershell -NoProfile -Command "Stop-Process -Force -Name bun"',
     'Stop-Process -Name:bun',
     'Stop-Process -Name BUN',
     'tskill bun',
@@ -298,6 +314,8 @@ describe('bash-kill-guard — protects the running runtime image (empty registry
     'taskkill /F /IM bunny.exe',
     'taskkill /F /IM mybun.exe',
     'Stop-Process -Name notepad',
+    'Stop-Process -Force -Name notepad',
+    'Stop-Process -Id 2147483646; Write-Output -Name bun',
     'Stop-Process -Name mybun',
     'Stop-Process -Name bunny',
     'tskill notepad',
@@ -321,6 +339,7 @@ describe('bash-kill-guard — protects the running runtime image (empty registry
       ['taskkill', ['/F', '/IM', 'bun.exe']],
       ['taskkill', ['/F', '/IM', 'bun.exe', '>', 'nul']],
       ['Stop-Process', ['-Name', 'bun']],
+      ['Stop-Process', ['-Force', '-Name', 'bun']],
       ['tskill', ['bun']],
     ] as const) {
       const exec = (await checkExecKillCommand(cmd, [...args])).blocked;

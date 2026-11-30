@@ -47,6 +47,44 @@ describe('local file draft lifecycle', () => {
     expect((await new FileDraftStore(db).load('a.ts')).value?.content).toBe('second window');
     await expect(a.verify('a.ts')).rejects.toThrow('DRAFT_CONFLICT');
   });
+  it('does not approve a disk save while an autosave queued during verification can still fail', async () => {
+    const db = storage();
+    const save = db.save;
+    const firstStarted = Promise.withResolvers<void>();
+    const finishFirst = Promise.withResolvers<void>();
+    const secondStarted = Promise.withResolvers<void>();
+    const finishSecond = Promise.withResolvers<void>();
+    db.save = async (key, value, revision) => {
+      if (value?.content === 'newer') {
+        secondStarted.resolve();
+        await finishSecond.promise;
+        throw Error('disk full');
+      }
+      firstStarted.resolve();
+      await finishFirst.promise;
+      return save(key, value, revision);
+    };
+    const store = new FileDraftStore(db);
+    const first = store.write('a.ts', 'draft', 'disk');
+    await firstStarted.promise;
+    const verify = store.verify('a.ts');
+    const second = store.write('a.ts', 'newer', 'disk');
+    const settled = Promise.allSettled([first, second, verify]);
+    // Both calls resume from the loaded draft, in invocation order, before the first save finishes.
+    await Promise.resolve();
+    finishFirst.resolve();
+    await secondStarted.promise;
+    // Let pending verification microtasks run without completing the second write.
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    finishSecond.resolve();
+    const [initial, autosave, verification] = await settled;
+    expect(initial.status).toBe('fulfilled');
+    expect(autosave).toEqual({ status: 'rejected', reason: Error('disk full') });
+    expect(verification, 'disk save must be refused when the queued autosave fails').toEqual({
+      status: 'rejected',
+      reason: Error('disk full'),
+    });
+  });
   it('retains storage failures instead of permitting an unprotected disk save', async () => {
     const db = storage();
     db.save = async () => {

@@ -1,3 +1,4 @@
+import { completionPercent } from '@wrongstack/contracts/types/task-graph';
 import type { PhaseGraph } from './types.js';
 
 export interface GoalSummary {
@@ -97,7 +98,8 @@ export function summarizeGoal(graph: PhaseGraph, ownerId: string | null = null):
     sessionId: graph.sessionId ?? null,
     status,
     updatedAt: graph.updatedAt,
-    percentComplete: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : null,
+    // 100 only when every task is done: plain rounding showed 199/200 as 100%.
+    percentComplete: totalTasks > 0 ? completionPercent(completedTasks, totalTasks) : null,
     totalTasks,
     completedTasks,
     totalPhases: phases.length,

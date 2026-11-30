@@ -25,4 +25,26 @@ describe('preview URLs from process output', () => {
     ).toEqual(['http://[::1]:9000/', 'http://localhost:4000/docs/index.html']);
     expect(processPreviewUrls([])).toEqual([]);
   });
+
+  it('keeps preview ports at both ends of the valid range', () => {
+    expect(
+      processPreviewUrls(['Local: http://localhost:1/', 'Local: http://[::1]:65535/docs']),
+    ).toEqual(['http://[::1]:65535/docs', 'http://localhost:1/']);
+  });
+
+  it('drops out-of-range ports rather than offering previews at their five-digit prefixes', () => {
+    expect(
+      processPreviewUrls([
+        'Local: http://localhost:123456/docs',
+        'Local: http://[::1]:655350/',
+        'Local: http://127.0.0.1:65536/',
+      ]),
+    ).toEqual([]);
+  });
+
+  it('parses the full port when a valid port is padded with leading zeros', () => {
+    expect(processPreviewUrls(['Local: http://localhost:005173/docs'])).toEqual([
+      'http://localhost:5173/docs',
+    ]);
+  });
 });

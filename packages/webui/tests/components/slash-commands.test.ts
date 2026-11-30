@@ -8,17 +8,27 @@ import {
 
 describe('SLASH_CATEGORY_ORDER', () => {
   it('contains all expected categories', () => {
-    expect(SLASH_CATEGORY_ORDER).toEqual(['Run', 'Session', 'Inspect', 'Agent', 'Config', 'App']);
+    expect(SLASH_CATEGORY_ORDER).toEqual([
+      'Run',
+      'Session',
+      'Inspect',
+      'Agent',
+      'Config',
+      'App',
+      'External',
+    ]);
   });
 });
 
 describe('SLASH_COMMANDS', () => {
-  it('has commands in each category', () => {
+  it('has commands in each local category', () => {
     const byCategory = new Map(SLASH_CATEGORY_ORDER.map((c) => [c, 0]));
     for (const cmd of SLASH_COMMANDS) {
       byCategory.set(cmd.category, (byCategory.get(cmd.category) ?? 0) + 1);
     }
-    for (const cat of SLASH_CATEGORY_ORDER) {
+    // `External` holds only the session ACP agent's own commands, supplied at runtime.
+    expect(byCategory.get('External')).toBe(0);
+    for (const cat of SLASH_CATEGORY_ORDER.filter((c) => c !== 'External')) {
       expect(byCategory.get(cat) ?? 0).toBeGreaterThan(0);
     }
   });

@@ -668,6 +668,16 @@ describe('createSubmitController — /clear cascade', () => {
 });
 
 describe('createSubmitController — plain messages', () => {
+  it('sends typed workflow tags on their own line and keeps the typed form in recall history', async () => {
+    const h = makeHost();
+    const typed = 'Review the importer. :plan: :kanban:';
+    await h.submit(typed);
+
+    expect(findAction(h, 'historyPush')?.text).toBe(typed);
+    expect(h.builder.appendText).toHaveBeenCalledWith('Review the importer.\n\n:plan: :kanban:');
+    expect(h.actionFns['runBlocks']).toHaveBeenCalledTimes(1);
+  });
+
   it('appends the text to the builder, echoes the user bubble, and runs', async () => {
     const h = makeHost();
     await h.submit('hello world');
@@ -806,6 +816,15 @@ describe('createSubmitController — bare continue', () => {
 });
 
 describe('createSubmitController — busy agent', () => {
+  it('carries typed workflow tags in the queued message', async () => {
+    const h = makeHost({ statusRef: 'running', midRunPicker: false });
+    await h.submit('Review the importer. :subagents: :solo: :plan:');
+
+    expect(findAction(h, 'enqueue')?.item).toMatchObject({
+      blocks: [{ type: 'text', text: 'Review the importer.\n\n:solo: :plan:' }],
+    });
+  });
+
   it('silently queues when the mid-run picker is off', async () => {
     const h = makeHost({ statusRef: 'running', midRunPicker: false });
     await h.submit('while you are at it');

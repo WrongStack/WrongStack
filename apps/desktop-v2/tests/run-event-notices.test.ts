@@ -139,4 +139,26 @@ describe('passing notices close by themselves', () => {
     expect(host.querySelectorAll('.conversation-notice')).toHaveLength(1);
     expect(host.textContent).toContain('Provider stream warning');
   });
+
+  it('closes toast-style notices instead of leaving them on screen', () => {
+    vi.useFakeTimers();
+    const now = Date.now();
+    const made = (type: string, payload: Record<string, unknown>, id: string) => {
+      const notice = conversationNotice(type, payload, id, now);
+      if (!notice) throw new Error(`no notice for ${type}`);
+      return notice;
+    };
+    const notices = [
+      made('delegation.delivery_pending', { delegationIds: ['d1'] }, 'a'),
+      made('delegation.auto_wake_started', { delegationIds: ['d1'] }, 'b'),
+      made('delegation.auto_wake_suppressed', { reason: 'chain_cap' }, 'c'),
+      made('provider.model_rerouted', { served: 'b', requested: 'a' }, 'd'),
+    ];
+    const host = document.createElement('div');
+    act(() => createRoot(host).render(createElement(ConversationNotices, { notices })));
+    expect(host.querySelectorAll('.conversation-notice')).toHaveLength(4);
+    act(() => vi.advanceTimersByTime(8_100));
+    expect(host.querySelectorAll('.conversation-notice')).toHaveLength(0);
+    expect(host.textContent).toBe('');
+  });
 });

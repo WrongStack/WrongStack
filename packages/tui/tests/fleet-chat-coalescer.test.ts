@@ -47,6 +47,18 @@ describe('fleet-chat-coalescer', () => {
     expect(formatToolSummary(m)).toContain('1.5m');
   });
 
+  it('carries a value that rounds up to the next unit into that unit', () => {
+    // 999.6 ms rounds to 1000 — past the ms unit, so it must read as seconds.
+    const ms = newToolAgg();
+    addTool(ms, 't', true, 999.6);
+    expect(formatToolSummary(ms)).toBe('1 tool · t · 1.0s');
+
+    // 59.96 s rounds to "60.0" — past the s unit, so it must read as minutes.
+    const s = newToolAgg();
+    addTool(s, 't', true, 59_960);
+    expect(formatToolSummary(s)).toBe('1 tool · t · 1.0m');
+  });
+
   it('omits the duration segment when no call reported one', () => {
     const agg = newToolAgg();
     addTool(agg, 'grep');

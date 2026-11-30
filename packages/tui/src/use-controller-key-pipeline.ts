@@ -1,3 +1,4 @@
+import { bottomPanelOwnsInput, isBlockingPromptOpen, isPickerOverlayOpen } from './app-ui-state.js';
 import { useAppExecutionPipeline } from './hooks/use-app-execution-pipeline.js';
 
 import { useAppPickerKeys } from './hooks/use-app-picker-keys.js';
@@ -5,6 +6,7 @@ import { useAppPickerKeys } from './hooks/use-app-picker-keys.js';
 import { buildAppPipelineArgs } from './hooks/use-app-pipeline-builders.js';
 
 import { useInterruptLadder } from './hooks/use-interrupt-ladder.js';
+import { useWorkflowTagPicker } from './hooks/use-workflow-tag-picker.js';
 import type { useStdout } from './ink.js';
 
 export function useControllerKeyPipeline({
@@ -398,6 +400,19 @@ export function useControllerKeyPipeline({
     onThemePickerUndo,
     setPromptFavorite,
   });
+  const workflowTags = useWorkflowTagPicker({
+    draft: state,
+    draftRef,
+    sessionGenerationRef,
+    lastEnterAtRef,
+    setDraft,
+    disabled:
+      state.bashMode ||
+      Boolean(state.resumeLoad || state.chatSearch) ||
+      isBlockingPromptOpen(state) ||
+      isPickerOverlayOpen(state) ||
+      bottomPanelOwnsInput(state, sidebarLayout.panelPositions),
+  });
 
   const { interruptsSyncRef, runInterruptLadder } = useInterruptLadder({
     stateRef,
@@ -476,7 +491,8 @@ export function useControllerKeyPipeline({
     pasteClipboardImage,
     onHistoryCopy,
     closeMailboxPanel,
-    tryPickerKey,
+    tryPickerKey: (input, key, isEnter) =>
+      tryPickerKey(input, key, isEnter) || workflowTags.tryKey(key, isEnter),
     pasteAccumRef,
     pasteFlushTimerRef,
     commitPaste,
@@ -524,5 +540,5 @@ export function useControllerKeyPipeline({
   });
 
   const { stableOnKey } = useAppExecutionPipeline(pipelineArgs);
-  return { runInterruptLadder, stableOnKey };
+  return { runInterruptLadder, stableOnKey, workflowTagPicker: workflowTags.view };
 }

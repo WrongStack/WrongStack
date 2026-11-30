@@ -2083,6 +2083,9 @@
     "packages/webui/src/components/ArchitectureDecisionHistory.tsx": [
       "ArchitectureDecisionHistory"
     ],
+    "packages/webui/src/components/ChatInput/acp-slash-commands.ts": [
+      "externalSlashCommands"
+    ],
     "packages/webui/src/components/ChatInput/code-detect.ts": [
       "unfenceCode"
     ],

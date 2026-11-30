@@ -10,6 +10,7 @@ import type {
 } from '@wrongstack/contracts/types/system-prompt';
 import { flattenSystemPromptRegions } from '@wrongstack/contracts/types/system-prompt';
 import { withoutDeferredSessionGroupTools } from '../registry/session-tool-groups.js';
+import { readBundledInstructionText } from '../utils/instruction-file.js';
 import {
   formatProjectSuppliedBlock,
   PROJECT_SUPPLIED_INSTRUCTIONS_TAG,
@@ -106,9 +107,20 @@ export class DefaultSystemPromptBuilder
     // keep full override.
     const layer1 = this.buildIdentity(instructions, tplCtx, ctx);
     const toolUsage = await this.buildToolUsage(ctx.tools, ctx, tplCtx);
-    const layer2 = ctx.kanbanDeferred
+    const toolGuidance = ctx.kanbanDeferred
       ? `${toolUsage}\n\nFor persistent project work, search \`kanban\` for board operations. Search \`kanban:<action>\` for one input schema, then call it with \`tool_use\`. Prefer the existing project board.`
       : toolUsage;
+    const taskStart = ctx.subagent ? '' : readBundledInstructionText('sections/task-start.md');
+    const deferredPlan =
+      !ctx.subagent &&
+      !tplCtx.toolNames.has('plan') &&
+      tplCtx.toolNames.has('tool_search') &&
+      tplCtx.toolNames.has('tool_use') &&
+      catalog.some((tool) => tool.name === 'plan');
+    const planDiscovery = deferredPlan
+      ? 'To record or update a session plan, search for the exact name `plan` with `tool_search`, then call it with `tool_use` using the returned input schema.'
+      : '';
+    const layer2 = [toolGuidance, taskStart, planDiscovery].filter(Boolean).join('\n\n');
     const layer3 = await this.buildEnvironment(ctx);
     const layer3WithDir = `${layer3}\n- Project root: ${ctx.projectRoot}`;
     const layer4 = lean ? leanSkillPointer(ctx) : await this.buildMemoryAndSkills();

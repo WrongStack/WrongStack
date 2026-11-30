@@ -154,9 +154,9 @@
       "runtimeOrMixed": 205
     },
     "@wrongstack/core/tasking": {
-      "files": 48,
+      "files": 49,
       "typeOnly": 20,
-      "runtimeOrMixed": 30
+      "runtimeOrMixed": 31
     },
     "@wrongstack/core/typesafe": {
       "files": 33,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1045,
+      "files": 1049,
       "typeOnly": 78,
-      "runtimeOrMixed": 1002
+      "runtimeOrMixed": 1006
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -174,9 +174,9 @@
       "runtimeOrMixed": 1
     },
     "@wrongstack/core/utils/error": {
-      "files": 28,
+      "files": 30,
       "typeOnly": 0,
-      "runtimeOrMixed": 28
+      "runtimeOrMixed": 30
     },
     "@wrongstack/core/utils/expect-defined": {
       "files": 16,
@@ -11753,6 +11753,12 @@
     },
     {
       "specifier": "@wrongstack/core/tasking",
+      "file": "packages/goal/tests/phase-orchestrator-concurrency-limits.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
       "file": "packages/sdd/src/auto-executor.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -14471,6 +14477,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/tests/acp-server-runtime.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/audit-subcommand.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -15995,6 +16007,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/runtime/src/acp-leader/acp-leader-session-setup.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/runtime/src/acp-leader/acp-leader-stream.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -16134,6 +16152,18 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/runtime/src/portable-commands/acp.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/runtime/src/portable-commands/adr-docs-import.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/runtime/src/portable-commands/adr-docs.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -18510,6 +18540,18 @@
     {
       "specifier": "@wrongstack/core/utils/error",
       "file": "packages/plug-lsp/src/server/lsp-server.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils/error",
+      "file": "packages/project-surfaces/src/adr/AdrDocsImport.tsx",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils/error",
+      "file": "packages/project-surfaces/src/adr/AdrDocsPanel.tsx",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

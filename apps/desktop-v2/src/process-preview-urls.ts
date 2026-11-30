@@ -1,8 +1,9 @@
 const MAX_URLS = 5;
 // ANSI colour/cursor sequences dev servers print around their URLs.
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'g');
+// Capture all port digits so URL validation sees the printed port, not a prefix.
 const LOCAL =
-  /\bhttps?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(?::\d{1,5})?(?:\/[^\s'"<>)\]]*)?/gi;
+  /\bhttps?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(?::\d+)?(?:\/[^\s'"<>)\]]*)?/gi;
 
 /**
  * Local preview URLs a process printed (dev servers announce "http://localhost:5173"), newest

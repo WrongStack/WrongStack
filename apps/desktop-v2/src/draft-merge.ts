@@ -30,12 +30,16 @@ export function mergedText(
   choices: Readonly<Record<number, MergeChoice>>,
 ): string {
   const lines: string[] = [];
+  // A large block can exceed the JavaScript argument limit if spread into push().
+  const append = (block: readonly string[]) => {
+    for (const line of block) lines.push(line);
+  };
   for (const segment of segments) {
-    if (segment.kind === 'same') lines.push(...segment.lines);
+    if (segment.kind === 'same') append(segment.lines);
     else {
       const choice = choices[segment.id] ?? 'mine';
-      if (choice !== 'stored') lines.push(...segment.mine);
-      if (choice !== 'mine') lines.push(...segment.stored);
+      if (choice !== 'stored') append(segment.mine);
+      if (choice !== 'mine') append(segment.stored);
     }
   }
   return lines.join('\n');

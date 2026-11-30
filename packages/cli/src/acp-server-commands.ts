@@ -74,11 +74,13 @@ export interface AcpServerCommandsDeps {
   paths?: WstackPaths | undefined;
   vault?: PluginCommandHost['vault'];
   projectRoot: string;
+  /** Shared services are ready before the lazy per-session agent is built. */
+  commandContainer?: (() => Agent['container'] | undefined) | undefined;
 }
 
 export interface AcpServerCommands {
   /** What `available_commands_update` lists. */
-  list(): Promise<AvailableCommand[]>;
+  list(sessionId?: string): Promise<AvailableCommand[]>;
   /** `ACPServerAgentTurnOptions.runCommand`. */
   run(
     agent: Agent,
@@ -91,7 +93,7 @@ export interface AcpServerCommands {
 }
 
 export function createAcpServerCommands(deps: AcpServerCommandsDeps): AcpServerCommands {
-  const sessions = new Map<string, { agent: Agent; commands: Promise<SlashCommand[]> }>();
+  const sessions = new Map<string, { agent: Agent; commands?: Promise<SlashCommand[]> }>();
   const watchedAgents = new WeakSet<Agent>();
   let listed: Promise<AvailableCommand[]> | undefined;
 
@@ -100,8 +102,8 @@ export function createAcpServerCommands(deps: AcpServerCommandsDeps): AcpServerC
     watchedAgents.add(agent);
     agent.events.on('plugin.reloaded', () => {
       listed = undefined;
-      for (const [sid, entry] of sessions.entries()) {
-        if (entry.agent === agent) sessions.delete(sid);
+      for (const entry of sessions.values()) {
+        if (entry.agent === agent) delete entry.commands;
       }
     });
   };
@@ -109,22 +111,24 @@ export function createAcpServerCommands(deps: AcpServerCommandsDeps): AcpServerC
   const commandsFor = (sessionId: string, agent: Agent): Promise<SlashCommand[]> => {
     ensureAgentReloadHook(agent);
     const known = sessions.get(sessionId);
-    if (known && known.agent === agent) return known.commands;
+    if (known?.agent === agent && known.commands) return known.commands;
     const commands = buildCommands(hostFor(agent, deps), agent, deps);
     sessions.set(sessionId, { agent, commands });
     return commands;
   };
 
   return {
-    list: () =>
-      (listed ??= buildCommands(hostFor(undefined, deps), undefined, deps)
-        .then((commands) =>
-          commands.filter((command) => !NEEDS_LOCAL_HOST.has(command.name)).map(availableCommand),
-        )
+    list: async (sessionId) => {
+      const live = sessionId ? sessions.get(sessionId) : undefined;
+      if (live && sessionId) return advertisedCommands(await commandsFor(sessionId, live.agent));
+      listed ??= buildCommands(hostFor(undefined, deps), undefined, deps)
+        .then(advertisedCommands)
         .catch(() => {
           listed = undefined;
           return [];
-        })),
+        });
+      return listed;
+    },
     async run(agent, sessionId, { name, args }, turn) {
       const command = find(await commandsFor(sessionId, agent), name);
       if (!command) return undefined;
@@ -137,8 +141,14 @@ export function createAcpServerCommands(deps: AcpServerCommandsDeps): AcpServerC
       if (command.name === 'panel') {
         return { message: '/panel requires the WrongStack plugin UI host.' };
       }
-      if (!readsOnly(command.name, args) && !(await approved(command, args, turn))) {
-        return { message: `/${command.name} was not run: the request was rejected.` };
+      if (!readsOnly(command.name, args)) {
+        const planMode = () => turn.api?.currentModeId?.() === 'plan';
+        const refused = { message: `/${command.name} was not run: Plan mode is read-only.` };
+        if (planMode()) return refused;
+        const allowed = await approved(command, args, turn);
+        // The editor can change modes while the permission card is open.
+        if (planMode()) return refused;
+        if (!allowed) return { message: `/${command.name} was not run: the request was rejected.` };
       }
       try {
         const result = await command.run(args, agent.ctx as CommandContext);
@@ -161,6 +171,10 @@ function find(commands: readonly SlashCommand[], name: string): SlashCommand | u
     commands.find((command) => command.name === name) ??
     commands.find((command) => command.aliases?.includes(name))
   );
+}
+
+function advertisedCommands(commands: readonly SlashCommand[]): AvailableCommand[] {
+  return commands.filter((command) => !NEEDS_LOCAL_HOST.has(command.name)).map(availableCommand);
 }
 
 function availableCommand(command: SlashCommand): AvailableCommand {
@@ -212,7 +226,11 @@ async function approved(
         else turn.signal.addEventListener('abort', onAbort, { once: true });
       }),
     ]);
-    allowed = outcome.outcome === 'selected' && outcome.optionId === 'allow_once';
+    allowed =
+      !turn.signal.aborted &&
+      turn.api.currentModeId?.() !== 'plan' &&
+      outcome.outcome === 'selected' &&
+      outcome.optionId === 'allow_once';
   } catch {
     allowed = false;
   } finally {
@@ -228,7 +246,7 @@ async function approved(
 
 /** A portable-command host bound to one session's agent, or to none for the listing. */
 function hostFor(agent: Agent | undefined, deps: AcpServerCommandsDeps): PortableCommandHost {
-  const container = agent?.container;
+  const container = agent?.container ?? deps.commandContainer?.();
   const ctx = agent?.ctx;
   const projectRoot = () => (ctx?.projectRoot as string | undefined) ?? deps.projectRoot;
   return {
@@ -295,11 +313,12 @@ async function buildCommands(
 ): Promise<SlashCommand[]> {
   const own = buildPortableCommands(host).filter((command) => !NEEDS_FLEET.has(command.name));
   const taken = new Set(own.flatMap((command) => [command.name, ...(command.aliases ?? [])]));
+  const container = agent?.container ?? deps.commandContainer?.();
   const plugins = await buildPluginCommands({
-    skillLoader: agent?.container.safeResolve(TOKENS.SkillLoader),
-    promptLoader: agent?.container.safeResolve(TOKENS.PromptLoader),
+    skillLoader: container?.safeResolve(TOKENS.SkillLoader),
+    promptLoader: container?.safeResolve(TOKENS.PromptLoader),
     paths: deps.paths,
-    configStore: agent?.container.safeResolve(TOKENS.ConfigStore),
+    configStore: container?.safeResolve(TOKENS.ConfigStore),
     vault: deps.vault,
   } as PluginCommandHost).catch(() => []);
   return [...own, ...plugins.filter((command) => !taken.has(command.name))];

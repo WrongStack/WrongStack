@@ -1094,7 +1094,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core",
       "sourceFiles": 82,
-      "sourceLines": 17748
+      "sourceLines": 17760
     },
     {
       "directory": "design",
@@ -1213,7 +1213,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "project-scoped ownership and catalog subsystem",
       "sourceFiles": 20,
-      "sourceLines": 5841
+      "sourceLines": 5849
     },
     {
       "directory": "skills",
@@ -1255,7 +1255,7 @@
       "classification": "kernel primitive",
       "intendedOwner": "split dependency-free primitives from concrete helpers",
       "sourceFiles": 98,
-      "sourceLines": 16413
+      "sourceLines": 16422
     },
     {
       "directory": "vcs",

@@ -125,6 +125,7 @@ export function createAcpServerRuntime(
     paths: deps.paths,
     vault: deps.vault,
     projectRoot,
+    commandContainer: () => built?.raw.commandContainer(),
   });
 
   const build = (config: Config): Built => {
@@ -205,6 +206,10 @@ export function createAcpServerRuntime(
       disposeSession(sessionId: string): void {
         built?.raw.disposeSession(sessionId);
       },
+      commandContainer() {
+        if (!built) throw new AcpServerConfigError(ACP_LOGIN_HINT);
+        return built.raw.commandContainer();
+      },
       async selectModel(agent: Agent, providerId: string, modelId: string): Promise<void> {
         if (!built) throw new AcpServerConfigError(ACP_LOGIN_HINT);
         await built.raw.selectModel(agent, providerId, modelId);
@@ -227,7 +232,7 @@ export function createAcpServerRuntime(
         built?.raw.disposeSession(sessionId);
       }
     },
-    sessionCommands: () => commands.list(),
+    sessionCommands: (sessionId) => commands.list(sessionId),
     runCommand: commands.run,
     sessionConfigOptions: async (current) => {
       if (!built) return [];

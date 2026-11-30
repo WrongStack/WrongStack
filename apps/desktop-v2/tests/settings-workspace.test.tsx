@@ -42,7 +42,12 @@ it('keeps the active section available when a search has no matches and can clea
       search.dispatchEvent(new Event('input', { bubbles: true }));
     });
     expect(nav.querySelector('[role="status"]')?.textContent).toContain('No settings found');
-    expect(nav.querySelector('select')?.value).toBe('setup');
+    // The narrow picker is a Radix Select: the open section stays listed, so its trigger names it
+    // rather than falling back to the "Choose a section" placeholder.
+    const picker = nav.querySelector<HTMLElement>('[role="combobox"]')!;
+    expect(picker.getAttribute('aria-label')).toBe('Settings section');
+    expect(picker.textContent).toBe('Quick setup');
+    expect(picker.hasAttribute('data-placeholder')).toBe(false);
     expect(nav.querySelectorAll('nav > button')).toHaveLength(0);
     await act(async () =>
       nav.querySelector<HTMLButtonElement>('[aria-label="Clear settings search"]')?.click(),

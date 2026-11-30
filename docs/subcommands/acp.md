@@ -16,6 +16,9 @@ real editor (Zed, JetBrains, …) and verify each capability, see the
 | `wstack acp serve` | Same as `wstack acp` |
 | `wstack acp auth` | Interactive provider setup; also accepts `wstack acp server auth` for appended ACP terminal-login arguments |
 | `wstack acp list` | List ACP-supporting agents detected from the cached/synced registry and local probes |
+| `wstack acp clients [--json]` | Detect installed ACP client editors and show setup snippets without changing their settings |
+| `wstack acp doctor [agent-ids-csv] [--probe]` | Diagnose ACP installation, adapter profile and MCP bridge readiness; optionally test the handshake |
+| `wstack acp config <agent-id> [--json]` | Inspect the agent's advertised model, effort, modes and commands |
 | `wstack acp sync` | Refresh the official `agentclientprotocol/registry` cache |
 | `wstack acp spawn <agent-id> <task>` | Run a task on a single ACP agent and stream the result |
 | `wstack acp parallel <agent-ids-csv> <task>` | Fan a task out to multiple ACP agents concurrently |
@@ -121,9 +124,12 @@ The per-session `Agent` is built by `buildAcpServerAgentFactory`
 (`packages/cli/src/acp-server-agent.ts`) and driven by
 `makeACPServerAgentTurn` (`@wrongstack/acp/agent`). Each session gets its own
 `EventBus` and `Context` for isolation; the provider registry and container are
-shared across sessions. The server runs headless under an
-`AutoApprovePermissionPolicy` (same posture as subagents) since there is no
-interactive permission channel over ACP.
+shared across sessions. The real ACP server asks the editor through
+`session/request_permission` when the session mode requires approval. Plan
+mode rejects writes and other gated slash commands without asking; outside
+Plan mode, slash commands not known to be read-only still require one-time
+approval. Use the editor's session config options to change the model, the
+selected model's reasoning effort when supported, or the session mode.
 
 For programmatic control — e.g. a custom agent factory, MCP wiring, or richer
 session behaviour — instantiate `WrongStackACPServer` directly with a

@@ -168,9 +168,10 @@ export function parseKillCommand(command: string): KillCommand | null {
   // native POSIX kill syntax on its existing path; -Id/-Name spellings
   // unambiguously select PowerShell rather than a POSIX signal option.
   const powerShellCommand = stripPowerShellLauncherHead(normalized);
-  const powerShellKill = /^(?:stop-process|spps)\s|^kill\s+-(?:id|pid|name|nam|na)(?=[:\s])/i.test(
-    normalized,
-  );
+  const powerShellKill =
+    /^(?:stop-process|spps)\s|^kill\s+(?:[^;|&]*?\s)?-(?:id|pid|name|nam|na)(?=[:\s])/i.test(
+      normalized,
+    );
   // `pkill`/`killall` are POSIX name-kill verbs. The bash tool can run them
   // through Git Bash/WSL on a Windows host, and this guard documents coverage
   // for both — but they were only parsed on the POSIX branch, so on win32 the

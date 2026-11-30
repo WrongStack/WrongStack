@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useRef, useState } from 'react';
+import { startTransition, useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 /**
  * Keeps the composer's text local so a keystroke repaints only the composer. The saved draft
@@ -18,18 +18,20 @@ export function useLocalDraft(
   const seen = useRef(saved);
   // Values written from here that the controller has not shown back yet, oldest first.
   const written = useRef<string[]>([]);
-  if (saved !== seen.current) {
-    seen.current = saved;
-    const at = written.current.indexOf(saved);
-    if (at >= 0) written.current = written.current.slice(at + 1);
-    else {
-      written.current = [];
-      if (saved !== text) setText(saved);
+  // Consume saved echoes only after commit. An interrupted transition can
+  // render an older echo while newer keystrokes are still in flight.
+  useLayoutEffect(() => {
+    if (saved !== seen.current) {
+      seen.current = saved;
+      const at = written.current.indexOf(saved);
+      if (at >= 0) written.current = written.current.slice(at + 1);
+      else {
+        written.current = [];
+        setText(saved);
+      }
     }
-  }
-  // In step again: nothing written here is still on its way, so an older echo cannot be
-  // mistaken for a later value from elsewhere.
-  if (saved === text) written.current = [];
+    if (saved === text && written.current.at(-1) === text) written.current = [];
+  }, [saved, text]);
   const latest = useRef(save);
   latest.current = save;
   const change = useCallback((next: string) => {

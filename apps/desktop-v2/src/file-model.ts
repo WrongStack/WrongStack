@@ -169,7 +169,10 @@ const BINARY_FORMATS = new Set(
 
 /** The file's language by extension; `plain` names any other file, in the display language. */
 export function fileLanguage(path: string, plain = 'Plain text') {
-  const extension = path.split('.').at(-1)?.toLowerCase() ?? '';
+  const name = fileName(path);
+  const dot = name.lastIndexOf('.');
+  if (dot <= 0) return plain;
+  const extension = name.slice(dot + 1).toLowerCase();
   if (BINARY_FORMATS.has(extension)) return extension.toUpperCase();
   return FILE_LANGUAGES[extension] ?? plain;
 }

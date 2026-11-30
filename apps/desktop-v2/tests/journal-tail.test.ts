@@ -98,6 +98,39 @@ describe('journal tail for the shared surfaces', () => {
     expect(reads[0]).toEqual({ projectId: 'p3', tail: true });
     expect(reads.some((read) => read.offset === 0)).toBe(false);
   });
+  it.each([false, true])(
+    'dispatches a waiting request only before its deadline (expires first: %s)',
+    async (expiresFirst) => {
+      vi.useFakeTimers();
+      const locate = Promise.withResolvers<{ offset: number; tail: boolean }>();
+      let sent = 0;
+      mocked.mockImplementation(async (command, args) => {
+        if (command === 'project.send') {
+          sent++;
+          return null;
+        }
+        return args?.['tail'] ? locate.promise : { offset: 100, events: [] };
+      });
+      const reply = projectRequest(
+        'deadline',
+        'prompts.journal',
+        { filter: { limit: 5 } },
+        ['prompts.journal'],
+        { timeoutMs: 50, tail: new JournalTail('deadline') },
+      );
+      const timedOut = expect(reply).rejects.toThrow('The project engine did not answer');
+      expect(mocked).toHaveBeenCalledWith('project.events', { projectId: 'deadline', tail: true });
+      expect(sent).toBe(0);
+      if (expiresFirst) await vi.advanceTimersByTimeAsync(50);
+      locate.resolve({ offset: 100, tail: true });
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(50);
+      await timedOut;
+      expect(sent, 'a request that expired before journal readiness must not be sent').toBe(
+        expiresFirst ? 0 : 1,
+      );
+    },
+  );
   it('rejects a one-off project request the engine refuses', async () => {
     vi.useFakeTimers();
     let requestId: unknown;

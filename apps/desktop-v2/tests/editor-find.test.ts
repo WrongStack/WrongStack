@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   findMatches,
+  findMatchSet,
   MAX_MATCHES,
   matchLines,
   nextMatchIndex,
@@ -34,6 +35,18 @@ describe('editor find and replace', () => {
     const many = 'z'.repeat(MAX_MATCHES + 5);
     expect(findMatches(many, 'z', true)).toHaveLength(MAX_MATCHES);
     expect(replaceAllMatches(many, 'z', 'y', true)).toEqual({ text: many, count: 0 });
+  });
+  it('replaces all matches at the exact cap and refuses only a truncated list', () => {
+    const text = 'x'.repeat(MAX_MATCHES) + '\nkeep';
+    expect(findMatchSet(text, 'x', true).truncated).toBe(false);
+    const result = replaceAllMatches(text, 'x', 'Y', true);
+    expect(result.count, 'a complete match list at the cap must be replaceable').toBe(MAX_MATCHES);
+    expect(result.text).toBe('Y'.repeat(MAX_MATCHES) + '\nkeep');
+
+    const overflow = `${text}\nx`;
+    expect(findMatchSet(overflow, 'x', true).truncated).toBe(true);
+    expect(findMatches(overflow, 'x', true)).toHaveLength(MAX_MATCHES);
+    expect(replaceAllMatches(overflow, 'x', 'Y', true)).toEqual({ count: 0, text: overflow });
   });
   it('maps matches back to original indices when lowering lengthens a character (İ)', () => {
     // U+0130 İ lowercases to i + combining dot (2 units), so lowered-space indices

@@ -41,6 +41,7 @@ export function AcpRuntimeControls({
     loadModes,
     applySelection,
   } = useAcpRuntime({ agentId, values, request, modeRequest, onChange });
+  const unavailable = Object.entries(result?.unavailableValues ?? {});
 
   return (
     <details
@@ -69,6 +70,23 @@ export function AcpRuntimeControls({
             defaultValue: 'Applies on the next turn or subagent start.',
           })}
         </small>
+        <small className="text-muted-foreground">
+          {t('activity:acp.runtimePreview', {
+            defaultValue: 'Checked in a separate agent session, not read from the running turn.',
+          })}
+        </small>
+        {unavailable.length > 0 && (
+          <ul className="grid gap-0.5 text-[11px] text-muted-foreground">
+            {unavailable.map(([id, value]) => (
+              <li key={id} className="break-all">
+                {t('activity:acp.runtimeUnavailableValue', {
+                  defaultValue: 'Saved value unavailable:',
+                })}{' '}
+                {result?.options.find((option) => option.id === id)?.name ?? id} = {value}
+              </li>
+            ))}
+          </ul>
+        )}
         {busy && (
           <span role="status" className="text-muted-foreground">
             {saving
@@ -234,7 +252,7 @@ export function AcpRuntimeControls({
               <span>
                 Modes:{' '}
                 {result.modes
-                  .map((m) => (m.id === result.currentModeId ? `${m.name} (active)` : m.name))
+                  .map((m) => (m.id === result.currentModeId ? `${m.name} (preview)` : m.name))
                   .join(' · ')}
               </span>
             </div>

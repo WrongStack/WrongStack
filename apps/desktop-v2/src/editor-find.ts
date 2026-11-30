@@ -8,7 +8,17 @@ export const MAX_MATCHES = 10_000;
 
 /** Literal, non-overlapping matches of `query` in `text`. */
 export function findMatches(text: string, query: string, caseSensitive: boolean): TextMatch[] {
-  if (!query) return [];
+  return findMatchSet(text, query, caseSensitive).matches;
+}
+
+/** Report truncation only after finding a match beyond the cap. */
+export function findMatchSet(
+  text: string,
+  query: string,
+  caseSensitive: boolean,
+): { matches: TextMatch[]; truncated: boolean } {
+  const matches: TextMatch[] = [];
+  if (!query) return { matches, truncated: false };
   const haystack = caseSensitive ? text : text.toLowerCase(),
     needle = caseSensitive ? query : query.toLowerCase();
   // Lowering can change string length (U+0130 İ → i + combining dot), so lowered
@@ -20,12 +30,12 @@ export function findMatches(text: string, query: string, caseSensitive: boolean)
     caseSensitive || haystack.length === text.length
       ? undefined
       : loweredOrigins(text, haystack.length);
-  if (origins === null) return findMatches(text, query, true);
-  const matches: TextMatch[] = [];
+  if (origins === null) return findMatchSet(text, query, true);
   let from = 0;
-  while (matches.length < MAX_MATCHES) {
+  while (true) {
     const start = haystack.indexOf(needle, from);
-    if (start < 0) break;
+    if (start < 0) return { matches, truncated: false };
+    if (matches.length === MAX_MATCHES) return { matches, truncated: true };
     matches.push(
       origins
         ? {
@@ -36,7 +46,6 @@ export function findMatches(text: string, query: string, caseSensitive: boolean)
     );
     from = start + needle.length;
   }
-  return matches;
 }
 
 /**
@@ -93,8 +102,8 @@ export function replaceAllMatches(
   replacement: string,
   caseSensitive: boolean,
 ): { text: string; count: number } {
-  const matches = findMatches(text, query, caseSensitive);
-  if (!matches.length || matches.length >= MAX_MATCHES) return { text, count: 0 };
+  const { matches, truncated } = findMatchSet(text, query, caseSensitive);
+  if (!matches.length || truncated) return { text, count: 0 };
   let result = '',
     cursor = 0;
   for (const match of matches) {

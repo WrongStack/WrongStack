@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { AgentContext } from '@wrongstack/contracts/types/context';
 import type { PermissionPolicy } from '@wrongstack/contracts/types/permission';
 import type { Tool } from '@wrongstack/contracts/types/tool';
+import { toErrorMessage } from '@wrongstack/core/utils';
 import type { ArchitectureDecision, ArchitectureDecisionCheck } from '@wrongstack/core/storage';
 
 /** Where `/adr docs-write` puts the register's Markdown unless told otherwise. */
@@ -371,7 +372,7 @@ export async function writeAdrDocs(
       result.push({
         ...entry,
         action: 'blocked',
-        reason: `Could not write it: ${error instanceof Error ? error.message : String(error)}`,
+        reason: `Could not write it: ${toErrorMessage(error)}`,
       });
     }
   }

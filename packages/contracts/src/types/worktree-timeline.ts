@@ -446,9 +446,14 @@ export function worktreeTimelineTicks(start: number, end: number, maxTicks = 5):
   const tickLimit = Number.isFinite(maxTicks) && maxTicks >= 1 ? Math.floor(maxTicks) : 5;
   const span = Math.max(0, end - start);
   if (span === 0) return [start];
-  const step =
-    TICK_STEPS_MS.find((s) => span / s <= tickLimit) ??
+  // `span / step` counts intervals, not marks: a start on a step boundary puts
+  // a mark at both ends, so a span of exactly `tickLimit` steps yields
+  // `tickLimit + 1` marks. Count the marks the step actually places.
+  const marks = (s: number) => Math.floor(end / s) - Math.ceil(start / s) + 1;
+  let step =
+    TICK_STEPS_MS.find((s) => span / s <= tickLimit && marks(s) <= tickLimit) ??
     Math.ceil(span / tickLimit / 86_400_000) * 86_400_000;
+  while (marks(step) > tickLimit) step += 86_400_000;
   const ticks: number[] = [];
   for (let t = Math.ceil(start / step) * step; t <= end; t += step) ticks.push(t);
   return ticks;

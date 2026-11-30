@@ -29,6 +29,7 @@ import { StatuslinePicker } from './components/statusline-picker.js';
 import { SubagentModelsPanel } from './components/subagent-models-panel.js';
 import { ThemePicker } from './components/theme-picker.js';
 import { ToolsPicker } from './components/tools-picker.js';
+import { WorkflowTagMenu } from './components/workflow-tag-menu.js';
 import { Box } from './ink.js';
 import { getActiveThemeName, THEME_OPTIONS } from './theme.js';
 
@@ -49,6 +50,13 @@ export function AppViewPickers({
   return (
     <>
       <Box flexDirection="column" display={pickerInputEnabled ? 'flex' : 'none'}>
+        {viewState.workflowTagPicker ? (
+          <WorkflowTagMenu
+            {...viewState.workflowTagPicker}
+            columns={mainColumnWidth}
+            maxRows={pickerMaxRows}
+          />
+        ) : null}
         {state.picker.open ? (
           <FilePicker
             columns={mainColumnWidth}

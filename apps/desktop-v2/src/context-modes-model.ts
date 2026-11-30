@@ -47,8 +47,20 @@ export interface ModeDraft {
   eliseThreshold: string;
 }
 
+// Shift the decimal exponent before parsing, avoiding binary rounding in either direction.
+function shiftDecimal(value: string, places: number): string {
+  const [digits, exponent = '0'] = value.split(/e/i);
+  return `${digits}e${Number(exponent) + places}`;
+}
+
+function percent(value: number): string {
+  if (!Number.isFinite(value)) return String(value);
+  const exact = shiftDecimal(String(value), 2);
+  const shorter = String(Number(exact));
+  return Number(shiftDecimal(shorter, -2)) === value ? shorter : exact;
+}
+
 export function modeDraft(mode?: ContextMode): ModeDraft {
-  const percent = (value: number) => String(Math.round(value * 1000) / 10);
   return {
     id: mode?.id ?? '',
     name: mode?.name ?? '',
@@ -96,10 +108,14 @@ export function modePayload(draft: ModeDraft, words: ModeWords = englishModeWord
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(id)) throw Error(words.id);
   if (!draft.name.trim()) throw Error(words.name);
   const share = (value: string, label: string) => {
-    const number = Number(value);
-    if (!value.trim() || !Number.isFinite(number) || number < 0 || number > 100)
+    const text = value.trim();
+    const number = Number(text);
+    if (!text || !Number.isFinite(number) || number < 0 || number > 100)
       throw Error(words.percent(label));
-    return number / 100;
+    // Keep other Number-compatible inputs on their existing conversion path.
+    return number !== 0 && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text)
+      ? Number(shiftDecimal(text, -2))
+      : number / 100;
   };
   const warn = share(draft.warn, words.warn);
   const soft = share(draft.soft, words.soft);

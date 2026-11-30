@@ -73,6 +73,7 @@ export const CLIENT_CONFIGURATION_MESSAGE_TYPES = [
   'provider.custom_models.remove',
   'provider.custom_models.set',
   'provider.models',
+  'acp.commands',
   'acp.config_options',
   'acp.mode',
   'provider.models.search',

@@ -1,8 +1,8 @@
+import type { WorktreeHandle, WorktreeManager } from '@wrongstack/worktree';
 import { describe, expect, it, vi } from 'vitest';
 import { PhaseGraphBuilder } from '../src/phase-graph-builder.js';
 import { PhaseOrchestrator } from '../src/phase-orchestrator.js';
 import type { PhaseGraph } from '../src/types.js';
-import type { WorktreeHandle, WorktreeManager } from '@wrongstack/worktree';
 
 async function singlePhase(): Promise<PhaseGraph> {
   return new PhaseGraphBuilder({
@@ -477,7 +477,13 @@ describe('PhaseOrchestrator — accessors + noop event bus', () => {
     expect(orch.isRunning()).toBe(false);
 
     // Exercise every method on the auto-created no-op EventBus (no `events` passed).
-    const bus = (orch as never as { events: Record<string, (...a: unknown[]) => unknown> }).events;
+    // Named members (not a Record index) so each call type-checks under noUncheckedIndexedAccess.
+    type BusMethod = (...a: unknown[]) => unknown;
+    type NoopBus = Record<
+      'emit' | 'on' | 'off' | 'once' | 'setLogger' | 'onAny' | 'offAny' | 'emitAsync' | 'waitFor',
+      BusMethod
+    >;
+    const bus = (orch as never as { events: NoopBus }).events;
     expect(bus.emit('x', {})).toBeUndefined();
     expect(typeof bus.on('x', () => {})).toBe('function');
     expect(bus.off('x', () => {})).toBeUndefined();

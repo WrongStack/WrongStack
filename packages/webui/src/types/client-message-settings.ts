@@ -22,6 +22,14 @@ export type ClientMessageSettings =
         requestId: string;
       };
     }
+  | {
+      type: 'acp.commands';
+      payload: {
+        agentId: string;
+        sessionId?: string | undefined;
+        requestId: string;
+      };
+    }
   | { type: 'providers.list' }
   | {
       type: 'provider.models';

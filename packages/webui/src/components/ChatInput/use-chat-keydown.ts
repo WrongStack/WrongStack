@@ -11,6 +11,11 @@ export interface UseChatKeyDownOptions {
   promptHistory: string[];
   runSlashCommand: (raw: string) => boolean;
   handleSubmit: (e: React.FormEvent) => void;
+  /**
+   * The tab's ACP agent's own commands, as External suggestions after the
+   * local ones. Empty for a plain-provider session.
+   */
+  externalCommands?: readonly import('./slash-commands.js').SlashCommandDef[];
 }
 
 export function useChatKeyDown({
@@ -21,12 +26,14 @@ export function useChatKeyDown({
   promptHistory,
   runSlashCommand,
   handleSubmit,
+  externalCommands,
 }: UseChatKeyDownOptions) {
   const [slashIndex, setSlashIndex] = useState(0);
   const [historyIdx, setHistoryIdx] = useState(-1);
   const stickyDraftRef = useRef<string | null>(null);
 
-  const slashSuggestions = input.startsWith('/') && !input.includes(' ') ? matchSlash(input) : [];
+  const slashSuggestions =
+    input.startsWith('/') && !input.includes(' ') ? matchSlash(input, externalCommands) : [];
 
   useEffect(() => {
     if (slashIndex >= slashSuggestions.length) setSlashIndex(0);

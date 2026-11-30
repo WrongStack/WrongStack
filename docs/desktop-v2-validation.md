@@ -6894,7 +6894,7 @@ copies, starting with SAGE memory.
 - A message-type comparison found engine events the WebUI announces that the desktop ignored.
   They now become conversation notices with the WebUI's wording: a provider stream warning,
   background delegation results ready, an auto-wake turn and an auto-wake held by the chain cap
-  (lasting, as the WebUI's system lines are), and a model switch, a written checkpoint, a cost
+  (passing notices, as corrected below), and a model switch, a written checkpoint, a cost
   that cannot be estimated (once per conversation), a persisted approval, and an MCP server that
   dropped for good or came back (a dropped server stays until dismissed).
 - What the WebUI shows as a toast is a passing notice here: it appears only when it happens live,
@@ -8892,3 +8892,18 @@ commands.
   stop and remove on a terminal session.
 - Verification: desktop suite (288 files, 1009 tests), desktop typecheck, Biome on the changed
   files, `cargo fmt --check`, `cargo test` (33 tests, including the registry removal).
+
+### Toast-style notices close by themselves (2026-11-30)
+
+- Defect: "Background delegation result ready", "Auto-wake: a background delegation result arrived",
+  the chain-cap pause and a provider reroute appeared as notices above the composer but, unlike
+  other toast-style notices, were not marked transient. They stayed on screen until the user
+  dismissed each one by hand, even though the WebUI shows these as passing toasts.
+- Fix: the three delegation run-event notices and `provider.model_rerouted` are now passing
+  notices. They close by themselves after eight seconds, are not replayed from an older journal,
+  and still land in the notification history. Their wording is unchanged. Actionable or
+  unrecoverable notices (iteration limits, loop stops, damaged journals, blocked providers, tier
+  proposals and update banners) remain lasting, as does the WebUI's persistent update banner.
+- Checks: extended `run-event-notices.test.ts` to render all four and assert they are gone after
+  the passing-notice window; the full desktop suite (397 files, 1582 tests), desktop typecheck and
+  Biome on the changed files pass.

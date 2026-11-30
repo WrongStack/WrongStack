@@ -49,6 +49,7 @@
     "removeImageTitle": "Bild entfernen",
     "imagesLabel": "Bilder",
     "attachImagesTitle": "Bilder oder PDFs anhängen (oder einfügen / ablegen)",
+    "workflowTags": "Workflow-Tags",
     "tooManyImages": "Höchstens {{max}} Bilder pro Nachricht.",
     "imageProcessFailed": "\"{{name}}\" konnte nicht als Bild gelesen werden.",
     "imageTooLarge": "\"{{name}}\" ist selbst nach Kompression zu groß.",

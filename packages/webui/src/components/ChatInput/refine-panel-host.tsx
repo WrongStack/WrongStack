@@ -1,4 +1,5 @@
 import { resolvePreviewAction } from '@wrongstack/core/execution/refine-decisions';
+import { preserveWorkflowTags } from '@wrongstack/webui-protocol';
 import type React from 'react';
 import { useAppTranslation } from '@/i18n';
 import { useUIStore } from '@/stores';
@@ -100,12 +101,12 @@ export function ChatInputRefinePanelHost({
     }
 
     if (plan.action === 'edit') {
-      setInput(plan.text);
+      setInput(preserveWorkflowTags(plan.text, original));
       setRefinePanel(null);
       return;
     }
 
-    const text = plan.action === 'send' ? plan.text : original;
+    const text = plan.action === 'send' ? preserveWorkflowTags(plan.text, original) : original;
 
     const preservedMode = refinePanel.mode;
     const preservedImages = refinePanel.images;
@@ -140,8 +141,8 @@ export function ChatInputRefinePanelHost({
     <>
       <RefinePanel
         original={refinePanel.original}
-        refined={refinePanel.refined}
-        english={refinePanel.english}
+        refined={preserveWorkflowTags(refinePanel.refined, refinePanel.original)}
+        english={preserveWorkflowTags(refinePanel.english, refinePanel.original)}
         status={refinePanel.status}
         error={refinePanel.error}
         fallbackRef={refinePanel.fallbackRef}
@@ -168,7 +169,7 @@ export function ChatInputRefinePanelHost({
         onPickModel={() => setRefinePickOpen(true)}
         onCopyToInput={(copied) => {
           setRefinePanel(null);
-          setInput(copied);
+          setInput(preserveWorkflowTags(copied, refinePanel.original));
         }}
         onDecision={handleDecision}
       />

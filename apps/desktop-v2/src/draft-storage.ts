@@ -12,8 +12,13 @@ export class DraftWriter {
     this.revisions.set(id, revision);
     this.blocked.delete(id);
   }
+  /** Wait for the queue to empty, including writes added while a save is pending. */
   async drain(id: string): Promise<void> {
-    await this.pending.get(id)?.catch(() => {});
+    let tail = this.pending.get(id);
+    while (tail) {
+      await tail.catch(() => {});
+      tail = this.pending.get(id);
+    }
   }
   isPending(id: string): boolean {
     return this.pending.has(id);

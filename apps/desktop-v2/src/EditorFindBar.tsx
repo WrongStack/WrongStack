@@ -2,7 +2,7 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { displayLocale } from './display-dates';
-import { findMatches, MAX_MATCHES, nextMatchIndex, replaceAllMatches } from './editor-find';
+import { findMatchSet, MAX_MATCHES, nextMatchIndex, replaceAllMatches } from './editor-find';
 
 /**
  * Find and replace for the open file editor. Replacing changes the editor text only; Save
@@ -26,8 +26,8 @@ export function EditorFindBar({
     [current, setCurrent] = useState(-1),
     [undo, setUndo] = useState<{ before: string; after: string; count: number } | null>(null),
     [message, setMessage] = useState('');
-  const matches = useMemo(
-    () => findMatches(content, query, caseSensitive),
+  const { matches, truncated } = useMemo(
+    () => findMatchSet(content, query, caseSensitive),
     [content, query, caseSensitive],
   );
   const select = (index: number) => {
@@ -62,7 +62,7 @@ export function EditorFindBar({
     const result = replaceAllMatches(content, query, replacement, caseSensitive);
     if (!result.count) {
       setMessage(
-        matches.length >= MAX_MATCHES
+        truncated
           ? t('find.tooMany', { max: MAX_MATCHES.toLocaleString(displayLocale()) })
           : t('find.none'),
       );
@@ -76,9 +76,7 @@ export function EditorFindBar({
   };
   const count =
     // A number picks the singular ("1 match"); the capped count reads as text.
-    matches.length >= MAX_MATCHES
-      ? `${MAX_MATCHES.toLocaleString(displayLocale())}+`
-      : matches.length;
+    truncated ? `${MAX_MATCHES.toLocaleString(displayLocale())}+` : matches.length;
   return (
     <section className="editor-find-bar" aria-label={t('find.replaceLabel')}>
       <input

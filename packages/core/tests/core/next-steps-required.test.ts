@@ -169,6 +169,25 @@ describe('maybeRequireNextSteps', () => {
     expect(s.account).toHaveBeenCalledTimes(1);
   });
 
+  it('recovers when the final response only mentions the completion marker', async () => {
+    const s = setup({
+      mode: 'required',
+      reply: '<nextsteps>\n1. Verify the remaining check\n</nextsteps>',
+    });
+    const reasoning = [
+      'The final response: a short line + the block.',
+      'Is the <nextsteps> block allowed without <nextsteps-complete/>?',
+      "I won't include a complete marker because the block is the deliverable. Let me write it.",
+    ].join(' ');
+    const res = text(reasoning);
+
+    const out = await maybeRequireNextSteps(s.a, res, s.req, s.provider);
+
+    expect(s.complete).toHaveBeenCalledTimes(1);
+    const outText = (out.content[0] as { text: string }).text;
+    expect(parseNextSteps(outText).texts).toEqual(['Verify the remaining check']);
+  });
+
   it('ends the run when the side request declares completion', async () => {
     const s = setup({ mode: 'required', reply: NEXT_STEPS_COMPLETE_MARKER });
     const res = text('Everything is done.');

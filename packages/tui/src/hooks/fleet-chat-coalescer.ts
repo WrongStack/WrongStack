@@ -39,9 +39,13 @@ export function addTool(
 }
 
 function formatDuration(ms: number): string {
-  if (ms >= 60_000) return `${(ms / 60_000).toFixed(1)}m`;
-  if (ms >= 1_000) return `${(ms / 1_000).toFixed(1)}s`;
-  return `${Math.round(ms)}ms`;
+  // Pick the unit from the ROUNDED value: 999.6 ms rounds to 1000 and 59.96 s
+  // to "60.0", both past their unit, which rendered "1000ms" / "60.0s".
+  const roundedMs = Math.round(ms);
+  if (roundedMs < 1_000) return `${roundedMs}ms`;
+  const secs = (ms / 1_000).toFixed(1);
+  if (Number(secs) < 60) return `${secs}s`;
+  return `${(ms / 60_000).toFixed(1)}m`;
 }
 
 /**

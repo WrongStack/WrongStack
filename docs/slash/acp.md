@@ -65,7 +65,10 @@ Select an ACP leader and run `/acp commands` to see the commands that the agent
 advertises for the active session, including any argument hints. Send one with
 `/acp command <name> [args]`. WrongStack sends the command text through the
 normal conversation turn so that streaming and permission requests stay in the
-current session. [ACP slash commands](https://agentclientprotocol.com/protocol/v1/slash-commands)
+current session. In WebUI, the `/` menu also lists these commands under **External**
+after the agent has announced them. Local commands win on name or alias collisions;
+use the explicit `/acp command` form to choose the agent's version.
+[ACP slash commands](https://agentclientprotocol.com/protocol/v1/slash-commands)
 
 ## Change an active agent's model settings
 

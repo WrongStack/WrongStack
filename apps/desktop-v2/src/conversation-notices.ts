@@ -182,6 +182,7 @@ function runEventNotice(type: string, payload: Record<string, unknown>): NoticeW
         count === 1
           ? line('deliveryPendingOne', { ids: idSuffix(delegations) })
           : line('deliveryPendingMany', { total: count, ids: idSuffix(delegations) }),
+      transient: true,
     };
   }
   if (type === 'delegation.auto_wake_started') {
@@ -200,6 +201,7 @@ function runEventNotice(type: string, payload: Record<string, unknown>): NoticeW
         ids: idSuffix(noticeOnly ? notices : delegations),
         chain: chain !== null && chain > 0 ? line('autoWakeChain', { chain }) : '',
       }),
+      transient: true,
     };
   }
   if (type === 'delegation.auto_wake_suppressed' && payload['reason'] === 'chain_cap') {
@@ -207,6 +209,7 @@ function runEventNotice(type: string, payload: Record<string, unknown>): NoticeW
     return {
       severity: 'info',
       message: pending === 1 ? line('autoWakePausedOne') : line('autoWakePaused', { pending }),
+      transient: true,
     };
   }
   if (type === 'mcp.server.disconnected' && payload['terminal'] === true && str(payload['name']))
@@ -278,6 +281,7 @@ function stopNotice(type: string, payload: Record<string, unknown>): NoticeWords
         requested: requested || line('requestedModel'),
         reason: reason ? line('reasonSuffix', { reason }) : '',
       }),
+      transient: true,
     };
   }
   if (type === 'provider.active_blocked') {

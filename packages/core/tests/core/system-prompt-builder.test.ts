@@ -49,6 +49,38 @@ describe('DefaultSystemPromptBuilder', () => {
     expect(blocks[3]?.text).toContain('Never write loose endings');
   });
 
+  it('includes workflow tags and startup guidance for the leader only', async () => {
+    const builder = new DefaultSystemPromptBuilder({ todayIso: '2026-05-13' });
+    const context = { cwd: tmp, projectRoot: tmp, tools: [] };
+    const leader = await builder.buildRegions(context);
+    const worker = await builder.build({ ...context, subagent: true });
+    const text = [...leader.core, ...leader.session].map((block) => block.text).join('\n\n');
+
+    expect(text).toContain('When the user starts a new task');
+    expect(text).toContain('create or revise the recorded plan before implementation');
+    expect(text).toContain('reuse an existing card or add a card there');
+    expect(text).toContain('mirroring a session plan does not fulfill this request');
+    for (const tag of [':subagents:', ':solo:', ':plan:', ':kanban:']) {
+      expect(text).toContain(tag);
+      expect(worker.every((block) => !block.text.includes(tag))).toBe(true);
+    }
+  });
+
+  it('gives the leader the exact discovery route for a deferred plan', async () => {
+    const builder = new DefaultSystemPromptBuilder({ todayIso: '2026-05-13' });
+    const tools = [mkTool('tool_search'), mkTool('tool_use')];
+    const context = { cwd: tmp, projectRoot: tmp, tools };
+    const catalogTools = [...tools, mkTool('plan')];
+    const render = async (ctx: Parameters<typeof builder.build>[0]) =>
+      (await builder.build(ctx)).map((block) => block.text).join('\n\n');
+    const hint = 'search for the exact name `plan`';
+
+    expect(await render({ ...context, catalogTools })).toContain(hint);
+    expect(await render(context)).not.toContain(hint);
+    expect(await render({ ...context, tools: catalogTools })).not.toContain(hint);
+    expect(await render({ ...context, catalogTools, subagent: true })).not.toContain(hint);
+  });
+
   /**
    * The identity layer is conditional on the live tool set. Guidance for a tool
    * the request never registered is not shipped at all — previously the whole

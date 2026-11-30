@@ -85,6 +85,23 @@ function makeFakeTokenCounter(): TokenCounter {
 }
 
 describe('runRepl', () => {
+  it('normalizes complete workflow tags on a typed prompt', async () => {
+    const agent = makeFakeAgent();
+    await runRepl({
+      agent,
+      renderer: makeFakeRenderer(),
+      reader: makeFakeReader(['Review the importer. :plan: :kanban:\n']),
+      slashRegistry: makeFakeSlashRegistry(),
+      attachments: makeFakeAttachmentStore(),
+      banner: false,
+    });
+
+    expect(agent.run).toHaveBeenCalledWith(
+      [{ type: 'text', text: 'Review the importer.\n\n:plan: :kanban:' }],
+      expect.objectContaining({ inputOrigin: 'user' }),
+    );
+  });
+
   it('prints banner when banner option is true', async () => {
     const agent = makeFakeAgent();
     const renderer = makeFakeRenderer();

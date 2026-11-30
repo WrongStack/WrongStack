@@ -57,9 +57,11 @@ describe('surface protocol contract', () => {
     // +1: tools.group.set (turn a session's tool group on or off).
     // +5: hq.status / hq.enroll / hq.import / hq.sync / hq.unenroll (Import from HQ).
     // +1: acp.mode (switch an active ACP session's native mode).
-    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(328);
+    // +1: acp.commands (the session's ACP agent's own slash commands, for autocomplete).
+    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(329);
     expect(CLIENT_MESSAGE_TYPES).toContain('acp.config_options');
     expect(CLIENT_MESSAGE_TYPES).toContain('acp.mode');
+    expect(CLIENT_MESSAGE_TYPES).toContain('acp.commands');
     expect(CLIENT_MESSAGE_TYPES).toEqual(expect.arrayContaining(['mcp.tools', 'mcp.tool.call']));
     expect(CLIENT_MESSAGE_TYPES).toEqual(
       expect.arrayContaining([
@@ -100,9 +102,11 @@ describe('surface protocol contract', () => {
     // +1: hq.state (Import from HQ).
     // +1: acp.mode (its reply).
     // +1: terminal.ready (reconnect handshake).
-    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(336);
+    // +1: acp.commands (its reply).
+    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(337);
     expect(SERVER_MESSAGE_TYPES).toContain('acp.config_options');
     expect(SERVER_MESSAGE_TYPES).toContain('acp.mode');
+    expect(SERVER_MESSAGE_TYPES).toContain('acp.commands');
     expect(SERVER_MESSAGE_TYPES).toEqual(expect.arrayContaining(['mcp.tools', 'mcp.tool.result']));
     expect(SERVER_MESSAGE_TYPES).toContain('provider.primary_restored');
     expect(SERVER_MESSAGE_TYPES).toEqual(

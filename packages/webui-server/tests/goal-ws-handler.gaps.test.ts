@@ -1,7 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { WebSocket } from 'ws';
 
-const captures = vi.hoisted(() => ({ orchestratorOpts: null as Record<string, unknown> | null }));
+const captures = vi.hoisted(() => ({
+  orchestratorOpts: null as Record<string, unknown> | null,
+  // Set to keep a mocked run live until stop() — the default start() settles at once.
+  holdRunUntilStop: false,
+}));
 
 vi.mock('@wrongstack/goal', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@wrongstack/goal')>();
@@ -9,16 +13,22 @@ vi.mock('@wrongstack/goal', async (importOriginal) => {
     constructor(opts: Record<string, unknown>) {
       captures.orchestratorOpts = opts;
     }
+    private endRun: () => void = () => undefined;
     pause = vi.fn();
     resume = vi.fn();
-    stop = vi.fn();
+    stop = vi.fn(() => this.endRun());
     isRunning = vi.fn(() => true);
     moveTask = vi.fn(() => true);
     setTaskAssignee = vi.fn(() => true);
     addTask = vi.fn(() => 'task-new');
     requeueTask = vi.fn(() => true);
     getProgress = vi.fn(() => ({ completed: 1, total: 2 }));
-    start = vi.fn(async () => undefined);
+    start = vi.fn(async () => {
+      if (!captures.holdRunUntilStop) return;
+      await new Promise<void>((resolve) => {
+        this.endRun = resolve;
+      });
+    });
   }
   class PhaseStore {
     saved: unknown[] = [];
@@ -595,6 +605,10 @@ describe('GoalWebSocketHandler — goal.start', () => {
 
 describe('GoalWebSocketHandler — stop, clear, revert', () => {
   it('stops the run and broadcasts the stopped title', async () => {
+    captures.holdRunUntilStop = true;
+    onTestFinished(() => {
+      captures.holdRunUntilStop = false;
+    });
     const { handler, ws } = makeHandler();
     handler.addClient(ws as unknown as WebSocket);
     await handler.handleMessage(ws as unknown as WebSocket, {

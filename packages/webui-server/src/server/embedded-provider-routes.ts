@@ -97,6 +97,18 @@ export function createEmbeddedProviderRoutes(
       const modes = await ctx.provider.configureNativeMode(agentId, resolvedSessionId, choice);
       return { agentId, modes };
     },
+    acpCommands: async (agentId, sessionId) => {
+      const targetSessionId = sessionId ?? deps.agentConfigCtx.agent.ctx.session?.id;
+      const ctx = sessionContextOf(targetSessionId);
+      const resolvedSessionId = targetSessionId ?? ctx.session?.id;
+      if (!ctx.provider?.peekNativeCommands || !resolvedSessionId) {
+        throw new Error('ACP commands are only available when an ACP agent is active.');
+      }
+      // Peek only: the read answers from a session this host already leads
+      // and must never start the agent's subprocess for autocomplete.
+      const commands = await ctx.provider.peekNativeCommands(agentId, resolvedSessionId);
+      return { agentId, commands };
+    },
     listProviders: (ws) => providerOperations.handleProvidersList(ws),
     listSavedProviders: (ws) => providerOperations.handleProvidersSaved(ws),
     listProviderModels: (ws, msg) =>

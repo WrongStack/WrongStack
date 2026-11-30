@@ -1,4 +1,5 @@
 import type { ContentBlock } from '@wrongstack/contracts/types';
+import { normalizeWorkflowDraft } from '@wrongstack/contracts/types/workflow-tags';
 import type { InputBuilder } from '@wrongstack/core/agent';
 import { buildGoalPreamble } from '@wrongstack/core/execution';
 import { type Dispatch, type MutableRefObject, useEffect, useRef } from 'react';
@@ -23,8 +24,8 @@ export function useInitialPrompt({
   // ─── --goal / --ask boot inject ─────────────────────────────────────
   // The CLI may pass `--goal "..."` or `--ask "..."` to pre-populate the
   // very first turn. `initialGoal` wraps the text in the GOAL preamble so
-  // the model lands in autonomous goal mode; `initialAsk` submits the text
-  // verbatim (handy for scripted shell aliases). Both fire one-shot via a
+  // the model lands in autonomous goal mode; `initialAsk` submits a user
+  // prompt with workflow tags normalized. Both fire one-shot via a
   // mount-time ref guard so a re-render can't double-submit. We wait a tick
   // for the input builder to settle, then push directly into runBlocks —
   // bypassing the slash registry / submit() path keeps the boot path
@@ -61,7 +62,7 @@ export function useInitialPrompt({
           b.appendText(buildGoalPreamble(goal));
         } else if (ask) {
           dispatch({ type: 'addEntry', entry: { kind: 'user', text: ask } });
-          b.appendText(ask);
+          b.appendText(normalizeWorkflowDraft(ask));
         }
         const blocks = await b.submit();
         if (cancelled) return;

@@ -1,3 +1,8 @@
+import {
+  useWorkflowTagSuggestions,
+  WorkflowTagSuggestions,
+} from '@wrongstack/project-surfaces/ui/WorkflowTagSuggestions';
+import { toggleWorkflowTag, workflowDraftTextEnd } from '@wrongstack/webui-protocol';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useIsFullChrome } from '@/hooks/useChromeLevel';
@@ -7,6 +12,7 @@ import { looseTranslate } from '@/i18n/loose-translate';
 import { warmProviderWhileTyping } from '@/lib/provider-warm';
 import { cn } from '@/lib/utils';
 import {
+  activeSessionLaneId,
   useActiveSessionId,
   useChatStore,
   useConfigStore,
@@ -15,6 +21,7 @@ import {
   useUIStore,
 } from '@/stores';
 import { useLocalPrefs } from '@/stores/local-prefs';
+import { acpLeaderId, useAcpSlashCommands } from './ChatInput/acp-slash-commands.js';
 import {
   FileReferencesBar,
   ModelAndPromptBar,
@@ -40,7 +47,7 @@ import {
   useSessionDraft,
 } from './ChatInput/session-draft.js';
 import { useSkillMentionPicker } from './ChatInput/skill-mention-picker.js';
-import { detectAtMention } from './ChatInput/slash-commands.js';
+import { detectAtMention, SLASH_COMMANDS } from './ChatInput/slash-commands.js';
 import { SlashCommandPopup } from './ChatInput/slash-popup.js';
 import { runChatSlashCommand } from './ChatInput/slash-routing.js';
 import { requestEngineCommands } from './ChatInput/slash-routing-engine.js';
@@ -51,6 +58,7 @@ import { usePasteDrop } from './ChatInput/use-paste-drop.js';
 import { usePromptQueueView } from './ChatInput/use-prompt-queue-view.js';
 import { useRefineTimeout } from './ChatInput/use-refine-timeout.js';
 import { useSpeechRecognition } from './ChatInput/use-speech-recognition.js';
+import { WorkflowTagsMenu } from './ChatInput/workflow-tags-menu.js';
 import { toast } from './Toaster';
 
 export { resolveCancelInput };
@@ -126,6 +134,24 @@ export function ChatInput({
   const topicCheckAbortRef = useRef<AbortController | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const skillMentionSessionId = useActiveSessionId();
+  const [workflowCursor, setWorkflowCursor] = useState(input.length);
+  const workflowMentions = useWorkflowTagSuggestions({
+    draft: input,
+    cursor: workflowCursor,
+    scope: skillMentionSessionId,
+    disabled: !client?.isConnected || topicCheckBusy,
+    onInsert: (text, cursor) => {
+      setInput(text);
+      setWorkflowCursor(cursor);
+      requestAnimationFrame(() => {
+        const textarea = textareaRef.current;
+        if (textarea?.value !== text) return;
+        adjustTextareaHeight();
+        textarea.focus();
+        textarea.setSelectionRange(cursor, cursor);
+      });
+    },
+  });
   const skillMentions = useSkillMentionPicker(
     input,
     setInput,
@@ -139,11 +165,9 @@ export function ChatInput({
     textareaRef,
     skillMentionSessionId,
   );
-  const mentionList = skillMentions.open
-    ? skillMentions
-    : githubMentions.open
-      ? githubMentions
-      : null;
+  const mentionList = [workflowMentions, skillMentions, githubMentions].find(
+    (picker) => picker.open,
+  );
   const fileRefs = useFileReferenceStore((s) => s.refs);
   const { removeRef, clearRefs } = useFileReferenceStore.getState();
 
@@ -191,6 +215,17 @@ export function ChatInput({
   );
 
   const sessionId = useActiveSessionId();
+
+  // This tab's ACP agent, from the SESSION's provider — never the profile
+  // default, so an agent's commands can only ever be offered in its own tab.
+  const acpAgentId = acpLeaderId(sessionProvider, sessionModel);
+  const externalCommands = useAcpSlashCommands({
+    sessionId,
+    agentId: acpAgentId,
+    owned: SLASH_COMMANDS,
+    menuOpen: input.startsWith('/') && !input.includes(' '),
+    running: isLoading,
+  });
 
   const clearTextarea = useCallback(() => {
     clearSessionDraft(sessionId);
@@ -274,6 +309,14 @@ export function ChatInput({
         handleNextList,
         handleNextSelect: (subInput: string) => handleNextSelect(subInput, sendMsg),
         sessionId,
+        acpAgentId,
+        isCurrentAcpTarget: () => {
+          const current = useSessionStore.getState().session;
+          return (
+            activeSessionLaneId() === sessionId &&
+            acpLeaderId(current?.provider, current?.model) === acpAgentId
+          );
+        },
       }),
     [
       addMessage,
@@ -291,6 +334,7 @@ export function ChatInput({
       ws,
       onOpenBreakdown,
       sessionId,
+      acpAgentId,
     ],
   );
   runSlashCommandRef.current = runSlashCommand;
@@ -311,6 +355,7 @@ export function ChatInput({
     promptHistory,
     runSlashCommand,
     handleSubmit,
+    externalCommands,
   });
 
   useSessionDraft({
@@ -446,6 +491,12 @@ export function ChatInput({
           </div>
         )}
         <div className="relative w-full flex-1">
+          <WorkflowTagSuggestions
+            picker={workflowMentions}
+            label={t('chat:input.workflowTags')}
+            className="absolute bottom-full z-50 mb-2 w-full rounded-lg border bg-popover p-1 shadow-lg"
+            optionClassName="block w-full rounded px-3 py-2 text-left text-sm hover:bg-accent/50 aria-selected:bg-accent aria-selected:text-accent-foreground"
+          />
           {skillMentions.popup}
           {!skillMentions.open && githubMentions.popup}
           <FileMentionPicker
@@ -456,7 +507,7 @@ export function ChatInput({
             setAtMention={setAtMention}
           />
 
-          {!atMention && !skillMentions.open && !githubMentions.open && (
+          {!atMention && !mentionList && (
             <SlashCommandPopup
               suggestions={slashSuggestions}
               selectedIndex={slashIndex}
@@ -485,17 +536,29 @@ export function ChatInput({
                 stickyDraftRef.current = null;
               }
               const cur = e.target.selectionStart ?? v.length;
+              setWorkflowCursor(cur);
               setAtMention(detectAtMention(v, cur));
               skillMentions.setCursor(cur);
               githubMentions.setCursor(cur);
             }}
             onSelect={(e) => {
               const ta = e.currentTarget;
+              setWorkflowCursor(ta.selectionStart);
               setAtMention(detectAtMention(ta.value, ta.selectionStart));
               skillMentions.setCursor(ta.selectionStart);
               githubMentions.setCursor(ta.selectionStart);
             }}
             onKeyDown={(event) => {
+              if (
+                !event.nativeEvent.isComposing &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.altKey &&
+                workflowMentions.onKey(event.key, event.shiftKey)
+              ) {
+                event.preventDefault();
+                return;
+              }
               if (!skillMentions.onKeyDown(event) && !githubMentions.onKeyDown(event))
                 handleKeyDown(event);
             }}
@@ -532,6 +595,23 @@ export function ChatInput({
 
         <ComposerButtonBar
           imagePickerRef={imagePickerRef}
+          workflowMenu={
+            <WorkflowTagsMenu
+              draft={input}
+              disabled={!client?.isConnected || topicCheckBusy || /^\s*\/(?!\/)/.test(input)}
+              label={t('chat:input.workflowTags')}
+              onToggle={(tag) => {
+                setInput((draft) => toggleWorkflowTag(draft, tag));
+                requestAnimationFrame(() => {
+                  adjustTextareaHeight();
+                  const textarea = textareaRef.current;
+                  if (!textarea) return;
+                  const end = workflowDraftTextEnd(textarea.value);
+                  textarea.setSelectionRange(end, end);
+                });
+              }}
+            />
+          }
           disabled={!client?.isConnected || topicCheckBusy}
           topicCheckBusy={topicCheckBusy}
           clientConnected={client?.isConnected === true}

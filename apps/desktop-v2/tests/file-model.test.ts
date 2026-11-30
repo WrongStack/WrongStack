@@ -33,6 +33,17 @@ describe('desktop file and review models', () => {
     expect(fileLanguage('src/a.ts')).toBe('TypeScript');
     expect(fileLanguage('notes.txt')).toBe('Plain text');
   });
+  it('names real extensions regardless of case or path separators', () => {
+    expect(fileLanguage('assets/icon.PNG')).toBe('PNG');
+    expect(fileLanguage('folder.v1\\source.TS')).toBe('TypeScript');
+  });
+  it.each(['png', 'ts', '.png'])('uses the supplied plain-text label for %s', (name) => {
+    expect(fileLanguage(name, 'Düz metin')).toBe('Düz metin');
+  });
+  it('does not use dots in parent directories as file extensions', () => {
+    expect(fileLanguage('assets.v1/png', 'Düz metin')).toBe('Düz metin');
+    expect(fileLanguage('assets.v1\\png', 'Düz metin')).toBe('Düz metin');
+  });
   it('keeps exact before/after lines, line numbers, additions, deletions and trailing newlines', () => {
     for (const [a, b] of [
       ['', ''],

@@ -3,6 +3,7 @@ import { bottomPanelOwnsInput } from './app-ui-state.js';
 import { composerStatusFromState } from './components/composer-status-chip.js';
 import { DEFAULT_INPUT_PROMPT, inputContentWidth } from './components/input.js';
 import { activeBottomFKeyPanel } from './f-key-panels.js';
+import type { WorkflowTagPickerView } from './hooks/use-workflow-tag-picker.js';
 import { layoutInputRows } from './input-tokens.js';
 import { effectiveAnimationStyle } from './motion.js';
 import type { PanelId, PanelPositionMap } from './ui-contracts.js';
@@ -21,6 +22,7 @@ interface AppViewStateOptions {
    * to a placeholder whenever a sidebar-routed panel was toggled.
    */
   panelPositions: PanelPositionMap;
+  workflowTagPicker?: WorkflowTagPickerView | undefined;
 }
 
 /** Pure composer sizing/visibility and lower-panel projection. */
@@ -103,5 +105,6 @@ export function deriveAppViewState(options: AppViewStateOptions) {
     lowerFunctionPanelOpen,
     functionPanel,
     panelOwnsInput,
+    ...(options.workflowTagPicker ? { workflowTagPicker: options.workflowTagPicker } : {}),
   };
 }

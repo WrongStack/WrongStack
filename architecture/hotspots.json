@@ -3,7 +3,7 @@
   "thresholdLines": 701,
   "files": {
     "packages/acp/src/agent/protocol-session-management.ts": {
-      "lines": 864,
+      "lines": 876,
       "relativeImports": 3
     },
     "packages/acp/src/agent/server-agent-turn.ts": {
@@ -130,6 +130,10 @@
       "lines": 756,
       "relativeImports": 3
     },
+    "packages/goal/src/phase-orchestrator.ts": {
+      "lines": 727,
+      "relativeImports": 10
+    },
     "packages/hq/src/commands.ts": {
       "lines": 708,
       "relativeImports": 4
@@ -179,7 +183,7 @@
       "relativeImports": 17
     },
     "packages/runtime/src/acp-leader/acp-leader-provider.ts": {
-      "lines": 722,
+      "lines": 740,
       "relativeImports": 12
     },
     "packages/runtime/src/chimera/execution-chimera-review.ts": {
@@ -199,7 +203,7 @@
       "relativeImports": 12
     },
     "packages/tools/src/bash-kill-guard.ts": {
-      "lines": 739,
+      "lines": 740,
       "relativeImports": 5
     },
     "packages/tools/src/codebase-index/ast-symbol-mutator.ts": {
@@ -303,7 +307,7 @@
       "relativeImports": 7
     },
     "packages/webui-server/src/server/provider-routes.ts": {
-      "lines": 771,
+      "lines": 803,
       "relativeImports": 6
     },
     "apps/desktop-v2/src/AutomationWorkspace.tsx": {
@@ -359,7 +363,7 @@
       "relativeImports": 11
     },
     "apps/desktop-v2/src/SessionComposer.tsx": {
-      "lines": 1025,
+      "lines": 1056,
       "relativeImports": 39
     },
     "apps/desktop-v2/src/SkillLibrary.tsx": {

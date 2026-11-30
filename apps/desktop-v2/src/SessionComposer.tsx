@@ -1,5 +1,12 @@
 import type { AcpRuntimeSelections } from '@wrongstack/contracts/types/acp-runtime';
 import { isAcpProvider } from '@wrongstack/contracts/types/agent-identity';
+import {
+  draftWorkflowTags,
+  normalizeWorkflowDraft,
+  preserveWorkflowTags,
+  toggleWorkflowTag,
+  workflowDraftTextEnd,
+} from '@wrongstack/webui-protocol';
 import { ArrowUp, CornerDownLeft, ListPlus, LoaderCircle, Pencil, Square, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BtwReceipts } from './BtwReceipts';
@@ -180,6 +187,7 @@ export function SessionComposer({
     messages: recallMessages,
     projectId,
     textarea,
+    workflowDisabled: sending || draftConflict || !state.connected,
     engine: { command, state },
   });
   const pasteHint = usePasteHint(draft, input.replace);
@@ -310,7 +318,13 @@ export function SessionComposer({
       const attached = [...refsNow.current];
       const files = [...attachmentsNow.current];
       const response = await dispatchComposer(
-        referenceMessage(text, attached, projectRoot),
+        referenceMessage(
+          refinedFrom === undefined
+            ? normalizeWorkflowDraft(text)
+            : preserveWorkflowTags(text, refinedFrom),
+          attached,
+          projectRoot,
+        ),
         selected,
         dispatchPorts,
         refinedFrom !== undefined
@@ -705,6 +719,9 @@ export function SessionComposer({
           <textarea
             ref={textarea}
             aria-label={t('composer.message')}
+            aria-autocomplete={input.workflowList ? 'list' : undefined}
+            aria-controls={input.workflowList?.listId}
+            aria-activedescendant={input.workflowList?.activeId}
             placeholder={t(
               state.running ? 'composer.placeholderRunning' : 'composer.placeholderIdle',
             )}
@@ -739,7 +756,13 @@ export function SessionComposer({
                 event.nativeEvent.keyCode === 229
               )
                 return;
-              if (input.onKey(event.key, event.shiftKey)) {
+              if (
+                input.onKey(
+                  event.key,
+                  event.shiftKey,
+                  event.altKey || event.ctrlKey || event.metaKey,
+                )
+              ) {
                 event.preventDefault();
                 return;
               }
@@ -821,6 +844,14 @@ export function SessionComposer({
                 skillMention: {
                   disabled: sending,
                   run: () => input.replace(appendToDraft(draft, '$')),
+                },
+                workflowTags: {
+                  disabled: sending || draftConflict || /^\s*\/(?!\/)/.test(draft),
+                  selected: draftWorkflowTags(draft),
+                  toggle: (tag) => {
+                    const next = toggleWorkflowTag(draft, tag);
+                    input.replace(next, workflowDraftTextEnd(next));
+                  },
                 },
                 context: { disabled: !state.connected, run: () => setContextPanel('inspect') },
                 commands: () => setCommandHelp(true),

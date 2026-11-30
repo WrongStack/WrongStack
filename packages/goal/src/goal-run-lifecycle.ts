@@ -57,6 +57,22 @@ export async function prepareGoalGraphForResume(
       'This Goal has an unmerged phase. Review its worktree before final verification.',
     );
   }
+  // Hosts persist from onPhaseComplete, before the phase's merge runs. A save
+  // whose completed phase still holds its checkout with no integration outcome
+  // was interrupted mid-merge: the scheduler never re-runs a completed phase,
+  // so resuming would finish the Goal with that work only in the worktree.
+  if (
+    [...graph.phases.values()].some(
+      (phase) =>
+        phase.status === 'completed' &&
+        phase.metadata?.['worktreeResume'] !== undefined &&
+        phase.metadata?.['integrationStatus'] === undefined,
+    )
+  ) {
+    throw new Error(
+      'This Goal has an unmerged phase whose merge was interrupted. Review its worktree before resuming.',
+    );
+  }
   // Older saves may carry the phase worktree identity without the graph flag.
   const hasSavedWorktree = incomplete.some((phase) => Boolean(phase.metadata?.['worktreeResume']));
   if ((graph.worktrees ?? hasSavedWorktree) && !worktrees) {

@@ -99,12 +99,14 @@ function summaryLabel(
  */
 export function useAcpRuntime({
   agentId,
+  scopeId,
   values = {},
   request,
   modeRequest,
   onChange,
 }: {
   agentId: string;
+  scopeId?: string | null | undefined;
   values?: AcpRuntimeValues | undefined;
   request: AcpRuntimeRequest;
   modeRequest?: AcpModeRequest | undefined;
@@ -130,7 +132,7 @@ export function useAcpRuntime({
     return () => {
       sequence.current++;
     };
-  }, [agentId]);
+  }, [agentId, scopeId]);
 
   const loadModes = async (choice?: AcpNativeModeChoice) => {
     if (!modeRequest) return;

@@ -431,6 +431,16 @@ export interface Provider {
     model: string,
     sessionId: string,
   ): Promise<import('./acp-runtime.js').AcpRuntimeCommand[]>;
+  /**
+   * The live commands of an already-running external agent session, without
+   * starting one. Autocomplete reads this so suggesting a command never
+   * spawns the agent's subprocess; a session that has not run a turn yet has
+   * nothing to list and answers with an empty array.
+   */
+  peekNativeCommands?(
+    model: string,
+    sessionId: string,
+  ): Promise<import('./acp-runtime.js').AcpRuntimeCommand[]>;
   /** Read or update the internal model settings of the current external agent session. */
   configureNativeRuntime?(
     model: string,

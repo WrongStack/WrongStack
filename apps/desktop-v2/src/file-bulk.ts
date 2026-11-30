@@ -98,7 +98,8 @@ export function bulkRenamePlan(
   if (!find) return { steps, unchanged: [...paths], problems };
   for (const path of paths) {
     const name = baseName(path);
-    const next = replaceAllMatches(name, find, replacement, caseSensitive).text.trim();
+    const replaced = replaceAllMatches(name, find, replacement, caseSensitive).text;
+    const next = replaced === name ? name : replaced.trim();
     if (next === name) unchanged.push(path);
     else if (!next || next === '.' || next === '..' || /[\\/]/.test(next))
       problems.push(`${path}: "${next}" is not a valid name.`);

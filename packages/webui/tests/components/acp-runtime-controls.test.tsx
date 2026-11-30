@@ -77,6 +77,8 @@ it('lets OpenCode replace a missing model with the current available default', a
   const models = (await screen.findByLabelText('ACP Model')) as HTMLSelectElement;
   expect(request).toHaveBeenCalledWith('opencode', saved, true);
   expect(models.value).toBe('removed-model');
+  expect(screen.getByText('Saved value unavailable: Model = removed-model')).toBeTruthy();
+  expect(screen.getByText('Saved value unavailable: provider = removed-provider')).toBeTruthy();
   expect(models.disabled).toBe(false);
   fireEvent.change(models, { target: { value: 'fast' } });
   await waitFor(() => expect(save).toHaveBeenCalledWith({ engine: 'fast' }));
@@ -192,7 +194,8 @@ it('displays advertised ACP capabilities, modes, and native slash commands', asy
   expect(screen.getByText('Context')).toBeTruthy();
   expect(screen.getByText('Resume')).toBeTruthy();
   expect(screen.getByText('Steer')).toBeTruthy();
-  expect(screen.getByText(/Plan \(active\)/)).toBeTruthy();
+  expect(screen.getByText(/Plan \(preview\)/)).toBeTruthy();
+  expect(screen.getByText(/separate agent session/)).toBeTruthy();
   expect(screen.getByText('/compact')).toBeTruthy();
   expect(screen.getByText('/review')).toBeTruthy();
 });

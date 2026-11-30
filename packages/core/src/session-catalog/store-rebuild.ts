@@ -48,7 +48,9 @@ export function summarizeTranscriptFile(transcriptFilePath: string, id: string):
   let messageCount = 0;
   let iterationCount = 0;
   let toolCallCount = 0;
+  let toolErrorCount = 0;
   let compactionCount = 0;
+  let fileChangeCount = 0;
   let tokenTotal = 0;
   let routedModel: string | undefined;
   let routedProvider: string | undefined;
@@ -66,8 +68,10 @@ export function summarizeTranscriptFile(transcriptFilePath: string, id: string):
     // Counters mirror `summarizeSessionEventSequence` in
     // storage/session-store/summary-builder.ts exactly: the same transcript
     // must report the same counts whether the file-backed store scanned it or
-    // the SQLite catalog rebuilt it. Legacy journals use user_input/
-    // llm_response; modern journals use message_appended.
+    // the SQLite catalog rebuilt it — including failed tool calls and file
+    // changes, and including the shared `count > 0 ? count : undefined`
+    // emission shape for every optional counter. Legacy journals use
+    // user_input/llm_response; modern journals use message_appended.
     if (event.type === 'user_input') messageCount++;
     if (event.type === 'message_appended' && event.version === 1 && event.message) messageCount++;
     if (event.type === 'llm_response') {
@@ -83,6 +87,8 @@ export function summarizeTranscriptFile(transcriptFilePath: string, id: string):
     if (event.type === 'enhance_usage') tokenTotal += totalUsageTokens(event.usage);
     if (event.type === 'in_flight_start') iterationCount++;
     if (event.type === 'tool_call_start') toolCallCount++;
+    if (event.type === 'tool_result' && event.isError) toolErrorCount++;
+    if (event.type === 'file_snapshot') fileChangeCount += event.files.length;
     if (event.type === 'compaction') compactionCount++;
   }
   if (!start) throw new Error('missing session_start');
@@ -96,9 +102,11 @@ export function summarizeTranscriptFile(transcriptFilePath: string, id: string):
     tokenTotal,
     ...(lastActivityAt ? { lastActivityAt } : {}),
     messageCount,
-    iterationCount,
-    toolCallCount,
-    compactionCount,
+    ...(iterationCount > 0 ? { iterationCount } : {}),
+    ...(toolCallCount > 0 ? { toolCallCount } : {}),
+    ...(compactionCount > 0 ? { compactionCount } : {}),
+    ...(toolErrorCount > 0 ? { toolErrorCount } : {}),
+    ...(fileChangeCount > 0 ? { fileChangeCount } : {}),
   };
 }
 

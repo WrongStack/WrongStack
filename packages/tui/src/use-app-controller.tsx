@@ -327,7 +327,7 @@ export function useAppController(props: AppProps) {
     previous: state.themePicker.previous,
   });
 
-  const { runInterruptLadder, stableOnKey } = useControllerInputWiring({
+  const { runInterruptLadder, stableOnKey, workflowTagPicker } = useControllerInputWiring({
     spine,
     panelHooks,
     envResult,
@@ -374,6 +374,7 @@ export function useAppController(props: AppProps) {
     fleetRunning: fleetCounts?.running ?? 0,
     liveAnimationStyle,
     panelPositions: sidebarLayout.panelPositions,
+    workflowTagPicker,
   });
   return {
     pendingUserInput,

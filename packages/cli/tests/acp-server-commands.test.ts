@@ -37,7 +37,10 @@ const agentIn = (root: string) =>
     permission: undefined,
   }) as unknown as Agent;
 
-const turn = (api?: { requestPermission: ReturnType<typeof vi.fn> }, signal?: AbortSignal) => {
+const turn = (
+  api?: { requestPermission: ReturnType<typeof vi.fn>; currentModeId?: () => string },
+  signal?: AbortSignal,
+) => {
   const updates: Array<Record<string, unknown>> = [];
   return {
     updates,
@@ -268,6 +271,48 @@ describe('the ACP server’s slash commands', () => {
     }
     expect(ask).toHaveBeenCalledTimes(writes.length);
   }, 60_000);
+
+  it('allows reads but refuses writes and their aliases in Plan mode without asking', async () => {
+    const commands = createAcpServerCommands({ projectRoot });
+    const agent = agentIn(projectRoot);
+    const requestPermission = vi.fn(async () => ({ outcome: 'selected', optionId: 'reject_once' }));
+    const plan = turn({ requestPermission, currentModeId: () => 'plan' });
+    const git = await commands.run(agent, 'plan', { name: 'git', args: 'status' }, plan.ctx);
+    expect(git?.message).toBe('Not a git repository.');
+    for (const [name, args] of [
+      ['init', ''],
+      ['checkup', 'fix'],
+      ['permissions', 'allow bash'],
+    ] as const) {
+      const result = await commands.run(agent, 'plan', { name, args }, plan.ctx);
+      expect(result?.message).toContain('Plan mode is read-only');
+    }
+    expect(requestPermission).not.toHaveBeenCalled();
+    expect(plan.updates).toEqual([]);
+  });
+
+  it('does not run a pending write if the editor selects Plan mode before approval', async () => {
+    const dir = path.join(projectRoot, 'plan-switch');
+    const commands = createAcpServerCommands({ projectRoot: dir });
+    let mode = 'default';
+    const requestPermission = vi.fn(async () => {
+      mode = 'plan';
+      return { outcome: 'selected', optionId: 'allow_once' };
+    });
+    const state = turn({ requestPermission, currentModeId: () => mode });
+    const result = await commands.run(
+      agentIn(dir),
+      'switch',
+      { name: 'init', args: '' },
+      state.ctx,
+    );
+    expect(requestPermission).toHaveBeenCalledOnce();
+    expect(result?.message).toContain('Plan mode is read-only');
+    expect(state.updates.at(-1)).toMatchObject({ status: 'failed' });
+    await expect(fsp.stat(path.join(dir, '.wrongstack', 'AGENTS.md'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
 
   it('answers undefined for a name it does not run, so the prompt goes to the model', async () => {
     const commands = createAcpServerCommands({ projectRoot });

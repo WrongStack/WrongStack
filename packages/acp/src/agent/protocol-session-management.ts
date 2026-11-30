@@ -58,6 +58,7 @@ export interface ProtocolSessionContext {
 }
 
 const replayingChildren = new WeakMap<SessionState, Promise<void>>();
+const announcedCommands = new WeakMap<SessionState, string>();
 
 function declaredModeOption(ctx: ProtocolSessionContext): SessionConfigOption | undefined {
   return ctx.configOptions.find(
@@ -633,6 +634,9 @@ export async function handleSessionPromptOp(
   await ctx.sendResult(id, {
     stopReason: turnSignal.signal.aborted ? 'cancelled' : result.stopReason,
   });
+  if (!turnSignal.signal.aborted && ctx.sessions.get(sessionId) === session) {
+    await announceCommands(ctx, sessionId, false);
+  }
   return false;
 }
 
@@ -780,23 +784,31 @@ async function announceSession(
   await announceCommands(ctx, sessionId);
 }
 
-/** `available_commands_update`; best-effort, like every announcement after the response. */
-async function announceCommands(ctx: ProtocolSessionContext, sessionId: string): Promise<void> {
-  if (!ctx.sessionCommands) return;
+/** `available_commands_update`; re-send after a turn only if the catalog changed. */
+async function announceCommands(
+  ctx: ProtocolSessionContext,
+  sessionId: string,
+  force = true,
+): Promise<void> {
+  const session = ctx.sessions.get(sessionId);
+  if (!ctx.sessionCommands || !session) return;
   try {
     const commands = await ctx.sessionCommands(sessionId);
-    if (commands.length === 0) return;
+    if (ctx.sessions.get(sessionId) !== session) return;
+    const previous = announcedCommands.get(session);
+    if (!previous && commands.length === 0) return;
+    const availableCommands = commands.map((command) => ({
+      name: command.name,
+      description: command.description,
+      ...(command.input ? { input: { hint: command.input.hint } } : {}),
+    }));
+    const snapshot = JSON.stringify(availableCommands);
+    if (!force && previous === snapshot) return;
     await ctx.sendNotification({
       sessionId,
-      update: {
-        sessionUpdate: 'available_commands_update',
-        availableCommands: commands.map((command) => ({
-          name: command.name,
-          description: command.description,
-          ...(command.input ? { input: { hint: command.input.hint } } : {}),
-        })),
-      },
+      update: { sessionUpdate: 'available_commands_update', availableCommands },
     });
+    announcedCommands.set(session, snapshot);
   } catch {
     // best-effort: a session without its command list still works
   }

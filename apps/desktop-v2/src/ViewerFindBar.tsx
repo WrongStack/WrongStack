@@ -2,7 +2,7 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { displayLocale } from './display-dates';
-import { findMatches, MAX_MATCHES, matchLines } from './editor-find';
+import { findMatchSet, MAX_MATCHES, matchLines } from './editor-find';
 
 export interface ViewerFind {
   /** Lines containing a match. */
@@ -34,8 +34,8 @@ export function ViewerFindBar({
   const [query, setQuery] = useState(''),
     [caseSensitive, setCaseSensitive] = useState(false),
     [index, setIndex] = useState(-1);
-  const matches = useMemo(
-    () => findMatches(content, query, caseSensitive),
+  const { matches, truncated } = useMemo(
+    () => findMatchSet(content, query, caseSensitive),
     [content, query, caseSensitive],
   );
   const lines = useMemo(() => matchLines(content, matches), [content, matches]);
@@ -52,10 +52,9 @@ export function ViewerFindBar({
         : (current + direction + lines.length) % lines.length,
     );
   };
-  const count =
-    matches.length >= MAX_MATCHES
-      ? `${MAX_MATCHES.toLocaleString(displayLocale())}+`
-      : String(matches.length);
+  const count = truncated
+    ? `${MAX_MATCHES.toLocaleString(displayLocale())}+`
+    : String(matches.length);
   return (
     <section className="editor-find-bar" aria-label={t(`find.${scope}.region`)}>
       <input

@@ -95,12 +95,14 @@ export function ComposerAcpChip({
   const { open, setOpen, anchorRef, panelRef } = useComposerPopover();
   const runtime = useAcpRuntime({
     agentId,
+    scopeId: sessionId,
     values: settings?.[agentId],
     request: requestAcpRuntime,
     onChange: async (values) => {
       const next = { ...settings, [agentId]: values };
       await saveSessionAcpRuntime(next, sessionId);
-      useLocalPrefs.getState().set({ acpRuntime: next });
+      const prefs = useLocalPrefs.getState();
+      if (prefs.activeSessionId === sessionId) prefs.set({ acpRuntime: next });
     },
   });
   const { result, busy, saving, error, summary, pendingValues } = runtime;
@@ -110,6 +112,8 @@ export function ComposerAcpChip({
     ...options.filter(isEffortOption),
     ...options.filter((option) => !isModelOption(option) && !isEffortOption(option)),
   ];
+  const unavailable = Object.entries(result?.unavailableValues ?? {});
+  const hasSaved = Object.keys(settings?.[agentId] ?? {}).length > 0;
   const label = summary || t('chat:composerChips.acpDefault', { defaultValue: 'Agent default' });
   return (
     <span
@@ -168,6 +172,17 @@ export function ComposerAcpChip({
                 defaultValue: 'Applies on the next turn or subagent start.',
               })}
             </small>
+            <small className="text-[11px] text-muted-foreground">
+              {t('activity:acp.runtimePreview', {
+                defaultValue:
+                  'Checked in a separate agent session, not read from the running turn.',
+              })}
+            </small>
+            {hasSaved && unavailable.length === 0 && (
+              <small className="text-[11px] text-muted-foreground">
+                {t('activity:acp.runtimeSavedNext', { defaultValue: 'Saved for the next turn' })}
+              </small>
+            )}
           </header>
           {busy && !result && (
             <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -199,12 +214,24 @@ export function ComposerAcpChip({
               })}
             </p>
           )}
+          {unavailable.length > 0 && (
+            <ul className="grid gap-0.5 text-[11px] text-muted-foreground">
+              {unavailable.map(([id, value]) => (
+                <li key={id} className="break-all">
+                  {t('activity:acp.runtimeUnavailableValue', {
+                    defaultValue: 'Saved value unavailable:',
+                  })}{' '}
+                  {result?.options.find((option) => option.id === id)?.name ?? id} = {value}
+                </li>
+              ))}
+            </ul>
+          )}
           {error && (
             <p role="alert" className="text-xs text-destructive">
               {error}
             </p>
           )}
-          {result && Object.keys(settings?.[agentId] ?? {}).length > 0 && (
+          {result && hasSaved && (
             <button
               type="button"
               disabled={busy}

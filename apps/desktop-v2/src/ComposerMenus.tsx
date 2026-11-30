@@ -1,6 +1,8 @@
 import { isAcpProvider } from '@wrongstack/contracts/types/agent-identity';
+import { WORKFLOW_TAGS, type WorkflowTag } from '@wrongstack/webui-protocol';
 import {
   BookOpen,
+  Check,
   Clock3,
   Ellipsis,
   FilePlus2,
@@ -10,6 +12,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Split,
+  Tags,
   Terminal,
   Wand2,
 } from 'lucide-react';
@@ -117,6 +120,11 @@ interface ComposerOptionActions {
   mcpContent: { disabled: boolean; run: () => void };
   addFile: { disabled: boolean; run: () => void };
   skillMention: { disabled: boolean; run: () => void };
+  workflowTags: {
+    disabled: boolean;
+    selected: readonly WorkflowTag[];
+    toggle: (tag: WorkflowTag) => void;
+  };
   context: { disabled: boolean; run: () => void };
   commands: () => void;
   refreshQueue: { disabled: boolean; run: () => void };
@@ -141,10 +149,13 @@ export function ComposerOptionsMenu({
     run: () => void,
     disabled = false,
     keepOpen = false,
+    pressed?: boolean,
   ) => (
     <button
+      key={label}
       type="button"
       disabled={disabled}
+      aria-pressed={pressed}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
         if (!keepOpen) event.currentTarget.closest('details')?.removeAttribute('open');
         run();
@@ -193,6 +204,18 @@ export function ComposerOptionsMenu({
           actions.skillMention.run,
           actions.skillMention.disabled,
         )}
+        {WORKFLOW_TAGS.map((tag) => {
+          const selected = actions.workflowTags.selected.includes(tag);
+          const Icon = selected ? Check : Tags;
+          return item(
+            <Icon size={14} />,
+            tag,
+            () => actions.workflowTags.toggle(tag),
+            actions.workflowTags.disabled,
+            false,
+            selected,
+          );
+        })}
         <hr />
         {item(
           <Gauge size={14} />,

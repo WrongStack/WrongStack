@@ -157,6 +157,37 @@ describe('parseKillCommand', () => {
     });
   });
 
+  // PowerShell named parameters bind in any order (`Stop-Process -Force -Name
+  // node` is equivalent to `Stop-Process -Name node -Force`). Anchoring `-Name`
+  // right after the verb left every flag-first spelling unparsed, while the
+  // separator boundary must still prevent reading `-Name` from a later command.
+  describe('Stop-Process with flags preceding -Name', () => {
+    const parse = (line: string) => parseWindowsKillCommand(line, line.replace(/\s+/g, ' ').trim());
+
+    it.each([
+      'Stop-Process -Force -Name node',
+      'Stop-Process -Force -Name:node',
+      'Stop-Process -Force -Name "node"',
+      "Stop-Process -Confirm:$false -ErrorAction SilentlyContinue -Name:'node'",
+      'spps -Force -Name node',
+      'kill -Force -Name node',
+      'Stop-Process -Name node -NoWait other',
+    ])('%s → name node', (line) => {
+      const r = parse(line);
+      expect(r).not.toBeNull();
+      expect(r!.name).toBe('node');
+      expect(r!.signal).toBe('FORCE');
+    });
+
+    it.each([
+      'Stop-Process -Id 111; Write-Output -Name node',
+      'Stop-Process -Id 111 | Select-Object -Name node',
+      'Stop-Process -Id 111 && Write-Output -Name node',
+    ])('%s does not cross shell separators to capture a later -Name', (line) => {
+      expect(parse(line)?.name).toBeUndefined();
+    });
+  });
+
   // Stop-Process is Windows-only
   it.runIf(isWin)('parses powershell-wrapped Stop-Process -Id (implicit -Command)', () => {
     const result = parseKillCommand('powershell Stop-Process -Id 1234');

@@ -15,6 +15,7 @@ import type { ACPSessionOptions, AcpFormElicitationHandler } from '@wrongstack/a
 import type { Config, SubagentRunContext } from '@wrongstack/contracts/types';
 import { ProviderError } from '@wrongstack/contracts/types';
 import type { Context } from '@wrongstack/core/agent';
+import { readBundledInstructionText } from '@wrongstack/core/utils';
 import {
   bridgeServersOf,
   sharedAcpProjectMcpGateway,
@@ -58,7 +59,7 @@ export interface LeaderSessionSetup {
   projectRoot: string;
   /** How the agent is started. */
   cmd: NonNullable<ReturnType<AcpModule['resolveAcpAgentCommand']>>;
-  /** The bridge's task kickoff, put before the agent's first turn. */
+  /** Bridge and task workflow guidance, put before the agent's first turn. */
   promptPrefix: string | undefined;
   /** The project services over loopback HTTP, then their stdio descriptors, then the fleet tools. */
   mcpServers: NonNullable<ACPSessionOptions['mcpServers']>;
@@ -193,10 +194,13 @@ export async function prepareLeaderSession(
           );
         }
       : undefined;
+  const promptPrefix = [setup?.promptPrefix, readBundledInstructionText('sections/task-start.md')]
+    .filter(Boolean)
+    .join('\n\n');
   return {
     projectRoot,
     cmd,
-    promptPrefix: setup?.promptPrefix,
+    promptPrefix: promptPrefix || undefined,
     mcpServers,
     sessionMeta,
     permissionPolicy,

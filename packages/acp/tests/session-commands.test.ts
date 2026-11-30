@@ -68,6 +68,38 @@ describe('available_commands_update', () => {
     });
   });
 
+  it('refreshes changed catalogs after a turn, including a cleared catalog', async () => {
+    let commands = COMMANDS;
+    const { sent, call } = makeHandler({ sessionCommands: async () => commands });
+    await call(1, 'initialize', { protocolVersion: 1 });
+    await call(2, 'session/new', { cwd: CWD, mcpServers: [] });
+    const opened = sent.find((message) => message['id'] === 2)?.['result'] as
+      | { sessionId: string }
+      | undefined;
+    expect(opened?.sessionId).toMatch(/^sess_/);
+    const sessionId = opened?.sessionId;
+    const submit = (id: number) =>
+      call(id, 'session/prompt', { sessionId, prompt: [{ type: 'text', text: 'Hello' }] });
+    const updates = () => updatesOf(sent, 'available_commands_update');
+    await submit(3);
+    expect(updates()).toHaveLength(1);
+    commands = [{ name: 'sync', description: 'Sync profile data' }];
+    await submit(4);
+    expect(updates()).toHaveLength(2);
+    expect(updates().at(-1)?.['params']).toMatchObject({
+      sessionId,
+      update: { availableCommands: commands },
+    });
+    commands = [];
+    await submit(5);
+    await submit(6);
+    expect(updates()).toHaveLength(3);
+    expect(updates().at(-1)?.['params']).toMatchObject({
+      sessionId,
+      update: { availableCommands: [] },
+    });
+  });
+
   it('announces nothing for an empty list or a failing builder, and the session still opens', async () => {
     for (const sessionCommands of [
       async () => [],

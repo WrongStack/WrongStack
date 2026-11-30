@@ -1,4 +1,5 @@
 import type { RunResult } from '@wrongstack/contracts/types/run-result';
+import { normalizeWorkflowDraft } from '@wrongstack/contracts/types/workflow-tags';
 import { detectContinueIntent, InputBuilder, resolveContinuation } from '@wrongstack/core/agent';
 import {
   color,
@@ -393,7 +394,7 @@ export async function runRepl(opts: ReplOptions): Promise<number> {
         }
         builder.appendText(resolved.text);
       } else {
-        const ph = await builder.appendPaste(raw);
+        const ph = await builder.appendPaste(normalizeWorkflowDraft(raw));
         if (ph) {
           const lineCount = raw.split('\n').length;
           opts.renderer.write(color.dim(`  ↳ ${ph} (${lineCount} lines)\n`));

@@ -54,6 +54,12 @@ import type {
 
 export type { PhaseOrchestratorOptions } from './phase-orchestrator-types.js';
 
+/** Default when omitted; otherwise a whole number of at least 1 (invalid values run one at a time). */
+function batchLimit(value: number | undefined, fallback: number): number {
+  if (value === undefined) return fallback;
+  return Number.isFinite(value) && value >= 1 ? Math.floor(value) : 1;
+}
+
 /**
  * PhaseOrchestrator - dependency-aware engine for running phases autonomously.
  *
@@ -103,8 +109,12 @@ export class PhaseOrchestrator {
     this.worktrees = opts.worktrees;
     this.logger = opts.logger ?? noOpLogger;
     this.opts = {
-      maxConcurrentPhases: opts.maxConcurrentPhases ?? 1,
-      maxConcurrentTasks: opts.maxConcurrentTasks ?? 2,
+      // A batch size below 1 (0, NaN) sliced empty batches forever: the run loop
+      // only awaited settled promises, so it spun without yielding to timers —
+      // even GoalRunner's max-run safety timer could not fire. Same clamp as
+      // GoalTaskExecutionOwnership applies to the task slot limit.
+      maxConcurrentPhases: batchLimit(opts.maxConcurrentPhases, 1),
+      maxConcurrentTasks: batchLimit(opts.maxConcurrentTasks, 2),
       maxRetries: opts.maxRetries ?? 2,
       maxVerifyAttempts: opts.maxVerifyAttempts ?? 2,
       autonomous: opts.autonomous ?? true,
@@ -150,6 +160,22 @@ export class PhaseOrchestrator {
     this.graph.startedAt = Date.now();
     this.graph.updatedAt = Date.now();
 
+    // Board edits can reopen a phase after the scheduling loop drained (while
+    // merges settle or the merged tree verifies); go back and run that work
+    // instead of declaring the Goal complete — or stalled — around it.
+    while ((await this.runReadyPhases()) === 'reopened') {
+      this.graph.completedAt = undefined;
+      this.graph.finalVerification = undefined;
+    }
+  }
+
+  /** A phase a board edit reopened while the pass was settling merges or verifying. */
+  private hasReopenedWork(): boolean {
+    return !this.stopped && this.getReadyPhases().length > 0;
+  }
+
+  /** One scheduling pass: `reopened` when board edits left runnable work behind it. */
+  private async runReadyPhases(): Promise<'done' | 'reopened'> {
     // Run phases in order; later phases still start when autonomous=false.
     let readyPhases = this.getReadyPhases();
     while (readyPhases.length > 0 && !this.stopped) {
@@ -186,7 +212,8 @@ export class PhaseOrchestrator {
     // changes reach the base branch before the graph is declared completed.
     await this.drainMerges();
 
-    if (this.stopped) return;
+    if (this.stopped) return 'done';
+    if (this.hasReopenedWork()) return 'reopened';
 
     // start() owns the complete scheduling lifecycle. Once every runnable
     // phase and queued merge has settled, publish exactly one terminal event
@@ -194,14 +221,16 @@ export class PhaseOrchestrator {
     if (this.opts.stopOnFailure && this.graph.failedPhaseIds.length > 0) {
       const failedPhase = this.graph.phases.get(this.graph.failedPhaseIds[0] ?? '');
       if (failedPhase) this.onGraphFailed(failedPhase);
-      return;
+      return 'done';
     }
 
     if (this.isComplete()) {
-      if (!(await this.runFinalVerification())) return;
-      if (this.stopped) return;
+      if (!(await this.runFinalVerification())) return 'done';
+      if (this.stopped) return 'done';
+      // The verdict covers the tree as it was; requeued work is not in it.
+      if (this.hasReopenedWork()) return 'reopened';
       this.onGraphComplete();
-      return;
+      return 'done';
     }
 
     // No phase is active or runnable and the graph is not complete. This is a
@@ -218,6 +247,7 @@ export class PhaseOrchestrator {
       }
     }
     this.onGraphFailed(stalledPhase, 'Goal graph stalled with no runnable phases');
+    return 'done';
   }
 
   /**

@@ -168,7 +168,9 @@ works). `session/set_config_option` stores the choice; the next prompt runs on
 it, built the way `/model` builds a provider. If that provider cannot be built
 the prompt fails with the reason rather than quietly using the old model. The
 choice is saved with the session and restored on `session/load` while the model
-is still offered. It does not change the default model in your config.
+is still offered. It does not change the default model in your config. Models
+that support reasoning effort also expose `thought_level`; changing the model
+refreshes the available effort choices.
 
 ### Slash commands
 
@@ -176,15 +178,17 @@ Once a session opens, WrongStack sends the editor its slash commands
 (`available_commands_update`): the commands of the WrongStack terminal that run
 without a terminal, such as `/git`, `/init`, `/security`, `/tuneup`,
 `/permissions`, `/plugin`, `/acp`, the skill and prompt commands and the hunt
-commands. Editors show them in their `/` menu. Typing `/git status` runs the
+commands. Editors show them in their `/` menu. If the catalog changes, the
+agent sends the updated list after a completed turn. Typing `/git status` runs the
 command and shows its output instead of sending the text to the model; a
 command that prepares a task (`/bughunt`, `/prompt …`) then runs that task as
 the next model turn. Commands that start background workers (`/spawn`,
 `/delegate`, `/director`, `/supervisor`, `/ensemble`) are not offered over
 ACP. Commands that only read (`/git`, `/gitcheck`, `/tuneup`'s report,
 `/permissions rules`, `/plugin list`, the hunt and prompt commands, …) run at
-once; every other command asks first through the editor's permission prompt
-and does nothing when you cancel. That includes `/permissions allow`,
+once. In Plan mode the agent refuses other slash commands without opening a
+permission prompt. In other modes those commands ask through the editor's
+permission prompt and do nothing when you cancel. That includes `/permissions allow`,
 `/plugin install` and `/tuneup fix`: a prompt can be written by a model as well
 as by you, so nothing that writes your settings or files runs unasked. A
 command's exchange stays in the conversation: it is replayed on load and the
@@ -282,6 +286,23 @@ manual connection to `wstack acp --echo`, do the same; a hardcoded placeholder
 session ID will be rejected. Normal editor use should launch `wstack acp` after
 `wstack auth`, without `--echo`.
 
+### Built CLI with an isolated model fixture
+
+```bash
+bun run --filter @wrongstack/acp build
+bun run --filter @wrongstack/runtime build
+bun run --filter @wrongstack/cli build
+bun packages/cli/tests/acp-cli-built-smoke.mts
+```
+
+The official ACP SDK drives the built `wstack acp` process over stdio. The
+smoke verifies command discovery, read-only execution, rejection of an editor
+permission request, Plan-mode denial without a permission request, routing to
+the selected model, and restoring mode, model and effort after a process restart.
+It uses a temporary profile, temporary project and loopback model fixture; it
+does not need a model account or change editor settings. Use the checklist
+below to verify how a particular editor renders these features.
+
 ### WebSocket
 
 ```bash
@@ -329,7 +350,10 @@ configured. ✅ = expected behavior.
 - [ ] `session/fork` inherits the parent's servers; passing a new `mcpServers`
       array on `fork` / `load` / `resume` replaces the set.
 
-### Model picker
+### Slash commands and session options
+- [ ] In a disposable project, open the editor's `/` menu and run `/git status`. The result is a command response, not a model answer.
+- [ ] In Default mode, request a write with `/init` and reject it in the editor. Verify that no project instructions file was created. Switch to Plan and repeat; it is refused without asking, while `/git status` still works.
+- [ ] Choose a model that exposes Reasoning Effort, select a value, and reopen the conversation with the editor's session controls. The model, effort and mode are restored as long as they are still offered.
 - [ ] The editor's model selector lists your configured providers' models, the session's model selected.
 - [ ] Picking another model and sending a prompt answers from that model (the reply names it, or the provider's usage view shows it).
 

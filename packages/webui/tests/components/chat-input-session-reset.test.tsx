@@ -175,6 +175,68 @@ afterEach(() => {
 });
 
 describe('ChatInput — session-change composer reset', () => {
+  it('sends workflow tags selected in the composer with the current message', async () => {
+    wsMock.sendMessage.mockClear();
+    render(<ChatInput />);
+    const draft = screen.getByRole('textbox') as HTMLTextAreaElement;
+    fireEvent.change(draft, { target: { value: 'Update the importer.' } });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Workflow tags' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: ':subagents:' }));
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: ':solo:' }));
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: ':plan:' }));
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: ':kanban:' }));
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: ':subagents:' }).getAttribute('aria-checked'),
+    ).toBe('false');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    fireEvent.click(screen.getByTestId('send-submit'));
+
+    await waitFor(() =>
+      expect(wsMock.sendMessage).toHaveBeenCalledWith(
+        'Update the importer.\n\n:solo: :plan: :kanban:',
+        undefined,
+      ),
+    );
+    expect(draft.value).toBe('');
+  });
+
+  it('completes typed workflow tags with the keyboard and sends the normalized line', async () => {
+    wsMock.sendMessage.mockClear();
+    render(<ChatInput />);
+    const draft = screen.getByRole('textbox') as HTMLTextAreaElement;
+    fireEvent.change(draft, { target: { value: 'Update the importer. :p' } });
+    expect(await screen.findByRole('option', { name: ':plan:' })).toBeTruthy();
+    fireEvent.keyDown(draft, { key: 'Escape' });
+    expect(screen.queryByRole('option', { name: ':plan:' })).toBeNull();
+    expect(draft.value).toBe('Update the importer. :p');
+
+    fireEvent.change(draft, { target: { value: 'Update the importer. :' } });
+    fireEvent.keyDown(draft, { key: 'ArrowDown' });
+    fireEvent.keyDown(draft, { key: 'ArrowDown' });
+    fireEvent.keyDown(draft, { key: 'Enter' });
+    expect(draft.value).toBe('Update the importer.\n\n:plan: ');
+    expect(wsMock.sendMessage).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('send-submit'));
+    await waitFor(() =>
+      expect(wsMock.sendMessage).toHaveBeenCalledWith('Update the importer.\n\n:plan:', undefined),
+    );
+  });
+
+  it('sends complete inline workflow tags without selecting a suggestion', async () => {
+    wsMock.sendMessage.mockClear();
+    render(<ChatInput />);
+    const draft = screen.getByRole('textbox');
+    fireEvent.change(draft, { target: { value: 'Update the importer. :plan: :kanban:' } });
+    expect(screen.queryByRole('listbox', { name: 'Workflow tags' })).toBeNull();
+    fireEvent.click(screen.getByTestId('send-submit'));
+    await waitFor(() =>
+      expect(wsMock.sendMessage).toHaveBeenCalledWith(
+        'Update the importer.\n\n:plan: :kanban:',
+        undefined,
+      ),
+    );
+  });
+
   it('clears pending images, file references, at-mention, and paste hint on session change', () => {
     render(<ChatInput />);
     const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;

@@ -68,6 +68,7 @@ export const SERVER_CONFIGURATION_MESSAGE_TYPES = [
   'prefs.updated',
   'provider.catalog',
   'provider.models',
+  'acp.commands',
   'acp.config_options',
   'acp.mode',
   'provider.models.search_result',

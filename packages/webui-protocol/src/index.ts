@@ -38,6 +38,7 @@ export {
   startStreamActivity,
   streamActivityView,
 } from '@wrongstack/contracts/types/stream-activity';
+export * from '@wrongstack/contracts/types/workflow-tags';
 export {
   detectSkillMention,
   extractSkillMentions,

@@ -20,6 +20,23 @@ describe('selective draft merge', () => {
       'a\nmine one\nb\nc\nmine tail\nstored tail\nextra\n',
     );
   });
+  it('keeps a large shared block in the conflict preview', () => {
+    const shared = '\n'.repeat(800_000);
+    const mine = `${shared}mine\n`;
+    const stored = `${shared}stored\n`;
+    const segments = mergeSegments(mine, stored);
+    expect(mergedText(segments, {})).toBe(mine);
+    expect(mergedText(segments, { 0: 'stored' })).toBe(stored);
+  });
+  it('keeps either or both sides of a large replacement in order', () => {
+    const mine = `${'\n'.repeat(800_000)}mine`;
+    const stored = 'stored';
+    const segments = mergeSegments(mine, stored);
+    expect(mergedText(segments, {})).toBe(mine);
+    expect(mergedText(segments, { 0: 'stored' })).toBe(stored);
+    expect(mergedText(segments, { 0: 'both' })).toBe(`${mine}\n${stored}`);
+    expect(mergedText(mergeSegments(stored, mine), { 0: 'stored' })).toBe(mine);
+  });
   it('handles identical, empty and one-sided drafts', () => {
     expect(mergeSegments('x', 'x')).toEqual([{ kind: 'same', lines: ['x'] }]);
     const added = mergeSegments('', 'new');

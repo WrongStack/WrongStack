@@ -1,4 +1,5 @@
 import { FolderGit2, RefreshCw, X } from 'lucide-react';
+import { toErrorMessage } from '@wrongstack/core/utils/error';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppTranslation } from '../lib/i18n';
 import { Button } from '../ui/button';
@@ -69,7 +70,7 @@ export function AdrDocsPanel({
       } catch (err) {
         if (seq === sequence.current) {
           setPlan(null);
-          setError(err instanceof Error ? err.message : String(err));
+          setError(toErrorMessage(err));
         }
       } finally {
         if (seq === sequence.current) setBusy(false);
@@ -100,7 +101,7 @@ export function AdrDocsPanel({
       // Show the folder as it now is: what was written reads as unchanged.
       void preview(done.dir);
     } catch (err) {
-      if (seq === sequence.current) setError(err instanceof Error ? err.message : String(err));
+      if (seq === sequence.current) setError(toErrorMessage(err));
     } finally {
       if (seq === sequence.current) setBusy(false);
     }

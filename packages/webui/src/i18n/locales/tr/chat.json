@@ -49,6 +49,7 @@
     "removeImageTitle": "Görüntüyü kaldır",
     "imagesLabel": "Görseller",
     "attachImagesTitle": "Görsel veya PDF ekle (yapıştırabilir veya sürükleyebilirsiniz)",
+    "workflowTags": "İş akışı etiketleri",
     "tooManyImages": "Mesaj başına en fazla {{max}} görsel.",
     "imageProcessFailed": "\"{{name}}\" görsel olarak okunamadı.",
     "imageTooLarge": "\"{{name}}\" sıkıştırmadan sonra bile çok büyük.",

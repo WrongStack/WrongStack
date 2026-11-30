@@ -1,5 +1,6 @@
 import { toErrorMessage } from '@wrongstack/core/utils/error';
 import { expectDefined } from '@wrongstack/core/utils/expect-defined';
+import { appendWorkflowDraftContext } from '@wrongstack/webui-protocol';
 import type React from 'react';
 import { useCallback, useEffect } from 'react';
 import type { useWebSocket } from '@/hooks/useWebSocket';
@@ -204,7 +205,7 @@ export function useChatSubmit({
       const fileContents: Record<string, string> = {};
       for (const f of openFiles) fileContents[f.path] = f.content;
       const refsMarkdown = refsToMarkdown(fileRefs, fileContents);
-      const combined = [content, refsMarkdown].filter(Boolean).join('\n\n');
+      const combined = appendWorkflowDraftContext(content, refsMarkdown);
 
       if (content.startsWith('/') && runSlashCommand(combined)) {
         resetComposerState();

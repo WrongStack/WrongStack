@@ -117,10 +117,11 @@ export async function projectRequest(
   let stop = () => {};
   try {
     return await new Promise<Record<string, unknown>>((resolve, reject) => {
-      const timer = setTimeout(
-        () => reject(new Error('The project engine did not answer. Try again in a moment.')),
-        timeoutMs,
-      );
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        reject(new Error('The project engine did not answer. Try again in a moment.'));
+      }, timeoutMs);
       stop = tail.listen((event) => {
         if (event.payload['requestId'] !== requestId) return;
         if (!replies.includes(event.type) && event.type !== 'error') return;
@@ -132,7 +133,7 @@ export async function projectRequest(
       // Sent once the tail has a position, so the reply cannot land before the tail reads.
       void tail
         .ready()
-        .then(() => request('project.send', { projectId, message }))
+        .then(() => (timedOut ? undefined : request('project.send', { projectId, message })))
         .catch((error: unknown) => {
           clearTimeout(timer);
           reject(error instanceof Error ? error : new Error(String(error)));

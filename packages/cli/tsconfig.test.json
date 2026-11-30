@@ -13,5 +13,5 @@
     "vitest.hqdash.config.ts",
     "../../vitest.workers.ts"
   ],
-  "exclude": ["dist", "node_modules", "tests/fixtures/**/*"]
+  "exclude": ["dist", "node_modules", "tests/fixtures/**/*", "tests/**/*-smoke.mts"]
 }

@@ -1,3 +1,7 @@
+import {
+  useWorkflowTagSuggestions,
+  WorkflowTagSuggestions,
+} from '@wrongstack/project-surfaces/ui/WorkflowTagSuggestions';
 import { detectSkillMention, insertSkillMention } from '@wrongstack/webui-protocol';
 import { Terminal } from 'lucide-react';
 import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -22,6 +26,7 @@ export function useComposerInput({
   recall = [],
   projectId,
   textarea,
+  workflowDisabled = false,
   engine,
 }: {
   draft: string;
@@ -33,6 +38,7 @@ export function useComposerInput({
   recall?: readonly string[];
   projectId: string;
   textarea: RefObject<HTMLTextAreaElement | null>;
+  workflowDisabled?: boolean;
   /** The conversation's engine, whose own commands complete after the desktop's. */
   engine?: { command: EngineCommand; state: EngineState } | undefined;
 }) {
@@ -55,6 +61,16 @@ export function useComposerInput({
     onDraftChange(text);
     setCursor(nextCursor);
   };
+  const workflow = useWorkflowTagSuggestions({
+    draft,
+    cursor,
+    scope: engine?.state.sessionId ?? projectId,
+    disabled: workflowDisabled,
+    onInsert: (text, position) => {
+      replace(text, position);
+      history.current.index = -1;
+    },
+  });
   useLayoutEffect(() => {
     const next = pending.current;
     if (next && textarea.current?.value === next.text) {
@@ -89,7 +105,8 @@ export function useComposerInput({
     }
     history.current.index = -1;
   };
-  const onKey = (key: string, shift: boolean): boolean => {
+  const onKey = (key: string, shift: boolean, modified: boolean): boolean => {
+    if (!modified && workflow.onKey(key, shift)) return true;
     if (
       (skill || file) &&
       ['Enter', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown'].includes(key) &&
@@ -144,49 +161,55 @@ export function useComposerInput({
     }
     return false;
   };
-  const popup =
-    skill || file ? (
-      <ComposerMentionPicker
-        projectId={projectId}
-        kind={skill ? 'skill' : 'file'}
-        query={skill?.query ?? file?.query ?? ''}
-        onPick={pick}
-        onDismiss={dismiss}
-        keys={keys}
-      />
-    ) : github.popup ? (
-      github.popup
-    ) : commandQuery !== null && commands.length ? (
-      <section
-        className="composer-mention-popup command-suggestions"
-        aria-label={t('commandHelp.suggestions')}
-      >
-        <header>
-          <Terminal size={14} /> {t('commandHelp.title')}
-          <small>{t('commandHelp.suggestKeys')}</small>
-        </header>
-        <div role="listbox" aria-label={t('commandHelp.title')}>
-          {commands.map((command, i) => (
-            <button
-              type="button"
-              role="option"
-              aria-selected={i === Math.min(commandIndex, commands.length - 1)}
-              key={command.name}
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => replace(`${command.name} `)}
-            >
-              <strong>
-                {command.name}
-                {command.usage && <small> {command.usage}</small>}
-              </strong>
-              <span>{commandDescription(command, t)}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-    ) : null;
+  const popup = workflow.open ? (
+    <WorkflowTagSuggestions
+      picker={workflow}
+      label={t('composer.workflowTags')}
+      className="composer-mention-popup"
+    />
+  ) : skill || file ? (
+    <ComposerMentionPicker
+      projectId={projectId}
+      kind={skill ? 'skill' : 'file'}
+      query={skill?.query ?? file?.query ?? ''}
+      onPick={pick}
+      onDismiss={dismiss}
+      keys={keys}
+    />
+  ) : github.popup ? (
+    github.popup
+  ) : commandQuery !== null && commands.length ? (
+    <section
+      className="composer-mention-popup command-suggestions"
+      aria-label={t('commandHelp.suggestions')}
+    >
+      <header>
+        <Terminal size={14} /> {t('commandHelp.title')}
+        <small>{t('commandHelp.suggestKeys')}</small>
+      </header>
+      <div role="listbox" aria-label={t('commandHelp.title')}>
+        {commands.map((command, i) => (
+          <button
+            type="button"
+            role="option"
+            aria-selected={i === Math.min(commandIndex, commands.length - 1)}
+            key={command.name}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => replace(`${command.name} `)}
+          >
+            <strong>
+              {command.name}
+              {command.usage && <small> {command.usage}</small>}
+            </strong>
+            <span>{commandDescription(command, t)}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  ) : null;
   return {
     popup,
+    workflowList: workflow.open ? workflow : null,
     onKey,
     replace,
     onSelect: (position: number) => setCursor(position),

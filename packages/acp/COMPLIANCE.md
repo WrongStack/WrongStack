@@ -32,7 +32,7 @@ through `@wrongstack/acp/sdk`. Independent SDK peers now test both directions.
 | Prompt/cancel | Stdio continues reading while a prompt runs; concurrent prompts in one session rejected; session cancellation and request-ID cancellation abort active prompts and their client callbacks |
 | Configuration | Select values (flat or grouped) isolated per session, copied on fork and persisted; hosts may add per-session options when a session opens, rebuilt on cold load keeping the saved value while it is offered; current mode and config supplied to custom `runTurn` implementations |
 | Model picker | The CLI agent offers a `category: "model"` select (`model`) grouped by provider, from the same list as `/model`; the selection is applied to the session's agent before each turn, and a model that cannot be built fails the turn instead of running on the previous one |
-| Slash commands | `available_commands_update` once a session opens (new, load, resume, fork), after the response; the CLI agent lists WrongStack's portable and plugin commands (canonical names, `argsHint` as `input.hint`), without the fleet commands. A prompt whose first text block is `/<name> <args>` for a listed name runs the command and answers with its output; a command's follow-up prompt runs as a model turn with the other blocks kept; anything else, including `/usr/...` paths, is an ordinary prompt. every command not known to only read announces a `tool_call` and asks through `session/request_permission` first (a prompt may be model-written); the exchange is recorded for replay and seeded into the model context |
+| Slash commands | `available_commands_update` after a session opens (new, load, resume, fork); refreshed after a completed turn when the catalog changes; the CLI agent lists WrongStack's portable and plugin commands (canonical names, `argsHint` as `input.hint`), without the fleet commands. A prompt whose first text block is `/<name> <args>` for a listed name runs the command and answers with its output; a command's follow-up prompt runs as a model turn with the other blocks kept; anything else, including `/usr/...` paths, is an ordinary prompt. Plan refuses commands not known to be read-only without asking; in other modes those commands announce a `tool_call` and ask through `session/request_permission` first (a prompt may be model-written); the exchange is recorded for replay and seeded into the model context |
 | Content | Text, resource links, images and embedded text; unsaved embedded text survives text-only prompts and replay; client gates optional prompt content on negotiated capabilities |
 | Progress | Text, official `agent_thought_chunk` (legacy alias tolerated), plans, tool calls, diffs and usage collected; raw updates available to hosts |
 | Permissions | Requests routed to host policy; cancellation returns `{outcome:{outcome:"cancelled"}}`; CLI agent routes side effects through the editor |
@@ -42,9 +42,11 @@ through `@wrongstack/acp/sdk`. Independent SDK peers now test both directions.
 | Unsupported client requests | Explicit method-not-found errors, including elicitation; no empty success that falsely claims support |
 | Cleanup | Session close/delete releases cached agents and CLI MCP registries |
 
-The CLI has one built-in `code` mode and a model picker (see above). Embedders can
-supply modes/config options, but their `runTurn` (or `applyConfigOptions` on
-`makeACPServerAgentTurn`) must apply the selected values.
+The CLI agent offers `default`, `plan`, `auto-edit`, and `yolo` session modes,
+plus `yolo-plus` only when explicitly enabled at launch. In addition to `model`,
+it offers `thought_level` when the chosen model supports reasoning effort.
+Embedders can supply modes/config options, but their `runTurn` (or
+`applyConfigOptions` on `makeACPServerAgentTurn`) must apply the selected values.
 No-op provider-management methods are legacy compatibility surfaces, not standard
 ACP provider configuration. Configure providers through `wstack auth`.
 

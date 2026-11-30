@@ -92,6 +92,9 @@ export const DIRECT_ENGINE_COMMANDS: ReadonlySet<string> = new Set([
   'tree',
   'plugin',
   'image',
+  // `/acp` is portable too, and the external ACP dispatch reuses it: an
+  // advertised native command is sent as the explicit `/acp command` form.
+  'acp',
 ]);
 
 /**
@@ -107,6 +110,7 @@ export function runDirectEngineSlashCommand(
   client: SlashRoutingClient | null | undefined,
   addMessage: (message: ChatAssistantMessage) => void,
   sendMsg?: ((content: string) => void) | undefined,
+  sessionId?: string | undefined,
 ): boolean {
   if (!DIRECT_ENGINE_COMMANDS.has(bareName.replace(/^\//, '').toLowerCase())) return false;
   if (!client?.on || !client.send) return false;
@@ -130,11 +134,13 @@ export function runDirectEngineSlashCommand(
   });
   client.send({
     type: 'command.run',
-    payload: client.withSession?.({ name: bareName, args, requestId }) ?? {
-      name: bareName,
-      args,
-      requestId,
-    },
+    payload: sessionId
+      ? { name: bareName, args, requestId, sessionId }
+      : (client.withSession?.({ name: bareName, args, requestId }) ?? {
+          name: bareName,
+          args,
+          requestId,
+        }),
   });
   return true;
 }

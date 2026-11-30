@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   hasNextStepsCompleteMarker,
   isFinalTurnStopReason,
+  NEXT_STEPS_COMPLETE_MARKER,
   parseNextSteps,
   stripNextStepsBlock,
 } from '../src/next-steps.js';
@@ -741,5 +742,20 @@ describe('completion marker casing (canonical /gi regex)', () => {
     const text = ['```', '<NEXTSTEPS-COMPLETE/>', '```'].join('\n');
     expect(hasNextStepsCompleteMarker(text)).toBe(false);
     expect(parseNextSteps(text).stripped).toContain('<NEXTSTEPS-COMPLETE/>');
+  });
+
+  // A model reasoning about the protocol mentions the marker in its final
+  // text. That is prose, not the control signal at the end of the turn.
+  it.each([
+    "I won't include <nextsteps-complete/> because the block is the deliverable.",
+    'The requested goal is complete. End with <nextsteps-complete/>.',
+  ])('does not treat a marker mentioned mid-sentence as completion', (reasoning) => {
+    expect(hasNextStepsCompleteMarker(reasoning)).toBe(false);
+    expect(parseNextSteps(reasoning).stripped).toBe(reasoning);
+  });
+
+  it('does not treat a marker followed by more prose as the final signal', () => {
+    const text = `All done.\n${NEXT_STEPS_COMPLETE_MARKER}\nOne more check remains.`;
+    expect(hasNextStepsCompleteMarker(text)).toBe(false);
   });
 });

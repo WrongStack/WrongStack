@@ -102,6 +102,21 @@ describe('running desktop commands', () => {
     ]);
   });
 
+  it('opens ADR review from /adr and forwards its subcommands to the engine', async () => {
+    const context = contextWith();
+    expect(run('/adr', context)).toEqual({ kind: 'handled' });
+    expect(context.navigate.mock.calls.map(([target]) => target)).toEqual([{ page: 'adr' }]);
+
+    expect(run('/adr show ADR-1', context)).toEqual({ kind: 'handled' });
+    await settle();
+    expect(context.command).toHaveBeenCalledWith(
+      'command.run',
+      { name: 'adr', args: 'show ADR-1' },
+      ['command.result'],
+    );
+    expect(context.navigate).toHaveBeenCalledTimes(1);
+  });
+
   it('sends queue, BTW and steer text with that delivery, and switches delivery without text', () => {
     const context = contextWith();
     expect(run('/btw also check the docs', context)).toEqual({

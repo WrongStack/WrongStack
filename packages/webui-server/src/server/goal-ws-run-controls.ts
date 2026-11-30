@@ -200,6 +200,11 @@ export async function handleStop(host: GoalWsRunControlsHost): Promise<void> {
   // A start that is still acquiring its lease leaves host.releaseRunLease
   // null; the stopped runState must still persist for that in-flight start.
   const wasStarting = host.startInFlight;
+  // A run that already finished keeps its verdict: the lifecycle table refuses
+  // completed/failed -> stopped for the graph, so flipping only the host
+  // status made the board read "stopped" (and offer Resume) for a finished
+  // Goal — e.g. after a late /goal stop or a Revert, which stops first.
+  const finished = !wasStarting && (host.runStatus === 'completed' || host.runStatus === 'failed');
   host.stopping = true;
   host.abort?.abort();
   host.assessAbort?.abort();
@@ -209,7 +214,7 @@ export async function handleStop(host: GoalWsRunControlsHost): Promise<void> {
   const setupPromise = host.setupPromise;
   orchestrator?.stop();
   host.orchestrator = null;
-  host.runStatus = 'stopped';
+  if (!finished) host.runStatus = 'stopped';
   host.stopBroadcast();
   await setupPromise?.catch(() => undefined);
   await runPromise?.catch(() => undefined);
@@ -222,7 +227,9 @@ export async function handleStop(host: GoalWsRunControlsHost): Promise<void> {
   if (host.runPromise === runPromise) host.runPromise = null;
   host.abort = null;
   await host.releaseActiveRunLease();
-  host.broadcast({ type: 'goal.stopped', payload: { title: host.graph?.title } });
+  // Like a refused pause: answer a finished run with its authoritative state.
+  if (finished) host.broadcastState();
+  else host.broadcast({ type: 'goal.stopped', payload: { title: host.graph?.title } });
 }
 
 export async function handleClear(host: GoalWsRunControlsHost): Promise<void> {

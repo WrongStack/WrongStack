@@ -123,26 +123,35 @@ export function isFinalTurnStopReason(stopReason: string | undefined): boolean {
  * surface strips it from the rendered body (`parseNextSteps().stripped` and
  * `stripNextStepsBlock`). Self-closing only — a paired form would need its own
  * close-tag handling in every stripper.
+ *
+ * The marker is a control token, not a magic substring: it only counts when it
+ * is the sole content of its line and no further text follows it. A model that
+ * reasons about the protocol in its final answer ("I won't emit
+ * <nextsteps-complete/> here") must not end the run by mentioning it.
  */
 export const NEXT_STEPS_COMPLETE_MARKER = '<nextsteps-complete/>';
 
-const COMPLETE_MARKER_RE = /<nextsteps-complete\s*\/>[ \t]*\n?/gi;
-// Fast-path guard for the two /gi consumers below. It must be case-insensitive
-// too: a case-sensitive `includes` here silently skipped every casing the /gi
+// `m` anchors the marker to a whole line, so an inline mention in reasoning is
+// not a signal. `gim` keeps the case-insensitive, fence-aware behaviour of the
+// old loose regex while consuming the trailing newline when stripping.
+const COMPLETE_MARKER_RE = /^[ \t]*<nextsteps-complete\s*\/>[ \t\r]*(?:\n|$)/gim;
+// Fast-path guard for the two regex consumers below. It must be case-insensitive
+// too: a case-sensitive `includes` here silently skipped every casing the /gim
 // regex accepts, so a mixed-case marker was neither detected nor stripped.
 const COMPLETE_MARKER_PREFIX_RE = /<nextsteps-complete/i;
 
-/** Whether `content` carries the completion marker outside code fences. */
+/** Whether `content` ends with a standalone completion marker outside code fences. */
 export function hasNextStepsCompleteMarker(content: string): boolean {
   if (!COMPLETE_MARKER_PREFIX_RE.test(content)) return false;
   const spans = fenceSpans(content);
   for (const match of content.matchAll(COMPLETE_MARKER_RE)) {
-    if (!spans.some(([start, end]) => match.index >= start && match.index < end)) return true;
+    if (spans.some(([start, end]) => match.index >= start && match.index < end)) continue;
+    if (content.slice(match.index + match[0].length).trim() === '') return true;
   }
   return false;
 }
 
-/** Remove completion markers outside code fences; fenced examples stay verbatim. */
+/** Remove standalone completion marker lines outside fences; fenced examples stay verbatim. */
 function stripCompleteMarkers(content: string): string {
   if (!COMPLETE_MARKER_PREFIX_RE.test(content)) return content;
   const spans = fenceSpans(content);

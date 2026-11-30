@@ -45,6 +45,26 @@ it('reads listed modes and turns a custom one into an editable draft and back', 
   });
 });
 
+it.each([
+  { warn: 0, soft: 0.75, hard: 1 },
+  { warn: 0.60125, soft: 0.7525, hard: 0.99995 },
+  { warn: Number.MIN_VALUE, soft: 0.7, hard: 0.9999999999999999 },
+])('keeps recorded thresholds when renaming a mode (%j)', (thresholds) => {
+  const [mode] = contextModes({
+    modes: [{ id: 'custom', name: 'Original', custom: true, thresholds }],
+  });
+  expect(mode?.thresholds).toEqual(thresholds);
+  expect(modePayload({ ...modeDraft(mode), name: 'Renamed' })).toMatchObject({
+    name: 'Renamed',
+    thresholds,
+  });
+});
+
+it('saves explicitly edited decimal thresholds', () => {
+  const draft = { ...modeDraft(), id: 'mine', name: 'Mine', warn: '60.125', soft: '7.525e1' };
+  expect(modePayload(draft).thresholds).toEqual({ warn: 0.60125, soft: 0.7525, hard: 0.9 });
+});
+
 it('explains values the engine would refuse', () => {
   const base = { ...modeDraft(), id: 'mine', name: 'Mine' };
   expect(() => modePayload({ ...base, id: 'has space' })).toThrow('mode ID');
