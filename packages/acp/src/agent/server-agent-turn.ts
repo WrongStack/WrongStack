@@ -64,6 +64,7 @@ import {
   extractText,
   extractUsage,
   isRecord,
+  normalizeEditorWorkflowTags,
   pickStopReason,
   promptToAgentInput,
   promptToText,
@@ -580,7 +581,7 @@ export function makeACPServerAgentTurn(opts: ACPServerAgentTurnOptions): ACPServ
         return { stopReason: 'end_turn' };
       }
       const userInput = promptToAgentInput(
-        command.kind === 'continue' ? command.prompt : input.prompt,
+        command.kind === 'continue' ? command.prompt : normalizeEditorWorkflowTags(input.prompt),
       );
       if (agentContext) {
         agentContext.userInputAwaiter = async (request, { signal }) => {

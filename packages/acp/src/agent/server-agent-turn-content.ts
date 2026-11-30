@@ -49,6 +49,7 @@
  * disposed, and a notice failure never reaches the event bus.
  */
 import * as path from 'node:path';
+import { normalizeWorkflowDraft } from '@wrongstack/contracts/types/workflow-tags';
 import type { Agent, AgentInput } from '@wrongstack/core/agent';
 import { parseIncomingImages } from '@wrongstack/core/utils';
 import type { ContentBlock, PlanEntry, StopReason, ToolKind, UsageCost } from '../types/acp-v1.js';
@@ -134,6 +135,24 @@ export function toolLocations(
   const line =
     typeof rawLine === 'number' && Number.isInteger(rawLine) && rawLine >= 1 ? rawLine : undefined;
   return [{ path: resolved, ...(line !== undefined ? { line } : {}) }];
+}
+
+/** Normalize the end of the editor's typed text before translating attachments. */
+export function normalizeEditorWorkflowTags(
+  blocks: readonly ContentBlock[],
+): readonly ContentBlock[] {
+  const last = blocks.findLastIndex((block) => block.type === 'text');
+  if (last < 0) return blocks;
+
+  let first = last;
+  while (blocks[first - 1]?.type === 'text') first--;
+  const draft = blocks
+    .slice(first, last + 1)
+    .map((block) => (block.type === 'text' ? block.text : ''))
+    .join('\n');
+  const text = normalizeWorkflowDraft(draft);
+  if (text === draft) return blocks;
+  return [...blocks.slice(0, first), { type: 'text', text }, ...blocks.slice(last + 1)];
 }
 
 /**

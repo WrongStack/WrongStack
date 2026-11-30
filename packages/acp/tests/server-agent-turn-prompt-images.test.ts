@@ -40,6 +40,37 @@ function capture() {
 }
 
 describe('ACP image prompt blocks', () => {
+  it('normalizes editor workflow tags before translating an attached resource', async () => {
+    const { inputs, run } = capture();
+    await run([
+      { type: 'text', text: 'Review the importer.' },
+      { type: 'text', text: ':subagents: :solo: :plan:' },
+      { type: 'resource', resource: { uri: 'file:///repo/a.ts', text: 'example :kanban:' } },
+    ]);
+    expect(inputs[0]).toBe(
+      'Review the importer.\n\n:solo: :plan:\n[embedded resource: file:///repo/a.ts]\nexample :kanban:',
+    );
+  });
+
+  it('keeps normalized text and an attached image in their original order', async () => {
+    const { inputs, run } = capture();
+    await run([
+      { type: 'text', text: 'Review this image. :plan:' },
+      { type: 'image', mimeType: 'image/jpeg', data: JPEG },
+    ]);
+    expect(inputs[0]).toEqual([
+      { type: 'text', text: 'Review this image.\n\n:plan:' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: JPEG } },
+    ]);
+  });
+
+  it('keeps an indented tag example literal in a multimodal prompt', async () => {
+    const { inputs, run } = capture();
+    const code = { type: 'text', text: '    example :kanban:' };
+    await run([code, { type: 'image', mimeType: 'image/jpeg', data: JPEG }]);
+    expect(inputs[0]).toMatchObject([code, { type: 'image' }]);
+  });
+
   it('lets the bytes decide the media type and keeps block order and resource names', async () => {
     const { inputs, run } = capture();
     await run([

@@ -14,7 +14,11 @@ import { client, ndJsonStream } from '@wrongstack/acp/sdk';
 const fast = 'acp-smoke-fast';
 const reasoning = 'acp-smoke-reasoning';
 const marker = 'ACP_LOCAL_PROVIDER_OK';
-const requests: { model?: string }[] = [];
+type FixtureRequest = {
+  model?: string;
+  messages?: Array<{ role: string; content: string | Array<{ text?: string }> }>;
+};
+const requests: FixtureRequest[] = [];
 const gateway = Bun.serve({
   hostname: '127.0.0.1',
   port: 0,
@@ -26,7 +30,7 @@ const gateway = Bun.serve({
     if (req.method !== 'POST' || !path.endsWith('/chat/completions')) {
       return new Response('Unknown fixture route', { status: 404 });
     }
-    const body = (await req.json()) as { model?: string };
+    const body = (await req.json()) as FixtureRequest;
     requests.push(body);
     const chunk = (choice: object) =>
       `data: ${JSON.stringify({ id: 'smoke', model: body.model, choices: [choice] })}\n\n`;
@@ -45,6 +49,17 @@ const entry = fileURLToPath(new URL('../dist/index.js', import.meta.url));
 const profile = join(home, 'profiles', 'default');
 const cache = join(home, 'cache');
 const summary = (text: string) => process.stdout.write(`PASS: ${text}\n`);
+
+function systemText(request: FixtureRequest | undefined): string {
+  return (
+    request?.messages
+      ?.filter(({ role }) => role === 'system')
+      .map(({ content }) =>
+        Array.isArray(content) ? content.map((block) => block.text ?? '').join('') : content,
+      )
+      .join('\n') ?? ''
+  );
+}
 
 async function eventually(check: () => boolean): Promise<void> {
   const deadline = Date.now() + 5000;
@@ -233,11 +248,32 @@ try {
       configId: 'thought_level',
       value: 'high',
     });
-    assert.equal(await peer.prompt(sessionId, 'Reply with the fixture marker.'), marker);
-    assert.equal(requests.at(-1)?.model, reasoning);
+    assert.equal(await peer.prompt(sessionId, 'Review the importer. :plan: :solo:'), marker);
+    const request = requests.at(-1);
+    assert.equal(request?.model, reasoning);
+    const content = request?.messages?.findLast(({ role }) => role === 'user')?.content;
+    const submitted = Array.isArray(content)
+      ? content.map((block) => block.text ?? '').join('')
+      : content;
+    assert.ok(submitted?.includes('Review the importer.\n\n:plan: :solo:'));
+    assert.match(
+      systemText(request),
+      /## Starting a task/,
+      'The ACP system prompt must include the task-start instructions',
+    );
+    summary('ACP editor workflow tags and task-start instructions reach the provider');
     summary(
       'Changing the model refreshes reasoning choices and routes the real turn to the selected model',
     );
+
+    const override = 'Use the editor-provided instructions.';
+    const overrideParams = { cwd, mcpServers: [], systemPrompt: { override } };
+    const customSession = await peer.rpc.request('session/new', overrideParams);
+    assert.equal(await peer.prompt(customSession.sessionId, 'Confirm the override.'), marker);
+    const customInstructions = systemText(requests.at(-1));
+    assert.ok(customInstructions.includes(override));
+    assert.doesNotMatch(customInstructions, /## Starting a task/);
+    summary('An explicit ACP system prompt override replaces the bundled instructions');
   } catch (error) {
     throw new Error(peer.stderr, { cause: error });
   } finally {

@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-11-30T22:54:32.912Z
+**Generated:** 2026-11-30T23:56:06.380Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,7 +9,7 @@
 |---|---:|
 | Workspace packages | 51 |
 | Production source files | 6746 |
-| Production source lines | 1381492 |
+| Production source lines | 1381520 |
 | Test files | 6686 |
 | Workspace dependency edges | 268 |
 | Relative module edges | 19877 |
@@ -110,7 +110,7 @@ None.
 | 878 | `apps/desktop-v2/src/ProjectDesignStudio.tsx` |
 | 876 | `packages/acp/src/agent/protocol-session-management.ts` |
 | 872 | `packages/builtin-plugins/src/review-claim-registry.ts` |
-| 869 | `packages/acp/src/agent/server-agent-turn.ts` |
+| 870 | `packages/acp/src/agent/server-agent-turn.ts` |
 | 869 | `packages/runtime/src/chimera/execution-chimera-review.ts` |
 | 858 | `packages/tools/src/design-reference.ts` |
 | 855 | `packages/plugins/src/adversary-mode/evaluator.ts` |

@@ -30,7 +30,12 @@ import { createModelRuntimeMiddleware, ToolExecutor } from '@wrongstack/core/exe
 import { DefaultLogger, DefaultTokenCounter } from '@wrongstack/core/infrastructure';
 import { ToolRegistry } from '@wrongstack/core/registry';
 import { AutoApprovePermissionPolicy } from '@wrongstack/core/security';
-import { resolveWstackPaths, sessionScopedPath, type WstackPaths } from '@wrongstack/core/utils';
+import {
+  readBundledInstructionText,
+  resolveWstackPaths,
+  sessionScopedPath,
+  type WstackPaths,
+} from '@wrongstack/core/utils';
 import { WRONGFORGE_REASONING } from '@wrongstack/fleet';
 import { type MCPRegistry, mcpServerInstructionsSection } from '@wrongstack/mcp';
 import { catalogProviderIdFor, withCatalogCapabilities } from '@wrongstack/providers';
@@ -473,8 +478,11 @@ export function buildAcpServerAgentFactory(
       sessionDelegation.set(sessionId, stopDelegation);
     } else void stopDelegation().catch(() => {});
 
+    const taskStart =
+      systemPrompt?.mode === 'override' ? '' : readBundledInstructionText('sections/task-start.md');
     const context = new Context({
       systemPrompt: [
+        ...(taskStart ? [{ type: 'text' as const, text: taskStart }] : []),
         ...(systemPrompt?.text ? [{ type: 'text' as const, text: systemPrompt.text }] : []),
         ...(mcpInstructions ? [{ type: 'text' as const, text: mcpInstructions }] : []),
       ],
