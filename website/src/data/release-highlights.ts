@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.7.30',
-  title: 'A Desktop that reads at a glance.',
+  version: '1.7.31',
+  title: 'Decisions you can find and review.',
   summary:
-    'Desktop now runs on one shared Radix UI component layer. A turn\'s tool calls read as a colour-coded timeline with grouped look-ups and inline errors, the session panel gains tabs for tools, calls, files and context, and an ACP agent\'s calls count as the tool they match.',
+    'The WebUI and Desktop now share one architecture decision register with numbers, filters and review in place. Reviewed decisions export to docs/adr and hand-written ADRs come back as proposals. Composers gain workflow tags, and the WebUI lists the session ACP agent\'s own slash commands.',
   socialDescription:
-    'WrongStack 1.7.30: a Desktop built on Radix UI, tool calls that read as a timeline and ACP tool counts by the tool each call matches.',
+    'WrongStack 1.7.31: one architecture decision register for WebUI and Desktop, ADRs to and from docs/adr, workflow tags and ACP slash commands.',
   cards: [
     {
-      title: 'Radix UI in Desktop',
-      body: 'Buttons, menus, dialogs, tabs, selects and fields share one accessible component layer and one set of design tokens across the app.',
+      title: 'One ADR register',
+      body: 'Pending proposals first, status filters, search by #number, succession, compliance checks and a revision timeline, in the WebUI and Desktop alike.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },
     {
-      title: 'Tool calls as a timeline',
-      body: 'Steps take their tool family\'s colour, consecutive reads fold into one line, and a failed command shows its error without opening it.',
-      href: '/interfaces',
-      linkLabel: 'See the Desktop',
+      title: 'ADRs and docs/adr',
+      body: 'Write reviewed decisions as Markdown with an index, and import hand-written ADR files as proposals that still need review.',
+      href: '/tools',
+      linkLabel: 'Browse the tools',
     },
     {
-      title: 'Honest ACP tool counts',
-      body: 'An ACP agent\'s calls count as the WrongStack tool they match, so statistics list tools instead of one entry per file name or command.',
+      title: 'Workflow tags and ACP commands',
+      body: 'Tag suggestions in every composer, and the session agent\'s native slash commands in the WebUI without shadowing local ones.',
       href: '/getting-started',
       linkLabel: 'Upgrade your installation',
     },

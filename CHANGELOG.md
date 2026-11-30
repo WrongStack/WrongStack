@@ -7,6 +7,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.31] — 2026-11-30
+
+One architecture decision register shared by the WebUI and Desktop, with
+register numbers and a two-way bridge to `docs/adr`; workflow tags in every
+composer; and an ACP agent's own slash commands in the WebUI.
+
+### Added
+
+- Architecture decisions: the WebUI dock panel and the Desktop ADR page render
+  the same register: pending proposals first, status filters with counts,
+  search over title, id, paths and `#number`, a decision view with succession,
+  compliance checks and a revision timeline, review with a required reason,
+  new proposals, revisions, replacements, import preview and Markdown/JSON
+  export. Desktop's overview card shows "N awaiting review".
+- Decisions get a register number (`#3`) derived from the order of their first
+  history rows; `/adr show #3` resolves it. Numbers are never stored or reused.
+- `/adr docs-preview` and `/adr docs-write` write one Markdown file per
+  reviewed decision plus a README index (default `docs/adr`). Only generated
+  files are updated; hand-written ones and files from another register are
+  left alone and nothing is deleted.
+- `/adr docs-import-preview` and `/adr docs-import` turn hand-written ADR
+  files into pending proposals for review, whatever status they state; each
+  file is imported once, and skipped or failed files do not stop the rest.
+- Workflow tags: one shared tag catalog with suggestions in the TUI, WebUI and
+  Desktop composers; piped and REPL input accept them too.
+- WebUI: the session ACP agent's native slash commands appear under
+  `External`. Local commands are never shadowed, and the list is read from the
+  running agent without starting a new agent process.
+
+### Changed
+
+- Desktop: legacy buttons and native fields take the Radix design system's
+  look, and the narrow settings section picker is a Radix select.
+- The ACP runtime chip explains that settings are checked in a separate agent
+  session, says when a value is saved for the next turn and lists saved values
+  the agent no longer offers. A change only updates the active session.
+- Main agents get task-start guidance on delegation, plans and Kanban, and are
+  told how to find `plan` when it is deferred behind tool search.
+
+### Fixed
+
+- `<nextsteps-complete/>` ended a run when a final answer only mentioned it;
+  it now counts only as a standalone last line outside code fences.
+- Goal runs: moving, requeueing or reopening a task while a run is live,
+  resuming an interrupted merge, concurrency limits, stop and elapsed time on
+  finished runs, and the goal slot after a failed start or a cleared goal.
+- The session catalog rebuild counts tool errors and file changes like the
+  live summary.
+- The kill guard recognises PowerShell `kill -Id` / `kill -Name` with flags
+  before the name.
+- Worktree timeline ticks could exceed the mark limit when the span started on
+  a step boundary.
+- Desktop showed project paths in extended-length form (`\\?\D:\...`) in the
+  header, welcome and usage tooltip, and a long unread mailbox subject pushed
+  the overview card past its edge.
+
 ## [1.7.30] — 2026-11-29
 
 A Desktop built on a shared Radix UI component layer, tool calls that read as

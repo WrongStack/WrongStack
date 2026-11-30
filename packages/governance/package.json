@@ -1,6 +1,6 @@
 {
   "name": "@wrongstack/governance",
-  "version": "1.7.30",
+  "version": "1.7.31",
   "private": true,
   "license": "MIT",
   "description": "Deterministic workflow contracts and transition policy for WrongStack orchestration.",

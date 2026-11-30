@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.7.30 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.7.31 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.7.31',
+    date: '2026-11-30',
+    tagline: 'One decision register, and workflow tags',
+    latest: true,
+    highlights: [
+      'WebUI and Desktop share one ADR register with numbers, filters and review',
+      'Reviewed decisions export to docs/adr; hand-written ADRs import as proposals',
+      'Workflow tags in the TUI, WebUI and Desktop composers',
+      "The session ACP agent's own slash commands in the WebUI",
+    ],
+  },
+  {
     version: '1.7.30',
     date: '2026-11-29',
     tagline: 'A Radix UI Desktop and tool calls as a timeline',
-    latest: true,
     highlights: [
       'Desktop moves onto a shared Radix UI component layer and design tokens',
       'Tool calls read as a colour-coded timeline with grouped look-ups and inline errors',

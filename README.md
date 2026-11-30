@@ -55,16 +55,17 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.7.30
+### What's new in 1.7.31
 
-- **Radix UI in Desktop:** one shared component layer and design tokens back
-  the shell, composer, sidebar, dialogs, project views and settings.
-- **Tool calls as a timeline:** colour-coded steps, grouped look-ups, file
-  names first and failed calls that show their error inline.
-- **Session details tabs:** tools, recent calls, touched files and context
-  figures for the conversation.
-- **Honest ACP tool counts:** an agent's calls count as the tool they match,
-  not one entry per file name or command.
+- **One ADR register everywhere:** WebUI and Desktop share the same decision
+  workspace, with register numbers (`#3`) and review in place.
+- **ADRs and `docs/adr`:** export reviewed decisions as Markdown, and import
+  hand-written ADR files as proposals for review.
+- **Workflow tags:** tag suggestions in the TUI, WebUI and Desktop composers.
+- **ACP slash commands in WebUI:** the session agent's own commands, listed
+  without shadowing local ones.
+- **Fixes:** next-steps completion, goal runs with live task moves, the kill
+  guard, timeline ticks and Desktop path labels.
 
 Every earlier release is in the [changelog](CHANGELOG.md).
 
@@ -382,7 +383,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- Release notes: **v1.7.30**; versions follow semver
+- Release notes: **v1.7.31**; versions follow semver
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements
