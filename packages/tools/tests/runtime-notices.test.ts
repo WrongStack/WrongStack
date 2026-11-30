@@ -14,10 +14,18 @@ import { getProcessRegistry } from '../src/process-registry.js';
 import {
   _resetProcessWatches,
   listProcessWatches,
+  listProcessWatchesForHosts,
+  onProcessWatchesChanged,
   processWatchControlTool,
   processWatchTool,
+  stopProcessWatch,
 } from '../src/process-watch.js';
-import { _resetSessionWakeups, sessionWakeupTool } from '../src/session-wakeup.js';
+import {
+  _resetSessionWakeups,
+  cancelSessionWakeup,
+  listSessionWakeupsForHosts,
+  sessionWakeupTool,
+} from '../src/session-wakeup.js';
 import { mkSandbox, newSignal, processCleanupDeadline, type Sandbox } from './fixtures.js';
 import { runtimeFixtureCommand } from './shell-fixture-command.js';
 
@@ -352,6 +360,91 @@ describe('process_watch', () => {
     await expect(
       processWatchTool.execute({ command: 'echo hi', description: 'x' }, worker.ctx, opts),
     ).rejects.toThrow(/only the session leader/);
+  });
+});
+
+describe('host surfaces', () => {
+  it(
+    'hear a watch start and end, see its session, and stop it for the user',
+    async () => {
+      const { sb, ctx, sessionId } = await leaderSandbox();
+      const other = await leaderSandbox();
+      let changes = 0;
+      const off = onProcessWatchesChanged(() => {
+        changes += 1;
+      });
+      try {
+        const script = await fixture(
+          sb,
+          'tick.js',
+          "setInterval(() => console.log('tick'), 50);\n",
+        );
+        const out = await processWatchTool.execute(
+          { command: runtimeFixtureCommand(script), description: 'ticks', filter: 'never' },
+          ctx,
+          { signal: newSignal() },
+        );
+        const id = out.watch?.id as string;
+        const pid = out.watch?.pid as number;
+        expect(changes).toBe(1);
+        const listed = listProcessWatchesForHosts().find((w) => w.id === id);
+        expect(listed).toMatchObject({ session_id: sessionId, description: 'ticks' });
+        expect(Date.parse(listed?.expires_at ?? '')).toBeGreaterThan(Date.now());
+
+        // Another session's id does not reach it.
+        expect(stopProcessWatch(id, { sessionId: other.sessionId, byUser: true })).toBe(false);
+        expect(stopProcessWatch(id, { sessionId, byUser: true })).toBe(true);
+        expect(changes).toBe(2);
+        expect(listProcessWatchesForHosts().some((w) => w.id === id)).toBe(false);
+
+        // The agent hears that the user stopped it, without being woken.
+        const notice = await waitFor(
+          () =>
+            drain(sessionId).find(
+              (d) => d.kind === 'runtime_notice' && /stopped by the user/.test(d.payload.title),
+            ),
+          processCleanupDeadline(10_000),
+        );
+        expect(notice.wake).toBe(false);
+        await waitFor(
+          () => (getProcessRegistry().get(pid) === undefined ? true : undefined),
+          processCleanupDeadline(10_000),
+        );
+        // 'close' after the stop does not announce the same change again.
+        expect(changes).toBe(2);
+      } finally {
+        off();
+      }
+    },
+    processCleanupDeadline(10_000) * 2 + 10_000,
+  );
+
+  it('list timers with their session and cancel one for the user', async () => {
+    const { ctx, sessionId } = await leaderSandbox();
+    const other = await leaderSandbox();
+    const made = await sessionWakeupTool.execute(
+      { prompt: 'check the deploy', delay_s: 600 },
+      ctx,
+      { signal: newSignal() },
+    );
+    const id = made.wakeup?.id as string;
+    expect(listSessionWakeupsForHosts().find((w) => w.id === id)).toMatchObject({
+      session_id: sessionId,
+      prompt: 'check the deploy',
+    });
+    expect(cancelSessionWakeup(id, { sessionId: other.sessionId, byUser: true })).toBe(false);
+    expect(cancelSessionWakeup(id, { sessionId, byUser: true })).toBe(true);
+    const [notice] = drain(sessionId);
+    expect(notice?.wake).toBe(false);
+    if (notice?.kind !== 'runtime_notice') throw new Error('expected a notice');
+    expect(notice.payload.title).toMatch(/cancelled by the user/);
+    expect(notice.payload.body).toContain('check the deploy');
+    // A host cancel without byUser stays silent, as before.
+    const again = await sessionWakeupTool.execute({ prompt: 'x', delay_s: 600 }, ctx, {
+      signal: newSignal(),
+    });
+    expect(cancelSessionWakeup(again.wakeup?.id as string)).toBe(true);
+    expect(drain(sessionId)).toEqual([]);
   });
 });
 

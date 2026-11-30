@@ -39,6 +39,8 @@ export const CLIENT_WORKSPACE_MESSAGE_TYPES = [
   'shell.open',
   'process.kill',
   'process.killAll',
+  'agent_watch.list',
+  'agent_watch.stop',
   'process.list',
   'process.output',
   'browser.live.list',

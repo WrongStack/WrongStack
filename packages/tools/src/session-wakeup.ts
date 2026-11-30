@@ -213,11 +213,41 @@ export function listSessionWakeups(sessionId?: string): SessionWakeupView[] {
     .map((w) => view(w, now));
 }
 
-/** Cancel one wakeup by id from a host surface. True when one was removed. */
-export function cancelSessionWakeup(id: string): boolean {
+/** Every active wakeup with its session (host surfaces). */
+export function listSessionWakeupsForHosts(): Array<SessionWakeupView & { session_id: string }> {
+  const now = Date.now();
+  return [...wakeups.values()]
+    .sort((a, b) => a.nextAt - b.nextAt)
+    .map((w) => ({ ...view(w, now), session_id: w.sessionId }));
+}
+
+/**
+ * Cancel one wakeup by id from a host surface. With `sessionId`, only a
+ * wakeup of that session. `byUser` tells the model with a notice that does not
+ * wake it, so it does not keep waiting for the timer. True when one was removed.
+ */
+export function cancelSessionWakeup(
+  id: string,
+  opts: { sessionId?: string | undefined; byUser?: boolean | undefined } = {},
+): boolean {
   const w = wakeups.get(id);
   if (!w) return false;
+  if (opts.sessionId !== undefined && w.sessionId !== opts.sessionId) return false;
   clear(w);
+  if (opts.byUser) {
+    try {
+      enqueueRuntimeNotice(w.sessionId, {
+        source: 'timer',
+        handle: w.id,
+        seq: 'cancelled',
+        title: `session_wakeup ${w.id} was cancelled by the user; it will not fire again.`,
+        body: `prompt: ${w.prompt}`,
+        wake: false,
+      });
+    } catch {
+      // Delivery is best-effort.
+    }
+  }
   return true;
 }
 

@@ -31,6 +31,8 @@ export const SERVER_WORKSPACE_MESSAGE_TYPES = [
   'git.commit_file_diff',
   'process.list',
   'process.output',
+  'agent_watch.notice',
+  'agent_watch.snapshot',
   'browser.live.list',
   'browser.live.frame',
   'browser.live.details',

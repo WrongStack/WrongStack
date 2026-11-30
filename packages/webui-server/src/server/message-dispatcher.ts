@@ -54,6 +54,8 @@ import { createPluginUiWsBridge } from './plugin-ui-ws-bridge.js';
 import { broadcastBranchReplay, portableCommandRoute } from './portable-command-route.js';
 import { authorizeWebUIAction } from './privileged-actions.js';
 import {
+  handleAgentWatchList,
+  handleAgentWatchStop,
   handleProcessKill,
   handleProcessKillAll,
   handleProcessList,
@@ -228,6 +230,9 @@ export function createMessageDispatcher(
     kill: (ws, msg) => handleProcessKill(ws, msg.payload, deps.trustBoundary, deps.logger),
     killAll: (ws, msg) =>
       handleProcessKillAll(ws, deps.trustBoundary, deps.logger, undefined, msg.payload),
+    agentWatchList: (ws) => handleAgentWatchList(ws),
+    agentWatchStop: (ws, msg) =>
+      handleAgentWatchStop(ws, msg.payload, deps.trustBoundary, deps.logger),
   };
   const hostRoutes: HostRouteHandlers = {
     shutdown: async (ws) => {

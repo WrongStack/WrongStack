@@ -57,6 +57,17 @@ export {
   stripNextStepsBlock,
 } from '@wrongstack/core/utils/next-steps';
 export {
+  AGENT_WATCH_NOTICE_BODY_MAX_CHARS,
+  type AgentWatchEntry,
+  type AgentWatchNotice,
+  type AgentWatchSnapshot,
+  agentWatchesForSession,
+  agentWatchNoticeLines,
+  formatAgentWatchRemaining,
+  parseAgentWatchNotice,
+  parseAgentWatchSnapshot,
+} from './agent-watch.js';
+export {
   AUTO_WAKE_PROMPT_MARKER,
   autoWakeNoticeText,
   formatAutoWakeNotice,

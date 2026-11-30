@@ -78,7 +78,14 @@ export interface ProcessWatchOutput {
   stopped?: string[] | undefined;
 }
 
-type EndReason = 'stopped' | 'timeout' | 'flood';
+/** `user`: stopped from a host surface, so the model has not heard of it. */
+type EndReason = 'stopped' | 'user' | 'timeout' | 'flood';
+
+/** An active watch with what host surfaces need beyond the model's view. */
+export interface ProcessWatchHostView extends ProcessWatchView {
+  session_id: string;
+  expires_at: string;
+}
 
 interface Watch {
   id: string;
@@ -107,6 +114,34 @@ interface Watch {
 
 const watches = new Map<string, Watch>();
 let nextId = 1;
+const changeListeners = new Set<() => void>();
+
+/** Tell host surfaces the set of active watches changed. */
+function emitChange(): void {
+  for (const listener of changeListeners) {
+    try {
+      listener();
+    } catch {
+      // A surface listener must never break a watch.
+    }
+  }
+}
+
+/** Remove a watch from the active set (and the per-session cap) now. */
+function forget(w: Watch): void {
+  if (watches.delete(w.id)) emitChange();
+}
+
+/**
+ * Subscribe to changes in the set of active watches (one started or ended).
+ * Output does not call it: notices reach surfaces through the delivery hub.
+ */
+export function onProcessWatchesChanged(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
 
 function view(w: Watch, now = Date.now()): ProcessWatchView {
   return {
@@ -260,7 +295,7 @@ function onClose(w: Watch, code: number | null, signal: NodeJS.Signals | null): 
   if (w.lifetimeTimer) clearTimeout(w.lifetimeTimer);
   w.batchTimer = null;
   w.lifetimeTimer = null;
-  watches.delete(w.id);
+  forget(w);
   if (typeof w.pid === 'number') getProcessRegistry().unregister(w.pid);
 
   const duration = formatNoticeDuration(Date.now() - w.startedAt);
@@ -268,6 +303,15 @@ function onClose(w: Watch, code: number | null, signal: NodeJS.Signals | null): 
   switch (w.endReason) {
     case 'stopped':
       return; // The model stopped it and already knows.
+    case 'user':
+      // Not a reason to start a turn, but the model must not keep waiting on it.
+      notify(
+        w,
+        `process_watch ${w.id} (${w.description}) was stopped by the user after ${duration} (${tally}).`,
+        undefined,
+        false,
+      );
+      return;
     case 'timeout':
       notify(
         w,
@@ -304,13 +348,32 @@ export function listProcessWatches(sessionId?: string): ProcessWatchView[] {
     .map((w) => view(w, now));
 }
 
-/** Stop one watch from a host surface (no notice). True when one was found. */
-export function stopProcessWatch(id: string): boolean {
+/** Every active watch with its session and absolute expiry (host surfaces). */
+export function listProcessWatchesForHosts(): ProcessWatchHostView[] {
+  const now = Date.now();
+  return [...watches.values()].map((w) => ({
+    ...view(w, now),
+    session_id: w.sessionId,
+    expires_at: new Date(w.expiresAt).toISOString(),
+  }));
+}
+
+/**
+ * Stop one watch from a host surface. With `sessionId`, only a watch of that
+ * session. `byUser` sends the model a notice that does not wake it, so it
+ * does not keep waiting on the watch; without it no notice is sent. True when
+ * one was stopped.
+ */
+export function stopProcessWatch(
+  id: string,
+  opts: { sessionId?: string | undefined; byUser?: boolean | undefined } = {},
+): boolean {
   const w = watches.get(id);
   if (!w) return false;
-  w.endReason = 'stopped';
+  if (opts.sessionId !== undefined && w.sessionId !== opts.sessionId) return false;
+  w.endReason = opts.byUser ? 'user' : 'stopped';
   terminate(w);
-  watches.delete(w.id);
+  forget(w);
   return true;
 }
 
@@ -322,7 +385,7 @@ export function _resetProcessWatches(): void {
   for (const w of [...watches.values()]) {
     w.endReason = 'stopped';
     terminate(w);
-    watches.delete(w.id);
+    forget(w);
   }
 }
 
@@ -460,6 +523,7 @@ async function startWatch(input: ProcessWatchInput, ctx: unknown): Promise<Proce
     processGroupLeader: !isWin,
   });
   watches.set(w.id, w);
+  emitChange();
   attachLineReader(w, 'stdout');
   attachLineReader(w, 'stderr');
   child.on('close', (code, signal) => onClose(w, code, signal));
@@ -584,7 +648,7 @@ export const processWatchControlTool: Tool<ProcessWatchControlInput, ProcessWatc
       w.endReason = 'stopped';
       terminate(w);
       // Gone from list and the per-session cap now, not when 'close' lands.
-      watches.delete(w.id);
+      forget(w);
     }
     const stopped = targets.map((w) => w.id);
     return { ok: true, message: `Stopped ${stopped.join(', ')}.`, stopped };

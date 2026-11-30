@@ -27,6 +27,9 @@ import {
 } from './ws-payload-validation.js';
 import { errMessage, send, sendResult } from './ws-utils.js';
 
+// The agent's watches and timers ride the process routes.
+export { handleAgentWatchList, handleAgentWatchStop } from './agent-watch-frames.js';
+
 function payloadSessionId(payload: unknown): string | undefined {
   if (!payload || typeof payload !== 'object') return undefined;
   const value = (payload as { sessionId?: unknown }).sessionId;

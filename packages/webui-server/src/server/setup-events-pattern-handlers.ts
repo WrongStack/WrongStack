@@ -5,6 +5,7 @@ import {
   WAKEUP_MAX_PER_SESSION,
 } from '@wrongstack/tools';
 import type { WebSocket } from 'ws';
+import { registerAgentWatchBroadcasts } from './agent-watch-frames.js';
 import type { ConnectedClient, WSServerMessage } from './types.js';
 
 export function registerSetupEventsPatternHandlers(options: {
@@ -142,6 +143,9 @@ export function registerSetupEventsPatternHandlers(options: {
           })),
         }),
       } as never as WSServerMessage);
+    }),
+    ...registerAgentWatchBroadcasts({
+      broadcast: (msg) => broadcast(clients, msg as never as WSServerMessage),
     }),
   ];
 }

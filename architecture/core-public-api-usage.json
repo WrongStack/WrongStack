@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 309,
-      "typeOnly": 28,
-      "runtimeOrMixed": 284
+      "files": 311,
+      "typeOnly": 29,
+      "runtimeOrMixed": 285
     },
     "@wrongstack/core/session-catalog": {
       "files": 19,
@@ -9311,6 +9311,12 @@
     },
     {
       "specifier": "@wrongstack/core/security",
+      "file": "packages/webui-server/src/server/agent-watch-frames.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/security",
       "file": "packages/webui-server/src/server/backend-services-types.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -9588,6 +9594,12 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/webui-server/src/server/ws-utils.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
+      "file": "packages/webui-server/tests/agent-watch-frames.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

@@ -15,12 +15,16 @@ describe('canonical process and host routes', () => {
     ['process.output', 'output'],
     ['process.kill', 'kill'],
     ['process.killAll', 'killAll'],
+    ['agent_watch.list', 'agentWatchList'],
+    ['agent_watch.stop', 'agentWatchStop'],
   ] as const)('dispatches %s', async (type, handlerName) => {
     const handlers: ProcessRouteHandlers = {
       list: vi.fn(),
       output: vi.fn(),
       kill: vi.fn(),
       killAll: vi.fn(),
+      agentWatchList: vi.fn(),
+      agentWatchStop: vi.fn(),
     };
     const msg = { type, payload: {} };
 

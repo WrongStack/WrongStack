@@ -42,6 +42,8 @@ import { portableCommandRoute } from './portable-command-route.js';
 import { createPrefsRouteHandlers } from './prefs-routes.js';
 import { authorizeWebUIAction } from './privileged-actions.js';
 import {
+  handleAgentWatchList,
+  handleAgentWatchStop,
   handleProcessKill,
   handleProcessKillAll,
   handleProcessList,
@@ -314,6 +316,11 @@ export function createEmbeddedMessageRouter(
         { backend: 'cli-embedded' },
         msg.payload,
       ),
+    agentWatchList: (ws) => handleAgentWatchList(ws),
+    agentWatchStop: (ws, msg) =>
+      handleAgentWatchStop(ws, msg.payload, deps.trustBoundary, undefined, {
+        backend: 'cli-embedded',
+      }),
   };
   const host: HostRouteHandlers = {
     shutdown: async (ws) => {

@@ -457,7 +457,10 @@ export {
 } from './process-registry-persistent.js';
 export {
   listProcessWatches,
+  listProcessWatchesForHosts,
+  onProcessWatchesChanged,
   type ProcessWatchControlInput,
+  type ProcessWatchHostView,
   type ProcessWatchInput,
   type ProcessWatchOutput,
   type ProcessWatchView,
@@ -542,6 +545,7 @@ export {
 export {
   cancelSessionWakeup,
   listSessionWakeups,
+  listSessionWakeupsForHosts,
   onSessionWakeupsChanged,
   type SessionWakeupChange,
   type SessionWakeupInput,
