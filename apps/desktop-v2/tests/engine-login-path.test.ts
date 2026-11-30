@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   adoptLoginPath,
   commonToolDirs,
+  LOGIN_SHELL_BACKGROUND_TIMEOUT_MS,
   LOGIN_SHELL_TIMEOUT_MS,
   type LoginPathHost,
   loginShell,
@@ -68,6 +69,10 @@ describe('desktop engine login PATH', () => {
     expect(mergePaths('/a:/b', '', '/b:/c::/a', undefined, '/d')).toBe('/a:/b:/c:/d');
   });
 
+  it('drops relative entries, which would find commands inside the project', () => {
+    expect(mergePaths('.:node_modules/.bin:/a', 'bin:/b:~/x')).toBe('/a:/b');
+  });
+
   it('first engine: asks the shell, puts its PATH first, caches it', () => {
     const { host, cache } = machine();
     const adopted = adoptLoginPath(host);
@@ -110,12 +115,28 @@ describe('desktop engine login PATH', () => {
     }
   });
 
-  it('a shell that times out or prints nothing still gets the existing tool directories', () => {
-    const { host, cache } = machine({ runShell: vi.fn(() => undefined) });
+  it('a shell that times out: the tool directories now, a longer background read, no wait next time', () => {
+    const { host, background, cache } = machine({ runShell: vi.fn(() => undefined) });
     const adopted = adoptLoginPath(host);
     expect(adopted?.source).toBe('none');
     expect(host.env['PATH']).toBe(`${LAUNCHD}:/opt/homebrew/bin:/Users/ada/.bun/bin`);
-    expect(cache()).toBeUndefined();
+    // The failure is remembered, so the next engines do not each block on the same shell.
+    expect(JSON.parse(cache() ?? '').path).toBe('');
+    expect(host.runShellInBackground).toHaveBeenCalledWith(
+      '/bin/zsh',
+      expect.any(Array),
+      LOGIN_SHELL_BACKGROUND_TIMEOUT_MS,
+      expect.any(Function),
+    );
+    background[0]?.(shellOutput(SHELL_PATH));
+    expect(host.env['PATH']?.startsWith(SHELL_PATH)).toBe(true);
+    expect(JSON.parse(cache() ?? '').path).toBe(SHELL_PATH);
+
+    const next = machine({ runShell: vi.fn(() => shellOutput(SHELL_PATH)) });
+    next.host.writeCache(JSON.stringify({ shell: '/bin/zsh', path: '', savedAt: 1 }));
+    expect(adoptLoginPath(next.host)?.source).toBe('none');
+    expect(next.host.runShell).not.toHaveBeenCalled();
+    expect(next.host.runShellInBackground).toHaveBeenCalledOnce();
   });
 
   it('a cache that cannot be written does not stop the engine', () => {

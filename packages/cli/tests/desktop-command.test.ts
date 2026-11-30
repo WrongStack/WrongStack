@@ -280,6 +280,30 @@ describe('wstack desktop install', () => {
       expect(out).toContain('Could not stop PID 12');
     });
 
+    it('after yes, stops only engines that are still the same process (pid and file)', async () => {
+      // While the question waited: 11 exited and its pid went to another program, 12 exited.
+      const lists = [
+        engines(),
+        [{ pid: 11, path: 'C:\\Windows\\notepad.exe' }, { pid: 13, path: NEW_COPY }, { pid: 14 }],
+      ];
+      const { system } = windows({ runningEngines: () => lists.shift() });
+      system.confirm = async () => true;
+      const { code, out } = await run(['install'], system);
+      expect(code).toBe(0);
+      expect(out).toContain('2 of them had already exited.');
+      expect(out).toContain('Stopped 1 of 3.');
+      expect(system.calls.filter((call) => call.startsWith('stop'))).toEqual(['stop 14']);
+    });
+
+    it('stops nothing when the process list cannot be read again', async () => {
+      const lists: Array<ReturnType<typeof engines> | undefined> = [engines(), undefined];
+      const { system } = windows({ runningEngines: () => lists.shift() });
+      system.confirm = async () => true;
+      const { out } = await run(['install'], system);
+      expect(out).toContain('Could not read the process list again; stopped nothing.');
+      expect(system.calls.some((call) => call.startsWith('stop'))).toBe(false);
+    });
+
     it('stays quiet when no old engine runs or the list cannot be read', async () => {
       for (const runningEngines of [
         () => [],

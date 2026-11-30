@@ -300,8 +300,22 @@ async function offerToStopOldEngines(
     );
     return;
   }
-  const failed = stale.filter((engine) => !system.stopProcess(engine.pid));
-  const stopped = stale.length - failed.length;
+  // The question can wait for minutes, and a pid is reused once its process exits: stop only
+  // what is still the same engine (same pid, same file) now.
+  const now = system.runningEngines();
+  if (!now) {
+    out.write('Could not read the process list again; stopped nothing.\n');
+    return;
+  }
+  const sameFile = (a: string | undefined, b: string | undefined) =>
+    a?.toLowerCase() === b?.toLowerCase();
+  const still = stale.filter((engine) =>
+    now.some((live) => live.pid === engine.pid && sameFile(live.path, engine.path)),
+  );
+  const gone = stale.length - still.length;
+  if (gone) out.write(`${gone} of them had already exited.\n`);
+  const failed = still.filter((engine) => !system.stopProcess(engine.pid));
+  const stopped = still.length - failed.length;
   if (stopped) out.write(`Stopped ${stopped} of ${stale.length}.\n`);
   if (failed.length)
     out.write(

@@ -390,6 +390,13 @@ describe('MCPClient coverage', () => {
       expect(failPending).toHaveBeenLastCalledWith(
         `MCP "stdio" could not start: "${process.execPath}" was not found on PATH`,
       );
+      // A missing working directory also fails with ENOENT; then that is what is named.
+      const missingDir = `${process.cwd()}/wrongstack-mcp-no-such-dir-${process.pid}`;
+      (client.opts as { cwd?: string }).cwd = missingDir;
+      internals.child.emit('error', Object.assign(new Error('spawn ENOENT'), { code: 'ENOENT' }));
+      expect(failPending).toHaveBeenLastCalledWith(
+        `MCP "stdio" could not start: its working directory "${missingDir}" does not exist`,
+      );
     } finally {
       delete process.env[existingName];
       await client.close();

@@ -21,9 +21,12 @@ const MARKER = '__WRONGSTACK_LOGIN_PATH__';
 const PRINT_ENV = `echo ${MARKER}; env; echo ${MARKER}`;
 /** The longest the first engine waits for the shell before it carries on with the fallbacks. */
 export const LOGIN_SHELL_TIMEOUT_MS = 4_000;
+/** A background read blocks nothing, so a slow rc file gets longer there. */
+export const LOGIN_SHELL_BACKGROUND_TIMEOUT_MS = 20_000;
 
 export interface LoginPathCache {
   shell: string;
+  /** Empty when the shell printed no PATH; engines then stop waiting for it at boot. */
   path: string;
   savedAt: number;
 }
@@ -80,13 +83,17 @@ export function commonToolDirs(platform: NodeJS.Platform, home: string): string[
   return [...system, ...inHome];
 }
 
-/** Join PATH lists in order, keeping the first copy of each directory. */
+/**
+ * Join PATH lists in order, keeping the first copy of each directory. Relative entries (`.`,
+ * `node_modules/.bin`) are dropped: the engine runs in the project, so they would find
+ * commands inside it.
+ */
 export function mergePaths(...lists: (string | undefined)[]): string {
   const seen = new Set<string>();
   const merged: string[] = [];
   for (const list of lists) {
     for (const dir of (list ?? '').split(':')) {
-      if (!dir || seen.has(dir)) continue;
+      if (!dir.startsWith('/') || seen.has(dir)) continue;
       seen.add(dir);
       merged.push(dir);
     }
@@ -94,12 +101,11 @@ export function mergePaths(...lists: (string | undefined)[]): string {
   return merged.join(':');
 }
 
+/** The cached PATH for `shell`: a string ('' after a failed read), or undefined when none. */
 function readCache(host: LoginPathHost, shell: string): string | undefined {
   try {
     const cached = JSON.parse(host.readCache() ?? '') as Partial<LoginPathCache>;
-    return cached.shell === shell && typeof cached.path === 'string' && cached.path
-      ? cached.path
-      : undefined;
+    return cached.shell === shell && typeof cached.path === 'string' ? cached.path : undefined;
   } catch {
     return undefined;
   }
@@ -136,19 +142,24 @@ export function adoptLoginPath(host: LoginPathHost): AdoptedPath | undefined {
     host.env['PATH'] = mergePaths(shellPath, host.env['PATH'], fallbacks);
     return host.env['PATH'];
   };
-  const cached = readCache(host, shell);
-  if (cached) {
-    // Tools installed since the cache was written appear for this engine once the refresh lands.
-    host.runShellInBackground(shell, args, LOGIN_SHELL_TIMEOUT_MS, (stdout) => {
+  // Tools installed since the cache was written, or a shell too slow for the boot wait, reach
+  // this engine when the background read lands, and every later engine through the cache.
+  const refresh = () =>
+    host.runShellInBackground(shell, args, LOGIN_SHELL_BACKGROUND_TIMEOUT_MS, (stdout) => {
       const fresh = pathFromShellOutput(stdout);
       if (!fresh) return;
       saveCache(host, shell, fresh);
       apply(fresh);
     });
-    return { path: apply(cached), source: 'cache' };
+  const cached = readCache(host, shell);
+  if (cached !== undefined) {
+    refresh();
+    return { path: apply(cached || undefined), source: cached ? 'cache' : 'none' };
   }
   const fresh = pathFromShellOutput(host.runShell(shell, args, LOGIN_SHELL_TIMEOUT_MS));
-  if (fresh) saveCache(host, shell, fresh);
+  // A failure is cached too, so the next engines do not each wait for the same slow shell.
+  saveCache(host, shell, fresh ?? '');
+  if (!fresh) refresh();
   return { path: apply(fresh), source: fresh ? 'shell' : 'none' };
 }
 
@@ -157,10 +168,11 @@ const SHELL_OUTPUT_LIMIT = 1024 * 1024;
 
 /** The real machine; `childEnv` is the environment the shell starts with. */
 export function systemLoginPathHost(cacheFile: string, childEnv: NodeJS.ProcessEnv): LoginPathHost {
+  const home = childEnv['HOME'] || homedir();
   return {
     platform: process.platform,
     env: process.env,
-    home: childEnv['HOME'] || homedir(),
+    home,
     isDirectory: (dir) => {
       try {
         return statSync(dir).isDirectory();
@@ -186,6 +198,8 @@ export function systemLoginPathHost(cacheFile: string, childEnv: NodeJS.ProcessE
       try {
         const result = spawnSync(shell, args, {
           encoding: 'utf8',
+          // Never the project: an rc file may act on the directory it starts in (direnv, nvm).
+          cwd: home,
           env: childEnv,
           stdio: ['ignore', 'pipe', 'ignore'],
           timeout: timeoutMs,
@@ -212,6 +226,7 @@ export function systemLoginPathHost(cacheFile: string, childEnv: NodeJS.ProcessE
       let child: ReturnType<typeof spawn>;
       try {
         child = spawn(shell, args, {
+          cwd: home,
           env: childEnv,
           stdio: ['ignore', 'pipe', 'ignore'],
           windowsHide: true,

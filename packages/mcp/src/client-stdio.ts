@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { StringDecoder } from 'node:string_decoder';
 import { buildChildEnv, buildWin32CmdShimInvocation, toErrorMessage } from '@wrongstack/core/utils';
 import type { ExitListener, MCPClientOptions } from './client-types.js';
@@ -154,10 +155,14 @@ export async function connectStdio(host: ClientStdioHost): Promise<void> {
     // rejecting promptly.
     // A missing command is the common case (npx/uvx/node outside this process's PATH, as in a
     // macOS app opened from Finder); name it instead of a bare `spawn npx ENOENT`.
+    const name = host.opts.name;
+    const cwd = host.opts.cwd;
     host.failPending(
-      (err as NodeJS.ErrnoException).code === 'ENOENT'
-        ? `MCP "${host.opts.name}" could not start: "${host.opts.command}" was not found on PATH`
-        : `MCP "${host.opts.name}" child error: ${toErrorMessage(err)}`,
+      (err as NodeJS.ErrnoException).code !== 'ENOENT'
+        ? `MCP "${name}" child error: ${toErrorMessage(err)}`
+        : cwd && !existsSync(cwd)
+          ? `MCP "${name}" could not start: its working directory "${cwd}" does not exist`
+          : `MCP "${name}" could not start: "${host.opts.command}" was not found on PATH`,
     );
   });
 
