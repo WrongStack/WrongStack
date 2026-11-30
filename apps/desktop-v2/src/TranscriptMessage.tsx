@@ -7,6 +7,7 @@ import {
 import { stripNextStepsBlock } from '@wrongstack/webui-protocol';
 import { Code2, Pencil, Pin, PinOff, RotateCcw } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useMemo, useState } from 'react';
+import { AgentWatchNoticeRow } from './AgentWatches';
 import { BrainMessageCard } from './BrainMessageCard';
 import { replayedBrainMessage } from './brain-message';
 import { ChimeraMessageCard } from './ChimeraMessageCard';
@@ -205,6 +206,12 @@ export function TranscriptMessage({
           command={command}
         />
       )}
+      {message.noticesAfter?.map((notice) => (
+        <AgentWatchNoticeRow
+          key={`${notice.ts}-${notice.handle}-${notice.title}`}
+          notice={notice}
+        />
+      ))}
     </>
   );
 }

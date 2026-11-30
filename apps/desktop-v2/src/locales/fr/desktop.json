@@ -10064,5 +10064,36 @@
     "agentModeManaged": "WrongStack ne peut pas basculer vers ce mode.",
     "skipsPrompts": "Ignore les invites",
     "fewerPrompts": "Moins d’invites"
+  },
+  "agentWatch": {
+    "stripLabel": "Surveillance",
+    "source": {
+      "watch": "surveillance {{id}}",
+      "timer": "minuteur {{id}}",
+      "process": "processus {{id}}"
+    },
+    "chip": {
+      "watch": "Surveillance : {{label}}, encore {{remaining}}",
+      "timer": "Minuteur : {{label}}, prochain dans {{remaining}}"
+    },
+    "left": "encore {{remaining}}",
+    "next": "dans {{remaining}}",
+    "filter": "Lignes correspondant à {{filter}}",
+    "everyLine": "Chaque ligne de sortie",
+    "every": "Toutes les {{interval}} · déclenché {{fires}}×",
+    "once": "Se déclenche une fois",
+    "stop": "Arrêter",
+    "stopTitle": {
+      "watch": "Arrêter la surveillance {{id}} ?",
+      "timer": "Annuler le minuteur {{id}} ?"
+    },
+    "stopBody": {
+      "watch": "La commande de « {{label}} » est arrêtée. L’agent en est informé sans démarrer de nouveau tour.",
+      "timer": "« {{label}} » ne reviendra pas. L’agent en est informé sans démarrer de nouveau tour."
+    },
+    "noNotices": "Aucune notification pour l’instant",
+    "moreLines": "… {{count}} lignes de plus",
+    "showMore": "Afficher {{count}} lignes de plus",
+    "showLess": "Afficher moins"
   }
 }

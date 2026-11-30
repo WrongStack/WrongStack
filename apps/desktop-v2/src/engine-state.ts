@@ -6,7 +6,11 @@ import {
 import { applyFleetEvent, EMPTY_FLEET_FOLD } from '@wrongstack/project-surfaces/office/fleet-fold';
 import type { SubagentEvent } from '@wrongstack/project-surfaces/office/fleet-transcript';
 import type { ParsedNextStep } from '@wrongstack/webui-protocol';
-import { parseNextSteps, projectNextStepsToolInput } from '@wrongstack/webui-protocol';
+import {
+  parseAgentWatchNotice,
+  parseNextSteps,
+  projectNextStepsToolInput,
+} from '@wrongstack/webui-protocol';
 import { hydrateAgentTranscripts, reduceAgentTranscripts } from './agent-transcripts';
 import { brainMessage } from './brain-message';
 import { transcriptAttachments } from './composer-attachments.js';
@@ -32,6 +36,8 @@ export type { ChatMessage, EngineEvent, EngineState, ProviderTestRun } from './e
 export { contentText, entries, record } from './engine-values.js';
 /** Recent activity frames kept for the Activity view; streamed deltas are merged first. */
 export const ACTIVITY_LIMIT = 400;
+/** Runtime notices kept after one message; a busy watch emits at most 30 a minute. */
+const NOTICES_AFTER_LIMIT = 60;
 export const emptyEngineState: EngineState = {
   lastAt: 0,
   agents: {},
@@ -600,8 +606,9 @@ function reduceFrame(state: EngineState, event: EngineEvent): EngineState {
     next.error = String(p['message'] ?? p['description'] ?? 'Engine request failed');
   if (event.type === 'desktop.disconnected') {
     next = { ...next, ...expireEngineInteractions(state), connected: false };
-    // Scheduled jobs live in the engine's memory; a new engine starts with none.
+    // Scheduled jobs and watches live in the engine's memory; a new engine starts with none.
     delete next.results['cron.snapshot'];
+    delete next.results['agent_watch.snapshot'];
     // A stop the host asked for (session stop or removal) is not an engine failure.
     if (p['expected'] !== true) next.error = String(p['message'] ?? 'Engine disconnected');
   }
@@ -630,6 +637,17 @@ function reduceFrame(state: EngineState, event: EngineEvent): EngineState {
         { ...previous, activityAfter: appendRunEvent(previous.activityAfter ?? [], event) },
       ];
     } else next.leadingActivity = appendRunEvent(state.leadingActivity, event);
+  }
+  const watchNotice = event.type === 'agent_watch.notice' ? parseAgentWatchNotice(p) : undefined;
+  const noticeHost = next.messages.at(-1);
+  if (watchNotice && noticeHost) {
+    next.messages = [
+      ...next.messages.slice(0, -1),
+      {
+        ...noticeHost,
+        noticesAfter: [...(noticeHost.noticesAfter ?? []), watchNotice].slice(-NOTICES_AFTER_LIMIT),
+      },
+    ];
   }
   if (event.type === 'provider.response') next.activeTextMessageId = null;
   next.toolCalls = reduceSessionToolCalls(next.toolCalls, event);

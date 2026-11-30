@@ -10064,5 +10064,36 @@
     "agentModeManaged": "WrongStack bu moda geçemiyor.",
     "skipsPrompts": "Onayları atlar",
     "fewerPrompts": "Daha az onay"
+  },
+  "agentWatch": {
+    "stripLabel": "İzleniyor",
+    "source": {
+      "watch": "izleme {{id}}",
+      "timer": "zamanlayıcı {{id}}",
+      "process": "süreç {{id}}"
+    },
+    "chip": {
+      "watch": "İzleme: {{label}}, {{remaining}} kaldı",
+      "timer": "Zamanlayıcı: {{label}}, {{remaining}} sonra"
+    },
+    "left": "{{remaining}} kaldı",
+    "next": "{{remaining}} sonra",
+    "filter": "{{filter}} ile eşleşen satırlar",
+    "everyLine": "Her çıktı satırı",
+    "every": "Her {{interval}} · {{fires}} kez çalıştı",
+    "once": "Bir kez çalışır",
+    "stop": "Durdur",
+    "stopTitle": {
+      "watch": "{{id}} izlemesi durdurulsun mu?",
+      "timer": "{{id}} zamanlayıcısı iptal edilsin mi?"
+    },
+    "stopBody": {
+      "watch": "“{{label}}” için çalışan komut durdurulur. Ajana yeni bir tur başlatmadan bildirilir.",
+      "timer": "“{{label}}” bir daha gelmez. Ajana yeni bir tur başlatmadan bildirilir."
+    },
+    "noNotices": "Henüz bildirim yok",
+    "moreLines": "… {{count}} satır daha",
+    "showMore": "{{count}} satır daha göster",
+    "showLess": "Daha az göster"
   }
 }

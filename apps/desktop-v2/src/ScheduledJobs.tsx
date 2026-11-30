@@ -1,7 +1,9 @@
 import { CalendarClock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Trans } from 'react-i18next';
+import { AgentWatches } from './AgentWatches';
 import { useDesktopText } from './desktop-i18n';
+import type { EngineCommand } from './engine-operations';
 import type { EngineState } from './engine-state';
 import {
   intervalText,
@@ -18,7 +20,21 @@ import './scheduled-jobs.css';
  * shows them: shown only while there are jobs, kept live by `cron.snapshot`, with times that
  * move on by themselves.
  */
-export function ScheduledJobs({ state }: { state: EngineState }) {
+export function ScheduledJobs({
+  state,
+  command,
+}: {
+  state: EngineState;
+  command?: EngineCommand | undefined;
+}) {
+  // An engine that reports agent watches lists its timers there, beside its watches.
+  if (state.results['agent_watch.snapshot'])
+    return <AgentWatches state={state} command={command} />;
+  return <SessionWakeupList state={state} />;
+}
+
+/** The timer list for engines that send only `cron.snapshot`. */
+function SessionWakeupList({ state }: { state: EngineState }) {
   const { t } = useDesktopText();
   const words: ScheduleWords = {
     in: (amount) => t('jobs.in', { amount }),

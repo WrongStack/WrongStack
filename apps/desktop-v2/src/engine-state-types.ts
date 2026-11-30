@@ -3,7 +3,7 @@ import type { WorktreeTimelineEvent } from '@wrongstack/contracts/types/worktree
 import type { CouncilLog } from '@wrongstack/project-surfaces/council/panels';
 import type { CouncilDecisionData } from '@wrongstack/project-surfaces/council/types';
 import type { FleetFold } from '@wrongstack/project-surfaces/office/fleet-fold';
-import type { ParsedNextStep } from '@wrongstack/webui-protocol';
+import type { AgentWatchNotice, ParsedNextStep } from '@wrongstack/webui-protocol';
 import type { AgentTranscripts } from './agent-transcripts';
 import type { BrainMessage } from './brain-message';
 import type { ComposerAttachment } from './composer-attachments';
@@ -47,6 +47,8 @@ export interface ChatMessage {
   brain?: BrainMessage;
   /** An actionable review delivered to this conversation, retained by journal replay. */
   chimera?: { reportId: string; sessionId: string };
+  /** Runtime notices the agent received after this message: watch output, timers firing. */
+  noticesAfter?: AgentWatchNotice[];
 }
 export interface ProviderTestRun {
   id: string;

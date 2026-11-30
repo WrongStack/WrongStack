@@ -617,7 +617,7 @@ export function EngineWorkspace({
                 />
                 <FallbackPicker state={state} send={send} />
                 <ProviderWaitingRoom state={state} command={command} />
-                <ScheduledJobs state={state} />
+                <ScheduledJobs state={state} command={command} />
                 <SessionWorklist state={state} command={command} />
                 <SessionBrowser
                   id={id}

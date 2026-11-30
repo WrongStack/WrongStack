@@ -10064,5 +10064,36 @@
     "agentModeManaged": "O WrongStack não pode alternar para este modo.",
     "skipsPrompts": "Ignora confirmações",
     "fewerPrompts": "Menos confirmações"
+  },
+  "agentWatch": {
+    "stripLabel": "Observando",
+    "source": {
+      "watch": "observação {{id}}",
+      "timer": "temporizador {{id}}",
+      "process": "processo {{id}}"
+    },
+    "chip": {
+      "watch": "Observação: {{label}}, faltam {{remaining}}",
+      "timer": "Temporizador: {{label}}, próximo em {{remaining}}"
+    },
+    "left": "faltam {{remaining}}",
+    "next": "em {{remaining}}",
+    "filter": "Linhas que correspondem a {{filter}}",
+    "everyLine": "Cada linha de saída",
+    "every": "A cada {{interval}} · disparou {{fires}}×",
+    "once": "Dispara uma vez",
+    "stop": "Parar",
+    "stopTitle": {
+      "watch": "Parar a observação {{id}}?",
+      "timer": "Cancelar o temporizador {{id}}?"
+    },
+    "stopBody": {
+      "watch": "O comando de “{{label}}” é parado. O agente é avisado sem iniciar um novo turno.",
+      "timer": "“{{label}}” não voltará. O agente é avisado sem iniciar um novo turno."
+    },
+    "noNotices": "Nenhum aviso ainda",
+    "moreLines": "… mais {{count}} linhas",
+    "showMore": "Mostrar mais {{count}} linhas",
+    "showLess": "Mostrar menos"
   }
 }

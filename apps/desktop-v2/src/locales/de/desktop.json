@@ -10064,5 +10064,36 @@
     "agentModeManaged": "WrongStack kann nicht in diesen Modus wechseln.",
     "skipsPrompts": "Überspringt Rückfragen",
     "fewerPrompts": "Weniger Rückfragen"
+  },
+  "agentWatch": {
+    "stripLabel": "Beobachtet",
+    "source": {
+      "watch": "Watch {{id}}",
+      "timer": "Timer {{id}}",
+      "process": "Prozess {{id}}"
+    },
+    "chip": {
+      "watch": "Watch: {{label}}, noch {{remaining}}",
+      "timer": "Timer: {{label}}, nächster in {{remaining}}"
+    },
+    "left": "noch {{remaining}}",
+    "next": "in {{remaining}}",
+    "filter": "Zeilen, die {{filter}} entsprechen",
+    "everyLine": "Jede Ausgabezeile",
+    "every": "Alle {{interval}} · {{fires}}× ausgelöst",
+    "once": "Löst einmal aus",
+    "stop": "Stoppen",
+    "stopTitle": {
+      "watch": "Watch {{id}} stoppen?",
+      "timer": "Timer {{id}} abbrechen?"
+    },
+    "stopBody": {
+      "watch": "Der Befehl hinter „{{label}}“ wird gestoppt. Der Agent erfährt es, ohne dass ein neuer Durchlauf startet.",
+      "timer": "„{{label}}“ kommt nicht zurück. Der Agent erfährt es, ohne dass ein neuer Durchlauf startet."
+    },
+    "noNotices": "Noch keine Meldungen",
+    "moreLines": "… {{count}} weitere Zeilen",
+    "showMore": "{{count}} weitere Zeilen zeigen",
+    "showLess": "Weniger zeigen"
   }
 }
