@@ -36,6 +36,8 @@ it.each(['process.list', 'process.output', 'process.kill'] as const)(
       output: (ws, msg) => handleProcessOutput(ws, msg.payload),
       kill: (ws, msg) => handleProcessKill(ws, msg.payload),
       killAll: vi.fn(),
+      agentWatchList: vi.fn(),
+      agentWatchStop: vi.fn(),
     };
     await handleProcessRoute(ws, { type, payload: { sessionId: 'owner', pid: 17 } }, handlers);
     expect(sent[0]?.type).toBe(type === 'process.kill' ? 'key.operation_result' : type);
