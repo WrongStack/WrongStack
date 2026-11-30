@@ -9,6 +9,7 @@ import type { ChatMessage } from '@/stores';
 import { useChatStore, useConfigStore, useSessionStore, useUIStore } from '@/stores';
 import { useAutoSubmitStreak } from '@/stores/auto-submit-streak.js';
 import { useLocalPrefs } from '@/stores/local-prefs';
+import { AgentWatchNoticeRow } from '../ChatView/AgentWatchNoticeRow.js';
 import { BrainDecisionCard, parseBrainMarkdown } from '../ChatView/BrainDecisionCard.js';
 import { CouncilDecisionCard, parseCouncilMarkdown } from '../ChatView/CouncilDecisionCard.js';
 import { NextStepsBar } from '../NextStepsBar';
@@ -118,6 +119,8 @@ export const MessageBubble = memo(function MessageBubble({
   if (message.brainDecision || parseBrainMarkdown(message.content)) {
     return <BrainDecisionCard message={message} />;
   }
+
+  if (message.agentWatchNotice) return <AgentWatchNoticeRow notice={message.agentWatchNotice} />;
 
   const { handleAutoSubmit, handleBatchSubmit } = createMessageBubbleSubmitters({
     wsUrl,

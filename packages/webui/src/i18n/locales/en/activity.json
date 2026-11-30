@@ -6143,5 +6143,36 @@
       "assigned": "Assigned to me",
       "review-requested": "Awaiting my review"
     }
+  },
+  "agentWatch": {
+    "stripLabel": "Watching",
+    "source": {
+      "watch": "watch {{id}}",
+      "timer": "timer {{id}}",
+      "process": "process {{id}}"
+    },
+    "chip": {
+      "watch": "Watch: {{label}}, {{remaining}} left",
+      "timer": "Timer: {{label}}, next in {{remaining}}"
+    },
+    "left": "{{remaining}} left",
+    "next": "in {{remaining}}",
+    "filter": "Lines matching {{filter}}",
+    "everyLine": "Every output line",
+    "every": "Every {{interval}} · fired {{fires}}×",
+    "once": "Fires once",
+    "stop": "Stop",
+    "stopTitle": {
+      "watch": "Stop watch {{id}}?",
+      "timer": "Cancel timer {{id}}?"
+    },
+    "stopBody": {
+      "watch": "The command behind “{{label}}” is stopped. The agent is told, without starting a new turn.",
+      "timer": "“{{label}}” will not come back. The agent is told, without starting a new turn."
+    },
+    "noNotices": "No notices yet",
+    "moreLines": "… {{count}} more lines",
+    "showMore": "Show {{count}} more lines",
+    "showLess": "Show less"
   }
 }

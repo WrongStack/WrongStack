@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T22:08:17.757Z",
+  "generatedAt": "2026-11-30T22:25:04.594Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6739,
-    "testFiles": 6682,
-    "sourceLines": 1380592,
+    "sourceFiles": 6743,
+    "testFiles": 6683,
+    "sourceLines": 1380959,
     "workspaceEdges": 268,
-    "moduleEdges": 19860,
+    "moduleEdges": 19865,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1200,8 +1200,8 @@
     {
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
-      "sourceFiles": 821,
-      "testFiles": 611,
+      "sourceFiles": 825,
+      "testFiles": 612,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1227,7 +1227,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 611
+          "testFiles": 612
         }
       ]
     },
@@ -37844,6 +37844,12 @@
       },
       {
         "file": "packages/webui/tests/components/agent-tree.test.tsx",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/components/agent-watch-strip.test.tsx",
         "projects": [
           "webui-jsdom"
         ]

@@ -1,4 +1,5 @@
 import type { WSServerMessage } from '@/types';
+import { handleAgentWatchNotice, handleAgentWatchSnapshot } from './agent-watch-handlers';
 import { handleLeaderEffortChanged } from './leader-effort-handler';
 import {
   handleCompactionFailed,
@@ -112,6 +113,8 @@ export const sessionHandlerMap: Partial<Record<string, (msg: WSServerMessage) =>
   'delegation.delivery_pending': handleDelegationDeliveryPending,
   'delegation.auto_wake_started': handleDelegationAutoWakeStarted,
   'delegation.auto_wake_suppressed': handleDelegationAutoWakeSuppressed,
+  'agent_watch.snapshot': handleAgentWatchSnapshot,
+  'agent_watch.notice': handleAgentWatchNotice,
   'trust.persisted': handleTrustPersisted,
   'context.repaired': handleContextRepaired,
   'ctx.pct': handleContextPct,

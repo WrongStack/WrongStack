@@ -6143,5 +6143,36 @@
       "assigned": "Assegnati a me",
       "review-requested": "In attesa della mia revisione"
     }
+  },
+  "agentWatch": {
+    "stripLabel": "In osservazione",
+    "source": {
+      "watch": "osservazione {{id}}",
+      "timer": "timer {{id}}",
+      "process": "processo {{id}}"
+    },
+    "chip": {
+      "watch": "Osservazione: {{label}}, mancano {{remaining}}",
+      "timer": "Timer: {{label}}, prossimo tra {{remaining}}"
+    },
+    "left": "mancano {{remaining}}",
+    "next": "tra {{remaining}}",
+    "filter": "Righe che corrispondono a {{filter}}",
+    "everyLine": "Ogni riga di output",
+    "every": "Ogni {{interval}} · scattato {{fires}}×",
+    "once": "Scatta una volta",
+    "stop": "Ferma",
+    "stopTitle": {
+      "watch": "Fermare l’osservazione {{id}}?",
+      "timer": "Annullare il timer {{id}}?"
+    },
+    "stopBody": {
+      "watch": "Il comando di «{{label}}» viene fermato. L’agente viene avvisato senza avviare un nuovo turno.",
+      "timer": "«{{label}}» non tornerà. L’agente viene avvisato senza avviare un nuovo turno."
+    },
+    "noNotices": "Ancora nessun avviso",
+    "moreLines": "… altre {{count}} righe",
+    "showMore": "Mostra altre {{count}} righe",
+    "showLess": "Mostra meno"
   }
 }

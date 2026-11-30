@@ -160,6 +160,11 @@ export type ClientMessageRuntime =
   | { type: 'ping' }
   | { type: 'process.list'; payload?: SessionScopedPayload }
   | { type: 'process.output'; payload: { pid: number; lines?: number } & SessionScopedPayload }
+  | { type: 'agent_watch.list'; payload?: SessionScopedPayload }
+  | {
+      type: 'agent_watch.stop';
+      payload: { kind: 'watch' | 'timer'; id: string } & SessionScopedPayload;
+    }
   | { type: 'browser.live.list'; payload?: SessionScopedPayload }
   | { type: 'browser.live.watch'; payload: { id: string } & SessionScopedPayload }
   | {

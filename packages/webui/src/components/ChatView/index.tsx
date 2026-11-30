@@ -34,6 +34,7 @@ import { StreamMeter } from '../StreamMeter';
 import { ToolStatsModal } from '../ToolStatsModal';
 import { WelcomeScreen } from '../WelcomeScreen';
 import { shouldAutoClearSubagentFocus } from './AgentTabs';
+import { AgentWatchStrip } from './AgentWatchStrip';
 import { BackgroundShellStrip } from './BackgroundShellStrip';
 import { ChatDisplayToggles } from './ChatDisplayToggles';
 import { ChatHeader } from './ChatHeader';
@@ -499,6 +500,7 @@ export function ChatView() {
             )}
             <div className="ws-chat-input-wrap p-0">
               <div className="max-w-6xl mx-auto">
+                <AgentWatchStrip />
                 <BackgroundShellStrip />
                 <TerminalStrip />
                 <StreamMeter />

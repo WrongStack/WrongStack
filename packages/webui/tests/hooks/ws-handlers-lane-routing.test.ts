@@ -125,6 +125,9 @@ describe('WS handlers route by session, never to the tab in front', () => {
  * design rather than by omission.
  */
 const PROJECT_WIDE_STORES = new Set([
+  // `agent_watch.snapshot` lists every session's watches and timers, each
+  // tagged with its session; the strip keeps the tab's own entries.
+  'useAgentWatchStore',
   'useCodemapIndexStore',
   'useConfigStore',
   'useCronStore',

@@ -1,4 +1,8 @@
-import type { BrowserElementSelection } from '@wrongstack/webui-protocol';
+import type {
+  AgentWatchNotice,
+  AgentWatchSnapshot,
+  BrowserElementSelection,
+} from '@wrongstack/webui-protocol';
 import type { BrainConfigWire } from './brain.js';
 import type { SessionScopedPayload } from './protocol-core.js';
 
@@ -315,6 +319,8 @@ export type WSSystemMiscServerMessage =
         }>;
       };
     }
+  | { type: 'agent_watch.snapshot'; payload: AgentWatchSnapshot }
+  | { type: 'agent_watch.notice'; payload: AgentWatchNotice }
   | {
       type: 'cron.job_fired';
       payload: { name: string; action: string; runCount: number; ts: string };

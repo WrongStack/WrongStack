@@ -6143,5 +6143,36 @@
       "assigned": "Asignados a mí",
       "review-requested": "Esperan mi revisión"
     }
+  },
+  "agentWatch": {
+    "stripLabel": "Vigilando",
+    "source": {
+      "watch": "vigilancia {{id}}",
+      "timer": "temporizador {{id}}",
+      "process": "proceso {{id}}"
+    },
+    "chip": {
+      "watch": "Vigilancia: {{label}}, quedan {{remaining}}",
+      "timer": "Temporizador: {{label}}, próximo en {{remaining}}"
+    },
+    "left": "quedan {{remaining}}",
+    "next": "en {{remaining}}",
+    "filter": "Líneas que coinciden con {{filter}}",
+    "everyLine": "Cada línea de salida",
+    "every": "Cada {{interval}} · disparado {{fires}}×",
+    "once": "Se dispara una vez",
+    "stop": "Detener",
+    "stopTitle": {
+      "watch": "¿Detener la vigilancia {{id}}?",
+      "timer": "¿Cancelar el temporizador {{id}}?"
+    },
+    "stopBody": {
+      "watch": "Se detiene el comando de «{{label}}». Se avisa al agente sin iniciar un turno nuevo.",
+      "timer": "«{{label}}» no volverá. Se avisa al agente sin iniciar un turno nuevo."
+    },
+    "noNotices": "Aún no hay avisos",
+    "moreLines": "… {{count}} líneas más",
+    "showMore": "Mostrar {{count}} líneas más",
+    "showLess": "Mostrar menos"
   }
 }

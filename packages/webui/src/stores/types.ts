@@ -1,5 +1,6 @@
 import type { Usage } from '@wrongstack/contracts/types';
 import type { CouncilDecisionData } from '@wrongstack/project-surfaces/council/types';
+import type { AgentWatchNotice } from '@wrongstack/webui-protocol';
 import type { BugHuntLimit, BugHuntMode } from '@/lib/bug-hunt-message';
 import type { PerfRunMetric, PerfRunMode } from '@/lib/perf-run-message';
 
@@ -178,6 +179,12 @@ export interface ChatMessage {
    * styling, risk level, and rationale instead of a plain text bubble.
    */
   brainDecision?: BrainDecisionData | undefined;
+  /**
+   * A runtime notice the agent received (watch output, a timer firing, a
+   * watch or background process ending): rendered as a compact row with the
+   * output lines folded under it instead of a system bubble. Live only.
+   */
+  agentWatchNotice?: AgentWatchNotice | undefined;
 }
 
 export interface BrainDecisionData {
