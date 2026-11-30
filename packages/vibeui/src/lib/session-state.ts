@@ -1,4 +1,4 @@
-import type { StreamActivity } from '@wrongstack/webui-protocol';
+import type { AgentWatchEntry, AgentWatchNotice, StreamActivity } from '@wrongstack/webui-protocol';
 import type { Artifact } from './artifacts';
 import type { AgentEntry } from './session-agents';
 import type { FileNode } from './workspace-model';
@@ -19,6 +19,8 @@ export interface ChatEntry {
   delivery?: 'btw';
   autoEligible?: boolean;
   images?: { data: string; mediaType: string }[];
+  /** A runtime notice the agent received (watch output, a timer firing); shown as a row. */
+  watchNotice?: AgentWatchNotice;
 }
 export interface ToolEntry {
   id: string;
@@ -91,6 +93,8 @@ export interface SessionState {
   confirmQueue: Confirmation[];
   inputs: InputRequest[];
   notice: string;
+  /** Every active process watch and timer in the project, from `agent_watch.snapshot`. */
+  agentWatches: AgentWatchEntry[];
   prefs: Record<string, unknown>;
   mode: string;
   modes: { id: string; name: string; description: string }[];
@@ -144,6 +148,7 @@ export const initialState = (): SessionState => ({
   confirmQueue: [],
   inputs: [],
   notice: '',
+  agentWatches: [],
   prefs: {},
   mode: '',
   modes: [],

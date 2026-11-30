@@ -6,6 +6,7 @@ import type { ChatEntry, SessionState } from '../lib/session';
 import { groupTranscript } from '../lib/transcript-view';
 import type { SessionController } from '../lib/use-session';
 import { autoSubmitAllowed } from '../lib/workspace-derived';
+import { AgentWatchNoticeRow } from './agent-watches';
 import { AssistantContent } from './assistant-content';
 import { ContentView } from './content-view';
 import { MarkdownContent } from './markdown-content';
@@ -54,6 +55,8 @@ export function Transcript({
         ),
       ).map((row) => {
         if (row.kind === 'workspace') return <WorkspaceNotes key={row.id} notes={row.notes} />;
+        if (row.message.watchNotice)
+          return <AgentWatchNoticeRow key={row.message.id} notice={row.message.watchNotice} />;
         return (
           <MessageArticle
             key={row.message.id}

@@ -8,6 +8,8 @@ describe('frame reducer table', () => {
       [
         'agent.status_changed',
         'agent.timeline.message',
+        'agent_watch.notice',
+        'agent_watch.snapshot',
         'chimera.report_available',
         'context.compacted',
         'coordinator.stats',

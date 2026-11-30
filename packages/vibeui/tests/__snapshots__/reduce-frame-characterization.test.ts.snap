@@ -2,6 +2,7 @@
 
 exports[`reduceFrame characterization > reaches the same state at every phase boundary of a fixed frame stream > 1 session start with replay 1`] = `
 {
+  "agentWatches": [],
   "agents": [
     {
       "costUsd": 0,
@@ -108,6 +109,7 @@ Read before editing.",
 
 exports[`reduceFrame characterization > reaches the same state at every phase boundary of a fixed frame stream > 2 workspace data and catalogs 1`] = `
 {
+  "agentWatches": [],
   "agents": [
     {
       "costUsd": 0,
@@ -327,6 +329,7 @@ Read before editing.",
 
 exports[`reduceFrame characterization > reaches the same state at every phase boundary of a fixed frame stream > 3 leader run finished 1`] = `
 {
+  "agentWatches": [],
   "agents": [
     {
       "costUsd": 0,
@@ -724,6 +727,7 @@ Read before editing.",
 
 exports[`reduceFrame characterization > reaches the same state at every phase boundary of a fixed frame stream > 4 reconciliation and failed run 1`] = `
 {
+  "agentWatches": [],
   "agents": [
     {
       "costUsd": 0,
@@ -1104,6 +1108,7 @@ Read before editing.",
 
 exports[`reduceFrame characterization > reaches the same state at every phase boundary of a fixed frame stream > 5 switched session 1`] = `
 {
+  "agentWatches": [],
   "agents": [],
   "appVersion": "9.9.9",
   "artifacts": [],

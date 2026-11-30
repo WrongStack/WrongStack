@@ -7,7 +7,8 @@ export type TranscriptRow =
 export function groupTranscript(messages: readonly ChatEntry[]): TranscriptRow[] {
   const rows: TranscriptRow[] = [];
   for (const message of messages) {
-    if (message.role !== 'system') {
+    // A watch notice is its own row, never folded into the workspace notes.
+    if (message.role !== 'system' || message.watchNotice) {
       rows.push({ kind: 'message', id: message.id, message });
       continue;
     }

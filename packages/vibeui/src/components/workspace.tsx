@@ -15,6 +15,7 @@ import {
   workspaceLocked,
 } from '../lib/workspace-derived';
 import { useWorkspaceShortcuts } from '../lib/workspace-shortcuts';
+import { AgentWatchStrip } from './agent-watches';
 import { ArtifactNavigation } from './artifact-navigation';
 import { Composer } from './composer';
 import { Modal } from './dialogs';
@@ -333,6 +334,13 @@ export function Workspace() {
               </button>
             )}
           </div>
+          <AgentWatchStrip
+            sessionId={state.id}
+            entries={state.agentWatches}
+            messages={state.messages}
+            ready={ready}
+            send={controller.send}
+          />
           <StreamMeter activity={state.streamActivity} running={state.running} />
           <SessionToolbar
             state={state}
