@@ -44,11 +44,36 @@ WebUI and desktop:
 /adr check [id]
 ```
 
+Wherever a command takes `<id>`, the register number works too: `/adr show #3` (or
+`/adr show 3`) opens the third decision recorded. Numbers follow the order decisions
+were first recorded, never change and are never reused (the register deletes
+nothing), but they belong to this machine's register: they label a decision and are
+not stored, hashed or part of a review. Share and reference decisions by id.
+
 Copy the revision and full content hash from `show`. A stale revision, a mismatched
 hash, a missing reason, or an already resolved proposal is rejected. Permission
 approval for an agent tool, a recommendation selected by a model, and user silence
 are not ADR acceptance. `/adr export` returns Markdown; the panel downloads the
 same representation for sharing in `docs/adr/`.
+
+To keep the register in the repository, where pull requests can show and discuss it,
+`/adr docs-preview [dir]` lists what would change and `/adr docs-write [dir]` writes
+one Markdown file per reviewed decision (accepted, superseded, deprecated and
+rejected; pending proposals are not decisions yet) plus a `README.md` index. The
+default folder is `docs/adr`; the panel's **Write to docs** button shows the same
+preview before writing. The export only goes from the register to the files:
+
+- Each generated file starts with a `<!-- wrongstack-adr id=… -->` marker. Only files
+  carrying it are updated; a hand-written file with the same name, or a hand-written
+  `README.md`, is left alone and reported.
+- Nothing is deleted. Generated files for decisions this register does not hold (a
+  register on another machine, for example) are listed and kept.
+- File names use the decision id (`adr-<8 hex>-<title>.md`), not the machine-local
+  number. Output is deterministic, so writing an unchanged register changes nothing.
+- The folder must be inside the project and may not be reached through a link; a path
+  the permission policy denies to the write tool is skipped.
+- Editing a generated file never changes a decision: review and replace decisions
+  through `/adr` or the panel, then write the docs again.
 
 Panel reviews also bind the response to the displayed project identity. A delayed
 response cannot authorize a different project after switching workspaces. The

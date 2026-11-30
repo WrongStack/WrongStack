@@ -119,6 +119,27 @@ export class ArchitectureDecisionStore {
     }
   }
 
+  /**
+   * Each decision's place in the register, 1 for the first one recorded: the order of their
+   * first history rows, so no clock decides it. Derived (never stored, hashed or reviewed) and
+   * never reused, because the register deletes nothing. It belongs to this machine's register,
+   * so it labels a decision (`#3`) and never stands in for its id.
+   */
+  numbers(): Map<string, number> {
+    const db = this.open(false);
+    if (!db) return new Map();
+    try {
+      const rows = db
+        .prepare(
+          'SELECT id, MIN(sequence) AS first FROM architecture_decision_history GROUP BY id ORDER BY first',
+        )
+        .all();
+      return new Map(rows.map((row, index) => [String(row.id), index + 1]));
+    } finally {
+      db.close();
+    }
+  }
+
   history(id: string): ArchitectureDecision[] {
     const db = this.open(false);
     if (!db) return [];

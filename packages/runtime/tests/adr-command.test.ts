@@ -182,6 +182,43 @@ describe('/adr user command', () => {
     expect((await command.run(`export ${row.id}`))?.message).toContain('## Alternatives');
   });
 
+  it('numbers decisions in the order first recorded, unchanged by later revisions, and resolves #N', async () => {
+    const command = buildAdrCommand({ projectRoot: root });
+    const store = new ArchitectureDecisionStore(root);
+    const first = store.propose({ ...proposal, title: 'First' }, 'agent');
+    const second = store.propose({ ...proposal, title: 'Second' }, 'agent');
+    // Revising the first adds history rows after the second's: its number stays 1.
+    const revised = store.revise(
+      first.id,
+      first.revision,
+      first.contentHash,
+      { ...proposal, title: 'First, revised' },
+      'agent',
+    );
+    const third = store.propose({ ...proposal, title: 'Third' }, 'agent');
+    expect([...store.numbers()]).toEqual([
+      [first.id, 1],
+      [second.id, 2],
+      [third.id, 3],
+    ]);
+
+    const page = JSON.parse((await command.run('list-json'))!.message!);
+    const byId = new Map(
+      page.records.map((row: { id: string; number: number }) => [row.id, row.number]),
+    );
+    expect(byId.get(first.id)).toBe(1);
+    expect(byId.get(third.id)).toBe(3);
+
+    // A label beside the record: the stored, hashed and reviewed record is unchanged.
+    const shown = JSON.parse((await command.run(`show-json #1`))!.message!);
+    expect(shown.number).toBe(1);
+    const { number: _number, ...stored } = shown;
+    expect(stored).toEqual(revised);
+    expect((await command.run('show 2'))?.message).toContain('Second');
+    expect((await command.run(''))?.message).toMatch(/^#\d \| ADR-/m);
+    await expect(command.run('show #9')).rejects.toThrow(/ADR not found/);
+  });
+
   it('rejects stale acceptance after another actor revises a pending proposal', async () => {
     const command = buildAdrCommand({ projectRoot: root });
     const store = new ArchitectureDecisionStore(root);

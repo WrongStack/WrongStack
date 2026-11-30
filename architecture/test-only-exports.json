@@ -1405,6 +1405,9 @@
       "applyWrongStackPacks",
       "createRuntimeHostFromParts"
     ],
+    "packages/runtime/src/portable-commands/adr-docs.ts": [
+      "adrDocsFileName"
+    ],
     "packages/runtime/src/portable-commands/tuneup-report.ts": [
       "checkConfigDoctor",
       "checkHooks",

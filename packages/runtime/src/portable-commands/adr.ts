@@ -10,21 +10,42 @@ import {
   formatArchitectureDecisionTransfer,
   parseArchitectureDecisionTransfer,
 } from '@wrongstack/core/storage';
+import { formatAdrDocsPlan, planAdrDocs, writeAdrDocs } from './adr-docs.js';
 
 const HELP = [
   '/adr — project Architecture Decision Records',
-  '/adr list | show <id> | history <id>',
+  '/adr list | show <id> | history <id>   (an id or the register number, as #3)',
   '/adr revision <id> <revision> — inspect an immutable historical snapshot',
   '/adr check [id] — evaluate declared checks on accepted decisions',
   '/adr propose <JSON: title,context,decision,alternatives,consequences,constraints,scope,revisitWhen,supersedes?>',
   '/adr accept|reject|deprecate <id> <revision> <contentHash> <reason>',
+  '/adr review <JSON: projectId,id,revision,contentHash,action,reason> — the same review as one object',
   '/adr revise <JSON: id,revision,contentHash,proposal> — update a pending proposal',
   '/adr export <id> — return Markdown for saving in docs/adr/',
+  '/adr docs-preview [dir] — what docs-write would create or update (default docs/adr)',
+  '/adr docs-write [dir] — write every reviewed decision and an index as Markdown; only',
+  '  files generated earlier are updated, hand-written ones are left alone, nothing is deleted',
   '/adr export-json <id> — portable proposal JSON without approvals or project links',
   '/adr import <portable JSON> — save transferred content for a separate local review',
+  '/adr preview-import <portable JSON> — validate transferred content without saving it',
+  'JSON views for applications: list-json [offset], show-json <id>, history-json <id> [before],',
+  '  revision-json <id> <revision>, check-json [id], summary-json, docs-preview-json [dir],',
+  '  docs-write-json [dir]',
   'Review commands act on the exact displayed revision. Only accepted records guide agents.',
   'To change an accepted decision, propose a replacement with supersedes set to its id.',
 ].join('\n');
+
+/** `#3` (or `3`) names the register's third decision; anything else is taken as an id. */
+export function resolveAdrId(
+  store: Pick<ArchitectureDecisionStore, 'numbers'>,
+  value: string,
+): string {
+  const match = /^#?(\d{1,9})$/.exec(value.trim());
+  if (!match) return value;
+  const wanted = Number(match[1]);
+  for (const [id, number] of store.numbers()) if (number === wanted) return id;
+  return value;
+}
 
 /** User command surface shared by terminal, WebUI and desktop. Never a model tool. */
 export function buildAdrCommand(host: {
@@ -39,7 +60,7 @@ export function buildAdrCommand(host: {
     category: 'Inspect',
     description: 'Review and manage persistent project architecture decisions',
     argsHint:
-      '[list|show|propose|accept|reject|deprecate|history|revision|export|export-json|import|check]',
+      '[list|show|propose|accept|reject|deprecate|history|revision|export|export-json|import|check|docs-preview|docs-write]',
     help: HELP,
     async run(args, ctx) {
       const store = new ArchitectureDecisionStore(host.projectRoot);
@@ -72,6 +93,24 @@ export function buildAdrCommand(host: {
           }),
         };
       }
+      if (verb === 'docs-preview' || verb === 'docs-preview-json') {
+        const folder = args.trim().slice(verb.length).trim();
+        const { plan } = await planAdrDocs(host.projectRoot, folder, store.list());
+        return {
+          message: verb.endsWith('-json') ? JSON.stringify(plan) : formatAdrDocsPlan(plan, false),
+        };
+      }
+      if (verb === 'docs-write' || verb === 'docs-write-json') {
+        const folder = args.trim().slice(verb.length).trim();
+        const plan = await writeAdrDocs(host.projectRoot, folder, store.list(), {
+          policy: host.permissionPolicy,
+          writeTool: host.toolRegistry?.get('write'),
+          ctx,
+        });
+        return {
+          message: verb.endsWith('-json') ? JSON.stringify(plan) : formatAdrDocsPlan(plan, true),
+        };
+      }
       if (verb === 'check' || verb === 'check-json') {
         const report = await checkArchitectureDecisions(
           host.projectRoot,
@@ -101,31 +140,53 @@ export function buildAdrCommand(host: {
           const offset = Number(rest[0] ?? 0);
           if (!Number.isSafeInteger(offset) || offset < 0)
             throw new Error('Invalid ADR page offset.');
+          const numbers = store.numbers();
           return {
             message: JSON.stringify({
               total: records.length,
+              // Enough for an application to filter by scope and draw the supersede chain
+              // without opening every record; content stays behind show-json.
               records: records
                 .slice(offset, offset + 50)
-                .map(({ id, title, status, revision, contentHash, updatedAt }) => ({
-                  id,
-                  title,
-                  status,
-                  revision,
-                  contentHash,
-                  updatedAt,
-                })),
+                .map(
+                  ({
+                    id,
+                    title,
+                    status,
+                    revision,
+                    contentHash,
+                    createdAt,
+                    updatedAt,
+                    scope,
+                    supersedes,
+                    supersededBy,
+                  }) => ({
+                    id,
+                    ...(numbers.has(id) ? { number: numbers.get(id) } : {}),
+                    title,
+                    status,
+                    revision,
+                    contentHash,
+                    createdAt,
+                    updatedAt,
+                    scope,
+                    ...(supersedes ? { supersedes } : {}),
+                    ...(supersededBy ? { supersededBy } : {}),
+                  }),
+                ),
               nextOffset: offset + 50 < records.length ? offset + 50 : null,
             }),
           };
         }
+        const numbers = store.numbers();
         return {
           message: records.length
             ? records
                 .map(
                   (record) =>
-                    `${record.id} | ${record.status} | r${record.revision} | ${record.title}`,
+                    `#${numbers.get(record.id) ?? '?'} | ${record.id} | ${record.status} | r${record.revision} | ${record.title}`,
                 )
-                .join('\n') + '\n\n/adr show <id> to inspect and review.'
+                .join('\n') + '\n\n/adr show <id or #number> to inspect and review.'
             : 'No architecture decisions yet. Use architecture_decisions to propose a significant choice, or /adr propose <JSON>.',
         };
       }
@@ -159,12 +220,15 @@ export function buildAdrCommand(host: {
           ),
         };
       }
-      const record = store.get(rest[0] ?? '');
+      const record = store.get(resolveAdrId(store, rest[0] ?? ''));
       if (!record) throw new Error('ADR not found. Use /adr list.');
       if (verb === 'show' || verb === 'export')
         return { message: formatArchitectureDecision(record) };
       if (verb === 'export-json') return { message: formatArchitectureDecisionTransfer(record) };
-      if (verb === 'show-json') return { message: JSON.stringify(record) };
+      if (verb === 'show-json') {
+        const number = store.numbers().get(record.id);
+        return { message: JSON.stringify(number ? { ...record, number } : record) };
+      }
       if (verb === 'revision' || verb === 'revision-json') {
         const historical = store.getRevision(record.id, Number(rest[1]));
         if (!historical) throw new Error('ADR revision not found.');
