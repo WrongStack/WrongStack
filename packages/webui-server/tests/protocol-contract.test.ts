@@ -58,7 +58,11 @@ describe('surface protocol contract', () => {
     // +5: hq.status / hq.enroll / hq.import / hq.sync / hq.unenroll (Import from HQ).
     // +1: acp.mode (switch an active ACP session's native mode).
     // +1: acp.commands (the session's ACP agent's own slash commands, for autocomplete).
-    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(329);
+    // +2: agent_watch.list / agent_watch.stop (the agent's watches and timers).
+    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(331);
+    expect(CLIENT_MESSAGE_TYPES).toEqual(
+      expect.arrayContaining(['agent_watch.list', 'agent_watch.stop']),
+    );
     expect(CLIENT_MESSAGE_TYPES).toContain('acp.config_options');
     expect(CLIENT_MESSAGE_TYPES).toContain('acp.mode');
     expect(CLIENT_MESSAGE_TYPES).toContain('acp.commands');
@@ -103,7 +107,11 @@ describe('surface protocol contract', () => {
     // +1: acp.mode (its reply).
     // +1: terminal.ready (reconnect handshake).
     // +1: acp.commands (its reply).
-    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(337);
+    // +2: agent_watch.snapshot / agent_watch.notice (the agent's watches and their notices).
+    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(339);
+    expect(SERVER_MESSAGE_TYPES).toEqual(
+      expect.arrayContaining(['agent_watch.snapshot', 'agent_watch.notice']),
+    );
     expect(SERVER_MESSAGE_TYPES).toContain('acp.config_options');
     expect(SERVER_MESSAGE_TYPES).toContain('acp.mode');
     expect(SERVER_MESSAGE_TYPES).toContain('acp.commands');
