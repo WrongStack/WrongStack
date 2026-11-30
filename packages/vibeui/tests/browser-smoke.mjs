@@ -3887,6 +3887,62 @@ try {
     'run_tests',
     'search_files',
   ]);
+  // Agent watches: the strip lists this session's watches only, a notice is its own
+  // transcript row, and Stop takes a second click before it reaches the server.
+  assert.ok(received.some((message) => message.type === 'agent_watch.list'));
+  for (const client of clients) {
+    frame(client, 'agent_watch.snapshot', {
+      entries: [
+        {
+          kind: 'watch',
+          id: 'pw-1',
+          sessionId: 'session-one',
+          label: 'dev server ready',
+          command: 'npm run dev',
+          filter: 'READY|ERROR',
+          until: Date.now() + 120_000,
+        },
+        {
+          kind: 'watch',
+          id: 'pw-2',
+          sessionId: 'session-two',
+          label: 'other session watch',
+          until: Date.now() + 60_000,
+        },
+      ],
+    });
+    frame(client, 'agent_watch.notice', {
+      sessionId: 'session-one',
+      source: 'watch',
+      handle: 'pw-1',
+      title: 'process_watch pw-1 (dev server ready): 1 new line.',
+      body: 'READY on :5173',
+      ts: Date.now(),
+    });
+  }
+  const watchStrip = page.getByRole('region', { name: 'Agent watches', exact: true });
+  await watchStrip.getByRole('button', { name: /^Watch: dev server ready, / }).click();
+  await watchStrip.getByText('READY on :5173').waitFor();
+  assert.equal(await page.getByText('other session watch').count(), 0);
+  await page.locator('.agent-watch-notice').filter({ hasText: 'watch pw-1' }).waitFor();
+  await watchStrip.getByRole('button', { name: 'Stop', exact: true }).click();
+  assert.equal(
+    received.some((message) => message.type === 'agent_watch.stop'),
+    false,
+    'the first Stop click only arms it',
+  );
+  await watchStrip.getByRole('button', { name: 'Stop now?', exact: true }).click();
+  for (let tries = 0; !received.some((m) => m.type === 'agent_watch.stop'); tries++) {
+    if (tries > 50) throw new Error('agent_watch.stop never reached the server');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.deepEqual(received.filter((m) => m.type === 'agent_watch.stop').at(-1)?.payload, {
+    sessionId: 'session-one',
+    kind: 'watch',
+    id: 'pw-1',
+  });
+  for (const client of clients) frame(client, 'agent_watch.snapshot', { entries: [] });
+  await watchStrip.waitFor({ state: 'detached' });
   await page
     .getByRole('navigation', { name: 'Workspace shortcuts', exact: true })
     .getByRole('button', { name: /^Agents/ })
