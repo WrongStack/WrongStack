@@ -8,12 +8,16 @@ import {
   setEnqueueSequence,
 } from './chat-queue-helpers';
 import {
+  boundChatField,
+  boundPersistedMessages,
   indexToolExecutions,
   indexToolMessages,
   MAX_PERSISTED_MESSAGES,
+  MAX_PERSISTED_THINKING_LOG_CHARS,
   retainWebChatMessages,
 } from './chat-retention';
 import type { QueuedItem } from './chat-store-types';
+import { createThrottledPersistStorage } from './throttled-storage.js';
 import type { ChatMessage } from './types.js';
 
 /**
@@ -43,6 +47,31 @@ interface ChatLanesState {
   activeSessionId: string;
 }
 
+interface PersistedChatLane {
+  messages: ChatMessage[];
+  queue: QueuedItem[];
+  thinkingLogBuffer: string;
+}
+
+interface PersistedChatLanesState {
+  lanes: Record<string, PersistedChatLane>;
+}
+
+const chatLanesStorage = createThrottledPersistStorage<PersistedChatLanesState>({
+  debounceMs: 1_500,
+  maxWaitMs: 4_000,
+});
+
+const persistedLaneMemo = new Map<
+  string,
+  {
+    messages: ChatMessage[];
+    queue: QueuedItem[];
+    thinkingLogBuffer: string;
+    persisted: PersistedChatLane;
+  }
+>();
+
 export const useChatLanes = create<ChatLanesState>()(
   persist(
     (): ChatLanesState => ({
@@ -52,28 +81,49 @@ export const useChatLanes = create<ChatLanesState>()(
     {
       name: 'wrongstack-chat-lanes',
       version: 2,
+      storage: chatLanesStorage.storage,
       partialize: (s) => ({
         lanes: Object.fromEntries(
           Object.entries(s.lanes)
             .filter(([sid]) => sid !== DEFAULT_LANE_ID)
             .slice(0, MAX_LANES)
-            .map(([sid, lane]) => [
-              sid,
-              {
-                messages: lane.messages.slice(-MAX_PERSISTED_MESSAGES).map((m) =>
-                  m.attachments?.some((a) => a.dataUrl)
-                    ? {
-                        ...m,
-                        attachments: m.attachments.map((a) => ({ ...a, dataUrl: undefined })),
-                      }
-                    : m,
+            .map(([sid, lane]) => {
+              const cached = persistedLaneMemo.get(sid);
+              if (
+                cached &&
+                cached.messages === lane.messages &&
+                cached.queue === lane.queue &&
+                cached.thinkingLogBuffer === lane.thinkingLogBuffer
+              ) {
+                return [sid, cached.persisted];
+              }
+              const persisted: PersistedChatLane = {
+                messages: boundPersistedMessages(
+                  lane.messages.slice(-MAX_PERSISTED_MESSAGES).map((m) =>
+                    m.attachments?.some((a) => a.dataUrl)
+                      ? {
+                          ...m,
+                          attachments: m.attachments.map((a) => ({ ...a, dataUrl: undefined })),
+                        }
+                      : m,
+                  ),
                 ),
                 queue: lane.queue
                   .filter((q) => q.alreadyDispatched !== true)
                   .map((q) => (q.images ? { ...q, images: undefined } : q)),
+                thinkingLogBuffer:
+                  typeof lane.thinkingLogBuffer === 'string'
+                    ? boundChatField(lane.thinkingLogBuffer, MAX_PERSISTED_THINKING_LOG_CHARS)
+                    : '',
+              };
+              persistedLaneMemo.set(sid, {
+                messages: lane.messages,
+                queue: lane.queue,
                 thinkingLogBuffer: lane.thinkingLogBuffer,
-              },
-            ]),
+                persisted,
+              });
+              return [sid, persisted];
+            }),
         ),
       }),
       merge: (persisted, current) => {
@@ -115,6 +165,8 @@ export const useChatLanes = create<ChatLanesState>()(
     },
   ),
 );
+
+(useChatLanes.persist as unknown as { flush?: () => void }).flush = chatLanesStorage.flush;
 
 // ---------------------------------------------------------------------------
 // Lane lifecycle
@@ -178,6 +230,7 @@ export function disposeLane(sessionId: string): void {
     });
   }
   actionCache.delete(sessionId);
+  persistedLaneMemo.delete(sessionId);
   for (const dispose of laneDisposers) {
     try {
       dispose(sessionId);

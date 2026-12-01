@@ -56,8 +56,18 @@ export function useLiveBrowserSessions(): LiveBrowserSession[] {
 
   useEffect(() => {
     if (sessions.length === 0) return;
-    const timer = setInterval(request, LIST_POLL_MS);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      request();
+    }, LIST_POLL_MS);
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) request();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [sessions.length, request]);
 
   return sessions;

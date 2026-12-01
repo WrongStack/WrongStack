@@ -9,6 +9,7 @@ import {
   sessionLaneIds,
 } from '@/stores/session-lanes';
 import { releaseTab, restoreTabsAfterBoot, useSessionTabStore } from '@/stores/session-tab-store';
+import { flushAllThrottledStorage } from '@/stores/throttled-storage';
 
 /**
  * F5 / tab-close resilience.
@@ -63,12 +64,20 @@ export function useF5Resilience(): void {
       } catch {
         // ignore — best-effort flush.
       }
+      flushAllThrottledStorage();
+    };
+    const onVisibilityChange = (): void => {
+      if (document.visibilityState === 'hidden') {
+        flushAllThrottledStorage();
+      }
     };
     window.addEventListener('pagehide', flush);
     window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       window.removeEventListener('pagehide', flush);
       window.removeEventListener('beforeunload', flush);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 

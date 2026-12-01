@@ -14,12 +14,20 @@ export function useGitInfo() {
     client?.getGitInfo?.();
   }, [client]);
 
-  // Initial fetch + polling every 30s
+  // Initial fetch + polling every 30s (paused while tab is hidden)
   useEffect(() => {
     fetch();
-    intervalRef.current = setInterval(fetch, 30_000);
+    intervalRef.current = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetch();
+    }, 30_000);
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) fetch();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [fetch]);
 

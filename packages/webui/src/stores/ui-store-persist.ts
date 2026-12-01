@@ -1,4 +1,5 @@
 import type { PersistOptions } from 'zustand/middleware';
+import { createThrottledPersistStorage } from './throttled-storage.js';
 import type {
   Activity,
   ActivityBarOrder,
@@ -79,9 +80,14 @@ function coerceActivityBarOrder(rawOrder: unknown): ActivityBarOrder | null {
   return pinned ? { panels, views, pinned } : { panels, views };
 }
 
+const uiPersistStorage = createThrottledPersistStorage<Partial<UIState>>({
+  debounceMs: 0,
+});
+
 export const uiPersistOptions: PersistOptions<UIState, Partial<UIState>> = {
   name: 'wrongstack-ui',
   version: 9,
+  storage: uiPersistStorage.storage,
   // v0 → v1: 'context'/'sessions' activities were removed and the
   // sidebar width bounds changed — coerce persisted values so a stale
   // localStorage entry can't select a panel that no longer exists.

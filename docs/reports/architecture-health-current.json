@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T20:03:22.259Z",
+  "generatedAt": "2026-12-01T20:06:35.168Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6772,
-    "testFiles": 6712,
-    "sourceLines": 1387322,
+    "sourceFiles": 6773,
+    "testFiles": 6713,
+    "sourceLines": 1387734,
     "workspaceEdges": 268,
-    "moduleEdges": 19953,
+    "moduleEdges": 19958,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1092
+    "testOnlyExports": 1095
   },
   "errors": [],
   "packageCycles": [],
@@ -1200,8 +1200,8 @@
     {
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
-      "sourceFiles": 825,
-      "testFiles": 612,
+      "sourceFiles": 826,
+      "testFiles": 613,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1227,7 +1227,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 612
+          "testFiles": 613
         }
       ]
     },
@@ -41341,6 +41341,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/stores/throttled-storage.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/stores/tool-stats-owned-keys.test.ts",
         "projects": [
           "webui-jsdom"
@@ -48063,6 +48069,18 @@
     {
       "file": "packages/webui/src/stores/chat-queue-helpers.ts",
       "name": "enqueueSequence"
+    },
+    {
+      "file": "packages/webui/src/stores/chat-retention.ts",
+      "name": "MAX_EXECUTION_OUTPUT_CHARS"
+    },
+    {
+      "file": "packages/webui/src/stores/chat-retention.ts",
+      "name": "MAX_PERSISTED_FIELD_CHARS"
+    },
+    {
+      "file": "packages/webui/src/stores/chat-retention.ts",
+      "name": "MAX_PERSISTED_LANE_BYTES"
     },
     {
       "file": "packages/webui/src/stores/chimera-hub-store.ts",

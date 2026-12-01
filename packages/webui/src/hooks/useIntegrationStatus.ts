@@ -87,10 +87,18 @@ export function useWrongProxyStatus(): IntegrationProbeState {
     };
 
     void probe();
-    const interval = setInterval(() => void probe(), 10_000);
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void probe();
+    }, 10_000);
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) void probe();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       disposed = true;
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [enabled, url]);
 
@@ -150,10 +158,18 @@ export function useHqStatus(): IntegrationProbeState {
     };
 
     void probe();
-    const interval = setInterval(() => void probe(), 10_000);
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void probe();
+    }, 10_000);
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) void probe();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       disposed = true;
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [enabled, url, token]);
 

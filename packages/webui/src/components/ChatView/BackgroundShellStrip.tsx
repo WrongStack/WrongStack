@@ -115,8 +115,18 @@ export function BackgroundShellStrip(): React.ReactElement | null {
   // Re-ask while something runs, so an exited shell's chip goes away.
   useEffect(() => {
     if (shells.length === 0) return;
-    const timer = setInterval(requestList, LIST_POLL_MS);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      requestList();
+    }, LIST_POLL_MS);
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) requestList();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [shells.length, requestList]);
 
   // Close the output of a shell that is no longer listed.
@@ -144,10 +154,18 @@ export function BackgroundShellStrip(): React.ReactElement | null {
       ws.client.send?.({ type: 'process.output', payload });
     };
     request();
-    const timer = setInterval(request, OUTPUT_POLL_MS);
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      request();
+    }, OUTPUT_POLL_MS);
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) request();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       off?.();
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [openPid, ws.client, sessionId]);
 
