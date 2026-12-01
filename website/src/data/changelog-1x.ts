@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.7.31 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.7.32 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.7.32',
+    date: '2026-12-01',
+    tagline: 'Agent watches and a prompt rail',
+    latest: true,
+    highlights: [
+      'The monitors and timers an agent starts show above the composer, with Stop',
+      'Each notice the agent receives appears in the transcript',
+      'A prompt rail jumps between your own prompts in WebUI, VibeUI and Desktop',
+      'Desktop engines take the login shell PATH, so MCP servers start on macOS',
+    ],
+  },
+  {
     version: '1.7.31',
     date: '2026-11-30',
     tagline: 'One decision register, and workflow tags',
-    latest: true,
     highlights: [
       'WebUI and Desktop share one ADR register with numbers, filters and review',
       'Reviewed decisions export to docs/adr; hand-written ADRs import as proposals',

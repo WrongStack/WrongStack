@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.32] — 2026-12-01
+
+Agent watches and timers on every surface, a prompt rail to jump between your
+own prompts, and Desktop engines that find MCP servers on macOS.
+
+### Added
+
+- Agent watches: the `process_watch` monitors and `session_wakeup` timers an
+  agent starts now show above the composer in the WebUI, Desktop and VibeUI,
+  with the time left. A chip opens the command, filter and recent notices,
+  and Stop ends a watch or cancels a timer; the agent is told the user
+  stopped it, without starting a new turn. Each notice the agent receives
+  (watch output, a timer firing, a watch or background process ending)
+  appears in the transcript as a compact row, with long output folded. The
+  TUI prints the same notices as history lines. In the WebUI and VibeUI the
+  rows are live only: after a reload, only the turn the notice woke is shown.
+  Desktop keeps them in its journal.
+- Prompt rail: a column of ticks on the conversation's right edge in the
+  WebUI, VibeUI and Desktop, one per prompt you wrote. Hover shows the
+  prompt; choosing a tick scrolls to it and stops following a streaming
+  answer. Keyboard: one tab stop, arrows, Home and End.
+- `wstack desktop update` on Windows lists engines still running from the
+  old build after an update and asks whether to stop them. Only those exact
+  processes are stopped.
+- ACP: workflow tags typed in the editor are normalized like in the other
+  composers, and ACP sessions start with the task-start instructions unless
+  the editor sends its own system prompt override.
+
+### Fixed
+
+- Desktop on macOS and Linux: engines take the login shell's PATH (run in
+  the home directory, with a 4 s cap and a cache), so `npx`, `uvx`, `bunx`
+  and `node` MCP servers start when the app is opened from Finder or the
+  Dock. A missing command is reported as not found on PATH, and a missing
+  working directory is named as such.
+- HQ: an idle-expired browser session closes its authenticated socket.
+- WebUI slash routing: a refused frame no longer leaves an empty engine
+  catalog or reports a command as handled; only a leading `--dry-run` skips
+  the destructive-command confirmation.
+- Providers, plugin loading, SAGE, ADR docs import, Kanban agent flags,
+  collab snapshots, diff counting, HQ timeseries, ACP paths and the vault
+  form: a dozen smaller edge cases.
+
 ## [1.7.31] — 2026-11-30
 
 One architecture decision register shared by the WebUI and Desktop, with

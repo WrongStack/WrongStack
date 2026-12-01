@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.7.31',
-  title: 'Decisions you can find and review.',
+  version: '1.7.32',
+  title: 'See what your agent is waiting for.',
   summary:
-    'The WebUI and Desktop now share one architecture decision register with numbers, filters and review in place. Reviewed decisions export to docs/adr and hand-written ADRs come back as proposals. Composers gain workflow tags, and the WebUI lists the session ACP agent\'s own slash commands.',
+    'The monitors and timers an agent starts now show above the composer in the WebUI, Desktop and VibeUI, with a Stop button, and each notice the agent receives appears in the transcript. A prompt rail jumps between your own prompts, and Desktop engines on macOS take the login shell PATH so MCP servers connect.',
   socialDescription:
-    'WrongStack 1.7.31: one architecture decision register for WebUI and Desktop, ADRs to and from docs/adr, workflow tags and ACP slash commands.',
+    'WrongStack 1.7.32: agent watches and timers on every surface, a prompt rail to jump between your prompts, and Desktop MCP servers that start on macOS.',
   cards: [
     {
-      title: 'One ADR register',
-      body: 'Pending proposals first, status filters, search by #number, succession, compliance checks and a revision timeline, in the WebUI and Desktop alike.',
+      title: 'Agent watches',
+      body: 'Watches and timers with the time left, their command and recent notices, and Stop. The agent is told when you stop one.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },
     {
-      title: 'ADRs and docs/adr',
-      body: 'Write reviewed decisions as Markdown with an index, and import hand-written ADR files as proposals that still need review.',
-      href: '/tools',
-      linkLabel: 'Browse the tools',
+      title: 'Prompt rail',
+      body: 'One tick per prompt you wrote on the conversation edge; choose one to jump back to it, by mouse or keyboard.',
+      href: '/interfaces',
+      linkLabel: 'See the interfaces',
     },
     {
-      title: 'Workflow tags and ACP commands',
-      body: 'Tag suggestions in every composer, and the session agent\'s native slash commands in the WebUI without shadowing local ones.',
+      title: 'MCP on macOS Desktop',
+      body: 'Engines take the login shell PATH, so npx, uvx and bunx MCP servers start when the app opens from Finder or the Dock.',
       href: '/getting-started',
       linkLabel: 'Upgrade your installation',
     },
