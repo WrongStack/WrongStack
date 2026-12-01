@@ -51,23 +51,35 @@ interface SingleShotDispatchContext {
    * binds it to its own controller for the duration of the turn.
    */
   interruptController?: { abortLeader: () => boolean } | undefined;
-  /** Registered slash commands; a query naming one runs it instead of a model turn. */
+  /** Registered slash commands; an allow-listed one named by the query runs instead of a model turn. */
   slashRegistry?: { get(name: string): SlashCommand | undefined } | undefined;
 }
 
 /**
- * `wstack -p "/tribunal HEAD"`: a query that starts with a REGISTERED slash
- * command name runs that command, as `claude -p "/cmd"` does. Anything else —
- * including a path such as `/etc/hosts explain this` — stays a model prompt.
+ * Slash commands a one-shot prompt may run. Deliberately an allow-list:
+ * one-shot prompts also come from scripts and benchmark datasets, and most
+ * commands assume an interactive host. Add a command only when it is
+ * read-only or reports its own side effects, and runs to completion headless.
+ */
+export const SINGLE_SHOT_SLASH_COMMANDS: ReadonlySet<string> = new Set(['tribunal']);
+
+/**
+ * `wstack "/tribunal HEAD"`: a prompt whose first line names an allow-listed,
+ * registered slash command runs that command. The arguments are that first
+ * line only — piped stdin appended below it is not passed to the command.
+ * Anything else, including a path such as `/etc/hosts explain this`, stays a
+ * model prompt.
  */
 export function matchSingleShotSlash(
   query: string,
   registry: SingleShotDispatchContext['slashRegistry'],
 ): { name: string; command: SlashCommand; args: string } | null {
-  const match = /^\/([A-Za-z][\w:-]*)(?:\s+([\s\S]*))?$/.exec(query.trim());
+  const firstLine = query.trimStart().split(/\r?\n/, 1)[0] ?? '';
+  const match = /^\/([A-Za-z][\w:-]*)(?:\s+(.*))?$/.exec(firstLine.trimEnd());
   const name = match?.[1];
-  const command = name ? registry?.get(name) : undefined;
-  return name && command ? { name, command, args: (match?.[2] ?? '').trim() } : null;
+  if (!name || !SINGLE_SHOT_SLASH_COMMANDS.has(name)) return null;
+  const command = registry?.get(name);
+  return command ? { name, command, args: (match?.[2] ?? '').trim() } : null;
 }
 
 /**

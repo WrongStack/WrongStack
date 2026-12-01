@@ -6,6 +6,10 @@ independent verifier upheld. It runs in the foreground and returns its report
 in chat. It sits beside [Chimera](chimera.md), which keeps reviewing in the
 background; Tribunal is the deeper, on-demand pass.
 
+Tribunal is available in the CLI and TUI, and in one-shot runs. The WebUI
+and desktop app do not route it yet, so typing `/tribunal` there sends the
+text to the model.
+
 ## Usage
 
 | Command | Reviews |
@@ -73,8 +77,11 @@ tree.
 
 ## Scripting
 
-A one-shot run whose prompt starts with a registered slash command runs that
-command instead of a model turn, so Tribunal works from scripts and CI:
+A one-shot run whose prompt's first line is `/tribunal …` runs Tribunal
+instead of a model turn, so it works from scripts and CI. Only allow-listed
+commands run this way, and today that list is `/tribunal` alone. Any other
+`/command` in a one-shot prompt is still sent to the model as text, and
+piped stdin is never passed to the command:
 
 ```
 wstack "/tribunal main..HEAD --no-save"

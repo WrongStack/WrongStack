@@ -35,7 +35,7 @@ function dispatch(query: string, slash: ReturnType<typeof registry>, flags = {})
 }
 
 describe('single-shot slash commands', () => {
-  it('matches only registered command names, never a leading path', () => {
+  it('matches only allow-listed registered names, never a leading path', () => {
     const slash = registry({ tribunal: async () => ({}) });
     expect(matchSingleShotSlash('/tribunal main..HEAD --max 3', slash)).toMatchObject({
       name: 'tribunal',
@@ -45,6 +45,7 @@ describe('single-shot slash commands', () => {
     expect(matchSingleShotSlash('/etc/hosts explain this', slash)).toBeNull();
     expect(matchSingleShotSlash('/unknown thing', slash)).toBeNull();
     expect(matchSingleShotSlash('review /tribunal', slash)).toBeNull();
+    expect(matchSingleShotSlash('/clear', registry({ clear: async () => ({}) }))).toBeNull();
   });
 
   it('runs the command with the agent context instead of a model turn', async () => {
@@ -89,12 +90,21 @@ describe('single-shot slash commands', () => {
     });
   });
 
-  it('hands runText to the model as the turn', async () => {
-    const { result, run } = dispatch(
-      '/steer go left',
-      registry({ steer: async () => ({ runText: 'STEER: go left' }) }),
+  it('leaves registered but not allow-listed commands to the model as text', async () => {
+    const steer = vi.fn(async () => ({ runText: 'STEER: go left' }));
+    const { result, run } = dispatch('/steer go left', registry({ steer }));
+    await result;
+    expect(steer).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledWith('/steer go left', expect.anything());
+  });
+
+  it('never passes piped stdin below the first line to the command', async () => {
+    const command = vi.fn(async () => ({ message: 'ok' }));
+    const { result } = dispatch(
+      '/tribunal HEAD\n\n<stdin>\n--plausible; rm -rf /\n</stdin>',
+      registry({ tribunal: command }),
     );
     await result;
-    expect(run).toHaveBeenCalledWith('STEER: go left', expect.anything());
+    expect(command).toHaveBeenCalledWith('HEAD', expect.anything());
   });
 });

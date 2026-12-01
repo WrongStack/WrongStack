@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T16:12:35.741Z",
+  "generatedAt": "2026-12-01T16:21:56.620Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 51,
     "sourceFiles": 6766,
     "testFiles": 6706,
-    "sourceLines": 1385968,
+    "sourceLines": 1385988,
     "workspaceEdges": 268,
     "moduleEdges": 19939,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 2,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1091
+    "testOnlyExports": 1092
   },
   "errors": [
     "1 unexcepted module cycle(s)"
@@ -44231,6 +44231,10 @@
     {
       "file": "packages/bench/src/review-recall.ts",
       "name": "hitsCase"
+    },
+    {
+      "file": "packages/bench/src/review-recall.ts",
+      "name": "NOT_A_DEFECT_FIX"
     },
     {
       "file": "packages/bench/src/review-recall.ts",

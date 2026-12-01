@@ -316,6 +316,7 @@
     "packages/bench/src/review-recall.ts": [
       "buildReviewRecallCorpus",
       "hitsCase",
+      "NOT_A_DEFECT_FIX",
       "oldSideLines",
       "parseBlamePorcelain",
       "parseTribunalSlashOutput",

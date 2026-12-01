@@ -35,6 +35,9 @@ export interface BuildCorpusOptions {
 
 const TEST_PATH = /(^|\/)(tests?|__tests__|spec|e2e)\/|\.(test|spec)\.[^./]+$/;
 const SOURCE_PATH = /\.(m?[jt]sx?|c[jt]s|rs|go|py)$/;
+/** Fixes of the build, release or tooling rather than one defect in code. */
+export const NOT_A_DEFECT_FIX =
+  /^fix\((release|ci|build|deps?|docs?|lint|format|tests?)\)|\b(coverage|flaky|typo|lint|formatting)\b/i;
 
 async function git(repo: string, args: string[]): Promise<string> {
   const { stdout } = await execFileAsync('git', args, { cwd: repo, maxBuffer: 64 * 1024 * 1024 });
@@ -97,7 +100,7 @@ export async function buildReviewRecallCorpus(
   for (const record of log.split('\n')) {
     if (cases.length >= maxCases) break;
     const [fixSha, subject] = record.split('\x1f');
-    if (!fixSha || !subject) continue;
+    if (!fixSha || !subject || NOT_A_DEFECT_FIX.test(subject)) continue;
     const names = (await git(repo, ['show', '--format=', '--name-only', '--no-renames', fixSha]))
       .split('\n')
       .filter(Boolean);
@@ -113,6 +116,11 @@ export async function buildReviewRecallCorpus(
       await git(repo, [
         'blame',
         '--porcelain',
+        // Skip whitespace-only, moved and copied lines: a format pass or file split
+        // is not the commit that introduced the defect.
+        '-w',
+        '-M',
+        '-C',
         ...lines.flatMap((l) => ['-L', `${l},${l}`]),
         `${fixSha}^`,
         '--',

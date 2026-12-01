@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   buildReviewRecallCorpus,
   hitsCase,
+  NOT_A_DEFECT_FIX,
   oldSideLines,
   parseBlamePorcelain,
   parseTribunalSlashOutput,
@@ -168,5 +169,19 @@ describe('parseTribunalSlashOutput', () => {
     expect(
       parseTribunalSlashOutput('{"type":"slash","command":"tribunal","ok":false,"error":"boom"}'),
     ).toEqual({ status: 'failed', failureReason: 'boom' });
+  });
+});
+
+describe('NOT_A_DEFECT_FIX', () => {
+  it('drops release, CI and tooling fixes but keeps defect fixes', () => {
+    expect(NOT_A_DEFECT_FIX.test('fix(release): repair 1.7.23 coverage failures')).toBe(true);
+    expect(NOT_A_DEFECT_FIX.test('fix(ci): resolve flaky job')).toBe(true);
+    expect(NOT_A_DEFECT_FIX.test('fix: typo in help')).toBe(true);
+    expect(NOT_A_DEFECT_FIX.test('fix(cli): HQ path segments use the safe-segment rule')).toBe(
+      false,
+    );
+    expect(NOT_A_DEFECT_FIX.test('fix(mcp): a missing stdio command is named under Bun too')).toBe(
+      false,
+    );
   });
 });
