@@ -88,6 +88,13 @@ export interface SlashCommandContext extends SlashFleetCommandContext, SlashSddG
   onNewSession?: (() => Promise<void>) | undefined;
   onDiag?: (() => string) | undefined;
   onStats?: (() => string | null) | undefined;
+  /**
+   * The fleet director engine-internal reviewers (Tribunal) spawn into; null when
+   * the host has no fleet. Independent of the leader's `delegate` tool.
+   */
+  ensureReviewDirector?:
+    | (() => Promise<import('@wrongstack/coordination').Director | null>)
+    | undefined;
   /** Promote to director mode at runtime. Returns success message or null on failure. */
   onDirector?: (() => Promise<string | null>) | undefined;
   /** Manage plugin config from the interactive slash menu. */

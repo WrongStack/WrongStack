@@ -184,9 +184,11 @@ export function buildTribunalReviewerTask(
     out.push(`### ${file.path} — ${file.status}${from}, +${file.additions} −${file.deletions}`);
     out.push('```diff', annotatePatchLines(file.patch), '```', '');
   }
-  if (changeset.skipped.length > 0) {
+  // Paths another session wrote are not part of this change: not even named.
+  const notShown = changeset.skipped.filter((s) => s.reason !== 'not_owned');
+  if (notShown.length > 0) {
     out.push(
-      `Not shown (${changeset.skipped.length}): ${changeset.skipped
+      `Not shown (${notShown.length}): ${notShown
         .slice(0, 30)
         .map((s) => `${s.path} [${s.reason}]`)
         .join(', ')}`,

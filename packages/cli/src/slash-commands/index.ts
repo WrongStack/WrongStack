@@ -92,6 +92,7 @@ import { buildHqCommand } from './hq.js';
 import { buildMouseCommand } from './mouse.js';
 import { buildProjectCommand } from './project.js';
 import { buildReviewCommand } from './review.js';
+import { buildTribunalCommand } from './tribunal.js';
 import { buildSandboxCommand } from './sandbox.js';
 import { buildSecurityCommand } from './security.js';
 import { buildSettingsCommand } from './settings.js';
@@ -212,6 +213,7 @@ export function buildBuiltinSlashCommands(opts: SlashCommandContext): SlashComma
     buildModelsCommand(opts),
     buildCollabCommand(opts),
     buildReviewCommand(opts),
+    buildTribunalCommand(opts),
     buildSecurityCommand(opts),
     buildSandboxCommand(opts),
     buildProjectCommand(opts),

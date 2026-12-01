@@ -90,6 +90,7 @@ separately below.
 | `/models` | — | [custom models](models.md) |
 | `/collab` | — | [collaboration](collab.md) |
 | `/review` | `/cr` | [review](review.md) |
+| `/tribunal` | — | [Tribunal changeset review](tribunal.md) |
 | `/security` | — | [security](security.md) |
 | `/project` | `/projects` | [project registry](project.md) |
 | `/working_dir` | `/wd`, `/cd` | [working directory](working-dir.md) |

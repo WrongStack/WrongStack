@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 557,
-      "typeOnly": 401,
+      "files": 559,
+      "typeOnly": 403,
       "runtimeOrMixed": 188
     },
     "@wrongstack/core/boot": {
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1050,
+      "files": 1052,
       "typeOnly": 78,
-      "runtimeOrMixed": 1007
+      "runtimeOrMixed": 1009
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -725,6 +725,12 @@
     },
     {
       "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/src/slash-commands/tribunal.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
       "file": "packages/cli/src/subcommands/handlers/bench-menu.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -1202,6 +1208,12 @@
       "file": "packages/cli/tests/token-saving-memory-injection-size.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/tests/tribunal-command.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -13877,6 +13889,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/slash-commands/tribunal.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/slash-commands/working-dir.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -14892,6 +14910,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/tools-cli-grants-batch.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/tests/tribunal-command.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
