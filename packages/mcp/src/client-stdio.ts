@@ -87,6 +87,15 @@ export async function connectStdio(host: ClientStdioHost): Promise<void> {
   // from config that the WebUI can write, so this was reachable. Use the
   // hardened cmd-shim builder instead: explicit `cmd.exe /d /c call`, every
   // token quoted, metacharacters refused outright (CMDI-005).
+  const childErrorMessage = (err: Error): string => {
+    const name = host.opts.name;
+    const cwd = host.opts.cwd;
+    return (err as NodeJS.ErrnoException).code !== 'ENOENT'
+      ? `MCP "${name}" child error: ${toErrorMessage(err)}`
+      : cwd && !existsSync(cwd)
+        ? `MCP "${name}" could not start: its working directory "${cwd}" does not exist`
+        : `MCP "${name}" could not start: "${host.opts.command}" was not found on PATH`;
+  };
   const child = isWin
     ? (() => {
         const shim = buildWin32CmdShimInvocation(host.opts.command, rawArgs);
@@ -155,15 +164,7 @@ export async function connectStdio(host: ClientStdioHost): Promise<void> {
     // rejecting promptly.
     // A missing command is the common case (npx/uvx/node outside this process's PATH, as in a
     // macOS app opened from Finder); name it instead of a bare `spawn npx ENOENT`.
-    const name = host.opts.name;
-    const cwd = host.opts.cwd;
-    host.failPending(
-      (err as NodeJS.ErrnoException).code !== 'ENOENT'
-        ? `MCP "${name}" child error: ${toErrorMessage(err)}`
-        : cwd && !existsSync(cwd)
-          ? `MCP "${name}" could not start: its working directory "${cwd}" does not exist`
-          : `MCP "${name}" could not start: "${host.opts.command}" was not found on PATH`,
-    );
+    host.failPending(childErrorMessage(err));
   });
 
   const startupTimeoutMs =
@@ -172,6 +173,22 @@ export async function connectStdio(host: ClientStdioHost): Promise<void> {
     host.opts.startupTimeoutMs > 0
       ? Math.min(host.opts.startupTimeoutMs, 2_147_483_647)
       : 10_000;
+  if (child.pid === undefined) {
+    // The spawn itself failed. Bun destroys stdin at once and emits 'error' a
+    // moment later, so a request sent now would fail with "stdin not writable"
+    // and hide the reason; wait for the error and report it instead.
+    const spawnError = await new Promise<Error | undefined>((resolve) => {
+      const timer = setTimeout(() => resolve(undefined), startupTimeoutMs);
+      child.once('error', (err: Error) => {
+        clearTimeout(timer);
+        resolve(err);
+      });
+    });
+    if (spawnError) {
+      host.state = 'failed';
+      throw new Error(childErrorMessage(spawnError));
+    }
+  }
   const initialize = (): Promise<JsonRpcResponse> =>
     host.request(
       'initialize',

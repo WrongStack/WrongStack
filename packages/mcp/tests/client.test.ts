@@ -131,6 +131,27 @@ describe('MCPClient', () => {
     },
   );
 
+  it('reports a failed spawn on the POSIX path even when stdin closes before the error', async () => {
+    // Bun destroys stdin before it emits the spawn error; the first request must
+    // not win with "stdin not writable". Forced POSIX path so Windows runs it too.
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+    Object.defineProperty(process, 'platform', { value: 'linux' });
+    try {
+      const c = new MCPClient({
+        name: 'gone',
+        transport: 'stdio',
+        command: 'wrongstack-no-such-mcp-command',
+        startupTimeoutMs: 5000,
+      });
+      await expect(c.connect()).rejects.toThrow(
+        'MCP "gone" could not start: "wrongstack-no-such-mcp-command" was not found on PATH',
+      );
+      expect(c.getState()).toBe('failed');
+    } finally {
+      if (platform) Object.defineProperty(process, 'platform', platform);
+    }
+  });
+
   it('callTool rejects when not connected', async () => {
     const c = new MCPClient({ name: 'idle', transport: 'stdio', command: 'noop' });
     await expect(c.callTool('any', {})).rejects.toThrow(/not connected/);
