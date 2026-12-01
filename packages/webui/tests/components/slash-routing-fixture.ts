@@ -1,4 +1,4 @@
-import { beforeEach, vi } from 'vitest';
+import { beforeEach, type Mock, vi } from 'vitest';
 import {
   type RunChatSlashCommandOptions,
   runChatSlashCommand as routeSlashCommand,
@@ -14,22 +14,23 @@ beforeEach(() => {
 
 // Mock external store dependencies and downloadChatAsMarkdown
 const mocks = vi.hoisted(() => {
+  const spy = (): Mock<(...args: unknown[]) => void> => vi.fn();
   const fns = {
-    setAgentsMonitorOpen: vi.fn(),
-    setFleetMonitorOpen: vi.fn(),
-    setQueuePanelOpen: vi.fn(),
-    setProcessMonitorOpen: vi.fn(),
-    setDockSection: vi.fn(),
-    setWorkDashboardTab: vi.fn(),
-    setDockCustomizeOpen: vi.fn(),
-    setSidebarOpen: vi.fn(),
-    selectActivity: vi.fn(),
-    setCurrentViewUI: vi.fn(),
-    setTerminalOpen: vi.fn(),
-    setPromptLibraryOpen: vi.fn(),
-    setChangesPanelTab: vi.fn(),
-    setAgentRosterActiveTab: vi.fn(),
-    setSettingsActiveTab: vi.fn(),
+    setAgentsMonitorOpen: spy(),
+    setFleetMonitorOpen: spy(),
+    setQueuePanelOpen: spy(),
+    setProcessMonitorOpen: spy(),
+    setDockSection: spy(),
+    setWorkDashboardTab: spy(),
+    setDockCustomizeOpen: spy(),
+    setSidebarOpen: spy(),
+    selectActivity: spy(),
+    setCurrentViewUI: spy(),
+    setTerminalOpen: spy(),
+    setPromptLibraryOpen: spy(),
+    setChangesPanelTab: spy(),
+    setAgentRosterActiveTab: spy(),
+    setSettingsActiveTab: spy(),
   };
 
   // Shared factory used by both @/stores and @/stores/ui-store mocks so
@@ -58,7 +59,7 @@ const mocks = vi.hoisted(() => {
   return {
     ...fns,
     createMockUIStore,
-    goalRunState: { status: 'idle', graphId: null as string | null, clear: vi.fn() },
+    goalRunState: { status: 'idle', graphId: null as string | null, clear: spy() },
   };
 });
 
