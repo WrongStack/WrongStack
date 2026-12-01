@@ -631,6 +631,7 @@ export function createMessageDispatcher(
         ? (mutate) => opts.updateGlobalConfig!(mutate, 'gitid')
         : undefined,
       fleet: () => deps.fleetCommands,
+      ensureReviewDirector: deps.ensureReviewDirector,
       getPermissionPolicy: () => deps.permissionPolicy,
       getToolRegistry: () => deps.toolRegistry,
       // `/plugin` writes the profile config with the engine's own backups and

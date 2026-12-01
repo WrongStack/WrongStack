@@ -532,6 +532,29 @@ export function runChatSlashCommand(options: RunChatSlashCommandOptions): boolea
         runDirectEngineSlashCommand('panel', args, client, addMessage, sendMsg)
       );
     }
+    case '/tribunal': {
+      // The client may queue the frame; acceptance is not an engine acknowledgment.
+      const onAccepted = /^help\b/i.test(args)
+        ? undefined
+        : () =>
+            addMessage({
+              role: 'assistant',
+              content:
+                '⚖️ Tribunal request submitted. Once the review begins, the reviewer and verifier usually take a few minutes.',
+            });
+      return (
+        runEngineSlashCommand(cmd, args, client, addMessage, sendMsg, onAccepted) ||
+        runDirectEngineSlashCommand(
+          'tribunal',
+          args,
+          client,
+          addMessage,
+          sendMsg,
+          undefined,
+          onAccepted,
+        )
+      );
+    }
     case '/tree':
     case '/plugin':
     case '/image': {

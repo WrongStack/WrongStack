@@ -384,6 +384,10 @@ export async function createAgentServices(input: AgentServicesInput): Promise<Ag
   const delegation = installStandaloneDelegation(fleetInput);
   // Engine-internal reviewers (Chimera) keep a fleet when the leader may not delegate.
   const reviewerFleet = delegation ? undefined : createStandaloneReviewerFleet(fleetInput);
+  const ensureReviewDirector = async () =>
+    delegation
+      ? delegation.host.ensureDirector()
+      : ((await reviewerFleet?.ensureDirector()) ?? null);
   // Timers, watches and background shell exits wake an idle leader too, so the engine
   // keeps an auto-wake controller even when `delegate` is disabled.
   const autoWakeWithoutDelegation = delegation
@@ -537,10 +541,7 @@ export async function createAgentServices(input: AgentServicesInput): Promise<Ag
         projectRoot: owner.ctx.projectRoot ?? projectRoot,
         globalRoot: wpaths.globalRoot,
       }).projectDir,
-    ensureDirector: async () =>
-      delegation
-        ? delegation.host.ensureDirector()
-        : ((await reviewerFleet?.ensureDirector()) ?? null),
+    ensureDirector: ensureReviewDirector,
   });
   chimera.attach(agent);
   // The CLI's plugin set (injection-shield, secret-scanner, dep-guard, …), same gates.
@@ -661,6 +662,7 @@ export async function createAgentServices(input: AgentServicesInput): Promise<Ag
     codebaseIndexing,
     subagentFactory,
     delegation,
+    ensureReviewDirector,
     autoWake: delegation ?? autoWakeWithoutDelegation,
     goalHandler,
     kanbanRunMirror,

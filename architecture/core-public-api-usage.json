@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 560,
-      "typeOnly": 403,
+      "files": 559,
+      "typeOnly": 402,
       "runtimeOrMixed": 189
     },
     "@wrongstack/core/boot": {
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1052,
-      "typeOnly": 78,
-      "runtimeOrMixed": 1009
+      "files": 1054,
+      "typeOnly": 79,
+      "runtimeOrMixed": 1010
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -722,12 +722,6 @@
       "file": "packages/cli/src/slash-commands/tool.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/agent",
-      "file": "packages/cli/src/slash-commands/tribunal.ts",
-      "typeOnly": 1,
-      "runtimeOrMixed": 0
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -16349,6 +16343,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/runtime/src/tribunal/tribunal-command.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/runtime/src/vision.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -18534,6 +18534,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/webui-server/tests/token-estimator.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/tests/tribunal-command-route.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

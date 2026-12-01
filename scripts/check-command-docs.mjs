@@ -99,6 +99,21 @@ function sourceDeclaration(file, name, seen = new Set()) {
       seen,
     );
   }
+  // `export * from './x.js'` barrels (e.g. `@wrongstack/runtime/tribunal`): try each one.
+  for (const statement of parsed.statements) {
+    if (
+      !ts.isExportDeclaration(statement) ||
+      statement.exportClause ||
+      !statement.moduleSpecifier ||
+      !ts.isStringLiteral(statement.moduleSpecifier)
+    )
+      continue;
+    try {
+      return sourceDeclaration(sourceModule(file, statement.moduleSpecifier.text), name, seen);
+    } catch {
+      // Not in this barrel; try the next one.
+    }
+  }
   throw new Error(`Missing source declaration ${name} in ${file}`);
 }
 function property(node, name) {

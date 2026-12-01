@@ -188,6 +188,11 @@ export interface AgentServices {
   /** Worker delegation (`delegate`); undefined when disabled or unavailable. */
   delegation: import('./standalone-delegation.js').StandaloneDelegation | undefined;
   /**
+   * The fleet Director engine-internal reviewers (Chimera, Tribunal) spawn into: the
+   * delegation host's, else a reviewer-only fleet. Null when the engine has no fleet.
+   */
+  ensureReviewDirector: () => Promise<import('@wrongstack/coordination').Director | null>;
+  /**
    * The engine's auto-wake (delegation results and runtime notices). Present whenever the
    * engine can run turns, with or without `delegate`.
    */

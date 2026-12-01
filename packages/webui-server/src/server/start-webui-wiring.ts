@@ -476,6 +476,7 @@ export function buildStandaloneWebuiDeps(input: {
     ...(input.autoWake ? { autoWake: input.autoWake } : {}),
     ...(input.tuneupHooks ? { tuneupHooks: input.tuneupHooks } : {}),
     ...(input.eternal ? { eternal: input.eternal } : {}),
+    ensureReviewDirector: agentServices.ensureReviewDirector,
     // The engine's fleet host starts the workers `/spawn` and `/delegate` ask for, and its
     // agent monitor gives a reopened conversation its workers' transcripts back.
     ...(agentServices.delegation

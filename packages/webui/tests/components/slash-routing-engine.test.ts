@@ -52,22 +52,43 @@ describe('engine commands in the WebUI chat', () => {
     confirm.asked = 0;
   });
 
-  // A refused frame (ws-client.send() === false: closed socket with a full outbound queue) must
-  // not be reported as handled. The caller clears the draft on `true`, so silence lost the command
-  // and left a `command.result` listener that could never be released.
-  it('reports a command the socket refused instead of claiming it ran', async () => {
+  it('reports a refused frame and does not announce submission on either route', async () => {
     const bridge = await load();
     const live = fakeClient();
     bridge.requestEngineCommands(live.client);
-    live.emit('command.catalog', catalog);
+    live.emit('command.catalog', {
+      commands: [{ name: 'tribunal', description: 'Run a review.', destructive: false }],
+    });
     const refused = fakeClient(false);
     const messages: Array<{ content: string }> = [];
+    const addMessage = (message: { content: string }) => messages.push(message);
+    const onAccepted = vi.fn();
     expect(
-      bridge.runDirectEngineSlashCommand('panel', '', refused.client, (m) => messages.push(m)),
+      bridge.runDirectEngineSlashCommand(
+        'tribunal',
+        'HEAD',
+        refused.client,
+        addMessage,
+        undefined,
+        undefined,
+        onAccepted,
+      ),
     ).toBe(true);
-    expect(messages).toHaveLength(1);
-    expect(messages[0]?.content).toContain('/panel');
-    expect(messages[0]?.content).toContain('not sent');
+    expect(
+      bridge.runEngineSlashCommand(
+        '/tribunal',
+        'HEAD',
+        refused.client,
+        addMessage,
+        undefined,
+        onAccepted,
+      ),
+    ).toBe(true);
+    expect(messages.map((message) => message.content)).toEqual([
+      '⚠️ /tribunal was not sent: the connection is unavailable.',
+      '⚠️ /tribunal was not sent: the connection is unavailable.',
+    ]);
+    expect(onAccepted).not.toHaveBeenCalled();
   });
 
   // A destructive command asks unless `--dry-run` is typed as the LEADING flag. The token inside a
@@ -191,5 +212,26 @@ describe('engine commands in the WebUI chat', () => {
     // A dry run deletes nothing and is not asked about.
     bridge.runEngineSlashCommand('/prune', '--dry-run', client, () => undefined);
     expect(confirm.asked).toBe(2);
+  });
+});
+
+describe('/tribunal in the WebUI chat', () => {
+  it('reaches the engine before the catalog arrives and shows the report as Markdown', async () => {
+    const bridge = await load();
+    const { client, sent, emit } = fakeClient();
+    const messages: Array<{ content: string }> = [];
+    expect(
+      bridge.runDirectEngineSlashCommand('tribunal', 'HEAD', client, (m) => messages.push(m)),
+    ).toBe(true);
+    expect(sent[0]).toMatchObject({
+      type: 'command.run',
+      payload: { name: 'tribunal', args: 'HEAD' },
+    });
+    emit('command.result', {
+      requestId: sent[0]?.payload['requestId'],
+      name: 'tribunal',
+      message: '## ⚖️ Tribunal — HEAD',
+    });
+    expect(messages).toEqual([{ role: 'assistant', content: '## ⚖️ Tribunal — HEAD' }]);
   });
 });

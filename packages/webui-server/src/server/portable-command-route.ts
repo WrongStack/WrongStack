@@ -24,6 +24,7 @@ import {
   type PortableCommandHost,
   type TuneupHooks,
 } from '@wrongstack/runtime/commands';
+import { buildTribunalCommand, type TribunalCommandHost } from '@wrongstack/runtime/tribunal';
 import { buildReplayPayload } from '@wrongstack/webui-protocol';
 import type { WebSocket } from 'ws';
 import { type CommandRouteContext, catalogEntry } from './command-routes.js';
@@ -68,6 +69,11 @@ export function portableCommandRoute(host: {
   vault?: PluginCommandHost['vault'];
   /** How the engine starts workers (`/spawn`, `/delegate`, `/director`); absent without a fleet. */
   fleet?: (() => FleetCallbacks | undefined) | undefined;
+  /**
+   * The Director `/tribunal`'s judges spawn into (works without `delegate`). With it the
+   * engine serves `/tribunal` unless `hostCommands` already brings one.
+   */
+  ensureReviewDirector?: TribunalCommandHost['ensureReviewDirector'];
   /** The policy and tools `/permissions` lists, explains and names. */
   getPermissionPolicy?: (() => PermissionsCommandHost['permissionPolicy']) | undefined;
   getToolRegistry?: (() => PermissionsCommandHost['toolRegistry']) | undefined;
@@ -184,6 +190,22 @@ export function portableCommandRoute(host: {
       ? host.pluginSlashRegistry()
       : host.pluginSlashRegistry;
 
+  // Built once: its one-review-per-repository guard has to outlive catalog rebuilds.
+  const tribunal = host.ensureReviewDirector
+    ? buildTribunalCommand({
+        ensureReviewDirector: host.ensureReviewDirector,
+        getPaths: () => host.getPaths?.(),
+        getConfig: () => host.getConfigStore()?.get(),
+      })
+    : undefined;
+  const hostedCommands = (): SlashCommand[] => {
+    const hosted = [...(host.hostCommands?.() ?? [])];
+    if (tribunal && !hosted.some((command) => command.name === tribunal.name)) {
+      hosted.push(tribunal);
+    }
+    return hosted;
+  };
+
   let subscribedBus: EventBus | undefined;
   const getCommands = (): Promise<SlashCommand[]> => {
     ensureReloadSubscription();
@@ -196,7 +218,7 @@ export function portableCommandRoute(host: {
           configStore: host.getConfigStore(),
           vault: host.vault,
         },
-        host.hostCommands?.() ?? [],
+        hostedCommands(),
         resolveSlashRegistry(),
       );
     }

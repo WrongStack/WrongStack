@@ -102,7 +102,21 @@ export const DIRECT_ENGINE_COMMANDS: ReadonlySet<string> = new Set([
   // `/acp` is portable too, and the external ACP dispatch reuses it: an
   // advertised native command is sent as the explicit `/acp command` form.
   'acp',
+  // Served by every engine with a fleet (`portableCommandRoute`'s review Director,
+  // or the CLI's own command when it hosts the WebUI). Sent to the model as text
+  // instead, it would start a model turn that improvises a review.
+  'tribunal',
 ]);
+
+/** Commands whose result is a Markdown report, shown as Markdown instead of a text block. */
+const MARKDOWN_RESULT_COMMANDS: ReadonlySet<string> = new Set(['tribunal']);
+
+/** What a finished engine command adds to the chat. */
+function resultContent(name: string, error: string, text: string): string {
+  if (error) return `⚠️ /${name}: ${error}`;
+  if (!text) return `/${name} finished.`;
+  return MARKDOWN_RESULT_COMMANDS.has(name) ? text : `\`\`\`text\n${text}\n\`\`\``;
+}
 
 /**
  * Dispatches a known portable engine command directly over `command.run` even
@@ -118,6 +132,7 @@ export function runDirectEngineSlashCommand(
   addMessage: (message: ChatAssistantMessage) => void,
   sendMsg?: ((content: string) => void) | undefined,
   sessionId?: string | undefined,
+  onAccepted?: () => void,
 ): boolean {
   if (!DIRECT_ENGINE_COMMANDS.has(bareName.replace(/^\//, '').toLowerCase())) return false;
   if (!client?.on || !client.send) return false;
@@ -128,14 +143,7 @@ export function runDirectEngineSlashCommand(
     off?.();
     const error = typeof payload['error'] === 'string' ? payload['error'] : '';
     const text = typeof payload['message'] === 'string' ? payload['message'].trim() : '';
-    addMessage({
-      role: 'assistant',
-      content: error
-        ? `⚠️ /${bareName}: ${error}`
-        : text
-          ? `\`\`\`text\n${text}\n\`\`\``
-          : `/${bareName} finished.`,
-    });
+    addMessage({ role: 'assistant', content: resultContent(bareName, error, text) });
     const followUp = typeof payload['runText'] === 'string' ? payload['runText'].trim() : '';
     if (!error && followUp) sendMsg?.(followUp);
   });
@@ -157,6 +165,8 @@ export function runDirectEngineSlashCommand(
       role: 'assistant',
       content: `⚠️ /${bareName} was not sent: the connection is unavailable.`,
     });
+  } else if (delivered === true) {
+    onAccepted?.();
   }
   return true;
 }
@@ -181,6 +191,7 @@ export function runEngineSlashCommand(
   addMessage: (message: ChatAssistantMessage) => void,
   /** Sends the follow-up turn a command asks for (`runText`), as the user would. */
   sendMsg?: ((content: string) => void) | undefined,
+  onAccepted?: () => void,
 ): boolean {
   const command = findEngineCommand(cmd);
   if (!command || !client?.on || !client.send) return false;
@@ -192,14 +203,7 @@ export function runEngineSlashCommand(
       off?.();
       const error = typeof payload['error'] === 'string' ? payload['error'] : '';
       const text = typeof payload['message'] === 'string' ? payload['message'].trim() : '';
-      addMessage({
-        role: 'assistant',
-        content: error
-          ? `⚠️ /${command.name}: ${error}`
-          : text
-            ? `\`\`\`text\n${text}\n\`\`\``
-            : `/${command.name} finished.`,
-      });
+      addMessage({ role: 'assistant', content: resultContent(command.name, error, text) });
       const followUp = typeof payload['runText'] === 'string' ? payload['runText'].trim() : '';
       if (!error && followUp) sendMsg?.(followUp);
     });
@@ -211,14 +215,16 @@ export function runEngineSlashCommand(
         requestId,
       },
     });
-    // Never claim "handled" for a frame the socket refused (closed with a full queue): no result
-    // can arrive, so release the listener and tell the user instead of losing the command.
+    // A refused frame cannot produce a result. Report the failure, but still claim the
+    // command so the caller does not retry through a different route or send it to the model.
     if (delivered === false) {
       off?.();
       addMessage({
         role: 'assistant',
         content: `⚠️ /${command.name} was not sent: the connection is unavailable.`,
       });
+    } else if (delivered === true) {
+      onAccepted?.();
     }
   };
   if (command.destructive && !DRY_RUN_FLAG.test(args.trim())) {

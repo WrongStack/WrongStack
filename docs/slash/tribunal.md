@@ -6,9 +6,13 @@ independent verifier upheld. It runs in the foreground and returns its report
 in chat. It sits beside [Chimera](chimera.md), which keeps reviewing in the
 background; Tribunal is the deeper, on-demand pass.
 
-Tribunal is available in the CLI and TUI, and in one-shot runs. The WebUI
-and desktop app do not route it yet, so typing `/tribunal` there sends the
-text to the model.
+Tribunal runs in the CLI and TUI, in one-shot runs, and in the WebUI and
+desktop app. In the WebUI and desktop app the engine runs it as a command,
+never as a model turn. The chat says when the request has been submitted,
+and the report appears when the verifier finishes. There are no progress
+lines, and the run cannot be stopped from the chat. One review per
+repository runs at a time; a second request is refused while the first one
+is running.
 
 ## Usage
 

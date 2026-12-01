@@ -552,9 +552,6 @@
       "cliThemePickerOptions",
       "truncateDesc"
     ],
-    "packages/cli/src/slash-commands/tribunal.ts": [
-      "parseTribunalArgs"
-    ],
     "packages/cli/src/standalone-update.ts": [
       "replaceExecutable",
       "standaloneAssetName"

@@ -1182,3 +1182,56 @@ describe('runChatSlashCommand — misc view routing', () => {
     });
   });
 });
+
+describe('/tribunal', () => {
+  function tribunalOptions(raw: string) {
+    const send = vi.fn(() => true);
+    const addMessage = vi.fn();
+    const base = makeOptions();
+    const options = makeOptions({
+      raw,
+      addMessage,
+      client: { ...base.client, on: vi.fn(() => () => {}), send } as never,
+    });
+    return { options, send, addMessage };
+  }
+
+  it('submits the review to the engine, never to the model, without claiming it started', () => {
+    const { options, send, addMessage } = tribunalOptions('/tribunal main..HEAD --plausible');
+    expect(runChatSlashCommand(options)).toBe(true);
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'command.run',
+        payload: expect.objectContaining({ name: 'tribunal', args: 'main..HEAD --plausible' }),
+      }),
+    );
+    expect(options.sendMsg).not.toHaveBeenCalled();
+    expect(addMessage.mock.calls).toEqual([
+      [
+        {
+          role: 'assistant',
+          content:
+            '⚖️ Tribunal request submitted. Once the review begins, the reviewer and verifier usually take a few minutes.',
+        },
+      ],
+    ]);
+  });
+
+  it('does not announce a review for /tribunal help', () => {
+    const { options, addMessage } = tribunalOptions('/tribunal help');
+    expect(runChatSlashCommand(options)).toBe(true);
+    expect(addMessage).not.toHaveBeenCalled();
+  });
+
+  it('reports only the connection error when the command frame is refused', () => {
+    const { options, send, addMessage } = tribunalOptions('/tribunal HEAD');
+    send.mockReturnValue(false);
+
+    expect(runChatSlashCommand(options)).toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(options.sendMsg).not.toHaveBeenCalled();
+    expect(addMessage.mock.calls).toEqual([
+      [{ role: 'assistant', content: '⚠️ /tribunal was not sent: the connection is unavailable.' }],
+    ]);
+  });
+});

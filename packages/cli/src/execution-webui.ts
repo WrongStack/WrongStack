@@ -19,6 +19,8 @@ const HOST_FLEET_COMMANDS = [
   'acp',
   'ensemble',
   'plugin',
+  // Spawns its reviewer and verifier into the CLI's review Director.
+  'tribunal',
 ];
 
 export async function runExecutionWebui(deps: ExecuteDeps): Promise<number> {

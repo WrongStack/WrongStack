@@ -9,6 +9,14 @@ export {
   type TribunalVerdictCounts,
 } from './execution-tribunal.js';
 export {
+  buildTribunalCommand,
+  parseTribunalArgs,
+  sessionOwnedPaths,
+  TRIBUNAL_COMMAND_HELP,
+  type TribunalCommandHost,
+  tribunalMetadata,
+} from './tribunal-command.js';
+export {
   type ResolvedTribunalConfig,
   resolveTribunalConfig,
   type TribunalConfig,

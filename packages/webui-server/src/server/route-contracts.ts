@@ -206,6 +206,13 @@ export interface WebuiDeps {
       >
     | undefined;
   /**
+   * The fleet Director engine-internal reviewers spawn into (`/tribunal`); works without
+   * `delegate`. Absent or null: the engine has no fleet and `/tribunal` says so.
+   */
+  ensureReviewDirector?:
+    | (() => Promise<import('@wrongstack/coordination').Director | null>)
+    | undefined;
+  /**
    * A replayed conversation's subagents (see `session-agent-sessions.ts`); absent without the
    * fleet, and then replays carry no `agentSessions`.
    */
