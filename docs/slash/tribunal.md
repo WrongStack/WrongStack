@@ -9,10 +9,11 @@ background; Tribunal is the deeper, on-demand pass.
 Tribunal runs in the CLI and TUI, in one-shot runs, and in the WebUI and
 desktop app. In the WebUI and desktop app the engine runs it as a command,
 never as a model turn. The chat says when the request has been submitted,
-and the report appears when the verifier finishes. There are no progress
-lines, and the run cannot be stopped from the chat. One review per
-repository runs at a time; a second request is refused while the first one
-is running.
+and the report appears when the verifier finishes. The WebUI renders the
+report as Markdown; the desktop app shows it as plain text under the
+composer. There are no progress lines and no Stop control for a running
+review. One review per repository runs at a time; a second request is
+refused while the first one is running.
 
 ## Usage
 

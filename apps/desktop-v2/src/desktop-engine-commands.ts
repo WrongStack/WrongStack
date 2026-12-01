@@ -79,6 +79,19 @@ export function useEngineCommands(
   return engine ? engineCommands(engine.state) : [];
 }
 
+/**
+ * Engine commands that answer only when long work ends. Their request outlives the bridge's
+ * default reply timeout, and the composer says it was submitted. Tribunal's run budget is 20
+ * minutes.
+ */
+const LONG_RUNNING_COMMANDS: Readonly<Record<string, { timeoutMs: number; submitted: string }>> = {
+  tribunal: {
+    timeoutMs: 25 * 60_000,
+    submitted:
+      '⚖️ Tribunal request submitted. The reviewer and verifier usually take a few minutes; the report appears here when they finish.',
+  },
+};
+
 /** Drafts of destructive commands that were shown once and wait for a second send. */
 const armed = new Map<string, number>();
 const CONFIRM_WINDOW_MS = 60_000;
@@ -105,7 +118,12 @@ export function runEngineCommand(
     }
     armed.delete(draft);
   }
-  void context.command('command.run', { name, args: argument }, ['command.result']).then(
+  const long = LONG_RUNNING_COMMANDS[name];
+  const payload = { name, args: argument };
+  const request = long
+    ? context.command('command.run', payload, ['command.result'], { timeoutMs: long.timeoutMs })
+    : context.command('command.run', payload, ['command.result']);
+  void request.then(
     (reply) => {
       if (typeof reply['error'] === 'string') return context.fail(reply['error']);
       const text = typeof reply['message'] === 'string' ? reply['message'].trim() : '';
@@ -116,5 +134,6 @@ export function runEngineCommand(
     },
     (error) => context.fail(reason(error)),
   );
+  if (long && !/^help\b/i.test(argument)) context.notify(long.submitted);
   return HANDLED;
 }

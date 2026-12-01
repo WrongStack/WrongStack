@@ -12,10 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/tribunal` in the WebUI and Desktop. The engine runs it as a command over
   `command.run`, never as a model turn, and its judges use the same
   reviewer fleet as Chimera, so it works with `delegate` disabled. The chat
-  says when the request is submitted and shows the report as Markdown.
-  It also works before the command catalog has loaded. One review per
-  repository runs at a time. A WebUI hosted by the CLI serves the CLI's own
-  command.
+  says when the request is submitted. The WebUI shows the report as
+  Markdown and sends the command even before the command catalog has
+  loaded. The Desktop composer waits up to 25 minutes for the report
+  instead of its 15-second reply timeout. One review per repository runs
+  at a time. A WebUI hosted by the CLI serves the CLI's own command.
 
 ## [1.7.34] — 2026-12-01
 

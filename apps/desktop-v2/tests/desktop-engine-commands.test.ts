@@ -104,3 +104,40 @@ describe('engine commands in the composer', () => {
     expect(runDesktopCommand('/nonsense', ctx)).toMatchObject({ kind: 'refused' });
   });
 });
+
+describe('/tribunal in the composer', () => {
+  it('waits out the review instead of the default reply timeout and says it was submitted', async () => {
+    const calls: unknown[][] = [];
+    const shown: { notice?: string } = {};
+    let finish!: (reply: Record<string, unknown>) => void;
+    const ctx = {
+      state: {
+        ...state,
+        results: {
+          'command.catalog': {
+            commands: [
+              { name: 'tribunal', description: 'Review a changeset.', destructive: false },
+            ],
+          },
+        },
+      },
+      command: (...args: unknown[]) => {
+        calls.push(args);
+        return new Promise<Record<string, unknown>>((resolve) => {
+          finish = resolve;
+        });
+      },
+      notify: (message: string) => {
+        shown.notice = message;
+      },
+      fail: () => undefined,
+    } as unknown as DesktopCommandContext;
+
+    expect(runDesktopCommand('/tribunal HEAD', ctx)).toEqual({ kind: 'handled' });
+    expect(calls[0]?.[3]).toEqual({ timeoutMs: 25 * 60_000 });
+    expect(shown.notice).toMatch(/Tribunal request submitted/);
+    finish({ message: '## ⚖️ Tribunal — HEAD' });
+    await settle();
+    expect(shown.notice).toBe('## ⚖️ Tribunal — HEAD');
+  });
+});

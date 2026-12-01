@@ -144,21 +144,22 @@ export function buildTribunalCommand(host: TribunalCommandHost): SlashCommand {
         };
       }
 
-      const sessionId = ctx.session?.id ?? 'unknown-session';
-      let spec: TribunalTargetSpec = target.spec;
-      if (spec.kind === 'session') {
-        const owned = await sessionOwnedPaths(paths, repoRoot, sessionId);
-        if (owned.length === 0) {
-          return {
-            message:
-              '⚖️ This session has not written any files. Name a target instead: `/tribunal staged`, `/tribunal HEAD`, `/tribunal main..HEAD` or `/tribunal branch origin/main`.',
-          };
-        }
-        spec = { kind: 'session', paths: owned };
-      }
-
+      // Claimed before the first await below, so two requests cannot both pass the check.
       running.add(runKey);
       try {
+        const sessionId = ctx.session?.id ?? 'unknown-session';
+        let spec: TribunalTargetSpec = target.spec;
+        if (spec.kind === 'session') {
+          const owned = await sessionOwnedPaths(paths, repoRoot, sessionId);
+          if (owned.length === 0) {
+            return {
+              message:
+                '⚖️ This session has not written any files. Name a target instead: `/tribunal staged`, `/tribunal HEAD`, `/tribunal main..HEAD` or `/tribunal branch origin/main`.',
+            };
+          }
+          spec = { kind: 'session', paths: owned };
+        }
+
         const director = await host.ensureReviewDirector?.();
         if (!director) {
           return {
