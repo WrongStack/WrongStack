@@ -25,6 +25,10 @@
       "types": "./dist/chimera.d.ts",
       "import": "./dist/chimera.js"
     },
+    "./tribunal": {
+      "types": "./dist/tribunal.d.ts",
+      "import": "./dist/tribunal.js"
+    },
     "./commands": {
       "types": "./dist/commands.d.ts",
       "import": "./dist/commands.js"

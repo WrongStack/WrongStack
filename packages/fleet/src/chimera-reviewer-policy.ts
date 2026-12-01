@@ -81,3 +81,25 @@ export function chimeraReviewerSystemPrompt(input: {
     },
   ];
 }
+
+/** Subagent names of Tribunal's two read-only judges (reviewer and verifier). */
+export const TRIBUNAL_REVIEWER_NAME = 'tribunal-reviewer';
+export const TRIBUNAL_VERIFIER_NAME = 'tribunal-verifier';
+
+/**
+ * Tribunal judges read an exported head snapshot that the code index does not
+ * cover, so they get the plain file tools only.
+ */
+export const TRIBUNAL_JUDGE_READ_ONLY_TOOLS = Object.freeze(['read', 'grep', 'glob'] as const);
+
+export function isTribunalJudge(config: SubagentConfig): boolean {
+  return (
+    config.role === 'reviewer' &&
+    (config.name === TRIBUNAL_REVIEWER_NAME || config.name === TRIBUNAL_VERIFIER_NAME)
+  );
+}
+
+/** The Chimera reviewer surface with Tribunal's narrower tool set, reapplied after overrides. */
+export function constrainTribunalJudge(config: SubagentConfig): SubagentConfig {
+  return { ...constrainChimeraReviewer(config), tools: [...TRIBUNAL_JUDGE_READ_ONLY_TOOLS] };
+}

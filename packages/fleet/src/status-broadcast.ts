@@ -45,6 +45,8 @@ const BODY_MAX = 200;
 
 const SILENT_INFRASTRUCTURE_NAMES = new Set([
   'chimera-review',
+  'tribunal-reviewer',
+  'tribunal-verifier',
   'explore companion',
   'explore-companion',
   'memory companion',

@@ -48,7 +48,9 @@ import {
   CHIMERA_REVIEWER_OUTPUT_CAP_BYTES,
   chimeraReviewerSystemPrompt,
   constrainChimeraReviewer,
+  constrainTribunalJudge,
   isChimeraReviewer,
+  isTribunalJudge,
 } from './chimera-reviewer-policy.js';
 import {
   constrainExploreCompanion,
@@ -112,7 +114,11 @@ export function createHostSubagentFactory(
     const skillCompanion = !memoryCompanion && isSkillCompanion(subCfg);
     const companion = memoryCompanion || skillCompanion;
     const exploreCompanion = !companion && isExploreCompanion(subCfg);
-    const chimeraReviewer = !companion && !exploreCompanion && isChimeraReviewer(subCfg);
+    // Tribunal judges share the Chimera reviewer surface (lean prompt, read-only,
+    // silent) with a narrower tool set and their own snapshot as project root.
+    const tribunalJudge = !companion && !exploreCompanion && isTribunalJudge(subCfg);
+    const chimeraReviewer =
+      tribunalJudge || (!companion && !exploreCompanion && isChimeraReviewer(subCfg));
     const lightweightProbe = exploreCompanion || chimeraReviewer;
     const mergedCfg: SubagentConfig = projectCfg
       ? applyProjectAgentConfig(subCfg, projectCfg, {
@@ -125,9 +131,11 @@ export function createHostSubagentFactory(
         ? constrainSkillCompanion(mergedCfg)
         : exploreCompanion
           ? constrainExploreCompanion(mergedCfg)
-          : chimeraReviewer
-            ? constrainChimeraReviewer(mergedCfg)
-            : mergedCfg;
+          : tribunalJudge
+            ? constrainTribunalJudge(mergedCfg)
+            : chimeraReviewer
+              ? constrainChimeraReviewer(mergedCfg)
+              : mergedCfg;
 
     // Fixed for this worker's lifetime. `originSessionId` is the spawning
     // tool's stamp — the run-pinned session of the agent that asked — and the
@@ -418,7 +426,8 @@ export function createHostSubagentFactory(
       signal: new AbortController().signal,
       tokenCounter: subTokenCounter,
       cwd: subCwd,
-      projectRoot: host.deps.projectRoot,
+      // A Tribunal judge reads an exported head snapshot outside the repository.
+      projectRoot: tribunalJudge ? subCwd : host.deps.projectRoot,
       allowOutsideProjectRoot:
         companion || lightweightProbe
           ? false

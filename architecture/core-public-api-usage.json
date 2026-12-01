@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 556,
+      "files": 557,
       "typeOnly": 401,
-      "runtimeOrMixed": 187
+      "runtimeOrMixed": 188
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1049,
+      "files": 1050,
       "typeOnly": 78,
-      "runtimeOrMixed": 1006
+      "runtimeOrMixed": 1007
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -1722,6 +1722,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/runtime/src/system-prompt/host-sections.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/runtime/src/tribunal/tribunal-config.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -16302,6 +16308,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/runtime/src/tool-registration.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/runtime/src/tribunal/execution-tribunal.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
