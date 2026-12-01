@@ -50,6 +50,21 @@ const codebaseStatsToolBase: Tool<CodebaseStatsInput, CodebaseStatsOutput> = {
     properties: {},
     additionalProperties: false,
   },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      totalSymbols: { type: 'integer', minimum: 0 },
+      totalFiles: { type: 'integer', minimum: 0 },
+      byLang: { type: 'object' },
+      byKind: { type: 'object' },
+      sizeBytes: { type: 'integer', minimum: 0 },
+      indexPath: { type: 'string' },
+      version: { type: 'integer' },
+      statsAvailable: { type: 'boolean' },
+      indexStatus: { type: 'string' },
+    },
+    required: ['totalSymbols', 'totalFiles', 'byLang', 'byKind', 'sizeBytes', 'indexPath'],
+  },
   async execute(_input, ctx, execOpts) {
     const signal = execOpts?.signal ?? ctx?.signal;
     signal?.throwIfAborted();

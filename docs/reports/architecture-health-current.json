@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T16:21:56.620Z",
+  "generatedAt": "2026-12-01T16:37:21.649Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6766,
-    "testFiles": 6706,
-    "sourceLines": 1385988,
+    "sourceFiles": 6770,
+    "testFiles": 6710,
+    "sourceLines": 1387134,
     "workspaceEdges": 268,
-    "moduleEdges": 19939,
+    "moduleEdges": 19948,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 2,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1092
+    "testOnlyExports": 1093
   },
   "errors": [
     "1 unexcepted module cycle(s)"
@@ -357,7 +357,7 @@
       "name": "@wrongstack/contracts",
       "dir": "packages/contracts",
       "sourceFiles": 135,
-      "testFiles": 16,
+      "testFiles": 17,
       "workspaceDependencies": [
         "@wrongstack/kanban",
         "@wrongstack/primitives"
@@ -371,7 +371,7 @@
         {
           "path": "packages/contracts/tsconfig.test.json",
           "error": null,
-          "testFiles": 16
+          "testFiles": 17
         }
       ]
     },
@@ -429,8 +429,8 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 620,
-      "testFiles": 433,
+      "sourceFiles": 621,
+      "testFiles": 434,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -449,7 +449,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 433
+          "testFiles": 434
         }
       ]
     },
@@ -1069,8 +1069,8 @@
     {
       "name": "@wrongstack/toolflow",
       "dir": "packages/toolflow",
-      "sourceFiles": 3,
-      "testFiles": 2,
+      "sourceFiles": 5,
+      "testFiles": 3,
       "workspaceDependencies": [
         "@wrongstack/contracts"
       ],
@@ -1083,7 +1083,7 @@
         {
           "path": "packages/toolflow/tsconfig.test.json",
           "error": null,
-          "testFiles": 2
+          "testFiles": 3
         }
       ]
     },
@@ -1259,8 +1259,8 @@
     {
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
-      "sourceFiles": 368,
-      "testFiles": 471,
+      "sourceFiles": 369,
+      "testFiles": 472,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1295,7 +1295,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 471
+          "testFiles": 472
         }
       ]
     },
@@ -3619,6 +3619,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/session-mcp-tasks-starve.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/session-open.test.ts",
         "projects": [
           "root-node"
         ]
@@ -11035,6 +11041,12 @@
       },
       {
         "file": "packages/contracts/tests/task-graph-progress-nan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/contracts/tests/workflow-tags-preserve-slash-draft.test.ts",
         "projects": [
           "root-node"
         ]
@@ -28596,6 +28608,12 @@
         ]
       },
       {
+        "file": "packages/toolflow/tests/compact-signature.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/toolflow/tests/presentation.test.ts",
         "projects": [
           "root-node"
@@ -35563,6 +35581,12 @@
       },
       {
         "file": "packages/webui-server/tests/desktop-acp-clients-http.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/desktop-prompt-pin.test.ts",
         "projects": [
           "root-node"
         ]
@@ -43242,6 +43266,11 @@
       "relativeImports": 12
     },
     {
+      "file": "packages/toolflow/src/tool-script.ts",
+      "lines": 713,
+      "relativeImports": 2
+    },
+    {
       "file": "packages/tools/src/bash-kill-guard.ts",
       "lines": 740,
       "relativeImports": 5
@@ -43253,7 +43282,7 @@
     },
     {
       "file": "packages/tools/src/codebase-index/codebase-diff-impact-tool.ts",
-      "lines": 710,
+      "lines": 742,
       "relativeImports": 10
     },
     {
@@ -43368,7 +43397,7 @@
     },
     {
       "file": "packages/webui-server/src/server/prefs-handlers.ts",
-      "lines": 703,
+      "lines": 709,
       "relativeImports": 7
     },
     {
@@ -43383,7 +43412,7 @@
     },
     {
       "file": "apps/desktop-v2/src/EngineWorkspace.tsx",
-      "lines": 796,
+      "lines": 797,
       "relativeImports": 61
     },
     {
@@ -43443,7 +43472,7 @@
     },
     {
       "file": "apps/desktop-v2/src/SessionComposer.tsx",
-      "lines": 1056,
+      "lines": 1060,
       "relativeImports": 39
     },
     {
@@ -43453,8 +43482,8 @@
     },
     {
       "file": "apps/desktop-v2/src/useDesktop.ts",
-      "lines": 731,
-      "relativeImports": 15
+      "lines": 746,
+      "relativeImports": 16
     },
     {
       "file": "apps/desktop-v2/src/useFileWorkspace.ts",
@@ -43500,7 +43529,7 @@
     },
     {
       "file": "apps/desktop-v2/src/SessionComposer.tsx",
-      "lines": 1056,
+      "lines": 1060,
       "relativeImports": 39
     },
     {
@@ -43620,7 +43649,7 @@
     },
     {
       "file": "apps/desktop-v2/src/EngineWorkspace.tsx",
-      "lines": 796,
+      "lines": 797,
       "relativeImports": 61
     },
     {
@@ -47455,6 +47484,10 @@
     {
       "file": "packages/webui-server/src/server/connections/auto-healer.ts",
       "name": "isAutoHealEnabled"
+    },
+    {
+      "file": "packages/webui-server/src/server/desktop-prompt-pin.ts",
+      "name": "desktopPinnedPromptVariant"
     },
     {
       "file": "packages/webui-server/src/server/embedded-host-adapters.ts",

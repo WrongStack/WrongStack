@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 559,
+      "files": 560,
       "typeOnly": 403,
-      "runtimeOrMixed": 188
+      "runtimeOrMixed": 189
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -3014,6 +3014,12 @@
       "file": "packages/webui-server/src/server/create-session-agent-manager.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 4
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/webui-server/src/server/desktop-prompt-pin.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",

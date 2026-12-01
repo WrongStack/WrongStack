@@ -6,6 +6,7 @@ import {
   sessionToolGroupStates,
   stageDeferredToolSchema,
 } from '@wrongstack/core/agent';
+import { formatToolSignature } from '@wrongstack/toolflow';
 import { KANBAN_ACTIONS, kanbanActionSchema } from './kanban-action-schema.js';
 import { KANBAN_INPUT_SCHEMA } from './kanban-tool-schema.js';
 
@@ -43,6 +44,8 @@ export interface ToolSearchOutput {
     mutating: boolean;
     /** True when the schema was left out; search the exact name to get it. */
     schemaOmitted?: true | undefined;
+    /** Compact one-line TypeScript call signature for omitted-schema entries. */
+    signature?: string | undefined;
     schemaRevision?: string | undefined;
   }[];
   total: number;
@@ -254,6 +257,7 @@ export const toolSearchTool: Tool<ToolSearchInput, ToolSearchOutput> = {
             permission: t.permission,
             mutating: t.mutating,
             schemaOmitted: true as const,
+            signature: formatToolSignature(t),
             ...(t === exact && schemaRevision ? { schemaRevision } : {}),
           },
     );

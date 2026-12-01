@@ -55,6 +55,13 @@ export const kanbanTool: Tool<KanbanToolInput, KanbanToolOutput> = {
   icon: 'task',
   timeoutMs: 30_000,
   inputSchema: KANBAN_INPUT_SCHEMA,
+  outputSchema: {
+    type: 'object',
+    properties: {
+      ok: { type: 'boolean' },
+    },
+    required: ['ok'],
+  },
   async execute(input: KanbanToolInput, ctx: KanbanContext, _opts?: { signal: AbortSignal }) {
     const signal = _opts?.signal ?? ctx.signal ?? new AbortController().signal;
     if (signal.aborted) {

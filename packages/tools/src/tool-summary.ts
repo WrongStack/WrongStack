@@ -48,6 +48,7 @@ export {
   toolFlowInput,
   toolFlowMetrics,
   toolFlowMetricsLabel,
+  toolFlowReductionPercent,
 } from './toolflow-presentation.js';
 
 function clip(s: string, n: number): string {

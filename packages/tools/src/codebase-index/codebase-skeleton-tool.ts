@@ -145,6 +145,30 @@ const codebaseSkeletonToolBase: Tool<CodebaseSkeletonInput, CodebaseSkeletonOutp
     required: ['path'],
     additionalProperties: false,
   },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      path: { type: 'string' },
+      isDir: { type: 'boolean' },
+      skeleton: { type: 'string' },
+      stats: {
+        type: 'object',
+        properties: {
+          originalLines: { type: 'integer', minimum: 0 },
+          skeletonLines: { type: 'integer', minimum: 0 },
+          tokenSavingsPercent: { type: 'number' },
+          symbolCount: { type: 'integer', minimum: 0 },
+          fileCount: { type: 'integer', minimum: 0 },
+        },
+        required: ['originalLines', 'skeletonLines', 'tokenSavingsPercent', 'symbolCount'],
+      },
+      files: { type: 'array', items: { type: 'object' } },
+      omittedFiles: { type: 'array', items: { type: 'string' } },
+      moreFiles: { type: 'boolean' },
+      note: { type: 'string' },
+    },
+    required: ['path', 'isDir', 'skeleton', 'stats'],
+  },
   serialize(output) {
     return renderSkeleton(output);
   },

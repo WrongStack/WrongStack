@@ -96,6 +96,15 @@ export function memoryForFileTool(memory: SageServiceLike): Tool<
       },
       ['path'],
     ),
+    outputSchema: {
+      type: 'object',
+      properties: {
+        primaryMatches: { type: 'array', items: { type: 'object' } },
+        symbolMatches: { type: 'array', items: { type: 'object' } },
+        relatedMatches: { type: 'array', items: { type: 'object' } },
+      },
+      required: ['primaryMatches', 'symbolMatches', 'relatedMatches'],
+    },
     permission: 'auto',
     mutating: false,
     riskTier: 'safe',
@@ -182,6 +191,19 @@ export function memoryForPathTool(
     riskTier: 'safe',
     capabilities: ['memory.read'],
     icon: 'search',
+    outputSchema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          text: { type: 'string' },
+          kind: { type: 'string' },
+          status: { type: 'string' },
+        },
+        required: ['id', 'text'],
+      },
+    },
     async execute(input, ctx, opts) {
       const signal = opts?.signal ?? ctx?.signal;
       signal?.throwIfAborted();
@@ -226,6 +248,19 @@ export function memorySearchTool(
     riskTier: 'safe',
     capabilities: ['memory.read'],
     icon: 'search',
+    outputSchema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          text: { type: 'string' },
+          kind: { type: 'string' },
+          status: { type: 'string' },
+        },
+        required: ['id', 'text'],
+      },
+    },
     async execute(input, ctx, opts) {
       const signal = opts?.signal ?? ctx?.signal;
       signal?.throwIfAborted();

@@ -1383,6 +1383,42 @@ Prefer: codebase-impact-analysis, codebase-flow-trace.
 }
 ```
 
+### Output schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "symbol": {
+      "type": "string"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "incoming",
+        "outgoing",
+        "both"
+      ]
+    },
+    "incoming": {
+      "type": "object"
+    },
+    "outgoing": {
+      "type": "object"
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "symbol",
+    "direction",
+    "total"
+  ]
+}
+```
+
 ## codebase-context
 
 Find the files and declarations a task touches from a plain-language description. Ranked symbol search seeds a personalised walk over the reference graph, so results include what the matches are structurally attached to, not just what matched by name. Start here for any task spanning more than one file.
@@ -1441,6 +1477,59 @@ Prefer: codebase-search, grep.
 }
 ```
 
+### Output schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "seedCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "semanticSeedCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "totalCandidates": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "indexStatus": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "no-matches",
+        "unranked"
+      ]
+    },
+    "stale": {
+      "type": "boolean"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "query",
+    "entries",
+    "seedCount",
+    "semanticSeedCount",
+    "totalCandidates",
+    "indexStatus"
+  ]
+}
+```
+
 ## codebase-diff-impact
 
 Analyze the blast radius of current git changes (working tree, staged diff, or commit/branch range): modified symbols, direct/transitive callers, AST contract invariant violations, and impacted test suites.
@@ -1492,6 +1581,99 @@ Prefer: diff, codebase-impact-analysis.
     }
   },
   "additionalProperties": false
+}
+```
+
+### Output schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok"
+      ]
+    },
+    "baseRef": {
+      "type": "string"
+    },
+    "riskLevel": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "changedFiles": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "affectedSymbols": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "totalCallSites": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "affectedProductionFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "affectedTestFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "invariantViolations": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "callSites": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "recommendedActionPlan": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "baseRef",
+    "riskLevel",
+    "summary",
+    "changedFiles",
+    "affectedSymbols",
+    "totalCallSites",
+    "affectedProductionFiles",
+    "affectedTestFiles",
+    "invariantViolations",
+    "callSites",
+    "recommendedActionPlan"
+  ]
 }
 ```
 
@@ -1593,6 +1775,115 @@ Prefer: codebase-diff-impact, codebase-calls.
     "symbol"
   ],
   "additionalProperties": false
+}
+```
+
+### Output schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok"
+      ]
+    },
+    "symbol": {
+      "type": "string"
+    },
+    "riskLevel": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "totalCallSites": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "affectedProductionFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "affectedTestFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "callSites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "callerName": {
+            "type": "string"
+          },
+          "callerKind": {
+            "type": "string"
+          },
+          "callType": {
+            "type": "string"
+          },
+          "isTest": {
+            "type": "boolean"
+          },
+          "indirect": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "file",
+          "line",
+          "callerName",
+          "callerKind",
+          "callType",
+          "isTest"
+        ]
+      }
+    },
+    "recommendedActionPlan": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "symbolFound": {
+      "type": "boolean"
+    },
+    "stale": {
+      "type": "boolean"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "symbol",
+    "riskLevel",
+    "summary",
+    "totalCallSites",
+    "affectedProductionFiles",
+    "affectedTestFiles",
+    "callSites",
+    "recommendedActionPlan"
+  ]
 }
 ```
 
@@ -1909,6 +2200,54 @@ Prefer: codebase-context, codebase-skeleton.
 }
 ```
 
+### Output schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok"
+      ]
+    },
+    "map": {
+      "type": "string"
+    },
+    "filesCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "totalFilesScanned": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "estimatedTokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rankedFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "map",
+    "filesCount",
+    "totalFilesScanned",
+    "estimatedTokens",
+    "rankedFiles"
+  ]
+}
+```
+
 ## codebase-search
 
 Search indexed symbols, signatures, and documentation with optional language, kind, path, or LSP-kind filters. Use it for semantic discovery before broad text search.
@@ -2032,6 +2371,78 @@ Prefer: grep, codebase-context.
 }
 ```
 
+### Output schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "signature": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "kind",
+              "file",
+              "line"
+            ]
+          },
+          "score": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "symbol",
+          "score"
+        ]
+      }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "query": {
+      "type": "string"
+    },
+    "stale": {
+      "type": "boolean"
+    },
+    "indexStatus": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "results",
+    "total",
+    "query"
+  ]
+}
+```
+
 ## codebase-skeleton
 
 Extract a compact structural skeleton from a source file or directory, preserving declarations while omitting implementation detail. Use it to understand unfamiliar code quickly.
@@ -2095,6 +2506,79 @@ Prefer: codebase-read-symbol, codebase-repo-map.
 }
 ```
 
+### Output schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string"
+    },
+    "isDir": {
+      "type": "boolean"
+    },
+    "skeleton": {
+      "type": "string"
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "originalLines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skeletonLines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokenSavingsPercent": {
+          "type": "number"
+        },
+        "symbolCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fileCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "originalLines",
+        "skeletonLines",
+        "tokenSavingsPercent",
+        "symbolCount"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "omittedFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "moreFiles": {
+      "type": "boolean"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "path",
+    "isDir",
+    "skeleton",
+    "stats"
+  ]
+}
+```
+
 ## codebase-stats
 
 Report codebase-index health, indexed file and symbol counts, languages, and freshness. Use it before relying on indexed discovery results.
@@ -2117,6 +2601,54 @@ Lightweight and safe to call frequently.
   "type": "object",
   "properties": {},
   "additionalProperties": false
+}
+```
+
+### Output schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "totalSymbols": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "totalFiles": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "byLang": {
+      "type": "object"
+    },
+    "byKind": {
+      "type": "object"
+    },
+    "sizeBytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "indexPath": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "statsAvailable": {
+      "type": "boolean"
+    },
+    "indexStatus": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "totalSymbols",
+    "totalFiles",
+    "byLang",
+    "byKind",
+    "sizeBytes",
+    "indexPath"
+  ]
 }
 ```
 
@@ -2163,6 +2695,61 @@ Prefer: test.
     }
   },
   "additionalProperties": false
+}
+```
+
+### Output schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "failed",
+        "no_tests_found"
+      ]
+    },
+    "discoveredSuites": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "testsRun": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "passed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "failed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "durationMs": {
+      "type": "number",
+      "minimum": 0
+    },
+    "output": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "discoveredSuites",
+    "testsRun",
+    "passed",
+    "failed",
+    "durationMs",
+    "output"
+  ]
 }
 ```
 
@@ -4225,6 +4812,22 @@ Prefer: todo, plan.
 }
 ```
 
+### Output schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok"
+  ]
+}
+```
+
 ## language
 
 Run a supported language-tooling operation in a detected workspace. Use it when the language profile provides a safer, structured alternative to an arbitrary shell command.
@@ -5907,11 +6510,11 @@ Permission: `auto`; mutating: `false`; icon: `meta`; color: `#cbd5e1`.
 
 WRONGSTACK TOOLFLOW — compose several tool calls in one step:
 
-- `script` is the body of an async function: use `await`, loops, and `return` the value you want back.
+- `script` is the body of an async JavaScript or TypeScript function: use `await`, loops, and `return` the value you want back.
 - Set `description` to a short human-readable purpose shown in the activity history. Await every tool call before returning.
-- Call a tool as `await tools.read({ path: "src/a.ts" })` or `await tools.call("codebase-search", { query: "x" })`. Each call returns the tool result as text (JSON.parse it when it is JSON) and throws when the tool fails.
-- `Promise.all` runs calls side by side; `console.log` lines come back with the result.
-- `tools.names()` lists the enabled catalog, including deferred tools. `tools.describe(name)` returns input/output schemas and usage guidance without a tool call. `tools.data(name, input)` returns validated structured JSON for tools declaring outputSchema; inspect that schema first. Existing tools.call/name calls still return text. Use exact names with tools.call for hyphens or reserved names (`call`, `data`, `names`, `describe`).
+- Call a tool as `await tools.read({ path: "src/a.ts" })`, via namespace `await tools.codebase.search({ query: "x" })`, or `await tools.call("codebase-search", { query: "x" })`. Each call returns the tool result as text (JSON.parse it when it is JSON) and throws when the tool fails.
+- `Promise.all` runs calls side by side; `mapConcurrent(items, limit, fn)` bounds concurrency; `console.log` lines come back with the result.
+- `tools.names()` lists the enabled catalog, including deferred tools. `tools.signatures(filter?)` returns compact TypeScript signatures for discovery without a tool call. `tools.describe(name)` returns full input/output schemas and usage guidance. `tools.data(name, input)` (or `tools.data.read(input)` / `tools.data.codebase.search(input)`) returns validated structured JSON for tools declaring outputSchema; inspect that schema first. Existing tools.call/name calls still return text. Use exact names with tools.call for hyphens or reserved names (`call`, `data`, `names`, `describe`, `signatures`).
 - The returned value, call summary, measured byte counts, and console output enter the conversation; intermediate tool results do not. Filter and summarize in the script.
 - There is no filesystem, network or process access except through tools, and every call is checked and confirmed exactly like a direct call.
 - The script stops after 120s unless you set `timeout_ms` (0 = no limit), and when it computes for 5s without awaiting anything. `max_calls` caps its tool calls if you want a cap.

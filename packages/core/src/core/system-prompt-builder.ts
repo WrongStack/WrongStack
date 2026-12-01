@@ -120,7 +120,17 @@ export class DefaultSystemPromptBuilder
     const planDiscovery = deferredPlan
       ? 'To record or update a session plan, search for the exact name `plan` with `tool_search`, then call it with `tool_use` using the returned input schema.'
       : '';
-    const layer2 = [toolGuidance, taskStart, planDiscovery].filter(Boolean).join('\n\n');
+    const deferredToolFlow =
+      !tplCtx.toolNames.has('tool_script') &&
+      tplCtx.toolNames.has('tool_search') &&
+      tplCtx.toolNames.has('tool_use') &&
+      (this._lastCatalogTools ?? catalog).some((tool) => tool.name === 'tool_script');
+    const toolFlowDiscovery = deferredToolFlow
+      ? 'To compose multi-step tool calls in JavaScript/TypeScript and return only compact results, search `tool_script` with `tool_search`, then call it with `tool_use`.'
+      : '';
+    const layer2 = [toolGuidance, taskStart, planDiscovery, toolFlowDiscovery]
+      .filter(Boolean)
+      .join('\n\n');
     const layer3 = await this.buildEnvironment(ctx);
     const layer3WithDir = `${layer3}\n- Project root: ${ctx.projectRoot}`;
     const layer4 = lean ? leanSkillPointer(ctx) : await this.buildMemoryAndSkills();

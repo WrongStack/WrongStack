@@ -2065,6 +2065,9 @@
       "AUTO_HEAL_ENV_FLAG",
       "isAutoHealEnabled"
     ],
+    "packages/webui-server/src/server/desktop-prompt-pin.ts": [
+      "desktopPinnedPromptVariant"
+    ],
     "packages/webui-server/src/server/embedded-host-adapters.ts": [
       "resolveSessionDefaultModel"
     ],

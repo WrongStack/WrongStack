@@ -222,6 +222,28 @@ const codebaseTargetedTestToolBase: Tool<TargetedTestInput, TargetedTestOutput> 
     },
     additionalProperties: false,
   },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      status: { type: 'string', enum: ['passed', 'failed', 'no_tests_found'] },
+      discoveredSuites: { type: 'array', items: { type: 'string' } },
+      testsRun: { type: 'integer', minimum: 0 },
+      passed: { type: 'integer', minimum: 0 },
+      failed: { type: 'integer', minimum: 0 },
+      durationMs: { type: 'number', minimum: 0 },
+      output: { type: 'string' },
+      note: { type: 'string' },
+    },
+    required: [
+      'status',
+      'discoveredSuites',
+      'testsRun',
+      'passed',
+      'failed',
+      'durationMs',
+      'output',
+    ],
+  },
   async execute(input, ctx, execOpts) {
     const projectRoot = ctx.projectRoot ?? ctx.cwd ?? process.cwd();
     const suitesSet = new Set<string>();

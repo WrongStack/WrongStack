@@ -284,6 +284,27 @@ describe('prefs.update systemPromptVariant', () => {
     expect(failure?.payload?.message).toContain('builder exploded');
   });
 
+  it('keeps a desktop tab variant off the shared profile', async () => {
+    const previous = process.env['WRONGSTACK_DESKTOP'];
+    process.env['WRONGSTACK_DESKTOP'] = '1';
+    try {
+      const applyVariant = vi.fn();
+      const persist = vi.fn(async () => undefined);
+      const context = ctx({
+        persist,
+        systemPrompt: surface(path.join(tmp, 'config.json'), applyVariant),
+      });
+
+      await handlePrefsUpdate(context, {} as never, { systemPromptVariant: 'lite' }, 'tab-a');
+
+      expect(applyVariant).toHaveBeenCalledWith('lite', 'tab-a');
+      expect(persist).not.toHaveBeenCalled();
+    } finally {
+      if (previous === undefined) delete process.env['WRONGSTACK_DESKTOP'];
+      else process.env['WRONGSTACK_DESKTOP'] = previous;
+    }
+  });
+
   it('rejects a variant that is not on the menu', async () => {
     const send = vi.fn();
     const applyVariant = vi.fn();

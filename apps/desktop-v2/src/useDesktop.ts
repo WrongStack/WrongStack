@@ -12,6 +12,12 @@ import { getSnapshot, layoutKey, native, request } from './platform';
 import { warmRuntimes } from './runtime-warmup';
 import { type DraftRevisions, type SavedDraft, validateSavedDraft } from './saved-draft';
 import { nextSessionAfterDetach, restoreSessionTabs } from './session-layout';
+import {
+  rememberedPromptVariant,
+  rememberPromptVariant,
+  type SessionPromptVariant,
+  sessionOpenParams,
+} from './session-open';
 import { useAppearance } from './useAppearance';
 
 type Section = 'fleet' | 'projects' | 'activity' | 'engine' | 'project' | 'wrongstack';
@@ -175,6 +181,7 @@ export function useDesktop() {
   const [kind, setKind] = useState<'agent' | 'terminal'>('agent');
   const [title, setTitle] = useState('');
   const [workdir, setWorkdir] = useState('');
+  const [promptVariant, setPromptVariant] = useState<SessionPromptVariant>(rememberedPromptVariant);
   const [preview, setPreview] = useState('http://localhost:3000');
   const restoredRef = useRef(false);
   useEffect(() => {
@@ -370,6 +377,7 @@ export function useDesktop() {
     setKind(sessionKind);
     setTitle('');
     setWorkdir('');
+    setPromptVariant(rememberedPromptVariant());
     setDialog('session');
   };
   const currentProject = snapshot.projects.find((p) => p.id === project);
@@ -635,12 +643,17 @@ export function useDesktop() {
   };
   const createSession = () =>
     run(async () => {
-      const opened = await request<Session>('session.open', {
-        projectId: sessionProject,
-        kind,
-        ...(title.trim() ? { title: title.trim() } : {}),
-        ...(workdir.trim() ? { workdir: workdir.trim() } : {}),
-      });
+      if (kind === 'agent') rememberPromptVariant(promptVariant);
+      const opened = await request<Session>(
+        'session.open',
+        sessionOpenParams({
+          projectId: sessionProject,
+          kind,
+          title,
+          workdir,
+          promptVariant,
+        }),
+      );
       jumpToSession(opened);
     });
   return {
@@ -713,6 +726,8 @@ export function useDesktop() {
     setTitle,
     workdir,
     setWorkdir,
+    promptVariant,
+    setPromptVariant,
     preview,
     setPreview,
     reportError,

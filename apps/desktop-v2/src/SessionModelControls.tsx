@@ -13,6 +13,7 @@ import { Modal } from './Modal';
 import { ModelQuickSwitcher } from './ModelQuickSwitcher';
 import { ProfileModelPicker } from './ProfileModelPicker';
 import { ProviderMark } from './ProviderMark';
+import { request } from './platform';
 import { Popover, PopoverContent, PopoverTrigger } from './ui';
 
 export function SessionModelControls({
@@ -21,11 +22,14 @@ export function SessionModelControls({
   send,
   onSettings,
   settingsTarget,
+  conversationId,
 }: {
   state: EngineState;
   command: EngineCommand;
   send: EngineSend;
   onSettings: () => void;
+  /** Desktop tab id. An identity change is stored for this tab's next engine start. */
+  conversationId?: string | undefined;
   /** Where the session's model settings (effort, reasoning, identity, ACP) are drawn; inline when unset. */
   settingsTarget?: HTMLElement | null | undefined;
 }) {
@@ -79,6 +83,12 @@ export function SessionModelControls({
       await command('prefs.update', { [key]: value }, ['key.operation_result']);
       const actual = await command('prefs.get', {}, ['prefs.updated']);
       if (actual[key] !== value) throw Error(t('modelControls.notConfirmed'));
+      if (key === 'systemPromptVariant' && conversationId && typeof value === 'string') {
+        await request('session.prompt-variant', {
+          id: conversationId,
+          systemPromptVariant: value,
+        });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

@@ -86,5 +86,7 @@ describe('shared parity cards in the desktop conversation', () => {
     expect(html).toContain('Inspect the repository');
     expect(html).toContain('100 B tool results');
     expect(html).toContain('20 B script return');
+    expect(html).toContain('(80% smaller)');
+    expect(html).toContain('JavaScript / TypeScript');
   });
 });

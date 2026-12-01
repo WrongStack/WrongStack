@@ -172,7 +172,7 @@ export function isAdHocScriptCall(use: ToolUseBlock): boolean {
     /\b(?:node|python\d?|py)(?:\.exe)?\b[^\r\n]{0,120}<</i.test(text) ||
     /\|\s*(?:node|python\d?|py)(?:\.exe)?\s+-(?:\s|$)/i.test(text);
   const analysis =
-    /readFile|readdir|JSON\.parse|\bopen\s*\(|\bglob\s*\(|Get-ChildItem|ConvertFrom-Json|Select-String/i.test(
+    /readFile|readdir|JSON\.parse|\bopen\s*\(|\bglob\s*\(|Get-ChildItem|ConvertFrom-Json|Select-String|\btools\.(?:data|call|read|grep|glob|codebase|lsp|memory|vector|kanban)\b|\bmapConcurrent\s*\(/i.test(
       text,
     );
   return writesScript || (inline && text.length >= 160 && analysis);

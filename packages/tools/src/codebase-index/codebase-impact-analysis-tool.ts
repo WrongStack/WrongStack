@@ -154,6 +154,49 @@ const codebaseImpactAnalysisToolBase: Tool<ImpactAnalysisInput, ImpactAnalysisOu
     required: ['symbol'],
     additionalProperties: false,
   },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      status: { type: 'string', enum: ['ok'] },
+      symbol: { type: 'string' },
+      riskLevel: { type: 'string', enum: ['low', 'medium', 'high'] },
+      summary: { type: 'string' },
+      totalCallSites: { type: 'integer', minimum: 0 },
+      affectedProductionFiles: { type: 'array', items: { type: 'string' } },
+      affectedTestFiles: { type: 'array', items: { type: 'string' } },
+      callSites: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            file: { type: 'string' },
+            line: { type: 'integer' },
+            callerName: { type: 'string' },
+            callerKind: { type: 'string' },
+            callType: { type: 'string' },
+            isTest: { type: 'boolean' },
+            indirect: { type: 'boolean' },
+          },
+          required: ['file', 'line', 'callerName', 'callerKind', 'callType', 'isTest'],
+        },
+      },
+      recommendedActionPlan: { type: 'array', items: { type: 'string' } },
+      symbolFound: { type: 'boolean' },
+      stale: { type: 'boolean' },
+      note: { type: 'string' },
+    },
+    required: [
+      'status',
+      'symbol',
+      'riskLevel',
+      'summary',
+      'totalCallSites',
+      'affectedProductionFiles',
+      'affectedTestFiles',
+      'callSites',
+      'recommendedActionPlan',
+    ],
+  },
   async execute(input, ctx) {
     const projectRoot = ctx.projectRoot ?? ctx.cwd ?? process.cwd();
     const indexDir = codebaseIndexDirOverride(ctx);

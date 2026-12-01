@@ -37,7 +37,7 @@ export function ToolFlowOverview({ message }: { message: ToolOverviewMessage }) 
       )}
       <details>
         <summary className="cursor-pointer text-xs">
-          JavaScript · {script.trim() ? script.trim().split(/\r?\n/).length : 0} lines
+          JavaScript / TypeScript · {script.trim() ? script.trim().split(/\r?\n/).length : 0} lines
         </summary>
         <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-background/60 p-2 font-mono text-xs">
           {script}

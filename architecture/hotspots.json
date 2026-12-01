@@ -210,6 +210,10 @@
       "lines": 708,
       "relativeImports": 12
     },
+    "packages/toolflow/src/tool-script.ts": {
+      "lines": 713,
+      "relativeImports": 2
+    },
     "packages/tools/src/bash-kill-guard.ts": {
       "lines": 740,
       "relativeImports": 5
@@ -219,7 +223,7 @@
       "relativeImports": 6
     },
     "packages/tools/src/codebase-index/codebase-diff-impact-tool.ts": {
-      "lines": 710,
+      "lines": 742,
       "relativeImports": 10
     },
     "packages/tools/src/design-reference.ts": {
@@ -311,7 +315,7 @@
       "relativeImports": 3
     },
     "packages/webui-server/src/server/prefs-handlers.ts": {
-      "lines": 703,
+      "lines": 709,
       "relativeImports": 7
     },
     "packages/webui-server/src/server/provider-routes.ts": {
@@ -323,7 +327,7 @@
       "relativeImports": 17
     },
     "apps/desktop-v2/src/EngineWorkspace.tsx": {
-      "lines": 796,
+      "lines": 797,
       "relativeImports": 61
     },
     "apps/desktop-v2/src/ModelCatalogSettings.tsx": {
@@ -371,7 +375,7 @@
       "relativeImports": 11
     },
     "apps/desktop-v2/src/SessionComposer.tsx": {
-      "lines": 1056,
+      "lines": 1060,
       "relativeImports": 39
     },
     "apps/desktop-v2/src/SkillLibrary.tsx": {
@@ -379,8 +383,8 @@
       "relativeImports": 12
     },
     "apps/desktop-v2/src/useDesktop.ts": {
-      "lines": 731,
-      "relativeImports": 15
+      "lines": 746,
+      "relativeImports": 16
     },
     "apps/desktop-v2/src/useFileWorkspace.ts": {
       "lines": 767,

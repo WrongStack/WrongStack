@@ -979,7 +979,7 @@ describe('a tool call made from inside a tool', () => {
       .find((b) => b.type === 'tool_result' && b.tool_use_id === 'u-use') as
       | { content: string; is_error?: boolean }
       | undefined;
-    expect(result?.is_error).toBeFalsy();
+    expect(result?.is_error, result?.content).toBeFalsy();
     expect(String(result?.content)).toContain('risky ran');
   });
 
@@ -1012,5 +1012,118 @@ describe('a tool call made from inside a tool', () => {
     expect(result?.is_error).toBe(true);
     expect(String(result?.content)).toContain('denied');
     expect(String(result?.content)).not.toContain('call it directly');
+  });
+
+  it('executes a TypeScript ToolFlow script chaining tools.signatures, tools.data.<ns>.<method>, and mapConcurrent through the real Agent gate', async () => {
+    const structuredSearch: Tool<
+      { query: string },
+      { hits: Array<{ id: string; score: number }> }
+    > = {
+      name: 'repo-search',
+      description: 'Search symbols in the fixture.',
+      permission: 'auto',
+      mutating: false,
+      inputSchema: {
+        type: 'object',
+        properties: { query: { type: 'string' } },
+        required: ['query'],
+      },
+      outputSchema: {
+        type: 'object',
+        properties: {
+          hits: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { id: { type: 'string' }, score: { type: 'number' } },
+              required: ['id', 'score'],
+            },
+          },
+        },
+        required: ['hits'],
+      },
+      async execute(input) {
+        return {
+          hits: [
+            { id: `${input.query}-a`, score: 0.9 },
+            { id: `${input.query}-b`, score: 0.7 },
+          ],
+        };
+      },
+    };
+    const structuredDetail: Tool<{ id: string }, { id: string; lines: number }> = {
+      name: 'repo-read-symbol',
+      description: 'Read symbol detail.',
+      permission: 'auto',
+      mutating: false,
+      inputSchema: {
+        type: 'object',
+        properties: { id: { type: 'string' } },
+        required: ['id'],
+      },
+      outputSchema: {
+        type: 'object',
+        properties: { id: { type: 'string' }, lines: { type: 'integer' } },
+        required: ['id', 'lines'],
+      },
+      async execute(input) {
+        return { id: input.id, lines: input.id.length * 10 };
+      },
+    };
+    const scriptTurn = {
+      content: [
+        {
+          type: 'tool_use' as const,
+          id: 'u-flow2',
+          name: 'tool_script',
+          input: {
+            description: 'Chain typed repo discovery and concurrent detail reads',
+            script: `
+              interface Detail { id: string; lines: number }
+              const sigs: string = tools.signatures('repo');
+              const found = await tools.data.repo.search({ query: 'auth' });
+              const details: Detail[] = await mapConcurrent(
+                found.hits,
+                2,
+                async (hit: { id: string }) => await tools.data.repo.readSymbol({ id: hit.id }),
+              );
+              return {
+                hasSignature: sigs.includes('repo-search(input: { query: string })'),
+                totalLines: details.reduce((sum: number, d: Detail) => sum + d.lines, 0),
+                ids: details.map((d: Detail) => d.id),
+              };
+            `,
+          },
+        },
+      ],
+      stopReason: 'tool_use' as const,
+    };
+    const { agent, ctx, journal } = await buildAgent(new MockProvider([scriptTurn, done]), [
+      toolScriptTool,
+      structuredSearch,
+      structuredDetail,
+    ]);
+    await agent.run('go');
+
+    const result = ctx.messages
+      .flatMap((m) => (Array.isArray(m.content) ? m.content : []))
+      .find((b) => b.type === 'tool_result' && b.tool_use_id === 'u-flow2') as
+      | { content: string; is_error?: boolean }
+      | undefined;
+    expect(result?.is_error, result?.content).toBeFalsy();
+    expect(result?.content).toContain('"hasSignature": true');
+    expect(result?.content).toContain('"totalLines": 120');
+    expect(result?.content).toContain('"auth-a"');
+    expect(result?.content).toContain('"auth-b"');
+    expect(journal()).toEqual(
+      expect.arrayContaining([
+        { type: 'tool_use', id: 'u-flow2~1' },
+        { type: 'tool_result', id: 'u-flow2~1', settlement: 'completed' },
+        { type: 'tool_use', id: 'u-flow2~2' },
+        { type: 'tool_result', id: 'u-flow2~2', settlement: 'completed' },
+        { type: 'tool_use', id: 'u-flow2~3' },
+        { type: 'tool_result', id: 'u-flow2~3', settlement: 'completed' },
+      ]),
+    );
   });
 });

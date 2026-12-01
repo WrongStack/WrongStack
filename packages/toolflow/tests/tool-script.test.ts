@@ -430,4 +430,167 @@ describe('tool_script', () => {
       }),
     ).rejects.toThrow('no tool gate');
   });
+
+  it('strips TypeScript syntax before executing in QuickJS', async () => {
+    const h = harness(echo);
+    const out = await h.run(`
+      interface Summary { path: string; body: string }
+      const files: readonly string[] = ['a.ts', 'b.ts'] as const;
+      const results: Summary[] = await Promise.all(
+        files.map(async (path: string): Promise<Summary> => ({
+          path,
+          body: await tools.read({ path }),
+        })),
+      );
+      return results.map((item: Summary) => item.path);
+    `);
+    expect(out).toContain('"a.ts"');
+    expect(out).toContain('"b.ts"');
+    expect(h.calls).toHaveLength(2);
+  });
+
+  it('exposes collision-safe grouped namespaces for hyphen and underscore tools', async () => {
+    const h = harness(echo);
+    h.ctx.catalogTools = [
+      { name: 'codebase-search' } as Tool,
+      { name: 'codebase-read-symbol' } as Tool,
+      { name: 'lsp_diagnostics' } as Tool,
+      // `kanban` exists as a top-level tool, so `tools.kanban` must remain callable (not overwritten).
+      { name: 'kanban' } as Tool,
+      { name: 'kanban_queue' } as Tool,
+    ];
+    const out = await h.run(`
+      const a = await tools.codebase.search({ query: 'foo' });
+      const b = await tools.codebase.readSymbol({ symbol: 'Bar' });
+      const c = await tools.lsp.diagnostics({ path: 'src/a.ts' });
+      const d = await tools.kanban({ action: 'list' });
+      const e = await tools.kanban_queue({ action: 'peek' });
+      return { a, b, c, d, e };
+    `);
+    expect(h.calls.map((c) => c.name)).toEqual([
+      'codebase-search',
+      'codebase-read-symbol',
+      'lsp_diagnostics',
+      'kanban',
+      'kanban_queue',
+    ]);
+    expect(out).toContain('codebase-read-symbol');
+    expect(out).toContain('lsp_diagnostics');
+  });
+
+  it('returns compact TypeScript signatures via tools.signatures without calling tools', async () => {
+    const h = harness(echo);
+    h.ctx.catalogTools = [
+      {
+        name: 'codebase-search',
+        description: 'Search indexed codebase symbols.',
+        inputSchema: {
+          type: 'object',
+          properties: { query: { type: 'string' }, limit: { type: 'integer' } },
+          required: ['query'],
+        },
+        outputSchema: {
+          type: 'object',
+          properties: { hits: { type: 'array', items: { type: 'string' } } },
+        },
+      } as unknown as Tool,
+      {
+        name: 'read',
+        description: 'Read a file.',
+        inputSchema: {
+          type: 'object',
+          properties: { path: { type: 'string' } },
+          required: ['path'],
+        },
+      } as unknown as Tool,
+    ];
+    const out = await h.run(`
+      const filtered = tools.signatures('codebase');
+      const byList = tools.signatures(['read']);
+      return { filtered, byList };
+    `);
+    expect(h.calls).toEqual([]);
+    expect(out).toContain(
+      'codebase-search(input: { query: string; limit?: number }): Promise<string>',
+    );
+    expect(out).toContain('data: { hits?: string[] }');
+    expect(out).toContain('read(input: { path: string }): Promise<string>');
+  });
+
+  it('appends compact signature hint on input/validation errors for self-healing', async () => {
+    const h = harness(async () => ({
+      content: 'Validation failed: missing required property "path"',
+      isError: true,
+    }));
+    h.ctx.catalogTools = [
+      {
+        name: 'read',
+        description: 'Read a file.',
+        inputSchema: {
+          type: 'object',
+          properties: { path: { type: 'string' }, limit: { type: 'integer' } },
+          required: ['path'],
+        },
+      } as unknown as Tool,
+    ];
+    const out = await h.run(`
+      try {
+        await tools.read({ file: 'a.ts' });
+      } catch (err) {
+        return err.message;
+      }
+    `);
+    expect(out).toContain(
+      'Expected signature: read(input: { path: string; limit?: number }): Promise<string>',
+    );
+  });
+
+  it('provides mapConcurrent helper that preserves order and bounds concurrency', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const h = harness(async (call) => {
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      inFlight--;
+      return { content: String((call.input as { i: number }).i * 10), isError: false };
+    });
+    const out = await h.run(`
+      const values = await mapConcurrent([1, 2, 3, 4, 5, 6], 2, async (i) => Number(await tools.read({ i })));
+      return values;
+    `);
+    expect(peak).toBeLessThanOrEqual(2);
+    expect(peak).toBe(2);
+    expect(out).toContain('10');
+    expect(out).toContain('60');
+  });
+
+  it('exposes ergonomic tools.data.<name> and tools.data.<ns>.<method> shortcuts for outputSchema tools', async () => {
+    const h = harness(async (call) => ({
+      content: 'text fallback',
+      isError: false,
+      data: { called: call.name, input: call.input },
+    }));
+    h.ctx.catalogTools = [
+      { name: 'read', outputSchema: { type: 'object' } } as Tool,
+      { name: 'codebase-search', outputSchema: { type: 'object' } } as Tool,
+      { name: 'codebase-impact-analysis', outputSchema: { type: 'object' } } as Tool,
+      { name: 'plain-text-only' } as Tool,
+    ];
+    const out = await h.run(`
+      const r1 = await tools.data.read({ path: 'a.ts' });
+      const r2 = await tools.data.codebase.search({ query: 'auth' });
+      const r3 = await tools.data.codebase.impactAnalysis({ symbol: 'login' });
+      const hasPlain = 'plain' in tools.data;
+      return { r1, r2, r3, hasPlain };
+    `);
+    expect(h.calls.map((c) => [c.name, c.resultFormat])).toEqual([
+      ['read', 'data'],
+      ['codebase-search', 'data'],
+      ['codebase-impact-analysis', 'data'],
+    ]);
+    expect(out).toContain('"called": "codebase-search"');
+    expect(out).toContain('"called": "codebase-impact-analysis"');
+    expect(out).toContain('"hasPlain": false');
+  });
 });

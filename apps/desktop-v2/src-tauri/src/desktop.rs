@@ -187,6 +187,7 @@ async fn host_request(
         "session.kill",
         "session.remove",
         "session.rename",
+        "session.prompt-variant",
         "engine.send",
         "engine.http",
         "engine.events",

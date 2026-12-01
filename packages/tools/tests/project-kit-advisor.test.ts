@@ -195,6 +195,17 @@ describe('Project Kit task advice', () => {
   });
   it('distinguishes temporary scripts from ordinary source edits and kit development', () => {
     expect(isAdHocScriptCall(adhoc)).toBe(true);
+    expect(
+      isAdHocScriptCall(
+        call('tool_script', {
+          description: 'Check settings parity across packages',
+          script:
+            'const hits = await tools.data.codebase.search({ query: "settings" });\n' +
+            'const files = await mapConcurrent(hits.results, 4, (hit) => tools.data.read({ path: hit.symbol.file }));\n' +
+            'return files.map((file) => file.raw_text?.length ?? 0);',
+        }),
+      ),
+    ).toBe(true);
     expect(isAdHocScriptCall(call('write', { path: 'src/settings.js', content: 'settings' }))).toBe(
       false,
     );

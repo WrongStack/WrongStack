@@ -4,6 +4,7 @@ import {
   toolFlowInput,
   toolFlowMetrics,
   toolFlowMetricsLabel,
+  toolFlowReductionPercent,
 } from '../src/presentation.js';
 
 const result = 'answer\n\n(50 tool calls: read ×50)\n\nToolFlow bytes: 550000 -> 40; calls: 50';
@@ -27,6 +28,11 @@ describe('ToolFlow shared presentation', () => {
     expect(toolFlowMetrics(result)).toEqual(metrics);
     expect(toolFlowMetrics(JSON.stringify({ tool: 'tool_script', result }))).toEqual(metrics);
     expect(toolFlowMetricsLabel(result)).toContain('50 calls · 550000 B tool results');
+    expect(toolFlowMetricsLabel(result)).toContain('(100% smaller)');
+    expect(toolFlowReductionPercent(result)).toBe(100);
+    expect(
+      toolFlowReductionPercent('answer\n\n(no tool calls)\n\nToolFlow bytes: 0 -> 28; calls: 0'),
+    ).toBeUndefined();
     expect(toolFlowMetrics('nothing')).toBeUndefined();
     expect(toolFlowMetricsLabel(`${result}; failed: 2`)).toContain('50 calls · 2 failed');
     expect(

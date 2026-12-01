@@ -1,7 +1,7 @@
 # WrongStack ToolFlow
 
-WrongStack ToolFlow composes tool calls in an async JavaScript function through
-the `tool_script` tool. Compose tools. Return answers.
+WrongStack ToolFlow composes tool calls in an async JavaScript or TypeScript
+function through the `tool_script` tool. Compose tools. Return answers.
 Intermediate results stay in the script; the returned value, a call summary,
 measured byte counts, and any console output reach the model, subject to the
 executor's normal preview/artifact handling. The underlying operations still
@@ -29,23 +29,39 @@ finishes normally.
 ## Discover and compose
 
 `tools.names()` lists the enabled executable catalog, including tools whose
-schemas are deferred. `tools.describe(name)` returns a tool's exact input schema,
-its optional structured `outputSchema`,
+schemas are deferred. `tools.signatures(filter?)` returns compact one-line
+TypeScript call signatures for all enabled tools (or filtered by substring /
+name list) inside the VM without executing a tool. `tools.describe(name)`
+returns a tool's exact input schema, its optional structured `outputSchema`,
 description, usage guidance, permission, and mutation flag inside the VM without
 executing a tool. Use these to build correct arguments; do not guess schemas.
 
-Call a tool with `await tools.read(input)` or `await tools.call(name, input)`.
-Names containing hyphens and the reserved helper names `call`, `data`, `names`, and
-`describe` use `tools.call`. Results are text; parse JSON only for tools that
-return JSON. Failures throw and can be handled with `try`/`catch`.
+Call a tool with `await tools.read(input)`, via collision-safe grouped
+namespaces such as `await tools.codebase.search(input)` or
+`await tools.lsp.diagnostics(input)`, or `await tools.call(name, input)`.
+Names containing hyphens and the reserved helper names `call`, `data`, `names`,
+`describe`, and `signatures` use `tools.call` or their namespace. Results are
+text; parse JSON only for tools that return JSON. Failures throw and can be
+handled with `try`/`catch`. Input or validation errors append the tool's compact
+`Expected signature:` so the script can self-heal without an extra discovery
+round-trip.
 
-`await tools.data(name, input)` opts into validated, secret-scrubbed JSON for
-tools declaring `outputSchema`. Built-in `read`, `grep`, and `glob` support it.
-Existing text calls keep their current behavior. The executor runs the same
+`await tools.data(name, input)` — or the shorthand `await tools.data.read(input)`
+and `await tools.data.codebase.search(input)` — opts into validated,
+secret-scrubbed JSON for tools declaring `outputSchema`. Built-in `read`,
+`grep`, `glob`, `kanban`, `project_kit`, `vector_memory_*`, and the core
+`codebase-*` tools (`codebase-search`, `codebase-context`, `codebase-calls`,
+`codebase-read-symbol`, `codebase-impact-analysis`, `codebase-diff-impact`,
+`codebase-skeleton`, `codebase-repo-map`, `codebase-targeted-test`) support it. Existing text calls keep their current behavior. The executor runs the same
 validation, permission, confirmation, hook, journal, and session gate once;
 unsupported tools are rejected before execution. Structured values stay local
 to the script and are not copied into provider blocks or journals.
 Validation uses WrongStack's existing supported JSON Schema subset.
+
+Use `mapConcurrent(items, limit, fn)` (built into the VM global scope) to bound
+concurrency cleanly across large batches without hand-writing a worker queue.
+TypeScript type annotations are stripped automatically on demand before
+execution in QuickJS.
 
 For a UTF-8 content read, `raw_text` contains unnumbered text. Check
 `truncated` and that `raw_text` exists before parsing. Summary reads, cached
@@ -184,10 +200,11 @@ the browser-safe `@wrongstack/toolflow/presentation` entry. The built-in
 ToolFlow initializes QuickJS on the first script run. The host tool gate still
 validates, authorizes, and journals each nested call.
 
-In a Quick session, use `/tool group toolflow on` or the ToolFlow setting in
-WebUI Tools to enable discovery. Look up `tool_script` to load its schema for
-the next request. The standalone WrongStack distribution includes the runtime
-for this on-demand path.
+ToolFlow is enabled by default across all prompt variants (`default`, `lite`,
+`pro`, `scout`, and `quick`). In a Quick session, you can still toggle it with
+`/tool group toolflow off|on` or the ToolFlow setting in WebUI Tools. Look up
+`tool_script` to load its schema for the next request when deferred. The
+standalone WrongStack distribution includes the runtime for this on-demand path.
 
 ## Reproduce the measurements
 

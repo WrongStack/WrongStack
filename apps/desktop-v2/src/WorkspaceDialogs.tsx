@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { Modal } from './Modal';
 import { openPreview } from './platform';
+import { isSessionPromptVariant, SESSION_PROMPT_VARIANTS } from './session-open';
 import { Button } from './ui';
 import type { DesktopController } from './useDesktop';
 import { WorkspacePalette } from './WorkspacePalette';
@@ -23,6 +24,8 @@ export function WorkspaceDialogs({ vm }: { vm: DesktopController }) {
     setTitle,
     workdir,
     setWorkdir,
+    promptVariant,
+    setPromptVariant,
     preview,
     setPreview,
     run,
@@ -102,6 +105,27 @@ export function WorkspaceDialogs({ vm }: { vm: DesktopController }) {
                     <span>{t('workspaceDialog.terminalBody')}</span>
                   </button>
                 </div>
+                {kind === 'agent' && (
+                  <label>
+                    {t('workspaceDialog.prompt')}
+                    <select
+                      aria-label={t('workspaceDialog.prompt')}
+                      required
+                      value={promptVariant}
+                      onChange={(e) => {
+                        if (isSessionPromptVariant(e.target.value))
+                          setPromptVariant(e.target.value);
+                      }}
+                    >
+                      {SESSION_PROMPT_VARIANTS.map((variant) => (
+                        <option key={variant} value={variant}>
+                          {t(`workspaceDialog.variants.${variant}`)}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="field-hint">{t('workspaceDialog.promptHelp')}</span>
+                  </label>
+                )}
                 <label>
                   {t('workspaceDialog.sessionName')}{' '}
                   <span className="field-hint">{t('workspaceDialog.optional')}</span>

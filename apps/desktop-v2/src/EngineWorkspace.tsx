@@ -683,6 +683,7 @@ export function EngineWorkspace({
                     planDraftStorage={planDraftStorage}
                     refineDraftStorage={refineDraftStorage}
                     onNavigate={navigate}
+                    conversationId={id}
                   />
                 </div>
               </>

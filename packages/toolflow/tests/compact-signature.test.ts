@@ -1,0 +1,139 @@
+import type { Tool } from '@wrongstack/contracts/types';
+import { describe, expect, it } from 'vitest';
+import {
+  formatToolCatalogSignatures,
+  formatToolFlowDeclarations,
+  formatToolSignature,
+  measureCatalogCompression,
+  schemaToCompactType,
+} from '../src/compact-signature.js';
+
+describe('compact-signature', () => {
+  it('renders primitives, enums, unions, arrays, and required-first objects', () => {
+    expect(
+      schemaToCompactType({
+        type: 'object',
+        properties: {
+          optionalFlag: { type: 'boolean' },
+          mode: { enum: ['fast', 'deep'] },
+          path: { type: 'string' },
+          tags: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['path'],
+      }),
+    ).toBe('{ path: string; optionalFlag?: boolean; mode?: "fast" | "deep"; tags?: string[] }');
+  });
+
+  it('formats a tool signature with structured data and mutating tags', () => {
+    const tool: Pick<Tool, 'name' | 'inputSchema' | 'outputSchema' | 'description' | 'mutating'> = {
+      name: 'edit',
+      description: 'Edit a file in place.',
+      mutating: true,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          path: { type: 'string' },
+          target: { type: 'string' },
+          replacement: { type: 'string' },
+        },
+        required: ['path', 'target', 'replacement'],
+      },
+      outputSchema: {
+        type: 'object',
+        properties: { changed: { type: 'boolean' } },
+        required: ['changed'],
+      },
+    };
+    expect(formatToolSignature(tool, { includeDescription: true })).toBe(
+      'edit(input: { path: string; target: string; replacement: string }): Promise<string> // data: { changed: boolean } | mutating | Edit a file in place.',
+    );
+  });
+
+  it('truncates wide object schemas cleanly without dropping required keys', () => {
+    const properties: Record<string, { type: string }> = {};
+    for (let i = 0; i < 15; i++) properties[`opt_${i}`] = { type: 'string' };
+    properties.req_id = { type: 'string' };
+    const rendered = formatToolCatalogSignatures(
+      [
+        {
+          name: 'wide',
+          description: 'Wide schema',
+          mutating: false,
+          inputSchema: { type: 'object', properties, required: ['req_id'] },
+        },
+      ],
+      { maxProperties: 4 },
+    );
+    expect(rendered).toContain('req_id: string');
+    expect(rendered).toContain('/* +12 more */');
+  });
+
+  it('renders grouped ambient TypeScript declarations matching runtime ToolFlow surface', () => {
+    const tools: Array<
+      Pick<Tool, 'name' | 'inputSchema' | 'outputSchema' | 'description' | 'mutating'>
+    > = [
+      {
+        name: 'read',
+        description: 'Read file content from workspace.',
+        mutating: false,
+        inputSchema: {
+          type: 'object',
+          properties: { path: { type: 'string' }, limit: { type: 'integer' } },
+          required: ['path'],
+        },
+        outputSchema: {
+          type: 'object',
+          properties: { raw_text: { type: 'string' }, truncated: { type: 'boolean' } },
+        },
+      },
+      {
+        name: 'codebase-search',
+        description: 'Search indexed codebase symbols.',
+        mutating: false,
+        inputSchema: {
+          type: 'object',
+          properties: { query: { type: 'string' }, limit: { type: 'integer' } },
+          required: ['query'],
+        },
+        outputSchema: {
+          type: 'object',
+          properties: { total: { type: 'integer' } },
+          required: ['total'],
+        },
+      },
+      {
+        name: 'codebase-impact-analysis',
+        description: 'Analyze callers and affected tests for a symbol.',
+        mutating: false,
+        inputSchema: {
+          type: 'object',
+          properties: { symbol: { type: 'string' } },
+          required: ['symbol'],
+        },
+        outputSchema: {
+          type: 'object',
+          properties: { riskLevel: { enum: ['low', 'medium', 'high'] } },
+          required: ['riskLevel'],
+        },
+      },
+    ];
+
+    const dts = formatToolFlowDeclarations(tools);
+    expect(dts).toContain('declare const tools: {');
+    expect(dts).toContain('read(input: { path: string; limit?: number }): Promise<string>;');
+    expect(dts).toContain('codebase: {');
+    expect(dts).toContain('search(input: { query: string; limit?: number }): Promise<string>;');
+    expect(dts).toContain('impactAnalysis(input: { symbol: string }): Promise<string>;');
+    expect(dts).toContain('data: {');
+    expect(dts).toContain(
+      'search(input: { query: string; limit?: number }): Promise<{ total: number }>;',
+    );
+    expect(dts).toContain('declare function mapConcurrent');
+
+    const metrics = measureCatalogCompression(tools);
+    expect(metrics.toolCount).toBe(3);
+    expect(metrics.structuredToolCount).toBe(3);
+    expect(metrics.compactSignatureBytes).toBeLessThan(metrics.jsonSchemaBytes);
+    expect(metrics.signatureReductionPercent).toBeGreaterThan(40);
+  });
+});

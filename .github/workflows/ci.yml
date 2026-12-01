@@ -791,20 +791,7 @@ jobs:
           retention-days: 14
 
   # -----------------------------------------------------------------
-  # WebUI end-to-end smoke. The e2e/ suite and playwright.config.ts have
-  # existed for a while — e2e/global-setup.ts even documents E2E_PROVIDER /
-  # E2E_MODEL as "set in ci.yml" — but no workflow ever ran them, so the
-  # browser surface had no automated coverage at all.
-  #
-  # Only smoke.spec.ts runs here: it boots the real WebUI server through the
-  # CLI and asserts the page loads without a crash or a console error. The
-  # rest of the suite drives multi-tab session behaviour and is too slow and
-  # too flaky-prone for the default gate; adding it is a separate decision.
-  #
-  # No credentials: a throwaway HOME declares an openai-compatible provider on
-  # a closed port. The smoke never sends a prompt, so the dead endpoint is
-  # never reached — it exists only so boot skips the auth gate and the server
-  # comes up in the chat state instead of the setup screen.
+  # Test CLI-embedded WebUI startup with an isolated home and fixture provider.
   # -----------------------------------------------------------------
   e2e-smoke:
     name: WebUI E2E Smoke
@@ -907,6 +894,49 @@ jobs:
         with:
           name: playwright-report-${{ github.sha }}
           path: playwright-report/
+          retention-days: 7
+
+  e2e-sessions:
+    name: WebUI Session E2E (Windows)
+    needs: [build, reuse-checks]
+    if: ${{ always() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0 (Node 24 runtime, pinned 2026-09-06)
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Rebuild reviewed native dependencies
+        run: bun run setup:native
+
+      - name: Download verified build lineage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2 (Node 24 runtime, pinned 2026-10-23)
+        with:
+          name: wrongstack-build-${{ github.sha }}
+
+      - name: Verify artifact lineage
+        run: bun run check:build-manifest
+
+      - name: Install Playwright browser
+        run: bun x --bun playwright install chromium
+
+      - name: Run standalone WebUI session tests
+        run: bun x --bun playwright test --config playwright.sessions.config.ts --reporter=list,html --max-failures=1 --forbid-only
+
+      - name: Upload WebUI session report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (Node 24 runtime, pinned 2026-10-23)
+        with:
+          name: playwright-sessions-report-${{ github.sha }}
+          path: playwright-report/
+          if-no-files-found: ignore
           retention-days: 7
 
   # -----------------------------------------------------------------
@@ -1012,6 +1042,7 @@ jobs:
         tui-smoke,
         tui-heap-soak,
         e2e-smoke,
+        e2e-sessions,
         security-scan,
         audit,
       ]
@@ -1035,6 +1066,7 @@ jobs:
           echo "  tui-smoke:     ${{ needs.tui-smoke.result }}"
           echo "  tui-heap-soak: ${{ needs.tui-heap-soak.result }}"
           echo "  e2e-smoke:     ${{ needs['e2e-smoke'].result }}"
+          echo "  e2e-sessions:  ${{ needs['e2e-sessions'].result }}"
           echo "  security-scan: ${{ needs.security-scan.result }}"
           echo "  audit:         ${{ needs.audit.result }}"
           exit 1

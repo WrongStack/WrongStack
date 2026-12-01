@@ -22,6 +22,8 @@ import type { NestedToolCaller, Tool } from '@wrongstack/contracts/types';
 import { TOOL_MEMORY_GUARD_BYTES } from '@wrongstack/contracts/types';
 import { toolDiscoveryMetadata } from '@wrongstack/contracts/types/tool';
 import type { QuickJSContext, QuickJSHandle, QuickJSWASMModule } from 'quickjs-emscripten-core';
+import { formatToolCatalogSignatures, formatToolSignature } from './compact-signature.js';
+import { stripTypeScriptToJs } from './strip-typescript.js';
 
 export interface ToolScriptInput {
   script: string;
@@ -33,6 +35,64 @@ export interface ToolScriptInput {
 export const TOOL_SCRIPT_NAME = 'tool_script';
 /** Set on the context while a script runs. */
 const SCRIPT_RUNNING_META_KEY = 'toolScriptRunning';
+const RESERVED_TOOL_HELPERS = new Set(['call', 'data', 'names', 'describe', 'signatures']);
+const RESERVED_FUNCTION_PROPS = new Set([
+  'name',
+  'length',
+  'call',
+  'apply',
+  'bind',
+  'prototype',
+  'toString',
+  'arguments',
+  'caller',
+]);
+const IDENTIFIER_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+const INPUT_ERROR_HINT_RE =
+  /\b(invalid|required|expected|validation|missing|schema|must be|unknown property|unexpected property)\b/i;
+
+const VM_HELPERS_BOOTSTRAP = `
+globalThis.mapConcurrent = async function mapConcurrent(items, concurrency, fn) {
+  const list = Array.from(items);
+  if (list.length === 0) return [];
+  const limit = Math.max(1, Math.min(list.length, Math.floor(Number(concurrency) || 1)));
+  const results = new Array(list.length);
+  let next = 0;
+  async function worker() {
+    while (next < list.length) {
+      const idx = next++;
+      results[idx] = await fn(list[idx], idx);
+    }
+  }
+  await Promise.all(Array.from({ length: limit }, worker));
+  return results;
+};
+`;
+
+function toCamelCase(segment: string): string {
+  return segment.replace(/[-_]+([A-Za-z0-9])/g, (_, ch: string) => ch.toUpperCase());
+}
+
+function splitToolNamespace(name: string): { namespace: string; method: string } | undefined {
+  const sepIndex = name.search(/[-_]/);
+  if (sepIndex <= 0 || sepIndex >= name.length - 1) return undefined;
+  const namespace = name.slice(0, sepIndex);
+  const rest = name.slice(sepIndex + 1);
+  if (!IDENTIFIER_RE.test(namespace)) return undefined;
+  const method = toCamelCase(rest);
+  if (!IDENTIFIER_RE.test(method)) return undefined;
+  return { namespace, method };
+}
+
+function maybeAppendSignatureHint(message: string, tool: Tool | undefined): string {
+  if (!tool?.inputSchema?.properties || Object.keys(tool.inputSchema.properties).length === 0) {
+    return message;
+  }
+  if (message.includes('Expected signature:') || !INPUT_ERROR_HINT_RE.test(message)) {
+    return message;
+  }
+  return `${message}\nExpected signature: ${formatToolSignature(tool)}`;
+}
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 /** The longest delay a Node timer takes. */
@@ -121,12 +181,12 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
     'WrongStack ToolFlow: run a short JavaScript program that calls tools as async functions and returns only its result.',
   usageHint:
     'WRONGSTACK TOOLFLOW — compose several tool calls in one step:\n\n' +
-    '- `script` is the body of an async function: use `await`, loops, and `return` the value you want back.\n' +
+    '- `script` is the body of an async JavaScript or TypeScript function: use `await`, loops, and `return` the value you want back.\n' +
     '- Set `description` to a short human-readable purpose shown in the activity history. Await every tool call before returning.\n' +
-    '- Call a tool as `await tools.read({ path: "src/a.ts" })` or `await tools.call("codebase-search", { query: "x" })`. ' +
+    '- Call a tool as `await tools.read({ path: "src/a.ts" })`, via namespace `await tools.codebase.search({ query: "x" })`, or `await tools.call("codebase-search", { query: "x" })`. ' +
     'Each call returns the tool result as text (JSON.parse it when it is JSON) and throws when the tool fails.\n' +
-    '- `Promise.all` runs calls side by side; `console.log` lines come back with the result.\n' +
-    '- `tools.names()` lists the enabled catalog, including deferred tools. `tools.describe(name)` returns input/output schemas and usage guidance without a tool call. `tools.data(name, input)` returns validated structured JSON for tools declaring outputSchema; inspect that schema first. Existing tools.call/name calls still return text. Use exact names with tools.call for hyphens or reserved names (`call`, `data`, `names`, `describe`).\n' +
+    '- `Promise.all` runs calls side by side; `mapConcurrent(items, limit, fn)` bounds concurrency; `console.log` lines come back with the result.\n' +
+    '- `tools.names()` lists the enabled catalog, including deferred tools. `tools.signatures(filter?)` returns compact TypeScript signatures for discovery without a tool call. `tools.describe(name)` returns full input/output schemas and usage guidance. `tools.data(name, input)` (or `tools.data.read(input)` / `tools.data.codebase.search(input)`) returns validated structured JSON for tools declaring outputSchema; inspect that schema first. Existing tools.call/name calls still return text. Use exact names with tools.call for hyphens or reserved names (`call`, `data`, `names`, `describe`, `signatures`).\n' +
     '- The returned value, call summary, measured byte counts, and console output enter the conversation; intermediate tool results do not. Filter and summarize in the script.\n' +
     '- There is no filesystem, network or process access except through tools, and every call is checked and confirmed exactly like a direct call.\n' +
     `- The script stops after ${DEFAULT_TIMEOUT_MS / 1000}s unless you set \`timeout_ms\` (0 = no limit), and when it computes for ${MAX_UNPAUSED_MS / 1000}s without awaiting anything. \`max_calls\` caps its tool calls if you want a cap.`,
@@ -189,6 +249,13 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
     const catalog = (ctx.catalogTools ?? ctx.tools).filter(
       (tool) => tool.name !== TOOL_SCRIPT_NAME,
     );
+    const catalogByName = new Map<string, Tool>();
+    for (const tool of catalog) {
+      catalogByName.set(tool.name, tool);
+      for (const alias of tool.aliases ?? []) {
+        if (!catalogByName.has(alias)) catalogByName.set(alias, tool);
+      }
+    }
     const toolNames = catalog.map((tool) => tool.name);
     const callableNames = catalog.flatMap((tool) => [tool.name, ...(tool.aliases ?? [])]);
 
@@ -323,16 +390,20 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
                 `Tool "${name}" did not supply structured output. The tool already ran; do not repeat mutations.`,
               );
             } else {
+              const message = result.isError
+                ? maybeAppendSignatureHint(result.content, catalogByName.get(name))
+                : result.content;
               settle(
                 !result.isError,
-                result.content,
+                message,
                 resultFormat && !result.isError ? { value: result.data } : undefined,
               );
             }
           },
           (err: unknown) => {
             record.done = true;
-            settle(false, err instanceof Error ? err.message : String(err));
+            const rawMessage = err instanceof Error ? err.message : String(err);
+            settle(false, maybeAppendSignatureHint(rawMessage, catalogByName.get(name)));
           },
         );
       }
@@ -350,10 +421,64 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
       const dataFn = vm.newFunction('data', (nameHandle, inputHandle) =>
         callTool(nameHandle, inputHandle, 'data'),
       );
+      // Attach structured-output shortcuts directly on `tools.data` (e.g. `tools.data.read(...)`,
+      // `tools.data.codebase.search(...)`) for tools declaring `outputSchema`.
+      const structuredCatalog = catalog.filter((tool) => tool.outputSchema !== undefined);
+      const dataCallableNames = structuredCatalog.flatMap((tool) => [
+        tool.name,
+        ...(tool.aliases ?? []),
+      ]);
+      for (const name of dataCallableNames) {
+        if (RESERVED_FUNCTION_PROPS.has(name)) continue;
+        const fn = vm.newFunction(name, (inputHandle) => {
+          const nameHandle = vm.newString(name);
+          try {
+            return callTool(nameHandle, inputHandle, 'data');
+          } finally {
+            nameHandle.dispose();
+          }
+        });
+        vm.setProp(dataFn, name, fn);
+        fn.dispose();
+      }
+      const occupiedDataTopLevel = new Set<string>([
+        ...RESERVED_FUNCTION_PROPS,
+        ...dataCallableNames,
+      ]);
+      const dataNamespaces = new Map<string, Map<string, string>>();
+      for (const tool of structuredCatalog) {
+        const parsed = splitToolNamespace(tool.name);
+        if (!parsed || occupiedDataTopLevel.has(parsed.namespace)) continue;
+        let methods = dataNamespaces.get(parsed.namespace);
+        if (!methods) {
+          methods = new Map<string, string>();
+          dataNamespaces.set(parsed.namespace, methods);
+        }
+        if (!methods.has(parsed.method)) {
+          methods.set(parsed.method, tool.name);
+        }
+      }
+      for (const [namespace, methods] of dataNamespaces) {
+        const nsObject = vm.newObject();
+        for (const [method, fullName] of methods) {
+          const fn = vm.newFunction(method, (inputHandle) => {
+            const nameHandle = vm.newString(fullName);
+            try {
+              return callTool(nameHandle, inputHandle, 'data');
+            } finally {
+              nameHandle.dispose();
+            }
+          });
+          vm.setProp(nsObject, method, fn);
+          fn.dispose();
+        }
+        vm.setProp(dataFn, namespace, nsObject);
+        nsObject.dispose();
+      }
       vm.setProp(toolsObject, 'data', dataFn);
       dataFn.dispose();
       for (const name of callableNames) {
-        if (['call', 'data', 'names', 'describe'].includes(name)) continue;
+        if (RESERVED_TOOL_HELPERS.has(name)) continue;
         const fn = vm.newFunction(name, (inputHandle) => {
           const nameHandle = vm.newString(name);
           try {
@@ -364,6 +489,38 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
         });
         vm.setProp(toolsObject, name, fn);
         fn.dispose();
+      }
+      // Attach collision-safe grouped namespaces (e.g. `tools.codebase.search`, `tools.lsp.diagnostics`).
+      const occupiedTopLevel = new Set<string>([...RESERVED_TOOL_HELPERS, ...callableNames]);
+      const namespaces = new Map<string, Map<string, string>>();
+      for (const tool of catalog) {
+        const parsed = splitToolNamespace(tool.name);
+        if (!parsed || occupiedTopLevel.has(parsed.namespace)) continue;
+        let methods = namespaces.get(parsed.namespace);
+        if (!methods) {
+          methods = new Map<string, string>();
+          namespaces.set(parsed.namespace, methods);
+        }
+        if (!methods.has(parsed.method)) {
+          methods.set(parsed.method, tool.name);
+        }
+      }
+      for (const [namespace, methods] of namespaces) {
+        const nsObject = vm.newObject();
+        for (const [method, fullName] of methods) {
+          const fn = vm.newFunction(method, (inputHandle) => {
+            const nameHandle = vm.newString(fullName);
+            try {
+              return callTool(nameHandle, inputHandle);
+            } finally {
+              nameHandle.dispose();
+            }
+          });
+          vm.setProp(nsObject, method, fn);
+          fn.dispose();
+        }
+        vm.setProp(toolsObject, namespace, nsObject);
+        nsObject.dispose();
       }
       callFn.dispose();
       const namesFn = vm.newFunction('names', () => {
@@ -377,9 +534,33 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
       });
       vm.setProp(toolsObject, 'names', namesFn);
       namesFn.dispose();
+      const signaturesFn = vm.newFunction('signatures', (filterHandle) => {
+        const filter = filterHandle === undefined ? undefined : vm.dump(filterHandle);
+        let matched: readonly Tool[];
+        if (typeof filter === 'string' && filter.trim()) {
+          const query = filter.trim().toLowerCase();
+          matched = catalog.filter(
+            (entry) =>
+              entry.name.toLowerCase().includes(query) ||
+              (entry.description?.toLowerCase().includes(query) ?? false),
+          );
+        } else if (Array.isArray(filter)) {
+          const wanted = new Set(filter.filter((v): v is string => typeof v === 'string'));
+          matched = catalog.filter(
+            (entry) =>
+              wanted.has(entry.name) ||
+              (entry.aliases?.some((alias) => wanted.has(alias)) ?? false),
+          );
+        } else {
+          matched = catalog;
+        }
+        return vm.newString(formatToolCatalogSignatures(matched));
+      });
+      vm.setProp(toolsObject, 'signatures', signaturesFn);
+      signaturesFn.dispose();
       const describeFn = vm.newFunction('describe', (nameHandle) => {
         const name = vm.getString(nameHandle);
-        const tool = catalog.find((entry) => entry.name === name || entry.aliases?.includes(name));
+        const tool = catalogByName.get(name);
         if (!tool)
           return {
             error: vm.newError(
@@ -428,9 +609,24 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
       vm.setProp(vm.global, 'console', consoleObject);
       consoleObject.dispose();
 
-      const evaluated = enter(() =>
-        vm.evalCode(`(async () => {\n${script}\n})()`, 'tool_script.js'),
-      );
+      const helperEval = enter(() => vm.evalCode(VM_HELPERS_BOOTSTRAP, 'toolflow-helpers.js'));
+      if (helperEval.error) {
+        helperEval.error.dispose();
+      } else {
+        helperEval.value.dispose();
+      }
+
+      let evaluated = enter(() => vm.evalCode(`(async () => {\n${script}\n})()`, 'tool_script.js'));
+      if (evaluated.error) {
+        const firstError = vm.dump(evaluated.error) as { name?: string; message?: string };
+        if (firstError?.name === 'SyntaxError') {
+          const stripped = stripTypeScriptToJs(script);
+          if (stripped !== undefined) {
+            evaluated.error.dispose();
+            evaluated = enter(() => vm.evalCode(stripped, 'tool_script.js'));
+          }
+        }
+      }
       if (evaluated.error) {
         const error = vm.dump(evaluated.error) as { name?: string; message?: string };
         evaluated.error.dispose();

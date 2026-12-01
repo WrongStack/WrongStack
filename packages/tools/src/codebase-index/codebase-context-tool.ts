@@ -157,6 +157,27 @@ const codebaseContextToolBase: Tool<CodebaseContextInput, CodebaseContextOutput>
     required: ['query'],
     additionalProperties: false,
   },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      query: { type: 'string' },
+      entries: { type: 'array', items: { type: 'object' } },
+      seedCount: { type: 'integer', minimum: 0 },
+      semanticSeedCount: { type: 'integer', minimum: 0 },
+      totalCandidates: { type: 'integer', minimum: 0 },
+      indexStatus: { type: 'string', enum: ['ok', 'no-matches', 'unranked'] },
+      stale: { type: 'boolean' },
+      note: { type: 'string' },
+    },
+    required: [
+      'query',
+      'entries',
+      'seedCount',
+      'semanticSeedCount',
+      'totalCandidates',
+      'indexStatus',
+    ],
+  },
   async execute(input, ctx, execOpts) {
     const query = typeof input.query === 'string' ? input.query.trim() : '';
     if (query.length === 0) {

@@ -146,4 +146,48 @@ describe('shared system contract', () => {
     expect(identities[2]).toContain('## Core principles');
     expect(identities[3]).toBe(identities[0]);
   });
+
+  it.each(['default', 'lite', 'pro', 'scout', 'quick'] as const)(
+    'advertises deferred ToolFlow discovery in %s when tool_script is in catalogTools, and omits it when disabled or direct',
+    async (systemVariant) => {
+      const builder = new DefaultSystemPromptBuilder({ injectMemory: false });
+      const stub = (name: string) =>
+        ({
+          name,
+          description: name,
+          inputSchema: { type: 'object' },
+          permission: 'auto',
+          mutating: false,
+          async execute() {},
+        }) as never;
+      const directGateways = [stub('tool_search'), stub('tool_use')];
+      const withDeferredFlow = await builder.build({
+        cwd: '.',
+        projectRoot: '.',
+        tools: directGateways,
+        catalogTools: [...directGateways, stub('tool_script')],
+        systemVariant,
+      });
+      const deferredText = withDeferredFlow.map((b) => b.text).join('\n');
+      expect(deferredText).toContain('search `tool_script` with `tool_search`');
+
+      const withoutFlow = await builder.build({
+        cwd: '.',
+        projectRoot: '.',
+        tools: directGateways,
+        catalogTools: directGateways,
+        systemVariant,
+      });
+      expect(withoutFlow.map((b) => b.text).join('\n')).not.toContain('search `tool_script`');
+
+      const withDirectFlow = await builder.build({
+        cwd: '.',
+        projectRoot: '.',
+        tools: [...directGateways, stub('tool_script')],
+        catalogTools: [...directGateways, stub('tool_script')],
+        systemVariant,
+      });
+      expect(withDirectFlow.map((b) => b.text).join('\n')).not.toContain('search `tool_script`');
+    },
+  );
 });

@@ -74,7 +74,13 @@ export function appendWorkflowDraftContext(draft: string, context: string): stri
 
 export function preserveWorkflowTags(text: string, original: string): string {
   const { tags } = splitWorkflowTags(original);
-  return tags.length ? joinWorkflowDraft(splitWorkflowTags(text).body, tags) : text;
+  if (!tags.length) return text;
+  const merged = joinWorkflowDraft(splitWorkflowTags(text).body, tags);
+  // Tags survive only onto a draft that still parses them: a rewritten prompt
+  // starting with "/" is a command, and appending tags there strands them as
+  // literal text this module's own parser refuses (acceptsWorkflowTags), so
+  // the text is kept untouched instead.
+  return splitWorkflowTags(merged).tags.length === tags.length ? merged : text;
 }
 
 function editWorkflowTag(draft: string, tag: WorkflowTag, toggle: boolean): string {

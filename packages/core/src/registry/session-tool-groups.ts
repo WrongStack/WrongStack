@@ -283,6 +283,9 @@ function groupState(
       ),
     };
   }
+  if (group === 'toolflow') {
+    return { ...base, enabled: true };
+  }
   if (group === 'browser' && ctx.meta?.['systemPromptVariant'] !== 'quick') {
     return { ...base, enabled: hostToolPolicy.get(ctx)?.browserToolsEnabled === true };
   }

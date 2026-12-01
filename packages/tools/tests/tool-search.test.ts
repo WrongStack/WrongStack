@@ -777,4 +777,39 @@ describe('toolSearchTool MCP suggestions', () => {
     expect(rendered).toContain('server "github"');
     expect(rendered).toContain('100% name match');
   });
+
+  it('includes compact TypeScript signature on schemaOmitted results', async () => {
+    const ctx = makeCtx([
+      { name: 'alpha_one', description: 'Codebase helper 1', permission: 'auto', mutating: false },
+      { name: 'alpha_two', description: 'Codebase helper 2', permission: 'auto', mutating: false },
+      {
+        name: 'alpha_three',
+        description: 'Codebase helper 3',
+        permission: 'auto',
+        mutating: false,
+      },
+      {
+        name: 'alpha_four',
+        description: 'Codebase helper 4',
+        permission: 'auto',
+        mutating: false,
+        inputSchema: {
+          type: 'object',
+          properties: { query: { type: 'string' }, limit: { type: 'integer' } },
+          required: ['query'],
+        },
+        outputSchema: {
+          type: 'object',
+          properties: { total: { type: 'integer' } },
+          required: ['total'],
+        },
+      },
+    ]);
+    const result = await executeToolSearch({ query: 'alpha' }, ctx);
+    const omitted = result.tools.find((t) => t.name === 'alpha_four');
+    expect(omitted?.schemaOmitted).toBe(true);
+    expect(omitted?.signature).toBe(
+      'alpha_four(input: { query: string; limit?: number }): Promise<string> // data: { total: number }',
+    );
+  });
 });

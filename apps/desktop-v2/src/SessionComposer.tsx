@@ -86,6 +86,7 @@ export function SessionComposer({
   onAttachmentsChange,
   onReferencesChange,
   onNavigate,
+  conversationId,
   planDraftStorage,
   refineDraftStorage,
 }: {
@@ -106,6 +107,8 @@ export function SessionComposer({
   onAttachmentsChange: (items: ComposerAttachment[]) => Promise<boolean>;
   onReferencesChange: (refs: ComposerFileReference[]) => Promise<boolean>;
   onNavigate: DesktopCommandContext['navigate'];
+  /** Desktop tab id, so an identity change stays with this tab across an engine restart. */
+  conversationId?: string | undefined;
   /** Native storage for this session's unsaved model plan. */
   planDraftStorage?: FormDraftStorage;
   /** Native storage for a completed refinement review awaiting a decision. */
@@ -789,6 +792,7 @@ export function SessionComposer({
               send={send}
               onSettings={onSettings}
               settingsTarget={settingsSlot}
+              conversationId={conversationId}
             />
             {isAcpProvider(state.provider) && state.model && (
               <ComposerAcpChip

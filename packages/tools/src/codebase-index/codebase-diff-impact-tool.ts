@@ -405,6 +405,38 @@ const codebaseDiffImpactToolBase: Tool<CodebaseDiffImpactInput, CodebaseDiffImpa
     },
     additionalProperties: false,
   },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      status: { type: 'string', enum: ['ok'] },
+      baseRef: { type: 'string' },
+      riskLevel: { type: 'string', enum: ['low', 'medium', 'high'] },
+      summary: { type: 'string' },
+      changedFiles: { type: 'array', items: { type: 'object' } },
+      affectedSymbols: { type: 'array', items: { type: 'object' } },
+      totalCallSites: { type: 'integer', minimum: 0 },
+      affectedProductionFiles: { type: 'array', items: { type: 'string' } },
+      affectedTestFiles: { type: 'array', items: { type: 'string' } },
+      invariantViolations: { type: 'array', items: { type: 'object' } },
+      callSites: { type: 'array', items: { type: 'object' } },
+      recommendedActionPlan: { type: 'array', items: { type: 'string' } },
+      note: { type: 'string' },
+    },
+    required: [
+      'status',
+      'baseRef',
+      'riskLevel',
+      'summary',
+      'changedFiles',
+      'affectedSymbols',
+      'totalCallSites',
+      'affectedProductionFiles',
+      'affectedTestFiles',
+      'invariantViolations',
+      'callSites',
+      'recommendedActionPlan',
+    ],
+  },
   async execute(input, ctx) {
     const projectRoot = ctx.projectRoot ?? ctx.cwd ?? process.cwd();
     const indexDir = codebaseIndexDirOverride(ctx);

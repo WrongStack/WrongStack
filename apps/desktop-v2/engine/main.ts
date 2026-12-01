@@ -93,6 +93,11 @@ await startWebUI({
     : undefined,
   ...(spareClaimFile ? { followSavedDefault: () => spareUnclaimed } : {}),
 });
+const { isDesktopPromptVariant } = await import('./apply-prompt-variant');
+let claimedVariant: string | undefined;
+let pendingNewConversation = false;
+const readyError = (error: unknown) =>
+  JSON.stringify({ error: error instanceof Error ? error.message : String(error) });
 if (spareClaimFile && readyFile) {
   const { writeFile } = await import('node:fs/promises');
   const { spareMaxAge, waitForSpareClaim } = await import('./spare-claim');
@@ -112,32 +117,51 @@ if (spareClaimFile && readyFile) {
   // The host asks a spare it no longer wants to stop the same graceful way.
   const claim = waited && !waited.stop ? waited : await stopUnclaimed();
   try {
+    claimedVariant = claim.systemPromptVariant;
     if (claim.resume) {
       restoreId = claim.fork ? await forkSession(claim.resume) : claim.resume;
     } else {
-      // A new conversation is the session this engine started with; the host only waits for
-      // the readiness answer before it connects.
-      await writeFile(readyFile, JSON.stringify({ sessionId: 'new' }));
+      // The host connects only after the readiness file. The prompt is pinned first.
+      pendingNewConversation = true;
     }
   } catch (error) {
-    await writeFile(
-      readyFile,
-      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
-    );
+    await writeFile(readyFile, readyError(error));
     throw error;
   }
 }
+const pinnedVariant =
+  claimedVariant ??
+  (isDesktopPromptVariant(process.env['WRONGSTACK_DESKTOP_SYSTEM_PROMPT_VARIANT'])
+    ? process.env['WRONGSTACK_DESKTOP_SYSTEM_PROMPT_VARIANT']
+    : undefined);
+// The host is still waiting whenever a readiness file was requested. Pin the
+// tab's prompt before that file exists, so the first message cannot use the
+// profile default this process booted with.
+const pinPrompt = async (): Promise<void> => {
+  if (!pinnedVariant || !readyFile) return;
+  const { applyDesktopPromptVariant } = await import('./apply-prompt-variant');
+  await applyDesktopPromptVariant(port, accessToken, pinnedVariant);
+};
 if (restoreId && readyFile) {
   const { writeFile } = await import('node:fs/promises');
   const { restoreEngineSession } = await import('./restore-session');
   try {
+    // Before resume seeds the recorded conversation: that seed reads the live
+    // config, and a spare is still on the profile default until this runs.
+    await pinPrompt();
     const sessionId = await restoreEngineSession(port, accessToken, restoreId);
     await writeFile(readyFile, JSON.stringify({ sessionId }));
   } catch (error) {
-    await writeFile(
-      readyFile,
-      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
-    );
+    await writeFile(readyFile, readyError(error));
+    throw error;
+  }
+} else if (pendingNewConversation && readyFile) {
+  const { writeFile } = await import('node:fs/promises');
+  try {
+    await pinPrompt();
+    await writeFile(readyFile, JSON.stringify({ sessionId: 'new' }));
+  } catch (error) {
+    await writeFile(readyFile, readyError(error));
     throw error;
   }
 }

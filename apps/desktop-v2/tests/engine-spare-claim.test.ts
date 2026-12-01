@@ -23,6 +23,16 @@ describe('spare engine claim', () => {
     expect(parseSpareClaim('{"resume":"a","fork":true}')).toEqual({ resume: 'a', fork: true });
     expect(parseSpareClaim('{"stop":true}')).toEqual({ fork: false, stop: true });
     expect(parseSpareClaim('{"stop":"yes"}')).toEqual({ fork: false });
+    expect(parseSpareClaim('{"systemPromptVariant":"quick"}')).toEqual({
+      fork: false,
+      systemPromptVariant: 'quick',
+    });
+    expect(parseSpareClaim('{"resume":"s1","systemPromptVariant":"lite"}')).toEqual({
+      resume: 's1',
+      fork: false,
+      systemPromptVariant: 'lite',
+    });
+    expect(parseSpareClaim('{"systemPromptVariant":"huge"}')).toBeNull();
     for (const bad of ['', '{', '[]', 'null', '{"resume":""}', '{"resume":7}'])
       expect(parseSpareClaim(bad), bad).toBeNull();
   });

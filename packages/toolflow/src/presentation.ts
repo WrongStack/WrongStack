@@ -55,9 +55,17 @@ export function toolFlowMetrics(output: unknown): ToolFlowMetrics | undefined {
     : undefined;
 }
 
+export function toolFlowReductionPercent(output: unknown): number | undefined {
+  const metrics = toolFlowMetrics(output);
+  if (!metrics || metrics.toolResultBytes <= 0) return undefined;
+  const saved = metrics.toolResultBytes - metrics.returnedBytes;
+  return Math.round((saved / metrics.toolResultBytes) * 1000) / 10;
+}
+
 export function toolFlowMetricsLabel(output: unknown): string | undefined {
   const metrics = toolFlowMetrics(output);
-  return metrics
-    ? `${metrics.calls} calls${metrics.failedCalls ? ` · ${metrics.failedCalls} failed` : ''} · ${metrics.toolResultBytes} B tool results → ${metrics.returnedBytes} B script return`
-    : undefined;
+  if (!metrics) return undefined;
+  const pct = toolFlowReductionPercent(output);
+  const savings = pct !== undefined && pct > 0 ? ` (${pct}% smaller)` : '';
+  return `${metrics.calls} calls${metrics.failedCalls ? ` · ${metrics.failedCalls} failed` : ''} · ${metrics.toolResultBytes} B tool results → ${metrics.returnedBytes} B script return${savings}`;
 }

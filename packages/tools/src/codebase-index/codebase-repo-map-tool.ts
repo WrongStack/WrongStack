@@ -71,6 +71,26 @@ const codebaseRepoMapToolBase: Tool<CodebaseRepoMapInput, CodebaseRepoMapOutput>
     },
     additionalProperties: false,
   },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      status: { type: 'string', enum: ['ok'] },
+      map: { type: 'string' },
+      filesCount: { type: 'integer', minimum: 0 },
+      totalFilesScanned: { type: 'integer', minimum: 0 },
+      estimatedTokens: { type: 'integer', minimum: 0 },
+      rankedFiles: { type: 'array', items: { type: 'string' } },
+      note: { type: 'string' },
+    },
+    required: [
+      'status',
+      'map',
+      'filesCount',
+      'totalFilesScanned',
+      'estimatedTokens',
+      'rankedFiles',
+    ],
+  },
   // Failures THROW so the executor marks the call is_error (a returned
   // `status: 'error'` payload was recorded as a successful call).
   async execute(input, ctx) {

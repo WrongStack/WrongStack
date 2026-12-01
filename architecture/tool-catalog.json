@@ -1388,6 +1388,37 @@
         ],
         "additionalProperties": false
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "incoming",
+              "outgoing",
+              "both"
+            ]
+          },
+          "incoming": {
+            "type": "object"
+          },
+          "outgoing": {
+            "type": "object"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "symbol",
+          "direction",
+          "total"
+        ]
+      },
       "icon": "index",
       "category": "Project",
       "usageHint": "UNIFIED CALL-GRAPH LOOKUP:\n\n- `direction: \"incoming\"` (default) finds who calls the symbol.\n- `direction: \"outgoing\"` finds what the symbol calls.\n- `direction: \"both\"` runs both queries in parallel in one tool call.\n- Pass `file` to disambiguate when multiple symbols share a name, and `transitive: true` for multi-hop chains.",
@@ -1443,6 +1474,54 @@
         ],
         "additionalProperties": false
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "seedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "semanticSeedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalCandidates": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "indexStatus": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "no-matches",
+              "unranked"
+            ]
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "entries",
+          "seedCount",
+          "semanticSeedCount",
+          "totalCandidates",
+          "indexStatus"
+        ]
+      },
       "icon": "index",
       "category": "Project",
       "usageHint": "START HERE FOR ANY TASK THAT SPANS MORE THAN ONE FILE:\n\n- Describe the task, not a symbol name: `codebase-context({ query: \"retry a provider request after a 429\" })`.\n- Prefer this over `codebase-search` when you do not already know the symbol you want; prefer `codebase-search` when you do.\n- Use the returned `file` + `line` to `read` only the parts you need, instead of reading whole files.\n- `matched: true` means the file matched the query directly; the rest were reached through the graph.\n- `relevance` is relative to this answer only (top result is always 1.0) — never compare it across queries.\n- Narrow with `pathPrefix: \"packages/core\"` when you already know the area.\n- If the call fails because no index exists, run `/codebase-reindex` (or `codebase-index`) first.",
@@ -1494,6 +1573,94 @@
           }
         },
         "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "baseRef": {
+            "type": "string"
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "changedFiles": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "affectedSymbols": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "totalCallSites": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "affectedProductionFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "affectedTestFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "invariantViolations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "callSites": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "recommendedActionPlan": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "baseRef",
+          "riskLevel",
+          "summary",
+          "changedFiles",
+          "affectedSymbols",
+          "totalCallSites",
+          "affectedProductionFiles",
+          "affectedTestFiles",
+          "invariantViolations",
+          "callSites",
+          "recommendedActionPlan"
+        ]
       },
       "icon": "index",
       "category": "Project",
@@ -1591,6 +1758,110 @@
           "symbol"
         ],
         "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "totalCallSites": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "affectedProductionFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "affectedTestFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "callSites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer"
+                },
+                "callerName": {
+                  "type": "string"
+                },
+                "callerKind": {
+                  "type": "string"
+                },
+                "callType": {
+                  "type": "string"
+                },
+                "isTest": {
+                  "type": "boolean"
+                },
+                "indirect": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "file",
+                "line",
+                "callerName",
+                "callerKind",
+                "callType",
+                "isTest"
+              ]
+            }
+          },
+          "recommendedActionPlan": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "symbolFound": {
+            "type": "boolean"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "symbol",
+          "riskLevel",
+          "summary",
+          "totalCallSites",
+          "affectedProductionFiles",
+          "affectedTestFiles",
+          "callSites",
+          "recommendedActionPlan"
+        ]
       },
       "icon": "index",
       "category": "Project",
@@ -1883,6 +2154,49 @@
         },
         "additionalProperties": false
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "map": {
+            "type": "string"
+          },
+          "filesCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalFilesScanned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "estimatedTokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rankedFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "map",
+          "filesCount",
+          "totalFilesScanned",
+          "estimatedTokens",
+          "rankedFiles"
+        ]
+      },
       "icon": "index",
       "category": "Project",
       "usageHint": "USE AT THE START OF COMPLEX OR REPOSITORY-WIDE TASKS:\n\n- Call with default parameters to get a global architecture map within ~1200 tokens.\n- The `1.00 = most central` scores are relative to this repository only; never compare them across projects.\n- Pass `focusFiles: [\"src/auth.ts\"]` to put specific files at the head of the map alongside the central ones.\n- Use the returned line numbers (e.g. `/* L32-L45 */`) to navigate or partially read only the functions you need.\n- Falls back to a filename heuristic when the index has not been built yet; run `/codebase-reindex` to get the ranked map.",
@@ -2003,6 +2317,73 @@
           "query"
         ]
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "symbol": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "file": {
+                      "type": "string"
+                    },
+                    "line": {
+                      "type": "integer"
+                    },
+                    "signature": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "kind",
+                    "file",
+                    "line"
+                  ]
+                },
+                "score": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "symbol",
+                "score"
+              ]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "query": {
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "indexStatus": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "results",
+          "total",
+          "query"
+        ]
+      },
       "icon": "index",
       "category": "Project",
       "usageHint": "FIRST CHOICE FOR INDEXABLE CODE UNDERSTANDING:\n\n- Call before broad `tree`, `glob`, or `grep` exploration when locating symbols, concepts, definitions, or candidate modules.\n- `kind` filter is very useful (e.g. only functions or only interfaces).\n- Combine with `file` filter to scope to a specific directory or module.\n- If `indexStatus` reports no persisted data, run `codebase-index` and retry.",
@@ -2063,6 +2444,74 @@
         ],
         "additionalProperties": false
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "isDir": {
+            "type": "boolean"
+          },
+          "skeleton": {
+            "type": "string"
+          },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "originalLines": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "skeletonLines": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tokenSavingsPercent": {
+                "type": "number"
+              },
+              "symbolCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "fileCount": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "originalLines",
+              "skeletonLines",
+              "tokenSavingsPercent",
+              "symbolCount"
+            ]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "omittedFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "moreFiles": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "isDir",
+          "skeleton",
+          "stats"
+        ]
+      },
       "icon": "index",
       "category": "Project",
       "usageHint": "FIRST CHOICE FOR MODULE CONTRACT & OUTLINE UNDERSTANDING:\n\n- Call on large source files to inspect signatures, types, and exports before issuing a full `read`.\n- Call on directories to generate a compact repository or module map.\n- Use `includeDocs: true` (default) to keep API documentation.\n- Use `collapseImports: true` to further compress import-heavy modules.",
@@ -2090,6 +2539,49 @@
         "type": "object",
         "properties": {},
         "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "totalSymbols": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalFiles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "byLang": {
+            "type": "object"
+          },
+          "byKind": {
+            "type": "object"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "indexPath": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "statsAvailable": {
+            "type": "boolean"
+          },
+          "indexStatus": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "totalSymbols",
+          "totalFiles",
+          "byLang",
+          "byKind",
+          "sizeBytes",
+          "indexPath"
+        ]
       },
       "icon": "index",
       "category": "Project",
@@ -2128,6 +2620,56 @@
           }
         },
         "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "no_tests_found"
+            ]
+          },
+          "discoveredSuites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "testsRun": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "passed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "durationMs": {
+            "type": "number",
+            "minimum": 0
+          },
+          "output": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "discoveredSuites",
+          "testsRun",
+          "passed",
+          "failed",
+          "durationMs",
+          "output"
+        ]
       },
       "icon": "test",
       "category": "Code Quality",
@@ -4124,6 +4666,17 @@
           "action"
         ]
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
       "icon": "task",
       "category": "Project",
       "usageHint": "Track substantial or multi-step work so it survives the session; a trivial edit or a question needs no card. Work stays on ONE board: call list_boards first and add_task to the board this project already uses. create_board is for a genuinely separate line of work, not for each new piece of it — a second board splits the same effort in two, and a board holding a single card is the usual sign. Common flow: list_boards or search_tasks to orient, add_task to record work, start_task when you begin, update_check with checkStatus \"passed\" to tick acceptance criteria (read their ids from get_task), then transition_task. On a managed board a refused transition names the field it wants — supply it and retry. When the acceptance criterion is something a machine can run, say so: set checkType (\"command\", \"test\", \"file_exists\", \"file_matches\", \"git_diff\", \"metric\") and put the command, pattern or path in checkNotes, then verify_completion executes it and the result is real evidence. Leave checkType off (or \"manual\") only for criteria that genuinely need a human eye — a manual check records your assertion, it does not test anything. Goal metrics pass when current >= target by default; when lower is better (error rate, cost ceiling, latency, open-bug count), pass metricDirection \"at_most\" with add_goal_metric / update_goal_metric so verification compares current <= target instead. Do not invent filler cards or re-open completed cards; once all required cards are Done and verified, finish immediately.",
@@ -5805,7 +6358,7 @@
       },
       "icon": "meta",
       "category": "Meta",
-      "usageHint": "WRONGSTACK TOOLFLOW — compose several tool calls in one step:\n\n- `script` is the body of an async function: use `await`, loops, and `return` the value you want back.\n- Set `description` to a short human-readable purpose shown in the activity history. Await every tool call before returning.\n- Call a tool as `await tools.read({ path: \"src/a.ts\" })` or `await tools.call(\"codebase-search\", { query: \"x\" })`. Each call returns the tool result as text (JSON.parse it when it is JSON) and throws when the tool fails.\n- `Promise.all` runs calls side by side; `console.log` lines come back with the result.\n- `tools.names()` lists the enabled catalog, including deferred tools. `tools.describe(name)` returns input/output schemas and usage guidance without a tool call. `tools.data(name, input)` returns validated structured JSON for tools declaring outputSchema; inspect that schema first. Existing tools.call/name calls still return text. Use exact names with tools.call for hyphens or reserved names (`call`, `data`, `names`, `describe`).\n- The returned value, call summary, measured byte counts, and console output enter the conversation; intermediate tool results do not. Filter and summarize in the script.\n- There is no filesystem, network or process access except through tools, and every call is checked and confirmed exactly like a direct call.\n- The script stops after 120s unless you set `timeout_ms` (0 = no limit), and when it computes for 5s without awaiting anything. `max_calls` caps its tool calls if you want a cap.",
+      "usageHint": "WRONGSTACK TOOLFLOW — compose several tool calls in one step:\n\n- `script` is the body of an async JavaScript or TypeScript function: use `await`, loops, and `return` the value you want back.\n- Set `description` to a short human-readable purpose shown in the activity history. Await every tool call before returning.\n- Call a tool as `await tools.read({ path: \"src/a.ts\" })`, via namespace `await tools.codebase.search({ query: \"x\" })`, or `await tools.call(\"codebase-search\", { query: \"x\" })`. Each call returns the tool result as text (JSON.parse it when it is JSON) and throws when the tool fails.\n- `Promise.all` runs calls side by side; `mapConcurrent(items, limit, fn)` bounds concurrency; `console.log` lines come back with the result.\n- `tools.names()` lists the enabled catalog, including deferred tools. `tools.signatures(filter?)` returns compact TypeScript signatures for discovery without a tool call. `tools.describe(name)` returns full input/output schemas and usage guidance. `tools.data(name, input)` (or `tools.data.read(input)` / `tools.data.codebase.search(input)`) returns validated structured JSON for tools declaring outputSchema; inspect that schema first. Existing tools.call/name calls still return text. Use exact names with tools.call for hyphens or reserved names (`call`, `data`, `names`, `describe`, `signatures`).\n- The returned value, call summary, measured byte counts, and console output enter the conversation; intermediate tool results do not. Filter and summarize in the script.\n- There is no filesystem, network or process access except through tools, and every call is checked and confirmed exactly like a direct call.\n- The script stops after 120s unless you set `timeout_ms` (0 = no limit), and when it computes for 5s without awaiting anything. `max_calls` caps its tool calls if you want a cap.",
       "issues": [],
       "color": "#cbd5e1"
     },
@@ -6049,7 +6602,7 @@
     "descriptions": 80,
     "icons": 80,
     "selection": 48,
-    "outputSchemas": 4,
+    "outputSchemas": 14,
     "usageHints": 77
   },
   "schemaMeasurements": {

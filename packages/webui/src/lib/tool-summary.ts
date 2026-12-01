@@ -12,4 +12,5 @@ export {
   toolDisplayName,
   toolFlowInput,
   toolFlowMetricsLabel,
+  toolFlowReductionPercent,
 } from '@wrongstack/tools/tool-summary';

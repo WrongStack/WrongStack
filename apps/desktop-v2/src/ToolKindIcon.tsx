@@ -1,6 +1,7 @@
 import {
   Bot,
   Brain,
+  Code2,
   FilePenLine,
   FileText,
   GitBranch,
@@ -15,8 +16,9 @@ import {
 } from 'lucide-react';
 
 const FAMILIES: ReadonlyArray<[RegExp, LucideIcon, string]> = [
+  [/^tool_script$/, Code2, 'toolflow'],
   [/^(browser|web|fetch|http|url)/, Globe2, 'web'],
-  [/(bash|shell|terminal|exec|powershell|process|tool_script)/, TerminalSquare, 'shell'],
+  [/(bash|shell|terminal|exec|powershell|process)/, TerminalSquare, 'shell'],
   [/^git|worktree|commit|diff/, GitBranch, 'git'],
   [/(memory|sage|recall|remember|brain)/, Brain, 'memory'],
   [/(kanban|todo|task|goal|sdd|board)/, KanbanSquare, 'plan'],

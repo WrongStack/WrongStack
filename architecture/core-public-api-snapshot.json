@@ -1094,7 +1094,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core",
       "sourceFiles": 82,
-      "sourceLines": 17760
+      "sourceLines": 17770
     },
     {
       "directory": "design",
@@ -1185,7 +1185,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime composition",
       "sourceFiles": 14,
-      "sourceLines": 2707
+      "sourceLines": 2710
     },
     {
       "directory": "replay",

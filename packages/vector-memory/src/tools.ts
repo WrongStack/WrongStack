@@ -105,6 +105,14 @@ function vectorMemoryRememberTool(
       required: ['text'],
       additionalProperties: false,
     },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        hasVector: { type: 'boolean' },
+      },
+      required: ['id', 'hasVector'],
+    },
     execute: async (input) => {
       const entry = await store.remember(input);
       return { id: entry.id, hasVector: entry.vector !== undefined };
@@ -181,6 +189,26 @@ function vectorMemorySearchTool(
       },
       required: ['query'],
       additionalProperties: false,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        hits: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              score: { type: 'number' },
+              text: { type: 'string' },
+              summary: { type: 'string' },
+              tags: { type: 'array', items: { type: 'string' } },
+            },
+            required: ['id', 'score', 'text', 'tags'],
+          },
+        },
+      },
+      required: ['hits'],
     },
     execute: async (input, ctx) => {
       const normalizedLimit =
@@ -269,6 +297,9 @@ function vectorMemoryStatsTool(
       properties: {},
       additionalProperties: false,
     },
+    outputSchema: {
+      type: 'object',
+    },
     execute: async () => store.stats(),
   };
 }
@@ -305,6 +336,13 @@ function vectorMemoryForgetTool(store: VectorMemoryStore): Tool<ForgetInput, For
       },
       required: ['id'],
       additionalProperties: false,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        removed: { type: 'boolean' },
+      },
+      required: ['removed'],
     },
     execute: async (input) => {
       // An unknown id THROWS: `{ removed: false }` was recorded as a success.

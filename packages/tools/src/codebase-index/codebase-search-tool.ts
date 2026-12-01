@@ -128,6 +128,38 @@ const codebaseSearchToolBase: Tool<CodebaseSearchInput, CodebaseSearchOutput> = 
     },
     required: ['query'],
   },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      results: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            symbol: {
+              type: 'object',
+              properties: {
+                name: { type: 'string' },
+                kind: { type: 'string' },
+                file: { type: 'string' },
+                line: { type: 'integer' },
+                signature: { type: 'string' },
+              },
+              required: ['name', 'kind', 'file', 'line'],
+            },
+            score: { type: 'number' },
+          },
+          required: ['symbol', 'score'],
+        },
+      },
+      total: { type: 'integer', minimum: 0 },
+      query: { type: 'string' },
+      stale: { type: 'boolean' },
+      indexStatus: { type: 'string' },
+      note: { type: 'string' },
+    },
+    required: ['results', 'total', 'query'],
+  },
   async execute(input, ctx, execOpts) {
     if (!input?.query || typeof input.query !== 'string' || !input.query.trim()) {
       throw new ToolValidationError({

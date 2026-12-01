@@ -106,12 +106,28 @@ const ENGINE_STOP_GRACE: Duration = Duration::from_secs(12);
 /// Avoid repeatedly invoking the OS stop command while the exit watcher is catching up.
 const ENGINE_STOP_RETRY: Duration = Duration::from_secs(1);
 
+/// Identity variants the engine accepts. Same set as `SYSTEM_PROMPT_VARIANTS` in core.
+const PROMPT_VARIANTS: &[&str] = &["lite", "default", "pro", "scout", "quick"];
+
+fn normalize_prompt_variant(value: &str) -> Option<String> {
+    let value = value.trim();
+    PROMPT_VARIANTS
+        .contains(&value)
+        .then(|| value.to_owned())
+}
+
 /// The claim a spare engine waits for: a new conversation, or a recorded one to resume.
-fn spare_claim(history: Option<(&str, bool)>) -> Value {
-    match history {
+/// `variant` is that conversation's system prompt. The spare already booted on the profile
+/// default, and it applies this before it tells the host it is ready.
+fn spare_claim(history: Option<(&str, bool)>, variant: Option<&str>) -> Value {
+    let mut claim = match history {
         Some((source, fork)) => json!({"resume": source, "fork": fork}),
         None => json!({}),
+    };
+    if let Some(variant) = variant {
+        claim["systemPromptVariant"] = json!(variant);
     }
+    claim
 }
 
 /// How an engine's exit is reported. A stop the host requested is a normal stop even when the
@@ -276,6 +292,7 @@ impl HostState {
                     .rename(field(p, "id")?, field(p, "title")?)?;
                 Ok(Value::Null)
             }
+            "session.prompt-variant" => self.set_prompt_variant(p),
             "engine.events" => {
                 let id = field(p, "id")?;
                 if !self.registry.lock().map_err(err)?.contains_session(id)? {
@@ -372,6 +389,16 @@ impl HostState {
         if kind != "terminal" && kind != "agent" {
             return Err("Session kind must be agent or terminal".into());
         }
+        let prompt_variant = match p.get("systemPromptVariant") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(value)) => {
+                Some(normalize_prompt_variant(value).ok_or("Unknown system prompt")?)
+            }
+            Some(_) => return Err("Unknown system prompt".into()),
+        };
+        if kind == "terminal" && prompt_variant.is_some() {
+            return Err("A terminal has no system prompt".into());
+        }
         let project_id = field(p, "projectId")?;
         let workdir = self
             .registry
@@ -422,6 +449,18 @@ impl HostState {
             },
         )?;
         self.registry.lock().map_err(err)?.insert(&s)?;
+        // Named before the engine boots, including a spare that is already running on the
+        // profile default. Reconnect reads the same file back onto the next process.
+        if let Some(variant) = prompt_variant.as_deref() {
+            if let Err(error) = self.write_prompt_variant(&s.id, variant) {
+                let _ = self
+                    .registry
+                    .lock()
+                    .map_err(err)?
+                    .state(&s.id, "error", None, Some(&error));
+                return Err(error);
+            }
+        }
         let result = if kind == "terminal" {
             start_terminal(&s)
         } else if let Some(spare) = &spare {
@@ -529,7 +568,11 @@ impl HostState {
         let next = claim.with_extension("json.tmp");
         std::fs::write(
             &next,
-            serde_json::to_vec(&spare_claim(history)).map_err(err)?,
+            serde_json::to_vec(&spare_claim(
+                history,
+                self.read_prompt_variant(&spare.runtime_id).as_deref(),
+            ))
+            .map_err(err)?,
         )
         .map_err(err)?;
         *spare.claimed.lock().map_err(err)? = Some(std::time::Instant::now());
@@ -568,7 +611,10 @@ impl HostState {
         }
         let (claim, _) = self.spare_files(&spare.runtime_id);
         let next = claim.with_extension("json.tmp");
-        let written = serde_json::to_vec(&spare_claim(Some((history, false))))
+        let written = serde_json::to_vec(&spare_claim(
+            Some((history, false)),
+            self.read_prompt_variant(id).as_deref(),
+        ))
             .map_err(err)
             .and_then(|bytes| std::fs::write(&next, bytes).map_err(err))
             .and_then(|()| publish_claim(&next, &claim));
@@ -1020,6 +1066,12 @@ impl HostState {
             .env("WEBUI_TOKEN", &token)
             .env("WEBUI_STRICT_PORT", "1")
             .env("WRONGSTACK_DESKTOP", "1")
+            // This conversation's prompt, when one was chosen. Absent for a spare,
+            // which learns it from the claim, and for a session opened before the picker.
+            .envs(
+                self.read_prompt_variant(runtime_id)
+                    .map(|variant| ("WRONGSTACK_DESKTOP_SYSTEM_PROMPT_VARIANT", variant)),
+            )
             // The registry already resolved project and profile service roots.
             .env(
                 "WRONGSTACK_DESKTOP_USE_CWD_AS_PROJECT_ROOT",
@@ -1302,6 +1354,49 @@ impl HostState {
             }
         }
     }
+    /// The file that names the system prompt this conversation was opened with.
+    fn prompt_variant_path(&self, id: &str) -> PathBuf {
+        self.dir
+            .join("transcripts")
+            .join(format!("{id}.system-prompt-variant"))
+    }
+    fn read_prompt_variant(&self, id: &str) -> Option<String> {
+        let text = std::fs::read_to_string(self.prompt_variant_path(id)).ok()?;
+        normalize_prompt_variant(&text)
+    }
+    fn write_prompt_variant(&self, id: &str, variant: &str) -> Result<()> {
+        let variant = normalize_prompt_variant(variant).ok_or("Unknown system prompt")?;
+        let path = self.prompt_variant_path(id);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(err)?;
+        }
+        let tmp = path.with_extension("tmp");
+        std::fs::write(&tmp, variant.as_bytes()).map_err(err)?;
+        std::fs::rename(&tmp, &path).map_err(err)?;
+        Ok(())
+    }
+    /// Records a later identity change so a reconnect boots that tab's prompt, not the profile default.
+    fn set_prompt_variant(&self, p: &Value) -> Result<Value> {
+        let id = field(p, "id")?;
+        let variant = p["systemPromptVariant"]
+            .as_str()
+            .and_then(|value| normalize_prompt_variant(value))
+            .ok_or("Unknown system prompt")?;
+        let kind = self
+            .registry
+            .lock()
+            .map_err(err)?
+            .sessions()?
+            .into_iter()
+            .find(|session| session.id == id)
+            .ok_or("Unknown session")?
+            .kind;
+        if kind != "agent" {
+            return Err("A terminal has no system prompt".into());
+        }
+        self.write_prompt_variant(id, &variant)?;
+        Ok(json!({ "systemPromptVariant": variant }))
+    }
     /// The stop file the engine started under `runtime_id` was told to watch.
     fn own_stop_file(&self, runtime_id: &str) -> PathBuf {
         self.dir
@@ -1455,7 +1550,13 @@ impl HostState {
         if !self.registry.lock().map_err(err)?.remove(id)? {
             return Err("Unknown session".into());
         }
-        for extension in ["bin", "jsonl", "events.jsonl", "events.jsonl.seed.json"] {
+        for extension in [
+            "bin",
+            "jsonl",
+            "events.jsonl",
+            "events.jsonl.seed.json",
+            "system-prompt-variant",
+        ] {
             // Best effort: a file still held open is left behind rather than failing the removal.
             let _ = std::fs::remove_file(
                 self.dir
@@ -2266,7 +2367,15 @@ mod history_tests {
         let (claim, _) = host.spare_files("ready");
         let written: Value = serde_json::from_slice(&std::fs::read(&claim).unwrap()).unwrap();
         assert_eq!(written, json!({"resume":"2026-11-12/sess_1","fork":true}));
-        assert_eq!(spare_claim(None), json!({}));
+        assert_eq!(spare_claim(None, None), json!({}));
+        assert_eq!(
+            spare_claim(None, Some("pro")),
+            json!({"systemPromptVariant":"pro"})
+        );
+        assert_eq!(
+            spare_claim(Some(("s", false)), Some("lite")),
+            json!({"resume":"s","fork":false,"systemPromptVariant":"lite"})
+        );
         drop(host);
         // Best effort: the stop request's grace thread still holds the host (and its registry).
         let _ = std::fs::remove_dir_all(dir);

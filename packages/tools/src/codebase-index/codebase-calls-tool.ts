@@ -87,6 +87,17 @@ export const codebaseCallsTool: Tool<CodebaseCallsInput, CodebaseCallsOutput> = 
     required: ['symbol'],
     additionalProperties: false,
   },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      symbol: { type: 'string' },
+      direction: { type: 'string', enum: ['incoming', 'outgoing', 'both'] },
+      incoming: { type: 'object' },
+      outgoing: { type: 'object' },
+      total: { type: 'integer', minimum: 0 },
+    },
+    required: ['symbol', 'direction', 'total'],
+  },
   async execute(input, ctx, opts) {
     if (!input?.symbol || typeof input.symbol !== 'string' || !input.symbol.trim()) {
       throw new ToolValidationError({

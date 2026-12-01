@@ -1,15 +1,9 @@
-import type { Server } from 'node:child_process';
-import { execSync, spawn } from 'node:child_process';
-import * as fs from 'node:fs';
 import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import * as path from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
-// Use workspace package exports so the spec does not depend on untracked dist files.
-import { DefaultSessionStore } from '@wrongstack/core/storage';
-import { resolveWstackPaths } from '@wrongstack/core/utils';
+import { expect } from '@playwright/test';
 import { sidePanel } from './helpers/side-panel';
+import { test } from './helpers/standalone-webui';
 
 /**
  * The four-tab LIVE-RUNS proof — the runtime counterpart of
@@ -17,14 +11,9 @@ import { sidePanel } from './helpers/side-panel';
  * sessions each START A REAL RUN (agent → LLM → streamed reply → usage
  * accounting) while all four tabs sit on ONE page over ONE WebSocket:
  *
- *   1. a local OpenAI-compatible stub provider is registered via
- *      `provider.add` (family `openai-compatible`, baseUrl → this spec's
- *      own HTTP server), so runs complete without any real API key;
- *   2. four seeded sessions (one stub model each) are opened as four tabs;
- *   3. a marker prompt is typed and sent in each tab WITHOUT waiting for
- *      the previous run to finish — the stub delays every completion 4s,
- *      so all four runs are provably in flight at once (every run.result
- *      frame lands after the last send);
+ *   1. a local OpenAI-compatible provider serves the four fixture models;
+ *   2. three seeded tabs are opened beside the startup session;
+ *   3. the provider holds every response until all four requests arrive;
  *   4. the isolation matrix: per tab — own transcript markers visible,
  *      every foreign marker absent from the whole DOM, the header's
  *      provider/model chip shows THIS session's model only, and the tab
@@ -33,10 +22,7 @@ import { sidePanel } from './helpers/side-panel';
  *   5. a second switch cycle re-asserts persistence (nothing was parked,
  *      lost, or swapped by the round trip).
  *
- * Requires the STANDALONE multi-session server, same as
- * e2e/four-tab-no-mixing.spec.ts — the spec restarts it itself so the
- * freshly seeded sessions are listed with a cold agent registry. Skipped
- * unless WEBUI_URL + WEBUI_E2E_TOKEN point at it.
+ * Runs against an isolated standalone WebUI with a loopback provider.
  */
 
 const NAMES = ['ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'] as const;
@@ -44,7 +30,7 @@ type Name = (typeof NAMES)[number];
 
 const PROVIDER_ID = 'e2e-lr-stub';
 const modelFor = (name: Name): string => `e2elr-${name.toLowerCase()}`;
-const sessionIdFor = (name: Name): string => `sess_e2elr_${name.toLowerCase()}`;
+const seededSessionIdFor = (name: Name): string => `sess_e2elr_${name.toLowerCase()}`;
 
 /** Seed-marker count per session (keep replay light; the run adds the rest). */
 const SEED_COUNT = 2;
@@ -79,21 +65,19 @@ const RUN_PROMPT = (name: Name): string =>
     name,
   )} back to me and confirm the model in use.`;
 
-/** ms the stub waits before streaming — keeps all four runs in flight at once. */
-const STUB_DELAY_MS = 4_000;
-
 // ── Stub provider (OpenAI-compatible, on an ephemeral loopback port) ───────
 
 interface StubHandle {
-  server: Server;
   port: number;
   close: () => Promise<void>;
+  releaseReplies: () => void;
   /** chat/completions requests seen, in order (for wire-evidence logging). */
   requests: Array<{ model: string; at: number }>;
 }
 
 async function startStubProvider(): Promise<StubHandle> {
   const requests: StubHandle['requests'] = [];
+  const replies = Promise.withResolvers<void>();
   const server = http.createServer((req, res) => {
     const url = req.url ?? '';
     if (req.method === 'GET' && url.endsWith('/models')) {
@@ -118,7 +102,6 @@ async function startStubProvider(): Promise<StubHandle> {
         }
         const model = typeof body.model === 'string' ? body.model : 'unknown';
         const name = NAMES.find((n) => model === modelFor(n)) ?? ('ALPHA' as Name);
-        requests.push({ model, at: Date.now() });
 
         const lastText = [...(body.messages ?? [])]
           .reverse()
@@ -141,6 +124,7 @@ async function startStubProvider(): Promise<StubHandle> {
         // isolation assertions and shift the token counters this spec
         // asserts exact values for.
         const isRealPrompt = Boolean(lastText);
+        if (isRealPrompt) requests.push({ model, at: Date.now() });
         const echoed = lastText?.match(new RegExp(runMarker(name)))?.[0] ?? '';
         const reply = isRealPrompt
           ? `${replyMarker(name)} acknowledged ${echoed} on model ${model}`
@@ -150,8 +134,9 @@ async function startStubProvider(): Promise<StubHandle> {
           'content-type': 'text/event-stream',
           'cache-control': 'no-cache',
         });
-        // Delay so all four sends happen while every run is still streaming.
-        setTimeout(() => {
+        const ready = isRealPrompt ? replies.promise : Promise.resolve();
+        void ready.then(() => {
+          if (res.destroyed) return;
           const mid = Math.floor(reply.length / 2);
           for (const piece of [reply.slice(0, mid), reply.slice(mid)]) {
             res.write(
@@ -177,7 +162,7 @@ async function startStubProvider(): Promise<StubHandle> {
           );
           res.write('data: [DONE]\n\n');
           res.end();
-        }, STUB_DELAY_MS);
+        });
       });
       return;
     }
@@ -187,245 +172,16 @@ async function startStubProvider(): Promise<StubHandle> {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = (server.address() as AddressInfo).port;
   return {
-    server,
     port,
+    releaseReplies: () => replies.resolve(),
     requests,
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+        replies.resolve();
+      }),
   };
-}
-
-// ── Provider registration over a raw WebSocket (same port, token in URL) ──
-
-/**
- * The standalone server attaches its WebSocketServer to the HTTP listener
- * (server-runtime.ts) — one shared port. A plain Node WebSocket with the
- * token in the query string passes verifyClient exactly like the browser.
- */
-async function addStubProvider(baseURL: string, token: string, stubPort: number): Promise<void> {
-  const wsUrl = `${baseURL.replace(/^http/, 'ws')}/ws?token=${encodeURIComponent(token)}`;
-  const ws = new WebSocket(wsUrl);
-  const opened = new Promise<void>((resolve, reject) => {
-    ws.addEventListener('open', () => resolve());
-    ws.addEventListener('error', () => reject(new Error(`ws connect failed: ${wsUrl}`)));
-  });
-  await opened;
-
-  // The provider record PERSISTS in the shared config store across server
-  // restarts — a previous run of this spec (or a crashed one) leaves
-  // 'e2e-lr-stub' behind with a dead stub port baked into its baseUrl, and
-  // provider.add refuses duplicates. Remove first so every run registers
-  // the CURRENT stub port.
-  ws.send(JSON.stringify({ type: 'provider.remove', payload: { providerId: PROVIDER_ID } }));
-  await new Promise((resolve) => setTimeout(resolve, 1_000));
-
-  const result = new Promise<{ ok: boolean; message: string }>((resolve) => {
-    ws.addEventListener('message', (ev: MessageEvent) => {
-      try {
-        const msg = JSON.parse(String(ev.data)) as {
-          type?: string;
-          payload?: { success?: boolean; message?: string };
-        };
-        if (msg.type === 'key.operation_result') {
-          resolve({
-            ok: msg.payload?.success === true,
-            message: String(msg.payload?.message ?? ''),
-          });
-        }
-      } catch {
-        // non-JSON frame
-      }
-    });
-  });
-  ws.send(
-    JSON.stringify({
-      type: 'provider.add',
-      payload: {
-        id: PROVIDER_ID,
-        family: 'openai-compatible',
-        baseUrl: `http://127.0.0.1:${stubPort}/v1`,
-        apiKey: 'e2e-stub-key',
-        models: NAMES.map(modelFor),
-      },
-    }),
-  );
-  const timeoutMs = 15_000;
-  const settled = await Promise.race([
-    result,
-    new Promise<{ ok: boolean; message: string }>((resolve) =>
-      setTimeout(() => resolve({ ok: false, message: 'provider.add timed out' }), timeoutMs),
-    ),
-  ]);
-  ws.close();
-  if (!settled.ok) {
-    throw new Error(`provider.add failed: ${settled.message}`);
-  }
-}
-
-/**
- * Best-effort cleanup: drop the stub provider from the persistent config
- * store so the spec leaves no trace (and a re-run never meets a stale
- * baseUrl pointing at a dead stub port).
- */
-async function removeStubProvider(baseURL: string, token: string): Promise<void> {
-  const wsUrl = `${baseURL.replace(/^http/, 'ws')}/ws?token=${encodeURIComponent(token)}`;
-  const ws = new WebSocket(wsUrl);
-  await new Promise<void>((resolve, reject) => {
-    ws.addEventListener('open', () => resolve());
-    ws.addEventListener('error', () => reject(new Error(`ws connect failed: ${wsUrl}`)));
-  });
-  const done = new Promise<void>((resolve) => {
-    ws.addEventListener('message', (ev: MessageEvent) => {
-      try {
-        const msg = JSON.parse(String(ev.data)) as { type?: string };
-        if (msg.type === 'key.operation_result') resolve();
-      } catch {
-        // non-JSON frame
-      }
-    });
-  });
-  ws.send(JSON.stringify({ type: 'provider.remove', payload: { providerId: PROVIDER_ID } }));
-  await Promise.race([done, new Promise<void>((resolve) => setTimeout(resolve, 5_000))]);
-  ws.close();
-}
-
-// ── Session seeding (DefaultSessionStore → the server's own sessions dir) ─
-
-type SeededEvent = { type: 'user_input'; ts: string; content: string };
-type ClosableWriter = {
-  append: (event: SeededEvent) => Promise<unknown>;
-  close?: () => Promise<unknown>;
-};
-type SeededStore = {
-  create: (meta: {
-    id: string;
-    title: string;
-    provider: string;
-    model: string;
-  }) => Promise<ClosableWriter>;
-  delete: (id: string) => Promise<unknown>;
-  dispose?: () => Promise<unknown>;
-};
-
-function e2eStore(): SeededStore {
-  const projectRoot = process.cwd();
-  const paths = resolveWstackPaths({ projectRoot });
-  return new DefaultSessionStore({
-    dir: paths.projectSessions,
-    projectRoot,
-  }) as unknown as SeededStore;
-}
-
-async function seedFourSessions(): Promise<void> {
-  const store = e2eStore();
-  try {
-    for (const name of NAMES) {
-      const writer = await store.create({
-        id: sessionIdFor(name),
-        title: `E2ELR ${name}`,
-        provider: PROVIDER_ID,
-        model: modelFor(name),
-      });
-      for (let i = 0; i < SEED_COUNT; i++) {
-        const event: SeededEvent = {
-          type: 'user_input',
-          ts: new Date(Date.now() - (SEED_COUNT - i) * 60_000).toISOString(),
-          // History titles come from the FIRST prompt truncated ~50 chars:
-          // the session NAME sits inside the prefix, every unique marker
-          // far beyond it (same constraint as four-tab-no-mixing.spec.ts).
-          content: `E2ELR ${name} fixture prompt ${i + 1}/${SEED_COUNT}. Padding so the unique seed marker sits beyond the History title truncation: ${seedMarker(name)}`,
-        };
-        await writer.append(event);
-      }
-      await writer.close?.();
-    }
-  } finally {
-    await store.dispose?.();
-  }
-}
-
-async function deleteFourSessionsBestEffort(): Promise<void> {
-  const store = e2eStore();
-  try {
-    for (const name of NAMES) {
-      try {
-        await store.delete(sessionIdFor(name));
-      } catch (err) {
-        console.log(`[four-tab-live-runs] cleanup skipped for ${name}: ${String(err)}`);
-      }
-    }
-  } finally {
-    await store.dispose?.();
-  }
-}
-
-// ── Standalone server restart (verbatim strategy from four-tab spec) ───────
-
-function pidsListeningOn(port: string): number[] {
-  const out = execSync('netstat -ano', { encoding: 'utf8', windowsHide: true });
-  const pids = new Set<number>();
-  for (const line of out.split(/\r?\n/)) {
-    const parts = line.trim().split(/\s+/);
-    if (parts.length < 5) continue;
-    const local = parts[1] ?? '';
-    const state = parts[3] ?? '';
-    const pid = Number(parts[4]);
-    if (state !== 'LISTENING' || !local.endsWith(`:${port}`)) continue;
-    if (Number.isInteger(pid) && pid > 0) pids.add(pid);
-  }
-  return [...pids];
-}
-
-async function restartStandaloneServer(baseURL: string, token: string): Promise<void> {
-  const cwd = process.cwd();
-  const url = new URL(baseURL);
-  const host = url.hostname;
-  const port = url.port || '3456';
-
-  for (const pid of pidsListeningOn(port)) {
-    try {
-      execSync(`taskkill /PID ${pid} /F`, { stdio: 'ignore', windowsHide: true });
-    } catch {
-      // already gone
-    }
-  }
-  await new Promise((resolve) => setTimeout(resolve, 1_000));
-
-  // Log the spawned server: a silent server made the "Disconnected from
-  // backend" failure undiagnosable — the page's sends were being dropped
-  // and nothing on the server side was inspectable after the fact.
-  fs.mkdirSync(path.join(cwd, '.temp_files'), { recursive: true });
-  const outFd = fs.openSync(path.join(cwd, '.temp_files', 'e2elr-standalone.out.log'), 'a');
-  const errFd = fs.openSync(path.join(cwd, '.temp_files', 'e2elr-standalone.err.log'), 'a');
-  const child = spawn(process.execPath, ['packages/webui-server/dist/server/entry.js'], {
-    cwd,
-    env: {
-      ...process.env,
-      OPENAI_API_KEY: process.env.OPENAI_API_KEY ?? 'placeholder',
-      NO_COLOR: '1',
-      WEBUI_HOST: host,
-      WEBUI_PORT: port,
-      WEBUI_TOKEN: token,
-      WEBUI_DIST_DIR: path.join(cwd, 'packages', 'webui', 'dist'),
-    },
-    stdio: ['ignore', outFd, errFd],
-    detached: true,
-    windowsHide: true,
-  });
-  child.unref();
-
-  const deadline = Date.now() + 60_000;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${baseURL}/ws-auth?token=${encodeURIComponent(token)}`, {
-        signal: AbortSignal.timeout(2_000),
-      });
-      if (res.ok) return;
-    } catch {
-      // not ready yet
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  throw new Error('standalone server did not come back within 60s after restart');
 }
 
 // ── Tab strip helpers (from four-tab spec) ─────────────────────────────────
@@ -461,104 +217,74 @@ async function switchToSession(page: Page, sessionId: string): Promise<void> {
   await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
 }
 
-async function closeTabsNotIn(page: Page, keep: string[]): Promise<void> {
-  const tabs = (await tabStrip(page)).getByRole('tab');
-  for (let slot = (await tabTitles(page)).length - 1; slot >= 0; slot--) {
-    const titles = await tabTitles(page);
-    if (titles.length <= 1) break;
-    const id = sessionFromTitle(titles[slot] ?? '');
-    if (!id || keep.includes(id)) continue;
-    const tab = tabs.nth(slot);
-    await tab.hover();
-    await tab.getByTitle('Close tab').click();
-    // An empty tab closes instantly; a tab with history or a live run now
-    // asks first. Confirm whenever the close dialog appears.
-    const confirmClose = page
-      .getByRole('dialog')
-      .getByRole('button', { name: /Interrupt and Close|Close Tab/i });
-    try {
-      await confirmClose.click({ timeout: 2_000 });
-    } catch {
-      // Empty tab: no dialog appeared, the tab is already closed.
+async function openFixtureTab(page: Page, name: Name): Promise<void> {
+  await sidePanel(page)
+    .getByRole('button', { name: new RegExp(`E2ELR ${name} fixture`) })
+    .click();
+  await expect(page.getByText(seedMarker(name)).first()).toBeVisible({ timeout: 20_000 });
+}
+
+async function selectFixtureModel(page: Page, name: Name): Promise<void> {
+  const model = modelFor(name);
+  const chip = page.getByTestId('composer-model-chip');
+  if ((await chip.textContent())?.includes(model)) return;
+  await chip.click();
+  const picker = page.getByTestId('composer-model-popover');
+  const provider = picker.getByRole('button', { name: new RegExp(`^${PROVIDER_ID}`) });
+  await expect(provider).toBeVisible();
+  if ((await provider.getAttribute('aria-expanded')) !== 'true') await provider.click();
+  await picker.getByRole('button', { name: new RegExp(`^${model}\\b`) }).click();
+  await expect(chip).toContainText(model);
+  await expect(picker).toBeHidden();
+}
+
+async function expectUsageMap(page: Page, sessionIdFor: (name: Name) => string): Promise<void> {
+  const trigger = page.getByTitle('What is in each tab');
+  await expect(trigger).toContainText('4/4');
+  await trigger.click();
+  const map = page.getByRole('menu');
+  for (const name of NAMES) {
+    const card = map.getByRole('button').filter({ hasText: sessionIdFor(name) });
+    await expect(card).toContainText(TOK_LABEL[name]);
+    for (const other of NAMES) {
+      if (other !== name) await expect(card).not.toContainText(TOK_LABEL[other]);
     }
   }
+  await page.keyboard.press('Escape');
+  await expect(map).toBeHidden();
 }
-
-async function openFixtureTab(page: Page, name: Name): Promise<void> {
-  const want = sessionIdFor(name);
-  const keep = NAMES.map(sessionIdFor);
-  const deadline = Date.now() + 90_000;
-  while (Date.now() < deadline) {
-    if ((await openTabIds(page)).includes(want)) return;
-    // A server boot-shell (or any live session the runtime announces while
-    // nothing is in front) can claim a strip slot between sweeps, and a full
-    // strip turns every openTab into a silent tabs_full — so reclaim the
-    // slots before each click, not only after the first open.
-    await closeTabsNotIn(page, keep);
-    const entry = sidePanel(page)
-      .getByRole('button', { name: new RegExp(`E2ELR ${name} fixture`) })
-      .first();
-    await entry.click({ timeout: 10_000 }).catch(() => {});
-    await page.waitForTimeout(2_000);
-  }
-  throw new Error(
-    `fixture tab for ${name} never opened; strip holds: ${(await openTabIds(page)).join(', ')}`,
-  );
-}
-
-// ── The proof ──────────────────────────────────────────────────────────────
 
 test.describe('four-tab live runs', () => {
   // Tall viewport: the transcript virtualizes, and every marker assertion
   // must find its bubble mounted (same constraint as four-tab-no-mixing).
   test.use({ viewport: { width: 1280, height: 2400 } });
 
-  test.skip(
-    !process.env.WEBUI_URL || !process.env.WEBUI_E2E_TOKEN,
-    'needs the standalone multi-session server: WEBUI_URL + WEBUI_E2E_TOKEN',
-  );
-
-  test('four concurrent runs stay on their own tabs end to end', async ({ page, baseURL }) => {
-    test.setTimeout(420_000);
-    const token = process.env.WEBUI_E2E_TOKEN as string;
+  test('four concurrent runs stay on their own tabs end to end', async ({ page, webui }) => {
+    test.setTimeout(180_000);
 
     const stub = await startStubProvider();
-    let seeded = false;
     try {
-      // ── Seed → register the stub provider (no restart after seeding) ──
-      // The project catalog server is spawned by a webui boot and its fixture
-      // upserts live in THAT catalog server instance. A restart AFTER seeding
-      // kills it (a fresh catalog server starts with only its own boot shell —
-      // the "ALPHA never opened / empty History" failure), so: restart once to
-      // get a known-good server + catalog, seed through its live catalog
-      // client, then go straight to the page. The agent registry is cold for
-      // the seeded sessions by construction (fresh home, never adopted), which
-      // is the state the original pre-page restart existed to guarantee.
-      await restartStandaloneServer(baseURL as string, token);
-      await seedFourSessions();
-      seeded = true;
-
-      await page.goto(`${baseURL}/?token=${encodeURIComponent(token)}`);
-      await page.locator('textarea').first().waitFor({ timeout: 20_000 });
-      // Reset persisted client state (lanes, open tabs, prefs like Enhance):
-      // tabs restored from localStorage open WITHOUT a page-driven
-      // session.resume, and the runtime keeps their agents on placeholder
-      // writers — every user_message then bounces with session_not_ready.
-      // A clean store forces the real flow: History click → the PAGE
-      // resumes each session on its own connection.
-      await page.evaluate(() => localStorage.clear());
-      await page.reload();
-      await page.locator('textarea').first().waitFor({ timeout: 20_000 });
-      await addStubProvider(baseURL as string, token, stub.port);
-
-      // ── Wire evidence: every frame this PAGE receives, on its socket ──
-      // The capture listener must exist BEFORE the socket it watches: the
-      // page's original socket from the goto above predates it, so we
-      // reload — the reconnect lands on a socket this listener sees, and
-      // every replay/run frame from here on is recorded.
+      await webui.seedSessions(
+        NAMES.slice(1).map((name) => ({
+          id: seededSessionIdFor(name),
+          title: `E2ELR ${name}`,
+          provider: PROVIDER_ID,
+          model: modelFor(name),
+          prompts: Array.from(
+            { length: SEED_COUNT },
+            (_, i) =>
+              `E2ELR ${name} fixture prompt ${i + 1}/${SEED_COUNT}. Padding so the unique seed marker sits beyond the History title truncation: ${seedMarker(name)}`,
+          ),
+        })),
+      );
+      const baseURL = await webui.start({
+        id: PROVIDER_ID,
+        models: NAMES.map(modelFor),
+        baseUrl: `http://127.0.0.1:${stub.port}/v1`,
+      });
+      // Observe the browser socket before navigation so no replay/run frame is missed.
       const runResults: Array<{ sessionId: string; at: number }> = [];
       const sessionFrames: Array<{ type: string; sessionId: string | null; at: number }> = [];
-      const textDeltasBySession = new Map<string, number>();
       const errorFrames: string[] = [];
       page.on('websocket', (ws) => {
         ws.on('framereceived', (frame) => {
@@ -581,10 +307,6 @@ test.describe('four-tab live runs', () => {
                 at: Date.now(),
               });
             }
-            if (msg.type === 'provider.text_delta' && msg.payload?.sessionId) {
-              const sid = msg.payload.sessionId;
-              textDeltasBySession.set(sid, (textDeltasBySession.get(sid) ?? 0) + 1);
-            }
             if (msg.type === 'error' && errorFrames.length < 10) {
               errorFrames.push(String(msg.payload?.message ?? '(no message)'));
             }
@@ -593,27 +315,21 @@ test.describe('four-tab live runs', () => {
           }
         });
       });
-      await page.reload();
-      await page.locator('textarea').first().waitFor({ timeout: 20_000 });
+      await webui.open(page, baseURL);
 
-      // The page must be on a LIVE socket before anything is sent — a
-      // "Disconnected from backend" page silently swallows every send and
-      // the run assertions below then fail for the wrong reason.
-      const disconnected = page.getByRole('status').filter({ hasText: 'Disconnected' });
-      await expect(disconnected, 'page socket must be connected before sending').toHaveCount(0, {
-        timeout: 30_000,
-      });
+      const startupTab = (await tabStrip(page)).getByRole('tab', { selected: true });
+      await expect(startupTab).toBeVisible();
+      const startupId = sessionFromTitle((await startupTab.getAttribute('title')) ?? '');
+      if (!startupId) throw new Error('The startup session has no tab identity');
+      const sessionIdFor = (name: Name) =>
+        name === 'ALPHA' ? startupId : seededSessionIdFor(name);
+      for (const name of NAMES.slice(1)) await openFixtureTab(page, name);
+      expect((await openTabIds(page)).sort()).toEqual(NAMES.map(sessionIdFor).sort());
 
-      // ── Open all four from History into the tab strip ─────────────────
       for (const name of NAMES) {
-        await openFixtureTab(page, name);
-        if (name === NAMES[0]) {
-          await closeTabsNotIn(page, NAMES.map(sessionIdFor));
-        }
+        await switchToSession(page, sessionIdFor(name));
+        await selectFixtureModel(page, name);
       }
-      await closeTabsNotIn(page, NAMES.map(sessionIdFor));
-      const stripIds = await openTabIds(page);
-      expect(new Set(stripIds).size, 'exactly the four fixture tabs').toBe(4);
 
       // The composer's Enter path routes through the prompt-refine panel
       // when Enhance is enabled (a PERSISTED local pref — the browser
@@ -648,114 +364,6 @@ test.describe('four-tab live runs', () => {
         }
       }
 
-      // ── Readiness probes ─────────────────────────────────────────────
-      // session.start alone is not enough: an agent restored from a
-      // persisted lane can emit it while still carrying the PLACEHOLDER
-      // writer — user_messages then bounce with session_not_ready ("Resume
-      // it and send again"). Probe each session on a private socket; on
-      // rejection, force a real resume via its History entry and probe
-      // again. Acceptance = the probe run's iteration.started arriving.
-      // Controlled-experiment switch: with clean localStorage the page's
-      // own History-click resumes install the writers and the probe-socket
-      // path can be skipped (E2ELR_PROBES=1 restores it for persisted-lane
-      // states). The socket itself stays open either way — passive.
-      const probesEnabled = process.env.E2ELR_PROBES === '1';
-      const probeUrl = `${(baseURL as string).replace(/^http/, 'ws')}/ws?token=${encodeURIComponent(
-        token,
-      )}`;
-      const probeWs = new WebSocket(probeUrl);
-      await new Promise<void>((resolve, reject) => {
-        probeWs.addEventListener('open', () => resolve());
-        probeWs.addEventListener('error', () => reject(new Error('probe ws connect failed')));
-      });
-      const probeEvents: Array<{ sessionId: string; kind: string }> = [];
-      probeWs.addEventListener('message', (ev: MessageEvent) => {
-        try {
-          const msg = JSON.parse(String(ev.data)) as {
-            type?: string;
-            payload?: { sessionId?: string; phase?: string };
-          };
-          const sid = msg.payload?.sessionId;
-          if (!sid) return;
-          if (msg.type === 'error' && msg.payload?.phase === 'user_message') {
-            probeEvents.push({ sessionId: sid, kind: 'not_ready' });
-          } else if (msg.type === 'iteration.started') {
-            probeEvents.push({ sessionId: sid, kind: 'accepted' });
-          } else if (msg.type === 'run.result') {
-            probeEvents.push({ sessionId: sid, kind: 'run_result' });
-          }
-        } catch {
-          // non-JSON frame
-        }
-      });
-      const waitForProbe = async (
-        sid: string,
-        kinds: string[],
-        ms: number,
-      ): Promise<string | null> => {
-        const deadline = Date.now() + ms;
-        while (Date.now() < deadline) {
-          const hit = [...probeEvents]
-            .reverse()
-            .find((e) => e.sessionId === sid && kinds.includes(e.kind));
-          if (hit) return hit.kind;
-          await new Promise((resolve) => setTimeout(resolve, 250));
-        }
-        return null;
-      };
-      if (probesEnabled) {
-        for (const name of NAMES) {
-          const sid = sessionIdFor(name);
-          for (let attempt = 1; attempt <= 5; attempt++) {
-            // A DIRECT session.resume is the only reliable trigger: an
-            // already-open tab's History click short-circuits client-side
-            // (openTab returns 'already_active' without resuming), and the
-            // placeholder writer is only replaced by the resume transition
-            // itself — which is runtime-scoped, so any socket may trigger it.
-            probeWs.send(JSON.stringify({ type: 'session.resume', payload: { id: sid } }));
-            await page.waitForTimeout(1_500);
-            probeWs.send(
-              JSON.stringify({
-                type: 'user_message',
-                payload: {
-                  id: `e2elr_probe_${name}_${attempt}_${Date.now()}`,
-                  content: `readiness probe for ${name}, attempt ${attempt}.`,
-                  timestamp: Date.now(),
-                  sessionId: sid,
-                },
-              }),
-            );
-            const outcome = await waitForProbe(sid, ['accepted', 'not_ready'], 8_000);
-            if (outcome === 'accepted') break;
-            if (attempt === 5) {
-              probeWs.close();
-              throw new Error(
-                `session ${sid} never accepted a probe (placeholder writer persisted ` +
-                  `after 5 direct resumes); probe events: ${JSON.stringify(probeEvents)}`,
-              );
-            }
-            await page.waitForTimeout(1_000);
-          }
-          // Let accepted probe runs FINISH before the real sends, so their
-          // run.results cannot pollute the real-run completion/simultaneity
-          // math below (probe runs carry zero usage — stub is marker-gated).
-          {
-            const deadline = Date.now() + 30_000;
-            while (Date.now() < deadline) {
-              const settled = NAMES.every((n) =>
-                probeEvents.some((e) => e.sessionId === sessionIdFor(n) && e.kind === 'run_result'),
-              );
-              if (settled) break;
-              await page.waitForTimeout(500);
-            }
-          }
-        }
-      }
-      const probeCutoff = runResults.length;
-      // probeWs stays OPEN: the runtime ties the resumed agents' lifecycle
-      // to the connection that resumed them — closing this socket retired
-      // the sessions and the composer sends bounced with session_not_ready.
-
       // ── Fire four runs back-to-back, no waiting between sends ─────────
       const sendTimes: Record<Name, number> = {
         ALPHA: 0,
@@ -767,15 +375,14 @@ test.describe('four-tab live runs', () => {
       // mid-turn (user_input with no reply) can leave the lane's spinner
       // stuck on — Enter then takes the btw/enqueue branch and no run ever
       // starts. Clearing via the composer's Stop button resets the lane.
-      const agentStates: Record<string, string> = {};
       const agentChip = page.locator('header span[title^="Agent state:"]');
       const readAgentState = async (): Promise<string> =>
         (
           await agentChip
             .first()
-            .innerText({ timeout: 5_000 })
-            .catch(() => 'unknown')
-        ).trim();
+            .textContent({ timeout: 5_000 })
+            .catch(() => null)
+        )?.trim() ?? 'unknown';
 
       for (const name of NAMES) {
         await switchToSession(page, sessionIdFor(name));
@@ -783,7 +390,6 @@ test.describe('four-tab live runs', () => {
         // draft (text included) the moment the tab changes — settle first.
         await page.waitForTimeout(400);
         const state = await readAgentState();
-        agentStates[sessionIdFor(name)] = state;
         if (state !== 'idle') {
           // Stop clears the lane's isLoading client-side (handleAbort →
           // setLoading(false)); the server-side abort of a non-existent
@@ -804,33 +410,21 @@ test.describe('four-tab live runs', () => {
       }
       const lastSend = Math.max(...Object.values(sendTimes));
 
-      // ── Wait for all four runs to finish (stub delay + agent overhead) ─
-      // Probe results (before probeCutoff) are excluded: only the real
-      // four sends count.
-      const realRunResults = (): Array<{ sessionId: string; at: number }> =>
-        runResults.slice(probeCutoff);
-      const deadline = Date.now() + 120_000;
-      while (Date.now() < deadline) {
-        const done = NAMES.filter((n) =>
-          realRunResults().some((r) => r.sessionId === sessionIdFor(n)),
-        );
-        if (done.length === NAMES.length) break;
-        await page.waitForTimeout(1_000);
-      }
-      const finished = NAMES.filter((n) =>
-        realRunResults().some((r) => r.sessionId === sessionIdFor(n)),
-      );
-      expect(
-        finished,
-        `every session produced a run.result; saw ${JSON.stringify(realRunResults())}; ` +
-          `agent states at send time: ${JSON.stringify(agentStates)}; ` +
-          `text_deltas by session: ${JSON.stringify([...textDeltasBySession])}; ` +
-          `error frames: ${JSON.stringify(errorFrames)}`,
-      ).toHaveLength(NAMES.length);
-
-      // Simultaneity: with the 4s stub delay every run was still streaming
-      // when the LAST send went out — four live runs, one socket, one page.
-      const firstResult = Math.min(...realRunResults().map((r) => r.at));
+      await expect
+        .poll(() => [...new Set(stub.requests.map(({ model }) => model))].sort(), {
+          timeout: 45_000,
+          message: 'all four model requests must reach the provider before any reply is sent',
+        })
+        .toEqual(NAMES.map(modelFor).sort());
+      expect(runResults).toHaveLength(0);
+      stub.releaseReplies();
+      await expect
+        .poll(() => [...new Set(runResults.map(({ sessionId }) => sessionId))].sort(), {
+          timeout: 30_000,
+          message: `all four sessions finish; errors: ${JSON.stringify(errorFrames)}`,
+        })
+        .toEqual(NAMES.map(sessionIdFor).sort());
+      const firstResult = Math.min(...runResults.map(({ at }) => at));
       expect(firstResult, 'all four runs were in flight at the last send').toBeGreaterThan(
         lastSend,
       );
@@ -844,7 +438,7 @@ test.describe('four-tab live runs', () => {
           timeout: 20_000,
         });
         await expect(page.getByText(replyMarker(name)).first()).toBeVisible();
-        await expect(page.getByText(seedMarker(name)).first()).toBeVisible();
+        if (name !== 'ALPHA') await expect(page.getByText(seedMarker(name)).first()).toBeVisible();
 
         // Transcript — negatives: no foreign marker anywhere in the DOM.
         for (const other of NAMES) {
@@ -855,37 +449,25 @@ test.describe('four-tab live runs', () => {
         }
 
         // Menu — the header's provider/model chip is THIS session's.
-        const header = page.locator('header').first();
-        const chip = header.getByRole('button').filter({ hasText: PROVIDER_ID });
+        const chip = page.getByRole('button', { name: new RegExp(`^${PROVIDER_ID} `) });
         await expect(chip).toBeVisible();
         await expect(chip).toContainText(modelFor(name));
         for (const other of NAMES) {
           if (other === name) continue;
           await expect(chip).not.toContainText(modelFor(other));
         }
-
-        // Counter — the tab strip shows THIS session's token total.
-        const titles = await tabTitles(page);
-        const slot = titles.findIndex((t) => sessionFromTitle(t) === sessionIdFor(name));
-        const tab = (await tabStrip(page)).getByRole('tab').nth(slot);
-        await expect(tab).toContainText(TOK_LABEL[name]);
-        for (const other of NAMES) {
-          if (other === name) continue;
-          await expect(tab).not.toContainText(TOK_LABEL[other]);
-        }
       }
+      await expectUsageMap(page, sessionIdFor);
+
+      await expect(page.getByTestId('agent-tabs')).toBeVisible();
 
       // ── Second switch cycle: nothing parked, lost, or swapped ─────────
       for (const name of [...NAMES].reverse()) {
         await switchToSession(page, sessionIdFor(name));
         await expect(page.getByText(replyMarker(name)).first()).toBeVisible();
         await expect(page.getByText(runMarker(name)).first()).toBeVisible();
-        const titles = await tabTitles(page);
-        const slot = titles.findIndex((t) => sessionFromTitle(t) === sessionIdFor(name));
-        await expect((await tabStrip(page)).getByRole('tab').nth(slot)).toContainText(
-          TOK_LABEL[name],
-        );
       }
+      await expectUsageMap(page, sessionIdFor);
 
       console.log(
         JSON.stringify({
@@ -897,21 +479,6 @@ test.describe('four-tab live runs', () => {
         }),
       );
     } finally {
-      try {
-        probeWs?.close();
-      } catch {
-        // already closed
-      }
-      if (seeded) {
-        // Sessions held live by the server refuse store.delete — restart
-        // first (also leaves a clean server behind for global-teardown).
-        await restartStandaloneServer(baseURL as string, token).catch(() => {});
-        await deleteFourSessionsBestEffort();
-      }
-      // Scrub the stub provider even when the test failed early — the
-      // record persists in the shared config store and its baseUrl points
-      // at THIS run's stub port, which is about to stop listening.
-      await removeStubProvider(baseURL as string, token).catch(() => {});
       await stub.close();
     }
   });

@@ -3,6 +3,7 @@ import { expectDefined } from '@wrongstack/core/utils';
 import { HqCredentialService } from '@wrongstack/hq';
 import { hasSubscriptionRefreshTransaction, setLeasedCredentials } from '@wrongstack/providers';
 import { bootConfig, patchConfig } from './boot.js';
+import { pinDesktopPromptConfig } from './desktop-prompt-pin.js';
 import { globalRootForConfigPath } from './global-root.js';
 import {
   type ConfigWriteLockHolder,
@@ -58,7 +59,9 @@ export async function prepareWebuiConfig(opts: WebUIOptions): Promise<PreparedWe
   // in lockstep with the rest of the CLI session) instead of having
   // the webui build a parallel vault it can never see.
   const vault = opts.services?.vault ?? boot.vault;
-  let config = baseConfig;
+  // A desktop tab names its prompt on the process. The shared profile stays the
+  // CLI default, so the tab beside this one does not inherit the choice.
+  let config = pinDesktopPromptConfig(baseConfig);
 
   // Serialize concurrent profile-config writes to prevent races between
   // model.switch and key.add/key.update handlers.

@@ -484,6 +484,12 @@ export async function handlePrefsUpdate(
     acpRuntime: _acpRuntime,
     ...durablePayload
   } = payload;
+  // Each desktop tab is its own engine. Its prompt stays on that process and in
+  // the host's per-conversation file. The shared profile is the CLI default;
+  // saving here would make the next tab boot as this tab's identity.
+  if (process.env['WRONGSTACK_DESKTOP'] === '1') {
+    delete durablePayload['systemPromptVariant'];
+  }
   // Scout picked in a scratch folder is that session's choice, not the profile
   // default: the CLI reads the same file, and the next launch inside a project
   // would otherwise open on the general-purpose identity.

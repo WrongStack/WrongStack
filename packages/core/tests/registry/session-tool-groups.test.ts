@@ -298,6 +298,7 @@ describe('Quick tool group defaults', () => {
       'tool_search',
       'tool_use',
       'browser_open',
+      'tool_script',
     ]);
     setSessionToolGroup(ctx, 'mcp', 'on');
     expect(sessionToolCatalog(ctx, registry.list()).map((entry) => entry.name)).toContain(
@@ -341,4 +342,28 @@ describe('Quick tool group defaults', () => {
     setSessionToolGroup(ctx, 'mcp', 'on');
     expect(requestScopedEntries(ctx)).toEqual([]);
   });
+
+  it.each(['default', 'lite', 'pro', 'scout', 'quick'])(
+    'keeps ToolFlow (tool_script) available by default in %s sessions while honoring explicit Off',
+    (variant) => {
+      const registry = new ToolRegistry();
+      registry.register(tool('tool_search'));
+      registry.register(tool('tool_use'));
+      registry.register(tool('tool_script'));
+      const ctx = {
+        projectRoot: join(root, `proj-${variant}`),
+        meta: { systemPromptVariant: variant },
+        session: { providerToolSchemaVersion: 6 },
+      };
+      bindSessionToolRegistry(ctx, registry);
+      expect(sessionToolCatalog(ctx, registry.list()).map((t) => t.name)).toContain('tool_script');
+      if (variant === 'quick') {
+        expect(sessionToolGroupState(ctx, 'toolflow').enabled).toBe(true);
+        setSessionToolGroup(ctx, 'toolflow', 'off');
+        expect(sessionToolCatalog(ctx, registry.list()).map((t) => t.name)).not.toContain(
+          'tool_script',
+        );
+      }
+    },
+  );
 });

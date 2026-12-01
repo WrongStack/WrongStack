@@ -1,12 +1,20 @@
 import { readFile, rm } from 'node:fs/promises';
+import { isDesktopPromptVariant } from './apply-prompt-variant';
 
 /**
  * What a session host asks of a spare engine when it hands the engine to a conversation:
  * a new conversation (no source), or a recorded one to resume, optionally as a fork. `stop`
  * means the host no longer wants the spare (another project took the one slot, or the engine
  * build changed): it stops gracefully, as when its maximum age runs out.
+ * `systemPromptVariant` is the identity that conversation was opened with. A spare has
+ * already booted on the profile default, so the claim is what makes this tab's prompt its own.
  */
-export type SpareClaim = { resume?: string | undefined; fork: boolean; stop?: true };
+export type SpareClaim = {
+  resume?: string | undefined;
+  fork: boolean;
+  stop?: true;
+  systemPromptVariant?: string | undefined;
+};
 
 /** A claim file's content, or null when it is not one (yet). */
 export function parseSpareClaim(text: string): SpareClaim | null {
@@ -21,7 +29,19 @@ export function parseSpareClaim(text: string): SpareClaim | null {
   if (row['stop'] === true) return { fork: false, stop: true };
   const resume = typeof row['resume'] === 'string' ? row['resume'].trim() : undefined;
   if (row['resume'] !== undefined && row['resume'] !== null && !resume) return null;
-  return { ...(resume ? { resume } : {}), fork: row['fork'] === true };
+  if (
+    row['systemPromptVariant'] !== undefined &&
+    !isDesktopPromptVariant(row['systemPromptVariant'])
+  ) {
+    return null;
+  }
+  return {
+    ...(resume ? { resume } : {}),
+    fork: row['fork'] === true,
+    ...(isDesktopPromptVariant(row['systemPromptVariant'])
+      ? { systemPromptVariant: row['systemPromptVariant'] }
+      : {}),
+  };
 }
 
 /** How long a spare waits for its claim when the host names no limit. */
