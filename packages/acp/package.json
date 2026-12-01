@@ -1,6 +1,6 @@
 {
   "name": "@wrongstack/acp",
-  "version": "1.7.32",
+  "version": "1.7.33",
   "private": true,
   "license": "MIT",
   "description": "ACP (Agent Client Protocol) integration for WrongStack — client + agent support",

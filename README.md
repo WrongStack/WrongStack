@@ -55,16 +55,16 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.7.32
+### What's new in 1.7.33
 
-- **Agent watches:** the monitors and timers an agent starts show above the
-  composer in WebUI, Desktop and VibeUI, with a Stop button; each notice the
-  agent receives appears in the transcript.
-- **Prompt rail:** jump between your own prompts in WebUI, VibeUI and Desktop.
-- **Desktop on macOS:** engines take the login shell PATH, so MCP servers
-  started with `npx`, `uvx` or `bunx` connect.
-- **`wstack desktop update`:** asks to stop engines left from the old build.
-- **Fixes:** HQ idle sockets, slash delivery and a dozen edge cases.
+- **Memory visibility:** one rule decides which SAGE memories reach a model;
+  `contextPolicy: never`, audience-scoped, other-session and failed-validity
+  records stay out of model context.
+- **Validity review:** per-claim verdicts with quoted evidence, and a
+  "partially supported" verdict.
+- **Kanban:** `agent` checks run in the project daemon reach System One;
+  HQ sync no longer overwrites a local board edit.
+- **Security:** `cross-spawn` and `glob` advisories fixed.
 
 Every earlier release is in the [changelog](CHANGELOG.md).
 
@@ -382,7 +382,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- Release notes: **v1.7.32**; versions follow semver
+- Release notes: **v1.7.33**; versions follow semver
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements

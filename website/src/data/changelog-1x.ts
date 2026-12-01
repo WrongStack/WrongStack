@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.7.32 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.7.33 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.7.33',
+    date: '2026-12-01',
+    tagline: 'One memory visibility rule',
+    latest: true,
+    highlights: [
+      'One rule decides which SAGE memories reach a model',
+      'Validity review shows each claim with its verdict and quoted evidence',
+      'Kanban agent checks in the project daemon reach System One',
+      'cross-spawn and glob security advisories fixed',
+    ],
+  },
+  {
     version: '1.7.32',
     date: '2026-12-01',
     tagline: 'Agent watches and a prompt rail',
-    latest: true,
     highlights: [
       'The monitors and timers an agent starts show above the composer, with Stop',
       'Each notice the agent receives appears in the transcript',

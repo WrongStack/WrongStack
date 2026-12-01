@@ -7,6 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.33] — 2026-12-01
+
+One rule for which memories reach a model, Kanban `agent` checks that reach
+System One through the project daemon, and a dependency security fix.
+
+### Security
+
+- Dependencies: `cross-spawn` moves to 7.1.x (GHSA-ghv9-86vm-4v8m, command
+  injection on Windows when spawning batch files, reached through
+  `cross-env`) and `glob` to 14.0.6 or later (GHSA-qxr8-q827-836c, reached
+  through the protocol schema generator). Both are development
+  dependencies. The 1.7.32 release gate failed on these advisories after
+  1.7.32 was published.
+
+### Changed
+
+- SAGE: one model-visibility rule now decides which memories reach a model,
+  shared by automatic recall, evidence refresh, audience retrieval, the
+  daily triage worker, the memory companion, the memory tools and
+  `vector_memory_search`. Only active records pass by default; a record
+  marked `contextPolicy: never` stays out even when a caller asks for other
+  statuses; audience-scoped records are not broadcast; session-scoped
+  records stay with their session; records whose validity review failed are
+  dropped. The WebUI, Desktop and admin routes still show every record.
+- Memory validity review: a verdict can be "partially supported", and the
+  review lists each claim with its own verdict and the quoted evidence, in
+  the WebUI and Desktop.
+- Memory consolidation: a proposed fact is promoted without review only when
+  its whole text occurs in host-observed tool output or human input. Idle
+  consolidation promotes a distilled lesson only when a cited project file
+  still contains the whole lesson, and holds conditional or instruction-like
+  proposals for a person.
+- Memory validity workers without a role budget fall back to 24 iterations,
+  64 tool calls, 300,000 tokens, $5 and a ten-minute deadline.
+- `json` tool: the description lists the exact JMESPath subset that `query`
+  and `transform` accept.
+- TUI: right sidebar cards use the viewport background instead of a tinted
+  plate.
+
+### Fixed
+
+- Kanban: `agent` criteria verified in the project daemon reach the host's
+  System One judge over the same socket (IPC protocol v11). Before, every
+  such check reported "no verifier plugin". No answer within 15 s, a closed
+  socket or a judge error leaves the criterion skipped.
+- Kanban HQ sync: whole-board writes and deletes are compare-and-set, so a
+  local edit made between HQ's read and its write is kept and republished.
+- Chronicle: a malformed `resources` attribute in the journal no longer
+  breaks the graph pass.
+- GitHub mentions inside double-backtick inline code are ignored.
+- Session story stats on Windows count directories with the same
+  case-folded paths as files.
+
 ## [1.7.32] — 2026-12-01
 
 Agent watches and timers on every surface, a prompt rail to jump between your
