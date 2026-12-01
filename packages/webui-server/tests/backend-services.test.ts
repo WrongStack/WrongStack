@@ -160,6 +160,10 @@ const runMirror = vi.hoisted(() => ({
 vi.mock('../src/server/standalone-delegation.js', () => ({
   installStandaloneDelegation: () => undefined,
   createStandaloneAutoWake: () => ({ attachAutoWake: vi.fn(), dispose: vi.fn() }),
+  createStandaloneReviewerFleet: () => ({
+    ensureDirector: vi.fn(async () => null),
+    dispose: vi.fn(async () => undefined),
+  }),
 }));
 // Covered in standalone-plugins.test.ts; loading the real plugin set needs the real host.
 const pluginHost = vi.hoisted(() => ({ attach: vi.fn(), dispose: vi.fn(async () => undefined) }));

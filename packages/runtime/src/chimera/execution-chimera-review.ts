@@ -520,6 +520,7 @@ export function installChimeraReviewHandler({
                 bundle: p,
                 reviewText: '',
                 status: result?.status ?? 'unknown',
+                failureReason: `${exhaustedDetail} — exhausted ${outcome.attemptsUsed} of ${ladder.length} model(s): ${ladderRefs.join(' → ')}`,
                 cwd: p.cwd,
                 sessionId: reviewSessionId,
                 reportId: randomUUID(),

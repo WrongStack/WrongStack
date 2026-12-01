@@ -7,6 +7,7 @@ import { ToolRegistry } from '@wrongstack/core/registry';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createStandaloneAutoWake,
+  createStandaloneReviewerFleet,
   installStandaloneDelegation,
   type StandaloneDelegationInput,
 } from '../src/server/standalone-delegation.js';
@@ -170,5 +171,37 @@ describe('installStandaloneDelegation', () => {
     const input = makeInput({ omit: [TOKENS.FallbackProfileManager] });
     expect(installStandaloneDelegation(input)).toBeUndefined();
     expect(input.toolRegistry.get('delegate')).toBeUndefined();
+  });
+});
+
+describe('createStandaloneReviewerFleet', () => {
+  it('gives engine reviewers a director while delegate stays hidden from the model', async () => {
+    // 2026-11: every WebUI/desktop Chimera review failed with "reviewer fleet is
+    // unavailable" because the reviewers' director only existed with `delegate` on.
+    const input = makeInput({
+      config: { tools: { disabledTools: ['delegate'] } } as Partial<Config>,
+    });
+    expect(installStandaloneDelegation(input)).toBeUndefined();
+    const fleet = createStandaloneReviewerFleet(input);
+    try {
+      const director = await fleet.ensureDirector();
+      expect(director).not.toBeNull();
+      expect(await fleet.ensureDirector()).toBe(director);
+      expect(input.toolRegistry.get('delegate')).toBeUndefined();
+      expect(input.toolRegistry.listForProvider().map((tool) => tool.name)).not.toContain(
+        'delegate',
+      );
+    } finally {
+      await fleet.dispose();
+    }
+    expect(await fleet.ensureDirector()).toBeNull();
+  });
+
+  it('has no director when the engine lacks the fleet host services', async () => {
+    const fleet = createStandaloneReviewerFleet(
+      makeInput({ omit: [TOKENS.FallbackProfileManager] }),
+    );
+    expect(await fleet.ensureDirector()).toBeNull();
+    await fleet.dispose();
   });
 });

@@ -395,6 +395,8 @@ export interface ChimeraReviewCompletePayload {
   reviewText: string;
   status: string;
   cwd: string;
+  /** Why the review failed; persisted on the report so the cause is not transcript-only. */
+  failureReason?: string | undefined;
   /**
    * Stable report identifier allocated by the execution owner before the
    * completion event is published. This keeps the durable report, parsed

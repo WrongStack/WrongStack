@@ -93,6 +93,12 @@ export interface ReviewReport {
   durationSeconds?: number | undefined;
   /** The full raw Markdown report text. */
   rawText: string;
+  /**
+   * Why a `failed` review produced no report. Before this field a failed
+   * report carried only an empty `rawText`, and the cause lived in the
+   * session transcript alone (2026-11: 646 failures, all unexplained).
+   */
+  failureReason?: string | undefined;
   /** Cascade iteration depth (0 for initial review). */
   cascadeDepth?: number | undefined;
   /**

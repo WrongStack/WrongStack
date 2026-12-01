@@ -50,7 +50,12 @@ import { resolveProviderModelMetadata } from './model-catalog.js';
 import { createBackendRealtimeHandlers } from './realtime-ws-handlers.js';
 import { bindStandaloneAcpLeaderHost } from './standalone-acp-leader.js';
 import { createStandaloneChimera } from './standalone-chimera.js';
-import { createStandaloneAutoWake, installStandaloneDelegation } from './standalone-delegation.js';
+import {
+  createStandaloneAutoWake,
+  createStandaloneReviewerFleet,
+  installStandaloneDelegation,
+  type StandaloneDelegationInput,
+} from './standalone-delegation.js';
 import { createStandaloneHooks } from './standalone-hooks.js';
 import { loadStandalonePlugins, type StandalonePlugins } from './standalone-plugins.js';
 import { installStandaloneProviderTools } from './standalone-provider-tools.js';
@@ -359,7 +364,7 @@ export async function createAgentServices(input: AgentServicesInput): Promise<Ag
   });
 
   // Worker delegation (`delegate`), before any agent reads the tool list.
-  const delegation = installStandaloneDelegation({
+  const fleetInput: StandaloneDelegationInput = {
     container,
     toolRegistry,
     providerRegistry,
@@ -375,7 +380,10 @@ export async function createAgentServices(input: AgentServicesInput): Promise<Ag
     cwd: workingDir,
     projectSessionsDir: wpaths.projectSessions,
     session: input.sessionGetter(),
-  });
+  };
+  const delegation = installStandaloneDelegation(fleetInput);
+  // Engine-internal reviewers (Chimera) keep a fleet when the leader may not delegate.
+  const reviewerFleet = delegation ? undefined : createStandaloneReviewerFleet(fleetInput);
   // Timers, watches and background shell exits wake an idle leader too, so the engine
   // keeps an auto-wake controller even when `delegate` is disabled.
   const autoWakeWithoutDelegation = delegation
@@ -506,6 +514,9 @@ export async function createAgentServices(input: AgentServicesInput): Promise<Ag
         logger.warn('delegation host dispose failed', { err: errMessage(err) });
       });
       autoWakeWithoutDelegation?.dispose();
+      void reviewerFleet?.dispose().catch((err: unknown) => {
+        logger.warn('reviewer fleet dispose failed', { err: errMessage(err) });
+      });
       providerTools.dispose();
     },
   });
@@ -526,7 +537,10 @@ export async function createAgentServices(input: AgentServicesInput): Promise<Ag
         projectRoot: owner.ctx.projectRoot ?? projectRoot,
         globalRoot: wpaths.globalRoot,
       }).projectDir,
-    ensureDirector: async () => delegation?.host.ensureDirector() ?? null,
+    ensureDirector: async () =>
+      delegation
+        ? delegation.host.ensureDirector()
+        : ((await reviewerFleet?.ensureDirector()) ?? null),
   });
   chimera.attach(agent);
   // The CLI's plugin set (injection-shield, secret-scanner, dep-guard, …), same gates.

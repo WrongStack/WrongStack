@@ -93,6 +93,8 @@ export interface PersistReportInput {
   unparseableCount: number;
   durationSeconds?: number | undefined;
   rawText: string;
+  /** Why a `failed` review produced no report (exhausted model ladder, no fleet, …). */
+  failureReason?: string | undefined;
   cascadeDepth?: number | undefined;
   /** P0-3: cascade fix evidence status (verified/failed/missing). */
   evidenceStatus?: CascadeEvidenceStatus | undefined;
@@ -186,6 +188,7 @@ export class JsonlReportStore implements ReportStore {
           unparseableCount: input.unparseableCount,
           durationSeconds: input.durationSeconds ?? existing.durationSeconds,
           rawText: input.rawText || existing.rawText,
+          ...(input.failureReason ? { failureReason: input.failureReason } : {}),
           files: input.files.length > 0 ? input.files : existing.files,
           ...(input.evidenceStatus !== undefined ? { evidenceStatus: input.evidenceStatus } : {}),
           ...(input.evidenceChecks !== undefined ? { evidenceChecks: input.evidenceChecks } : {}),
@@ -215,6 +218,7 @@ export class JsonlReportStore implements ReportStore {
         unparseableCount: input.unparseableCount,
         durationSeconds: input.durationSeconds,
         rawText: input.rawText,
+        ...(input.failureReason ? { failureReason: input.failureReason } : {}),
         ...(input.cascadeDepth !== undefined ? { cascadeDepth: input.cascadeDepth } : {}),
         ...(input.evidenceStatus !== undefined ? { evidenceStatus: input.evidenceStatus } : {}),
         ...(input.evidenceChecks !== undefined ? { evidenceChecks: input.evidenceChecks } : {}),

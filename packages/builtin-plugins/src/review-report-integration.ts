@@ -227,6 +227,9 @@ export async function persistReviewReport(
     unparseableCount: parsed.unparseableCount,
     durationSeconds,
     rawText: payload.reviewText,
+    ...(reviewStatus === 'failed' && payload.failureReason
+      ? { failureReason: payload.failureReason }
+      : {}),
     ...(cascadeDepth !== undefined ? { cascadeDepth } : {}),
     // P0-3: carry the cascade evidence verification (status + per-check
     // comparisons) so the persisted report is auditable. Absent on initial

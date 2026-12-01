@@ -31,6 +31,7 @@ function makePayload(
     status?: string;
     cascadeDepth?: number;
     cascadeOn?: 'off' | 'critical' | 'high';
+    failureReason?: string;
   } = {},
 ): ChimeraReviewCompletePayload {
   return {
@@ -44,6 +45,7 @@ function makePayload(
     reviewText: opts.reviewText ?? '',
     status: opts.status ?? 'success',
     cwd: dir,
+    ...(opts.failureReason !== undefined ? { failureReason: opts.failureReason } : {}),
   };
 }
 
@@ -626,6 +628,29 @@ describe('persistReviewReport', () => {
     expect(report!.reviewStatus).toBe('failed');
     expect(report!.counts).toEqual({ critical: 0, high: 0, medium: 0, low: 0 });
     expect(report!.lifecycle).toBe('open');
+    expect(report!.failureReason).toBeUndefined();
+  });
+
+  it('records why a failed review produced no report', async () => {
+    const reason = 'Chimera reviewer fleet is unavailable — exhausted 2 of 2 model(s): a/x → b/y';
+    await persistReviewReport(
+      makePayload({ reviewText: '', status: 'failed', failureReason: reason }),
+      'int-failed-reason',
+      dir,
+    );
+    const report = await new JsonlReportStore(dir).get('int-failed-reason');
+    expect(report!.reviewStatus).toBe('failed');
+    expect(report!.failureReason).toBe(reason);
+  });
+
+  it('does not stamp a failure reason on a successful review', async () => {
+    await persistReviewReport(
+      makePayload({ status: 'success', failureReason: 'stale' }),
+      'int-success-reason',
+      dir,
+    );
+    const report = await new JsonlReportStore(dir).get('int-success-reason');
+    expect(report!.failureReason).toBeUndefined();
   });
 
   it('keeps an unparseable non-clean review open for leader disposition', async () => {

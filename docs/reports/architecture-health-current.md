@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-01T14:53:04.549Z
+**Generated:** 2026-12-01T15:03:44.896Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,7 +9,7 @@
 |---|---:|
 | Workspace packages | 51 |
 | Production source files | 6751 |
-| Production source lines | 1382871 |
+| Production source lines | 1382953 |
 | Test files | 6699 |
 | Workspace dependency edges | 268 |
 | Relative module edges | 19902 |
@@ -111,7 +111,7 @@ None.
 | 876 | `packages/acp/src/agent/protocol-session-management.ts` |
 | 872 | `packages/builtin-plugins/src/review-claim-registry.ts` |
 | 870 | `packages/acp/src/agent/server-agent-turn.ts` |
-| 869 | `packages/runtime/src/chimera/execution-chimera-review.ts` |
+| 870 | `packages/runtime/src/chimera/execution-chimera-review.ts` |
 | 858 | `packages/tools/src/design-reference.ts` |
 | 855 | `packages/plugins/src/adversary-mode/evaluator.ts` |
 | 853 | `apps/desktop-v2/src/AutomationWorkspace.tsx` |

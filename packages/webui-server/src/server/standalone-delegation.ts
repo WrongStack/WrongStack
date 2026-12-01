@@ -12,6 +12,7 @@ import {
   createDelegateTool,
   createSystemOneTierSuggester,
   DelegationTracker,
+  type Director,
   LeaderAutoWakeController,
   renderLeaderModelMenu,
 } from '@wrongstack/coordination';
@@ -140,6 +141,115 @@ export function installStandaloneDelegation(
 ): StandaloneDelegation | undefined {
   const { container, toolRegistry, events, config } = input;
   if ((config.tools?.disabledTools ?? []).includes('delegate')) return undefined;
+  const fleet = createStandaloneFleetHost(input);
+  if (!fleet) return undefined;
+  const { host, agentMonitor, sessionsRoot } = fleet;
+  const sessionId = input.session.id;
+
+  const tracker = new DelegationTracker({ events });
+  if (!container.has(TOKENS.DelegationTracker))
+    container.bind(TOKENS.DelegationTracker, () => tracker);
+
+  toolRegistry.register(
+    createDelegateTool({
+      host,
+      roster: host.getRoster(),
+      sessionsRoot,
+      directorRunId: sessionId,
+      events,
+      tracker,
+      defaultWait: () => input.getConfig().fleet?.delegate?.defaultWait,
+      suggestTier: createSystemOneTierSuggester({
+        getConfig: input.getConfig,
+        getJudge: () =>
+          resolveTypeSafeJudge({
+            config: input.getConfig(),
+            feature: 'modelTier',
+            logger: container.safeResolve(TOKENS.Logger),
+          }),
+      }),
+      // WrongForge workers need the CLI's in-process tool gateway, so only installed ACP
+      // agents are offered here.
+      externalAgents: installedBridgeAgents(config.acp),
+      modelMenu: () => {
+        const live = input.getConfig();
+        return renderLeaderModelMenu(live, { provider: live.provider, model: live.model });
+      },
+    }),
+  );
+  toolRegistry.exposeToProvider('delegate');
+
+  const autoWake = createStandaloneAutoWake({ events, getConfig: input.getConfig });
+
+  return {
+    host,
+    tracker,
+    attachAutoWake: (options) => autoWake.attachAutoWake(options),
+    stopSession: (stoppedSessionId, subagentIds) => {
+      const director = host.getDirector();
+      if (!director) return undefined;
+      const shown = (subagentIds ?? []).filter((id) => id.length > 0 && id !== 'leader');
+      return Promise.all([
+        director.terminateSession(stoppedSessionId),
+        ...shown.map((id) => director.terminate(id).catch(() => undefined)),
+      ]).then(() => undefined);
+    },
+    // A transcripts directory of an earlier process is only ever read: a monitor that is
+    // never started writes and emits nothing.
+    loadAgentSessions: createAgentSessionsLoader(agentMonitor, (transcriptsDir) =>
+      createAgentMonitorService({ events, transcriptsDir, maxEntriesPerAgent: 500 }),
+    ),
+    dispose: async () => {
+      autoWake.dispose();
+      tracker.dispose();
+      await host.dispose();
+    },
+  };
+}
+
+/** The fleet the engine's internal reviewers (Chimera, Tribunal) spawn into. */
+export interface StandaloneReviewerFleet {
+  /** Builds the fleet host on first use; null when the engine lacks its services. */
+  ensureDirector(): Promise<Director | null>;
+  dispose(): Promise<void>;
+}
+
+/**
+ * A fleet for engine-internal reviewers when `delegate` is off (CLI parity: the CLI builds
+ * its Director whether or not the leader may delegate). `tools.disabledTools: ["delegate"]`
+ * hides the tool from the model; it does not switch off the reviewers the engine itself
+ * runs. Without this, every WebUI/desktop Chimera review exhausted its model ladder on
+ * "reviewer fleet is unavailable". The host is built lazily, on the first review.
+ */
+export function createStandaloneReviewerFleet(
+  input: StandaloneDelegationInput,
+): StandaloneReviewerFleet {
+  let host: MultiAgentHost | null | undefined;
+  let disposed = false;
+  return {
+    ensureDirector: async () => {
+      if (disposed) return null;
+      if (host === undefined) host = createStandaloneFleetHost(input)?.host ?? null;
+      return host ? host.ensureDirector() : null;
+    },
+    dispose: async () => {
+      disposed = true;
+      await host?.dispose();
+    },
+  };
+}
+
+interface StandaloneFleetHost {
+  host: MultiAgentHost;
+  agentMonitor: ReturnType<typeof createAgentMonitorService>;
+  sessionsRoot: string;
+}
+
+/** The fleet host shared by `delegate` and the engine-internal reviewers. */
+function createStandaloneFleetHost(
+  input: StandaloneDelegationInput,
+): StandaloneFleetHost | undefined {
+  const { container, toolRegistry, events, config } = input;
   const configStore = container.safeResolve(TOKENS.ConfigStore);
   const systemPromptBuilder = container.safeResolve(TOKENS.SystemPromptBuilder);
   const fallbackProfileManager = container.safeResolve(TOKENS.FallbackProfileManager);
@@ -236,63 +346,5 @@ export function installStandaloneDelegation(
     },
   );
 
-  const tracker = new DelegationTracker({ events });
-  if (!container.has(TOKENS.DelegationTracker))
-    container.bind(TOKENS.DelegationTracker, () => tracker);
-
-  toolRegistry.register(
-    createDelegateTool({
-      host,
-      roster: host.getRoster(),
-      sessionsRoot,
-      directorRunId: sessionId,
-      events,
-      tracker,
-      defaultWait: () => input.getConfig().fleet?.delegate?.defaultWait,
-      suggestTier: createSystemOneTierSuggester({
-        getConfig: input.getConfig,
-        getJudge: () =>
-          resolveTypeSafeJudge({
-            config: input.getConfig(),
-            feature: 'modelTier',
-            logger: container.safeResolve(TOKENS.Logger),
-          }),
-      }),
-      // WrongForge workers need the CLI's in-process tool gateway, so only installed ACP
-      // agents are offered here.
-      externalAgents: installedBridgeAgents(config.acp),
-      modelMenu: () => {
-        const live = input.getConfig();
-        return renderLeaderModelMenu(live, { provider: live.provider, model: live.model });
-      },
-    }),
-  );
-  toolRegistry.exposeToProvider('delegate');
-
-  const autoWake = createStandaloneAutoWake({ events, getConfig: input.getConfig });
-
-  return {
-    host,
-    tracker,
-    attachAutoWake: (options) => autoWake.attachAutoWake(options),
-    stopSession: (stoppedSessionId, subagentIds) => {
-      const director = host.getDirector();
-      if (!director) return undefined;
-      const shown = (subagentIds ?? []).filter((id) => id.length > 0 && id !== 'leader');
-      return Promise.all([
-        director.terminateSession(stoppedSessionId),
-        ...shown.map((id) => director.terminate(id).catch(() => undefined)),
-      ]).then(() => undefined);
-    },
-    // A transcripts directory of an earlier process is only ever read: a monitor that is
-    // never started writes and emits nothing.
-    loadAgentSessions: createAgentSessionsLoader(agentMonitor, (transcriptsDir) =>
-      createAgentMonitorService({ events, transcriptsDir, maxEntriesPerAgent: 500 }),
-    ),
-    dispose: async () => {
-      autoWake.dispose();
-      tracker.dispose();
-      await host.dispose();
-    },
-  };
+  return { host, agentMonitor, sessionsRoot };
 }
