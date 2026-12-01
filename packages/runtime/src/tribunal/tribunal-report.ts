@@ -1,5 +1,5 @@
 import type { ChimeraFinding } from '@wrongstack/builtin-plugins';
-import type { TribunalRunResult } from './execution-tribunal.js';
+import type { TribunalRunResult } from './tribunal-types.js';
 
 const TIER_LABEL = { proven: 'PROVEN', confirmed: 'CONFIRMED', plausible: 'PLAUSIBLE' } as const;
 

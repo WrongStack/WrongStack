@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.34] — 2026-12-01
+
 Tribunal, an on-demand code reviewer whose findings an independent model has
-to confirm, and Chimera reviews that run again in the WebUI and Desktop.
+to confirm, a system prompt per Desktop tab, compact ToolFlow signatures, and
+Chimera reviews that run again in the WebUI and Desktop.
 
 ### Added
 
@@ -35,6 +38,17 @@ to confirm, and Chimera reviews that run again in the WebUI and Desktop.
   own history. A `fix(…)` commit that touches a test marks a defect, and
   blame names the commit that introduced it; reviewing that commit leaks
   neither the fix nor its test.
+- Desktop: the new-session dialog picks the system prompt (Lite, Standard,
+  Pro, Scout or Quick) for that tab. Each tab keeps the prompt it was opened
+  with; a change from the composer applies to that tab's next request and no
+  longer becomes the default for other tabs or the CLI. The dialog remembers
+  the last choice and starts on Pro.
+- ToolFlow: `tool_search` results carry a one-line TypeScript call signature
+  per tool, and the `tool_script` group is available in every session. When
+  `tool_script` is deferred, the prompt says how to find it with
+  `tool_search`. TypeScript written in a script has its types stripped
+  before it runs.
+- Codebase index tools declare output schemas, listed in the tool reference.
 
 ### Fixed
 
@@ -44,6 +58,8 @@ to confirm, and Chimera reviews that run again in the WebUI and Desktop.
   hidden from the model as configured.
 - Review reports: a failed review now records why (`failureReason`); the
   cause used to appear only in the session transcript.
+- Workflow tags are no longer appended to a rewritten prompt that starts
+  with `/`; the command text is kept unchanged.
 
 ### Security
 

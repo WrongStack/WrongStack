@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { buildChildEnv } from '@wrongstack/core/utils';
 import { resolveCachedGitIsolation } from '../auto-review-git.js';
 
 export interface TribunalGitResult {
@@ -36,7 +37,8 @@ export function createTribunalGit(cwd: string): TribunalGit {
       try {
         child = spawn('git', [...args], {
           cwd,
-          env: { ...process.env, ...isolation, ...options.env },
+          // Credential-filtered: git needs no provider keys or vault passphrase.
+          env: { ...buildChildEnv(), ...isolation, ...options.env },
           stdio: [options.input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
           signal,
           windowsHide: true,

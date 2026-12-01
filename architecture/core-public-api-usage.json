@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1051,
+      "files": 1052,
       "typeOnly": 78,
-      "runtimeOrMixed": 1008
+      "runtimeOrMixed": 1009
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -12607,6 +12607,12 @@
       "specifier": "@wrongstack/core/utils",
       "file": "packages/builtin-plugins/src/sync-plugin.ts",
       "typeOnly": 1,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/builtin-plugins/src/tribunal/git.ts",
+      "typeOnly": 0,
       "runtimeOrMixed": 1
     },
     {

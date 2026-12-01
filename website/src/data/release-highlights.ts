@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.7.33',
-  title: 'Memories reach a model only when they should.',
+  version: '1.7.34',
+  title: 'A reviewer that has to convince a second model.',
   summary:
-    'One model-visibility rule now decides which SAGE memories reach a model, across recall, triage, the memory companion and the memory tools. Validity review shows each claim with its verdict and quoted evidence, and Kanban agent checks run in the project daemon reach the host System One judge.',
+    '/tribunal reviews a changeset against a read-only export of the head tree, and a verifier on another model must confirm each claim before it is listed. Desktop tabs each keep the system prompt they were opened with, and ToolFlow shows tools as one-line TypeScript signatures.',
   socialDescription:
-    'WrongStack 1.7.33: one rule for which memories reach a model, per-claim validity evidence, and Kanban agent checks that reach System One.',
+    'WrongStack 1.7.34: Tribunal reviews whose findings a second model must confirm, a system prompt per Desktop tab, and compact ToolFlow signatures.',
   cards: [
     {
-      title: 'One visibility rule',
-      body: 'Records marked never, audience-scoped, owned by another session or failing validity stay out of model context. Operators still see them all.',
+      title: 'Tribunal',
+      body: 'Every claim names a concrete failure; a verifier that never sees the reviewer reasoning rules it confirmed, plausible or refuted.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },
     {
-      title: 'Per-claim evidence',
-      body: 'A validity review lists each claim with supported, not supported or unchecked, and the quoted file evidence.',
+      title: 'Prompt per tab',
+      body: 'Pick Lite, Standard, Pro, Scout or Quick when opening a Desktop session. Other tabs and the CLI keep their own.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },
     {
-      title: 'Kanban System One',
-      body: 'Agent criteria verified in the project daemon ask the host judge over the same socket; no answer leaves them skipped.',
+      title: 'Compact ToolFlow',
+      body: 'tool_search returns a one-line TypeScript signature per tool, and scripts written in TypeScript run after their types are stripped.',
       href: '/getting-started',
       linkLabel: 'Upgrade your installation',
     },
