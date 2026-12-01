@@ -360,6 +360,17 @@
     "packages/builtin-plugins/src/specialist-trigger-rules.ts": [
       "toPosixPath"
     ],
+    "packages/builtin-plugins/src/tribunal/changeset.ts": [
+      "parseNameStatusZ",
+      "parseNumstatZ",
+      "truncatePatch"
+    ],
+    "packages/builtin-plugins/src/tribunal/claims.ts": [
+      "extractJsonWithArray"
+    ],
+    "packages/builtin-plugins/src/tribunal/snapshot.ts": [
+      "scopeRoots"
+    ],
     "packages/chronicle/src/project-server-client.ts": [
       "resolveChronicleProjectServerUrl"
     ],

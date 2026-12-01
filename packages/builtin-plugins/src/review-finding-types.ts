@@ -29,7 +29,23 @@ export type FindingStatus = 'active' | 'triaged' | 'in_progress' | 'resolved' | 
 export type ResolutionOutcome = 'fixed' | 'wontfix' | 'duplicate' | 'false_positive' | 'stale';
 
 /** What type of agent produced the review report. */
-export type FindingSource = 'auto' | 'chimera' | 'cascade' | 'security-scanner';
+export type FindingSource = 'auto' | 'chimera' | 'cascade' | 'security-scanner' | 'tribunal';
+
+/**
+ * How strongly a finding's defect is established. `plausible`: an
+ * independent verifier could not refute it; `confirmed`: the verifier traced
+ * the failure scenario in the code; `proven`: a runnable reproduction failed.
+ */
+export type FindingEvidenceTier = 'plausible' | 'confirmed' | 'proven';
+
+export interface FindingEvidence {
+  tier: FindingEvidenceTier;
+  /** The concrete input → wrong-output scenario the reviewer claimed. */
+  failureScenario: string;
+  /** Model that judged the claim, without seeing the reviewer's reasoning. */
+  verifierModel?: string | undefined;
+  verdictReason?: string | undefined;
+}
 
 /** What kind of actor performed a lifecycle transition. */
 export type ActorKind = 'agent' | 'operator' | 'system';
@@ -140,6 +156,8 @@ export interface ChimeraFinding {
    * without any citation.
    */
   verification?: FindingVerification | undefined;
+  /** Tribunal only: the verified claim behind this finding. */
+  evidence?: FindingEvidence | undefined;
   /** One-line title extracted from the report item. */
   title: string;
   /** Full description paragraphs. */

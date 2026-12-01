@@ -168,3 +168,4 @@ export {
   specialistTaskText,
 } from './specialist-trigger-rules.js';
 export { createSyncPlugin } from './sync-plugin.js';
+export * from './tribunal/index.js';

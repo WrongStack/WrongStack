@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T15:03:44.896Z",
+  "generatedAt": "2026-12-01T15:16:08.236Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6751,
-    "testFiles": 6699,
-    "sourceLines": 1382953,
+    "sourceFiles": 6759,
+    "testFiles": 6701,
+    "sourceLines": 1384577,
     "workspaceEdges": 268,
-    "moduleEdges": 19902,
+    "moduleEdges": 19926,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1075
+    "testOnlyExports": 1080
   },
   "errors": [],
   "packageCycles": [],
@@ -183,8 +183,8 @@
     {
       "name": "@wrongstack/builtin-plugins",
       "dir": "packages/builtin-plugins",
-      "sourceFiles": 41,
-      "testFiles": 53,
+      "sourceFiles": 49,
+      "testFiles": 55,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -200,7 +200,7 @@
         {
           "path": "packages/builtin-plugins/tsconfig.test.json",
           "error": null,
-          "testFiles": 53
+          "testFiles": 55
         }
       ]
     },
@@ -5654,6 +5654,18 @@
       },
       {
         "file": "packages/builtin-plugins/tests/sync-plugin.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/builtin-plugins/tests/tribunal-changeset.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/builtin-plugins/tests/tribunal-claims.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44256,6 +44268,26 @@
     {
       "file": "packages/builtin-plugins/src/specialist-trigger-rules.ts",
       "name": "toPosixPath"
+    },
+    {
+      "file": "packages/builtin-plugins/src/tribunal/changeset.ts",
+      "name": "parseNameStatusZ"
+    },
+    {
+      "file": "packages/builtin-plugins/src/tribunal/changeset.ts",
+      "name": "parseNumstatZ"
+    },
+    {
+      "file": "packages/builtin-plugins/src/tribunal/changeset.ts",
+      "name": "truncatePatch"
+    },
+    {
+      "file": "packages/builtin-plugins/src/tribunal/claims.ts",
+      "name": "extractJsonWithArray"
+    },
+    {
+      "file": "packages/builtin-plugins/src/tribunal/snapshot.ts",
+      "name": "scopeRoots"
     },
     {
       "file": "packages/chronicle/src/project-server-client.ts",
