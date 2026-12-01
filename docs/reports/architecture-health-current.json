@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T15:57:23.404Z",
+  "generatedAt": "2026-12-01T16:04:04.938Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 51,
     "sourceFiles": 6765,
-    "testFiles": 6704,
-    "sourceLines": 1385541,
+    "testFiles": 6705,
+    "sourceLines": 1385590,
     "workspaceEdges": 268,
     "moduleEdges": 19938,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 2,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1083
+    "testOnlyExports": 1084
   },
   "errors": [
     "1 unexcepted module cycle(s)"
@@ -234,7 +234,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 657,
-      "testFiles": 763,
+      "testFiles": 764,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -286,7 +286,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 763
+          "testFiles": 764
         }
       ]
     },
@@ -9133,6 +9133,12 @@
       },
       {
         "file": "packages/cli/tests/single-shot-budget.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/single-shot-slash.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44375,6 +44381,10 @@
     {
       "file": "packages/cli/src/boot/config-backup-recovery.ts",
       "name": "findLatestProviderBackup"
+    },
+    {
+      "file": "packages/cli/src/boot/dispatch-singleshot.ts",
+      "name": "matchSingleShotSlash"
     },
     {
       "file": "packages/cli/src/boot/dispatch-singleshot.ts",

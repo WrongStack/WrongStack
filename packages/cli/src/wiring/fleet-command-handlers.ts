@@ -33,6 +33,7 @@ type FleetCommandHandlers = Pick<
   | 'onFleetLog'
   | 'onFleetRetry'
   | 'onDirector'
+  | 'ensureReviewDirector'
 >;
 
 interface FleetCommandHandlersInput {
@@ -77,6 +78,8 @@ export function createFleetCommandHandlers(input: FleetCommandHandlersInput): Fl
         .filter(Boolean)
         .join('\n');
     },
+    // Engine-internal reviewers (Tribunal) spawn into the same fleet.
+    ensureReviewDirector: () => input.multiAgentHost.ensureDirector(),
     onAgents: (subagentId) => formatAgents(input, subagentId),
     onFleet: (action, target) => handleFleetAction(input, action, target),
     onFleetStatus: () => input.getDirector()?.status() ?? null,

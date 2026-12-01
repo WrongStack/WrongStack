@@ -8,6 +8,7 @@ import { projectSlug } from '@wrongstack/core/utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { SlashCommandContext } from '../src/slash-commands/command-context.js';
 import { buildTribunalCommand, parseTribunalArgs } from '../src/slash-commands/tribunal.js';
+import { createFleetCommandHandlers } from '../src/wiring/fleet-command-handlers.js';
 
 let repo: string;
 let home: string;
@@ -176,5 +177,19 @@ describe('/tribunal', () => {
     const out = await command.run('--no-save', ctx);
     expect(out?.message).not.toContain('cancelled');
     expect(spawned).toHaveLength(1);
+  });
+});
+
+describe('CLI fleet wiring', () => {
+  it('hands /tribunal the live fleet director', async () => {
+    const director = { id: 'live-director' };
+    const handlers = createFleetCommandHandlers({
+      multiAgentHost: { ensureDirector: async () => director } as never,
+      getDirector: () => null,
+      events: {} as never,
+      getSessionId: () => 'session',
+      fleetRoot: home,
+    });
+    expect(await handlers.ensureReviewDirector?.()).toBe(director);
   });
 });

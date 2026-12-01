@@ -183,6 +183,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
         renderer,
         events,
         interruptController,
+        slashRegistry,
       });
     } else if (executionMode === 'tui') {
       const tui = await runExecutionTui(deps, {

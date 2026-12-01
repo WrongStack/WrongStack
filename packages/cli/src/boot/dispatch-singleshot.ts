@@ -13,7 +13,7 @@
  */
 
 import type { EventBus } from '@wrongstack/contracts/kernel';
-import type { JSONSchema, TokenCounter } from '@wrongstack/contracts/types';
+import type { JSONSchema, SlashCommand, TokenCounter } from '@wrongstack/contracts/types';
 import { type Agent, providerToolSurfaceForVariant, type RunResult } from '@wrongstack/core/agent';
 import { color, writeOut } from '@wrongstack/core/utils';
 import { contextOverflowHint } from '../context-overflow-diagnostic.js';
@@ -51,6 +51,23 @@ interface SingleShotDispatchContext {
    * binds it to its own controller for the duration of the turn.
    */
   interruptController?: { abortLeader: () => boolean } | undefined;
+  /** Registered slash commands; a query naming one runs it instead of a model turn. */
+  slashRegistry?: { get(name: string): SlashCommand | undefined } | undefined;
+}
+
+/**
+ * `wstack -p "/tribunal HEAD"`: a query that starts with a REGISTERED slash
+ * command name runs that command, as `claude -p "/cmd"` does. Anything else —
+ * including a path such as `/etc/hosts explain this` — stays a model prompt.
+ */
+export function matchSingleShotSlash(
+  query: string,
+  registry: SingleShotDispatchContext['slashRegistry'],
+): { name: string; command: SlashCommand; args: string } | null {
+  const match = /^\/([A-Za-z][\w:-]*)(?:\s+([\s\S]*))?$/.exec(query.trim());
+  const name = match?.[1];
+  const command = name ? registry?.get(name) : undefined;
+  return name && command ? { name, command, args: (match?.[2] ?? '').trim() } : null;
 }
 
 /**
@@ -85,7 +102,8 @@ function exitCodeForStatus(status: RunResult['status']): number {
  * aborted.
  */
 export async function runSingleShotDispatch(ctx: SingleShotDispatchContext): Promise<number> {
-  const { agent, query, flags, tokenCounter, renderer } = ctx;
+  const { agent, flags, tokenCounter, renderer } = ctx;
+  let query = ctx.query;
 
   let limitUsd: number | undefined;
   let format: 'text' | 'json' | 'stream-json';
@@ -95,6 +113,34 @@ export async function runSingleShotDispatch(ctx: SingleShotDispatchContext): Pro
   } catch (err) {
     renderer.writeError(err instanceof Error ? err.message : String(err));
     return 2;
+  }
+
+  const slash = matchSingleShotSlash(query, ctx.slashRegistry);
+  if (slash) {
+    let outcome: Awaited<ReturnType<SlashCommand['run']>>;
+    try {
+      outcome = await slash.command.run(slash.args, agent.ctx);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (format === 'text') renderer.writeError(`/${slash.name}: ${message}`);
+      else
+        writeOut(
+          `${JSON.stringify({ type: 'slash', command: slash.name, ok: false, error: message })}\n`,
+        );
+      return 1;
+    }
+    const message = outcome?.message ?? '';
+    if (!outcome?.runText) {
+      if (format === 'text') writeOut(message ? `${message}\n` : '');
+      else
+        writeOut(
+          `${JSON.stringify({ type: 'slash', command: slash.name, ok: true, message, ...(outcome?.metadata ? { metadata: outcome.metadata } : {}) })}\n`,
+        );
+      return 0;
+    }
+    // A command that hands text to the model (`/steer`) continues as a normal turn.
+    if (message && format === 'text') writeOut(`${message}\n`);
+    query = outcome.runText;
   }
 
   const ctrl = new AbortController();

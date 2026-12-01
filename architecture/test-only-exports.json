@@ -407,6 +407,7 @@
       "findLatestProviderBackup"
     ],
     "packages/cli/src/boot/dispatch-singleshot.ts": [
+      "matchSingleShotSlash",
       "providerToolNames"
     ],
     "packages/cli/src/boot/governance-trace-context.ts": [

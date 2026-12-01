@@ -222,7 +222,6 @@ export async function setupSlashCommands(params: SlashCommandsDeps): Promise<voi
         .filter(Boolean)
         .join('\n');
     },
-    ensureReviewDirector: () => multiAgentHost.ensureDirector(),
     onAgents: () => {
       const s = multiAgentHost.status();
       const lines: string[] = [];

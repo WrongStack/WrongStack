@@ -71,6 +71,16 @@ from the **base** revision, so a change cannot rewrite the rules it is judged
 by. The file must be committed; it is ignored while it is only in the working
 tree.
 
+## Scripting
+
+A one-shot run whose prompt starts with a registered slash command runs that
+command instead of a model turn, so Tribunal works from scripts and CI:
+
+```
+wstack "/tribunal main..HEAD --no-save"
+wstack --output-json "/tribunal staged"   # {"type":"slash","command":"tribunal","ok":true,"message":"…"}
+```
+
 ## Example
 
 ```
