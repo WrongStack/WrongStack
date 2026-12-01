@@ -24,6 +24,16 @@ export const COVERAGE_RUNS = [
     vitest: true,
   },
   {
+    label: 'Desktop TypeScript',
+    args: ['--filter', '@wrongstack/desktop-v2', 'test:coverage'],
+    vitest: true,
+  },
+  {
+    label: 'HQ Next package',
+    args: ['--filter', '@wrongstack/hq-next', 'test:coverage'],
+    vitest: true,
+  },
+  {
     label: 'webui-protocol package',
     args: ['--filter', '@wrongstack/webui-protocol', 'test:coverage'],
     vitest: true,

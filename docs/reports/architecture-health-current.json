@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T20:06:35.168Z",
+  "generatedAt": "2026-12-01T23:35:50.367Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6773,
-    "testFiles": 6713,
-    "sourceLines": 1387734,
+    "sourceFiles": 6774,
+    "testFiles": 6737,
+    "sourceLines": 1387986,
     "workspaceEdges": 268,
-    "moduleEdges": 19958,
+    "moduleEdges": 19968,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -427,8 +427,8 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 621,
-      "testFiles": 434,
+      "sourceFiles": 622,
+      "testFiles": 435,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -447,7 +447,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 434
+          "testFiles": 435
         }
       ]
     },
@@ -558,7 +558,7 @@
       "name": "@wrongstack/hq-next",
       "dir": "packages/hq-next",
       "sourceFiles": 206,
-      "testFiles": 104,
+      "testFiles": 124,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -575,7 +575,7 @@
         {
           "path": "packages/hq-next/tsconfig.test.json",
           "error": null,
-          "testFiles": 104
+          "testFiles": 124
         }
       ]
     },
@@ -1180,7 +1180,7 @@
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
       "sourceFiles": 105,
-      "testFiles": 65,
+      "testFiles": 66,
       "workspaceDependencies": [
         "@wrongstack/webui-protocol"
       ],
@@ -1193,7 +1193,7 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 65
+          "testFiles": 66
         }
       ]
     },
@@ -1201,7 +1201,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 826,
-      "testFiles": 613,
+      "testFiles": 615,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1227,7 +1227,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 613
+          "testFiles": 615
         }
       ]
     },
@@ -3962,6 +3962,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/update-notice.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/use-now.test.ts",
         "projects": [
           "root-node"
         ]
@@ -18625,6 +18631,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/acp-session-settings.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/acp-settings-request.test.ts",
         "projects": [
           "root-node"
@@ -18703,6 +18715,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/coordination-views.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/events-brain-model.test.ts",
         "projects": [
           "root-node"
@@ -18721,6 +18739,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/fanout-panel.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/fleet-health-model.test.ts",
         "projects": [
           "root-node"
@@ -18733,13 +18757,31 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/fleet-health-view.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/fleet-model.test.ts",
         "projects": [
           "root-node"
         ]
       },
       {
+        "file": "packages/hq-next/tests/fleet-topology-views.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/fleet-versions-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/fleet-views.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -18776,6 +18818,12 @@
       },
       {
         "file": "packages/hq-next/tests/hq-format-usd-neg.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/hq-runtime.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -19081,6 +19129,18 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/machine-token-form.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/machine-tokens-panel.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/machines-model.test.ts",
         "projects": [
           "root-node"
@@ -19106,6 +19166,30 @@
       },
       {
         "file": "packages/hq-next/tests/mcp-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/monitoring-views.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/navigation-views.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/notification-settings.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/operations-views.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -19153,6 +19237,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/security-view.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/session-history-model.test.ts",
         "projects": [
           "root-node"
@@ -19189,6 +19279,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/telemetry-views.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/telemetry-window-nan.test.ts",
         "projects": [
           "root-node"
@@ -19201,7 +19297,31 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/token-gate.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/transcript-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/transcript-output.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/transcript-turn.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/trends-view.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -19232,6 +19352,12 @@
       },
       {
         "file": "packages/hq-next/tests/vault-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/vault-view.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -34813,6 +34939,12 @@
         ]
       },
       {
+        "file": "packages/vibeui/tests/workspace-surfaces.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/vibeui/tests/workspace-view-menu-label.test.ts",
         "projects": [
           "root-node"
@@ -39523,6 +39655,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/components/slash-routing-agent-controls.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/components/slash-routing-engine.test.ts",
         "projects": [
           "webui-jsdom"
@@ -39866,6 +40004,12 @@
       },
       {
         "file": "packages/webui/tests/hooks/background-tool-confirm.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/hooks/chat-queue-refresh.test.tsx",
         "projects": [
           "webui-jsdom"
         ]

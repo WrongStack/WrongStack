@@ -471,13 +471,15 @@ describe('defaultCheckProcessAlive', () => {
 });
 
 describe('coverage runner script', () => {
+  const gateLocation = {
+    'desktop-v2': 'apps',
+    'hq-next': 'packages',
+    'plug-lsp': 'packages',
+    webui: 'packages',
+    'webui-protocol': 'packages',
+  };
+
   it('serializes package-local coverage entrypoints', () => {
-    // Map of every coverage-gate participant to its workspace directory.
-    const gateLocation: Record<string, string> = {
-      'plug-lsp': 'packages',
-      webui: 'packages',
-      'webui-protocol': 'packages',
-    };
     for (const [packageName, parentDir] of Object.entries(gateLocation)) {
       const packageJson = JSON.parse(
         readFileSync(path.join(repoRoot, parentDir, packageName, 'package.json'), 'utf8'),
@@ -510,6 +512,16 @@ describe('coverage runner script', () => {
       {
         label: 'WebUI package',
         args: ['--filter', '@wrongstack/webui', 'test:coverage'],
+        vitest: true,
+      },
+      {
+        label: 'Desktop TypeScript',
+        args: ['--filter', '@wrongstack/desktop-v2', 'test:coverage'],
+        vitest: true,
+      },
+      {
+        label: 'HQ Next package',
+        args: ['--filter', '@wrongstack/hq-next', 'test:coverage'],
         vitest: true,
       },
       {
@@ -653,7 +665,7 @@ describe('coverage runner script', () => {
       path.join(directory, 'package.json'),
       JSON.stringify({
         private: true,
-        workspaces: ['packages/*'],
+        workspaces: ['apps/*', 'packages/*'],
         scripts: Object.fromEntries(
           ['test:coverage:root', 'check:coverage-zero', 'test:coverage:scripts'].map((name) => [
             name,
@@ -662,8 +674,8 @@ describe('coverage runner script', () => {
         ),
       }),
     );
-    for (const name of ['plug-lsp', 'webui', 'webui-protocol']) {
-      const dir = path.join(directory, 'packages', name);
+    for (const [name, parentDir] of Object.entries(gateLocation)) {
+      const dir = path.join(directory, parentDir, name);
       mkdirSync(dir, { recursive: true });
       writeFileSync(
         path.join(dir, 'package.json'),

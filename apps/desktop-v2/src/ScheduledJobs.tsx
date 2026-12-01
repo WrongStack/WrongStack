@@ -1,5 +1,5 @@
 import { CalendarClock } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useNow } from './use-now';
 import { Trans } from 'react-i18next';
 import { AgentWatches } from './AgentWatches';
 import { useDesktopText } from './desktop-i18n';
@@ -44,14 +44,8 @@ function SessionWakeupList({ state }: { state: EngineState }) {
     runs: (count) => t(count === 1 ? 'jobs.run' : 'jobs.runs', { count }),
   };
   const { jobs, maxConcurrent } = scheduledJobs(state.results['cron.snapshot']);
-  const [now, setNow] = useState(() => Date.now());
   const hasJobs = jobs.length > 0;
-  useEffect(() => {
-    if (!hasJobs) return;
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, [hasJobs]);
+  const now = useNow(hasJobs ? 30_000 : null);
   if (!hasJobs) return null;
   const overdue = jobs.some((job) => job.overdue);
   return (

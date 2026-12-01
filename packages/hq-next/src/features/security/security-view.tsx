@@ -6,8 +6,9 @@
  * The credential flows themselves (password, 2FA enrolment and removal, the
  * audit log) are the tested legacy components, reused unchanged: this page
  * only arranges them, says in words what the protection adds up to, and puts a
- * confirmation in front of every action that signs people out. Every mutation
- * re-reads `/api/auth/status`; the page never assumes what it just changed.
+ * confirmation in front of every action that signs people out. The status
+ * comes from `/api/auth/status`. Enrollment refreshes the page once the operator
+ * confirms they saved the one-time recovery codes.
  */
 import { PasswordInput } from '@hq/components/hq/password-input';
 import { authorizedFetch } from '@hq/data/api';
@@ -119,9 +120,7 @@ export function SecurityView(): ReactNode {
     };
   }, [loadStatus]);
 
-  // The 2FA components report through a message; a success means the
-  // protection changed, so the page re-reads it instead of trusting itself.
-  const onTotpMessage = useCallback(
+  const onTotpDisableMessage = useCallback(
     (message: PanelMessage | null): void => {
       setTotpMessage(message);
       if (message?.tone === 'ok') void loadStatus();
@@ -205,12 +204,12 @@ export function SecurityView(): ReactNode {
           <TotpDisable
             busy={busy}
             setBusy={setBusy}
-            setMessage={onTotpMessage}
+            setMessage={onTotpDisableMessage}
             hasPassword={status.passwordMode}
           />
         ) : status.passwordMode ? (
           <div className="max-w-sm">
-            <TotpEnroll busy={busy} setBusy={setBusy} setMessage={onTotpMessage} />
+            <TotpEnroll busy={busy} setBusy={setBusy} setMessage={setTotpMessage} />
           </div>
         ) : null}
         <Message message={totpMessage} />

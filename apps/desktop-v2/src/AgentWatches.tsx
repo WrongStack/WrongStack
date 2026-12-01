@@ -7,7 +7,8 @@ import {
   parseAgentWatchSnapshot,
 } from '@wrongstack/webui-protocol';
 import { AlarmClock, ChevronDown, ChevronRight, Eye, Square, Terminal } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useNow } from './use-now';
 import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand } from './engine-operations';
 import type { EngineState } from './engine-state';
@@ -48,15 +49,9 @@ export function AgentWatches({
     [state.results, state.sessionId],
   );
   const [openKey, setOpenKey] = useState<string | undefined>();
-  const [now, setNow] = useState(() => Date.now());
+  const now = useNow(entries.length === 0 ? null : TICK_MS);
   const [error, setError] = useState('');
   const [stopping, setStopping] = useState<string | undefined>();
-  useEffect(() => {
-    if (entries.length === 0) return;
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(timer);
-  }, [entries.length]);
   if (entries.length === 0) return null;
   const open = entries.find((entry) => keyOf(entry) === openKey);
   const notices = open

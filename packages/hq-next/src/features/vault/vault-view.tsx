@@ -97,8 +97,14 @@ export function VaultView(): ReactNode {
       });
     } catch (cause) {
       if (seqRef.current !== seq) return;
-      if (cause instanceof HqHttpError && cause.status === 403) setForbidden(true);
-      else setError(errorText(cause));
+      if (cause instanceof HqHttpError && cause.status === 403) {
+        setStatus(null);
+        setData(EMPTY);
+        setError(null);
+        setForbidden(true);
+      } else {
+        setError(errorText(cause));
+      }
     }
   }, []);
 

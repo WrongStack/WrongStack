@@ -79,7 +79,12 @@ export function useConsoleControl(
 
   const send = async (): Promise<void> => {
     const text = body.trim();
-    if (target === null || text.length === 0 || (channel !== 'live' && channel !== 'mailbox'))
+    if (
+      busy ||
+      target === null ||
+      text.length === 0 ||
+      (channel !== 'live' && channel !== 'mailbox')
+    )
       return;
     const seq = targetSeq.current;
     setBusy(true);

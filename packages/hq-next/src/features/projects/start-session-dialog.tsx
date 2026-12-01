@@ -21,7 +21,7 @@ import { postCommand } from '@hq/data/api';
 import { useHqStore } from '@hq/data/store/index';
 import { Play } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { errorText } from '@/lib/error-text';
 import type { StartSessionTarget } from './model';
 
@@ -43,37 +43,48 @@ export function StartSessionDialog({
   const [step, setStep] = useState<Step>('write');
   const [clientId, setClientId] = useState(targets[0]?.clientId ?? '');
   const [prompt, setPrompt] = useState('');
+  const [reviewedTarget, setReviewedTarget] = useState<StartSessionTarget | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [commandId, setCommandId] = useState<string | null>(null);
+  const requestGeneration = useRef(0);
   const statuses = useHqStore((state) => state.commandStatuses);
   const status = useMemo(
     () => statuses.find((entry) => entry.commandId === commandId),
     [statuses, commandId],
   );
   const target = targets.find((entry) => entry.clientId === clientId) ?? targets[0];
+  const reviewedAvailable =
+    reviewedTarget !== null && targets.some((entry) => entry.clientId === reviewedTarget.clientId);
+  const reviewError = reviewedAvailable
+    ? error
+    : 'The reviewed machine is no longer available. Go back to review an available machine.';
   const trimmed = prompt.trim();
 
   const reset = (): void => {
+    requestGeneration.current += 1;
     setStep('write');
     setPrompt('');
+    setReviewedTarget(null);
     setError(null);
     setPending(false);
     setCommandId(null);
   };
 
   const send = async (): Promise<void> => {
-    if (target === undefined) return;
+    if (reviewedTarget === null || !reviewedAvailable || pending) return;
+    const request = ++requestGeneration.current;
     setPending(true);
     setError(null);
     try {
-      const sent = await postCommand(target.clientId, 'start-session', { prompt: trimmed });
+      const sent = await postCommand(reviewedTarget.clientId, 'start-session', { prompt: trimmed });
+      if (request !== requestGeneration.current) return;
       setCommandId(sent.commandId);
       setStep('sent');
     } catch (cause) {
-      setError(errorText(cause));
+      if (request === requestGeneration.current) setError(errorText(cause));
     } finally {
-      setPending(false);
+      if (request === requestGeneration.current) setPending(false);
     }
   };
 
@@ -105,7 +116,10 @@ export function StartSessionDialog({
             className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
-              if (trimmed.length > 0 && target !== undefined) setStep('review');
+              if (trimmed.length === 0 || target === undefined) return;
+              setReviewedTarget(target);
+              setError(null);
+              setStep('review');
             }}
           >
             {targets.length > 1 && (
@@ -139,7 +153,7 @@ export function StartSessionDialog({
             <div className="flex gap-2">
               <button
                 type="submit"
-                disabled={trimmed.length === 0}
+                disabled={trimmed.length === 0 || target === undefined}
                 className="inline-flex h-9 items-center border border-border px-3 text-sm hover:bg-muted disabled:opacity-60"
               >
                 Review
@@ -148,12 +162,12 @@ export function StartSessionDialog({
           </form>
         )}
 
-        {step === 'review' && target !== undefined && (
+        {step === 'review' && reviewedTarget !== null && (
           <div className="flex flex-col gap-4" data-testid="start-session-review">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted-foreground">Machine</dt>
               <dd>
-                {target.hostname} · {target.kind.toUpperCase()}
+                {reviewedTarget.hostname} · {reviewedTarget.kind.toUpperCase()}
               </dd>
               <dt className="text-muted-foreground">Folder</dt>
               <dd className="break-all font-mono">{root || projectName}</dd>
@@ -170,15 +184,15 @@ export function StartSessionDialog({
               </li>
               <li>You can stop it from the Console like any other session.</li>
             </ul>
-            {error !== null && (
+            {reviewError !== null && (
               <p role="alert" className="text-sm text-destructive">
-                {error}
+                {reviewError}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={pending}
+                disabled={pending || !reviewedAvailable}
                 onClick={() => void send()}
                 data-testid="start-session-confirm"
                 className="inline-flex h-9 items-center gap-2 bg-primary px-3 text-sm font-medium text-primary-foreground hover:ring-2 hover:ring-ring hover:ring-offset-2 hover:ring-offset-background disabled:opacity-60"
@@ -198,15 +212,15 @@ export function StartSessionDialog({
           </div>
         )}
 
-        {step === 'sent' && (
+        {step === 'sent' && reviewedTarget !== null && (
           <div className="flex flex-col gap-3" data-testid="start-session-status">
             <p role="status" className="text-sm">
               {status?.ackStatus === 'completed'
-                ? `Started on ${target?.hostname}: ${status.ackMessage ?? 'session started'}. It appears under Open sessions when it connects.`
+                ? `Started on ${reviewedTarget.hostname}: ${status.ackMessage ?? 'session started'}. It appears under Open sessions when it connects.`
                 : status?.ackStatus === 'failed' || status?.ackStatus === 'rejected'
-                  ? `${target?.hostname} did not start it: ${status.ackMessage ?? status.ackStatus}`
+                  ? `${reviewedTarget.hostname} did not start it: ${status.ackMessage ?? status.ackStatus}`
                   : status?.status === 'delivered'
-                    ? `Delivered to ${target?.hostname}, waiting for it to answer…`
+                    ? `Delivered to ${reviewedTarget.hostname}, waiting for it to answer…`
                     : 'Queued, waiting for the machine to pick it up…'}
             </p>
             <div>

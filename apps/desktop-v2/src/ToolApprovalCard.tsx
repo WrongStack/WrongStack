@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useNow } from './use-now';
 import { DiffPreview } from './DiffPreview';
 import { useDesktopText } from './desktop-i18n';
 import type { EngineSend } from './engine-operations';
@@ -94,8 +95,7 @@ export function ToolApprovalCard({
     'always-exact',
   );
   const [pending, setPending] = useState(false),
-    [error, setError] = useState(''),
-    [now, setNow] = useState(Date.now());
+    [error, setError] = useState('');
   const pendingRef = useRef(false),
     alive = useRef(true),
     timer = useRef<ReturnType<typeof setTimeout> | null>(null),
@@ -124,6 +124,8 @@ export function ToolApprovalCard({
     approval['riskTier'] === 'destructive' || approval['decisionSource'] === 'yolo_destructive';
   const reason = typeof approval['boundaryReason'] === 'string' ? approval['boundaryReason'] : '';
   const deadline = typeof approval['deadlineAt'] === 'number' ? approval['deadlineAt'] : null;
+  // An approval counts its deadline down once a second; nothing else here needs a clock.
+  const now = useNow(deadline === null ? null : 1000);
   const seconds = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
   const Icon = /edit|write|create|patch/i.test(tool)
     ? FileCode2
@@ -132,11 +134,6 @@ export function ToolApprovalCard({
       : /fetch|http|web|request/i.test(tool)
         ? Globe
         : ShieldAlert;
-  useEffect(() => {
-    if (deadline === null) return;
-    const interval = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
-  }, [deadline]);
   useEffect(() => {
     alive.current = true;
     return () => {

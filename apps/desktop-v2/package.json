@@ -1,6 +1,6 @@
 {
   "name": "@wrongstack/desktop-v2",
-  "version": "1.7.34",
+  "version": "1.7.35",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -17,6 +17,7 @@
     "build:engine": "bun scripts/build-engine.mjs",
     "typecheck": "bun ../../scripts/bun-typecheck.mjs --noEmit",
     "test": "bun --bun run vitest run --config vitest.config.ts",
+    "test:coverage": "bun ../../scripts/coverage-lock.mjs bun ../../scripts/run-vitest-coverage.mjs run --config vitest.config.ts --coverage",
     "test:render-recovery": "bun tests/render-recovery-browser.mjs",
     "test:follow-ups": "bun tests/follow-ups-layout-browser.mjs",
     "test:composer-workflow-tags": "bun tests/composer-workflow-tags-browser.mjs",
