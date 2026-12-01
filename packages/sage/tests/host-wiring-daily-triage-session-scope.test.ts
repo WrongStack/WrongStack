@@ -95,8 +95,8 @@ describe('daily dry-run triage session scope', () => {
       expect(probeB.total).toBe(3);
       expect(probeB.memories.some((m) => m.id === victim.id)).toBe(true);
 
-      // Real daily dry-run with a recording neutral LLM: all three gray
-      // probes must reach Phase 3.
+      // Real daily dry-run with a recording neutral LLM: admin enumeration includes all three, but the
+      // owner-private row must not reach the cross-session model.
       vi.useFakeTimers();
       const prompts: string[] = [];
       const memoryStore = {
@@ -127,7 +127,7 @@ describe('daily dry-run triage session scope', () => {
 
       expect(prompts.some((p) => p.includes('CTRLMRK7'))).toBe(true);
       expect(prompts.some((p) => p.includes('UNOWNMRK5'))).toBe(true);
-      expect(prompts.some((p) => p.includes('VICTMRK3'))).toBe(true);
+      expect(prompts.some((p) => p.includes('VICTMRK3'))).toBe(false);
     } finally {
       try {
         await port.dispose();

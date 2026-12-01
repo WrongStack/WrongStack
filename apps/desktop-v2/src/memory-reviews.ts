@@ -53,6 +53,22 @@ function companionReview(payload: Record<string, unknown>): CompanionReview | nu
       ? [{ path: item['path'], quote: item['quote'] }]
       : [],
   );
+  const CLAIM_VERDICTS = new Set(['supported', 'unsupported', 'unchecked']);
+  const claims = entries(payload['claims']).flatMap((claim) =>
+    typeof claim['claim'] === 'string' && CLAIM_VERDICTS.has(String(claim['verdict']))
+      ? [
+          {
+            claim: claim['claim'],
+            verdict: claim['verdict'] as 'supported' | 'unsupported' | 'unchecked',
+            evidence: entries(claim['evidence']).flatMap((item) =>
+              typeof item['path'] === 'string' && typeof item['quote'] === 'string'
+                ? [{ path: item['path'], quote: item['quote'] }]
+                : [],
+            ),
+          },
+        ]
+      : [],
+  );
   return {
     memoryId: payload['memoryId'],
     observedRevision: payload['observedRevision'] as number,
@@ -60,6 +76,7 @@ function companionReview(payload: Record<string, unknown>): CompanionReview | nu
     verdict: String(payload['verdict'] ?? ''),
     summary: payload['summary'],
     ...(evidence.length ? { evidence } : {}),
+    ...(claims.length ? { claims } : {}),
   };
 }
 

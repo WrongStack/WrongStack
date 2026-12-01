@@ -1,9 +1,9 @@
 // Shared "card" iskelet for both the persistent sidebar content and the
 // routed F-key panel sidebar twins.
 //
-// This file is the single source of truth for the sidebar's raised surface
-// chrome. The persistent cards (MODEL CORE, PROMPT CACHE, SYSTEM, AGENT
-// SWARM, MISSIONS, SESSIONS — see `sidebar-content.tsx`) and the routed
+// This file is the single source of truth for the sidebar's card frames.
+// Cards inherit the viewport background. The persistent cards (MODEL CORE,
+// PROMPT CACHE, SYSTEM, AGENT SWARM, MISSIONS, SESSIONS) and the routed
 // F-key panel twins (see `sidebar-panel-frame.tsx` and
 // `sidebar-panels-{workspace,task}.tsx`) both compose this `Card` so a
 // glance down the right rail reads as one visual family.
@@ -34,7 +34,7 @@ import { useActiveTheme } from '../hooks/use-active-theme.js';
 import { Box, Text } from '../ink.js';
 import { truncateTextChildren } from '../react-wrap-truncate.js';
 import { displayWidth, truncateDisplay } from '../terminal-width.js';
-import { sidebarCardHairline, sidebarCardSurface } from '../theme.js';
+import { sidebarCardHairline } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 
 export interface CardProps {
@@ -65,12 +65,7 @@ export interface CardProps {
   children: (bodyWidth: number) => React.ReactNode;
 }
 
-/**
- * A raised "card" wrapper for the persistent sidebar content. The accent
- * top edge and hairlines stay at the card's full width to visually "frame"
- * it; the body content is inset by 1 column on each side so text never
- * touches the colored surface directly.
- */
+/** Frames sidebar content without adding a fill over the viewport background. */
 export function Card({
   innerWidth,
   marginBottom = 0,
@@ -80,7 +75,6 @@ export function Card({
   children,
 }: CardProps): React.ReactElement {
   const palette = useActiveTheme();
-  const surface = sidebarCardSurface(palette);
   // Frame color: the panel's `accent` (per-card state) when supplied,
   // else the default hairline tint. The accent paints the top + bottom
   // edge so a green frame = healthy, red = alerting, etc.
@@ -111,12 +105,7 @@ export function Card({
   const bodyContent = children(bodyContentWidth);
   const safeBodyContent = truncateTextChildren(bodyContent);
   return (
-    <Box
-      flexDirection="column"
-      width={innerWidth}
-      marginBottom={marginBottom}
-      backgroundColor={surface}
-    >
+    <Box flexDirection="column" width={innerWidth} marginBottom={marginBottom}>
       {capped && useCorners ? (
         <Box width={innerWidth}>
           <Text color={frameColor}>
@@ -130,14 +119,9 @@ export function Card({
           </Text>
         </Box>
       ) : null}
-      {/* Sides on wide rails: one bordered Box paints `│` on EVERY visual
-          line of the body — including soft-wrapped continuation lines and
-          flex-wrap stacks — which the previous per-row `│ … │` Text wrapper
-          could not do (its Text side bars only covered each row's first
-          line). Round border side char is `│`, so the look is unchanged;
-          content width math is identical (innerWidth − 2 for the two border
-          cols). Ink renders border cells outside the normal Box background,
-          so their backgrounds are set explicitly below. */}
+      {/* One bordered Box draws side bars on every visual line, including
+          soft-wrapped continuation lines. The border inherits the viewport
+          background just like the card content. */}
       {useSides ? (
         <Box
           flexDirection="column"
@@ -152,9 +136,6 @@ export function Card({
           paddingX={bodyPadX}
           overflowX="hidden"
           overflowY="hidden"
-          backgroundColor={surface}
-          borderLeftBackgroundColor={surface}
-          borderRightBackgroundColor={surface}
         >
           {safeBodyContent}
         </Box>

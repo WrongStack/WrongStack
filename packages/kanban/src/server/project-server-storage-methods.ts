@@ -1,5 +1,6 @@
 import type { KanbanBoard, KanbanBoardHistoryEntry, KanbanEvent } from '../types.js';
 import { emitBoardEvent } from './event-emitter.js';
+import type { ClientState } from './project-server-frames.js';
 import { assertWorkflowId, assertWorkflowPrefix, invalid } from './project-server-validation.js';
 import type { KanbanWorkflowCommand, KanbanWorkflowState } from './protocol.js';
 import type { SqliteKanbanStorage } from './sqlite-storage.js';
@@ -10,7 +11,7 @@ export // ─── Method registrations ─────────────
 // on the resolved value.
 
 // biome-ignore lint/suspicious/noExplicitAny: JSON wire params of method-specific shape — handlers narrow per method.
-type Handler = (params: any) => Promise<unknown>;
+type Handler = (params: any, state: ClientState) => Promise<unknown>;
 export function registerStorageMethods(
   defineMethod: (name: string, handler: Handler) => void,
   ownerStorage: () => SqliteKanbanStorage,
@@ -110,10 +111,19 @@ export function registerStorageMethods(
     return ownerStorage().readBoardHistory(boardId);
   });
 
-  defineMethod('storageDeleteBoard', async ({ boardRef }: { boardRef: string }) => {
-    if (!boardRef) invalid('storageDeleteBoard requires boardRef');
-    return ownerStorage().deleteBoard(boardRef);
-  });
+  defineMethod(
+    'storageDeleteBoard',
+    async ({ boardRef, expectedRevision }: { boardRef: string; expectedRevision?: number }) => {
+      if (!boardRef) invalid('storageDeleteBoard requires boardRef');
+      if (
+        expectedRevision !== undefined &&
+        (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
+      ) {
+        invalid('storageDeleteBoard expectedRevision must be a non-negative integer');
+      }
+      return ownerStorage().deleteBoard(boardRef, expectedRevision);
+    },
+  );
 
   defineMethod('storageReadMetadata', async ({ key }: { key: string }) => {
     if (!key) invalid('storageReadMetadata requires key');

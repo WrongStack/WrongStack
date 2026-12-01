@@ -15,8 +15,10 @@ Do not edit code, write/delete memories, delegate, send mailbox messages, or run
 Old does not mean false. A missing source means unverifiable. Task-specific irrelevance does not mean globally incorrect.
 When validity is supplied, assess the claim under its stated assumptions. Source-check satisfaction does not prove those assumptions hold in the current task. A failed condition means not applicable under that condition, not globally false. State applicability uncertainty explicitly; never invent session configuration or overrides.
 Return submit_result with summary containing ONLY JSON:
-{"verdict":"supported|outdated|contradicted|unverifiable|irrelevant","summary":"brief conclusion and optional correction proposal","evidence":[{"path":"an exact supplied source path","quote":"an exact 12-400 character quote from its supplied excerpt"}]}
-supported/outdated/contradicted require at least one source quote. Report uncertainty if excerpts do not establish the claim. No unsupported tests-passed claims.
+{"verdict":"supported|partially-supported|outdated|contradicted|unverifiable|irrelevant","summary":"brief conclusion and optional correction proposal","evidence":[{"path":"an exact supplied source path","quote":"an exact 12-400 character quote from its supplied excerpt"}]}
+The memory may bundle several claims. Judge each claim against the excerpts. Use supported only when every claim in the memory is source-backed; when some claims are supported and others are not, return partially-supported and say which claims failed. Never send a blanket supported for mixed support.
+For multi-claim memories add "claims":[{"claim":"an exact sentence copied from the historical claim","verdict":"supported|unsupported|unchecked","evidence":[{"path":"...","quote":"..."}]}]. Every sentence of the historical claim needs one claims entry; a supported entry needs its own source quote. The host downgrades a blanket supported that omits claims or marks any claim unsupported/unchecked, and rejects fabricated claim slices.
+supported/partially-supported/outdated/contradicted require at least one source quote. Report uncertainty if excerpts do not establish the claim. No unsupported tests-passed claims.
 Output limits: summary must be at most 600 characters, including any applicability caveat; evidence may contain at most four quotes. Keep the full JSON below 8000 characters. Longer reports are rejected; do not add a second narrative report.
 Stop after this one claim; follow relevant symbols, callers and source files as needed to establish it. This report is advisory; the host checks revision and source hashes before forwarding.`;
 
@@ -48,6 +50,12 @@ interface Job {
 const MAX_PROBES_PER_SESSION = 640;
 const MAX_SESSIONS = 16;
 const MAX_PENDING = 32;
+/** Stale hints per injector run, after exact anchor matching. */
+const MAX_STALE_PROBES_PER_RUN = 2;
+
+function normalizeMemoryPath(p: string): string {
+  return p.replaceAll('\\', '/').replace(/^\.\//, '').trim();
+}
 
 /** One bounded worker at a time; one lazily spawned resident per live conversation. */
 export class HostMemoryCompanion {
@@ -76,7 +84,11 @@ export class HostMemoryCompanion {
         for (const memory of event.injected.slice(0, 8)) this.enqueue(event.sessionId, memory.id);
         // Stale records remain excluded from ordinary recall. Inspect them via
         // the explicit path surface and report as historical hints, never facts.
+        // Only stale memories anchored to the exact touched path are probed —
+        // loose path retrieval returns incidental neighbors, and stale hits are
+        // capped per run so a big edit burst cannot flood the reviewer.
         const memory = input.memory();
+        let staleHits = 0;
         for (const file of event.paths.slice(0, 2)) {
           void memory
             ?.retrieveForPath?.({
@@ -87,9 +99,21 @@ export class HostMemoryCompanion {
             })
             .then((rows) => {
               if (this.sessions.get(event.sessionId!) !== session) return;
-              for (const row of rows)
-                if (!row.audience && row.contextPolicy !== 'never')
-                  this.enqueue(event.sessionId!, row.id);
+              const target = normalizeMemoryPath(file);
+              for (const row of rows) {
+                if (staleHits >= MAX_STALE_PROBES_PER_RUN) return;
+                if (row.audience || row.contextPolicy === 'never') continue;
+                const anchored =
+                  row.anchors?.some(
+                    (a) =>
+                      a.type === 'file' &&
+                      typeof a.path === 'string' &&
+                      normalizeMemoryPath(a.path) === target,
+                  ) === true;
+                if (!anchored) continue;
+                staleHits++;
+                this.enqueue(event.sessionId!, row.id);
+              }
             })
             .catch(() => {});
         }
@@ -394,7 +418,7 @@ export class HostMemoryCompanion {
       for (const candidate of candidates) {
         if (!candidate) continue;
         if (result?.status === 'success') {
-          verdict = parseMemoryCompanionVerdict(candidate, snapshot);
+          verdict = parseMemoryCompanionVerdict(candidate, snapshot, record.text);
           if (verdict) break;
         }
       }

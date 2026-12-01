@@ -19,6 +19,11 @@ import type { KanbanDomainOperation } from '../domain-operations.js';
 import type { KanbanBoard, KanbanBoardHistoryEntry, KanbanEvent } from '../types.js';
 
 /**
+ * v11: the daemon can ask the CALLING host to judge a System One criterion.
+ * `domainCall` carries `criterionJudge: true` when that host has a judge
+ * installed; the daemon sends a `criterion-judge` frame on the same socket and
+ * the host answers with `criterionJudgeResult`. The daemon stays LLM-free.
+ *
  * v10: `getKanbanCompanionEnabled`/`setKanbanCompanionEnabled` joined the
  * `domainCall` allowlist (the companion policy must be toggled beside the
  * board mutations it fences). The endpoint path embeds this version, so a
@@ -26,7 +31,7 @@ import type { KanbanBoard, KanbanBoardHistoryEntry, KanbanEvent } from '../types
  * sends the new operations — it would refuse them op-by-op with
  * INVALID_INPUT instead of failing the handshake loudly.
  */
-export const KANBAN_PROJECT_SERVER_PROTOCOL_VERSION = 10;
+export const KANBAN_PROJECT_SERVER_PROTOCOL_VERSION = 11;
 
 export type KanbanDomainWireValue =
   | ['null']
@@ -221,8 +226,18 @@ export interface KanbanServerOperations {
   // Stateful public API. The operation name is an explicit shared allowlist;
   // projectRoot is never accepted from the client and is fixed by the owner.
   domainCall: {
-    args: { operation: KanbanDomainOperation; wireArgs: KanbanDomainWireValue };
+    args: {
+      operation: KanbanDomainOperation;
+      wireArgs: KanbanDomainWireValue;
+      /** The caller can answer `criterion-judge` frames for this call (v11). */
+      criterionJudge?: boolean | undefined;
+    };
     result: KanbanDomainWireValue;
+  };
+  /** The host's answer to a `criterion-judge` frame; no `result` = no judgment. */
+  criterionJudgeResult: {
+    args: { judgeId: string; result?: { probability: number; model?: string } | undefined };
+    result: { accepted: boolean };
   };
 
   // Authoritative storage primitives. Public manager functions use these
@@ -246,7 +261,7 @@ export interface KanbanServerOperations {
     args: { boardId?: string };
     result: KanbanBoardHistoryEntry[];
   };
-  storageDeleteBoard: { args: { boardRef: string }; result: boolean };
+  storageDeleteBoard: { args: { boardRef: string; expectedRevision?: number }; result: boolean };
   storageReadMetadata: { args: { key: string }; result: string | null };
   storageWriteMetadata: {
     args: { key: string; value: string };
@@ -287,6 +302,7 @@ export const KANBAN_SERVER_METHODS = [
   'ping',
   'shutdown',
   'domainCall',
+  'criterionJudgeResult',
   'storageListBoardIds',
   'storageReadBoard',
   'storageWriteBoard',
@@ -369,4 +385,15 @@ export type KanbanEventName =
 
 export interface KanbanHelloFrame extends KanbanProjectServerInfo {
   type: 'hello';
+}
+
+/**
+ * Daemon → calling host: judge this criterion with your installed judge and
+ * answer with `criterionJudgeResult`. Only sent on the socket whose
+ * `domainCall` advertised `criterionJudge`, and only while that call runs.
+ */
+export interface KanbanCriterionJudgeFrame {
+  type: 'criterion-judge';
+  judgeId: string;
+  input: { criterion: string; diff: string; changedFiles: string[] };
 }

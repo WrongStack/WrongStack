@@ -11,7 +11,7 @@ import type {
 } from '@wrongstack/contracts/types';
 import type { ToolRegistry } from '@wrongstack/core/registry';
 import { applyToolDescriptionModes, applyToolResultRenderModes } from '@wrongstack/core/utils';
-import { createSageTools, getSageService } from '@wrongstack/sage';
+import { createSageTools, getSageService, getSageSurface } from '@wrongstack/sage';
 import { BROWSER_TOOL_NAMES, makeSkillTool, nextStepsTool } from '@wrongstack/tools';
 import {
   forgetTool,
@@ -160,8 +160,14 @@ export function registerCanonicalHostTools(
   // register it independently so callers get both lexical (SAGE) and
   // semantic (transformers.js) retrieval paths side-by-side.
   if (options.vectorMemory?.store) {
+    // When SAGE is live, hand the raw vector tools its surface so
+    // SAGE-mirror hits are re-checked through the shared model-visibility
+    // guard before reaching the model. Without it the tools fail closed
+    // and withhold mirror rows; independent vector data is unaffected.
     options.registry.registerAllOrThrow(
-      createVectorMemoryTools(options.vectorMemory.store),
+      createVectorMemoryTools(options.vectorMemory.store, {
+        ...(memoryStore ? { sage: getSageSurface(memoryStore) } : {}),
+      }),
       'vector-memory',
     );
   }

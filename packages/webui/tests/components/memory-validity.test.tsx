@@ -19,13 +19,23 @@ it('shows a Companion judgment only for its observed revision and isolates sessi
     verdict: 'contradicted',
     summary: 'The source now sets quota to five.',
     evidence: [{ path: 'retry.ts', quote: 'export const quota = 5;' }],
+    claims: [
+      {
+        claim: 'The retry policy applies without overrides.',
+        verdict: 'unchecked' as const,
+        evidence: [],
+      },
+    ],
   };
   useMemoryInjectorTraceStore.getState().pushCompanionReview(judgment);
   const { rerender } = render(<MemoryValidity memoryId="m" validity={validity} revision={2} />);
   expect(screen.getByText(judgment.summary)).toBeTruthy();
   expect(screen.getByText('export const quota = 5;')).toBeTruthy();
+  expect(screen.getByText('Unchecked')).toBeTruthy();
+  expect(screen.getByText('No source observation for this memory revision.')).toBeTruthy();
   rerender(<MemoryValidity memoryId="m" validity={validity} revision={3} />);
   expect(screen.queryByText(judgment.summary)).toBeNull();
+  expect(screen.queryByText('Unchecked')).toBeNull();
   useMemoryInjectorTraceStore
     .for('another-session')
     .getState()

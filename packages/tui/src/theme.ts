@@ -19,25 +19,9 @@ export { catppuccin, detectSupportsBackground, pastel, SYNTAX_TOKEN } from './th
 
 export const theme: Theme = { ...themePresets.catppuccin };
 
-/** Near-black canvas that keeps the preset's tint without competing with its cards. */
+/** Near-black viewport canvas tinted by the active preset. */
 export const screenBackground = (current: Theme = theme): string =>
   mixHexColors(current.surface, '#000000', 0.6);
-
-/**
- * "Tinted" surface for the right sidebar's cards. We mix the theme's plain
- * `surface` with its `accent` (and a touch of `surfaceRaised`) so each card
- * reads as a colored "plate" rather than blending into the background.
- * Tuned to roughly 12% accent — enough to be unmistakable, not so much
- * that it competes with the body text.
- *
- * Kept as a top-level constant (not a theme token) so the tint follows the
- * active theme automatically: changing themes retints every card without
- * any extra wiring. The other helpers (cardTopEdge, cardHairline) derive
- * their colors from this same mix so a single source of truth drives the
- * whole "raised surface" treatment.
- */
-export const sidebarCardSurface = (current: Theme = theme): string =>
-  mixHexColors(current.accent, current.surface, 0.12);
 
 /** Bold top edge / leading-rail color for sidebar cards. The accent at
  *  full saturation draws the eye down the rail and doubles as a "live

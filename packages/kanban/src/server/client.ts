@@ -29,10 +29,12 @@ import {
   KanbanLifecycleError,
   StaleWriteError,
 } from '../manager/lifecycle-error.js';
+import { runInstalledKanbanCriterionJudge } from '../verification/plugins/system-one.js';
 import { kanbanProjectServerEndpoint } from './endpoint.js';
 import {
   KANBAN_PROJECT_SERVER_METADATA_FILE,
   KANBAN_PROJECT_SERVER_PROTOCOL_VERSION,
+  type KanbanCriterionJudgeFrame,
   type KanbanHelloFrame,
   type KanbanRequest,
   type KanbanServerEvent,
@@ -261,6 +263,12 @@ class KanbanServerConnection {
           this.startHeartbeat();
           continue;
         }
+        if (parsed.type === 'criterion-judge') {
+          // The daemon is verifying one of OUR domain calls and asks this
+          // host to judge a criterion. Never blocks the frame loop.
+          void this.answerCriterionJudge(parsed as unknown as KanbanCriterionJudgeFrame);
+          continue;
+        }
         if (parsed.type === 'event') {
           for (const listener of this.eventListeners) {
             try {
@@ -313,6 +321,49 @@ class KanbanServerConnection {
       } catch {
         // Drop malformed frames silently — server should never emit JSON errors as events
       }
+    }
+  }
+
+  /**
+   * Judge with this process's installed judge and report back. Any failure —
+   * no judge, a malformed request, a judge error, a lost connection — answers
+   * "no judgment" (or nothing at all), which the daemon turns into an open,
+   * skipped criterion. The daemon's own timeout covers an answer that never
+   * arrives.
+   */
+  private async answerCriterionJudge(frame: KanbanCriterionJudgeFrame): Promise<void> {
+    const input = frame.input;
+    if (
+      typeof frame.judgeId !== 'string' ||
+      typeof input?.criterion !== 'string' ||
+      typeof input.diff !== 'string' ||
+      !Array.isArray(input.changedFiles) ||
+      !input.changedFiles.every((file) => typeof file === 'string')
+    ) {
+      return;
+    }
+    const result = await runInstalledKanbanCriterionJudge({
+      criterion: input.criterion,
+      diff: input.diff,
+      changedFiles: input.changedFiles,
+    });
+    const answer =
+      result && typeof result.probability === 'number' && Number.isFinite(result.probability)
+        ? {
+            probability: result.probability,
+            ...(typeof result.model === 'string' && result.model.length > 0
+              ? { model: result.model }
+              : {}),
+          }
+        : undefined;
+    try {
+      await this.request('criterionJudgeResult', {
+        judgeId: frame.judgeId,
+        ...(answer ? { result: answer } : {}),
+      });
+    } catch {
+      // The verification call already owns the outcome; a lost answer is a
+      // timed-out (skipped) criterion on the daemon side.
     }
   }
 

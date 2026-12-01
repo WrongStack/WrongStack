@@ -102,6 +102,38 @@ describe('dashboard evidence', () => {
     );
   });
 
+  it.each([
+    {
+      platform: 'Windows',
+      projectRoot: 'D:/repo',
+      paths: ['D:/repo/src/one.ts', 'd:\\repo\\SRC\\two.ts'],
+      directories: 1,
+    },
+    {
+      platform: 'POSIX',
+      projectRoot: '/repo',
+      paths: ['/repo/src/one.ts', '/repo/SRC/two.ts'],
+      directories: 2,
+    },
+  ])(
+    'counts parent directories using $platform path casing rules',
+    ({ projectRoot, paths, directories }) => {
+      const records = paths.map((path, index) =>
+        record(String(index), 'tool.executed', 'read', {
+          outcome: 'success',
+          resource: { kind: 'file', id: path, path },
+          attributes: { toolName: 'read' },
+        }),
+      );
+      const stats = storyStats(
+        buildSessionStory('a', records, [], [], [], projectRoot),
+        projectRoot,
+      );
+      expect(stats.files.map((row) => row.path).sort()).toEqual(['SRC/two.ts', 'src/one.ts']);
+      expect(stats.directories).toBe(directories);
+    },
+  );
+
   it('derives line evidence from outputLines/outputPreview when fileStats is absent', () => {
     // Journals recorded before the producer learned to parse the serialized
     // output carry no `fileStats` — the Files tab showed "—" for both line

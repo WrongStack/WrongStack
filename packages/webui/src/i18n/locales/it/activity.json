@@ -4559,6 +4559,7 @@
     "unknown": "L’applicabilità a questa attività è sconosciuta; una corrispondenza nel sorgente non conferma tutte le ipotesi.",
     "observed": "Ultima osservazione: {{at}} · versione della memoria {{revision}}. I file sorgente potrebbero essere cambiati.",
     "unchecked": "Nessuna osservazione del sorgente per questa versione della memoria.",
+    "claimUnchecked": "Non verificato",
     "satisfied": "Testo previsto trovato al momento dell’osservazione",
     "not_satisfied": "Testo previsto assente al momento dell’osservazione",
     "unknownCheck": "Non verificato",

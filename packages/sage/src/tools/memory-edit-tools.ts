@@ -1,5 +1,6 @@
 import type { Tool } from '@wrongstack/contracts/types';
 import type { SageServiceLike } from '../service-contract.js';
+import { sanitizeSageReadback } from '../shared/memory-tool-sanitize.js';
 import { validityKey } from '../shared/memory-validity.js';
 import type { Sage, UpdateSageInput } from '../types.js';
 import { assertSessionMayMutate, callerSessionId } from './memory-tool-session.js';
@@ -166,7 +167,10 @@ export function memoryUpdateTool(
           sources: [{ type: 'session', sessionId: callerSessionId(ctx) }],
         });
       }
-      return updated;
+      // Model-facing readback: writing to a restricted record is allowed
+      // (the write is audited), but the confirmation must not expose its
+      // hidden text — the shared model-visibility policy decides.
+      return sanitizeSageReadback(updated, callerSessionId(ctx));
     },
   };
 }

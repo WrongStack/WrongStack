@@ -17,9 +17,25 @@ import {
   listBoardIds,
   readBoard,
   readKanbanMetadata,
+  StaleWriteError,
   writeBoard,
   writeKanbanMetadata,
 } from '@wrongstack/kanban';
+
+/**
+ * Run a compare-and-set board write. `false` means the board moved since it was
+ * read: the local change wins this round, and the daemon event it produced
+ * republishes it so HQ reconciles on the next pass.
+ */
+async function applyIfUnchanged(write: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await write();
+    return true;
+  } catch (error) {
+    if (error instanceof StaleWriteError) return false;
+    throw error;
+  }
+}
 
 interface LocalSyncState {
   boards: Record<string, { revision: number; updatedAt: string }>;
@@ -363,7 +379,22 @@ export function createKanbanHqSync(
         ) {
           continue;
         }
-        await writeBoard(projectRoot, remote.board as unknown as KanbanBoard);
+        // Compare-and-set against the revision the decision above was made
+        // from: a local mutation committed since `readBoard` must not be
+        // overwritten by a snapshot judged newer only than the older copy.
+        // A board created locally in that window is the same race, so a
+        // missing board is written only while it is still missing.
+        if (
+          !(await applyIfUnchanged(() =>
+            writeBoard(
+              projectRoot,
+              remote.board as unknown as KanbanBoard,
+              local === null ? undefined : (local.revision ?? 0),
+            ),
+          ))
+        ) {
+          continue;
+        }
         state.boards[remote.boardId] = {
           revision: remote.revision,
           updatedAt: remote.updatedAt,
@@ -383,7 +414,14 @@ export function createKanbanHqSync(
         ) {
           continue;
         }
-        if (local !== null) await deleteBoard(projectRoot, tombstone.boardId);
+        if (
+          local !== null &&
+          !(await applyIfUnchanged(() =>
+            deleteBoard(projectRoot, tombstone.boardId, local.revision ?? 0),
+          ))
+        ) {
+          continue;
+        }
         state.boards[tombstone.boardId] = {
           revision: Math.max(0, tombstone.revision - 1),
           updatedAt: tombstone.deletedAt,

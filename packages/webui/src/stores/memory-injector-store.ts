@@ -75,6 +75,13 @@ export interface CompanionReview {
   verdict: string;
   summary: string;
   evidence?: Array<{ path: string; quote: string }> | undefined;
+  claims?:
+    | Array<{
+        claim: string;
+        verdict: 'supported' | 'unsupported' | 'unchecked';
+        evidence: Array<{ path: string; quote: string }>;
+      }>
+    | undefined;
 }
 
 interface ContextMemoryRecord extends MemoryInjectorTraceMemory {

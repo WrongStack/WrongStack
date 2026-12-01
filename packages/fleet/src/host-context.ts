@@ -13,11 +13,15 @@ import {
 } from '@wrongstack/agent-catalog';
 import { TOKENS } from '@wrongstack/contracts/kernel';
 import type { SubagentConfig } from '@wrongstack/contracts/types';
-import { activeLimits, positiveLimit } from '@wrongstack/contracts/types';
+import { activeLimits, isVisibleForModelContext, positiveLimit } from '@wrongstack/contracts/types';
 import { FLEET_ROSTER } from '@wrongstack/coordination';
 import { fenceIfUntrusted } from '@wrongstack/core/agent';
 import { formatMemoryEvidenceBlock, formatProjectSuppliedBlock } from '@wrongstack/core/utils';
-import { formatMemoryHintsDetailed, getSageRetrieval } from '@wrongstack/sage';
+import {
+  checkInjectionValidity,
+  formatMemoryHintsDetailed,
+  getSageRetrieval,
+} from '@wrongstack/sage';
 import type { MultiAgentDeps } from './host-types.js';
 import { skillCompanionCandidates } from './skill-companion-policy.js';
 import { skillOverlap, workTerms } from './skill-companion-signals.js';
@@ -458,14 +462,19 @@ export async function retrieveHostSubagentMemory(
     // returns stale and never-inject rows on purpose. Automatic context must
     // not: `contextPolicy: 'never'` is an explicit privacy/safety ban, and
     // every other injection surface already enforces both rules.
-    const eligible = matches.filter(
-      (item) => item.status === 'active' && item.contextPolicy !== 'never',
+    const visible = matches.filter((item) =>
+      isVisibleForModelContext(item, { sessionId, includeAudienceScoped: true }),
+    );
+    const validityReviews = await checkInjectionValidity(visible, deps.projectRoot);
+    const eligible = visible.filter(
+      (item) => !validityReviews.get(item.id)?.checks.some((c) => c.status === 'not_satisfied'),
     );
     // Same fenced, escaped rendering as tool-result and turn-context memory: a
     // memory body is data, and pasting it raw into a system prompt let a
     // stored instruction reach every worker of that role as instructions.
     const rendered = formatMemoryHintsDetailed(eligible, {
       heading: 'SAGE: project memory for this agent role',
+      validityReviews,
       maxChars: positiveLimit(activeLimits().memoryInjectChars) ?? SUBAGENT_AUDIENCE_MEMORY_CHARS,
     });
     if (!rendered.text || rendered.memoryIds.length === 0) return undefined;

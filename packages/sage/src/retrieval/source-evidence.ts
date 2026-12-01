@@ -18,6 +18,13 @@ export async function snapshotMemoryEvidence(
   root: string,
   memory: Sage,
 ): Promise<MemoryEvidenceSnapshot> {
+  return snapshotCitedSources(root, memory);
+}
+
+export async function snapshotCitedSources(
+  root: string,
+  memory: Pick<Sage, 'anchors' | 'sources' | 'validity'>,
+): Promise<MemoryEvidenceSnapshot> {
   const canonicalRoot = await realpath(root);
   const paths = [
     ...new Set(
@@ -86,7 +93,12 @@ export async function snapshotMemoryEvidence(
               : 'not_satisfied';
         }
       }
-      files.push({ path: sourcePath, hash, text: capText(fullText, 6000) });
+      const anchor = memory.anchors.find((a) => a.path === sourcePath && a.symbol);
+      const needles = [
+        ...(validityChecks ?? []).filter((c) => c.path === sourcePath).map((c) => c.text),
+        anchor?.symbol,
+      ];
+      files.push({ path: sourcePath, hash, text: citedExcerpt(normalizedFullText, needles) });
       if (
         memory.anchors.some((a) => a.path === sourcePath && a.contentHash && a.contentHash !== hash)
       )
@@ -114,6 +126,22 @@ export async function snapshotMemoryEvidence(
  * the model request ill-formed. The straddling character is dropped whole and
  * the result stays within `max`.
  */
+function citedExcerpt(text: string, needles: Array<string | undefined>): string {
+  const max = 6000;
+  if (text.length <= max) return text;
+  for (const needle of needles) {
+    if (!needle?.trim()) continue;
+    const offset = text.indexOf(needle.replaceAll('\r\n', '\n'));
+    if (offset < 0) continue;
+    // Keep a single contiguous, quoteable passage. Do not join unrelated lines.
+    let start = Math.max(0, Math.min(offset - 1000, text.length - max));
+    const unit = text.charCodeAt(start);
+    if (unit >= 0xdc00 && unit <= 0xdfff) start++;
+    return capText(text.slice(start), max);
+  }
+  return capText(text, max);
+}
+
 function capText(text: string, max: number): string {
   if (text.length <= max) return text;
   let end = max;

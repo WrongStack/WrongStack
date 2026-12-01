@@ -44,6 +44,7 @@ const mkSage = () =>
   ({
     rememberSage: vi.fn(async () => ({})),
     searchSage: vi.fn(async () => [] as unknown[]),
+    createCandidate: vi.fn(async () => ({})),
   }) satisfies ConsolidatorSage;
 
 const mkProvider = (text: string): Provider =>
@@ -56,12 +57,37 @@ const ctx = (provider?: Provider): Context =>
     provider,
     model: 'haiku',
     session: { id: '2026-07-18/sess_consolidator' },
+    // Default host-verified evidence so fixtures that prove promotion cite
+    // something the session actually observed; tests that prove the evidence
+    // gate override these with their own (or empty) evidence.
+    projectRoot: '/repo',
+    cwd: '/repo',
+    readFiles: new Set(['/repo/src/app.ts']),
+    writtenFiles: new Set(['/repo/src/app.ts']),
+    sideEffects: [
+      {
+        toolUseId: 'tool-1',
+        toolName: 'bash',
+        ts: '2026-07-19T00:00:00.000Z',
+        input: { command: 'bun test app' },
+        outcome: 'ok: 12 passed in src/app.test.ts',
+        risk: 'shell',
+      },
+    ],
   }) as never as Context;
+
+/** Evidence citation kept for realism: quote-only citations no longer gate
+ * promotion — the entire op.text must be extractive from observed text. */
+const verifiedEvidence = { kind: 'tool_result', quote: '12 passed in src/app.test.ts' };
+/** An extractive span of the default observed tool outcome. */
+const extractiveClaim = 'ok: 12 passed in src/app.test.ts';
 
 const result = (over: Partial<RunResult> = {}): RunResult =>
   ({
     status: 'done',
-    finalText: 'a meaningful session summary text',
+    // Long enough to pass buildSessionDigestText's 40-char floor so the
+    // digest write fires in every test that counts SAGE writes.
+    finalText: 'a meaningful session summary text that clears the digest length floor',
     iterations: 5,
     ...over,
   }) as RunResult;
@@ -112,26 +138,51 @@ describe('SessionMemoryConsolidator operations', () => {
     ] as never);
     const ops = {
       operations: [
-        { action: 'add', text: 'new fact', type: 'fact', priority: 'high', tags: ['x'] },
-        { action: 'add', text: 'another fact', type: 'convention' },
+        {
+          action: 'add',
+          text: 'ok: 12 passed in src/app.test.ts',
+          type: 'fact',
+          priority: 'high',
+          tags: ['x'],
+          evidence: verifiedEvidence,
+        },
+        {
+          action: 'add',
+          text: 'ok: 0 errors in src/app.ts',
+          type: 'convention',
+          evidence: verifiedEvidence,
+        },
       ],
     };
+    const richCtx = {
+      ...ctx(),
+      sideEffects: [
+        {
+          toolUseId: 'tool-1',
+          toolName: 'bash',
+          ts: '2026-07-19T00:00:00.000Z',
+          input: { command: 'bun test app && bun run lint' },
+          outcome: 'ok: 12 passed in src/app.test.ts; ok: 0 errors in src/app.ts',
+          risk: 'shell',
+        },
+      ],
+    } as never as Context;
     const c = new SessionMemoryConsolidator({
       memoryStore: store,
       provider: mkProvider(JSON.stringify(ops)),
     });
-    c.afterRun(ctx(), result());
+    c.afterRun(richCtx, result());
     // Consolidation is fire-and-forget — wait for the background IIFE to settle.
     await vi.waitFor(() => {
       expect(store.remember).toHaveBeenCalledTimes(2);
     });
     expect(store.remember).toHaveBeenCalledWith(
-      'new fact',
+      'ok: 12 passed in src/app.test.ts',
       undefined,
       expect.objectContaining({ type: 'fact' }),
     );
     expect(store.remember).toHaveBeenCalledWith(
-      'another fact',
+      'ok: 0 errors in src/app.ts',
       undefined,
       expect.objectContaining({ type: 'convention' }),
     );
@@ -145,7 +196,11 @@ describe('SessionMemoryConsolidator operations', () => {
       { text: 'private user preference', scope: 'user', createdAt: '2026-01-02T00:00:00Z' },
     ]);
     const sqliteShapedStore = {} as MemoryStore;
-    const provider = mkProvider('{"operations":[{"action":"add","text":"new super fact"}]}');
+    const provider = mkProvider(
+      JSON.stringify({
+        operations: [{ action: 'add', text: extractiveClaim, evidence: verifiedEvidence }],
+      }),
+    );
     const c = new SessionMemoryConsolidator({
       memoryStore: sqliteShapedStore,
       Sage,
@@ -155,8 +210,13 @@ describe('SessionMemoryConsolidator operations', () => {
     c.afterRun(ctx(), result());
 
     await vi.waitFor(() => {
-      expect(Sage.rememberSage).toHaveBeenCalledTimes(1);
+      // The verified fact is promoted and the short-lived digest is written
+      // (separate write), so the SAGE write surface sees two calls.
+      expect(Sage.rememberSage).toHaveBeenCalledTimes(2);
     });
+    expect(Sage.rememberSage).toHaveBeenCalledWith(
+      expect.objectContaining({ text: extractiveClaim, persistence: 'long_lived' }),
+    );
     expect(Sage.searchSage).toHaveBeenCalledWith('', {
       limit: 15,
       scope: 'project',
@@ -175,8 +235,13 @@ describe('SessionMemoryConsolidator operations', () => {
         { text: 'project convention', scope: 'project', updatedAt: '2026-01-02T00:00:00Z' },
         { text: 'private user preference', scope: 'user', updatedAt: '2026-01-03T00:00:00Z' },
       ]),
+      createCandidate: vi.fn(async () => ({})),
     } satisfies ConsolidatorSage;
-    const provider = mkProvider('{"operations":[{"action":"add","text":"new super fact"}]}');
+    const provider = mkProvider(
+      JSON.stringify({
+        operations: [{ action: 'add', text: extractiveClaim, evidence: verifiedEvidence }],
+      }),
+    );
     const c = new SessionMemoryConsolidator({
       memoryStore: {} as MemoryStore,
       Sage,
@@ -186,8 +251,11 @@ describe('SessionMemoryConsolidator operations', () => {
     c.afterRun(ctx(), result());
 
     await vi.waitFor(() => {
-      expect(Sage.rememberSage).toHaveBeenCalledTimes(1);
+      expect(Sage.rememberSage).toHaveBeenCalledTimes(2);
     });
+    expect(Sage.rememberSage).toHaveBeenCalledWith(
+      expect.objectContaining({ text: extractiveClaim, persistence: 'long_lived' }),
+    );
     expect(Sage.listSage).toHaveBeenCalledWith(['active']);
     const complete = provider.complete as ReturnType<typeof vi.fn>;
     const prompt = complete.mock.calls[0]?.[0].system[0].text as string;
@@ -195,10 +263,14 @@ describe('SessionMemoryConsolidator operations', () => {
     expect(prompt).not.toContain('private user preference');
   });
 
-  it('maps legacy kinds and priorities, then continues after a rejected SAGE write', async () => {
+  it('maps legacy kinds and priorities through review filing, then continues after a rejected candidate', async () => {
     const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
     const Sage = mkSage();
-    Sage.rememberSage.mockRejectedValueOnce(new Error('rejected item')).mockResolvedValueOnce({});
+    // Ops cite no host-verified evidence, so they are weak suggestions and
+    // must be routed to the review queue (createCandidate), not promoted.
+    Sage.createCandidate
+      .mockRejectedValueOnce(new Error('rejected item'))
+      .mockResolvedValueOnce({});
     const ops = {
       operations: [
         { action: 'add', text: 'reference that fails', type: 'reference', priority: 'critical' },
@@ -214,16 +286,18 @@ describe('SessionMemoryConsolidator operations', () => {
     c.afterRun(ctx(), result());
 
     await vi.waitFor(() => {
-      expect(Sage.rememberSage).toHaveBeenCalledTimes(2);
+      expect(Sage.createCandidate).toHaveBeenCalledTimes(2);
     });
-    expect(Sage.rememberSage).toHaveBeenNthCalledWith(
+    expect(Sage.createCandidate).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
         kind: 'file_note',
         importance: 0.95,
+        reviewReason: 'unverified_evidence',
+        tags: ['needs_review'],
       }),
     );
-    expect(Sage.rememberSage).toHaveBeenNthCalledWith(
+    expect(Sage.createCandidate).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
         kind: 'decision',
@@ -231,7 +305,15 @@ describe('SessionMemoryConsolidator operations', () => {
         sources: [{ type: 'session', sessionId: '2026-07-18/sess_consolidator' }],
       }),
     );
-    expect(stderr).toHaveBeenCalledWith(expect.stringContaining('1 added'));
+    // Neither weak suggestion reached the promotion surface.
+    expect(Sage.rememberSage).toHaveBeenCalledTimes(1); // digest only
+    expect(Sage.rememberSage).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'session_digest', persistence: 'short_lived' }),
+    );
+    expect(stderr).toHaveBeenCalledWith(expect.stringContaining('0 added'));
+    // The rejected candidate's filing throws inside the per-op catch and is
+    // not counted; the second candidate is still filed, proving continuation.
+    expect(stderr).toHaveBeenCalledWith(expect.stringContaining('1 filed for review'));
   });
 
   it('continues after a malformed operation and preserves session provenance', async () => {
@@ -250,32 +332,34 @@ describe('SessionMemoryConsolidator operations', () => {
     c.afterRun(ctx(), result());
 
     await vi.waitFor(() => {
-      expect(Sage.rememberSage).toHaveBeenCalledTimes(1);
+      expect(Sage.createCandidate).toHaveBeenCalledTimes(1);
     });
-    expect(Sage.rememberSage).toHaveBeenCalledWith(
+    expect(Sage.createCandidate).toHaveBeenCalledWith(
       expect.objectContaining({
         text: 'valid session-derived fact',
         sources: [{ type: 'session', sessionId: '2026-07-18/sess_consolidator' }],
+        reviewReason: 'unverified_evidence',
       }),
     );
+    expect(Sage.rememberSage).toHaveBeenCalledTimes(1); // digest only
   });
 
-  it('persists anchored long-lived memory from bounded run evidence before afterRun returns', async () => {
+  it('persists extractive long-lived memory with actual matched provenance before afterRun returns', async () => {
     const Sage = mkSage();
+    const observedOutcome = 'exit 0: buildProject validated, 12 passed in build check';
     const provider = mkProvider(
       JSON.stringify({
         operations: [
           {
             action: 'add',
-            text: 'buildProject validates the workspace with the focused test command.',
-            type: 'symbol_note',
+            // Must be ENTIRELY extractive from the observed tool outcome —
+            // model-invented phrasing (or a completed todo) is not evidence.
+            text: observedOutcome,
+            type: 'command_note',
             priority: 'high',
             confidence: 0.91,
             tags: ['build', 'test'],
-            anchors: [
-              { type: 'symbol', path: 'src/build.ts', symbol: 'buildProject' },
-              { type: 'command', command: 'pnpm test build' },
-            ],
+            evidence: { kind: 'tool_result', quote: 'exit 0' },
           },
         ],
       }),
@@ -292,7 +376,7 @@ describe('SessionMemoryConsolidator operations', () => {
           toolName: 'bash',
           ts: '2026-07-19T00:00:00.000Z',
           input: { command: 'pnpm test build' },
-          outcome: 'exit 0',
+          outcome: observedOutcome,
           risk: 'shell',
         },
       ],
@@ -310,12 +394,18 @@ describe('SessionMemoryConsolidator operations', () => {
 
     expect(Sage.rememberSage).toHaveBeenCalledWith(
       expect.objectContaining({
-        kind: 'symbol_note',
+        kind: 'command_note',
         persistence: 'long_lived',
         confidence: 0.91,
-        anchors: [
-          { type: 'symbol', path: 'src/build.ts', symbol: 'buildProject' },
-          { type: 'command', command: 'pnpm test build' },
+        // Actual matched provenance: the tool call + session + excerpt hash.
+        // Model-invented anchors are NOT persisted as provenance.
+        sources: [
+          {
+            type: 'tool_result',
+            sessionId: '2026-07-18/sess_consolidator',
+            toolUseId: 'tool-1',
+            excerptHash: expect.any(String),
+          },
         ],
       }),
     );
@@ -357,7 +447,7 @@ describe('SessionMemoryConsolidator operations', () => {
       operations: [
         { action: 'delete', query: 'gone' },
         { action: 'edit', query: 'old', text: 'updated fact' },
-        { action: 'add', text: 'safe fact' },
+        { action: 'add', text: extractiveClaim, evidence: verifiedEvidence },
       ],
     };
     const c = new SessionMemoryConsolidator({
@@ -378,7 +468,7 @@ describe('SessionMemoryConsolidator operations', () => {
   it('applies only the add ops from a mixed batch', async () => {
     const ops = {
       operations: [
-        { action: 'add', text: 'kept fact', type: 'fact' },
+        { action: 'add', text: extractiveClaim, type: 'fact', evidence: verifiedEvidence },
         { action: 'delete', query: 'gone' },
         { action: 'edit', query: 'old', text: 'updated fact' },
       ],
@@ -391,17 +481,21 @@ describe('SessionMemoryConsolidator operations', () => {
     await vi.waitFor(() => {
       expect(store.remember).toHaveBeenCalledTimes(1);
     });
-    expect(store.remember).toHaveBeenCalledWith('kept fact', undefined, expect.any(Object));
+    expect(store.remember).toHaveBeenCalledWith(extractiveClaim, undefined, expect.any(Object));
     expect(store.forget).not.toHaveBeenCalled();
   });
 
   it('wraps JSON in surrounding prose and still extracts it', async () => {
     const text =
-      'Here is the result:\n{"operations":[{"action":"add","text":"wrapped fact"}]}\nDone.';
+      'Here is the result:\n{"operations":[{"action":"add","text":"ok: 12 passed in src/app.test.ts","evidence":{"kind":"tool_result","quote":"12 passed in src/app.test.ts"}}]}\nDone.';
     const c = new SessionMemoryConsolidator({ memoryStore: store, provider: mkProvider(text) });
     c.afterRun(ctx(), result());
     await vi.waitFor(() => {
-      expect(store.remember).toHaveBeenCalledWith('wrapped fact', undefined, expect.any(Object));
+      expect(store.remember).toHaveBeenCalledWith(
+        'ok: 12 passed in src/app.test.ts',
+        undefined,
+        expect.any(Object),
+      );
     });
   });
 
@@ -500,14 +594,20 @@ describe('SessionMemoryConsolidator operations', () => {
       operations: [
         {
           action: 'add',
-          text: 'new convention discovered',
+          text: 'ok: 12 passed in src/app.test.ts',
           type: 'convention',
           priority: 'high',
           tags: ['test'],
+          evidence: verifiedEvidence,
         },
         { action: 'edit', query: 'old fact', text: 'this edit should be ignored', type: 'fact' },
         { action: 'delete', query: 'another fact' },
-        { action: 'add', text: 'second new fact', type: 'decision' },
+        {
+          action: 'add',
+          text: 'ok: 0 errors in src/app.ts',
+          type: 'decision',
+          evidence: verifiedEvidence,
+        },
         { action: 'delete', query: 'old fact that should survive' },
       ],
     };
@@ -516,7 +616,20 @@ describe('SessionMemoryConsolidator operations', () => {
       memoryStore: backendStore,
       provider: mkProvider(JSON.stringify(ops)),
     });
-    c.afterRun(ctx(), result());
+    const richCtx = {
+      ...ctx(),
+      sideEffects: [
+        {
+          toolUseId: 'tool-1',
+          toolName: 'bash',
+          ts: '2026-07-19T00:00:00.000Z',
+          input: { command: 'bun test app && bun run lint' },
+          outcome: 'ok: 12 passed in src/app.test.ts; ok: 0 errors in src/app.ts',
+          risk: 'shell',
+        },
+      ],
+    } as never as Context;
+    c.afterRun(richCtx, result());
 
     // Wait for the background IIFE to settle.
     await vi.waitFor(() => {
@@ -528,12 +641,12 @@ describe('SessionMemoryConsolidator operations', () => {
     // 1. Only the two add ops reached store.remember()
     const remember = (backendStore as { remember: ReturnType<typeof vi.fn> }).remember;
     expect(remember).toHaveBeenCalledWith(
-      'new convention discovered',
+      'ok: 12 passed in src/app.test.ts',
       undefined,
       expect.objectContaining({ type: 'convention' }),
     );
     expect(remember).toHaveBeenCalledWith(
-      'second new fact',
+      'ok: 0 errors in src/app.ts',
       undefined,
       expect.objectContaining({ type: 'decision' }),
     );
@@ -553,7 +666,14 @@ describe('SessionMemoryConsolidator operations', () => {
     const oneShotOrchestrator = {
       call: vi.fn(async () => ({
         text: JSON.stringify({
-          operations: [{ action: 'add', text: 'fact via oneShotOrchestrator', type: 'fact' }],
+          operations: [
+            {
+              action: 'add',
+              text: 'ok: 12 passed in src/app.test.ts',
+              type: 'fact',
+              evidence: verifiedEvidence,
+            },
+          ],
         }),
       })),
     };
@@ -566,7 +686,7 @@ describe('SessionMemoryConsolidator operations', () => {
 
     expect(oneShotOrchestrator.call).toHaveBeenCalledTimes(1);
     expect(store.remember).toHaveBeenCalledWith(
-      'fact via oneShotOrchestrator',
+      'ok: 12 passed in src/app.test.ts',
       undefined,
       expect.objectContaining({ type: 'fact' }),
     );

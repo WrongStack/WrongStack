@@ -4559,6 +4559,7 @@
     "unknown": "L’applicabilité à cette tâche est inconnue ; une correspondance dans la source ne confirme pas toutes les hypothèses.",
     "observed": "Dernière observation : {{at}} · version du souvenir {{revision}}. Les fichiers sources peuvent avoir changé depuis.",
     "unchecked": "Aucune observation de source pour cette version du souvenir.",
+    "claimUnchecked": "Non vérifié",
     "satisfied": "Texte attendu trouvé lors de l’observation",
     "not_satisfied": "Texte attendu absent lors de l’observation",
     "unknownCheck": "Non vérifié",

@@ -263,6 +263,21 @@ describe('jsonTool action: query', () => {
     expect(type.query_result).toBe('null');
   });
 
+  it('suggests a supported path instead of a JMESPath object selector', async () => {
+    const scripts = { test: 'run tests', lint: 'run lint', typecheck: 'check types' };
+    const data = JSON.stringify({ scripts });
+    const query = 'scripts.{test:test,lint:lint,typecheck:typecheck}';
+
+    await expect(jsonTool.execute({ action: 'query', data, query })).rejects.toThrow(
+      /unsupported query syntax.*Try a plain path.*"scripts".*"scripts\.test"/,
+    );
+    await expect(
+      jsonTool.execute({ action: 'query', data, query: 'scripts' }),
+    ).resolves.toMatchObject({
+      query_result: scripts,
+    });
+  });
+
   it('throws when query is missing', async () => {
     await expect(jsonTool.execute({ action: 'query', data: '{}' })).rejects.toThrow(
       'query is required',

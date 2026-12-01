@@ -175,14 +175,53 @@ export async function readBoard(
   }
 }
 
-export async function writeBoard(projectRoot: string, board: KanbanBoard): Promise<void> {
+/**
+ * Replace a whole board. With `expectedRevision` the write is compare-and-set:
+ * it throws {@link StaleWriteError} unless the stored board still carries that
+ * revision, so a caller that decided from an earlier `readBoard` cannot erase a
+ * mutation committed in between. Without it the write is unconditional.
+ */
+export async function writeBoard(
+  projectRoot: string,
+  board: KanbanBoard,
+  expectedRevision?: number,
+): Promise<void> {
   const backend = runtimeStorage(projectRoot);
-  if (backend) return backend.writeBoard(board);
+  if (backend) return backend.writeBoard(board, expectedRevision);
   const normalized = normalizeBoard(board);
   const filePath = getKanbanPath(projectRoot, normalized.id);
   await withFileLock(filePath, async () => {
+    if (expectedRevision !== undefined) {
+      await assertFileRevision(filePath, normalized.id, expectedRevision);
+    }
     await writeBoardUnlocked(filePath, normalized);
   });
+}
+
+/** Stored revision of a board file, or `undefined` when the file does not exist. */
+async function readFileRevision(filePath: string): Promise<number | undefined> {
+  try {
+    const raw = (await readFileWithRetry(filePath)).replace(/^﻿/, '');
+    return (JSON.parse(raw) as KanbanBoard).revision ?? 0;
+  } catch (err) {
+    if (isEnoent(err)) return undefined;
+    throw err;
+  }
+}
+
+/** File-codec CAS: the stored revision (`missing` when absent) must equal `expected`. */
+async function assertFileRevision(
+  filePath: string,
+  boardId: string,
+  expected: number,
+): Promise<void> {
+  const current = await readFileRevision(filePath);
+  if (current !== expected) {
+    throw new StaleWriteError(
+      `${STALE_WRITE_PREFIX} for board "${boardId}": on-disk revision ${current ?? 'missing'} ` +
+        `does not match expected revision ${expected}. Rerun the operation.`,
+    );
+  }
 }
 
 /**
@@ -429,13 +468,27 @@ export async function readBoardHistory(
   }
 }
 
-export async function deleteBoard(projectRoot: string, boardRef: string): Promise<boolean> {
+/**
+ * Delete a board. With `expectedRevision` the delete is compare-and-set: it
+ * throws {@link StaleWriteError} when the stored board has moved past that
+ * revision, so a decision taken from an earlier read cannot erase newer work.
+ */
+export async function deleteBoard(
+  projectRoot: string,
+  boardRef: string,
+  expectedRevision?: number,
+): Promise<boolean> {
   const backend = runtimeStorage(projectRoot);
-  if (backend) return backend.deleteBoard(boardRef);
+  if (backend) return backend.deleteBoard(boardRef, expectedRevision);
   const boardId = await resolveBoardRef(projectRoot, boardRef);
   if (!boardId) return false;
   const filePath = getKanbanPath(projectRoot, boardId);
   return withFileLock(filePath, async () => {
+    if (expectedRevision !== undefined) {
+      // Already gone: nothing newer to protect, same answer as the plain path.
+      if ((await readFileRevision(filePath)) === undefined) return false;
+      await assertFileRevision(filePath, boardId, expectedRevision);
+    }
     try {
       await unlinkBoardFiles(projectRoot, boardId, filePath);
       return true;

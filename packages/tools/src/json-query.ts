@@ -1,6 +1,10 @@
 // ---------------------------------------------------------------------------
-// JMESPath implementation (from json-path plugin)
+// JMESPath subset (from json-path plugin)
 // ---------------------------------------------------------------------------
+
+export const JSON_QUERY_FORMS =
+  '@, $, a.b, a[0], [0], [*], a[*].b, [?field==`value`] (no spaces around operator), ' +
+  'length(@), keys(@), values(@), type(@).';
 
 function ownProp(obj: unknown, key: string): unknown {
   if (obj === null || typeof obj !== 'object') return undefined;
@@ -170,8 +174,10 @@ export function jmespathSearch(data: unknown, query: string): unknown {
   // real null at that path, so standard JMESPath this subset does not parse
   // (`items[?price > \`10\`]`, `length(items)`, `"a-b"`) read as an answer.
   throw new Error(
-    `unsupported query syntax "${query}" — supported: a.b, a[0], [0], [*], a[*].b, ` +
-      '[?field==`value`] (no spaces), length|keys|values|type(@)',
+    `unsupported query syntax "${query}" — only a JMESPath subset is supported. ` +
+      'Try a plain path instead of an object selector: for example, use "scripts" for the ' +
+      'whole object or "scripts.test" for one field. ' +
+      `Supported forms: ${JSON_QUERY_FORMS}`,
   );
 }
 

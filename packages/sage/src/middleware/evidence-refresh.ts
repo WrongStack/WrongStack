@@ -1,9 +1,13 @@
 import type { Middleware } from '@wrongstack/contracts/kernel';
-import type { ContentBlock, Request, TextBlock } from '@wrongstack/contracts/types';
+import {
+  type ContentBlock,
+  isVisibleForModelContext,
+  type Request,
+  type TextBlock,
+} from '@wrongstack/contracts/types';
 import { formatMemoryEvidenceBlock, LIVE_CONTEXT_MARKER } from '@wrongstack/core/utils';
 import { formatMemoryHintsDetailed } from '../retrieval/format.js';
 import { checkInjectionValidity } from '../retrieval/validity-checks.js';
-import { isSageVisibleForSearch } from '../retrieval/visibility.js';
 import type { Sage } from '../types.js';
 import type { InjectionTracker } from './injection-tracker.js';
 import {
@@ -34,7 +38,11 @@ export async function refreshMemoryEvidence(
       read.value.kind === 'memory_review'
     )
       return [];
-    return isSageVisibleForSearch(read.value, { sessionId, includeAudienceScoped: false })
+    // Common model-visibility guard (@wrongstack/contracts): re-checks the
+    // default active-status filter, the absolute `contextPolicy: 'never'`
+    // ban, audience exclusion, and session ownership before a refreshed row
+    // re-enters model context.
+    return isVisibleForModelContext(read.value, { sessionId, includeAudienceScoped: false })
       ? [read.value]
       : [];
   });

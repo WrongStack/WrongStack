@@ -104,4 +104,5 @@ deduplication, explicit opt-out, cancellation, construction failure, restricted
 actions, session handoff, mirror preservation and competing owners through the
 real SQLite IPC daemon. These checks do not establish the quality of a live
 model's authored task descriptions. Restart running hosts after updating; the
-Kanban IPC protocol is version 10 for the project-wide companion policy.
+Kanban IPC protocol is version 11 (v10 added the project-wide companion policy; v11 the
+caller-scoped System One judge relay).

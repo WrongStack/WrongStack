@@ -1,3 +1,4 @@
+import { snapshotCitedSources } from '../retrieval/source-evidence.js';
 import type { MemoryCandidate, Sage } from '../types.js';
 import { consolidationHoldReasons } from './review-hold.js';
 
@@ -21,6 +22,7 @@ export async function acceptDueConsolidations(
   store: ConsolidationAutoAcceptStore,
   nowMs: number,
   windowMs = CONSOLIDATION_AUTO_ACCEPT_MS,
+  projectRoot?: string,
 ): Promise<{ accepted: string[]; failed: number; held: number }> {
   const safeNowMs = Number.isFinite(nowMs) ? nowMs : Date.now();
   const safeWindowMs =
@@ -40,6 +42,30 @@ export async function acceptDueConsolidations(
       continue;
     }
     try {
+      // Member IDs and inherited anchors only prove where a summary came from.
+      // Without a current source that states the whole lesson, require review.
+      const sources = candidate.sources?.filter(
+        (s) => s.path && ['file', 'test', 'project_instruction'].includes(s.type),
+      );
+      if (!projectRoot || !sources?.length || !candidate.text.trim()) {
+        held++;
+        continue;
+      }
+      const checks = sources.slice(0, 4).map((s) => ({
+        type: 'source_contains' as const,
+        path: s.path!,
+        text: candidate.text,
+      }));
+      const snapshot = await snapshotCitedSources(projectRoot, {
+        anchors: [],
+        sources,
+        validity: { statement: candidate.text, checks },
+      });
+      if (candidate.validity || !snapshot.validityChecks?.some((c) => c.status === 'satisfied')) {
+        // Conditional interpretations require a person to establish applicability.
+        held++;
+        continue;
+      }
       if (await store.acceptCandidate(candidate.id)) accepted.push(candidate.id);
     } catch {
       // A lesson that no longer validates stays pending for a person.

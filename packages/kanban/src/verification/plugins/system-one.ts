@@ -45,15 +45,54 @@ export type KanbanCriterionJudge = (
 ) => Promise<KanbanCriterionJudgeResult | undefined>;
 
 let installed: (() => KanbanCriterionJudge | undefined) | undefined;
+let installedIsAvailable: (() => boolean) | undefined;
+
+export interface KanbanCriterionJudgeInstallOptions {
+  /**
+   * Synchronous availability probe consulted by `canHandle`. The project
+   * daemon uses it so `agent` checks stay with the registry's ordinary
+   * "no verifier plugin" answer for a caller that offered no judge. Hosts
+   * omit it: an installed getter counts as available.
+   */
+  isAvailable?: (() => boolean) | undefined;
+}
 
 /**
  * Install (or clear, with `undefined`) the process-wide criterion judge.
  * A getter, so a host can resolve its account per check.
+ *
+ * Verification normally runs inside the project daemon, which is a different
+ * process: a host-installed judge reaches it because the Kanban IPC client
+ * offers it on every domain call and answers the daemon's judge requests with
+ * {@link runInstalledKanbanCriterionJudge}. The daemon never judges itself.
  */
 export function setKanbanCriterionJudge(
   getJudge: (() => KanbanCriterionJudge | undefined) | undefined,
+  options: KanbanCriterionJudgeInstallOptions = {},
 ): void {
   installed = getJudge;
+  installedIsAvailable = getJudge === undefined ? undefined : options.isAvailable;
+}
+
+/** Whether this process has a judge getter installed (cheap; no account lookup). */
+export function hasInstalledKanbanCriterionJudge(): boolean {
+  return installed !== undefined;
+}
+
+/**
+ * Judge with this process's installed judge. `undefined` when none is
+ * installed, the getter yields none, or the judge throws — never a verdict
+ * invented on failure.
+ */
+export async function runInstalledKanbanCriterionJudge(
+  input: KanbanCriterionJudgeInput,
+): Promise<KanbanCriterionJudgeResult | undefined> {
+  try {
+    const judge = installed?.();
+    return judge ? await judge(input) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const MAX_DIFF_CHARS = 24_000;
@@ -76,7 +115,7 @@ export class SystemOneVerifierPlugin implements VerifierPlugin {
   }
 
   canHandle(checkType: string): boolean {
-    return checkType === 'agent' && installed !== undefined;
+    return checkType === 'agent' && installed !== undefined && (installedIsAvailable?.() ?? true);
   }
 
   /** Human-set status is not re-judged; automated outcomes must be refreshed. */

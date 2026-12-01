@@ -21,8 +21,10 @@ export interface GitHubMentionCandidate {
 }
 
 function proseOnly(text: string): string {
-  return text.replace(/```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`]*(?:`|$)/g, (value) =>
-    ' '.repeat(value.length),
+  // Inline code closes with a backtick run of the same length, or ends at the draft boundary.
+  return text.replace(
+    /```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|(?<!`)(`{1,2})(?!`)[\s\S]*?(?:(?<!`)\1(?!`)|$)/g,
+    (value) => ' '.repeat(value.length),
   );
 }
 

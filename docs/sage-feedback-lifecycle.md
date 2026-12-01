@@ -21,7 +21,7 @@ Current-revision model challenges and changed content hashes also trigger review
 Unanchored preferences are not treated as code claims to verify by file reads.
 
 Before starting a model, the host reads at most four project-contained files,
-each no larger than 64 KiB, retaining at most 6,000 characters per excerpt. It
+each no larger than 64 KiB, retaining at most 6,000 contiguous characters per excerpt near a cited literal or symbol. It
 scrubs the payload and snapshots content hashes. Missing/oversized/outside-project
 sources yield an unverifiable note without a model call. No network evidence or
 test execution is performed in this initial read-only mode.
@@ -31,18 +31,18 @@ at most 16 conversation companions. Each live conversation gets at most 640
 probes for the lifetime of its companion, with a ten-minute cooldown per
 memory/revision/source fingerprint. Idle residents are reused when available.
 No new probes start when the injector reports context pressure of 82% or more.
-Worker defaults are 30,000 iterations, 80,000 tool calls, 10,000,000 total tokens
-and $200 per review. Explicit positive role budgets are honored in either
+Worker fallback budgets are 24 iterations, 64 tool calls, 300,000 total tokens
+and $5 per review. Explicit positive role budgets are honored in either
 direction. Source navigation includes context, symbols, callers, impact
 analysis and bounded repository maps; mutation, shell and delegation remain
 outside this verification role. The host separately bounds startup to sixty
-seconds and aligns each task with the worker deadline (five hours by default).
+seconds and aligns each task with the worker deadline (ten-minute fallback).
 Closing/evicting a conversation cancels pending work and terminates its resident.
 Memory reads and source checks each have a thirty-second waiting deadline as well;
 a stuck preflight cannot hold up other queued reviews indefinitely. Underlying
 filesystem/IPC work may settle later, but its late value cannot publish a verdict.
 
-The worker returns supported/outdated/contradicted/unverifiable/irrelevant plus
+The worker returns supported/partially-supported/outdated/contradicted/unverifiable/irrelevant plus
 source quotes. Positive and negative factual conclusions require exact quotes
 from supplied excerpts. The host checks the memory revision and source hashes
 again before posting a same-session note. A changed source invalidates the review;
@@ -65,6 +65,8 @@ provisional claims cannot bypass review or serve as their own evidence. Model
 selection still honors the existing memory-curator role configuration.
 
 ## Collect durable knowledge
+
+After a successful run the consolidator can write an owned, short-lived digest even when no durable fact was found. To promote a proposed fact without review, its whole text must occur in bounded host-observed tool output or human-authored input (case-sensitive after whitespace normalization). A related quote, a completed todo, or a filename is not enough. Interpretations go to the review queue; this gate establishes provenance, not semantic truth.
 
 ### Applicability conditions
 
@@ -141,6 +143,15 @@ Optional tool-outcome capture also records the tool call and session IDs.
   "sources": [{ "type": "test", "path": "tests/transport.test.ts" }]
 }
 ```
+
+### Idle consolidation
+
+The local store owner does not promote a distilled lesson just because the
+seven-day review window expired. A cited project source (file, test or project
+instruction) must still contain the **whole lesson**, and a conditional or
+instruction-like proposal is held for a person. Anchors and inherited session
+provenance alone do not qualify. A held proposal remains pending; its original
+members are not superseded. Explicit review remains available.
 
 ## Recall and check current evidence
 

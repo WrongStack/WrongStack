@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T01:48:06.565Z",
+  "generatedAt": "2026-12-01T14:45:32.580Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6746,
-    "testFiles": 6687,
-    "sourceLines": 1381538,
+    "sourceFiles": 6751,
+    "testFiles": 6699,
+    "sourceLines": 1382871,
     "workspaceEdges": 268,
-    "moduleEdges": 19877,
+    "moduleEdges": 19902,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -208,7 +208,7 @@
       "name": "@wrongstack/chronicle",
       "dir": "packages/chronicle",
       "sourceFiles": 54,
-      "testFiles": 68,
+      "testFiles": 69,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -224,7 +224,7 @@
         {
           "path": "packages/chronicle/tsconfig.test.json",
           "error": null,
-          "testFiles": 68
+          "testFiles": 69
         }
       ]
     },
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 656,
-      "testFiles": 760,
+      "testFiles": 762,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -284,7 +284,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 760
+          "testFiles": 762
         }
       ]
     },
@@ -354,7 +354,7 @@
     {
       "name": "@wrongstack/contracts",
       "dir": "packages/contracts",
-      "sourceFiles": 134,
+      "sourceFiles": 135,
       "testFiles": 16,
       "workspaceDependencies": [
         "@wrongstack/kanban",
@@ -402,8 +402,8 @@
     {
       "name": "@wrongstack/core",
       "dir": "packages/core",
-      "sourceFiles": 665,
-      "testFiles": 875,
+      "sourceFiles": 666,
+      "testFiles": 876,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -420,7 +420,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 875
+          "testFiles": 876
         }
       ]
     },
@@ -582,8 +582,8 @@
     {
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
-      "sourceFiles": 110,
-      "testFiles": 132,
+      "sourceFiles": 111,
+      "testFiles": 135,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -597,7 +597,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 132
+          "testFiles": 135
         }
       ]
     },
@@ -919,8 +919,8 @@
     {
       "name": "@wrongstack/sage",
       "dir": "packages/sage",
-      "sourceFiles": 179,
-      "testFiles": 204,
+      "sourceFiles": 181,
+      "testFiles": 209,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -940,7 +940,7 @@
         {
           "path": "packages/sage/tsconfig.test.json",
           "error": null,
-          "testFiles": 204
+          "testFiles": 209
         }
       ]
     },
@@ -5947,6 +5947,12 @@
         ]
       },
       {
+        "file": "packages/chronicle/tests/query-graph-malformed-resources.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/chronicle/tests/query-matching-locale.test.ts",
         "projects": [
           "root-node"
@@ -7297,6 +7303,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/fleet/memory-companion-claims.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/fleet/memory-companion-evidence.test.ts",
         "projects": [
           "root-node"
@@ -8192,6 +8204,12 @@
       },
       {
         "file": "packages/cli/tests/kanban-hq-sync-remote-window.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/kanban-hq-sync-stale-write.test.ts",
         "projects": [
           "root-node"
         ]
@@ -16237,6 +16255,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/storage/memory-consolidator-evidence.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/storage/memory-consolidator.test.ts",
         "projects": [
           "root-node"
@@ -19873,6 +19897,12 @@
         ]
       },
       {
+        "file": "packages/kanban/tests/board-write-cas.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/kanban/tests/boundary-nul-bytes.test.ts",
         "projects": [
           "root-node"
@@ -20323,6 +20353,12 @@
         ]
       },
       {
+        "file": "packages/kanban/tests/search-board-kind-scope.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/kanban/tests/server-kanban-store.test.ts",
         "projects": [
           "root-node"
@@ -20330,6 +20366,12 @@
       },
       {
         "file": "packages/kanban/tests/server/companion-policy-ipc.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/server/criterion-judge-ipc.test.ts",
         "projects": [
           "root-node"
         ]
@@ -26077,6 +26119,12 @@
         ]
       },
       {
+        "file": "packages/sage/tests/memory-management-tools.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sage/tests/memory-port-coverage.test.ts",
         "projects": [
           "root-node"
@@ -26149,6 +26197,12 @@
         ]
       },
       {
+        "file": "packages/sage/tests/middleware/model-visibility-guard.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sage/tests/middleware/path-remap-linked-worktree.test.ts",
         "projects": [
           "root-node"
@@ -26186,6 +26240,18 @@
       },
       {
         "file": "packages/sage/tests/model-feedback.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sage/tests/model-visibility-mutation-links.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sage/tests/model-visibility-tool-surface.test.ts",
         "projects": [
           "root-node"
         ]
@@ -26918,6 +26984,12 @@
       },
       {
         "file": "packages/sage/tests/verification-stamp-no-rewrite.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sage/tests/verify-claim-evidence.test.ts",
         "projects": [
           "root-node"
         ]
@@ -42927,8 +42999,8 @@
     },
     {
       "file": "packages/contracts/src/types/index.ts",
-      "lines": 718,
-      "relativeImports": 76
+      "lines": 727,
+      "relativeImports": 78
     },
     {
       "file": "packages/coordination/src/agent-monitor.ts",
@@ -43094,6 +43166,11 @@
       "file": "packages/runtime/src/docker-workspace.ts",
       "lines": 703,
       "relativeImports": 4
+    },
+    {
+      "file": "packages/runtime/src/hq-host/kanban-hq-sync.ts",
+      "lines": 718,
+      "relativeImports": 0
     },
     {
       "file": "packages/runtime/src/portable-commands/acp.ts",

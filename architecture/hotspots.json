@@ -63,8 +63,8 @@
       "relativeImports": 2
     },
     "packages/contracts/src/types/index.ts": {
-      "lines": 718,
-      "relativeImports": 76
+      "lines": 727,
+      "relativeImports": 78
     },
     "packages/coordination/src/agent-monitor.ts": {
       "lines": 761,
@@ -197,6 +197,10 @@
     "packages/runtime/src/docker-workspace.ts": {
       "lines": 703,
       "relativeImports": 4
+    },
+    "packages/runtime/src/hq-host/kanban-hq-sync.ts": {
+      "lines": 718,
+      "relativeImports": 0
     },
     "packages/runtime/src/portable-commands/acp.ts": {
       "lines": 734,

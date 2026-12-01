@@ -198,7 +198,7 @@ export const BUILTIN_TOOL_DESCRIPTIONS: Readonly<Record<string, string>> = {
   git: 'Inspect or run scoped Git operations in the project, including status, diff, history, branches, and commits. Review the target and working tree before mutating operations.',
   patch:
     'Apply a unified diff to project files with patch-style context checking. Use it for a reviewed multi-file change when exact patch content is available.',
-  json: 'Parse, query (JMESPath), schema-validate, transform or deep-merge JSON, JSONC (comments, trailing commas — e.g. tsconfig) and YAML files or inline text. Read-only: never writes files. Use it instead of reading and hand-parsing config or data files.',
+  json: 'Read-only: parse, validate, merge, query, or transform JSON, JSONC, and YAML files or inline text. Query and transform use a JMESPath subset only (no {key:expr} object selectors).',
   diff: 'Show git diffs — the working tree when called with no arguments, `staged: true` for the index, `a`/`b` for commits or branches, `mode: "stat"` for a summary — or dump `files` with line numbers. Prefer it over raw `git diff` in a shell.',
   tree: 'Render a bounded directory tree with depth, file, hidden-file, and ignore controls. Use it for repository orientation without reading every file.',
   lint: 'Run the project’s configured linter for a target path or working directory and return diagnostics. Use it after code edits to catch style and static-analysis issues.',

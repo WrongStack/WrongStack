@@ -4559,6 +4559,7 @@
     "unknown": "A aplicabilidade a esta tarefa é desconhecida; uma correspondência no código não confirma todas as suposições.",
     "observed": "Última observação: {{at}} · versão da memória {{revision}}. Os arquivos-fonte podem ter mudado.",
     "unchecked": "Nenhuma observação do código para esta versão da memória.",
+    "claimUnchecked": "Não verificado",
     "satisfied": "Texto esperado encontrado durante a observação",
     "not_satisfied": "Texto esperado ausente durante a observação",
     "unknownCheck": "Não verificado",

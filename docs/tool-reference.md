@@ -3227,7 +3227,7 @@ This tool has proper capability declaration and is heavily recommended in the se
 
 ## json
 
-Parse, query (JMESPath), schema-validate, transform or deep-merge JSON, JSONC (comments, trailing commas — e.g. tsconfig) and YAML files or inline text. Read-only: never writes files. Use it instead of reading and hand-parsing config or data files.
+Read-only: parse, validate, merge, query, or transform JSON, JSONC, and YAML files or inline text. Query and transform use a JMESPath subset only (no {key:expr} object selectors).
 
 Permission: `auto`; mutating: `false`; icon: `json`; color: `#eab308`.
 
@@ -3236,9 +3236,9 @@ Permission: `auto`; mutating: `false`; icon: `json`; color: `#eab308`.
 VERY USEFUL FOR DATA INSPECTION:
 
 - `action: "parse"` (default): read/pretty-print JSON from `file` or `data` (output as JSON, JSON5-style, or YAML via `format`).
-- `action: "query"`: JMESPath-like query (`a.b[0].c`, `items[*].name`, filters, functions).
+- `action: "query"`: use the JMESPath subset listed in `query`. To select multiple fields, query the parent object (e.g. `scripts`) rather than using `{key:expr}`.
 - `action: "validate"`: validate data against a JSON Schema (`schema` param).
-- `action: "transform"`: chain multiple JMESPath transforms (`transforms` param).
+- `action: "transform"`: chain expressions from the same subset; each step uses the previous result.
 - `action: "merge"`: deep merge `base` and `patch` objects (`conflictResolution` param).
 Prefer this over raw `read` + manual parsing when dealing with configuration or data files.
 
@@ -3257,15 +3257,15 @@ Prefer this over raw `read` + manual parsing when dealing with configuration or 
         "transform",
         "merge"
       ],
-      "description": "Operation (default: parse). parse=read/pretty-print, query=JMESPath, validate=schema, transform=chained queries, merge=deep merge."
+      "description": "Operation (default: parse). Query and transform use a JMESPath subset."
     },
     "file": {
       "type": "string",
-      "description": "Path to a JSON, JSONC (comments/trailing commas) or YAML (.yaml/.yml) file (parse/query/validate/transform)"
+      "description": "JSON, JSONC, or YAML file path for parse/query/validate/transform"
     },
     "data": {
       "type": "string",
-      "description": "Inline JSON, JSONC or YAML text (parse/query/validate/transform, alternative to file)"
+      "description": "Inline JSON, JSONC, or YAML instead of file"
     },
     "format": {
       "type": "string",
@@ -3278,14 +3278,14 @@ Prefer this over raw `read` + manual parsing when dealing with configuration or 
     },
     "query": {
       "type": "string",
-      "description": "JMESPath-like query expression (query action)"
+      "description": "Supported JMESPath subset forms: @, $, a.b, a[0], [0], [*], a[*].b, [?field==`value`] (no spaces around operator), length(@), keys(@), values(@), type(@)."
     },
     "transforms": {
       "type": "array",
       "items": {
         "type": "string"
       },
-      "description": "Ordered JMESPath query strings (transform action)"
+      "description": "Chain the forms listed in query; each step uses the previous result."
     },
     "schema": {
       "type": "object",

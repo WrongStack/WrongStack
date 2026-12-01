@@ -74,6 +74,7 @@ export function selectConsolidationPool(
       !SKIPPED_KINDS.has(memory.kind) &&
       memory.persistence !== 'permanent' &&
       memory.importance < PINNED_IMPORTANCE &&
+      !memory.validity &&
       memory.contextPolicy !== 'never' &&
       !memory.audience &&
       !excluded.has(memory.id) &&

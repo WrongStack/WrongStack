@@ -820,6 +820,13 @@ describe('inferTaskType', () => {
     ['Add a unit test', 'test'],
     ['Bump deps for maintenance', 'chore'],
     ['Build a new dashboard', 'feature'],
+    // Keywords must start at a word boundary: "fix" inside "prefix" and "spec"
+    // inside "inspect" are not bugfix/test signals (ungrouped \b alternation).
+    ['Update prefix handling', 'feature'],
+    ['Inspect the parser layout', 'feature'],
+    // Leading-boundary prefix matching still classifies genuine compound tokens.
+    ['Bugfix the login flow', 'bugfix'],
+    ['Refactoring the parser', 'refactor'],
   ];
   for (const [title, expected] of cases) {
     it(`infers ${expected} from "${title}"`, () => {

@@ -9,7 +9,11 @@ export interface KanbanStorageBackend {
   writeBoard(board: KanbanBoard, expectedRevision?: number): Promise<void>;
   appendEvent(boardId: string, event: KanbanEvent): Promise<void>;
   readEvents(boardRef: string): Promise<KanbanEvent[]>;
-  deleteBoard(boardRef: string): Promise<boolean>;
+  /**
+   * With `expectedRevision`, compare-and-set: throws `StaleWriteError` when the
+   * stored board carries another revision. A missing board returns `false`.
+   */
+  deleteBoard(boardRef: string, expectedRevision?: number): Promise<boolean>;
   /**
    * Atomically delete only when the freshly read board still satisfies
    * `predicate`. The predicate and the delete share one transaction (or file

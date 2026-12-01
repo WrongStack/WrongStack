@@ -21,8 +21,20 @@ add-only. The only accepted operation is:
   "priority": "<priority>",
   "confidence": 0.5,
   "tags": ["tag"],
-  "anchors": [{"type":"file","path":"path/from/evidence"}]
+  "anchors": [{"type":"file","path":"path/from/evidence"}],
+  "evidence": {"kind":"tool_result","quote":"<verbatim span from observed text>"}
 }
+
+Evidence contract (mandatory): the host promotes a fact ONLY when its ENTIRE
+`"text"` is a verbatim extractive span copied literally from text the host
+observed this run — a tool-result outcome or actual user-authored input. A
+completed todo is model-authored plan state and is NEVER proof. Quoting
+observed text inside an otherwise interpretive claim does not help: if any
+word of `"text"` is your own interpretation, the fact is NOT promoted — it is
+filed for human review as pending instead. Matching is case-sensitive, so do
+not alter casing of observed text. The host records the actual matched
+provenance (tool call id / session and excerpt hash, or explicit user origin);
+model-supplied anchors are not persisted as provenance.
 
 Memory types:
 - `"fact"`: verified objective project fact

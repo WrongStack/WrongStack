@@ -42,6 +42,8 @@ interface PersistedMaintenance {
 }
 
 export interface HygieneRunnerOptions {
+  /** Trusted owner root for checking source-backed consolidation proposals. */
+  projectRoot?: string | undefined;
   /** `hygiene/maintenance.json` under the storage root; omit to keep state in memory. */
   statePath?: string | undefined;
   /** True while client requests are in flight; maintenance waits for quiet. */
@@ -159,7 +161,7 @@ export function createHygieneRunner(
     }
     try {
       // Consolidation proposals nobody rejected within the review window.
-      const due = await acceptDueConsolidations(store, now());
+      const due = await acceptDueConsolidations(store, now(), undefined, runnerOptions.projectRoot);
       if (due.accepted.length > 0 || due.failed > 0 || due.held > 0) {
         log(
           `sage maintenance: consolidation accepted=${due.accepted.length} failed=${due.failed} heldForReview=${due.held}`,

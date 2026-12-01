@@ -8,6 +8,7 @@ import type {
   KanbanSearchResult,
 } from '../types-operations.js';
 import { matchesKanbanSearch } from './_internal.js';
+import { boardPassesKindFilter, resolveKindFilter } from './board-kind-filter.js';
 import { listBoards } from './boards.js';
 
 /**
@@ -65,11 +66,8 @@ export async function searchKanban(
   projectRoot: string,
   input: KanbanSearchInput = {},
 ): Promise<KanbanSearchResult[]> {
-  const boardIds = input.boardId
-    ? [input.boardId]
-    : (await listBoards(projectRoot)).map((b) => b.id);
   const results: KanbanSearchResult[] = [];
-  for (const boardId of boardIds) {
+  for (const boardId of await searchBoardIds(projectRoot, input)) {
     const board = await readBoard(projectRoot, boardId);
     if (!board) continue;
     for (const task of board.tasks) {
@@ -78,6 +76,36 @@ export async function searchKanban(
     }
   }
   return results;
+}
+
+/**
+ * Which boards a search visits.
+ *
+ * An explicit `boardId` is a scope, not a kind query — the same rule every
+ * board-enumerating surface follows (`getKanbanOrchestrationSnapshot`,
+ * `claimReadyTask`): naming a board means that board, even when it is an
+ * archive or a session mirror.
+ *
+ * The enumeration path applies the kind contract `KanbanSearchInput` documents
+ * ("session mirrors and archived boards are excluded by default"). It was
+ * missing here, so `searchKanban` — and `listReadyTasks`, which is built on it —
+ * returned cards from every board while `counts.startable`, `getKanbanWorkbench`
+ * and `claimReadyTask` excluded them: the read side offered work the claim side
+ * would never hand out.
+ */
+async function searchBoardIds(projectRoot: string, input: KanbanSearchInput): Promise<string[]> {
+  if (input.boardId) return [input.boardId];
+  const kindFilter = resolveKindFilter({
+    ...(input.includeBoardKinds !== undefined
+      ? { includeBoardKinds: input.includeBoardKinds }
+      : {}),
+    ...(input.excludeBoardKinds !== undefined
+      ? { excludeBoardKinds: input.excludeBoardKinds }
+      : {}),
+  });
+  return (await listBoards(projectRoot))
+    .filter((summary) => boardPassesKindFilter(summary, kindFilter))
+    .map((summary) => summary.id);
 }
 
 export function exportBoardAsMarkdown(board: KanbanBoard): string {

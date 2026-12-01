@@ -206,10 +206,12 @@ export function storyStats(story: ReturnType<typeof buildSessionStory>, projectR
      * 4. The opposite choice would UNDERSTATE blast radius, which is the one
      *    thing this feature exists to prevent.
      */
+    // Use the same path identity as the file rows: Windows keys are case-folded.
     directories: new Set(
-      [...files.values()].map((file) =>
-        file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : '.',
-      ),
+      [...files.keys()].map((key) => {
+        const lastSlash = key.lastIndexOf('/');
+        return lastSlash === -1 ? '.' : key.slice(0, lastSlash);
+      }),
     ).size,
     /**
      * At least one failed call reported MORE changed files than the chronicle

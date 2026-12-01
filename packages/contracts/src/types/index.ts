@@ -346,6 +346,15 @@ export { defineMemoryCapability, MEMORY_TYPE_LABELS } from './memory.js';
 // ── messages (2 symbols) ──
 export type { Message, MessageRole } from './messages.js';
 export type { Mode, ModeConfig, ModeManifest, ModeStore } from './mode.js';
+export type {
+  ModelVisibilityQuery,
+  ModelVisibilityRecord,
+} from './model-visibility.js';
+export {
+  filterVisibleForModelContext,
+  isBannedFromModelContext,
+  isVisibleForModelContext,
+} from './model-visibility.js';
 // ── models-registry (8 symbols) ──
 export type {
   ModelCatalogSource,

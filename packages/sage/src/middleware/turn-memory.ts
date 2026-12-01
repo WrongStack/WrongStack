@@ -1,6 +1,7 @@
 import type { EventBus, Middleware } from '@wrongstack/contracts/kernel';
 import {
   activeLimits,
+  isVisibleForModelContext,
   type Message,
   markVolatileSystemBlock,
   positiveLimit,
@@ -158,9 +159,12 @@ export function createSageTurnMiddleware(opts: SageTurnMiddlewareOptions): Middl
           const seenText = new Set<string>();
           const eligible = memories.filter((memory) => {
             // Treat the retriever as an untrusted boundary: even an alternate
-            // backend or test double must not put lifecycle history into the
-            // ordinary system prompt.
-            if (memory.status !== 'active' || memory.contextPolicy === 'never') return false;
+            // backend or test double must not put lifecycle history, a
+            // `contextPolicy: 'never'` row, an audience-scoped row, or
+            // another session's session-scoped row into the ordinary system
+            // prompt (common guard from @wrongstack/contracts).
+            if (!isVisibleForModelContext(memory, { includeAudienceScoped: false, sessionId }))
+              return false;
             const textKey = normalizeTextKey(memory.text);
             if (seenText.has(textKey) || existingSystem.includes(textKey)) return false;
             const metadataScore =
@@ -195,17 +199,16 @@ export function createSageTurnMiddleware(opts: SageTurnMiddlewareOptions): Middl
             if (accepted) seenText.add(textKey);
             return accepted;
           });
-          const dropped =
-            opts.recallFilter && eligible.length > 0
-              ? await opts.recallFilter(query, eligible)
-              : undefined;
-          const kept =
-            dropped && dropped.size > 0 ? eligible.filter((m) => !dropped.has(m.id)) : eligible;
-          const validityReviews = await checkInjectionValidity(kept, opts.projectRoot);
-          const applicable = kept.filter(
-            (m) =>
-              !validityReviews.get(m.id)?.checks.some((check) => check.status === 'not_satisfied'),
+          const validityReviews = await checkInjectionValidity(eligible, opts.projectRoot);
+          const checked = eligible.filter(
+            (m) => !validityReviews.get(m.id)?.checks.some((c) => c.status === 'not_satisfied'),
           );
+          const dropped =
+            opts.recallFilter && checked.length
+              ? await opts.recallFilter(query, checked)
+              : undefined;
+          const applicable = dropped?.size ? checked.filter((m) => !dropped.has(m.id)) : checked;
+          const kept = applicable;
           const rendered = formatMemoryHintsDetailed(applicable, {
             validityReviews,
             maxChars: opts.maxChars ?? positiveLimit(activeLimits().memoryInjectChars) ?? 2_400,

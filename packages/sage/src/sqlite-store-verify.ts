@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 
 import { verifyMemoryAnchors } from './anchors/verify.js';
 import { normalizeProjectPath } from './paths.js';
+import { checkInjectionValidity } from './retrieval/validity-checks.js';
 import { applySemanticChange } from './shared/semantic-rewrite.js';
 import { anchorsChanged } from './sqlite-store-anchor-diff.js';
 import { readSqliteSageRow } from './sqlite-store-codec.js';
@@ -111,7 +112,24 @@ async function reconcileVerifiedMemories(
       signal,
       ctx.symbolSpans,
     );
-    results.push(result);
+    // A verified path may still exist after the code stopped doing what the
+    // memory describes. Report literal claim evidence independently; never
+    // turn a matching string into a semantic endorsement.
+    let evidence: NonNullable<MemoryVerificationResult['claimEvidence']>['status'] = 'unassessed';
+    if (memory.validity?.checks?.length) {
+      const reviews = await checkInjectionValidity([memory], ctx.projectRoot);
+      signal?.throwIfAborted();
+      const checks = reviews.get(memory.id)?.checks;
+      evidence = checks?.some((check) => check.status === 'not_satisfied')
+        ? 'literal_missing'
+        : checks?.length && checks.every((check) => check.status === 'satisfied')
+          ? 'literals_present'
+          : 'unknown';
+    }
+    results.push({
+      ...result,
+      claimEvidence: { observedRevision: memory.revision, status: evidence },
+    });
     if (result.status === 'stale' && memory.status === 'active') {
       updates.push({
         id: memory.id,

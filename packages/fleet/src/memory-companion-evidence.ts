@@ -2,10 +2,34 @@ import type { MemoryEvidenceSnapshot } from '@wrongstack/sage';
 
 export { type MemoryEvidenceSnapshot, snapshotMemoryEvidence } from '@wrongstack/sage';
 
+export interface MemoryCompanionClaim {
+  /** A literal sentence-length slice of the historical claim text. */
+  claim: string;
+  verdict: 'supported' | 'unsupported' | 'unchecked';
+  evidence: Array<{ path: string; quote: string }>;
+}
+
 export interface MemoryCompanionVerdict {
-  verdict: 'supported' | 'outdated' | 'contradicted' | 'unverifiable' | 'irrelevant';
+  verdict:
+    | 'supported'
+    | 'partially-supported'
+    | 'outdated'
+    | 'contradicted'
+    | 'unverifiable'
+    | 'irrelevant';
   summary: string;
   evidence: Array<{ path: string; quote: string }>;
+  claims?: MemoryCompanionClaim[];
+}
+
+const SOURCE_BACKED_VERDICTS = ['supported', 'partially-supported', 'outdated', 'contradicted'];
+
+/** Sentence-ish slices of a historical claim; a multi-sentence memory bundles several claims. */
+function claimSlices(historicalClaim: string): string[] {
+  return historicalClaim
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
 }
 
 function normalizeEvidencePath(p: string): string {
@@ -74,6 +98,7 @@ function extractJsonVerdict(raw: string): unknown {
 export function parseMemoryCompanionVerdict(
   raw: string,
   snapshot: MemoryEvidenceSnapshot,
+  historicalClaim?: string,
 ): MemoryCompanionVerdict | undefined {
   try {
     if (!raw || raw.length > 8000) return;
@@ -82,12 +107,10 @@ export function parseMemoryCompanionVerdict(
     const value = parsed as Partial<MemoryCompanionVerdict>;
     if (
       !value.verdict ||
-      !['supported', 'outdated', 'contradicted', 'unverifiable', 'irrelevant'].includes(
-        value.verdict,
-      ) ||
+      ![...SOURCE_BACKED_VERDICTS, 'unverifiable', 'irrelevant'].includes(value.verdict) ||
       typeof value.summary !== 'string' ||
       !value.summary.trim() ||
-      value.summary.length > 800
+      value.summary.length > 600
     )
       return;
     const evidenceInput =
@@ -115,17 +138,98 @@ export function parseMemoryCompanionVerdict(
       if (!matched) return;
       normalizedEvidence.push({ path: matched.path, quote: e.quote });
     }
-    if (
-      ['supported', 'outdated', 'contradicted'].includes(value.verdict) &&
-      normalizedEvidence.length === 0
-    )
-      return;
+    if (SOURCE_BACKED_VERDICTS.includes(value.verdict) && normalizedEvidence.length === 0) return;
+    const claims = validateClaims(value.claims, snapshot, historicalClaim);
+    if (!claims) return;
+    const verdict = enforceClaimCoverage(value.verdict, claims, historicalClaim);
     return {
-      verdict: value.verdict,
+      verdict,
       summary: value.summary,
       evidence: normalizedEvidence,
+      ...(claims.length ? { claims } : {}),
     };
   } catch {
     return;
   }
+}
+
+/**
+ * Claim entries must cite literal slices of the historical claim with source-backed
+ * quotes; a malformed or fabricated slice invalidates the whole report.
+ */
+function validateClaims(
+  input: unknown,
+  snapshot: MemoryEvidenceSnapshot,
+  historicalClaim: string | undefined,
+): MemoryCompanionClaim[] | undefined {
+  if (input === undefined) return [];
+  if (!Array.isArray(input) || input.length > 8) return;
+  const claims: MemoryCompanionClaim[] = [];
+  for (const entry of input) {
+    const claim = entry as Partial<MemoryCompanionClaim>;
+    if (
+      !claim ||
+      typeof claim.claim !== 'string' ||
+      claim.claim.trim().length < 3 ||
+      claim.claim.length > 200 ||
+      (historicalClaim !== undefined && !historicalClaim.includes(claim.claim)) ||
+      !['supported', 'unsupported', 'unchecked'].includes(claim.verdict ?? '')
+    )
+      return;
+    const evidenceInput = Array.isArray(claim.evidence) ? claim.evidence : [];
+    if (evidenceInput.length > 2) return;
+    const evidence: Array<{ path: string; quote: string }> = [];
+    for (const e of evidenceInput) {
+      if (
+        !e ||
+        typeof e.path !== 'string' ||
+        typeof e.quote !== 'string' ||
+        e.quote.trim().length < 12 ||
+        e.quote.length > 400
+      )
+        return;
+      const targetPath = normalizeEvidencePath(e.path);
+      const matched = snapshot.files.find(
+        (f) =>
+          (f.path === e.path || normalizeEvidencePath(f.path) === targetPath) &&
+          quoteMatchesText(f.text, e.quote),
+      );
+      if (!matched) return;
+      evidence.push({ path: matched.path, quote: e.quote });
+    }
+    if (claim.verdict === 'supported' && evidence.length === 0) return;
+    claims.push({ claim: claim.claim, verdict: claim.verdict!, evidence });
+  }
+  return claims;
+}
+
+/**
+ * A blanket `supported` requires every claim slice covered and supported.
+ * Uncovered sentences or any non-supported claim slice downgrade to
+ * `partially-supported`; legacy single-slice claims keep the plain verdict.
+ */
+function enforceClaimCoverage(
+  verdict: MemoryCompanionVerdict['verdict'],
+  claims: MemoryCompanionClaim[],
+  historicalClaim: string | undefined,
+): MemoryCompanionVerdict['verdict'] {
+  if (verdict !== 'supported') return verdict;
+  // Legacy callers without claim context keep the plain verdict; coverage is
+  // enforced only where the host supplies the historical claim text.
+  if (!historicalClaim) return verdict;
+  const slices = claimSlices(historicalClaim);
+  const multi = slices.length > 1;
+  if (multi && claims.length === 0) return 'partially-supported';
+  const mixed = claims.some((c) => c.verdict !== 'supported');
+  // A repeated word shared by several sentences is not coverage of any of
+  // them. Every substantive character must belong to a cited claim slice.
+  const covered = new Uint8Array(historicalClaim.length);
+  for (const c of claims) {
+    const start = historicalClaim.indexOf(c.claim);
+    covered.fill(1, start, start + c.claim.length);
+  }
+  const uncovered =
+    claims.length > 0 &&
+    [...historicalClaim.matchAll(/[\p{L}\p{N}]/gu)].some((m) => !covered[m.index]);
+  return mixed || uncovered ? 'partially-supported' : verdict;
 }

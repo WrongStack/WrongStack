@@ -1,4 +1,9 @@
 {
+  "sageClaimVerdicts": {
+    "partially-supported": "Kısmen destekleniyor",
+    "unsupported": "Desteklenmiyor",
+    "unchecked": "Kontrol edilmedi"
+  },
   "action": {
     "ok": "Tamam",
     "cancel": "İptal",

@@ -4559,6 +4559,7 @@
     "unknown": "Bu görevde geçerliliği bilinmiyor; kaynak eşleşmesi tüm varsayımları doğrulamaz.",
     "observed": "Son gözlem: {{at}} · memory sürümü {{revision}}. Kaynak dosyalar sonradan değişmiş olabilir.",
     "unchecked": "Bu memory sürümü için kaynak gözlemi yok.",
+    "claimUnchecked": "Kontrol edilmedi",
     "satisfied": "Gözlem sırasında beklenen ifade bulundu",
     "not_satisfied": "Gözlem sırasında beklenen ifade bulunamadı",
     "unknownCheck": "Kontrol edilmedi",

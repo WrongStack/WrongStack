@@ -3,6 +3,7 @@ import type * as DomainApi from './manager.js';
 import { getKanbanServerConnection } from './server/client.js';
 import { decodeKanbanDomainValue, encodeKanbanDomainValue } from './server/protocol.js';
 import { isInProcessTestMode } from './test-mode.js';
+import { hasInstalledKanbanCriterionJudge } from './verification/plugins/system-one.js';
 
 type DomainModule = typeof DomainApi;
 type DomainFunction<K extends KanbanDomainOperation> = DomainModule[K];
@@ -33,6 +34,9 @@ function bindDomainOperation<K extends KanbanDomainOperation>(operation: K): Dom
     const result = await connection.request('domainCall', {
       operation,
       wireArgs: encodeKanbanDomainValue(args),
+      // Verification runs in the daemon, but the System One judge lives in
+      // this host: offer it so the daemon can ask us to judge (protocol v11).
+      ...(hasInstalledKanbanCriterionJudge() ? { criterionJudge: true } : {}),
     });
     return decodeKanbanDomainValue(result);
   }) as DomainFunction<K>;

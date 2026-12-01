@@ -372,11 +372,29 @@ describe('consolidation end to end on a real store', () => {
       supersedesRevisions: logs.map((m) => m.revision),
     });
     const createdAt = Date.parse(proposal.createdAt);
-
-    expect((await acceptDueConsolidations(store, createdAt + 6 * DAY)).accepted).toEqual([]);
-    expect((await acceptDueConsolidations(store, createdAt + 8 * DAY)).accepted).toEqual([
-      proposal.id,
-    ]);
+    expect(
+      (await acceptDueConsolidations(store, createdAt + 8 * DAY, undefined, tmpDir)).held,
+    ).toBe(1);
+    expect((await store.getSage(logs[0]!.id))?.status).toBe('active');
+    const cited = await store.createCandidate({
+      text: 'Keep the focused panel mounted during tab switches.',
+      kind: 'convention',
+      sources: [{ type: 'file', path: 'panel-policy.md' }],
+      suggestedAction: 'consolidate',
+      supersedesMemoryIds: logs.map((m) => m.id),
+      supersedesRevisions: logs.map((m) => m.revision),
+    });
+    await fs.writeFile(path.join(tmpDir, 'panel-policy.md'), 'Different policy.');
+    expect(
+      (await acceptDueConsolidations(store, createdAt + 8 * DAY, undefined, tmpDir)).accepted,
+    ).toEqual([]);
+    await fs.writeFile(path.join(tmpDir, 'panel-policy.md'), cited.text);
+    expect(
+      (await acceptDueConsolidations(store, createdAt + 6 * DAY, undefined, tmpDir)).accepted,
+    ).toEqual([]);
+    expect(
+      (await acceptDueConsolidations(store, createdAt + 8 * DAY, undefined, tmpDir)).accepted,
+    ).toEqual([cited.id]);
     expect((await store.getSage(logs[0]!.id))?.status).toBe('superseded');
   });
 

@@ -48,8 +48,11 @@ class RemoteKanbanStorage implements KanbanStorageBackend {
     return this.request('storageReadEvents', { boardRef });
   }
 
-  deleteBoard(boardRef: string): Promise<boolean> {
-    return this.request('storageDeleteBoard', { boardRef });
+  deleteBoard(boardRef: string, expectedRevision?: number): Promise<boolean> {
+    return this.request('storageDeleteBoard', {
+      boardRef,
+      ...(expectedRevision !== undefined ? { expectedRevision } : {}),
+    });
   }
 
   async appendBoardHistory(entry: KanbanBoardHistoryEntry): Promise<void> {

@@ -1,5 +1,6 @@
 import type { MemoryScope, Tool } from '@wrongstack/contracts/types';
 import type { SageServiceLike } from '../service-contract.js';
+import { redactSageReadback, sanitizeSageReadback } from '../shared/memory-tool-sanitize.js';
 import { validityKey } from '../shared/memory-validity.js';
 import type {
   MemoryAnchor,
@@ -246,7 +247,10 @@ function memoryRememberTool(memory: SageServiceLike): Tool<RememberToolInput, Sa
         throw new Error(
           'SAGE backend did not preserve validity conditions. The claim may have been saved without them; inspect it before relying on it and rebuild/restart the backend.',
         );
-      return saved;
+      if (saved.scope === 'session' && saved.ownerSessionId !== callerSessionId(ctx)) {
+        return { ...redactSageReadback(saved), ownerSessionId: input.ownerSessionId };
+      }
+      return saved.contextPolicy === 'never' ? redactSageReadback(saved) : saved;
     },
   };
 }
@@ -382,7 +386,15 @@ function memoryRecoverTool(
       }
       const result = await memory.recoverSage(input.id, input.reason);
       const noop = preCall.status !== 'deleted';
-      return { recovered: true, id: input.id, memory: result, noop };
+      // Model-facing readback: recovering a neverInject-banned tombstone is a
+      // restricted write — confirm it, but return the ack stub instead of the
+      // hidden body (the shared model-visibility policy decides).
+      return {
+        recovered: true,
+        id: input.id,
+        memory: sanitizeSageReadback(result, callerSessionId(ctx)),
+        noop,
+      };
     },
   };
 }

@@ -18,13 +18,13 @@ import {
   augmentLexicalWithVectorRecall,
   type VectorAugmentHit,
 } from './retrieval/vector-augment.js';
-import { isSageVisibleForSearch } from './retrieval/visibility.js';
 import {
   InvalidSearchCursorError,
   type SearchOptions,
   type SearchQuery,
   type SearchResult,
 } from './service-contract.js';
+import { isModelVisibleSage } from './shared/model-visibility.js';
 import { DEFAULT_PAGE_STATUSES, VALID_MEMORY_STATUSES } from './shared/pagination.js';
 import { consolidateSession as sharedConsolidateSession } from './shared/session-consolidation.js';
 import { importanceFromPriority } from './sqlite-store-legacy.js';
@@ -115,7 +115,11 @@ export abstract class WrongMemorySageOps extends WrongMemorySageSync {
       vectorCandidateLimit: options.vectorCandidateLimit,
       materializeVectorOnly: async (id) => {
         const memory = await this.getSage(id, options.sessionId);
-        return memory && isSageVisibleForSearch(memory, options) ? memory : undefined;
+        if (!memory) return undefined;
+        // Vector model-result mirror: `getSage` is a by-id admin read that
+        // bypasses the model-context ban, so the mirror applies the shared
+        // model-visibility policy itself (parity with the lexical channel).
+        return isModelVisibleSage(memory, options) ? memory : undefined;
       },
       ...(options.vectorRecallWeight !== undefined
         ? { vectorWeight: options.vectorRecallWeight }

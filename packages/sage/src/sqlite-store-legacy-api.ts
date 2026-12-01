@@ -1,4 +1,5 @@
 import type { MemoryEntry, MemoryScope } from '@wrongstack/contracts/types';
+import { isVisibleForModelContext } from '@wrongstack/contracts/types';
 
 import type { LegacyImportResult, Sage, SageSearchOptions } from './types.js';
 import { legacyToSageScope, sageToLegacyScope, toLegacyEntry } from './types.js';
@@ -43,7 +44,7 @@ export async function searchLegacySqliteMemory(
     limit,
   });
   return memories
-    .filter((memory) => memory.contextPolicy !== 'never')
+    .filter((memory) => !memory.validity && isVisibleForModelContext(memory))
     .filter((memory) => (memory.legacyScope ?? sageToLegacyScope(memory.scope)) === scope)
     .map(toLegacyEntry);
 }

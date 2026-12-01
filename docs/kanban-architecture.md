@@ -7,6 +7,14 @@
 adds automatic card enrichment, evidence planning, dependency review and durable
 manager ownership across CLI/TUI and WebUI hosts.
 
+**2026-12-01 update:** the IPC protocol is **v11** (v10 added the companion
+policy, v11 the caller-scoped System One judge relay, [§19](#19-completion-verification)).
+Whole-board `writeBoard` / `deleteBoard` accept an expected revision, and HQ sync
+uses it ([§4](#4-storage-and-consistency)). The verifier set is listed as
+registered in production in [§19](#19-completion-verification). The dated
+architecture review is
+[docs/reports/kanban-architecture-2026-12-01.md](reports/kanban-architecture-2026-12-01.md).
+
 **Status as of 2026-08-11**: the Kanban system runs as one detached,
 project-scoped IPC service with an authoritative SQLite database. It supports multiple boards per
 project, human CRUD, agent-visible queue operations, dependency-aware claiming,
@@ -84,7 +92,7 @@ packages/kanban/src/server/project-server.ts
         | named pipe on Windows / Unix socket elsewhere
 packages/kanban/src/server/client.ts
         ^
-        | protocol v6: typed domain wire codec + storage/admin RPC
+        | protocol v11: typed domain wire codec + storage/admin RPC
 packages/kanban/
   types.ts          data model
   client-domain.ts  stateful public API -> IPC only
@@ -109,7 +117,7 @@ Primary implementation files:
 | Model | `packages/kanban/src/types.ts` | Board, column, task, assignment, chain, metric, graph-origin types |
 | IPC owner | `packages/kanban/src/server/project-server.ts` | Endpoint election, request serialization, events, lifecycle and health |
 | SQLite | `packages/kanban/src/server/sqlite-storage.ts` | Authoritative boards, events, metadata and one-time legacy import |
-| Stateful client API | `packages/kanban/src/client-domain.ts` | Whitelisted high-level operations routed through protocol v6 `domainCall` |
+| Stateful client API | `packages/kanban/src/client-domain.ts` | Whitelisted high-level operations routed through the protocol `domainCall` (v11) |
 | Remote storage | `packages/kanban/src/server/remote-storage.ts` | Fail-closed client access to the project owner |
 | Storage boundary | `packages/kanban/src/storage.ts` | Public persistence contract and test-only legacy JSON codec |
 | Manager | `packages/kanban/src/manager.ts` | Board/task CRUD, dependency checks, claim/release, split/merge, chain, TaskGraph bridge |
@@ -251,7 +259,7 @@ Storage guarantees:
 
 - Only the endpoint-election winner opens SQLite.
 - Stateful package APIs execute their manager logic inside the elected daemon
-  through the protocol v6 `domainCall` allowlist.
+  through the protocol `domainCall` allowlist (v11).
 - Production is fail-closed; disabling or losing the daemon does not enable a
   direct-file fallback.
 - `ServerKanbanStore` uses the same typed `domainCall` codec; it has no second
@@ -261,6 +269,12 @@ Storage guarantees:
 - Board ids must match `^[A-Za-z0-9][A-Za-z0-9_-]*$` and cannot include `..`.
 - Board references can be full ids or unique prefixes.
 - Mutations use revision-checked SQLite writes and reject stale updates.
+- The whole-board primitives `writeBoard(root, board, expectedRevision?)` and
+  `deleteBoard(root, ref, expectedRevision?)` are compare-and-set when given a
+  revision: they throw `StaleWriteError` if the stored board moved. HQ sync
+  (`runtime/src/hq-host/kanban-hq-sync.ts`) passes the revision it compared
+  against, so a local edit committed between its read and its write is kept and
+  republished instead of being overwritten or deleted.
 - Board events and HQ sync metadata live in the same database.
 - Every successful SQLite create/update/delete commit emits exactly one daemon
   mutation event; server events replace board-directory filesystem watchers.
@@ -1177,18 +1191,41 @@ a type with no plugin produces a criterion that silently reports
 > hard-coding also kept the atomicity criterion `single-verifiable-output`
 > ([§18](#18-card-contract-and-atomicity)) from ever scoring.
 
-`packages/kanban/src/verification/` ships eight verifier plugins:
+`packages/kanban/src/verification/plugins/` holds nine plugin files. The
+production registry (`createDefaultRegistry()`) registers seven of them:
 
-| Plugin | Verifies by |
-|---|---|
-| `test` | Running a test command and reading its result |
-| `command` | Running an arbitrary command and checking its exit status |
-| `git-diff` | Inspecting the working-tree diff |
-| `file-exists` | Presence of a path |
-| `file-matches` | A regex over file contents (guarded by `safe-regex.ts`) |
-| `metric` | A goal metric reaching its target |
-| `agent` | Delegating the judgement to an agent |
-| `council` | Delegating the judgement to a Council panel |
+| Plugin | Handles check type | Verifies by |
+|---|---|---|
+| `test` | `test` | Running a test command and reading its result |
+| `command` | `command` | Running an arbitrary command and checking its exit status |
+| `git-diff` | `git_diff` | Inspecting the working-tree diff |
+| `file-exists` | `file_exists` | Presence of a path |
+| `file-matches` | `file_matches` | A regex over file contents (guarded by `safe-regex.ts`) |
+| `metric` | `metric` | A goal metric reaching its target |
+| `system-one` | `agent` | A host-installed System One judge reading the current diff — inert without one |
+
+`agent` (`AgentVerifierPlugin`) and `council` (`CouncilVerifierPlugin`) exist as
+escalation contracts but are **not registered** anywhere outside tests; an
+`agent` check that System One cannot decide stays `skipped`.
+
+**Where criteria run.** Verification is a domain operation, so every plugin
+runs inside the project daemon: `command` and `test` criteria are spawned by
+the daemon, outside `ToolExecutor`'s permission policy and hooks, bounded by
+the allowlist and output cap in `verification/command-security.ts`.
+
+**System One across the process boundary.** The judge is a host capability —
+`runtime/src/container.ts` installs it with `setKanbanCriterionJudge` from the
+host's TypeSafe configuration — while verification runs in the daemon, a
+different process. Before protocol v11 the daemon never saw the host's judge,
+so every `agent` check verified through IPC reported "no verifier plugin".
+Now the IPC client marks each `domainCall` with `criterionJudge: true` when its
+process has a judge installed; for the duration of that call the daemon's judge
+(`server/criterion-judge-relay.ts`) sends a `criterion-judge` frame on the same
+socket and the host answers with `criterionJudgeResult`. The daemon stays
+LLM-free. No answer within 15 s, a closed socket, a judge error or an answer
+from another connection all mean "no judgment" — the criterion stays
+`skipped`, never invented. `tests/server/criterion-judge-ipc.test.ts` pins this
+against a spawned daemon.
 
 `completion-gate.ts` is the single funnel every "done" passes through, so the
 word means the same thing on every path: managed boards gate inside

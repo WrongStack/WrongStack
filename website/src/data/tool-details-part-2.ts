@@ -1470,25 +1470,22 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
   },
   json: {
     longDescription:
-      'Parse, query (JMESPath), schema-validate, transform or deep-merge JSON, JSONC (comments, trailing commas — e.g. tsconfig) and YAML files or inline text. Read-only: never writes files. Use it instead of reading and hand-parsing config or data files.',
+      'Read-only: parse, validate, merge, query, or transform JSON, JSONC, and YAML files or inline text. Query and transform use a JMESPath subset only (no {key:expr} object selectors).',
     params: [
       {
         name: 'action',
         type: "'parse' | 'query' | 'validate' | 'transform' | 'merge'",
-        description:
-          'Operation (default: parse). parse=read/pretty-print, query=JMESPath, validate=schema, transform=chained queries, merge=deep merge.',
+        description: 'Operation (default: parse). Query and transform use a JMESPath subset.',
       },
       {
         name: 'file',
         type: 'string',
-        description:
-          'Path to a JSON, JSONC (comments/trailing commas) or YAML (.yaml/.yml) file (parse/query/validate/transform)',
+        description: 'JSON, JSONC, or YAML file path for parse/query/validate/transform',
       },
       {
         name: 'data',
         type: 'string',
-        description:
-          'Inline JSON, JSONC or YAML text (parse/query/validate/transform, alternative to file)',
+        description: 'Inline JSON, JSONC, or YAML instead of file',
       },
       {
         name: 'format',
@@ -1498,12 +1495,13 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
       {
         name: 'query',
         type: 'string',
-        description: 'JMESPath-like query expression (query action)',
+        description:
+          'Supported JMESPath subset forms: @, $, a.b, a[0], [0], [*], a[*].b, [?field==`value`] (no spaces around operator), length(@), keys(@), values(@), type(@).',
       },
       {
         name: 'transforms',
         type: 'string[]',
-        description: 'Ordered JMESPath query strings (transform action)',
+        description: 'Chain the forms listed in query; each step uses the previous result.',
       },
       {
         name: 'schema',

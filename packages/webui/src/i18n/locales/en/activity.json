@@ -4559,6 +4559,7 @@
     "unknown": "Current task applicability is unknown; a source match does not prove all assumptions.",
     "observed": "Last observed: {{at}} · memory revision {{revision}}. Source files may have changed since.",
     "unchecked": "No source observation for this memory revision.",
+    "claimUnchecked": "Unchecked",
     "satisfied": "Expected text found at observation time",
     "not_satisfied": "Expected text absent at observation time",
     "unknownCheck": "Not checked",

@@ -39,7 +39,8 @@ describe('Memory Companion source evidence', () => {
       'not_satisfied',
       'unknown',
     ]);
-    expect(snapshot.files[0]?.text).not.toContain('retryQuota');
+    // The excerpt is bounded even when centered on a matched validity needle.
+    expect(snapshot.files[0]?.text.length).toBeLessThanOrEqual(6000);
     expect(m.validity.statement).toBe('Only for the default policy.');
   });
   it('binds evidence to contents and detects a changed anchor hash', async () => {
@@ -168,5 +169,20 @@ describe('Memory Companion source evidence', () => {
       snapshot,
     );
     expect(verdict?.verdict).toBe('supported');
+  });
+
+  it('accepts a claim-level partially-supported verdict with evidence and rejects it without', async () => {
+    const quote = 'export const retryQuota = 3;';
+    await fs.writeFile(path.join(root, 'retry.ts'), quote);
+    const snapshot = await snapshotMemoryEvidence(root, memory(['retry.ts']));
+    const partial = {
+      verdict: 'partially-supported',
+      summary: 'Quota claim holds; backoff claim is absent from the excerpt.',
+      evidence: [{ path: 'retry.ts', quote }],
+    };
+    expect(parseMemoryCompanionVerdict(JSON.stringify(partial), snapshot)).toEqual(partial);
+    expect(
+      parseMemoryCompanionVerdict(JSON.stringify({ ...partial, evidence: [] }), snapshot),
+    ).toBeUndefined();
   });
 });

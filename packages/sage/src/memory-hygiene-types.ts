@@ -11,6 +11,11 @@ export interface AnchorVerificationResult {
 }
 
 export interface MemoryVerificationResult {
+  /** Independent of anchor status; literal evidence is not semantic proof. Older owners may omit it. */
+  claimEvidence?: {
+    observedRevision: number;
+    status: 'unassessed' | 'literals_present' | 'literal_missing' | 'unknown';
+  };
   memoryId: string;
   status: VerificationStatus;
   checkedAt: string;

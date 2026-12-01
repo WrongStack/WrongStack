@@ -293,11 +293,16 @@ export function taskGraphEdgesFromBoard(
 
 export function inferTaskType(task: KanbanTask): TaskType {
   const signals = [task.title, task.description, ...(task.labels ?? [])].join(' ').toLowerCase();
-  if (/\bbug|fix|defect|regression\b/.test(signals)) return 'bugfix';
-  if (/\brefactor|cleanup|cleanup\b/.test(signals)) return 'refactor';
-  if (/\bdoc|docs|readme|documentation\b/.test(signals)) return 'docs';
-  if (/\btest|spec|coverage|verify\b/.test(signals)) return 'test';
-  if (/\bchore|maintenance|deps|dependency\b/.test(signals)) return 'chore';
+  // Each keyword must START at a word boundary: an ungrouped `\ba|b|c\b` binds
+  // its boundaries only to the first and last alternatives, so "prefix" matched
+  // `fix` and "inspect" matched `spec` (same defect class as the logs.ts
+  // parseLine severity fallback). Leading-boundary prefix matching keeps genuine
+  // tokens like "bugfix", "refactoring" and "documentation" classifying.
+  if (/\b(?:bug|fix|defect|regression)/.test(signals)) return 'bugfix';
+  if (/\b(?:refactor|cleanup)/.test(signals)) return 'refactor';
+  if (/\b(?:doc|docs|readme|documentation)/.test(signals)) return 'docs';
+  if (/\b(?:test|spec|coverage|verify)/.test(signals)) return 'test';
+  if (/\b(?:chore|maintenance|deps|dependency)/.test(signals)) return 'chore';
   return 'feature';
 }
 

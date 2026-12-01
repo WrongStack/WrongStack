@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { isVisibleForModelContext } from '@wrongstack/contracts/types';
 import type { AgentContext } from '@wrongstack/contracts/types/context';
 import type { AfterRunHook, AgentExtension } from '@wrongstack/contracts/types/extension-points';
 import type { MemoryEntry, MemoryStore } from '@wrongstack/contracts/types/memory';
@@ -9,6 +10,11 @@ import {
   readBundledInstructionText,
   renderInstructionTemplate,
 } from '../utils/instruction-file.js';
+import {
+  buildHostEvidence,
+  type EvidenceSourceRef,
+  verifyEvidence,
+} from './consolidator-evidence.js';
 
 // ── Types ───────────────────────────────────────────────────────────────
 
@@ -41,10 +47,15 @@ interface ConsolidatorMemoryAnchor {
 }
 
 interface ConsolidatorSageRecord {
+  status?: string;
+  validity?: unknown;
   text: string;
   scope?: string | undefined;
   createdAt?: string | undefined;
   updatedAt?: string | undefined;
+  contextPolicy?: string | undefined;
+  audience?: unknown;
+  ownerSessionId?: string | undefined;
 }
 
 export interface ConsolidatorSage {
@@ -58,7 +69,7 @@ export interface ConsolidatorSage {
     confidence?: number | undefined;
     persistence?: 'long_lived' | 'short_lived' | undefined;
     anchors?: ConsolidatorMemoryAnchor[] | undefined;
-    sources?: Array<{ type: string; sessionId?: string | undefined }> | undefined;
+    sources?: Array<EvidenceSourceRef | { type: 'session'; sessionId: string }> | undefined;
     ownerSessionId?: string | undefined;
     expiresAt?: string | undefined;
   }): Promise<unknown>;
@@ -67,6 +78,25 @@ export interface ConsolidatorSage {
     query: string,
     opts?: { limit?: number; scope?: 'project'; includeStatuses?: Array<'active'> },
   ): Promise<unknown[]>;
+  /**
+   * Optional review-candidate writer. When present, consolidator facts whose
+   * claimed evidence does not match host-verified session evidence are filed
+   * here as PROPOSALS instead of being promoted to memory. Structurally
+   * mirrors SAGE's `createCandidate` (see its `CreateCandidateInput`);
+   * core cannot import SAGE, so the shape is duplicated at this boundary.
+   */
+  createCandidate?(input: {
+    text: string;
+    scope?: string | undefined;
+    kind?: ConsolidatorSageKind | undefined;
+    tags?: string[] | undefined;
+    importance?: number | undefined;
+    confidence?: number | undefined;
+    anchors?: ConsolidatorMemoryAnchor[] | undefined;
+    sources?: Array<{ type: string; sessionId?: string | undefined }> | undefined;
+    reviewReason?: string | undefined;
+    suggestedAction?: string | undefined;
+  }): Promise<unknown>;
 }
 
 function isSageRecord(value: unknown): value is ConsolidatorSageRecord {
@@ -77,10 +107,19 @@ function isSageRecord(value: unknown): value is ConsolidatorSageRecord {
   );
 }
 
-function toPromptEntries(records: unknown[], limit: number): MemoryEntry[] {
+function toPromptEntries(records: unknown[], limit: number, sessionId: string): MemoryEntry[] {
   return records
     .filter(isSageRecord)
     .filter((record) => record.scope === 'project')
+    .filter(
+      (record) =>
+        !record.validity &&
+        (!record.ownerSessionId || record.ownerSessionId === sessionId) &&
+        isVisibleForModelContext(
+          { ...record, scope: 'project', status: record.status ?? 'active' },
+          { sessionId },
+        ),
+    )
     .slice(0, limit)
     .map((record) => ({
       scope: 'project-memory',
@@ -146,6 +185,13 @@ export interface ConsolidationOp {
   confidence?: number | undefined;
   /** Concrete retrieval anchors grounded in files, symbols, packages, tests, or commands touched. */
   anchors?: ConsolidatorMemoryAnchor[] | undefined;
+  /**
+   * Optional. The host does NOT trust this citation for promotion: a fact is
+   * promoted unattended only when its ENTIRE `text` is extractive from
+   * host-observed tool output or actual user-authored text. This field is
+   * kept for prompt compatibility and audit only.
+   */
+  evidence?: unknown;
 }
 
 interface ConsolidationResponse {
@@ -351,11 +397,40 @@ export class SessionMemoryConsolidator implements AgentExtension {
     const _model: string | undefined = this.model ?? ctx.model;
     const _sessionId: string = ctx.session.id;
     const _evidence = buildSessionEvidence(ctx);
+    const _hostEvidence = buildHostEvidence(ctx);
 
     // Await the write boundary. A fire-and-forget consolidator could be killed
     // when the process/session closed immediately after a response, making
     // supposedly durable memory depend on teardown timing.
     try {
+      // Session digest: short-lived outcome summary for resume / continuity.
+      // Written independently of any consolidation operations so an empty or
+      // rejected operation batch never suppresses it, and separate from
+      // project facts so digests expire without polluting the long_lived corpus.
+      if (this.Sage?.rememberSage) {
+        try {
+          const digestBody = buildSessionDigestText(_finalText, _iterations);
+          if (digestBody) {
+            const expires = new Date(Date.now() + 14 * 24 * 60 * 60_000).toISOString();
+            await this.Sage.rememberSage({
+              text: digestBody,
+              scope: 'session',
+              kind: 'session_digest',
+              importance: 0.4,
+              confidence: 0.65,
+              persistence: 'short_lived',
+              tags: ['session_digest', 'auto'],
+              anchors: [],
+              sources: [{ type: 'session', sessionId: _sessionId }],
+              ownerSessionId: _sessionId,
+              expiresAt: expires,
+            });
+          }
+        } catch {
+          // Digest is best-effort; never fail the consolidator.
+        }
+      }
+
       // Load existing memory through the same backend contract used for writes.
       // SQLite-shaped SAGE stores intentionally do not implement the
       // legacy MemoryStore.list() interface.
@@ -368,7 +443,7 @@ export class SessionMemoryConsolidator implements AgentExtension {
               scope: 'project',
               includeStatuses: ['active'],
             })) ?? []);
-        existingEntries = toPromptEntries(records, this.maxExistingEntries);
+        existingEntries = toPromptEntries(records, this.maxExistingEntries, _sessionId);
       } else {
         existingEntries = await this.memoryStore.list('project-memory', this.maxExistingEntries);
       }
@@ -414,6 +489,7 @@ export class SessionMemoryConsolidator implements AgentExtension {
 
       // Apply operations (add-only: anything else the model emits is ignored)
       let added = 0;
+      let filedForReview = 0;
 
       for (const op of parsed.operations.slice(0, 5)) {
         try {
@@ -421,9 +497,37 @@ export class SessionMemoryConsolidator implements AgentExtension {
           if (typeof op.text !== 'string' || !op.text.trim()) continue;
           const memoryText = op.text.trim();
 
+          // Evidence gate: unattended promotion requires the ENTIRE fact text
+          // to be extractive from host-observed tool output or actual
+          // user-authored text. A quote inside an interpretive claim is not
+          // evidence. Unverified facts are filed as review proposals, never
+          // promoted directly.
+          const verification = verifyEvidence(op, _hostEvidence, _sessionId);
+          if (!verification.verified) {
+            if (this.Sage?.createCandidate) {
+              await this.Sage.createCandidate({
+                text: memoryText,
+                scope: 'project',
+                kind: toSageKind(op.type),
+                tags: [...(op.tags ?? []), 'needs_review'],
+                importance: importanceFromPriority(op.priority),
+                confidence: Math.min(normalizeConfidence(op.confidence), 0.5),
+                anchors: normalizeConsolidatorAnchors(op.anchors),
+                sources: [{ type: 'session', sessionId: _sessionId }],
+                reviewReason: 'unverified_evidence',
+              });
+              filedForReview++;
+            }
+            // Legacy boundary has no review surface: drop the weak
+            // suggestion safely rather than promoting it unchecked.
+            continue;
+          }
+
           if (this.Sage) {
             // Translate the legacy prompt enum before crossing the SAGE
             // memory boundary; reference is represented as file_note there.
+            // Anchors are NOT persisted here: the model invented them, so the
+            // record carries only the actual matched provenance.
             await this.Sage.rememberSage({
               text: memoryText,
               scope: 'project',
@@ -432,8 +536,7 @@ export class SessionMemoryConsolidator implements AgentExtension {
               importance: importanceFromPriority(op.priority),
               confidence: normalizeConfidence(op.confidence),
               persistence: 'long_lived',
-              anchors: normalizeConsolidatorAnchors(op.anchors),
-              sources: [{ type: 'session', sessionId: _sessionId }],
+              sources: verification.sources,
             });
           } else {
             // Legacy path: write to the markdown-based MemoryStore.
@@ -450,35 +553,11 @@ export class SessionMemoryConsolidator implements AgentExtension {
         }
       }
 
-      if (added > 0) {
+      if (added > 0 || filedForReview > 0) {
         // Log to stderr so it surfaces in the terminal
-        process.stderr.write(`[memory] Session consolidation: ${added} added\n`);
-      }
-
-      // Session digest: short-lived outcome summary for resume / continuity.
-      // Separate from project facts so digests expire without polluting long_lived corpus.
-      if (this.Sage?.rememberSage) {
-        try {
-          const digestBody = buildSessionDigestText(_finalText, _iterations, added);
-          if (digestBody) {
-            const expires = new Date(Date.now() + 14 * 24 * 60 * 60_000).toISOString();
-            await this.Sage.rememberSage({
-              text: digestBody,
-              scope: 'session',
-              kind: 'session_digest',
-              importance: 0.4,
-              confidence: 0.65,
-              persistence: 'short_lived',
-              tags: ['session_digest', 'auto'],
-              anchors: [],
-              sources: [{ type: 'session', sessionId: _sessionId }],
-              ownerSessionId: _sessionId,
-              expiresAt: expires,
-            });
-          }
-        } catch {
-          // Digest is best-effort; never fail the consolidator.
-        }
+        const parts = [`${added} added`];
+        if (filedForReview > 0) parts.push(`${filedForReview} filed for review`);
+        process.stderr.write(`[memory] Session consolidation: ${parts.join(', ')}\n`);
       }
     } catch {
       // Best-effort: extension failures never fail an otherwise successful run.
@@ -486,17 +565,9 @@ export class SessionMemoryConsolidator implements AgentExtension {
   };
 }
 
-function buildSessionDigestText(
-  finalText: string,
-  iterations: number,
-  factsAdded: number,
-): string | undefined {
+function buildSessionDigestText(finalText: string, iterations: number): string | undefined {
   const cleaned = finalText.replace(/\s+/g, ' ').trim();
   if (cleaned.length < 40) return undefined;
   const summary = cleaned.slice(0, 400);
-  return (
-    `Session digest (${iterations} iter${factsAdded > 0 ? `, ${factsAdded} facts added` : ''}): ` +
-    summary +
-    (cleaned.length > 400 ? '…' : '')
-  );
+  return `Session digest (${iterations} iter): ` + summary + (cleaned.length > 400 ? '…' : '');
 }

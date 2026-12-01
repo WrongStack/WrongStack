@@ -311,7 +311,7 @@ export const toolCatalog = [
   {
     name: 'json',
     summary:
-      'Parse, query (JMESPath), schema-validate, transform or deep-merge JSON, JSONC (comments, trailing commas — e.g. tsconfig) and YAML files or inline text. Read-only: never writes files. Use it instead of reading and hand-parsing config or data files.',
+      'Read-only: parse, validate, merge, query, or transform JSON, JSONC, and YAML files or inline text. Query and transform use a JMESPath subset only (no {key:expr} object selectors).',
     permission: 'auto',
     mutating: false,
     category: 'Files & search',

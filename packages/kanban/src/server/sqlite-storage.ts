@@ -163,12 +163,23 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
     });
   }
 
-  async deleteBoard(boardRef: string): Promise<boolean> {
+  async deleteBoard(boardRef: string, expectedRevision?: number): Promise<boolean> {
     const outcome = await this.exclusive(() => {
       const boardId = this.resolveBoardRefUnlocked(boardRef);
       if (!boardId) return { boardId: null, deleted: false };
       this.db.exec('BEGIN IMMEDIATE');
       try {
+        if (expectedRevision !== undefined) {
+          const current = this.db
+            .prepare('SELECT revision FROM kanban_boards WHERE id = ?')
+            .get(boardId) as { revision: number } | undefined;
+          if (current !== undefined && current.revision !== expectedRevision) {
+            throw new StaleWriteError(
+              `${STALE_WRITE_PREFIX} for board "${boardId}": SQLite revision ${current.revision} ` +
+                `does not match expected revision ${expectedRevision}. Rerun the operation.`,
+            );
+          }
+        }
         this.db.prepare('DELETE FROM kanban_events WHERE board_id = ?').run(boardId);
         const result = this.db.prepare('DELETE FROM kanban_boards WHERE id = ?').run(boardId);
         this.db.exec('COMMIT');

@@ -1,5 +1,6 @@
 import type { Tool } from '@wrongstack/contracts/types';
 import type { SageServiceLike } from '../service-contract.js';
+import { isLinkVisibleSage } from '../shared/memory-tool-sanitize.js';
 import type {
   CandidateDecision,
   MemoryCandidate,
@@ -42,6 +43,12 @@ async function assertSessionMayMutateCandidate(
   }
   if (candidate.targetMemoryId) {
     await assertSessionMayMutate(memory, candidate.targetMemoryId, ctx);
+    // A candidate targeting a restricted memory stays invisible on the
+    // model-facing surface — its text/reason may quote the target's content.
+    const target = await memory.getSage(candidate.targetMemoryId);
+    if (!isLinkVisibleSage(target, caller)) {
+      throw notPending(candidate.id);
+    }
   }
   for (const memberId of candidate.supersedesMemoryIds ?? []) {
     await assertSessionMayMutate(memory, memberId, ctx);
@@ -206,6 +213,12 @@ export function memoryCandidatesTool(memory: SageServiceLike): Tool<
             target.ownerSessionId &&
             target.ownerSessionId !== caller
           ) {
+            continue;
+          }
+          // Restricted targets (contextPolicy never, session-foreign, or
+          // missing) keep their candidates off the model-facing list — the
+          // proposal text/reason may quote the target's content.
+          if (!isLinkVisibleSage(target, caller)) {
             continue;
           }
         }

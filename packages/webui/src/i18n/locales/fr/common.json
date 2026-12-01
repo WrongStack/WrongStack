@@ -1,4 +1,9 @@
 {
+  "sageClaimVerdicts": {
+    "partially-supported": "Partiellement confirmé",
+    "unsupported": "Non confirmé",
+    "unchecked": "Non vérifié"
+  },
   "action": {
     "ok": "OK",
     "cancel": "Annuler",

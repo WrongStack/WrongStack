@@ -39,14 +39,14 @@ describe('Memory Companion role overrides', () => {
     });
   });
 
-  it('provides sustained review headroom and rejects mutating navigation tools', () => {
+  it('provides a bounded per-claim review budget and rejects mutating navigation tools', () => {
     const config = constrainMemoryCompanion({ name: 'Memory Companion' });
     expect(config).toMatchObject({
-      maxIterations: 30_000,
-      maxToolCalls: 80_000,
-      maxTokens: 10_000_000,
-      maxCostUsd: 200,
-      timeoutMs: 18_000_000,
+      maxIterations: 24,
+      maxToolCalls: 64,
+      maxTokens: 300_000,
+      maxCostUsd: 5,
+      timeoutMs: 600_000,
     });
     for (const name of [
       'codebase-context',

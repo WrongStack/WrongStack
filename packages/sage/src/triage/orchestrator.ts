@@ -16,6 +16,7 @@
  *     memory_candidates propose calls
  */
 
+import { isVisibleForModelContext } from '@wrongstack/contracts/types';
 import type { Sage } from '../types.js';
 import type { AutoApplyAction, TriageProposal } from './action-dispatcher.js';
 import { dispatchBatch } from './action-dispatcher.js';
@@ -125,9 +126,21 @@ export async function runTriage(
   const startedAt = new Date().toISOString();
   const startMs = Date.now();
 
+  // Common model-visibility guard (@wrongstack/contracts): the pipeline sends
+  // memory text to the LLM evaluator and merge detector, so `contextPolicy:
+  // 'never'` rows and audience-scoped (role/target-bound) rows must be
+  // filtered before any phase — including the deterministic pre-filter,
+  // whose DISCARD marks are still model-independent but whose UNCERTAIN
+  // pool feeds Phases 3-4. Statuses stay the caller's lifecycle concern
+  // (`preFilterBatch` and the caller's pool query own lifecycle history).
+  const modelPool = memories.filter(
+    (memory) =>
+      !memory.validity && isVisibleForModelContext(memory, { statuses: ['active', 'stale'] }),
+  );
+
   // ── Phase 1: Pre-filter ──────────────────────────────────────
-  if (verbose) process.stderr.write(`[triage] Phase 1: pre-filtering ${memories.length}...\n`);
-  const phase1 = preFilterBatch(memories);
+  if (verbose) process.stderr.write(`[triage] Phase 1: pre-filtering ${modelPool.length}...\n`);
+  const phase1 = preFilterBatch(modelPool);
 
   // ── Phase 2: Value score ─────────────────────────────────────
   if (verbose)
@@ -166,7 +179,7 @@ export async function runTriage(
   // ── Phase 4: Merge detection ─────────────────────────────────
   if (verbose) process.stderr.write(`[triage] Phase 4: merge detection...\n`);
   const maxPhase4Pairs = options.maxPhase4Pairs ?? DEFAULT_MAX_PHASE4_PAIRS;
-  const mergeResult = await detectMerges(memories, callLlm, {
+  const mergeResult = await detectMerges(modelPool, callLlm, {
     maxPairs: maxPhase4Pairs,
     verbose,
     systemOne: options.systemOne,

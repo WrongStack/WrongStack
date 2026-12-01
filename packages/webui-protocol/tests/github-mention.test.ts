@@ -50,6 +50,22 @@ describe('detectGitHubMention', () => {
   ])('ignores %j at %i', (text, cursor) => {
     expect(detectGitHubMention(text, cursor)).toBeNull();
   });
+
+  it.each(['explain ``run #12``', 'explain ``run #12', 'explain ``a` b #12``'])(
+    'does not activate the picker inside %j',
+    (text) => {
+      expect(detectGitHubMention(text, text.indexOf('#12') + '#12'.length)).toBeNull();
+    },
+  );
+
+  it('still finds a mention after a closed double-backtick code span', () => {
+    const text = 'explain ``run #12`` then #34';
+    expect(detectGitHubMention(text, text.length)).toEqual({
+      start: text.indexOf('#34'),
+      end: text.length,
+      query: '34',
+    });
+  });
 });
 
 describe('matchGitHubMentions', () => {

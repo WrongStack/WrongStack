@@ -17,11 +17,11 @@ const MEMORY_COMPANION_READ_TOOLS = [
 ];
 const READ_NAMES = new Set(MEMORY_COMPANION_READ_TOOLS);
 const DEFAULT_MEMORY_COMPANION_BUDGET = {
-  maxIterations: 30_000,
-  maxToolCalls: 80_000,
-  maxTokens: 10_000_000,
-  maxCostUsd: 200,
-  timeoutMs: 18_000_000,
+  maxIterations: 24,
+  maxToolCalls: 64,
+  maxTokens: 300_000,
+  maxCostUsd: 5,
+  timeoutMs: 600_000,
 };
 
 /** This predicate only narrows privileges; copying the prefix cannot grant any. */

@@ -9,6 +9,7 @@
  */
 import type * as DomainApi from '../client-domain.js';
 import type { KanbanDomainOperation } from '../domain-operations.js';
+import { hasInstalledKanbanCriterionJudge } from '../verification/plugins/system-one.js';
 import { getKanbanServerConnection } from './client.js';
 import {
   decodeKanbanDomainValue,
@@ -300,6 +301,7 @@ export class ServerKanbanStore {
     const result = await this.call('domainCall', {
       operation,
       wireArgs: encodeKanbanDomainValue(wireArgs),
+      ...(hasInstalledKanbanCriterionJudge() ? { criterionJudge: true } : {}),
     });
     return decodeKanbanDomainValue(result) as DomainResult<K>;
   }

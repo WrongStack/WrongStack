@@ -9,13 +9,13 @@ import { CodeBlock } from '../src/components/history/code-block.js';
 import { PowerlineRail } from '../src/components/powerline-rail.js';
 import { Card } from '../src/components/sidebar-card.js';
 import { StatusBar, type StatusBarProps } from '../src/components/status-bar.js';
-import { Text } from '../src/ink.js';
+import { Box, Text } from '../src/ink.js';
 import { statuslineBackgrounds } from '../src/statusline-palette.js';
 import { displayWidth } from '../src/terminal-width.js';
 import {
   getActiveThemeName,
+  screenBackground,
   setActiveTheme,
-  sidebarCardSurface,
   THEME_OPTIONS,
   theme,
   themePresets,
@@ -236,27 +236,40 @@ describe('TUI screen background SGR pins', () => {
 });
 
 describe('Sidebar card background SGR pins', () => {
-  it('paints the vertical frame cells with the card surface when optional fills are off', () => {
-    const previous = theme.supportsBackground;
-    theme.supportsBackground = false;
-    try {
-      const { lastFrame, unmount } = render(
+  it.each([16, 20])('uses only the viewport background on a %i-column card', (innerWidth) => {
+    const canvas = screenBackground();
+    const rgb = [1, 3, 5]
+      .map((offset) => Number.parseInt(canvas.slice(offset, offset + 2), 16))
+      .join(';');
+    const { lastFrame, unmount } = render(
+      React.createElement(
+        Box,
+        { width: innerWidth + 2, backgroundColor: canvas },
         React.createElement(Card, {
-          innerWidth: 20,
+          innerWidth,
           accent: theme.accent,
           children: () => React.createElement(Text, null, 'body'),
         }),
-      );
-      const raw = lastFrame() ?? '';
-      unmount();
-      const [r, g, b] = sidebarCardSurface()
-        .slice(1)
-        .match(/.{2}/g)!
-        .map((part) => Number.parseInt(part, 16));
-      const bg = `\\x1b\\[48;2;${r};${g};${b}m`;
-      expect(raw).toMatch(new RegExp(`${bg}(?:\\x1b\\[[0-9;]*m)*│`));
-    } finally {
-      theme.supportsBackground = previous;
+      ),
+    );
+    const raw = lastFrame() ?? '';
+    unmount();
+
+    const viewportSgr = `\x1b[48;2;${rgb}m`;
+    const backgrounds = [...raw.matchAll(/\x1b\[48;2;[\d;]+m/g)].map(([sgr]) => sgr);
+    expect(new Set(backgrounds)).toEqual(new Set([viewportSgr]));
+
+    const bodyLine = raw.split('\n').find((line) => line.includes('body')) ?? '';
+    let background: string | undefined;
+    const painted: string[] = [];
+    for (const [token, sgr] of bodyLine.matchAll(/\x1b\[(48;2;[\d;]+|49|0)m|body|│/g)) {
+      if (sgr) {
+        background = sgr === '49' || sgr === '0' ? undefined : token;
+      } else {
+        expect(background).toBe(viewportSgr);
+        painted.push(token);
+      }
     }
+    expect(painted).toEqual(innerWidth >= 18 ? ['│', 'body', '│'] : ['body']);
   });
 });

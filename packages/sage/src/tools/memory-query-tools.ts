@@ -1,5 +1,12 @@
 import type { Tool } from '@wrongstack/contracts/types';
 import type { SageServiceLike } from '../service-contract.js';
+import { filterModelVisibleGraphEdges, isLinkVisibleSage } from '../shared/memory-tool-sanitize.js';
+import {
+  filterModelVisibleSage,
+  filterModelVisibleSagePage,
+  isModelVisibleSage,
+} from '../shared/model-visibility.js';
+import { DEFAULT_PAGE_STATUSES } from '../shared/pagination.js';
 import type {
   FindMemoriesForFileResponse,
   GatherBatchResult,
@@ -97,7 +104,7 @@ export function memoryForFileTool(memory: SageServiceLike): Tool<
     async execute(input, ctx, opts) {
       const signal = opts?.signal ?? ctx?.signal;
       signal?.throwIfAborted();
-      return memory.findMemoriesForFile(input.path, {
+      const result = await memory.findMemoriesForFile(input.path, {
         sessionId: callerSessionId(ctx),
         ...(input.lineStart !== undefined ? { lineStart: input.lineStart } : {}),
         ...(input.lineEnd !== undefined ? { lineEnd: input.lineEnd } : {}),
@@ -105,6 +112,48 @@ export function memoryForFileTool(memory: SageServiceLike): Tool<
         includeSuperseded: input.showSuperseded !== false,
         includeDeleted: input.showDeleted === true,
       });
+      // Model-facing boundary: the shared model-visibility policy —
+      // `contextPolicy: 'never'` records are an absolute model-context ban,
+      // and the status allow-set mirrors what this read asked the store for
+      // (DEFAULT_PAGE_STATUSES plus deleted tombstones for recovery).
+      const fileStatuses: Sage['status'][] =
+        input.showDeleted === true
+          ? [...DEFAULT_PAGE_STATUSES, 'deleted']
+          : [...DEFAULT_PAGE_STATUSES];
+      const fileSessionId = callerSessionId(ctx);
+      const sanitizeMatch = async (match: (typeof result.primaryMatches)[number]) => {
+        // Supersession chain-head links must not point at a restricted
+        // record — the id itself is model-facing metadata.
+        if (match.supersededByActiveId !== undefined) {
+          const head = await memory.getSage(match.supersededByActiveId);
+          if (!isLinkVisibleSage(head, fileSessionId)) {
+            return { ...match, supersededByActiveId: undefined };
+          }
+        }
+        return match;
+      };
+      // Model-facing bucket filter — the shared model-visibility policy.
+      const bucketVisible = (matches: typeof result.primaryMatches) =>
+        matches.filter((m) =>
+          isModelVisibleSage(m.memory, { sessionId: fileSessionId, includeStatuses: fileStatuses }),
+        );
+      const [primaryMatches, symbolMatches, relatedMatches] = await Promise.all([
+        Promise.all(bucketVisible(result.primaryMatches).map(sanitizeMatch)),
+        Promise.all(bucketVisible(result.symbolMatches).map(sanitizeMatch)),
+        Promise.all(bucketVisible(result.relatedMatches).map(sanitizeMatch)),
+      ]);
+      // Counts describe the model-visible buckets, not the raw store hits.
+      const shown = [...primaryMatches, ...symbolMatches, ...relatedMatches];
+      return {
+        ...result,
+        primaryMatches,
+        symbolMatches,
+        relatedMatches,
+        totalCount: shown.length,
+        activeCount: shown.filter((match) => match.memory.status === 'active').length,
+        supersededCount: shown.filter((match) => match.memory.status === 'superseded').length,
+        reviewPendingCount: shown.filter((match) => match.pendingReview !== undefined).length,
+      };
     },
   };
 }
@@ -136,12 +185,15 @@ export function memoryForPathTool(
     async execute(input, ctx, opts) {
       const signal = opts?.signal ?? ctx?.signal;
       signal?.throwIfAborted();
-      return memory.retrieveForPath({
-        path: input.path,
-        limit: input.limit ?? 20,
-        includeAncestors: true,
-        sessionId: callerSessionId(ctx),
-      });
+      return filterModelVisibleSage(
+        await memory.retrieveForPath({
+          path: input.path,
+          limit: input.limit ?? 20,
+          includeAncestors: true,
+          sessionId: callerSessionId(ctx),
+        }),
+        { sessionId: callerSessionId(ctx), includeStatuses: [...DEFAULT_PAGE_STATUSES] },
+      );
     },
   };
 }
@@ -177,13 +229,19 @@ export function memorySearchTool(
     async execute(input, ctx, opts) {
       const signal = opts?.signal ?? ctx?.signal;
       signal?.throwIfAborted();
-      return memory.searchSage(input.query, {
-        limit: input.limit ?? 20,
-        includeStatuses: input.include_stale ? ['active', 'stale'] : ['active'],
-        // Without this the tool could never read back a session-scoped memory
-        // — not even one written moments earlier by this same session.
-        sessionId: callerSessionId(ctx),
-      });
+      return filterModelVisibleSage(
+        await memory.searchSage(input.query, {
+          limit: input.limit ?? 20,
+          includeStatuses: input.include_stale ? ['active', 'stale'] : ['active'],
+          // Without this the tool could never read back a session-scoped memory
+          // — not even one written moments earlier by this same session.
+          sessionId: callerSessionId(ctx),
+        }),
+        {
+          sessionId: callerSessionId(ctx),
+          includeStatuses: input.include_stale ? ['active', 'stale'] : ['active'],
+        },
+      );
     },
   };
 }
@@ -252,23 +310,32 @@ export function memorySearchExplainTool(memory: SageServiceLike): Tool<
           includeStatuses,
           sessionId,
         });
-        return hits.map((h) => ({
-          memory: h.memory,
-          vectorScore: h.vectorScore,
-          lexicalScore: h.lexicalScore,
-          finalScore: h.finalScore,
-          source: h.source,
-        }));
+        // Model-facing boundary: the shared model-visibility policy — the
+        // `contextPolicy: 'never'` ban holds even on this explicit read.
+        return hits
+          .filter((h) =>
+            isModelVisibleSage(h.memory, { sessionId, includeStatuses: [...includeStatuses] }),
+          )
+          .map((h) => ({
+            memory: h.memory,
+            vectorScore: h.vectorScore,
+            lexicalScore: h.lexicalScore,
+            finalScore: h.finalScore,
+            source: h.source,
+          }));
       }
       // Fallback: synthesize a lexical-only breakdown so consumers can
       // branch on `source` and `vectorScore` uniformly. The position
       // score is the same `1 - index / (n - 1)` heuristic the wrapper
       // uses, so the per-result scores stay consistent.
-      const rows = await memory.searchSage(input.query, {
-        limit: input.limit ?? 20,
-        includeStatuses: includeStatuses as Sage['status'][],
-        sessionId,
-      });
+      const rows = filterModelVisibleSage(
+        await memory.searchSage(input.query, {
+          limit: input.limit ?? 20,
+          includeStatuses: includeStatuses as Sage['status'][],
+          sessionId,
+        }),
+        { sessionId, includeStatuses: [...includeStatuses] },
+      );
       const total = rows.length;
       return rows.map((memory, index) => ({
         memory,
@@ -308,7 +375,11 @@ export function memoryGraphTool(
     async execute(input, ctx, opts) {
       const signal = opts?.signal ?? ctx?.signal;
       signal?.throwIfAborted();
-      return memory.graphFor(input.query, input.depth ?? 2, input.limit ?? 100);
+      const edges = await memory.graphFor(input.query, input.depth ?? 2, input.limit ?? 100);
+      // Graph edges touching a restricted memory still reveal its id and
+      // structural evidence — apply the shared model-visibility policy to
+      // the edge endpoints before handing the graph to the model.
+      return filterModelVisibleGraphEdges(edges, (id) => memory.getSage(id), callerSessionId(ctx));
     },
   };
 }
@@ -364,7 +435,10 @@ export function memoryGatherBatchTool(memory: SageServiceLike): Tool<
         // as every other read rather than an exemption for being a bulk API.
         sessionId: callerSessionId(ctx),
       };
-      const page = await memory.listSagePage(pageOpts);
+      const page = filterModelVisibleSagePage(await memory.listSagePage(pageOpts), {
+        sessionId: pageOpts.sessionId,
+        includeStatuses: input.statuses ?? [...DEFAULT_PAGE_STATUSES],
+      });
       // Optionally gather graph relations for the first N memories
       const relations: MemoryGraphEdge[] = [];
       let scannedCount = 0;
@@ -378,7 +452,12 @@ export function memoryGatherBatchTool(memory: SageServiceLike): Tool<
           scannedCount++;
           try {
             const edges = await memory.graphFor(mem.id, 1, 100);
-            for (const edge of edges) {
+            const visibleEdges = await filterModelVisibleGraphEdges(
+              edges,
+              (id) => memory.getSage(id),
+              pageOpts.sessionId,
+            );
+            for (const edge of visibleEdges) {
               if (!seen.has(edge.id)) {
                 seen.add(edge.id);
                 relations.push(edge);

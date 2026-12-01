@@ -36,6 +36,7 @@ import type {
   MemoryScope,
   ScoredEntry,
 } from '@wrongstack/contracts/types';
+import { isVisibleForModelContext } from '@wrongstack/contracts/types';
 import { METHODS, type ProjectInfo } from '@wrongstack/wrongmemory-client';
 import { legacyToSageScope, sageToLegacyScope, toLegacyEntry } from './legacy-memory-conversion.js';
 import type { SageRetrievalCapability } from './memory-port.js';
@@ -310,7 +311,7 @@ export class WrongMemoryPort extends WrongMemorySageOps implements MemoryPort {
   ): Promise<MemoryEntry[]> {
     const memories = await this.searchSage(query, limit === undefined ? {} : { limit });
     return memories
-      .filter((m) => m.contextPolicy !== 'never')
+      .filter((m) => !m.validity && isVisibleForModelContext(m))
       .filter((m) => (m.legacyScope ?? sageToLegacyScope(m.scope)) === scope)
       .map(toLegacyEntry);
   }

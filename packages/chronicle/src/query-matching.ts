@@ -378,8 +378,11 @@ export function relationKeys(event: ChronicleEvent): Array<{
     event.eventType === 'metrics.rollup' &&
     event.attributes?.signal === 'tool.resource.observed'
   ) {
-    const resources = event.attributes.resources as Array<{ id?: unknown }> | undefined;
-    for (const resource of resources ?? []) {
+    // `attributes` is an arbitrary record at the journal trust boundary: a
+    // truthy non-iterable `resources` (object/number/boolean) must not crash the
+    // whole graph pass — every other attribute read here is shape-guarded too.
+    const resources = event.attributes.resources;
+    for (const resource of Array.isArray(resources) ? resources : []) {
       if (typeof resource?.id === 'string') add('resource_lineage', resource.id, 'inferred');
     }
   }

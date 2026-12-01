@@ -67,6 +67,28 @@ describe('snapshotMemoryEvidence surrogate-safe excerpt cap', () => {
     expect(containsLoneSurrogate(snapshot.files[0]?.text ?? '')).toBe(false);
   });
 
+  it('exposes a quoteable literal or symbol beyond the old prefix without inventing evidence', async () => {
+    const root = await createRoot();
+    const file = 'late.ts';
+    const literal = 'export const limit = 42;';
+    const content = `${'a'.repeat(8000)}\r\n${literal}\r\n${'b'.repeat(7000)}`;
+    await fs.writeFile(path.join(root, file), content);
+    const m = memory([file]);
+    m.anchors = [{ type: 'symbol', path: file, symbol: 'limit' }];
+    for (const withCheck of [false, true]) {
+      if (withCheck)
+        m.validity = {
+          statement: 'Limit is configured here',
+          checks: [{ type: 'source_contains', path: file, text: literal }],
+        };
+      const snap = await snapshotMemoryEvidence(root, m);
+      const excerpt = snap.files[0]?.text ?? '';
+      expect(excerpt).toContain(literal);
+      expect(content.replaceAll('\r\n', '\n')).toContain(excerpt);
+      expect(excerpt.length).toBeLessThanOrEqual(6000);
+    }
+  });
+
   it('still binds the anchor hash to the full file content', async () => {
     const root = await createRoot();
     const content = `${'a'.repeat(5999)}\u{1F600}${'b'.repeat(10)}`;

@@ -57,6 +57,7 @@ export function formatMemoryHintsDetailed(
       `revision=${memory.revision}`,
       `updated=${dateLabel(memory.updatedAt)}`,
       `anchorVerified=${dateLabel(memory.lastVerifiedAt)}`,
+      'claimSupport=unassessed',
       currentFeedbackLabel(memory),
       // A memory with no review must not match on `undefined === undefined`
       // (revision-less memory): JSON.stringify(undefined) crashes the fence.

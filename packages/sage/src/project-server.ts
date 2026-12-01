@@ -132,6 +132,7 @@ const store = new SqliteMemoryPort({
   symbolSpans: codebaseSymbolSpanReader(projectRoot),
 }) as CompleteSageStore;
 const hygiene = createHygieneRunner(store, {
+  projectRoot,
   statePath: path.join(storageRoot, 'hygiene', 'maintenance.json'),
   // Maintenance holds the single daemon thread for seconds on a large store;
   // it waits for a moment with no request in flight.

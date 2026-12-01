@@ -200,6 +200,10 @@ export {
 } from './shared/file-proposals.js';
 export { normalizeValidity } from './shared/memory-validity.js';
 export {
+  filterModelVisibleSage,
+  isModelVisibleSage,
+} from './shared/model-visibility.js';
+export {
   memoryNeedsPathRemap,
   memoryNeedsSymbolRemap,
   normalizeRelPath,

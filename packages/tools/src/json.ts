@@ -6,7 +6,7 @@ import type { Context } from '@wrongstack/core/agent';
 import { deepMerge as deepMergeCore, toErrorMessage } from '@wrongstack/core/utils';
 import { safeResolveReal } from './_util.js';
 import { formatOutput } from './json-format.js';
-import { jmespathSearch, simpleQuery } from './json-query.js';
+import { JSON_QUERY_FORMS, jmespathSearch, simpleQuery } from './json-query.js';
 import { validateJsonSchema } from './json-schema.js';
 import { type JsonSourceFormat, parseJsonSource } from './json-source.js';
 
@@ -125,13 +125,13 @@ export const jsonTool: Tool<JsonInput, JsonOutput> = {
   name: 'json',
   category: 'Data',
   description:
-    'Parse, pretty-print, query, validate, transform, and merge JSON (read-only — does not write files). Reads JSON, JSON with comments/trailing commas (tsconfig-style) and YAML (.yaml/.yml); results can be rendered as JSON, JSON5-style, or YAML via `format`. Use `action` to select the operation: parse (default), query, validate, transform, or merge.',
+    'Parse, pretty-print, query, validate, transform, and merge JSON (read-only — does not write files). Reads JSON, JSON with comments/trailing commas (tsconfig-style) and YAML (.yaml/.yml); results can be rendered as JSON, JSON5-style, or YAML via `format`. Query and transform use a JMESPath subset, not full JMESPath.',
   usageHint:
     'VERY USEFUL FOR DATA INSPECTION:\n\n' +
     '- `action: "parse"` (default): read/pretty-print JSON from `file` or `data` (output as JSON, JSON5-style, or YAML via `format`).\n' +
-    '- `action: "query"`: JMESPath-like query (`a.b[0].c`, `items[*].name`, filters, functions).\n' +
+    '- `action: "query"`: use the JMESPath subset listed in `query`. To select multiple fields, query the parent object (e.g. `scripts`) rather than using `{key:expr}`.\n' +
     '- `action: "validate"`: validate data against a JSON Schema (`schema` param).\n' +
-    '- `action: "transform"`: chain multiple JMESPath transforms (`transforms` param).\n' +
+    '- `action: "transform"`: chain expressions from the same subset; each step uses the previous result.\n' +
     '- `action: "merge"`: deep merge `base` and `patch` objects (`conflictResolution` param).\n' +
     'Prefer this over raw `read` + manual parsing when dealing with configuration or data files.',
   permission: 'auto',
@@ -146,18 +146,15 @@ export const jsonTool: Tool<JsonInput, JsonOutput> = {
       action: {
         type: 'string',
         enum: ['parse', 'query', 'validate', 'transform', 'merge'],
-        description:
-          'Operation (default: parse). parse=read/pretty-print, query=JMESPath, validate=schema, transform=chained queries, merge=deep merge.',
+        description: 'Operation (default: parse). Query and transform use a JMESPath subset.',
       },
       file: {
         type: 'string',
-        description:
-          'Path to a JSON, JSONC (comments/trailing commas) or YAML (.yaml/.yml) file (parse/query/validate/transform)',
+        description: 'JSON, JSONC, or YAML file path for parse/query/validate/transform',
       },
       data: {
         type: 'string',
-        description:
-          'Inline JSON, JSONC or YAML text (parse/query/validate/transform, alternative to file)',
+        description: 'Inline JSON, JSONC, or YAML instead of file',
       },
       format: {
         type: 'string',
@@ -166,12 +163,12 @@ export const jsonTool: Tool<JsonInput, JsonOutput> = {
       },
       query: {
         type: 'string',
-        description: 'JMESPath-like query expression (query action)',
+        description: `Supported JMESPath subset forms: ${JSON_QUERY_FORMS}`,
       },
       transforms: {
         type: 'array',
         items: { type: 'string' },
-        description: 'Ordered JMESPath query strings (transform action)',
+        description: 'Chain the forms listed in query; each step uses the previous result.',
       },
       schema: {
         type: 'object',

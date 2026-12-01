@@ -28,6 +28,12 @@ import { timingSafeTokenEqual, WRONGSTACK_RUNTIME_VERSION } from '@wrongstack/pr
 import { KANBAN_DOMAIN_OPERATIONS } from '../domain-operations.js';
 import * as kanban from '../manager.js';
 import { installKanbanStorageBackend } from '../storage-backend.js';
+import {
+  dropClientCriterionJudgments,
+  installDaemonCriterionJudge,
+  runWithCallerCriterionJudge,
+  settleCriterionJudgment,
+} from './criterion-judge-relay.js';
 import { kanbanProjectServerEndpoint } from './endpoint.js';
 import { emitBoardEvent, subscribeToBoardEvents } from './event-emitter.js';
 import type { ClientState, KanbanSignalGuard } from './project-server-frames.js';
@@ -330,7 +336,7 @@ defineMethod('shutdown', async () => {
 });
 
 const domainOperationSet = new Set<string>(KANBAN_DOMAIN_OPERATIONS);
-defineMethod('domainCall', async ({ operation, wireArgs }) => {
+defineMethod('domainCall', async ({ operation, wireArgs, criterionJudge }, state) => {
   if (!domainOperationSet.has(operation)) {
     invalid('domainCall requires an allowed operation');
   }
@@ -342,11 +348,31 @@ defineMethod('domainCall', async ({ operation, wireArgs }) => {
   if (typeof handler !== 'function') {
     invalid(`Kanban domain operation is unavailable: ${operation}`);
   }
-  const result = await (handler as (root: string, ...operationArgs: unknown[]) => unknown)(
-    projectRoot,
-    ...args,
+  // A caller that has a System One judge answers this call's judge requests
+  // itself (criterion-judge-relay.ts); the daemon never judges.
+  const result = await runWithCallerCriterionJudge(state, criterionJudge === true, async () =>
+    (handler as (root: string, ...operationArgs: unknown[]) => unknown)(projectRoot, ...args),
   );
   return encodeKanbanDomainValue(result);
+});
+
+defineMethod('criterionJudgeResult', async ({ judgeId, result }, state) => {
+  if (typeof judgeId !== 'string' || judgeId.length === 0) {
+    invalid('criterionJudgeResult requires judgeId');
+  }
+  let judgment: { probability: number; model?: string } | undefined;
+  if (result !== undefined && result !== null) {
+    const probability = (result as { probability?: unknown }).probability;
+    const model = (result as { model?: unknown }).model;
+    if (typeof probability !== 'number' || !Number.isFinite(probability)) {
+      invalid('criterionJudgeResult result.probability must be a finite number');
+    }
+    judgment = {
+      probability,
+      ...(typeof model === 'string' && model.length > 0 ? { model } : {}),
+    };
+  }
+  return { accepted: settleCriterionJudgment(judgeId, state, judgment) };
 });
 
 function ownerStorage(): SqliteKanbanStorage {
@@ -408,7 +434,7 @@ function processRequest(state: ClientState, req: KanbanRequest): void {
   state.inflightRequests += 1;
 
   Promise.resolve()
-    .then(() => handler(req.params))
+    .then(() => handler(req.params, state))
     .then((result) => {
       const frame = { id: req.id, ok: true as const, result: result ?? null };
       if (req.method === 'shutdown') {
@@ -482,6 +508,7 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
   const args = parseArgs(argv);
   projectRoot = args.projectRoot;
   endpoint = kanbanProjectServerEndpoint(projectRoot);
+  installDaemonCriterionJudge();
 
   subscribeToBoardEvents((ev) => {
     broadcastEvent({ type: 'event', event: ev.event, data: ev.data });
@@ -618,10 +645,12 @@ function acceptClient(socket: net.Socket): void {
   socket.on('data', (chunk: string) => onData(state, chunk));
   socket.on('close', () => {
     clients.delete(state);
+    dropClientCriterionJudgments(state);
     scheduleIdleStop();
   });
   socket.on('error', () => {
     clients.delete(state);
+    dropClientCriterionJudgments(state);
     scheduleIdleStop();
   });
 }

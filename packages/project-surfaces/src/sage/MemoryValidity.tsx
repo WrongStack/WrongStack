@@ -30,7 +30,10 @@ export function MemoryValidity({
         <div className="space-y-1 border-t border-border pt-2">
           <h4 className="font-semibold">
             {t('activity:sageText.companionVerdict', {
-              verdict: t(`activity:memoryValidity.${companion.verdict}`),
+              verdict:
+                companion.verdict === 'partially-supported'
+                  ? t('common:sageClaimVerdicts.partially-supported')
+                  : t(`activity:memoryValidity.${companion.verdict}`),
             })}
           </h4>
           <p className="text-muted-foreground">{t('activity:memoryValidity.advisory')}</p>
@@ -41,6 +44,28 @@ export function MemoryValidity({
             })}
           </p>
           <p>{companion.summary}</p>
+          {(companion.claims ?? []).length > 0 && (
+            <ul className="space-y-1">
+              {companion.claims!.map((claim, i) => (
+                <li key={i} className="border-l-2 border-border pl-2">
+                  <span>{claim.claim}</span>{' '}
+                  <span className="font-medium">
+                    {claim.verdict === 'unchecked'
+                      ? t('activity:memoryValidity.claimUnchecked')
+                      : claim.verdict === 'supported'
+                        ? t('activity:memoryValidity.supported')
+                        : t('common:sageClaimVerdicts.unsupported')}
+                  </span>
+                  {(claim.evidence ?? []).map((e, j) => (
+                    <blockquote key={j} className="mt-1">
+                      <span className="font-mono break-all">{e.path}</span>
+                      <p className="whitespace-pre-wrap">{e.quote}</p>
+                    </blockquote>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          )}
           {(companion.evidence ?? []).map((e, i) => (
             <blockquote key={i} className="border-l-2 border-border pl-2">
               <span className="font-mono break-all">{e.path}</span>

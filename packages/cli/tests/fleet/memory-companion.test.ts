@@ -357,6 +357,32 @@ describe('Memory Companion', () => {
     h.finish();
   });
 
+  it('does not probe stale memories anchored elsewhere and caps hits per run', async () => {
+    const h = harness();
+    h.setRecord({ ...record(), status: 'stale' });
+    const elsewhere = { ...record('m-other'), status: 'stale' as const, text: 'other claim' };
+    elsewhere.anchors = [{ type: 'file', path: 'src/other.ts' }];
+    h.retrieveForPath.mockResolvedValue([
+      elsewhere,
+      { ...record('m-a'), status: 'stale' as const, text: 'first hit' },
+      { ...record('m-b'), status: 'stale' as const, text: 'second hit' },
+      { ...record('m-c'), status: 'stale' as const, text: 'capped out' },
+    ]);
+    h.emit('leader', [], ['./src/retry.ts']);
+    // One review at a time: drive the first two anchored hits to completion and
+    // confirm the third (over the per-run cap) never starts.
+    await vi.waitFor(() => expect(h.assignInternal).toHaveBeenCalledTimes(1));
+    h.finish();
+    await vi.waitFor(() => expect(h.assignInternal).toHaveBeenCalledTimes(2));
+    h.finish();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const ids = h.assignInternal.mock.calls.map(
+      (call) => call[0].description.match(/"memoryId":"([^"]+)"/)?.[1],
+    );
+    expect(ids).not.toContain('m-other');
+    expect(ids).toEqual(['m-a', 'm-b']);
+  });
+
   it('rejects an unsupported verdict rather than echoing it as fact', async () => {
     const h = harness();
     h.emit();

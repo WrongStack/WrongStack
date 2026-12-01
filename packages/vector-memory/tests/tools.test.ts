@@ -3,6 +3,7 @@
  */
 import * as os from 'node:os';
 import * as path from 'node:path';
+import type { Sage, SageSurface } from '@wrongstack/sage';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createVectorMemoryTools, VectorMemoryStore } from '../src/index.js';
@@ -132,5 +133,94 @@ describe('createVectorMemoryTools', () => {
     } finally {
       broken.close();
     }
+  });
+});
+
+describe('vector_memory_search SAGE-mirror model-visibility guard', () => {
+  let store: VectorMemoryStore;
+
+  beforeEach(() => {
+    store = makeStore();
+  });
+
+  afterEach(() => {
+    store.close();
+  });
+
+  /** Minimal valid `Sage` fixture for the visibility guard. */
+  function sageFixture(id: string, contextPolicy: 'eligible' | 'never'): Sage {
+    const now = new Date().toISOString();
+    return {
+      id,
+      revision: 1,
+      scope: 'project',
+      kind: 'fact',
+      status: 'active',
+      contextPolicy,
+      text: `sage memory ${id}`,
+      importance: 0.5,
+      confidence: 0.5,
+      freshness: 1,
+      tags: [],
+      anchors: [],
+      sources: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+  }
+
+  async function seedMirror(text: string, sageId: string): Promise<void> {
+    await store.remember({
+      text,
+      metadata: { source: 'sage', sageId, sageKind: 'fact', sageScope: 'project' },
+    });
+  }
+
+  const runSearch = async (
+    sage: Pick<SageSurface, 'getSage'> | undefined,
+    query = 'secret',
+  ): Promise<Array<{ text: string }>> => {
+    const search = createVectorMemoryTools(store, { sage }).find(
+      (t) => t.name === 'vector_memory_search',
+    )!;
+    const result = (await search.execute!({ query }, {} as never, {
+      signal: new AbortController().signal,
+    })) as { hits: Array<{ text: string }> };
+    return result.hits;
+  };
+
+  it('withholds a mirror row whose SAGE source fails the model-visibility guard', async () => {
+    await seedMirror('operator-only secret note', 'sage-banned');
+    const hits = await runSearch({
+      getSage: async (id) => (id === 'sage-banned' ? sageFixture(id, 'never') : null),
+    });
+    expect(hits).toEqual([]);
+  });
+
+  it('keeps a mirror row whose SAGE source passes the guard and independent entries always', async () => {
+    await seedMirror('shared project note', 'sage-ok');
+    await store.remember({ text: 'independent vector note' });
+    const hits = await runSearch(
+      {
+        getSage: async (id) => (id === 'sage-ok' ? sageFixture(id, 'eligible') : null),
+      },
+      'note',
+    );
+    expect(hits.map((h) => h.text)).toContain('sage memory sage-ok');
+    expect(hits.map((h) => h.text)).not.toContain('shared project note');
+    expect(hits.map((h) => h.text)).toContain('independent vector note');
+  });
+
+  it('fails closed: mirror rows are withheld when no SAGE surface is wired', async () => {
+    await seedMirror('mirror without a surface', 'sage-any');
+    await store.remember({ text: 'independent vector note' });
+    const hits = await runSearch(undefined, 'note');
+    expect(hits.map((h) => h.text)).toEqual(['independent vector note']);
+  });
+
+  it('withholds a mirror row whose SAGE id no longer resolves', async () => {
+    await seedMirror('deleted sage memory', 'sage-gone');
+    const hits = await runSearch({ getSage: async () => null });
+    expect(hits).toEqual([]);
   });
 });

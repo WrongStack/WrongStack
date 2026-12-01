@@ -90,6 +90,9 @@ describe('Kanban IPC ownership boundary', () => {
       'ping',
       'shutdown',
       'domainCall',
+      // v11: the calling host's answer to a daemon `criterion-judge` frame.
+      // Settles only a judgment sent on the same connection; never a domain op.
+      'criterionJudgeResult',
       'storageListBoardIds',
       'storageReadBoard',
       'storageWriteBoard',

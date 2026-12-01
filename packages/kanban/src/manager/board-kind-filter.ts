@@ -43,7 +43,9 @@ export function resolveKindFilter(filter: BoardKindFilter | undefined): {
  * Check whether a board passes the kind filter.
  */
 export function boardPassesKindFilter(
-  board: KanbanBoard,
+  // `Pick` so the predicate also applies to a `KanbanBoardSummary`, which is
+  // all an enumerating caller has before it reads the board itself.
+  board: Pick<KanbanBoard, 'kind'>,
   resolved: { include: Set<KanbanBoardKind> | undefined; exclude: Set<KanbanBoardKind> },
 ): boolean {
   const kind = board.kind ?? 'project';

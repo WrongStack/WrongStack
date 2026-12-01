@@ -4559,6 +4559,7 @@
     "unknown": "Die Anwendbarkeit auf diese Aufgabe ist unbekannt; ein Quelltexttreffer bestätigt nicht alle Annahmen.",
     "observed": "Letzte Beobachtung: {{at}} · Speicherversion {{revision}}. Quelldateien können sich seitdem geändert haben.",
     "unchecked": "Keine Quelltextbeobachtung für diese Speicherversion.",
+    "claimUnchecked": "Ungeprüft",
     "satisfied": "Erwarteter Text zum Beobachtungszeitpunkt gefunden",
     "not_satisfied": "Erwarteter Text zum Beobachtungszeitpunkt nicht gefunden",
     "unknownCheck": "Nicht geprüft",

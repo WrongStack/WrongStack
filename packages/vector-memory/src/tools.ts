@@ -10,12 +10,36 @@
  */
 import type { Tool } from '@wrongstack/contracts/types';
 
+import { checkInjectionValidity, isModelVisibleSage, type SageSurface } from '@wrongstack/sage';
+
 import type { VectorMemoryStore } from './store.js';
 
-export function createVectorMemoryTools(store: VectorMemoryStore): Tool[] {
+/**
+ * Options for {@link createVectorMemoryTools}.
+ */
+export interface VectorMemoryToolOptions {
+  /**
+   * SAGE surface used to rehydrate SAGE-mirror entries (entries whose
+   * `metadata.source === 'sage'` carries a `metadata.sageId`) through the
+   * official model-visibility guard (`isModelVisibleSage`). A mirror row can
+   * outlive a visibility downgrade (`contextPolicy: 'never'`, hygiene status
+   * flips) until the stale-mirror sweep runs, so the raw model-facing tool
+   * must re-check the source of truth before surfacing the text.
+   *
+   * When omitted, SAGE-mirror entries are WITHHELD from
+   * `vector_memory_search` entirely — fail-closed. Entries without a SAGE
+   * mirror marker (independent vector data) are never affected.
+   */
+  sage?: Pick<SageSurface, 'getSage'> | undefined;
+}
+
+export function createVectorMemoryTools(
+  store: VectorMemoryStore,
+  options: VectorMemoryToolOptions = {},
+): Tool[] {
   return [
     vectorMemoryRememberTool(store),
-    vectorMemorySearchTool(store),
+    vectorMemorySearchTool(store, options.sage),
     vectorMemoryStatsTool(store),
     vectorMemoryForgetTool(store),
   ];
@@ -106,7 +130,10 @@ interface SearchOutput {
   }>;
 }
 
-function vectorMemorySearchTool(store: VectorMemoryStore): Tool<SearchInput, SearchOutput> {
+function vectorMemorySearchTool(
+  store: VectorMemoryStore,
+  sage: Pick<SageSurface, 'getSage'> | undefined,
+): Tool<SearchInput, SearchOutput> {
   return {
     name: 'vector_memory_search',
     category: 'Memory',
@@ -155,7 +182,7 @@ function vectorMemorySearchTool(store: VectorMemoryStore): Tool<SearchInput, Sea
       required: ['query'],
       additionalProperties: false,
     },
-    execute: async (input) => {
+    execute: async (input, ctx) => {
       const normalizedLimit =
         typeof input.limit === 'number' && Number.isFinite(input.limit)
           ? Math.max(1, Math.min(100, Math.floor(input.limit)))
@@ -169,16 +196,53 @@ function vectorMemorySearchTool(store: VectorMemoryStore): Tool<SearchInput, Sea
         failOnEmbeddingError: true,
       });
       return {
-        hits: hits.map((h) => ({
-          id: h.entry.id,
-          score: h.score,
-          text: h.entry.text,
-          summary: h.entry.summary ?? undefined,
-          tags: h.entry.tags,
-        })),
+        hits: await modelVisibleHits(hits, sage, ctx?.session?.id, ctx?.projectRoot),
       };
     },
   };
+}
+
+/** A mirror supplies the match score, never the text or authority to disclose it. */
+async function modelVisibleHits(
+  hits: Awaited<ReturnType<VectorMemoryStore['search']>>,
+  sage: Pick<SageSurface, 'getSage'> | undefined,
+  sessionId?: string,
+  projectRoot?: string,
+): Promise<SearchOutput['hits']> {
+  const visible: SearchOutput['hits'] = [];
+  for (const { entry, score } of hits) {
+    if (entry.metadata?.source !== 'sage') {
+      visible.push({
+        id: entry.id,
+        score,
+        text: entry.text,
+        summary: entry.summary,
+        tags: entry.tags,
+      });
+      continue;
+    }
+    const id = entry.metadata.sageId;
+    if (!sage || typeof id !== 'string' || !id.trim()) continue;
+    const current = await sage.getSage(id).catch(() => null);
+    if (
+      !current ||
+      current.id !== id ||
+      !isModelVisibleSage(current, { sessionId, includeAudienceScoped: false })
+    )
+      continue;
+    if (current.validity?.checks?.length) {
+      const review = (await checkInjectionValidity([current], projectRoot)).get(id);
+      if (!review || review.checks.some((c) => c.status !== 'satisfied')) continue;
+    }
+    visible.push({
+      id: entry.id,
+      score,
+      text: current.text,
+      summary: current.summary,
+      tags: current.tags,
+    });
+  }
+  return visible;
 }
 
 interface StatsInput {

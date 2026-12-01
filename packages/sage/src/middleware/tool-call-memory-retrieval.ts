@@ -1,3 +1,4 @@
+import { isVisibleForModelContext } from '@wrongstack/contracts/types';
 import {
   memoryQueryRelevance,
   memorySemanticRelevance,
@@ -361,13 +362,20 @@ export async function retrieveTriggeredMemories(
   const allowedStatuses: ReadonlySet<Sage['status']> = new Set<Sage['status']>(
     isMutationTrigger(trigger.trigger) ? ['active', 'stale'] : ['active'],
   );
+  // Common model-visibility guard (@wrongstack/contracts): re-checks the
+  // trigger's status set (a still-running daemon from an older build does not
+  // honor `includeStatuses`), the absolute `contextPolicy: 'never'` ban,
+  // audience exclusion (`includeAudienceScoped: false` above), and session
+  // ownership — so no channel gap can put a banned row into model context.
   return [...byId.values()]
-    .filter(
-      ({ memory: item }) =>
-        allowedStatuses.has(item.status) &&
-        item.contextPolicy !== 'never' &&
-        item.kind !== 'memory_review',
+    .filter(({ memory: item }) =>
+      isVisibleForModelContext(item, {
+        statuses: [...allowedStatuses],
+        includeAudienceScoped: false,
+        sessionId,
+      }),
     )
+    .filter(({ memory: item }) => item.kind !== 'memory_review')
     .sort(
       (a, b) =>
         contextualInjectionScore(b.memory, b.relationStrength) -
