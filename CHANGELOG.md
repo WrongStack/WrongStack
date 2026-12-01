@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Tribunal, an on-demand code reviewer whose findings an independent model has
+to confirm, and Chimera reviews that run again in the WebUI and Desktop.
+
+### Added
+
+- `/tribunal`: reviews a changeset: the files this session wrote, the
+  staged index, a commit, `a..b` / `a...b`, or `branch <base>`. The
+  reviewer gets the diffs (with head-side line numbers), the outside callers
+  of every changed symbol and the paired tests, and reads a read-only export
+  of the head tree, never your working tree, so uncommitted edits elsewhere
+  cannot contradict the diff. Every claim must name a concrete failure
+  scenario; a verifier on another model, which sees the claims but not the
+  reviewer's reasoning, rules each one confirmed, plausible or refuted.
+  Only confirmed claims are listed by default (`--plausible` adds the
+  rest). Findings go to the Chimera finding store with `source: tribunal`
+  and the verdict attached. Configure models under `extensions.tribunal`
+  (`reviewerModel`, `verifierModel`, `fallbackModels`). Guide:
+  [`docs/slash/tribunal.md`](docs/slash/tribunal.md). CLI, TUI and
+  one-shot only for now; the WebUI and Desktop do not route it yet.
+- One-shot runs: `wstack "/tribunal main..HEAD"` runs Tribunal instead of a
+  model turn, and `--output-json` prints the run as
+  `{"type":"slash","command":"tribunal",…}`. Only allow-listed commands run
+  this way (today `/tribunal`), only from the prompt's first line; piped
+  stdin is never passed to the command.
+- `packages/bench`: a review-recall benchmark built from the repository's
+  own history. A `fix(…)` commit that touches a test marks a defect, and
+  blame names the commit that introduced it; reviewing that commit leaks
+  neither the fix nor its test.
+
+### Fixed
+
+- WebUI / Desktop: Chimera reviews failed on every model with "reviewer
+  fleet is unavailable" whenever `tools.disabledTools` named `delegate`. The
+  reviewers' fleet no longer depends on the `delegate` tool, which stays
+  hidden from the model as configured.
+- Review reports: a failed review now records why (`failureReason`); the
+  cause used to appear only in the session transcript.
+
+### Security
+
+- Tribunal reads project review rules (`.wrongstack/tribunal.md`) and
+  `linguist-generated` attributes from the base revision, so a changeset
+  cannot add rules that excuse itself or mark its own files generated to
+  skip review. A reviewer subagent's project root moves into its working
+  directory only when that is a completed Tribunal export.
+
 ## [1.7.33] — 2026-12-01
 
 One rule for which memories reach a model, Kanban `agent` checks that reach

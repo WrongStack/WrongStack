@@ -19,6 +19,7 @@ deep reference lives in [`reference.md`](reference.md).
 - [HQ — cross-machine command center](#hq--cross-machine-command-center)
 - [CodeMap & visual views](#codemap--visual-views)
 - [Chimera — automatic code review](#chimera--automatic-code-review)
+- [Tribunal — verified changeset review](#tribunal--verified-changeset-review)
 - [WrongTrace guardrails — optional sibling daemon](#wrongtrace-guardrails--optional-sibling-daemon)
 - [Security & privacy](#security--privacy)
 - [Token-saving mode](#token-saving-mode)
@@ -307,6 +308,23 @@ review subagent that reads the diffs and reports real, severity-ranked findings
 bug-catching, not style nagging. Paired **fixer** agents can act on the findings,
 and reviews can fan out in parallel across many changed files. Trigger it
 on-demand with `/chimera`.
+
+## Tribunal — verified changeset review
+
+**Tribunal** is the deeper, on-demand reviewer that sits beside Chimera.
+`/tribunal` takes a **changeset**: this session's files, the staged index, a
+commit, a range or a branch. It gives the reviewer the diffs, the head-side
+callers of every changed symbol and the paired tests, plus a read-only export
+of the head tree, so the files it reads match the diff even while the working
+tree moves.
+
+Every claim must name a concrete failure scenario. An **independent verifier**
+then judges it: a second model, on another provider when one is configured,
+that sees the claims but not the reviewer's reasoning. Only claims it
+confirms are listed, and a run whose claims went unjudged says so instead of
+reporting a clean review. Findings land in the same store as Chimera's, with
+the verdict attached. Scripts and CI can run it as
+`wstack "/tribunal main..HEAD"`. Guide: [`slash/tribunal.md`](slash/tribunal.md).
 
 ## WrongTrace guardrails — optional sibling daemon
 

@@ -333,6 +333,7 @@ required**. Each row links to its full write-up in
 | [HQ](docs/capabilities.md#hq--cross-machine-command-center) | A cross-machine dashboard that can steer connected clients through their guardrails |
 | [CodeMap & visual views](docs/capabilities.md#codemap--visual-views) | Dependency graph, fleet topology, Office view and attributed per-file history |
 | [Chimera](docs/capabilities.md#chimera--automatic-code-review) | Post-session review of changed files with severity-ranked findings |
+| [Tribunal](docs/capabilities.md#tribunal--verified-changeset-review) | `/tribunal` reviews a commit, range, branch or the staged index; an independent verifier must confirm every finding |
 | [WrongTrace guardrails](docs/capabilities.md#wrongtrace-guardrails--optional-sibling-daemon) | An optional daemon for file locks and provider rerouting; a no-op when absent |
 | [Security & privacy](docs/capabilities.md#security--privacy) | Encrypted secrets, a permission policy on every tool call, project-root containment |
 | [Token-saving mode](docs/capabilities.md#token-saving-mode) | Tiered trimming of the described tool surface and prompt |
