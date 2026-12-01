@@ -1,11 +1,16 @@
+import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   parseTribunalCandidates,
   parseTribunalVerdicts,
   toTribunalFindings,
 } from '../src/index.js';
+import { JsonlFindingStore } from '../src/review-finding-store.js';
 import { computeFindingFingerprint } from '../src/review-finding-types.js';
 import { extractJsonWithArray } from '../src/tribunal/claims.js';
+import { annotatePatchLines } from '../src/tribunal/task.js';
 
 const SCENARIO = 'divide(1, 0) returns Infinity instead of throwing the documented "zero" error';
 
@@ -165,5 +170,66 @@ describe('toTribunalFindings', () => {
       originReport: origin,
       createdAt: '2026-12-01T00:00:00.000Z',
     });
+  });
+});
+
+describe('annotatePatchLines', () => {
+  it('numbers added and context lines by their head-side position', () => {
+    const patch = [
+      'diff --git a/x b/x',
+      '@@ -10,3 +20,3 @@ fn',
+      ' keep',
+      '-old',
+      '+new',
+      ' tail',
+    ].join('\n');
+    expect(annotatePatchLines(patch).split('\n')).toEqual([
+      'diff --git a/x b/x',
+      '@@ -10,3 +20,3 @@ fn',
+      '   20 |  keep',
+      '      | -old',
+      '   21 | +new',
+      '   22 |  tail',
+    ]);
+  });
+});
+
+describe('JsonlFindingStore relink', () => {
+  it('keeps Tribunal evidence when it re-finds a stored Chimera finding', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'tribunal-store-'));
+    try {
+      const store = new JsonlFindingStore(dir);
+      const [tribunal] = toTribunalFindings(
+        [
+          {
+            candidate: {
+              id: 'C1',
+              title: 'zero guard removed',
+              file: 'src/a.ts',
+              line: 3,
+              severity: 'high',
+              category: 'bug',
+              failureScenario: SCENARIO,
+            },
+            verdict: { id: 'C1', verdict: 'confirmed', reason: 'traced' },
+          },
+        ],
+        origin,
+      );
+      const chimera = {
+        ...tribunal!,
+        id: 'chimera-1',
+        source: 'auto' as const,
+        evidence: undefined,
+      };
+      const ctx = { sessionId: 's', reportId: 'r', agentId: 'a', model: 'm' };
+      await store.upsert([chimera], ctx);
+      expect((await store.upsert([tribunal!], ctx)).relinked).toBe(1);
+      const stored = await store.get('chimera-1');
+      expect(stored?.evidence?.tier).toBe('confirmed');
+      expect(stored?.source).toBe('auto');
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -2,7 +2,7 @@ import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import { isIgnoredReviewNoisePath } from '../review-candidates.js';
 import { gitOrThrow, type TribunalGit } from './git.js';
-import { diffRevisionArgs, type ResolvedTribunalTarget } from './target.js';
+import { diffRevisionArgs, EMPTY_TREE_SHA, type ResolvedTribunalTarget } from './target.js';
 
 export type TribunalFileStatus =
   | 'added'
@@ -146,12 +146,20 @@ function reviewRank(entry: NameStatusEntry, churn: number): [number, number] {
   return [tier, -churn];
 }
 
-async function linguistGenerated(git: TribunalGit, paths: readonly string[]): Promise<Set<string>> {
+async function linguistGenerated(
+  git: TribunalGit,
+  baseRev: string,
+  paths: readonly string[],
+): Promise<Set<string>> {
   const out = new Set<string>();
-  if (paths.length === 0) return out;
-  const result = await git(['check-attr', '-z', '--stdin', 'linguist-generated'], {
-    input: `${paths.join('\0')}\0`,
-  });
+  if (paths.length === 0 || baseRev === EMPTY_TREE_SHA) return out;
+  // Attributes come from the BASE revision's .gitattributes: a changeset that
+  // marks its own files generated must not hide them from review. On failure
+  // (git older than 2.40 has no --source) nothing is skipped — fail open to review.
+  const result = await git(
+    ['check-attr', `--source=${baseRev}`, '-z', '--stdin', 'linguist-generated'],
+    { input: `${paths.join('\0')}\0` },
+  );
   if (result.code !== 0) return out;
   const fields = result.stdout.split('\0');
   for (let i = 0; i + 2 < fields.length; i += 3) {
@@ -227,7 +235,10 @@ export async function collectChangeset(
     if (result.code === 0) untracked.push(...result.stdout.split('\0').filter(Boolean));
   }
 
-  const generated = await linguistGenerated(git, [...entries.map((e) => e.path), ...untracked]);
+  const generated = await linguistGenerated(git, target.baseRev, [
+    ...entries.map((e) => e.path),
+    ...untracked,
+  ]);
   const accept = (p: string): boolean => {
     if (ownedPaths && !ownedPaths.has(p)) {
       skipped.push({ path: p, reason: 'not_owned' });

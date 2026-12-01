@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T15:16:08.236Z",
+  "generatedAt": "2026-12-01T15:25:01.405Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 51,
     "sourceFiles": 6759,
     "testFiles": 6701,
-    "sourceLines": 1384577,
+    "sourceLines": 1384626,
     "workspaceEdges": 268,
     "moduleEdges": 19926,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1080
+    "testOnlyExports": 1081
   },
   "errors": [],
   "packageCycles": [],
@@ -44288,6 +44288,10 @@
     {
       "file": "packages/builtin-plugins/src/tribunal/snapshot.ts",
       "name": "scopeRoots"
+    },
+    {
+      "file": "packages/builtin-plugins/src/tribunal/task.ts",
+      "name": "annotatePatchLines"
     },
     {
       "file": "packages/chronicle/src/project-server-client.ts",

@@ -1,5 +1,3 @@
-import * as fsp from 'node:fs/promises';
-import * as path from 'node:path';
 import { computeBlastRadius, type TribunalBlastRadius } from './blast-radius.js';
 import {
   type CollectChangesetOptions,
@@ -8,9 +6,12 @@ import {
 } from './changeset.js';
 import { MIN_FAILURE_SCENARIO_CHARS, type TribunalCandidate } from './claims.js';
 import type { TribunalGit } from './git.js';
-import { headObjectName, type ResolvedTribunalTarget } from './target.js';
+import { EMPTY_TREE_SHA, type ResolvedTribunalTarget } from './target.js';
 
-/** Project-authored review rules, read from the head side of the changeset. */
+/**
+ * Project-authored review rules. Read from the BASE revision: a changeset
+ * that edits its own review rules must not steer the review of itself.
+ */
 export const TRIBUNAL_RULES_PATH = '.wrongstack/tribunal.md';
 const MAX_RULES_BYTES = 6_000;
 const MAX_INTENT_CHARS = 6_000;
@@ -24,22 +25,13 @@ export interface TribunalContext {
   rules?: string | undefined;
 }
 
-async function readHeadRules(
+async function readBaseRules(
   git: TribunalGit,
   target: ResolvedTribunalTarget,
-  repoRoot: string,
 ): Promise<string | undefined> {
-  const object = headObjectName(target, TRIBUNAL_RULES_PATH);
-  let text: string | undefined;
-  if (object) {
-    const result = await git(['show', object]);
-    text = result.code === 0 ? result.stdout : undefined;
-  } else {
-    text = await fsp
-      .readFile(path.join(repoRoot, TRIBUNAL_RULES_PATH), 'utf8')
-      .catch(() => undefined);
-  }
-  const trimmed = text?.trim();
+  if (target.baseRev === EMPTY_TREE_SHA) return undefined;
+  const result = await git(['show', `${target.baseRev}:${TRIBUNAL_RULES_PATH}`]);
+  const trimmed = result.code === 0 ? result.stdout.trim() : '';
   return trimmed ? trimmed.slice(0, MAX_RULES_BYTES) : undefined;
 }
 
@@ -52,7 +44,7 @@ export async function buildTribunalContext(
   const changeset = await collectChangeset(git, target, options);
   const [blastRadius, rules] = await Promise.all([
     computeBlastRadius(git, target, changeset.files),
-    readHeadRules(git, target, options.cwd),
+    readBaseRules(git, target),
   ]);
   return {
     target,
@@ -114,9 +106,39 @@ function workspaceSection(context: TribunalContext, workspace: 'export' | 'workt
     workspace === 'export'
       ? `Your working directory is an export of the head side (${context.target.label}). Every file there is exactly as the change leaves it; read any of them.`
       : 'Your working directory is the repository working tree, which is the head side of this change.',
-    'The diffs above are the change. Read the surrounding code, callers and tests before you claim anything: most real defects sit where changed code meets unchanged code.',
+    'The diffs above are the change; the left gutter is the head-side line number to cite (removed lines have none). Read the surrounding code, callers and tests before you claim anything: most real defects sit where changed code meets unchanged code.',
     '',
   ];
+}
+
+/**
+ * Prefixes every hunk line with its head-side line number (`  42 | +…`), so
+ * a claim cites the line without counting from the hunk header. Removed
+ * lines have no head-side number and get a blank gutter.
+ */
+export function annotatePatchLines(patch: string): string {
+  const out: string[] = [];
+  let next: number | null = null;
+  for (const line of patch.trimEnd().split('\n')) {
+    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+    if (hunk) {
+      next = Number(hunk[1]);
+      out.push(line);
+      continue;
+    }
+    const marker = line[0];
+    if (next === null || (marker !== '+' && marker !== '-' && marker !== ' ')) {
+      out.push(line);
+      continue;
+    }
+    if (marker === '-') {
+      out.push(`${' '.repeat(6)}| ${line}`);
+      continue;
+    }
+    out.push(`${String(next).padStart(5)} | ${line}`);
+    next++;
+  }
+  return out.join('\n');
 }
 
 export const TRIBUNAL_CANDIDATE_CONTRACT = [
@@ -160,7 +182,7 @@ export function buildTribunalReviewerTask(
   for (const file of changeset.files) {
     const from = file.oldPath ? ` (from ${file.oldPath})` : '';
     out.push(`### ${file.path} — ${file.status}${from}, +${file.additions} −${file.deletions}`);
-    out.push('```diff', file.patch.trimEnd(), '```', '');
+    out.push('```diff', annotatePatchLines(file.patch), '```', '');
   }
   if (changeset.skipped.length > 0) {
     out.push(
@@ -219,7 +241,7 @@ export function buildTribunalVerifierTask(
   if (diffs.length > 0) {
     out.push('## Changes in the cited files', '');
     for (const file of diffs) {
-      out.push(`### ${file.path}`, '```diff', file.patch.trimEnd(), '```', '');
+      out.push(`### ${file.path}`, '```diff', annotatePatchLines(file.patch), '```', '');
     }
   }
   out.push(...workspaceSection(context, workspace));

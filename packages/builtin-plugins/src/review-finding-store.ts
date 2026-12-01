@@ -242,9 +242,25 @@ export class JsonlFindingStore implements FindingStore {
               context,
             );
             match.events.push(relinkEvent);
+            // A Tribunal re-find of a Chimera finding carries verifier evidence the
+            // stored record lacks: keep it, or the stronger evidence is lost on relink.
+            const evidenceRecord =
+              finding.evidence && !match.finding.evidence
+                ? (() => {
+                    match.finding.evidence = finding.evidence;
+                    return (
+                      JSON.stringify({
+                        __finding: 1,
+                        data: match.finding,
+                      } satisfies FindingRecord) + LINE_SEPARATOR
+                    );
+                  })()
+                : '';
             await fsp.appendFile(
               this.filePath,
-              JSON.stringify({ __findingEvent: 1, data: relinkEvent }) + LINE_SEPARATOR,
+              evidenceRecord +
+                JSON.stringify({ __findingEvent: 1, data: relinkEvent }) +
+                LINE_SEPARATOR,
               { encoding: 'utf8', mode: SECRET_FILE_MODE },
             );
             result.relinked++;

@@ -371,6 +371,9 @@
     "packages/builtin-plugins/src/tribunal/snapshot.ts": [
       "scopeRoots"
     ],
+    "packages/builtin-plugins/src/tribunal/task.ts": [
+      "annotatePatchLines"
+    ],
     "packages/chronicle/src/project-server-client.ts": [
       "resolveChronicleProjectServerUrl"
     ],
