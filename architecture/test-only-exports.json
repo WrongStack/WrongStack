@@ -313,6 +313,15 @@
       "heartbeatLine",
       "resultSummary"
     ],
+    "packages/bench/src/review-recall.ts": [
+      "buildReviewRecallCorpus",
+      "hitsCase",
+      "oldSideLines",
+      "parseBlamePorcelain",
+      "parseTribunalSlashOutput",
+      "scoreTribunalRun",
+      "summarizeReviewRecall"
+    ],
     "packages/bench/src/suites/polyglot.ts": [
       "installDependencies",
       "prepareExercise"

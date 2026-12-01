@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T16:04:04.938Z",
+  "generatedAt": "2026-12-01T16:12:35.741Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6765,
-    "testFiles": 6705,
-    "sourceLines": 1385590,
+    "sourceFiles": 6766,
+    "testFiles": 6706,
+    "sourceLines": 1385968,
     "workspaceEdges": 268,
-    "moduleEdges": 19938,
+    "moduleEdges": 19939,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 2,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1084
+    "testOnlyExports": 1091
   },
   "errors": [
     "1 unexcepted module cycle(s)"
@@ -141,8 +141,8 @@
     {
       "name": "@wrongstack/bench",
       "dir": "packages/bench",
-      "sourceFiles": 33,
-      "testFiles": 71,
+      "sourceFiles": 34,
+      "testFiles": 72,
       "workspaceDependencies": [
         "@wrongstack/core"
       ],
@@ -155,7 +155,7 @@
         {
           "path": "packages/bench/tsconfig.test.json",
           "error": null,
-          "testFiles": 71
+          "testFiles": 72
         }
       ]
     },
@@ -5011,6 +5011,12 @@
       },
       {
         "file": "packages/bench/tests/report.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/bench/tests/review-recall.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44217,6 +44223,34 @@
     {
       "file": "packages/bench/src/orchestrate.ts",
       "name": "resultSummary"
+    },
+    {
+      "file": "packages/bench/src/review-recall.ts",
+      "name": "buildReviewRecallCorpus"
+    },
+    {
+      "file": "packages/bench/src/review-recall.ts",
+      "name": "hitsCase"
+    },
+    {
+      "file": "packages/bench/src/review-recall.ts",
+      "name": "oldSideLines"
+    },
+    {
+      "file": "packages/bench/src/review-recall.ts",
+      "name": "parseBlamePorcelain"
+    },
+    {
+      "file": "packages/bench/src/review-recall.ts",
+      "name": "parseTribunalSlashOutput"
+    },
+    {
+      "file": "packages/bench/src/review-recall.ts",
+      "name": "scoreTribunalRun"
+    },
+    {
+      "file": "packages/bench/src/review-recall.ts",
+      "name": "summarizeReviewRecall"
     },
     {
       "file": "packages/bench/src/suites/polyglot.ts",

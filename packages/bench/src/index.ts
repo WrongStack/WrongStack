@@ -83,6 +83,7 @@ export {
   writeInstancePrediction,
   writePredictionsJsonl,
 } from './report/predictions.js';
+export * from './review-recall.js';
 export { mapWithConcurrency, type RunWstackOptions, runWstack } from './runner.js';
 export {
   readSessionLogEvents,

@@ -19,6 +19,7 @@ import {
   type TribunalSnapshot,
   type TribunalTargetSpec,
   type TribunalVerdict,
+  type TribunalVerdictKind,
   toTribunalFindings,
   verifyFindingsAgainstDisk,
 } from '@wrongstack/builtin-plugins';
@@ -79,6 +80,9 @@ export interface TribunalVerdictCounts {
   unjudged: number;
 }
 
+/** A reviewer claim with the verifier's verdict, when one was given. */
+export type TribunalClaim = TribunalCandidate & { verdict?: TribunalVerdictKind | undefined };
+
 export interface TribunalRunResult {
   /**
    * `unverified`: the reviewer filed claims but no verifier judged any of them.
@@ -96,6 +100,8 @@ export interface TribunalRunResult {
   verdicts: TribunalVerdictCounts;
   /** Claims no verifier judged (a verifier batch died or ran out of time). */
   unjudged: TribunalCandidate[];
+  /** Every claim the reviewer filed, with the verifier's verdict when it gave one. */
+  claims: TribunalClaim[];
   /** Findings that survived verification and the anchor check, best first. */
   findings: ChimeraFinding[];
   /** Findings dropped because the cited file/line does not exist at the head. */
@@ -183,6 +189,7 @@ export async function runTribunalReview(input: TribunalRunInput): Promise<Tribun
   let findings: ChimeraFinding[] = [];
   let anchorFailures = 0;
   const unjudged: TribunalCandidate[] = [];
+  let claims: TribunalClaim[] = [];
 
   const checkpoint = (): void => {
     if (input.signal?.aborted) throw new TribunalAborted('cancelled');
@@ -215,6 +222,7 @@ export async function runTribunalReview(input: TribunalRunInput): Promise<Tribun
       rejectedCandidates,
       verdicts,
       unjudged,
+      claims: claims.length > 0 ? claims : candidates,
       findings,
       anchorFailures,
       ...(reviewerModel ? { reviewerModel } : {}),
@@ -362,6 +370,10 @@ export async function runTribunalReview(input: TribunalRunInput): Promise<Tribun
     }
 
     for (const { candidate, verdict } of judged) if (!verdict) unjudged.push(candidate);
+    claims = judged.map(({ candidate, verdict }) => ({
+      ...candidate,
+      ...(verdict ? { verdict: verdict.verdict } : {}),
+    }));
     if (unjudged.length === candidates.length) {
       return await finish(
         'unverified',

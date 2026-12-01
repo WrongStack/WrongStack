@@ -2,6 +2,7 @@ export {
   runTribunalReview,
   TRIBUNAL_REVIEWER_NAME,
   TRIBUNAL_VERIFIER_NAME,
+  type TribunalClaim,
   type TribunalRunInput,
   type TribunalRunResult,
   type TribunalStage,

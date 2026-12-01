@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-01T16:04:04.938Z
+**Generated:** 2026-12-01T16:12:35.741Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 51 |
-| Production source files | 6765 |
-| Production source lines | 1385590 |
-| Test files | 6705 |
+| Production source files | 6766 |
+| Production source lines | 1385968 |
+| Test files | 6706 |
 | Workspace dependency edges | 268 |
-| Relative module edges | 19938 |
+| Relative module edges | 19939 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 2 |
@@ -29,7 +29,7 @@
 |---|---:|---:|---|
 | @wrongstack/acp | 70 | 99 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/agent-catalog | 45 | 23 | @wrongstack/contracts, @wrongstack/persistence, @wrongstack/primitives |
-| @wrongstack/bench | 33 | 71 | @wrongstack/core |
+| @wrongstack/bench | 34 | 72 | @wrongstack/core |
 | @wrongstack/browser-tools | 14 | 28 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/builtin-plugins | 49 | 55 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/primitives |
 | @wrongstack/chronicle | 54 | 69 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
@@ -147,7 +147,7 @@ None.
 
 ## Exports only tests reference
 
-- 1084 runtime exports are referenced by tests and by no other production file.
+- 1091 runtime exports are referenced by tests and by no other production file.
 - Green coverage on one of these proves the function works, not that anything calls it.
 - The set is frozen in `architecture/test-only-exports.json`; the check fires on additions.
 

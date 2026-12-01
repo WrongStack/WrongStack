@@ -7,7 +7,11 @@ import {
 import type { SlashCommand } from '@wrongstack/contracts/types';
 import { fileAuthorStorageDir, getFullLog } from '@wrongstack/coordination';
 import type { Context } from '@wrongstack/core/agent';
-import { runTribunalReview, type TribunalStage } from '@wrongstack/runtime/tribunal';
+import {
+  runTribunalReview,
+  type TribunalRunResult,
+  type TribunalStage,
+} from '@wrongstack/runtime/tribunal';
 import type { SlashCommandContext } from './command-context.js';
 
 const HELP = [
@@ -144,7 +148,55 @@ export function buildTribunalCommand(opts: SlashCommandContext): SlashCommand {
         ...(signal ? { signal } : {}),
         onStage,
       });
-      return { message: result.markdown };
+      return { message: result.markdown, metadata: { tribunal: tribunalMetadata(result) } };
     },
+  };
+}
+
+/**
+ * The structured run, for `wstack --output-json "/tribunal …"` (scripts and the
+ * review benchmark): every finding with its evidence tier, and the claims no
+ * verifier judged, so reviewer-only and verified recall come from one run.
+ */
+export function tribunalMetadata(result: TribunalRunResult): Record<string, unknown> {
+  return {
+    status: result.status,
+    reportId: result.reportId,
+    target: result.targetLabel,
+    filesReviewed: result.filesReviewed,
+    candidates: result.candidates,
+    rejectedCandidates: result.rejectedCandidates,
+    verdicts: result.verdicts,
+    anchorFailures: result.anchorFailures,
+    reviewerModel: result.reviewerModel,
+    verifierModel: result.verifierModel,
+    inputTokens: result.inputTokens,
+    outputTokens: result.outputTokens,
+    costUsd: result.costUsd,
+    durationMs: result.durationMs,
+    failureReason: result.failureReason,
+    warnings: result.warnings,
+    findings: result.findings.map((f) => ({
+      file: f.location?.file,
+      line: f.location?.line,
+      tier: f.evidence?.tier,
+      severity: f.severity,
+      category: f.category,
+      title: f.title,
+    })),
+    claims: result.claims.map((c) => ({
+      file: c.file,
+      line: c.line,
+      severity: c.severity,
+      category: c.category,
+      title: c.title,
+      verdict: c.verdict ?? null,
+    })),
+    unjudged: result.unjudged.map((c) => ({
+      file: c.file,
+      line: c.line,
+      severity: c.severity,
+      title: c.title,
+    })),
   };
 }
