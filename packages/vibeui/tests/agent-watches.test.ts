@@ -127,7 +127,7 @@ describe('agent watches in VibeUI', () => {
     const row = view.host.querySelector('.agent-watch-notice');
     expect(row?.textContent).toContain('timer wk-2');
     expect(row?.textContent).not.toContain('line 4');
-    act(() => (row?.querySelector('button') as HTMLButtonElement).click());
+    act(() => (row?.querySelector('button') as HTMLButtonElement | null)?.click());
     expect(row?.textContent).toContain('line 5');
     view.unmount();
   });

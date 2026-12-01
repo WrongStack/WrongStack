@@ -140,5 +140,6 @@ export function agentWatchNoticeLines(
   max: number,
 ): { lines: string[]; more: number } {
   const all = (notice.body ?? '').split('\n').filter((line) => line.trim() !== '');
-  return { lines: all.slice(0, Math.max(0, max)), more: Math.max(0, all.length - max) };
+  const lines = all.slice(0, Math.max(0, max));
+  return { lines, more: all.length - lines.length };
 }

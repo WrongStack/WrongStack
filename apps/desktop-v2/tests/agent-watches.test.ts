@@ -137,7 +137,7 @@ describe('agent watches', () => {
     expect(row?.textContent).toContain('timer wk-2');
     expect(row?.textContent).toContain('line 3');
     expect(row?.textContent).not.toContain('line 4');
-    act(() => (row?.querySelector('button') as HTMLButtonElement).click());
+    act(() => (row?.querySelector('button') as HTMLButtonElement | null)?.click());
     expect(row?.textContent).toContain('line 6');
     view.unmount();
   });

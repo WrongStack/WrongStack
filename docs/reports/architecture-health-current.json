@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T23:56:06.380Z",
+  "generatedAt": "2026-12-01T00:00:35.555Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 51,
     "sourceFiles": 6746,
-    "testFiles": 6686,
-    "sourceLines": 1381520,
+    "testFiles": 6687,
+    "sourceLines": 1381521,
     "workspaceEdges": 268,
     "moduleEdges": 19877,
     "nonCommandSlashImports": 0,
@@ -1235,7 +1235,7 @@
       "name": "@wrongstack/webui-protocol",
       "dir": "packages/webui-protocol",
       "sourceFiles": 32,
-      "testFiles": 22,
+      "testFiles": 23,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1250,7 +1250,7 @@
         {
           "path": "packages/webui-protocol/tsconfig.test.json",
           "error": null,
-          "testFiles": 22
+          "testFiles": 23
         }
       ]
     },
@@ -34676,6 +34676,12 @@
       },
       {
         "file": "packages/vibeui/tests/workspace-view-menu-label.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-protocol/tests/agent-watch.test.ts",
         "projects": [
           "root-node"
         ]
