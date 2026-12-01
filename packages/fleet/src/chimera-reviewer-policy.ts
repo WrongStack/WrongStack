@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import * as path from 'node:path';
 import type { SubagentConfig, TextBlock } from '@wrongstack/contracts/types';
 
 const PROJECT_CONTEXT_BLOCK =
@@ -102,4 +104,24 @@ export function isTribunalJudge(config: SubagentConfig): boolean {
 /** The Chimera reviewer surface with Tribunal's narrower tool set, reapplied after overrides. */
 export function constrainTribunalJudge(config: SubagentConfig): SubagentConfig {
   return { ...constrainChimeraReviewer(config), tools: [...TRIBUNAL_JUDGE_READ_ONLY_TOOLS] };
+}
+
+/** Written last into every completed Tribunal head export (see builtin-plugins tribunal/snapshot.ts). */
+export const TRIBUNAL_SNAPSHOT_MARKER = '.tribunal-snapshot-complete';
+
+/**
+ * Whether `dir` is a completed Tribunal head export: `…/tribunal/snapshots/<tree>`
+ * holding the completion marker. A judge's project root moves to its working
+ * directory only then, so a subagent that merely takes a judge's name cannot
+ * widen its file access to an arbitrary directory.
+ */
+export function isTribunalSnapshotRoot(dir: string): boolean {
+  const parts = path.resolve(dir).split(/[\\/]+/);
+  const n = parts.length;
+  return (
+    n >= 3 &&
+    parts[n - 3] === 'tribunal' &&
+    parts[n - 2] === 'snapshots' &&
+    existsSync(path.join(dir, TRIBUNAL_SNAPSHOT_MARKER))
+  );
 }

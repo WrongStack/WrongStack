@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { JsonlFindingStore, JsonlReportStore } from '@wrongstack/builtin-plugins';
 import type { Config, SubagentConfig, TaskResult, TaskSpec } from '@wrongstack/contracts/types';
+import { isTribunalSnapshotRoot } from '@wrongstack/fleet';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runTribunalReview } from '../src/tribunal/index.js';
 
@@ -173,6 +174,8 @@ describe('runTribunalReview', () => {
     // Both judges read the exported head, never the working tree.
     expect(reviewer.config.cwd).toBe(result.snapshot?.root);
     expect(result.snapshot?.kind).toBe('export');
+    // The fleet only moves a judge's project root into a marked export: keep them in step.
+    expect(isTribunalSnapshotRoot(result.snapshot!.root)).toBe(true);
     expect(reviewer.task).toContain('src/use.ts:2');
     expect(result.reviewerModel).toBe('alpha/reviewer-m');
     expect(result.verifierModel).toBe('beta/verifier-m');
@@ -217,7 +220,7 @@ describe('runTribunalReview', () => {
     expect(result.failureReason).toMatch(/without a candidates JSON/);
   });
 
-  it('keeps unjudged claims out of the findings when the verifier dies', async () => {
+  it('reports a dead verifier as unverified, never as a clean review', async () => {
     const { director } = scriptedDirector(({ config: c }) =>
       c.name === 'tribunal-reviewer' ? { result: candidatesReply } : new Error('verifier down'),
     );
@@ -228,12 +231,19 @@ describe('runTribunalReview', () => {
       projectDir,
       sessionId: 'sess-4',
       spec: { kind: 'commit', rev: changeSha },
-      persist: false,
     });
-    expect(result.status).toBe('success');
+    expect(result.status).toBe('unverified');
     expect(result.verdicts.unjudged).toBe(2);
     expect(result.findings).toEqual([]);
-    expect(result.warnings.join('\n')).toMatch(/verifier failed/);
+    expect(result.unjudged.map((c) => c.title)).toEqual(['zero guard removed', 'half overflows']);
+    expect(result.failureReason).toMatch(/no verifier judged the 2 claim/);
+    expect(result.markdown).toContain('**Not verified:**');
+    expect(result.markdown).toContain('[UNVERIFIED] high — zero guard removed');
+    expect(result.markdown).not.toContain('No defects survived');
+    const report = await new JsonlReportStore(projectDir).get(result.reportId);
+    expect(report).toMatchObject({ reviewStatus: 'failed' });
+    expect(report?.failureReason).toMatch(/no verifier judged/);
+    expect(report?.files).toEqual([{ path: 'src/divide.ts', status: 'modified' }]);
   });
 
   it('returns empty without spawning anything when nothing changed', async () => {

@@ -31,7 +31,13 @@ export interface MaterializeSnapshotOptions {
   keep?: number | undefined;
 }
 
-export const TRIBUNAL_FULL_TREE_MAX_BYTES = 32 * 1024 * 1024;
+/**
+ * A scoped export hides every file outside the changed packages: a judge then
+ * "confirms" a symbol is missing that merely lives elsewhere, and the anchor
+ * check drops a true claim citing it. Full exports are the default; scoping is
+ * kept only for trees too large to copy at all.
+ */
+export const TRIBUNAL_FULL_TREE_MAX_BYTES = 2 * 1024 * 1024 * 1024;
 const COMPLETE_MARKER = '.tribunal-snapshot-complete';
 const MANIFESTS = ['package.json', 'Cargo.toml', 'pyproject.toml', 'go.mod', 'pom.xml'];
 const STALE_PARTIAL_MS = 60 * 60 * 1000;
@@ -144,7 +150,7 @@ export async function materializeHeadSnapshot(
     name = `${treeSha}-${scopeKey}`;
   }
   const root = path.join(options.snapshotsDir, name);
-  const keep = options.keep ?? 3;
+  const keep = options.keep ?? 2;
   const scope = full ? 'full' : 'scoped';
 
   if (await fsp.stat(path.join(root, COMPLETE_MARKER)).catch(() => null)) {

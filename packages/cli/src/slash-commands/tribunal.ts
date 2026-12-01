@@ -1,9 +1,12 @@
 import * as path from 'node:path';
-import { parseTribunalTarget, type TribunalTargetSpec } from '@wrongstack/builtin-plugins';
+import {
+  createTribunalGit,
+  parseTribunalTarget,
+  type TribunalTargetSpec,
+} from '@wrongstack/builtin-plugins';
 import type { SlashCommand } from '@wrongstack/contracts/types';
 import { fileAuthorStorageDir, getFullLog } from '@wrongstack/coordination';
 import type { Context } from '@wrongstack/core/agent';
-import { projectSlug } from '@wrongstack/core/utils';
 import { runTribunalReview, type TribunalStage } from '@wrongstack/runtime/tribunal';
 import type { SlashCommandContext } from './command-context.js';
 
@@ -54,24 +57,34 @@ export function parseTribunalArgs(args: string): ParsedArgs {
   return out;
 }
 
-/** Repo-relative paths whose latest recorded author is this session. */
-async function sessionOwnedPaths(
-  globalRoot: string,
-  cwd: string,
+/**
+ * Repo-relative paths whose latest recorded author is this session. The log
+ * stores paths relative to the project root it was written for (or absolute),
+ * with the same session id the agent context carries.
+ */
+export async function sessionOwnedPaths(
+  storage: { globalRoot: string; projectSlug: string; projectRoot: string },
+  repoRoot: string,
   sessionId: string,
 ): Promise<string[]> {
   const log = await getFullLog({
-    storageDir: fileAuthorStorageDir({ globalRoot, projectSlug: projectSlug(cwd) }),
-    projectRoot: cwd,
-  }).catch(() => ({ entries: [] }));
+    storageDir: fileAuthorStorageDir(storage),
+    projectRoot: storage.projectRoot,
+  }).catch(() => ({ projectRoot: storage.projectRoot, entries: [] }));
+  const base = log.projectRoot || storage.projectRoot;
   const latest = new Map<string, string | undefined>();
   for (const entry of log.entries) {
-    const abs = path.resolve(cwd, entry.filePath);
-    latest.set(path.relative(cwd, abs).replaceAll('\\', '/'), entry.sessionId);
+    const rel = path.relative(repoRoot, path.resolve(base, entry.filePath)).replaceAll('\\', '/');
+    latest.set(rel, entry.sessionId);
   }
   return [...latest]
-    .filter(([rel, owner]) => owner === sessionId && !rel.startsWith('..'))
+    .filter(([rel, owner]) => owner === sessionId && rel && !rel.startsWith('..'))
     .map(([rel]) => rel);
+}
+
+async function repoTopLevel(cwd: string): Promise<string | null> {
+  const result = await createTribunalGit(cwd)(['rev-parse', '--show-toplevel']);
+  return result.code === 0 ? path.resolve(result.stdout.trim()) : null;
 }
 
 export function buildTribunalCommand(opts: SlashCommandContext): SlashCommand {
@@ -94,14 +107,14 @@ export function buildTribunalCommand(opts: SlashCommandContext): SlashCommand {
         };
       }
       const sessionId = ctx.session?.id ?? 'unknown-session';
-      const cwd = ctx.cwd;
-      const globalRoot = opts.paths?.globalRoot;
-      if (!globalRoot)
-        return { message: '⚖️ Tribunal cannot locate the WrongStack data directory.' };
+      const paths = opts.paths;
+      if (!paths) return { message: '⚖️ Tribunal cannot locate the WrongStack data directory.' };
+      const repoRoot = await repoTopLevel(ctx.cwd);
+      if (!repoRoot) return { message: `⚖️ ${ctx.cwd} is not inside a git repository.` };
 
       let spec: TribunalTargetSpec = target.spec;
       if (spec.kind === 'session') {
-        const owned = await sessionOwnedPaths(globalRoot, cwd, sessionId);
+        const owned = await sessionOwnedPaths(paths, repoRoot, sessionId);
         if (owned.length === 0) {
           return {
             message:
@@ -116,17 +129,19 @@ export function buildTribunalCommand(opts: SlashCommandContext): SlashCommand {
       const onStage = (stage: TribunalStage, detail: string): void => {
         opts.renderer.writeInfo(`⚖️ ${stage}: ${detail}`);
       };
+      // A signal already aborted belongs to an earlier interrupted turn, not to this command.
+      const signal = ctx.signal && !ctx.signal.aborted ? ctx.signal : undefined;
       const result = await runTribunalReview({
         director,
         config,
-        cwd,
-        projectDir: path.join(globalRoot, 'projects', projectSlug(cwd)),
+        cwd: repoRoot,
+        projectDir: paths.projectDir,
         sessionId,
         spec,
         persist: parsed.persist,
         ...(parsed.showPlausible !== undefined ? { showPlausible: parsed.showPlausible } : {}),
         ...(parsed.maxFindings !== undefined ? { maxFindings: parsed.maxFindings } : {}),
-        ...(ctx.signal ? { signal: ctx.signal } : {}),
+        ...(signal ? { signal } : {}),
         onStage,
       });
       return { message: result.markdown };

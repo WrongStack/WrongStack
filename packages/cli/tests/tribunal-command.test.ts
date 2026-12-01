@@ -87,14 +87,19 @@ function makeDirector(reply: (config: SubagentConfig) => string) {
 function setup(director: unknown) {
   const info: string[] = [];
   const opts = {
-    paths: { globalRoot: home },
+    paths: {
+      globalRoot: home,
+      projectSlug: projectSlug(repo),
+      projectRoot: repo,
+      projectDir: path.join(home, 'projects', projectSlug(repo)),
+    },
     configStore: { get: () => ({ provider: 'p', model: 'm', fallbackAuto: false }) },
     renderer: { writeInfo: (text: string) => info.push(text) },
     ensureReviewDirector: async () => director,
   } as unknown as SlashCommandContext;
   const ctx = {
     cwd: repo,
-    session: { id: 'sess-me' },
+    session: { id: '2026-12-01/sess_ME' },
     provider: { id: 'p' },
     model: 'm',
   } as unknown as Context;
@@ -135,8 +140,8 @@ describe('/tribunal', () => {
     await fs.writeFile(path.join(repo, 'a.ts'), 'export const a = 2;\n');
     await fs.writeFile(path.join(repo, 'peer.ts'), 'export const p = 2;\n');
     await recordAuthors([
-      { filePath: path.join(repo, 'a.ts'), sessionId: 'sess-me' },
-      { filePath: 'peer.ts', sessionId: 'sess-peer' },
+      { filePath: 'a.ts', sessionId: '2026-12-01/sess_ME' },
+      { filePath: path.join(repo, 'peer.ts'), sessionId: '2026-12-01/sess_PEER' },
     ]);
     const { director, spawned } = makeDirector(() => JSON.stringify({ candidates: [] }));
     const { command, ctx, info } = setup(director);
@@ -147,5 +152,29 @@ describe('/tribunal', () => {
     expect(spawned[0]?.task).toContain('### a.ts');
     expect(spawned[0]?.task).not.toContain('peer.ts');
     expect(info.some((line) => line.startsWith('⚖️ review:'))).toBe(true);
+  });
+
+  it('resolves owned paths against the repository root when cwd is a subdirectory', async () => {
+    await fs.mkdir(path.join(repo, 'sub'));
+    await fs.writeFile(path.join(repo, 'a.ts'), 'export const a = 3;\n');
+    await recordAuthors([{ filePath: 'a.ts', sessionId: '2026-12-01/sess_ME' }]);
+    const { director, spawned } = makeDirector(() => JSON.stringify({ candidates: [] }));
+    const { command, ctx } = setup(director);
+    (ctx as { cwd: string }).cwd = path.join(repo, 'sub');
+    await command.run('--no-save', ctx);
+    expect(spawned[0]?.task).toContain('### a.ts');
+  });
+
+  it('ignores a signal left aborted by an earlier interrupted turn', async () => {
+    await fs.writeFile(path.join(repo, 'a.ts'), 'export const a = 4;\n');
+    await recordAuthors([{ filePath: 'a.ts', sessionId: '2026-12-01/sess_ME' }]);
+    const { director, spawned } = makeDirector(() => JSON.stringify({ candidates: [] }));
+    const { command, ctx } = setup(director);
+    const stale = new AbortController();
+    stale.abort();
+    (ctx as { signal?: AbortSignal }).signal = stale.signal;
+    const out = await command.run('--no-save', ctx);
+    expect(out?.message).not.toContain('cancelled');
+    expect(spawned).toHaveLength(1);
   });
 });

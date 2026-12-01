@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T15:46:22.619Z",
+  "generatedAt": "2026-12-01T15:57:23.404Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 51,
     "sourceFiles": 6765,
-    "testFiles": 6703,
-    "sourceLines": 1385440,
+    "testFiles": 6704,
+    "sourceLines": 1385541,
     "workspaceEdges": 268,
     "moduleEdges": 19938,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 2,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1082
+    "testOnlyExports": 1083
   },
   "errors": [
     "1 unexcepted module cycle(s)"
@@ -457,7 +457,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 65,
-      "testFiles": 43,
+      "testFiles": 44,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 43
+          "testFiles": 44
         }
       ]
     },
@@ -18031,6 +18031,12 @@
       },
       {
         "file": "packages/fleet/tests/status-broadcast-removed-timer.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/fleet/tests/tribunal-judge-policy.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45309,6 +45315,10 @@
     {
       "file": "packages/fleet/src/acp-wrongstack-bridge.ts",
       "name": "wstackToolsCommand"
+    },
+    {
+      "file": "packages/fleet/src/chimera-reviewer-policy.ts",
+      "name": "TRIBUNAL_SNAPSHOT_MARKER"
     },
     {
       "file": "packages/fleet/src/host-explore-companion.ts",

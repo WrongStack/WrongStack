@@ -69,12 +69,21 @@ export function renderTribunalReport(
     );
   }
 
-  if (visible.length === 0) {
+  if (result.status === 'unverified') {
+    out.push(
+      `**Not verified:** ${result.failureReason ?? 'no verifier judged the claims'}`,
+      '',
+      'The reviewer filed the claims below, but no verifier judged them. This is neither a clean review nor a list of confirmed defects:',
+      '',
+    );
+  } else if (visible.length === 0) {
     const hidden = result.findings.length;
     out.push(
       hidden > 0
         ? `No confirmed defects. ${hidden} plausible claim(s) hidden — rerun with \`--plausible\` to list them.`
-        : 'No defects survived verification.',
+        : result.unjudged.length > 0
+          ? 'No judged claim survived verification; the unjudged ones are listed below.'
+          : 'No defects survived verification.',
     );
   } else {
     for (const [i, f] of visible.entries()) out.push(...findingBlock(f, i));
@@ -84,6 +93,14 @@ export function renderTribunalReport(
         options.showPlausible
           ? `…and ${rest} more in the stored report.`
           : `…and ${rest} more (plausible or over the limit) in the stored report.`,
+      );
+    }
+  }
+  if (result.unjudged.length > 0) {
+    out.push('', `#### Unjudged claims (${result.unjudged.length})`);
+    for (const c of result.unjudged) {
+      out.push(
+        `- [UNVERIFIED] ${c.severity} — ${c.title} \`${c.file}${c.line ? `:${c.line}` : ''}\`: ${c.failureScenario}`,
       );
     }
   }

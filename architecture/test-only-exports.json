@@ -897,6 +897,9 @@
       "wstackLaunch",
       "wstackToolsCommand"
     ],
+    "packages/fleet/src/chimera-reviewer-policy.ts": [
+      "TRIBUNAL_SNAPSHOT_MARKER"
+    ],
     "packages/fleet/src/host-explore-companion.ts": [
       "formatExploreNote"
     ],

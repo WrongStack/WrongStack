@@ -51,6 +51,7 @@ import {
   constrainTribunalJudge,
   isChimeraReviewer,
   isTribunalJudge,
+  isTribunalSnapshotRoot,
 } from './chimera-reviewer-policy.js';
 import {
   constrainExploreCompanion,
@@ -427,7 +428,7 @@ export function createHostSubagentFactory(
       tokenCounter: subTokenCounter,
       cwd: subCwd,
       // A Tribunal judge reads an exported head snapshot outside the repository.
-      projectRoot: tribunalJudge ? subCwd : host.deps.projectRoot,
+      projectRoot: tribunalJudge && isTribunalSnapshotRoot(subCwd) ? subCwd : host.deps.projectRoot,
       allowOutsideProjectRoot:
         companion || lightweightProbe
           ? false

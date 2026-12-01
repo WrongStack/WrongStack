@@ -27,6 +27,7 @@ import type { Director as FleetDirector } from '@wrongstack/coordination';
 import { readBundledInstructionText, toErrorMessage } from '@wrongstack/core/utils';
 import {
   applyChimeraReviewerReadOnlyPolicy,
+  REVIEWER_MIN_ATTEMPT_MS,
   type ReviewerAttempt,
 } from '../chimera/chimera-reviewer-policy.js';
 import { attemptLabel, runSubagentModelLadder } from '../chimera/chimera-subagent-ladder.js';
@@ -43,6 +44,8 @@ type Director = Pick<FleetDirector, 'spawn' | 'assign' | 'awaitTasks' | 'termina
 export const TRIBUNAL_REVIEWER_NAME = 'tribunal-reviewer';
 export const TRIBUNAL_VERIFIER_NAME = 'tribunal-verifier';
 const VERIFIER_BATCH = 8;
+/** Time held back from the reviewer so the verifier can always start. */
+const VERIFIER_RESERVE_MS = 5 * 60_000;
 /** On-demand and awaited by the caller, so bounded tighter than background Chimera. */
 const DEFAULT_BUDGET_MS = 20 * 60_000;
 
@@ -77,14 +80,22 @@ export interface TribunalVerdictCounts {
 }
 
 export interface TribunalRunResult {
-  status: 'success' | 'failed' | 'empty' | 'aborted';
+  /**
+   * `unverified`: the reviewer filed claims but no verifier judged any of them.
+   * That is neither clean nor confirmed, and is never reported as either.
+   */
+  status: 'success' | 'unverified' | 'failed' | 'empty' | 'aborted';
   reportId: string;
   targetLabel: string;
   filesReviewed: number;
   filesSkipped: number;
+  /** Reviewed paths and their change kind, for the stored report. */
+  files: Array<{ path: string; status: 'added' | 'modified' }>;
   candidates: number;
   rejectedCandidates: number;
   verdicts: TribunalVerdictCounts;
+  /** Claims no verifier judged (a verifier batch died or ran out of time). */
+  unjudged: TribunalCandidate[];
   /** Findings that survived verification and the anchor check, best first. */
   findings: ChimeraFinding[];
   /** Findings dropped because the cited file/line does not exist at the head. */
@@ -171,12 +182,17 @@ export async function runTribunalReview(input: TribunalRunInput): Promise<Tribun
   let verifierModel: string | undefined;
   let findings: ChimeraFinding[] = [];
   let anchorFailures = 0;
+  const unjudged: TribunalCandidate[] = [];
 
   const checkpoint = (): void => {
     if (input.signal?.aborted) throw new TribunalAborted('cancelled');
     if (Date.now() > deadline) throw new Error('Tribunal time budget exhausted');
   };
   const remainingMs = (): number => Math.max(0, deadline - Date.now());
+  // The reviewer must not starve the verifier: a ladder refuses to start a rung
+  // with less than its minimum attempt time, which would leave every claim unjudged.
+  const reviewerBudgetMs = (): number =>
+    Math.max(REVIEWER_MIN_ATTEMPT_MS, remainingMs() - VERIFIER_RESERVE_MS);
 
   const finish = async (
     status: TribunalRunResult['status'],
@@ -191,9 +207,14 @@ export async function runTribunalReview(input: TribunalRunInput): Promise<Tribun
       targetLabel: context?.target.label ?? describeSpec(input.spec),
       filesReviewed: context?.changeset.files.length ?? 0,
       filesSkipped: context?.changeset.skipped.length ?? 0,
+      files: (context?.changeset.files ?? []).map((f) => ({
+        path: f.path,
+        status: f.status === 'added' ? ('added' as const) : ('modified' as const),
+      })),
       candidates: candidates.length,
       rejectedCandidates,
       verdicts,
+      unjudged,
       findings,
       anchorFailures,
       ...(reviewerModel ? { reviewerModel } : {}),
@@ -256,7 +277,7 @@ export async function runTribunalReview(input: TribunalRunInput): Promise<Tribun
     const review = await runSubagentModelLadder({
       director: input.director,
       ladder: reviewLadder,
-      budgetMs: remainingMs(),
+      budgetMs: reviewerBudgetMs(),
       buildConfig: (attempt, timeoutMs) =>
         judgeConfig(TRIBUNAL_REVIEWER_NAME, reviewerPrompt, snapshot!.root, attempt, timeoutMs),
       buildTask: () => reviewerTask,
@@ -287,8 +308,19 @@ export async function runTribunalReview(input: TribunalRunInput): Promise<Tribun
     const verifyLadder = tribunalVerifierLadder(input.config, tribunal, reviewerAttempt.provider);
     const judged: JudgedCandidate[] = [];
     for (let i = 0; i < candidates.length; i += VERIFIER_BATCH) {
-      checkpoint();
+      if (input.signal?.aborted) throw new TribunalAborted('cancelled');
       const batch = candidates.slice(i, i + VERIFIER_BATCH);
+      if (remainingMs() < REVIEWER_MIN_ATTEMPT_MS) {
+        // Out of time: the rest stay unjudged and are reported as such, never dropped.
+        warnings.push(
+          `time budget ran out before claims ${i + 1}–${candidates.length} were judged`,
+        );
+        for (const candidate of candidates.slice(i)) {
+          verdicts.unjudged++;
+          judged.push({ candidate });
+        }
+        break;
+      }
       input.onStage?.(
         'verify',
         `claims ${i + 1}–${i + batch.length} of ${candidates.length} on ${attemptLabel(verifyLadder[0]!)}`,
@@ -327,6 +359,14 @@ export async function runTribunalReview(input: TribunalRunInput): Promise<Tribun
         verdicts[verdict?.verdict ?? 'unjudged']++;
         judged.push({ candidate, ...(verdict ? { verdict } : {}) });
       }
+    }
+
+    for (const { candidate, verdict } of judged) if (!verdict) unjudged.push(candidate);
+    if (unjudged.length === candidates.length) {
+      return await finish(
+        'unverified',
+        `no verifier judged the ${candidates.length} claim(s): ${warnings.join('; ') || 'no verdicts returned'}`,
+      );
     }
 
     // ── Anchor check + operator suppressions ───────────────────────────
@@ -386,7 +426,7 @@ async function persistTribunalRun(
     reviewerModel: result.reviewerModel ?? 'unknown',
     source: 'tribunal',
     reviewStatus: result.status === 'success' ? 'success' : 'failed',
-    files: [],
+    files: result.files,
     counts,
     totalFindings: result.findings.length,
     unparseableCount: result.rejectedCandidates,
