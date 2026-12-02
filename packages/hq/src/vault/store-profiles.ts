@@ -39,6 +39,7 @@ export const HQ_VAULT_WIRE_FAMILIES: readonly WireFamily[] = [
   'github-copilot',
   'google',
   'google-antigravity',
+  'kiro',
 ];
 
 export interface HqVaultProfileFields {

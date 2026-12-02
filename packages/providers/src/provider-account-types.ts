@@ -10,6 +10,15 @@ export interface OAuthRefreshedTokens {
   idToken?: string | undefined;
   oauthClientId?: string | undefined;
   oauthSubject?: string | undefined;
+  /** Kiro profile ARN and region/auth metadata (Kiro only). */
+  profileArn?: string | undefined;
+  kiroRegion?: string | undefined;
+  kiroAuthMethod?: 'idc' | 'desktop' | 'external-idp' | 'apikey' | undefined;
+  kiroStartUrl?: string | undefined;
+  kiroTokenEndpoint?: string | undefined;
+  kiroIsEnterprise?: boolean | undefined;
+  kiroClientId?: string | undefined;
+  kiroClientSecret?: string | undefined;
 }
 
 /** One picker-visible model as a provider's live catalog describes it. */

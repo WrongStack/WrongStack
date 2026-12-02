@@ -6,6 +6,7 @@ import type {
 } from '@wrongstack/contracts/types';
 import { ProviderAuthRegistry } from '@wrongstack/core/registry';
 import { createAntigravityAuthStrategy } from './antigravity.js';
+import { createKiroAuthStrategies } from '../kiro/auth.js';
 import { createChatGPTDirectAuthStrategy } from './chatgpt-direct.js';
 import { beginOAuthLogin } from './legacy.js';
 import { createOpenRouterAuthStrategy } from './openrouter.js';
@@ -82,6 +83,7 @@ export const BUILTIN_PROVIDER_AUTH_STRATEGIES: readonly ProviderAuthStrategy[] =
   createKimiAuthStrategy(),
   createMetaAuthStrategy(),
   createChatGPTDirectAuthStrategy(),
+  ...createKiroAuthStrategies(),
 ];
 
 /**

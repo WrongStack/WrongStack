@@ -71,6 +71,19 @@ export {
   type ExternalCredentialRefresher,
   setExternalCredentialRefresher,
 } from './external-credential-refresh.js';
+export {
+  decodeKiroEventStream,
+  decodeKiroHeaders,
+  getCachedModels as getKiroModels,
+  isApiKey as isKiroApiKey,
+  KIRO_MODEL_IDS,
+  KiroProvider,
+  type KiroProviderCredentials,
+  type KiroProviderOptions,
+  loginKiroApiKeyOutcome,
+  loginKiroWithApiKey,
+  resolveKiroModel,
+} from './kiro/index.js';
 export { CAPABILITIES_BY_FAMILY, capabilitiesForFamily } from './family-capabilities.js';
 export {
   type CopilotCredentials,

@@ -30,6 +30,16 @@
     "docsUrl": "https://aistudio.google.com/apikey"
   },
   {
+    "id": "kiro",
+    "name": "Kiro",
+    "family": "kiro",
+    "description": "Claude, GPT, and open models with Kiro subscription or API key",
+    "icon": "👻",
+    "color": "from-primary/12 to-primary/5 border-primary/30 hover:border-primary/50",
+    "keyPlaceholder": "ksk_...",
+    "docsUrl": "https://kiro.dev/docs/"
+  },
+  {
     "id": "opencode-go",
     "name": "OpenCode Go",
     "family": "openai-compatible",

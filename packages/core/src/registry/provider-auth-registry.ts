@@ -79,7 +79,11 @@ export class ProviderAuthRegistry {
       throw new Error(`Provider auth strategy "${id}" needs an interaction type`);
     }
     for (const interactionType of strategy.interactionTypes) {
-      if (interactionType !== 'browser' && interactionType !== 'device_code') {
+      if (
+        interactionType !== 'browser' &&
+        interactionType !== 'device_code' &&
+        interactionType !== 'none'
+      ) {
         throw new Error(
           `Provider auth strategy "${id}" has invalid interaction type "${String(interactionType)}"`,
         );

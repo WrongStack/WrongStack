@@ -106,6 +106,7 @@ const FAMILY_TITLE: Record<string, string> = {
   'openai-codex': 'OpenAI',
   google: 'Google',
   'google-antigravity': 'Google',
+  kiro: 'Kiro',
   'github-copilot': 'GitHub Copilot',
   'openai-compatible': 'OpenAI-compatible',
 };
@@ -130,6 +131,7 @@ const SIGN_IN_FAMILIES = new Set([
   'openai-codex',
   'github-copilot',
   'google-antigravity',
+  'kiro',
   'anthropic-oauth',
 ]);
 

@@ -161,6 +161,30 @@ export async function buildProviderFactoriesFromRegistry(
     });
   }
 
+  // Kiro is a native transport that is not published in models.dev. Register
+  // it unconditionally so an env-only KIRO_API_KEY or a saved Kiro account can
+  // build even when the catalog is unavailable or omits it.
+  if (!factories.some((factory) => factory.type === 'kiro')) {
+    const kiro: ResolvedProvider = {
+      id: 'kiro',
+      name: 'Kiro',
+      family: 'kiro',
+      apiBase: 'https://runtime.us-east-1.kiro.dev/',
+      envVars: ['KIRO_API_KEY'],
+      models: [],
+      npm: undefined,
+    };
+    factories.push({
+      type: 'kiro',
+      family: 'kiro',
+      create: (cfg: ProviderConfig) => {
+        const provider = makeProvider(kiro, cfg, 'kiro', cfg.type || 'kiro');
+        bindProviderCatalogId(provider, 'kiro');
+        return provider;
+      },
+    });
+  }
+
   // AI SDK 7 transport for Vercel AI Gateway model ids (`provider/model`).
   factories.push(createAiGatewayProviderFactory());
 

@@ -36,6 +36,7 @@ export const providersCmd: SubcommandHandler = async (args, deps) => {
       'github-copilot': [],
       google: [],
       'google-antigravity': [],
+      kiro: [],
       unsupported: [],
     };
     for (const p of all) byFamily[p.family].push(p);

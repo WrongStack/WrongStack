@@ -237,13 +237,20 @@ export class HqVaultSignIns {
       strategyId,
       providerId: session.providerId,
       profileId: requestedProfileId ?? session.providerId,
-      phase: session.interaction.type === 'device_code' ? 'awaiting_code' : 'awaiting_browser',
+      phase:
+        session.interaction.type === 'device_code'
+          ? 'awaiting_code'
+          : session.interaction.type === 'none'
+            ? 'exchanging'
+            : 'awaiting_browser',
       ...(session.interaction.type === 'device_code'
         ? {
             verificationUri: session.interaction.verificationUri,
             userCode: session.interaction.userCode,
           }
-        : { authorizeUrl: session.interaction.authorizeUrl, bound: session.interaction.bound }),
+        : session.interaction.type === 'browser'
+          ? { authorizeUrl: session.interaction.authorizeUrl, bound: session.interaction.bound }
+          : {}),
     };
     const attempt: Attempt = {
       view,
@@ -266,7 +273,11 @@ export class HqVaultSignIns {
     // The pasted-code path may run beside that callback over the same
     // authorization code, so a failure here only settles the attempt once no
     // sibling completion can still finish the sign-in.
-    if (session.interaction.type === 'device_code' || session.interaction.bound) {
+    if (
+      session.interaction.type === 'device_code' ||
+      session.interaction.type === 'none' ||
+      session.interaction.bound
+    ) {
       this.beginCompletion(attempt);
       void session
         .waitForCompletion(controller.signal)

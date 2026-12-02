@@ -26,6 +26,7 @@ import {
   waitForLease,
   withLeasedValue,
 } from './leased-credentials.js';
+import { KiroProvider } from './kiro/index.js';
 import { isMiniMaxHost, isMiniMaxProviderId, MiniMaxProvider } from './minimax.js';
 import { OpenAIProvider } from './openai.js';
 import { OpenAICodexProvider } from './openai-codex.js';
@@ -560,6 +561,42 @@ function buildProviderWithKey(
         // to make.
         ...(resolveAntigravityClient(cfg) ?? {}),
         onRefresh: persistence.onRefresh,
+      });
+    }
+    case 'kiro': {
+      const entry = resolveActiveKeyEntry(cfg);
+      const parsedExpiry = entry?.expiresAt ? Date.parse(entry.expiresAt) : Number.NaN;
+      const persistence = oauthPersistenceCallbacks(id, cfg, expectDefined(apiKey));
+      return new KiroProvider({
+        id,
+        credentials: {
+          accessToken: expectDefined(apiKey),
+          refreshToken: entry?.refreshToken,
+          expiresAt: Number.isFinite(parsedExpiry) ? parsedExpiry : undefined,
+          authMethod: entry?.kiroAuthMethod,
+          region: entry?.kiroRegion,
+          profileArn: entry?.profileArn,
+          clientId: entry?.kiroClientId,
+          clientSecret: entry?.kiroClientSecret,
+          tokenEndpoint: entry?.kiroTokenEndpoint,
+          startUrl: entry?.kiroStartUrl,
+          isEnterprise: entry?.kiroIsEnterprise,
+        },
+        onRefresh: (creds) =>
+          persistence.onRefresh({
+            accessToken: creds.accessToken,
+            refreshToken: creds.refreshToken,
+            expiresAt: creds.expiresAt,
+            profileArn: creds.profileArn,
+            kiroRegion: creds.region,
+            kiroAuthMethod: creds.authMethod,
+            kiroStartUrl: creds.startUrl,
+            kiroTokenEndpoint: creds.tokenEndpoint,
+            kiroIsEnterprise: creds.isEnterprise,
+            kiroClientId: creds.clientId,
+            kiroClientSecret: creds.clientSecret,
+          }),
+        onModels: persistence.onModels,
       });
     }
     case 'google':

@@ -125,6 +125,7 @@ export const FAMILY_BY_NPM: Record<string, WireFamily> = {
 
 export const FAMILY_BY_PROVIDER_ID: Partial<Record<string, WireFamily>> = {
   'anthropic-oauth': 'anthropic-oauth',
+  kiro: 'kiro',
   'github-copilot': 'github-copilot',
   'google-antigravity': 'google-antigravity',
   'openai-codex': 'openai-codex',
