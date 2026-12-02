@@ -1,14 +1,12 @@
 import type {
   ForkedSession,
-  ResumedSession,
   SessionData,
   SessionForkOptions,
-  SessionMetadata,
   SessionSummary,
-  WorkspaceCheckpointRef,
   WorkspaceMaterializationResult,
-} from './session.js';
+} from './session-data.js';
 import type { SessionEvent } from './session-events.js';
+import type { FileSnapshot, SessionMetadata, WorkspaceCheckpointRef } from './session-metadata.js';
 
 /**
  * Byte-level progress for a session JSONL load. `loadedBytes` counts raw
@@ -83,6 +81,11 @@ export interface SessionHistoryPage {
   revision: string;
   truncated: boolean;
 }
+export interface ResumedSession {
+  writer: SessionWriter;
+  data: SessionData;
+}
+
 export interface SessionStore {
   create(meta: Omit<SessionMetadata, 'startedAt'>): Promise<SessionWriter>;
   /**
@@ -361,10 +364,7 @@ export interface SessionWriter {
    * Write a file snapshot after file changes are detected.
    * Called by the file watcher or tool interceptor.
    */
-  writeFileSnapshot(
-    promptIndex: number,
-    files: import('./session.js').FileSnapshot[],
-  ): Promise<void>;
+  writeFileSnapshot(promptIndex: number, files: FileSnapshot[]): Promise<void>;
   /**
    * Truncate conversation history to a given checkpoint promptIndex.
    * Called after rewind — removes user_input/llm_response/tool_result events

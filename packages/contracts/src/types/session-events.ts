@@ -1,9 +1,10 @@
 import type { ContentBlock } from './blocks.js';
 import type { Message } from './messages.js';
-import type { ProviderErrorBody, Usage } from './provider.js';
-import type { FileSnapshot, SessionMetadata, WorkspaceCheckpointRef } from './session.js';
+import type { ProviderErrorBody } from './provider-errors.js';
+import type { FileSnapshot, SessionMetadata, WorkspaceCheckpointRef } from './session-metadata.js';
 import type { SessionPermissionOverride } from './session-permission-override.js';
-import type { ToolSettlement } from './tool.js';
+import type { ToolSettlement } from './tool-outcome.js';
+import type { Usage } from './usage.js';
 
 /**
  * SessionEvent — per-session persistent JSONL audit + reconstruct log.

@@ -1,3 +1,5 @@
+import type { ToolErrorInfo } from './tool-outcome.js';
+
 export interface TextBlock {
   type: 'text';
   text: string;
@@ -85,7 +87,7 @@ export interface ToolResultBlock {
    * by retry logic, audit log, and observability. Stripped before sending
    * to the provider (it's an internal extension, not part of the wire format).
    */
-  _toolErrorInfo?: import('./tool.js').ToolErrorInfo | undefined;
+  _toolErrorInfo?: ToolErrorInfo | undefined;
   /**
    * Structured Kanban denial details for runtime callers and observability.
    * Provider adapters deliberately serialize only the human-facing `content`.
