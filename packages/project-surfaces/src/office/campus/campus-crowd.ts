@@ -75,12 +75,15 @@ export function stepCrowd(walkers: Walker[], dt: number, world: CrowdWorld): str
     let toX = target.x - walker.x;
     let toZ = target.z - walker.z;
     let distance = Math.hypot(toX, toZ);
-    const step = walker.speed * dt;
-    // Reached a waypoint: snap to it and aim at the next.
-    while (target && distance <= Math.max(step, 0.02)) {
+    let remainingStep = walker.speed * dt;
+    let snaps = 0;
+    // Reached a waypoint: snap to it and aim at the next within this frame's travel budget.
+    while (target && (distance <= remainingStep || (snaps === 0 && distance <= 0.02))) {
       if (walker.path.length === 1 && blockedByStanding(walker, walkers, target)) break;
       walker.x = target.x;
       walker.z = target.z;
+      remainingStep = Math.max(0, remainingStep - distance);
+      snaps += 1;
       walker.path.shift();
       target = walker.path[0];
       if (!target) break;
@@ -148,9 +151,10 @@ export function stepCrowd(walkers: Walker[], dt: number, world: CrowdWorld): str
       [dirX * walker.speed * slow, dirZ * walker.speed * slow],
       [(dirX + rightX) * 0.5 * walker.speed, (dirZ + rightZ) * 0.5 * walker.speed],
     ];
+    const moveDt = walker.speed > 0 ? remainingStep / walker.speed : 0;
     for (const [tx, tz] of tries) {
-      const nx = walker.x + tx * dt;
-      const nz = walker.z + tz * dt;
+      const nx = walker.x + tx * moveDt;
+      const nz = walker.z + tz * moveDt;
       if (
         (tx !== 0 || tz !== 0) &&
         canStand(walker, world, nx, nz) &&
