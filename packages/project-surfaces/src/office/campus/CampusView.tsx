@@ -232,7 +232,7 @@ export function CampusView() {
 
   return (
     <div
-      className="campus relative h-full w-full overflow-hidden bg-[#c9d7e3]"
+      className="campus relative h-full w-full overflow-hidden bg-background"
       data-testid="office-campus"
     >
       <div ref={hostRef} className="absolute inset-0" />

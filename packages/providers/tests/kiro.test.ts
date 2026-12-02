@@ -12,7 +12,7 @@ import { PROVIDER_DEFINITIONS } from '../src/provider-definitions.js';
 import { makeProviderFromConfig } from '../src/provider-factory.js';
 
 function mockFetch(fn: (...args: Parameters<typeof fetch>) => ReturnType<typeof fetch>) {
-  return Object.assign(vi.fn(fn), { preconnect: vi.fn<typeof fetch.preconnect>() });
+  return Object.assign(vi.fn(fn), { preconnect: vi.fn<(url: string | URL) => void>() });
 }
 
 function encodeHeaders(headers: Record<string, string>): Uint8Array {

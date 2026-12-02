@@ -68,6 +68,16 @@ const ISOLATED_COLOR_SURFACES = new Map<string, string>([
   ['webui/lib/palettes.ts', 'Defines the literal two-color swatches shown by the palette picker.'],
   ['webui/lib/tool-icon.ts', 'Maps externally supplied icon colors to stable color names.'],
   ['webui/syntax-highlight.css', 'Highlight.js owns paired light/dark syntax colors.'],
+  // The Three.js scene has its own material palette and time-of-day lighting;
+  // its React wrapper and controls still use semantic application tokens.
+  ['project-surfaces/office/campus/three/actors.ts', 'Mesh colors for characters and their props.'],
+  ['project-surfaces/office/campus/three/campus-scene.ts', 'Scene background and mesh highlights.'],
+  ['project-surfaces/office/campus/three/effects.ts', 'Particle material colors.'],
+  ['project-surfaces/office/campus/three/kit.ts', 'Shared scene material palette.'],
+  ['project-surfaces/office/campus/three/rooms.ts', 'Building materials and room lighting.'],
+  ['project-surfaces/office/campus/three/sky.ts', 'Day and night sky and light colors.'],
+  ['project-surfaces/office/campus/three/textures.ts', 'Procedural canvas textures.'],
+  ['project-surfaces/office/campus/three/world.ts', 'Terrain materials and outdoor lighting.'],
 ]);
 
 const NAMED_TAILWIND_PALETTE =
