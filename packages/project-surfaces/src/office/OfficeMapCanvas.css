@@ -465,3 +465,22 @@
     transition-duration: 0.001ms;
   }
 }
+
+/* Hover focus: everything not wired to the hovered node steps back. */
+.office-topology .react-flow__node.office-topology__dimmed,
+.office-topology .react-flow__edge.office-topology__dimmed {
+  opacity: 0.18;
+  transition: opacity 160ms ease;
+}
+
+.office-topology .react-flow__node,
+.office-topology .react-flow__edge {
+  transition: opacity 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .office-topology .react-flow__node,
+  .office-topology .react-flow__edge {
+    transition: none;
+  }
+}

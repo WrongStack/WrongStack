@@ -12,6 +12,7 @@ import {
   getBezierPath,
   Position,
 } from '@xyflow/react';
+import { Mail } from 'lucide-react';
 import { useOfficeMapStore } from '../office-map-store';
 import { OFFICE_COLOR } from './nodes.js';
 
@@ -96,6 +97,67 @@ export const edgeTypes: EdgeTypes = {
               className="pointer-events-none max-w-[220px] truncate whitespace-nowrap rounded-full border border-border/70 bg-card/90 px-1.5 py-0.5 text-[8px] font-medium text-foreground backdrop-blur-sm"
             >
               {data.label}
+            </div>
+          </EdgeLabelRenderer>
+        )}
+      </>
+    );
+  },
+  /**
+   * Desk-to-desk mail: an arc that hops over the cards between the sender's and the
+   * recipient's top edges, with an envelope riding it while the message is unread.
+   */
+  mailroute: ({
+    id,
+    sourceX,
+    sourceY,
+    targetX,
+    targetY,
+    data,
+    selected,
+  }: EdgeProps<Edge<OfficeEdgeData>>) => {
+    const color = data?.color || OFFICE_COLOR.warning;
+    const pathId = `mailroute-${id.replace(/[^\w-]/g, '_')}`;
+    const animateEdges = useOfficeMapStore((s) => s.animateEdges);
+    const live = Boolean(data?.animated) && animateEdges;
+    const span = Math.abs(targetX - sourceX);
+    const lift = Math.min(220, 46 + span * 0.28);
+    const peakY = Math.min(sourceY, targetY) - lift;
+    const midX = (sourceX + targetX) / 2;
+    const path = `M ${sourceX} ${sourceY} C ${sourceX} ${peakY}, ${targetX} ${peakY}, ${targetX} ${targetY}`;
+    // The cubic's midpoint sits 3/4 of the way up its control points.
+    const labelY = sourceY / 8 + targetY / 8 + (peakY * 3) / 4;
+    return (
+      <>
+        <path
+          id={pathId}
+          d={path}
+          fill="none"
+          stroke={color}
+          strokeWidth={selected ? 2.4 : 1.5}
+          strokeOpacity={live ? 0.75 : 0.4}
+          strokeDasharray="2 5"
+          strokeLinecap="round"
+          className="react-flow__edge-path"
+        />
+        {live && (
+          <circle r={3.5} fill={color} style={{ filter: `drop-shadow(0 0 4px ${color})` }}>
+            <animateMotion dur="2.4s" repeatCount="indefinite" rotate="auto">
+              <mpath href={`#${pathId}`} />
+            </animateMotion>
+          </circle>
+        )}
+        {data?.label && (
+          <EdgeLabelRenderer>
+            <div
+              style={{
+                position: 'absolute',
+                transform: `translate(-50%, -50%) translate(${midX}px, ${labelY}px)`,
+              }}
+              className="office-topology__mail-label pointer-events-none flex max-w-[200px] items-center gap-1 truncate whitespace-nowrap rounded-full border border-warning/40 bg-card/95 px-1.5 py-0.5 text-[8px] font-medium text-foreground shadow-sm backdrop-blur-sm"
+            >
+              <Mail className="h-2.5 w-2.5 shrink-0 text-warning" aria-hidden="true" />
+              <span className="truncate">{data.label}</span>
             </div>
           </EdgeLabelRenderer>
         )}

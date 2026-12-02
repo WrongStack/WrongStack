@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T08:56:24.640Z",
+  "generatedAt": "2026-12-02T10:02:20.337Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6777,
-    "testFiles": 6737,
-    "sourceLines": 1388009,
+    "sourceFiles": 6778,
+    "testFiles": 6738,
+    "sourceLines": 1388370,
     "workspaceEdges": 268,
-    "moduleEdges": 19974,
+    "moduleEdges": 19977,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1095
+    "testOnlyExports": 1096
   },
   "errors": [],
   "packageCycles": [],
@@ -785,8 +785,8 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 291,
-      "testFiles": 60,
+      "sourceFiles": 292,
+      "testFiles": 61,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -804,7 +804,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 60
+          "testFiles": 61
         }
       ]
     },
@@ -23972,6 +23972,12 @@
         ]
       },
       {
+        "file": "packages/project-surfaces/tests/office-mail-wires.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/project-surfaces/tests/office-tool-summary-wellformed.test.ts",
         "projects": [
           "root-node"
@@ -46368,6 +46374,10 @@
     {
       "file": "packages/project-surfaces/src/office/AgentOfficeView/model.ts",
       "name": "shortModelName"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/OfficeMapCanvas/mail-wires.ts",
+      "name": "MAIL_ROUTE_FRESH_MS"
     },
     {
       "file": "packages/project-surfaces/src/office/OfficeMapCanvas/utils.ts",

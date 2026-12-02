@@ -3,6 +3,7 @@ import {
   type Connection,
   type Edge,
   type Node,
+  type NodeChangeset,
   useEdgesState,
   useNodesState,
   useReactFlow,
@@ -101,7 +102,20 @@ export function useOfficeMapCanvas() {
   const setShowFeed = useOfficeMapStore((s) => s.setShowFeed);
   const background = useOfficeMapStore((s) => s.background);
 
-  const [nodes, setNodes, onNodesChange] = useNodesState<Node<OfficeNodeData>>([]);
+  const [nodes, setNodes, applyNodesChange] = useNodesState<Node<OfficeNodeData>>([]);
+  // Where the user dragged nodes. The snapshot rebuild keeps these until "Arrange".
+  const userPosRef = useRef<Map<string, { x: number; y: number }>>(new Map());
+  const onNodesChange = useCallback(
+    (changes: NodeChangeset<Node<OfficeNodeData>>) => {
+      for (const change of changes.getByType('position')) {
+        if (change.position && change.dragging !== undefined) {
+          userPosRef.current.set(change.id, { ...change.position });
+        }
+      }
+      applyNodesChange(changes);
+    },
+    [applyNodesChange],
+  );
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   // Resolve selection from the latest topology snapshot. A saved Node object
@@ -194,6 +208,7 @@ export function useOfficeMapCanvas() {
     vizActivityRef,
     edgeIntensitiesRef,
     layoutPosRef,
+    userPosRef,
     setNodes,
     setEdges,
     prevNodeSigRef,
@@ -593,6 +608,7 @@ export function useOfficeMapCanvas() {
   // Snap every node back to its responsive grid home, then use the whole
   // available canvas. This also tidies the office after manual dragging.
   const onArrange = useCallback(() => {
+    userPosRef.current.clear();
     setNodes((nds) =>
       nds.map((n) => {
         const home = layoutPosRef.current.get(n.id);

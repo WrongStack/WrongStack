@@ -113,6 +113,36 @@ function NodeHandles() {
   );
 }
 
+/** Desk-to-desk mail arcs leave and land on the top edge of an agent card. */
+function MailHandles() {
+  const style = {
+    opacity: 0,
+    width: 1,
+    height: 1,
+    minWidth: 0,
+    border: 'none',
+    background: 'transparent',
+  } as const;
+  return (
+    <>
+      <Handle
+        id="mail-out"
+        type="source"
+        position={Position.Top}
+        style={style}
+        isConnectable={false}
+      />
+      <Handle
+        id="mail-in"
+        type="target"
+        position={Position.Top}
+        style={style}
+        isConnectable={false}
+      />
+    </>
+  );
+}
+
 function ClientMeta({ data }: { data: OfficeNodeData }) {
   const { t } = useAppTranslation();
   return (
@@ -381,6 +411,7 @@ function AgentNode({ data }: { data: OfficeNodeData }) {
       data-status={data.status}
     >
       <NodeHandles />
+      <MailHandles />
       <div className="flex items-center gap-2 mb-1.5">
         <Bot className="h-4 w-4 shrink-0" style={{ color }} />
         <div className="flex-1 min-w-0">
