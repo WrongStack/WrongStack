@@ -115,6 +115,7 @@ const SIGN_IN_TYPES = new Set([
   'openai-chatgpt',
   'anthropic-oauth',
   'google-antigravity',
+  'kiro',
   'github-copilot',
   'chatgpt',
   'chatgpt-api',

@@ -61,6 +61,7 @@ const PROVIDER_FAMILY_PREFERRED_ORDER = [
   'github-copilot',
   'google',
   'google-antigravity',
+  'kiro',
   'openai-compatible',
 ];
 

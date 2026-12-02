@@ -96,6 +96,14 @@ type RefreshedCredential = {
   idToken?: string | undefined;
   oauthClientId?: string | undefined;
   oauthSubject?: string | undefined;
+  profileArn?: string | undefined;
+  kiroRegion?: string | undefined;
+  kiroAuthMethod?: 'idc' | 'desktop' | 'external-idp' | 'apikey' | undefined;
+  kiroStartUrl?: string | undefined;
+  kiroTokenEndpoint?: string | undefined;
+  kiroIsEnterprise?: boolean | undefined;
+  kiroClientId?: string | undefined;
+  kiroClientSecret?: string | undefined;
 };
 
 function credentialKeys(config: ProviderConfig): ProviderApiKey[] {
@@ -138,6 +146,14 @@ export function applyProviderOAuthRefresh(
   if (creds.idToken !== undefined) key.idToken = creds.idToken;
   if (creds.oauthClientId !== undefined) key.oauthClientId = creds.oauthClientId;
   if (creds.oauthSubject !== undefined) key.oauthSubject = creds.oauthSubject;
+  if (creds.profileArn !== undefined) key.profileArn = creds.profileArn;
+  if (creds.kiroRegion !== undefined) key.kiroRegion = creds.kiroRegion;
+  if (creds.kiroAuthMethod !== undefined) key.kiroAuthMethod = creds.kiroAuthMethod;
+  if (creds.kiroStartUrl !== undefined) key.kiroStartUrl = creds.kiroStartUrl;
+  if (creds.kiroTokenEndpoint !== undefined) key.kiroTokenEndpoint = creds.kiroTokenEndpoint;
+  if (creds.kiroIsEnterprise !== undefined) key.kiroIsEnterprise = creds.kiroIsEnterprise;
+  if (creds.kiroClientId !== undefined) key.kiroClientId = creds.kiroClientId;
+  if (creds.kiroClientSecret !== undefined) key.kiroClientSecret = creds.kiroClientSecret;
   config.apiKeys = keys;
   delete config.apiKey;
   if (!keys.some((key) => key.label === config.activeKey)) config.activeKey = keys[0]!.label;

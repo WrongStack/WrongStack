@@ -21,6 +21,7 @@ import {
   theme,
 } from './picker-ui.js';
 import { hasApiKey, isKeylessLocalProvider, visibleModelIds } from './provider-helpers.js';
+import { PROVIDER_DEFINITIONS } from '@wrongstack/providers';
 import type { TerminalRenderer } from './renderer.js';
 
 export { applyPickerKey, type ProviderPickerState } from './picker-key-state.js';
@@ -160,6 +161,20 @@ export async function runPicker(deps: {
   // Drop unsupported wire families — they need a plugin and can't be
   // selected through this path.
   const supported = providers.filter((p) => p.family !== 'unsupported');
+  // Native providers WrongStack owns but models.dev does not publish. Kiro is
+  // the only one today; without this an env-only KIRO_API_KEY has no picker
+  // entry and the auth flow is unreachable from a fresh install.
+  const kiroDefinition = PROVIDER_DEFINITIONS['kiro'];
+  if (kiroDefinition && !supported.some((provider) => provider.id === 'kiro')) {
+    supported.push({
+      id: 'kiro',
+      name: kiroDefinition.name,
+      family: 'kiro',
+      apiBase: kiroDefinition.baseUrl,
+      envVars: [...kiroDefinition.envVars],
+      models: kiroDefinition.models.map((id) => ({ id, name: id })),
+    });
+  }
 
   // Build the display list by overlaying saved config on top of the
   // catalog. Two kinds of saved entries matter:
@@ -285,6 +300,7 @@ export async function runPicker(deps: {
     'github-copilot',
     'google',
     'google-antigravity',
+    'kiro',
     'openai-compatible',
   ];
   const familyOrder = [

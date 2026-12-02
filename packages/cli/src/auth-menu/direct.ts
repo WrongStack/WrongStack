@@ -1,5 +1,10 @@
 import type { WireFamily } from '@wrongstack/contracts/types';
-import { authProfileAliasError } from '@wrongstack/providers';
+import { toErrorMessage } from '@wrongstack/core/utils';
+import {
+  authProfileAliasError,
+  loginKiroApiKeyOutcome,
+} from '@wrongstack/providers';
+import { applyProviderAuthOutcome } from '@wrongstack/providers/oauth';
 import {
   mutateConfigProviders,
   normalizeKeys,
@@ -42,6 +47,34 @@ export async function runAuthDirect(
       `Auth profile "${providerId}" already exists. Choose another alias or manage its keys explicitly.`,
     );
     return 1;
+  }
+
+  if (sourceId === 'kiro') {
+    const apiKey = await readKeyInput(deps, `Kiro API key for ${providerId}`);
+    if (!apiKey) return 1;
+    try {
+      const outcome = await loginKiroApiKeyOutcome(apiKey);
+      await mutateConfigProviders(
+        deps.profileConfigPath,
+        deps.vault,
+        (all) => {
+          applyProviderAuthOutcome(all, outcome, { targetProviderId: providerId });
+        },
+        deps.profileConfigPath,
+      );
+      deps.renderer.writeInfo(
+        `Validated Kiro API key and saved profile "${providerId}".`,
+      );
+      deps.renderer.writeInfo(`Use: wstack --provider ${providerId} "<task>"`);
+      return 0;
+    } catch (error) {
+      deps.renderer.writeError(
+        `Kiro API key validation failed: ${
+          toErrorMessage(error)
+        }`,
+      );
+      return 1;
+    }
   }
 
   if (!existing && !opts.family) {

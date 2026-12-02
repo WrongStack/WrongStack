@@ -130,7 +130,7 @@ export function createOauthHandlers(ctx: ProviderServiceContext) {
           userCode: session.interaction.userCode,
           bound: false,
         });
-      } else {
+      } else if (session.interaction.type === 'browser') {
         sendOAuthStatus(ws, kind, 'awaiting_browser', {
           providerId,
           authorizeUrl: session.interaction.authorizeUrl,
@@ -139,9 +139,12 @@ export function createOauthHandlers(ctx: ProviderServiceContext) {
       }
 
       // Drive to completion in the background when there is something to wait
-      // for: the copilot device poll, or a bound loopback callback. When the
-      // loopback could not bind, we wait for a manual `auth.oauth.code` paste.
-      const drive = session.interaction.type === 'device_code' || session.interaction.bound;
+      // for: a device poll, a bound loopback callback, or a no-interaction
+      // strategy resolving a credential already on this machine.
+      const drive =
+        session.interaction.type === 'device_code' ||
+        session.interaction.type === 'none' ||
+        session.interaction.bound;
       if (drive) {
         void (async () => {
           try {

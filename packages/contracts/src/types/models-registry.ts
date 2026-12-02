@@ -116,6 +116,7 @@ export type WireFamily =
   | 'github-copilot'
   | 'google'
   | 'google-antigravity'
+  | 'kiro'
   | 'unsupported';
 
 export interface ResolvedProvider {

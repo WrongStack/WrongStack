@@ -23,9 +23,17 @@ export interface ProviderAuthStrategyMetadata {
   interactionTypes: readonly ProviderAuthInteractionType[];
 }
 
-export type ProviderAuthInteractionType = 'browser' | 'device_code';
+export type ProviderAuthInteractionType = 'browser' | 'device_code' | 'none';
 
 export type ProviderAuthInteraction =
+  | {
+      /**
+       * No user interaction: the strategy resolved a credential already
+       * available on this machine (for example a kiro-cli/Kiro IDE login).
+       * The caller should drive `waitForCompletion` directly.
+       */
+      type: 'none';
+    }
   | {
       type: 'browser';
       authorizeUrl: string;

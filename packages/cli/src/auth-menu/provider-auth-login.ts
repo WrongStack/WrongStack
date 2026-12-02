@@ -83,7 +83,10 @@ export async function runProviderAuthLogin(
     );
 
     let outcome;
-    if (session.interaction.type === 'device_code') {
+    if (session.interaction.type === 'none') {
+      deps.renderer.write(color.dim('  Using a credential already available on this machine…\n'));
+      outcome = await session.waitForCompletion(controller.signal);
+    } else if (session.interaction.type === 'device_code') {
       const { verificationUri, userCode } = session.interaction;
       deps.renderer.write(
         color.bold('\n  Open this URL and enter the code:\n') +
