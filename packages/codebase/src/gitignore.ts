@@ -95,6 +95,36 @@ function matchParts(
 /** Directory verdicts remembered by one compiled matcher's ancestor check. */
 const ANCESTOR_MEMO_LIMIT = 50_000;
 
+/**
+ * Git makes `**` recursive only when it is a COMPLETE path segment: at the
+ * start of the pattern or just after `/`, and at the end or just before `/`.
+ * Anywhere else it is a regular asterisk that never crosses `/` (wildmatch
+ * skips the extra `*`s in a run). `compileGlobMatcher` has no such rule — it
+ * compiles every `**` to `.*` — so a part like `foo**bar` or `a/**b`
+ * over-matched across directories and silently hid files git keeps, e.g.
+ * `foo**bar` swallowed `foo/xbar`. Rewrite the non-segment runs to a single
+ * `*` before compiling; segment-positioned `**` (a trailing `/**`, a bare
+ * `**`, or the `/**\/` separators the caller already split on) stays
+ * recursive.
+ */
+function normalizeGlobstarSegments(part: string): string {
+  let out = '';
+  for (let i = 0; i < part.length; ) {
+    if (part[i] !== '*') {
+      out += part[i];
+      i++;
+      continue;
+    }
+    let run = 0;
+    while (part[i + run] === '*') run++;
+    const segmentStart = i === 0 || part[i - 1] === '/';
+    const segmentEnd = i + run === part.length || part[i + run] === '/';
+    out += run >= 2 && segmentStart && segmentEnd ? '**' : '*';
+    i += run;
+  }
+  return out;
+}
+
 /** Compile a list of raw `.gitignore` lines into a matcher. */
 export function compileGitignore(lines: string[]): IgnoreMatcher {
   const rules: Rule[] = [];
@@ -140,7 +170,7 @@ export function compileGitignore(lines: string[]): IgnoreMatcher {
       parts: line
         .replace(/(?:\/\*\*)+\//g, '/**/')
         .split('/**/')
-        .map((part) => compileGlobMatcher(part)),
+        .map((part) => compileGlobMatcher(normalizeGlobstarSegments(part))),
       isStart: anchored ? START_ANCHORED : START_ANY_SEGMENT,
       negated,
       dirOnly,

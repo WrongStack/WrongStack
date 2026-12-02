@@ -10,7 +10,8 @@
  * The composition is now expressed as boundary predicates over a linear glob
  * NFA. This file keeps a verbatim copy of the OLD composed-regex matcher as
  * the oracle and asserts the two agree on every (rule set, path, isDir)
- * triple except the intentional leading-whitespace correction, then pins the ReDoS bound.
+ * triple except three Git-faithful corrections (leading whitespace, re-include
+ * under an excluded parent, and non-segment `**`), then pins the ReDoS bound.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -285,14 +286,28 @@ describe('gitignore differential: boundary-predicate matcher vs. old composed re
     }
 
     expect(cases).toBeGreaterThan(6000);
-    // The historical oracle trims leading spaces. Git preserves them; the
-    // leading-space regression suite checks the corrected behavior against Git.
-    // It also let a `!child` re-include a path under an excluded directory;
-    // Git does not ("It is not possible to re-include a file if a parent
-    // directory of that file is excluded" — `git check-ignore` agrees for each
-    // `dist/keep` row below).
+    // The historical oracle differs from the current matcher in three
+    // deliberate, Git-faithful ways:
+    //  - it trims leading spaces (Git preserves them; the leading-space suite
+    //    checks the corrected behavior against Git);
+    //  - it let a `!child` re-include a path under an excluded directory (Git
+    //    does not — see the `dist/keep` rows);
+    //  - it treated every `**` as recursive. Git makes `**` recursive only as a
+    //    complete path segment; `a**b` is a regular asterisk and must not cross
+    //    `/` (so `a/b` is NOT ignored by `a**b`). The `a**b` rows below are
+    //    exactly that correction, verified against `git check-ignore`.
     // Keep exactly these differences so every other corpus mismatch fails.
     expect(disagreements).toEqual([
+      'rules=["a**b"] path="a/foo/b" isDir=false: old=true new=false',
+      'rules=["a**b"] path="a/foo/b" isDir=true: old=true new=false',
+      'rules=["a**b"] path="src/a/test/b/c.spec.ts" isDir=false: old=true new=false',
+      'rules=["a**b"] path="src/a/test/b/c.spec.ts" isDir=true: old=true new=false',
+      'rules=["a**b"] path="a/b/c" isDir=false: old=true new=false',
+      'rules=["a**b"] path="a/b/c" isDir=true: old=true new=false',
+      'rules=["a**b"] path="a/b/c/d" isDir=false: old=true new=false',
+      'rules=["a**b"] path="a/b/c/d" isDir=true: old=true new=false',
+      'rules=["a**b"] path="a\\\\b" isDir=false: old=true new=false',
+      'rules=["a**b"] path="a\\\\b" isDir=true: old=true new=false',
       'rules=["  spaced  "] path="spaced" isDir=false: old=true new=false',
       'rules=["  spaced  "] path="spaced" isDir=true: old=true new=false',
       'rules=["dist/","!dist/keep"] path="dist/keep" isDir=false: old=false new=true',
