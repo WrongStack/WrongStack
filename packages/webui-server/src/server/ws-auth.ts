@@ -363,7 +363,9 @@ export function verifyClient(input: VerifyClientInput): boolean {
     return urlTokenOk || cookieTokenOk;
   }
   try {
-    const { hostname: originHostname } = new URL(origin);
+    const parsedOrigin = new URL(origin);
+    if (parsedOrigin.protocol !== 'http:' && parsedOrigin.protocol !== 'https:') return false;
+    const { hostname: originHostname } = parsedOrigin;
     // Loopback browser origins: allow without token only if the origin is
     // explicitly http://localhost or http://127.0.0.1 (defense-in-depth).
     // Reject file://, data://, and other schemes even on loopback.
