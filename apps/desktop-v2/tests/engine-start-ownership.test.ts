@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 const backend = vi.hoisted(() => ({
   started: Promise.withResolvers<void>(),
-  ready: Promise.withResolvers<void>(),
+  ready: Promise.withResolvers<{ httpPort: number }>(),
   stop: vi.fn(),
 }));
 vi.mock('@wrongstack/core/utils', () => ({
@@ -62,7 +62,7 @@ it('detects a dead owner while the desktop engine is still booting', async () =>
     await vi.advanceTimersByTimeAsync(2000);
     expect(backend.stop).toHaveBeenCalledOnce();
   } finally {
-    backend.ready.resolve();
+    backend.ready.resolve({ httpPort: 14200 });
     await engine;
     vi.clearAllTimers();
   }

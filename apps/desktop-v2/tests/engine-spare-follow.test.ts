@@ -28,6 +28,7 @@ vi.mock('@wrongstack/webui-server', () => ({
   startWebUI: async (opts: typeof backend.opts) => {
     backend.opts = opts;
     backend.started.resolve();
+    return { httpPort: 14201 };
   },
 }));
 vi.mock('../engine/stop-request', () => ({ stopGracefully: vi.fn(), watchStopRequest: vi.fn() }));
@@ -55,6 +56,7 @@ it('follows the saved default only until a conversation claims the spare', async
   vi.stubEnv('WRONGSTACK_DESKTOP_RESTORE_READY', ready);
   vi.stubEnv('WRONGSTACK_DESKTOP_HOST_PID', undefined);
   vi.stubEnv('WRONGSTACK_DESKTOP_STOP_FILE', undefined);
+  vi.stubEnv('WRONGSTACK_DESKTOP_SYSTEM_PROMPT_VARIANT', undefined);
 
   const engine = import('../engine/main');
   await backend.started.promise;

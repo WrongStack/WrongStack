@@ -24,6 +24,7 @@ vi.mock('../engine/login-path', () => ({
 vi.mock('@wrongstack/webui-server', () => ({
   startWebUI: async () => {
     boot.order.push('startWebUI');
+    return { httpPort: 14201 };
   },
 }));
 vi.mock('../engine/stop-request', () => ({ stopGracefully: vi.fn(), watchStopRequest: vi.fn() }));
