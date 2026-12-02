@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T11:02:16.108Z",
+  "generatedAt": "2026-12-02T11:03:25.407Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 51,
     "sourceFiles": 6795,
-    "testFiles": 6740,
-    "sourceLines": 1393882,
+    "testFiles": 6741,
+    "sourceLines": 1393886,
     "workspaceEdges": 268,
     "moduleEdges": 20041,
     "nonCommandSlashImports": 0,
@@ -558,7 +558,7 @@
       "name": "@wrongstack/hq-next",
       "dir": "packages/hq-next",
       "sourceFiles": 206,
-      "testFiles": 124,
+      "testFiles": 125,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -575,7 +575,7 @@
         {
           "path": "packages/hq-next/tsconfig.test.json",
           "error": null,
-          "testFiles": 124
+          "testFiles": 125
         }
       ]
     },
@@ -18873,6 +18873,12 @@
       },
       {
         "file": "packages/hq-next/tests/hq/data/auth.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/hq/data/hq-socket-reentrant-close.test.ts",
         "projects": [
           "root-node"
         ]

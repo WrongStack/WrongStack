@@ -133,6 +133,7 @@ export class HqSocket {
     if (this.stopped || this.socket !== null) return;
     this.connection = markConnectionConnecting(this.connection);
     this.emitState('connecting');
+    if (this.stopped || this.socket !== null) return;
 
     let socket: WebSocket;
     try {
@@ -144,10 +145,11 @@ export class HqSocket {
     this.socket = socket;
 
     socket.onopen = () => {
-      if (this.socket !== socket) return;
+      if (this.stopped || this.socket !== socket) return;
       this.connection = markConnectionOpen(this.connection);
       this.touchActivity();
       this.emitState('connected');
+      if (this.stopped || this.socket !== socket) return;
       this.sendResume();
       this.startHeartbeat();
     };
@@ -257,6 +259,7 @@ export class HqSocket {
       return;
     }
     this.emitState('reconnecting');
+    if (this.stopped || this.reconnectTimer !== null) return;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       this.connect();
@@ -276,6 +279,7 @@ export class HqSocket {
 
   private startHeartbeat(): void {
     this.stopHeartbeat();
+    if (this.stopped || this.socket === null) return;
     this.touchActivity();
     this.heartbeatTimer = setInterval(() => {
       if (this.socket !== null && this.isHeartbeatTimedOut) {
