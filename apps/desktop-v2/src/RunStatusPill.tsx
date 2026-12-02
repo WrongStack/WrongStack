@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useNow } from './use-now';
 import './chat-chrome.css';
 
 /** "42 s", "12 min", "1 h 05 min": how long the turn has been running, at a glance. */
@@ -24,13 +24,7 @@ export function RunStatusPill({
   /** When the running turn started; null when unknown or not running. */
   since: number | null;
 }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (since === null) return;
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [since]);
+  const now = useNow(since === null ? null : 1000);
   return (
     <span className={`run-status-pill ${tone}`}>
       <i aria-hidden="true" />

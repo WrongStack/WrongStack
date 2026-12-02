@@ -64,19 +64,20 @@ export function WorktreesView(): ReactNode {
     () => projectTimelines(backfilled.events, now),
     [backfilled.events, now],
   );
-  const live = all.some((entry) => entry.timeline.counts.live > 0);
+  const current = everything.find((entry) => entry.projectId === params.get('project')) ?? all[0];
+  const live = (current?.timeline.counts.live ?? 0) > 0;
   useEffect(() => {
     setNow(Date.now());
   }, [events]);
   useEffect(() => {
     if (!live) return;
+    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 5_000);
     return () => window.clearInterval(timer);
   }, [live]);
 
   const nameOf = (id: string): string =>
     projects.find((project) => project.projectId === id)?.projectName ?? id;
-  const current = everything.find((entry) => entry.projectId === params.get('project')) ?? all[0];
   // `all` and `everything` are built separately, so compare by id, not identity.
   const options =
     current !== undefined && !all.some((entry) => entry.projectId === current.projectId)

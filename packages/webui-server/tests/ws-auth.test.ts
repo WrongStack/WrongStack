@@ -739,6 +739,31 @@ describe('ws-auth', () => {
           }),
         ).toBe(true);
       });
+
+      it('rejects non-http(s) origin schemes even when allowBrowserUrlToken or allowCrossPortLoopbackCookie is enabled', () => {
+        expect(
+          verifyClient({
+            origin: 'file://tunnel.example/evil.html',
+            url: `/?token=${TOKEN}`,
+            hostHeader: 'tunnel.example',
+            wsHost: '127.0.0.1',
+            expectedToken: TOKEN,
+            allowedHostnames: ['tunnel.example'],
+            allowBrowserUrlToken: true,
+          }),
+        ).toBe(false);
+        expect(
+          verifyClient({
+            origin: 'ftp://localhost:5173',
+            url: '/',
+            hostHeader: 'localhost:3456',
+            cookieHeader: `ws_token=${TOKEN}`,
+            wsHost: '127.0.0.1',
+            expectedToken: TOKEN,
+            allowCrossPortLoopbackCookie: true,
+          }),
+        ).toBe(false);
+      });
     });
   });
 });

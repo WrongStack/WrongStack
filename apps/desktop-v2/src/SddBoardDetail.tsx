@@ -1,5 +1,5 @@
 import { Activity } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useNow } from './use-now';
 import { useDesktopText } from './desktop-i18n';
 import { entries } from './engine-values';
 import { SddTaskDetails } from './SddTaskDetails';
@@ -34,13 +34,8 @@ function ago(ts: number, now: number): ['secondsAgo' | 'minutesAgo' | 'hoursAgo'
 function SddBoardFeed({ board }: { board: Record<string, unknown> }) {
   const { t } = useDesktopText();
   const feed = entries(board['feed']).filter((item) => typeof item['ts'] === 'number');
-  const [now, setNow] = useState(() => Date.now());
   const live = feed.length > 0;
-  useEffect(() => {
-    if (!live) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
-    return () => window.clearInterval(timer);
-  }, [live]);
+  const now = useNow(live ? 15_000 : null);
   return (
     <section className="sdd-task-history sdd-board-feed" aria-label={t('sddView.feed.label')}>
       <h4>

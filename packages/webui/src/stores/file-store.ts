@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { createThrottledPersistStorage } from './throttled-storage.js';
 
 // ── Types ───────────────────────────────────────────────────────────────
 
@@ -243,6 +244,10 @@ export function mergePersistedFileStore(
   };
 }
 
+const fileStoreStorage = createThrottledPersistStorage<PersistedFileStoreState>({
+  debounceMs: 0,
+});
+
 export const useFileStore = create<FileStoreState>()(
   persist(
     (set, get) => ({
@@ -475,6 +480,7 @@ export const useFileStore = create<FileStoreState>()(
     {
       name: 'wrongstack-file-store',
       version: 2,
+      storage: fileStoreStorage.storage,
       // Only persist tab paths + the active file + the canonical project
       // identity. Tree, loading, and error are transient state re-fetched on
       // reconnect. Content is deliberately NOT persisted: cached content

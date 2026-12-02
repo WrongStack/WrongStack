@@ -49,6 +49,32 @@ describe('compileGitignore', () => {
     expect(m('file10.ts', false)).toBe(false);
   });
 
+  it('treats a non-segment ** as a plain * that never crosses / (git parity)', () => {
+    // Git makes `**` recursive only as a complete path segment. Verdicts below
+    // come from `git check-ignore` on real trees: `foo**bar` matches `fooxbar`
+    // but NOT `foo/xbar`, and `a/**b` does not cross the separator either. The
+    // matcher used to compile every `**` to `.*`, silently hiding files git
+    // keeps from glob/grep/replace.
+    const bare = compileGitignore(['foo**bar']);
+    expect(bare('fooxbar', false)).toBe(true);
+    expect(bare('foo/xbar', false)).toBe(false);
+    expect(bare('foo/x/ybar', false)).toBe(false);
+
+    const inner = compileGitignore(['a/**b']);
+    expect(inner('a/xb', false)).toBe(true);
+    expect(inner('a/x/b', false)).toBe(false);
+
+    const leadingSlash = compileGitignore(['a**/b']);
+    expect(leadingSlash('ax/b', false)).toBe(true);
+    expect(leadingSlash('a/x/b', false)).toBe(false);
+
+    // Control: a segment-positioned ** stays recursive.
+    expect(compileGitignore(['a/**/b'])('a/x/y/b', false)).toBe(true);
+    expect(compileGitignore(['logs/**'])('logs/a/b', false)).toBe(true);
+    // …and a negation still cannot re-include under an excluded parent.
+    expect(compileGitignore(['foo/**', '!foo/x'])('foo/x/y', false)).toBe(true);
+  });
+
   it('applies negation with last-match-wins', () => {
     const m = compileGitignore(['*.ts', '!keep.ts']);
     expect(m('drop.ts', false)).toBe(true);

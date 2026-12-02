@@ -50,6 +50,7 @@ import {
 } from './chat-queue-helpers';
 import {
   boundChatField,
+  boundExecutionPayload,
   dedupeRepeatedBlocks,
   indexToolExecutions,
   indexToolMessages,
@@ -316,7 +317,7 @@ export function chatLane(sessionId: string): ChatLaneActions {
     addExecution: (exec) =>
       mutate(sid, (lane) => {
         const next = new Map(lane.executions);
-        next.set(exec.id, exec);
+        next.set(exec.id, boundExecutionPayload(exec));
         return { executions: next };
       }),
 
@@ -325,7 +326,7 @@ export function chatLane(sessionId: string): ChatLaneActions {
         const next = new Map(lane.executions);
         const existing = next.get(id);
         if (!existing) return;
-        next.set(id, { ...existing, ...updates });
+        next.set(id, boundExecutionPayload({ ...existing, ...updates }));
         return { executions: next };
       }),
 

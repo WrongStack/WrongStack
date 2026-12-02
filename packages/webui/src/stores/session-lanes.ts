@@ -21,6 +21,7 @@ import type { Usage } from '@wrongstack/contracts/types';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { MAX_LANES, setActiveLane as setActiveChatLane } from './chat-lanes';
+import { createThrottledPersistStorage } from './throttled-storage.js';
 import type { SessionInfo } from './types.js';
 
 export type CacheStats = {
@@ -146,6 +147,11 @@ interface SessionLanesState extends SessionGlobals {
 
 export const SESSION_DEFAULT_LANE_ID = '__unbound__';
 
+const sessionLanesStorage = createThrottledPersistStorage({
+  debounceMs: 1_000,
+  maxWaitMs: 3_000,
+});
+
 export const useSessionLanes = create<SessionLanesState>()(
   persist(
     (): SessionLanesState => ({
@@ -163,6 +169,7 @@ export const useSessionLanes = create<SessionLanesState>()(
     {
       name: 'wrongstack-session-lanes',
       version: 2,
+      storage: sessionLanesStorage.storage,
       partialize: (s) => ({
         projectName: s.projectName,
         projectRoot: s.projectRoot,
@@ -215,6 +222,8 @@ export const useSessionLanes = create<SessionLanesState>()(
     },
   ),
 );
+
+(useSessionLanes.persist as unknown as { flush?: () => void }).flush = sessionLanesStorage.flush;
 
 // ---------------------------------------------------------------------------
 // Lifecycle

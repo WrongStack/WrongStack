@@ -204,6 +204,7 @@ export async function runTribunalReview(input: TribunalRunInput): Promise<Tribun
       input.onStage?.('persist', 'saving report and findings');
       await persistTribunalRun(input, result).catch((err: unknown) => {
         warnings.push(`persistence failed: ${toErrorMessage(err)}`);
+        result.markdown = renderTribunalReport(result, visible, { showPlausible });
       });
     }
     return result;

@@ -987,6 +987,7 @@ describe('F5 resilience — chat transcript persistence', () => {
   ) => blob.state.lanes[sessionId]!;
 
   function readBlob() {
+    (useChatStore.persist as unknown as { flush?: () => void }).flush?.();
     const raw = localStorage.getItem('wrongstack-chat-lanes');
     expect(raw).toBeTruthy();
     return JSON.parse(raw!) as {

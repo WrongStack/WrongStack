@@ -27,6 +27,18 @@ export const MAX_CHAT_MESSAGES = 1000;
 export const MAX_PERSISTED_MESSAGES = 200;
 export const MAX_CHAT_RETAINED_BYTES = 48 * 1024 * 1024;
 export const MAX_CHAT_FIELD_CHARS = 2 * 1024 * 1024;
+/**
+ * Browser `localStorage` budget per lane. Full transcripts live in the server
+ * session journal and replay on reconnect; `localStorage` only needs a fast
+ * F5 preview + unsubmitted queue backup without blowing the ~5 MB origin quota
+ * or writing multi-megabyte blobs to LevelDB.
+ */
+export const MAX_PERSISTED_LANE_BYTES = 512 * 1024;
+export const MAX_PERSISTED_FIELD_CHARS = 32 * 1024;
+export const MAX_PERSISTED_THINKING_LOG_CHARS = 32 * 1024;
+/** Cap tool payloads mirrored inside `lane.executions` so large outputs aren't
+ *  duplicated unboundedly in RAM alongside `lane.messages`. */
+export const MAX_EXECUTION_OUTPUT_CHARS = 64 * 1024;
 
 export function boundChatField(text: string, maxChars = MAX_CHAT_FIELD_CHARS): string {
   const safeMax =
@@ -64,7 +76,10 @@ function estimateUnknownBytes(value: unknown): number {
 }
 
 function normalizeRetainedMessage(message: ChatMessage, maxFieldChars: number): ChatMessage {
-  const content = boundChatField(message.content, maxFieldChars);
+  const content =
+    typeof message.content === 'string'
+      ? boundChatField(message.content, maxFieldChars)
+      : message.content;
   const toolResult =
     message.toolResult === undefined
       ? undefined
@@ -96,7 +111,7 @@ function normalizeRetainedMessage(message: ChatMessage, maxFieldChars: number): 
 function retainedChatMessageBytes(message: ChatMessage): number {
   let bytes =
     384 +
-    message.content.length * 2 +
+    (typeof message.content === 'string' ? message.content.length * 2 : 0) +
     (message.toolResult?.length ?? 0) * 2 +
     (message.thinkingLog?.text.length ?? 0) * 2 +
     estimateUnknownBytes(message.toolInput);
@@ -158,6 +173,34 @@ export function retainWebChatMessages(
   return retained;
 }
 
+/**
+ * Bound a lane's already-sliced message list to a `localStorage`-safe byte
+ * budget (newest messages win). Messages within `maxFieldChars` keep their
+ * original object identity so memoized callers and unit tests see no needless
+ * cloning.
+ */
+export function boundPersistedMessages(
+  messages: readonly ChatMessage[],
+  maxBytes = MAX_PERSISTED_LANE_BYTES,
+  maxFieldChars = MAX_PERSISTED_FIELD_CHARS,
+): ChatMessage[] {
+  if (messages.length === 0) return [];
+  const retained: ChatMessage[] = [];
+  let bytes = 0;
+
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const raw = messages[index]!;
+    const message = normalizeRetainedMessage(raw, maxFieldChars);
+    const messageBytes = retainedChatMessageBytes(message);
+    if (retained.length > 0 && bytes + messageBytes > maxBytes) break;
+    retained.push(message);
+    bytes += messageBytes;
+  }
+
+  retained.reverse();
+  return retained;
+}
+
 export function indexToolMessages(messages: readonly ChatMessage[]): Map<string, string> {
   const index = new Map<string, string>();
   for (const m of messages) {
@@ -166,20 +209,36 @@ export function indexToolMessages(messages: readonly ChatMessage[]): Map<string,
   return index;
 }
 
+export function boundExecutionPayload(exec: ToolExecution): ToolExecution {
+  const output =
+    typeof exec.output === 'string'
+      ? boundChatField(exec.output, MAX_EXECUTION_OUTPUT_CHARS)
+      : exec.output;
+  const input =
+    estimateUnknownBytes(exec.input) > MAX_EXECUTION_OUTPUT_CHARS * 2
+      ? '[tool input omitted from execution index to protect memory]'
+      : exec.input;
+  if (output === exec.output && input === exec.input) return exec;
+  return { ...exec, input, output };
+}
+
 export function indexToolExecutions(messages: readonly ChatMessage[]): Map<string, ToolExecution> {
   const index = new Map<string, ToolExecution>();
   for (const message of messages) {
     if (message.role !== 'tool' || !message.toolUseId) continue;
-    index.set(message.toolUseId, {
-      id: message.toolUseId,
-      name: message.toolName ?? 'tool',
-      input: message.toolInput,
-      output: message.toolResult,
-      durationMs: message.toolDurationMs,
-      ok: message.isError !== true,
-      startedAt: message.timestamp,
-      ...(message.toolResult !== undefined ? { completedAt: message.timestamp } : {}),
-    });
+    index.set(
+      message.toolUseId,
+      boundExecutionPayload({
+        id: message.toolUseId,
+        name: message.toolName ?? 'tool',
+        input: message.toolInput,
+        output: message.toolResult,
+        durationMs: message.toolDurationMs,
+        ok: message.isError !== true,
+        startedAt: message.timestamp,
+        ...(message.toolResult !== undefined ? { completedAt: message.timestamp } : {}),
+      }),
+    );
   }
   return index;
 }

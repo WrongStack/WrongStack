@@ -55,15 +55,15 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.7.34
+### What's new in 1.7.35
 
-- **Tribunal:** `/tribunal` reviews a changeset; a verifier on another model
-  must confirm each finding before it is listed.
-- **Desktop:** choose the system prompt per tab when opening a session.
-- **ToolFlow:** one-line TypeScript signatures in `tool_search`, and
-  `tool_script` in every session.
-- **Fixes:** Chimera reviews run again in the WebUI and Desktop when
-  `delegate` is disabled.
+- **Tribunal** runs from WebUI and Desktop, with one active review per
+  repository and enough time for long reviews to finish.
+- **WebUI** batches local storage writes and pauses background polling when
+  the tab is hidden.
+- **HQ** queues one message while a send is pending and shows all lines when
+  tool output becomes short enough to read without folding.
+- **Release checks** now include dedicated coverage gates for HQ Next and Desktop.
 
 Every earlier release is in the [changelog](CHANGELOG.md).
 
@@ -382,7 +382,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- Release notes: **v1.7.34**; versions follow semver
+- Release notes for **v1.7.35** are in the [changelog](CHANGELOG.md). Versions follow semver.
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements

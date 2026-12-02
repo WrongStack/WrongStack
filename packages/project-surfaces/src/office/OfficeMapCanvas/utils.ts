@@ -129,8 +129,10 @@ const CLIENT_Y = 370;
 const AGENT_Y0 = 640;
 const CLIENT_COL_W = 380;
 export const AGENT_COLS = 3;
-const AGENT_FAN_W = 190;
-const AGENT_ROW_H = 150;
+// Agent cards are 170 px wide and about 205 px tall; rows and columns leave a clear gutter
+// (nodes are placed by their top-centre, see `nodeOrigin` on the canvas).
+const AGENT_FAN_W = 196;
+const AGENT_ROW_H = 228;
 export const CLIENT_AGENT_GAP = AGENT_Y0 - CLIENT_Y;
 const CLIENT_ROW_GAP = 100;
 

@@ -22,6 +22,14 @@ import { useFleetScope } from '@/lib/use-scope';
 import { groupByDay, historyCsv, sessionDuration, summarizeHistory } from './session-history-model';
 
 const POLL_MS = 30_000;
+/** Skipped ticks a request may outlast before it is treated as hung and the poll is retried. */
+const STUCK_POLLS = 2;
+
+interface SessionHistory {
+  scopeKey: string;
+  entries: HqSessionHistoryEntry[] | null;
+  error: string | null;
+}
 
 /** Save the listed sessions as CSV, built in the browser (nothing leaves HQ). */
 function downloadCsv(entries: readonly HqSessionHistoryEntry[]): void {
@@ -36,42 +44,83 @@ function downloadCsv(entries: readonly HqSessionHistoryEntry[]): void {
 }
 
 export function SessionsView(): ReactNode {
-  const scope = useFleetScope();
-  const [entries, setEntries] = useState<HqSessionHistoryEntry[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { kind, id } = useFleetScope();
+  const scopeKey = `${kind}:${id}`;
+  const [history, setHistory] = useState<SessionHistory | null>(null);
   const [onlyLost, setOnlyLost] = useState(false);
+  const current = history?.scopeKey === scopeKey ? history : null;
+  const entries = current?.entries ?? null;
+  const error = current?.error ?? null;
 
   useEffect(() => {
-    let cancelled = false;
+    let disposed = false;
+    let pending = false;
+    let skipped = 0;
+    let generation = 0;
+    let inFlight: AbortController | null = null;
     const load = async (): Promise<void> => {
+      // One request at a time. Bumping a sequence per tick invalidated the request already in
+      // flight, so on a host slower than POLL_MS every reply was discarded and the scope sat on
+      // "Reading the session history…" forever. Ticks that arrive while a request is out are
+      // skipped instead; the scope-change guard below still ignores a previous scope's reply.
+      if (pending) {
+        // A slow reply is waited for, never abandoned — but one that never answers must not
+        // freeze the panel, so after STUCK_POLLS skipped ticks the poll is retried and the
+        // abandoned reply is ignored because `generation` has moved on.
+        if (++skipped < STUCK_POLLS) return;
+        skipped = 0;
+        pending = false;
+        // Cancel the request this retry replaces. Leaving it running lets a hung endpoint pile
+        // up one socket every STUCK_POLLS × POLL_MS until the origin's connection pool stalls
+        // other same-origin calls.
+        inFlight?.abort();
+      }
+      const mine = ++generation;
+      const controller = new AbortController();
+      inFlight = controller;
+      pending = true;
       try {
-        const next = await fetchSessionHistory({
-          projectId: scope.kind === 'project' ? scope.id : undefined,
-          machineKey: scope.kind === 'machine' ? scope.id : undefined,
-        });
-        if (cancelled) return;
-        setEntries(next.sessions);
-        setError(null);
+        const next = await fetchSessionHistory(
+          {
+            projectId: kind === 'project' ? id : undefined,
+            machineKey: kind === 'machine' ? id : undefined,
+          },
+          { signal: controller.signal },
+        );
+        if (disposed || mine !== generation) return;
+        setHistory({ scopeKey, entries: next.sessions, error: null });
       } catch (cause) {
-        if (!cancelled) setError(errorText(cause));
+        if (disposed || mine !== generation) return;
+        setHistory((previous) => ({
+          scopeKey,
+          entries: previous?.scopeKey === scopeKey ? previous.entries : null,
+          error: errorText(cause),
+        }));
+      } finally {
+        if (mine === generation) {
+          pending = false;
+          skipped = 0;
+          inFlight = null;
+        }
       }
     };
     void load();
     const timer = window.setInterval(() => void load(), POLL_MS);
     return () => {
-      cancelled = true;
+      disposed = true;
+      inFlight?.abort();
       window.clearInterval(timer);
     };
-  }, [scope.kind, scope.id]);
+  }, [kind, id, scopeKey]);
 
   // A label scope is a set of machines: the server filters by one machine, so
   // the fleet's history is narrowed here.
   const snapshot = useHqStore((state) => state.snapshot);
   const scoped = useMemo(() => {
-    if (entries === null || scope.kind !== 'label') return entries ?? [];
-    const keys = machineKeysWithLabel(snapshot, scope.id);
+    if (entries === null || kind !== 'label') return entries ?? [];
+    const keys = machineKeysWithLabel(snapshot, id);
     return entries.filter((entry) => keys.has(entry.machineKey));
-  }, [entries, scope.kind, scope.id, snapshot]);
+  }, [entries, kind, id, snapshot]);
   const shown = useMemo(
     () => scoped.filter((entry) => !onlyLost || entry.outcome === 'lost'),
     [scoped, onlyLost],
@@ -128,7 +177,7 @@ export function SessionsView(): ReactNode {
         )}
       </header>
 
-      {summary.lost > 0 && (
+      {(summary.lost > 0 || onlyLost) && (
         <label className="flex w-fit items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -137,6 +186,9 @@ export function SessionsView(): ReactNode {
           />
           Only sessions HQ lost
         </label>
+      )}
+      {onlyLost && summary.count > 0 && shown.length === 0 && (
+        <p className="text-sm text-muted-foreground">No lost sessions in this scope.</p>
       )}
 
       {days.map((group) => (

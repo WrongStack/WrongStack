@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { i18n } from '@/i18n';
 import { safeId } from '@/lib/utils';
+import { createThrottledPersistStorage } from './throttled-storage.js';
 
 export type NotificationVariant = 'success' | 'error' | 'warn' | 'info';
 export type NotificationFilter = 'important' | 'all' | NotificationVariant;
@@ -81,6 +82,13 @@ export interface NotificationStoreState {
   clearAll: () => void;
 }
 
+const notificationStorage = createThrottledPersistStorage<{
+  filter: NotificationFilter;
+  notifications: AppNotification[];
+}>({
+  debounceMs: 0,
+});
+
 export const useNotificationStore = create<NotificationStoreState>()(
   persist(
     (set) => ({
@@ -146,6 +154,7 @@ export const useNotificationStore = create<NotificationStoreState>()(
     }),
     {
       name: 'wrongstack-notifications-history',
+      storage: notificationStorage.storage,
       // Persist only notifications history, strip out non-serializable callbacks in action,
       // and do not persist active toasts (ephemeral).
       partialize: (state) => ({

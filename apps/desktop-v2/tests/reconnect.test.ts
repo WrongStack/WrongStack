@@ -141,4 +141,87 @@ describe('reconnecting a stopped conversation', () => {
     expect(reconnect).toEqual(['Reconnect Fix interrupted']);
     await view.unmount();
   });
+
+  it('refreshes connection diagnostics as soon as the window is visible again', async () => {
+    vi.useFakeTimers();
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    let backendSessionId = 'before-hide';
+    request.mockImplementation(async (method: string) =>
+      method === 'engine.identity' ? { sessionId: backendSessionId } : {},
+    );
+    const view = await mount(
+      createElement(ConnectionDiagnostics, { sessions: [session('running')] }),
+    );
+    try {
+      expect(view.host.textContent).toContain('before-hide');
+      request.mockClear();
+      hidden.mockReturnValue(true);
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      backendSessionId = 'after-show';
+      expect(request).not.toHaveBeenCalled();
+
+      hidden.mockReturnValue(false);
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(view.host.textContent).toContain('after-show');
+      expect(request.mock.calls).toEqual([
+        ['engine.identity', { id: 'desk-running-agent' }],
+        ['draft.revisions', { id: 'desk-running-agent' }],
+      ]);
+    } finally {
+      await view.unmount();
+      hidden.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(['visible', 'hidden', 'unmounted'] as const)(
+    'handles a queued diagnostics refresh when the first poll settles while %s',
+    async (state) => {
+      vi.useFakeTimers();
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+      const firstDrafts = Promise.withResolvers<Record<string, unknown>>();
+      request
+        .mockResolvedValueOnce({ sessionId: 'before-hide' })
+        .mockReturnValueOnce(firstDrafts.promise)
+        .mockResolvedValueOnce({ sessionId: 'after-show' })
+        .mockResolvedValueOnce({});
+      const view = await mount(
+        createElement(ConnectionDiagnostics, { sessions: [session('running')] }),
+      );
+      const setHidden = async (value: boolean) => {
+        hidden.mockReturnValue(value);
+        await act(async () => {
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+      };
+      try {
+        expect(request).toHaveBeenCalledTimes(2);
+        await setHidden(true);
+        await setHidden(false);
+        await setHidden(true);
+        await setHidden(false);
+        expect(request).toHaveBeenCalledTimes(2);
+
+        if (state === 'hidden') await setHidden(true);
+        if (state === 'unmounted') await view.unmount();
+        await act(async () => firstDrafts.resolve({}));
+
+        if (state === 'visible') {
+          expect(view.host.textContent).toContain('after-show');
+          expect(request).toHaveBeenCalledTimes(4);
+        } else {
+          expect(request).toHaveBeenCalledTimes(2);
+        }
+      } finally {
+        if (view.host.isConnected) await view.unmount();
+        hidden.mockRestore();
+        vi.useRealTimers();
+      }
+    },
+  );
 });

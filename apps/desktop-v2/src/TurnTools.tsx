@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { CheckCircle2, ChevronRight, LoaderCircle, Sparkles, Wrench, XCircle } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useNow } from './use-now';
 import { ChatSteps, TurnChanges } from './ChatSteps';
 import { changedFiles, MEASURABLE_MS, stepSeconds, stepsDuration } from './chat-steps-model';
 import { formatTokens, type TurnStats } from './context-usage';
@@ -132,12 +133,7 @@ export function AgentWorking({
   showThinking?: boolean | undefined;
 }) {
   const { t } = useDesktopText();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!since) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [since]);
+  const now = useNow(since ? 1000 : null);
   const step = useMemo(() => {
     const row = activityRows(timeline)
       .filter((item) => item.kind === 'tool' || item.kind === 'reasoning')

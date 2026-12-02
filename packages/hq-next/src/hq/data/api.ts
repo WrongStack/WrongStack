@@ -70,10 +70,17 @@ async function errorMessage(response: Response): Promise<string> {
   return fallback;
 }
 
-export async function fetchJson<T>(path: string): Promise<T> {
+/**
+ * What a caller may pass through this transport. Cancellation only: `authorizedFetch` merges
+ * `init.headers` with object spread, so accepting a `Headers` instance here would silently drop
+ * it — callers that need custom headers belong on `authorizedFetch` directly.
+ */
+export type FetchOptions = { signal?: AbortSignal | undefined };
+
+export async function fetchJson<T>(path: string, options?: FetchOptions): Promise<T> {
   let response: Response;
   try {
-    response = await authorizedFetch(path);
+    response = await authorizedFetch(path, options);
   } catch {
     throw new Error(`Network error fetching ${path}`);
   }
@@ -419,14 +426,18 @@ export function fetchHealthOverview(): Promise<{
 
 // ── Ended sessions (`/api/sessions/history`) ────────────────────────────────
 
-export function fetchSessionHistory(filters: {
-  projectId?: string | undefined;
-  machineKey?: string | undefined;
-  limit?: number;
-}): Promise<{ sessions: HqSessionHistoryEntry[] }> {
+export function fetchSessionHistory(
+  filters: {
+    projectId?: string | undefined;
+    machineKey?: string | undefined;
+    limit?: number;
+  },
+  /** Lets a caller cancel a poll it has given up on instead of leaking the connection. */
+  options?: FetchOptions,
+): Promise<{ sessions: HqSessionHistoryEntry[] }> {
   const query = new URLSearchParams();
   if (filters.projectId) query.set('projectId', filters.projectId);
   if (filters.machineKey) query.set('machineKey', filters.machineKey);
   query.set('limit', String(filters.limit ?? 500));
-  return fetchJson(`/api/sessions/history?${query.toString()}`);
+  return fetchJson(`/api/sessions/history?${query.toString()}`, options);
 }

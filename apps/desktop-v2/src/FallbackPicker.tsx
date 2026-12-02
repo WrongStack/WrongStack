@@ -1,6 +1,7 @@
 import { ArrowRightLeft } from 'lucide-react';
 import './session-todos.css';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useNow } from './use-now';
 import { Trans } from 'react-i18next';
 import { ChatEventCard } from './ChatEventCard';
 import { useDesktopText } from './desktop-i18n';
@@ -51,13 +52,9 @@ export function FallbackPicker({ state, send }: { state: EngineState; send: Engi
   const { t } = useDesktopText();
   const pending = fallbackPending(state.results['provider.fallback_pending']);
   const [answered, setAnswered] = useState(''),
-    [now, setNow] = useState(() => Date.now()),
     [error, setError] = useState('');
-  useEffect(() => {
-    if (!pending) return;
-    const timer = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(timer);
-  }, [pending?.requestId]);
+  // The deadline counts down four times a second, and only while a choice is pending.
+  const now = useNow(pending ? 250 : null);
   if (!pending || answered === pending.requestId || now >= pending.deadline) return null;
   const choose = (choice: Record<string, unknown>) => {
     setAnswered(pending.requestId);

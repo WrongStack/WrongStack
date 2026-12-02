@@ -12,6 +12,7 @@ import {
   recoveryLayout,
 } from './recovery-identity';
 import { canReconnect, type JournalStatus, journalStatus } from './session-reconnect-model';
+import { useNow, windowVisible } from './use-now';
 import './reconnect.css';
 
 /**
@@ -30,12 +31,8 @@ export function ConnectionDiagnostics({
   draftDiagnostics?: ((id: string) => DraftDiagnostics) | undefined;
 }) {
   const { t } = useDesktopText();
-  // Journal readers advance on their own; the table follows them once a second.
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setTick((tick) => tick + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  // Journal readers advance on their own; the shared clock re-reads the table once a second.
+  useNow(1000);
   const [identities, setIdentities] = useState<Record<string, string>>({});
   const [draftVersions, setDraftVersions] = useState<Record<string, Record<string, unknown>>>({});
   const liveIds = sessions
@@ -45,7 +42,8 @@ export function ConnectionDiagnostics({
     .join('\n');
   useEffect(() => {
     let cancelled = false,
-      busy = false;
+      busy = false,
+      refreshPending = false;
     const poll = async () => {
       if (busy) return;
       busy = true;
@@ -79,13 +77,28 @@ export function ConnectionDiagnostics({
         }
       } finally {
         busy = false;
+        if (refreshPending) {
+          refreshPending = false;
+          if (!cancelled && windowVisible()) void poll();
+        }
       }
     };
+    const pollWhenVisible = () => {
+      if (windowVisible()) void poll();
+    };
+    const onVisibilityChange = () => {
+      if (!windowVisible()) return;
+      // Coalesce visibility refreshes without queuing a retry on each interval tick.
+      if (busy) refreshPending = true;
+      else void poll();
+    };
     void poll();
-    const timer = setInterval(() => void poll(), 5000);
+    const timer = setInterval(pollWhenVisible, 5000);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       cancelled = true;
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [liveIds]);
   const savedLayout = recoveryLayout(layout);

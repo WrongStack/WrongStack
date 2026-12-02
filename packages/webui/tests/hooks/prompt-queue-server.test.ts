@@ -11,6 +11,7 @@ const client = vi.hoisted(() => ({
   isConnected: true,
   capabilities: new Set<string>(['session.prompt-queue']),
   sent: [] as Array<{ type: string; payload?: Record<string, unknown> }>,
+  sendResult: vi.fn<() => boolean>(),
 }));
 
 vi.mock('@/lib/ws-client', () => ({
@@ -21,7 +22,7 @@ vi.mock('@/lib/ws-client', () => ({
     supportsCapability: (c: string) => client.capabilities.has(c),
     send: (m: { type: string; payload?: Record<string, unknown> }) => {
       client.sent.push(m);
-      return true;
+      return client.sendResult();
     },
     consumeRequestedSwitch: () => true,
   }),
@@ -62,6 +63,7 @@ beforeEach(() => {
   }
   client.isConnected = true;
   client.capabilities = new Set(['session.prompt-queue']);
+  client.sendResult.mockReset().mockReturnValue(true);
   useChatLanes.setState({ lanes: {}, activeSessionId: '__unbound__' } as never);
   useSessionLanes.setState({ lanes: {}, activeSessionId: '__unbound__' } as never);
   useSessionStore.setState({ sessionId: SESSION } as never);
@@ -93,6 +95,17 @@ describe('queueing a prompt', () => {
     ]);
   });
 
+  it('keeps a prompt local if the socket cannot send despite being connected', () => {
+    client.sendResult.mockReturnValueOnce(false);
+
+    lane().enqueue('do not lose this task');
+
+    expect(sentOf('queue.add')).toEqual([
+      { type: 'queue.add', payload: { sessionId: SESSION, text: 'do not lose this task' } },
+    ]);
+    expect(lane().queue).toMatchObject([{ text: 'do not lose this task', mode: 'queue' }]);
+  });
+
   it('keeps btw notes, and every prompt on a server without a queue, local', () => {
     lane().enqueue('by the way', 'btw');
     expect(sentOf('queue.add')).toEqual([]);
@@ -109,6 +122,31 @@ describe('queueing a prompt', () => {
 });
 
 describe('server queue messages', () => {
+  it('retries a partially transferred queue in order without resending the successful prefix', () => {
+    client.isConnected = false;
+    lane().enqueue('first task');
+    lane().enqueue('second task');
+    lane().enqueue('local aside', 'btw');
+    lane().enqueue('third task');
+
+    client.isConnected = true;
+    client.sendResult.mockReturnValueOnce(true).mockReturnValueOnce(false);
+    fire('queue.state', { items: [] });
+
+    const submittedTexts = () => sentOf('queue.add').map((m) => m.payload?.['text']);
+    expect(submittedTexts()).toEqual(['first task', 'second task']);
+    expect(lane().queue.map(({ text }) => text)).toEqual([
+      'second task',
+      'local aside',
+      'third task',
+    ]);
+
+    fire('queue.state', { items: [] });
+
+    expect(submittedTexts()).toEqual(['first task', 'second task', 'second task', 'third task']);
+    expect(lane().queue.map(({ text }) => text)).toEqual(['local aside']);
+  });
+
   it('shows the server list and moves prompts queued here before the upgrade to the server', () => {
     client.capabilities = new Set();
     lane().enqueue('saved in this browser', 'queue');

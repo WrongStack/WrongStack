@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.35] — 2026-12-02
+
 ### Added
 
 - `/tribunal` in the WebUI and Desktop. The engine runs it as a command over
@@ -17,6 +19,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   loaded. The Desktop composer waits up to 25 minutes for the report
   instead of its 15-second reply timeout. One review per repository runs
   at a time. A WebUI hosted by the CLI serves the CLI's own command.
+- Dedicated coverage gates for HQ Next and Desktop. The new HQ tests exercise
+  notifications, Vault, the inbox, and console controls.
+
+### Changed
+
+- The WebUI limits local storage writes and pauses background polling when its
+  tab is hidden.
+
+### Fixed
+
+- The HQ console queues a single message when you repeat the send shortcut
+  during a pending send. Tool output shows all lines when it becomes short
+  enough to read without folding.
+- When a Vault unlock expires, open provider and key edit forms close and
+  discard their drafts.
 
 ## [1.7.34] — 2026-12-01
 

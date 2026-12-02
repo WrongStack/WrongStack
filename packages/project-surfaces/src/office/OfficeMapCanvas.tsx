@@ -12,6 +12,7 @@ import '@xyflow/react/dist/style.css';
 import './OfficeMapCanvas.css';
 
 import { Building2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import {
   OfficeMiniMap,
   OfficeToolbar,
@@ -25,6 +26,26 @@ import { SelectedNodeDetailPanel } from './OfficeMapCanvas/SelectedNodeDetailPan
 import { useOfficeMapCanvas } from './use-office-map-canvas.js';
 
 // ── Main Canvas Component ────────────────────────────────────────────────────
+
+/** Layout positions name a node's top-centre, so fans and columns centre on their parent. */
+const NODE_ORIGIN: [number, number] = [0.5, 0];
+
+function focusSet(
+  hoveredId: string | null,
+  edges: { id: string; source: string; target: string }[],
+): { nodes: Set<string>; edges: Set<string> } | null {
+  if (!hoveredId) return null;
+  const nodes = new Set([hoveredId]);
+  const wired = new Set<string>();
+  for (const edge of edges) {
+    if (edge.source === hoveredId || edge.target === hoveredId) {
+      wired.add(edge.id);
+      nodes.add(edge.source);
+      nodes.add(edge.target);
+    }
+  }
+  return { nodes, edges: wired };
+}
 
 export function OfficeMapCanvas() {
   const {
@@ -59,6 +80,27 @@ export function OfficeMapCanvas() {
     watch,
   } = useOfficeMapCanvas();
   const { t } = useAppTranslation();
+  // Hovering a node dims everything that is not wired to it.
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const focus = useMemo(() => focusSet(hoveredId, edges), [hoveredId, edges]);
+  const shownNodes = useMemo(
+    () =>
+      focus
+        ? nodes.map((node) =>
+            focus.nodes.has(node.id) ? node : { ...node, className: 'office-topology__dimmed' },
+          )
+        : nodes,
+    [nodes, focus],
+  );
+  const shownEdges = useMemo(
+    () =>
+      focus
+        ? edges.map((edge) =>
+            focus.edges.has(edge.id) ? edge : { ...edge, className: 'office-topology__dimmed' },
+          )
+        : edges,
+    [edges, focus],
+  );
 
   return (
     <div
@@ -97,8 +139,11 @@ export function OfficeMapCanvas() {
       {showLegend && <OfficeMapLegends />}
 
       <ReactFlow
-        nodes={nodes}
-        edges={edges}
+        nodes={shownNodes}
+        edges={shownEdges}
+        nodeOrigin={NODE_ORIGIN}
+        onNodeMouseEnter={(_, node) => setHoveredId(node.id)}
+        onNodeMouseLeave={() => setHoveredId(null)}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}

@@ -46,8 +46,11 @@ const _MAILBOX_BRIDGE_FILES = [
   'packages/cli/src/subcommands/index.ts',
   'packages/coordination/src/mailbox-http-router.ts',
   'packages/coordination/src/mailbox-types.ts',
+  'packages/coordination/src/mailbox-http-validation.ts',
   'packages/coordination/src/index.ts',
+  'packages/contracts/src/types/mailbox.ts',
   'packages/hq/src/protocol.ts',
+  'packages/hq/src/protocol/mailbox.ts',
 ];
 
 const REQUIRED_ROUTES = [
@@ -77,9 +80,11 @@ const REQUIRED_SOURCE_LITERALS = [
   // Each file must contain its respective 'http' source literal. We
   // require the literal in the file (not in the diff) so renaming a
   // file or moving the literal elsewhere trips the guard.
-  { file: 'packages/coordination/src/mailbox-types.ts', literal: "'http'" },
+  // The mailbox source union moved to @wrongstack/contracts (2026-10-26);
+  // coordination/src/mailbox-types.ts now only re-exports those types.
+  { file: 'packages/contracts/src/types/mailbox.ts', literal: "'http'" },
   {
-    file: 'packages/coordination/src/mailbox-types.ts',
+    file: 'packages/contracts/src/types/mailbox.ts',
     literal: "'cli' | 'webui' | 'mcp' | 'acp' | 'http'",
   },
   // The shared router still tags external registrations as 'http'.

@@ -131,7 +131,7 @@ export class IndexCircuitBreaker {
 
   /** No admission (older callers) settles as the probe, as before. */
   private ownsProbe(admission: CircuitAdmission | undefined): boolean {
-    return admission === undefined || admission.probeId === this.probeId;
+    return admission === undefined || (this.probeId !== null && admission.probeId === this.probeId);
   }
 
   recordSuccess(_admission?: CircuitAdmission): void {
@@ -152,10 +152,15 @@ export class IndexCircuitBreaker {
     }
     this.lastFailure = err instanceof Error ? err.message : String(err);
     this.consecutiveFailures++;
-    // Another run's failure while the probe is in flight: the probe decides.
-    if (!this.ownsProbe(admission) && this.probeId !== null) return;
-    this.probeId = null;
-    if (this.state === 'half-open' || this.consecutiveFailures >= this.failureThreshold) {
+    if (this.state === 'open') return;
+    if (this.state === 'half-open') {
+      if (!this.ownsProbe(admission)) return;
+      this.probeId = null;
+      this.state = 'open';
+      this.openedAt = this.now();
+      return;
+    }
+    if (this.consecutiveFailures >= this.failureThreshold) {
       this.state = 'open';
       this.openedAt = this.now();
     }

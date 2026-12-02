@@ -22,7 +22,8 @@
 }
 
 .office-map-switcher__tabs {
-  max-width: 620px;
+  /* Three tabs (office, topology, campus): wide enough that their descriptions stay whole. */
+  max-width: 900px;
   gap: 8px;
 }
 

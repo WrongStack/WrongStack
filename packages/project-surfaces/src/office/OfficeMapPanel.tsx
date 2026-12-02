@@ -4,14 +4,17 @@
  */
 
 import { ReactFlowProvider } from '@xyflow/react';
-import { Network, PanelsTopLeft } from 'lucide-react';
-import type { KeyboardEvent } from 'react';
+import { Box, Network, PanelsTopLeft } from 'lucide-react';
+import { type KeyboardEvent, lazy, Suspense } from 'react';
 import { useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { AgentOfficeView } from './AgentOfficeView';
 import { OfficeMapCanvas } from './OfficeMapCanvas';
 import { useOfficeMapStore } from './office-map-store';
 import './OfficeMapPanel.css';
+
+// three.js is large: the campus and its renderer download only when the tab is opened.
+const CampusView = lazy(() => import('./campus/CampusView'));
 
 export function OfficeMapPanel() {
   const { t } = useAppTranslation();
@@ -29,6 +32,12 @@ export function OfficeMapPanel() {
       label: t('activity:agentOffice.topology'),
       description: t('activity:agentOffice.topologyDescription'),
       icon: Network,
+    },
+    {
+      id: 'campus' as const,
+      label: t('activity:agentOffice.campus'),
+      description: t('activity:agentOffice.campusDescription'),
+      icon: Box,
     },
   ];
 
@@ -52,13 +61,13 @@ export function OfficeMapPanel() {
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-background">
       <nav
-        aria-label={`${t('activity:agentOffice.office')} / ${t('activity:agentOffice.topology')}`}
+        aria-label={views.map((view) => view.label).join(' / ')}
         className="office-map-switcher relative z-[60] shrink-0 border-b border-border bg-card/95 px-3 pt-2 shadow-[0_8px_28px_hsl(var(--shadow-color)/0.1)] backdrop-blur-xl sm:px-5"
       >
         <div
           role="tablist"
           aria-orientation="horizontal"
-          className="office-map-switcher__tabs mx-auto grid w-full max-w-3xl grid-cols-2 gap-1"
+          className="office-map-switcher__tabs mx-auto grid w-full max-w-4xl grid-cols-3 gap-1"
         >
           {views.map((view, index) => {
             const Icon = view.icon;
@@ -125,6 +134,16 @@ export function OfficeMapPanel() {
       >
         {viewMode === 'office' ? (
           <AgentOfficeView />
+        ) : viewMode === 'campus' ? (
+          <Suspense
+            fallback={
+              <div className="grid h-full place-items-center text-xs text-muted-foreground">
+                {t('activity:campus.loading')}
+              </div>
+            }
+          >
+            <CampusView />
+          </Suspense>
         ) : (
           <ReactFlowProvider>
             <OfficeMapCanvas />

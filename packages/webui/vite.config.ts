@@ -209,6 +209,14 @@ export default defineConfig({
               test: /node_modules\/.*(monaco-editor|@monaco-editor)/,
               priority: 80,
             },
+            {
+              // three.js (~700 kB) is only used by the Office "Campus" tab, which
+              // loads behind React.lazy. Without its own group it fell into the
+              // eager `vendor` chunk and every page load paid for the 3D engine.
+              name: 'three',
+              test: /node_modules\/three\//,
+              priority: 75,
+            },
             { name: 'xyflow', test: /node_modules\/.*@xyflow/, priority: 70 },
             { name: 'xterm', test: /node_modules\/.*@xterm/, priority: 60 },
             {

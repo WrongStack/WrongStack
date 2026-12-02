@@ -6,6 +6,7 @@ import '@xyflow/react/dist/style.css';
 
 import { useEffect } from 'react';
 
+import { agentMailRoutes, clientUnreadCounts } from './OfficeMapCanvas/mail-wires.js';
 import { FIT_VIEW_PADDING, OFFICE_COLOR } from './OfficeMapCanvas/nodes.js';
 
 import {
@@ -32,6 +33,7 @@ export function useOfficeMapTopology({
   vizActivityRef,
   edgeIntensitiesRef,
   layoutPosRef,
+  userPosRef,
   setNodes,
   setEdges,
   prevNodeSigRef,
@@ -49,6 +51,8 @@ export function useOfficeMapTopology({
   vizActivityRef: React.RefObject<Map<string, number>>;
   edgeIntensitiesRef: React.RefObject<Map<string, number>>;
   layoutPosRef: React.RefObject<Map<string, { x: number; y: number }>>;
+  /** Where the user dragged nodes; wins over the computed home until "Arrange". */
+  userPosRef: React.RefObject<Map<string, { x: number; y: number }>>;
   setNodes: React.Dispatch<
     React.SetStateAction<
       import('@xyflow/react').Node<import('./OfficeMapCanvas/utils.js').OfficeNodeData>[]
@@ -70,6 +74,7 @@ export function useOfficeMapTopology({
 
     // ── Mailbox Node ──────────────────────────────────────────────
     const unreadCount = mailboxMessages.filter((m) => isMailboxMessageUnread(m)).length;
+    const unreadByClient = clientUnreadCounts(clients, mailboxMessages);
 
     // Most recent message (by timestamp) — surfaced on the node + detail panel.
     const lastMsg = mailboxMessages.length
@@ -178,17 +183,18 @@ export function useOfficeMapTopology({
         },
       });
 
-      // Wire: Mailbox → Client
+      // Wire: Mailbox → Client, carrying only the unread mail addressed to this client.
+      const clientUnread = unreadByClient.get(client.id) ?? 0;
       rfEdges.push({
         id: `mailbox->${client.id}`,
         source: 'mailbox',
         target: client.id,
         type: 'wire',
-        animated: unreadCount > 0,
+        animated: clientUnread > 0,
         data: {
           color: OFFICE_COLOR.warning,
-          animated: unreadCount > 0,
-          label: unreadCount > 0 ? `${unreadCount}` : undefined,
+          animated: clientUnread > 0,
+          label: clientUnread > 0 ? `${clientUnread}` : undefined,
           flowType: 'mail',
         },
       });
@@ -277,6 +283,25 @@ export function useOfficeMapTopology({
       });
     }
 
+    // Desk-to-desk mail: fresh messages whose sender and recipient both sit on the map.
+    for (const route of agentMailRoutes(clients, mailboxMessages, now)) {
+      rfEdges.push({
+        id: `mail:${route.id}`,
+        source: route.source,
+        target: route.target,
+        sourceHandle: 'mail-out',
+        targetHandle: 'mail-in',
+        type: 'mailroute',
+        data: {
+          color: OFFICE_COLOR.warning,
+          animated: route.unread,
+          intensity: route.unread ? 0.8 : 0.3,
+          label: compactFlowLabel(route.subject, 40),
+          flowType: 'mail',
+        },
+      });
+    }
+
     // Drop stale prev-stats for agents no longer present.
     const liveAgentIds = new Set(clients.flatMap((c) => c.agents.map((a) => a.serverId)));
     for (const id of [...prevAgentStatsRef.current.keys()]) {
@@ -292,7 +317,13 @@ export function useOfficeMapTopology({
 
     // Re-apply still-live transient "active" highlights + activity glow so the
     // rebuild does not clobber state set by the viz-event/delta effects.
-    const overlaidNodes = rfNodes.map((n) => {
+    const userPos = userPosRef.current;
+    for (const id of [...userPos.keys()]) {
+      if (!rfNodes.some((node) => node.id === id)) userPos.delete(id);
+    }
+    const overlaidNodes = rfNodes.map((computed) => {
+      const dragged = userPos.get(computed.id);
+      const n = dragged ? { ...computed, position: { ...dragged } } : computed;
       const until = activeNodesRef.current.get(n.id);
       const activity = vizActivityRef.current.get(n.id) ?? 0;
       if (until && until > now && n.data.status !== 'error' && n.data.status !== 'offline') {
@@ -313,7 +344,7 @@ export function useOfficeMapTopology({
 
     // Remember each node's computed home so "Arrange" can snap drags back.
     const home = new Map<string, { x: number; y: number }>();
-    for (const n of overlaidNodes) home.set(n.id, { ...n.position });
+    for (const n of rfNodes) home.set(n.id, { ...n.position });
     layoutPosRef.current = home;
 
     setNodes(overlaidNodes);

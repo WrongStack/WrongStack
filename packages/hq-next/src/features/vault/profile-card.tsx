@@ -19,7 +19,7 @@ import {
 } from '@hq/data/vault-api';
 import { Check, KeyRound, Laptop, MemoryStick, Pencil, Plus, Server, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { relativeTime } from '@/features/attention/model';
 import { cn } from '@/lib/cn';
 import { providerBrand } from './brand';
@@ -90,6 +90,9 @@ export function ProfileCard({
   onChanged: () => Promise<void>;
 }): ReactNode {
   const [mode, setMode] = useState<'view' | 'add-key' | 'edit' | 'remove'>('view');
+  useEffect(() => {
+    if (!canWrite) setMode('view');
+  }, [canWrite]);
   const { busy, message, run } = useVaultAction();
   const live = devices.filter((d) => d.status !== 'revoked');
   const granted = new Set(profile.deviceIds);
@@ -140,7 +143,7 @@ export function ProfileCard({
         )}
       </header>
 
-      {mode === 'remove' && (
+      {canWrite && mode === 'remove' && (
         <div className="flex flex-wrap items-center gap-2 border-b border-destructive/40 bg-destructive/5 px-4 py-2">
           <span className="flex-1 text-xs">
             Remove {profile.id} and its {profile.keys.length} key
@@ -165,7 +168,7 @@ export function ProfileCard({
         </div>
       )}
 
-      {mode === 'edit' && (
+      {canWrite && mode === 'edit' && (
         <EditProfileForm
           profile={profile}
           onDone={async (changed) => {
@@ -194,7 +197,7 @@ export function ProfileCard({
         ))}
       </ul>
 
-      {mode === 'add-key' ? (
+      {canWrite && mode === 'add-key' ? (
         <KeyForm
           profileId={profile.id}
           suggestedLabel={profile.keys.length === 0 ? 'default' : ''}
@@ -308,6 +311,9 @@ function KeyRow({
   onChanged: () => Promise<void>;
 }): ReactNode {
   const [mode, setMode] = useState<'view' | 'replace' | 'delete'>('view');
+  useEffect(() => {
+    if (!canWrite) setMode('view');
+  }, [canWrite]);
   const { busy, message, run } = useVaultAction();
   const oauth = vaultKey.authMethod === 'oauth';
   return (
@@ -366,7 +372,7 @@ function KeyRow({
           </span>
         )}
       </div>
-      {mode === 'replace' && (
+      {canWrite && mode === 'replace' && (
         <KeyForm
           profileId={profile.id}
           fixedLabel={vaultKey.label}
@@ -376,7 +382,7 @@ function KeyRow({
           }}
         />
       )}
-      {mode === 'delete' && (
+      {canWrite && mode === 'delete' && (
         <div className="flex flex-wrap items-center gap-2 border border-destructive/40 bg-destructive/5 p-2">
           <span className="flex-1 text-xs">
             Delete {vaultKey.label}? Devices drop it on their next sync.

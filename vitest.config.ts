@@ -15,12 +15,10 @@ class BunGateSequencer extends BaseSequencer {
 }
 
 export default defineConfig({
-  // The `@` alias is webui-only (no other package uses it). Mapping it here lets
-  // webui tests picked up by this root config (packages/**/tests/**) resolve
-  // `@/...` imports the same way the webui Vite/vitest configs do.
   resolve: {
+    // WebUI and HQ Next both use @/. Resolve it from the importing package's tsconfig.
+    tsconfigPaths: true,
     alias: {
-      '@': path.resolve(__dirname, './packages/webui/src'),
       // Force @wrongstack/core to resolve from source (packages/core/src) instead
       // of going through the package's "exports" field which points to dist/.
       // The dist/ output is only needed for published consumers; local vitest
@@ -314,6 +312,7 @@ export default defineConfig({
         // These components moved out of webui/src; their jsdom tests still
         // live in WebUI, whose coverage run owns the shared source as well.
         'packages/project-surfaces/src/**',
+        // HQ Next measures its own source in a dedicated package run.
         'packages/hq-next/src/**',
         // WebUI server entry points require process/WebSocket binding.
         'packages/webui-server/src/server/index.ts',

@@ -29,7 +29,7 @@
     },
     "apps/desktop-v2": {
       "name": "@wrongstack/desktop-v2",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@fontsource-variable/geist": "5.3.0",
         "@monaco-editor/react": "4.7.0",
@@ -77,7 +77,7 @@
     },
     "apps/wrongstack": {
       "name": "wrongstack",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "bin": {
         "wstack": "./dist/index.js",
         "wrongstack": "./dist/index.js",
@@ -92,7 +92,7 @@
     },
     "packages/acp": {
       "name": "@wrongstack/acp",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@agentclientprotocol/sdk": "^2.7.0",
         "@wrongstack/contracts": "workspace:*",
@@ -109,7 +109,7 @@
     },
     "packages/agent-catalog": {
       "name": "@wrongstack/agent-catalog",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/persistence": "workspace:*",
@@ -122,7 +122,7 @@
     },
     "packages/bench": {
       "name": "@wrongstack/bench",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/core": "workspace:*",
       },
@@ -133,7 +133,7 @@
     },
     "packages/browser-tools": {
       "name": "@wrongstack/browser-tools",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -147,7 +147,7 @@
     },
     "packages/builtin-plugins": {
       "name": "@wrongstack/builtin-plugins",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -163,7 +163,7 @@
     },
     "packages/chronicle": {
       "name": "@wrongstack/chronicle",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -177,7 +177,7 @@
     },
     "packages/cli": {
       "name": "@wrongstack/cli",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "bin": {
         "wstack": "./dist/index.js",
         "wrongstack": "./dist/index.js",
@@ -235,7 +235,7 @@
     },
     "packages/client": {
       "name": "@wrongstack/client",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/webui-protocol": "workspace:*",
       },
@@ -249,7 +249,7 @@
     },
     "packages/codebase": {
       "name": "@wrongstack/codebase",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@msgpack/msgpack": "^3.1.3",
         "@typescript/typescript6": "^6.0.2",
@@ -265,7 +265,7 @@
     },
     "packages/codebase-index-mcp": {
       "name": "@wrongstack/codebase-index-mcp",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "bin": {
         "wstack-codebase-index-mcp": "./dist/cli.js",
       },
@@ -283,7 +283,7 @@
     },
     "packages/contracts": {
       "name": "@wrongstack/contracts",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/kanban": "workspace:*",
         "@wrongstack/primitives": "workspace:*",
@@ -295,7 +295,7 @@
     },
     "packages/coordination": {
       "name": "@wrongstack/coordination",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/agent-catalog": "workspace:*",
         "@wrongstack/contracts": "workspace:*",
@@ -311,7 +311,7 @@
     },
     "packages/core": {
       "name": "@wrongstack/core",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/agent-catalog": "workspace:*",
         "@wrongstack/contracts": "workspace:*",
@@ -331,7 +331,7 @@
     },
     "packages/fleet": {
       "name": "@wrongstack/fleet",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/acp": "workspace:*",
         "@wrongstack/agent-catalog": "workspace:*",
@@ -356,7 +356,7 @@
     },
     "packages/goal": {
       "name": "@wrongstack/goal",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -369,7 +369,7 @@
     },
     "packages/governance": {
       "name": "@wrongstack/governance",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/persistence": "workspace:*",
       },
@@ -381,7 +381,7 @@
     },
     "packages/hq": {
       "name": "@wrongstack/hq",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -396,7 +396,7 @@
     },
     "packages/hq-next": {
       "name": "@wrongstack/hq-next",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@fontsource-variable/ibm-plex-sans": "5.3.0",
         "@fontsource-variable/manrope": "5.3.0",
@@ -445,7 +445,7 @@
     },
     "packages/kanban": {
       "name": "@wrongstack/kanban",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/persistence": "workspace:*",
         "@wrongstack/primitives": "workspace:*",
@@ -457,7 +457,7 @@
     },
     "packages/kanban-mcp": {
       "name": "@wrongstack/kanban-mcp",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "bin": {
         "wstack-kanban-mcp": "./dist/cli.js",
       },
@@ -477,7 +477,7 @@
     },
     "packages/mailbox-mcp": {
       "name": "@wrongstack/mailbox-mcp",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "bin": {
         "wstack-mailbox-mcp": "./dist/cli.js",
       },
@@ -494,7 +494,7 @@
     },
     "packages/mcp": {
       "name": "@wrongstack/mcp",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -509,7 +509,7 @@
     },
     "packages/persistence": {
       "name": "@wrongstack/persistence",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "devDependencies": {
         "@types/node": "^26.6.6",
         "typescript": "^7.0.2",
@@ -517,7 +517,7 @@
     },
     "packages/plug-lsp": {
       "name": "@wrongstack/plug-lsp",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "bin": {
         "wrongstack-lsp-setup": "./dist/setup.js",
       },
@@ -537,7 +537,7 @@
     },
     "packages/plugin-sdk": {
       "name": "@wrongstack/plugin-sdk",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -551,7 +551,7 @@
     },
     "packages/plugins": {
       "name": "@wrongstack/plugins",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/coordination": "workspace:*",
@@ -571,7 +571,7 @@
     },
     "packages/primitives": {
       "name": "@wrongstack/primitives",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "devDependencies": {
         "@types/node": "^26.6.6",
         "typescript": "^7.0.2",
@@ -579,7 +579,7 @@
     },
     "packages/project-surfaces": {
       "name": "@wrongstack/project-surfaces",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@radix-ui/react-dialog": "^1.3.1",
         "@radix-ui/react-scroll-area": "^1.4.0",
@@ -599,12 +599,14 @@
         "qrcode": "^1.5.4",
         "react-i18next": "^18.0.2",
         "tailwind-merge": "^3.7.0",
+        "three": "^0.187.0",
         "zustand": "^5.1.0",
       },
       "devDependencies": {
         "@types/qrcode": "^1.5.6",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
+        "@types/three": "^0.187.0",
         "i18next": "^27.1.5",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -617,7 +619,7 @@
     },
     "packages/providers": {
       "name": "@wrongstack/providers",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@ai-sdk/amazon-bedrock": "5.0.142",
         "@ai-sdk/anthropic": "4.0.106",
@@ -642,7 +644,7 @@
     },
     "packages/requirement-intake": {
       "name": "@wrongstack/requirement-intake",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/core": "workspace:*",
         "zod": "4.6.7",
@@ -654,7 +656,7 @@
     },
     "packages/requirement-intake-mcp": {
       "name": "@wrongstack/requirement-intake-mcp",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "bin": {
         "wstack-requirement-intake-mcp": "./dist/cli.js",
       },
@@ -671,7 +673,7 @@
     },
     "packages/runtime": {
       "name": "@wrongstack/runtime",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/acp": "workspace:*",
         "@wrongstack/agent-catalog": "workspace:*",
@@ -705,7 +707,7 @@
     },
     "packages/sage": {
       "name": "@wrongstack/sage",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/coordination": "workspace:*",
@@ -724,7 +726,7 @@
     },
     "packages/sage-mcp": {
       "name": "@wrongstack/sage-mcp",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "bin": {
         "wstack-sage-mcp": "./dist/cli.js",
       },
@@ -742,7 +744,7 @@
     },
     "packages/sdd": {
       "name": "@wrongstack/sdd",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/coordination": "workspace:*",
@@ -761,7 +763,7 @@
     },
     "packages/security-scanner": {
       "name": "@wrongstack/security-scanner",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -773,7 +775,7 @@
     },
     "packages/techstack": {
       "name": "@wrongstack/techstack",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -787,7 +789,7 @@
     },
     "packages/telegram": {
       "name": "@wrongstack/telegram",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
       },
@@ -804,7 +806,7 @@
     },
     "packages/toolflow": {
       "name": "@wrongstack/toolflow",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@jitl/quickjs-singlefile-mjs-release-sync": "^0.32.0",
         "@wrongstack/contracts": "workspace:*",
@@ -813,7 +815,7 @@
     },
     "packages/tools": {
       "name": "@wrongstack/tools",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@typescript/typescript6": "^6.0.2",
         "@wrongstack/agent-catalog": "workspace:*",
@@ -839,7 +841,7 @@
     },
     "packages/tui": {
       "name": "@wrongstack/tui",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/chronicle": "workspace:*",
         "@wrongstack/contracts": "workspace:*",
@@ -873,7 +875,7 @@
     },
     "packages/vector-memory": {
       "name": "@wrongstack/vector-memory",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -888,7 +890,7 @@
     },
     "packages/vibeui": {
       "name": "@wrongstack/vibeui",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/webui-protocol": "workspace:*",
         "@xyflow/react": "13.0.2",
@@ -912,7 +914,7 @@
     },
     "packages/webui": {
       "name": "@wrongstack/webui",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
         "@fontsource-variable/cascadia-code": "^5.3.0",
@@ -1013,7 +1015,7 @@
     },
     "packages/webui-protocol": {
       "name": "@wrongstack/webui-protocol",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -1028,7 +1030,7 @@
     },
     "packages/webui-server": {
       "name": "@wrongstack/webui-server",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/agent-catalog": "workspace:*",
         "@wrongstack/builtin-plugins": "workspace:*",
@@ -1064,7 +1066,7 @@
     },
     "packages/worktree": {
       "name": "@wrongstack/worktree",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
@@ -1077,7 +1079,7 @@
     },
     "packages/wrongmemory-client": {
       "name": "@wrongstack/wrongmemory-client",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "devDependencies": {
         "@types/node": "^26.6.6",
         "typescript": "^7.0.2",
@@ -1085,7 +1087,7 @@
     },
     "packages/wrongtrace": {
       "name": "@wrongstack/wrongtrace",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "undici-types": "^8.12.4",
       },
@@ -1097,7 +1099,7 @@
     },
     "website": {
       "name": "wrongstack-website",
-      "version": "1.7.33",
+      "version": "1.7.35",
       "dependencies": {
         "@radix-ui/react-slot": "^1.5.0",
         "class-variance-authority": "^0.7.1",
@@ -1234,6 +1236,8 @@
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.8", "", { "os": "win32", "cpu": "x64" }, "sha512-cD6HvGczZUiAYsY8s2TxxXj2AHFzEdMomvVJfEjzOjBM45nGqIDfBpbtvwGQzDCN8X2yKKk9u1jnDZisT2nxIg=="],
 
     "@datadog/pprof": ["@datadog/pprof@5.20.1", "", { "dependencies": { "node-gyp-build": "^4.8.4", "pprof-format": "^2.3.2", "source-map": "^0.8.0" } }, "sha512-0mUaO8gSsX84cjWJ4VvJIDNj6tka5NnqQysg8emetQPYv5ClKdfiRFHWm2DzPBEhVnj4yWXzaOGMO1UNl9Av/Q=="],
+
+    "@dimforge/rapier3d-compat": ["@dimforge/rapier3d-compat@0.12.0", "", {}, "sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow=="],
 
     "@emnapi/core": ["@emnapi/core@2.0.0-beta.2", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A=="],
 
@@ -1713,6 +1717,8 @@
 
     "@testing-library/user-event": ["@testing-library/user-event@14.6.12", "", { "peerDependencies": { "@testing-library/dom": ">=7.21.4" } }, "sha512-8yQV8v+eToBhsUO4oYrZY7fzhpTEMZx4IDx0/iuER/x0Xuy0NdqQOhsaaUNlvXE03N7vQ+4RCXUieKC0NJty9w=="],
 
+    "@tweenjs/tween.js": ["@tweenjs/tween.js@23.1.3", "", {}, "sha512-vJmvvwFxYuGnF2axRtPYocag6Clbb5YS7kLL+SO/TeVFzHqDIWrNKYtcsPMibjDx9O+bu+psAy9NKfWklassUA=="],
+
     "@tybys/wasm-util": ["@tybys/wasm-util@0.10.4", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A=="],
 
     "@types/aria-query": ["@types/aria-query@5.0.4", "", {}, "sha512-rfT93uj5s0PRL7EzccGMs3brplhcrghnDoV26NqKhCAS1hVo+WdNsPvE/yb6ilfr5hi2MEk6d5EWJTKdxg8jVw=="],
@@ -1757,9 +1763,15 @@
 
     "@types/react-dom": ["@types/react-dom@19.3.0", "", { "peerDependencies": { "@types/react": "^19.3.0" } }, "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q=="],
 
+    "@types/stats.js": ["@types/stats.js@0.17.4", "", {}, "sha512-jIBvWWShCvlBqBNIZt0KAshWpvSjhkwkEu4ZUcASoAvhmrgAUI2t1dXrjSL4xXVLB4FznPrIsX3nKXFl/Dt4vA=="],
+
+    "@types/three": ["@types/three@0.187.0", "", { "dependencies": { "@dimforge/rapier3d-compat": "~0.12.0", "@tweenjs/tween.js": "~23.1.3", "@types/stats.js": "*", "@types/webxr": ">=0.5.17", "fflate": "~0.8.3", "meshoptimizer": "~1.1.1" } }, "sha512-v+vKNarUtk4n2QRZ4+CN5ygMM0ARUjXjIQl0R/unMUfmStFeVqGbgqarbrpoGTXRZoulSH16ePrVJVxPJEbMUA=="],
+
     "@types/trusted-types": ["@types/trusted-types@2.0.7", "", {}, "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw=="],
 
     "@types/unist": ["@types/unist@3.0.3", "", {}, "sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q=="],
+
+    "@types/webxr": ["@types/webxr@0.5.24", "", {}, "sha512-h8fgEd/DpoS9CBrjEQXR+dIDraopAEfu4wYVNY2tEPwk60stPWhvZMf4Foo5FakuQ7HFZoa8WceaWFervK2Ovg=="],
 
     "@types/ws": ["@types/ws@8.18.2", "", { "dependencies": { "@types/node": "*" } }, "sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w=="],
 
@@ -2123,6 +2135,8 @@
 
     "fetch-blob": ["fetch-blob@3.2.0", "", { "dependencies": { "node-domexception": "^1.0.0", "web-streams-polyfill": "^3.0.3" } }, "sha512-7yAQpD2UMJzLi1Dqv7qFYnPbaPx7ZfFK6PiIxQ4PfkGPyNyl2Ugx+a/umUonmKqjhM4DnfbMvdX6otXq83soQQ=="],
 
+    "fflate": ["fflate@0.8.3", "", {}, "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="],
+
     "find-up": ["find-up@4.1.0", "", { "dependencies": { "locate-path": "^5.0.0", "path-exists": "^4.0.0" } }, "sha512-PpOwAdQ/YlXQ2vj8a3h8IipDuYRi3wceVQQGYWxNINccq40Anw7BlsEXCMbt1Zt+OLA6Fq9suIpIWD0OsnISlw=="],
 
     "formdata-polyfill": ["formdata-polyfill@4.0.10", "", { "dependencies": { "fetch-blob": "^3.1.2" } }, "sha512-buewHzMvYL29jdeQTVILecSaZKnt/RJWjoZCF5OW60Z67/GmSLBkOFM7qh1PI3zFNtJbaZL5eQu1vLfazOwj4g=="],
@@ -2304,6 +2318,8 @@
     "mdast-util-to-markdown": ["mdast-util-to-markdown@2.2.2", "", { "dependencies": { "@types/mdast": "^4.0.0", "@types/unist": "^3.0.0", "longest-streak": "^3.0.0", "mdast-util-phrasing": "^4.0.0", "mdast-util-to-string": "^4.0.0", "micromark-util-character": "^2.0.0", "micromark-util-classify-character": "^2.0.0", "micromark-util-decode-string": "^2.0.0", "micromark-util-html-tag-name": "^2.0.0", "unist-util-visit": "^5.0.0", "zwitch": "^2.0.0" } }, "sha512-ELNT5jYDUdx0B/hlUSSAiAEtvqkY3Oriwkp1KEYseF1Ccu4MnKkmE5yK3oE3WGT/Pq8VTE+XwP0GLL5pafY8yA=="],
 
     "mdast-util-to-string": ["mdast-util-to-string@4.0.0", "", { "dependencies": { "@types/mdast": "^4.0.0" } }, "sha512-0H44vDimn51F0YwvxSJSm0eCDOJTRlmN0R1yBh4HLj9wiV1Dn0QoXGbvFAWj2hSItVTlCmBF1hqKlIyUBVFLPg=="],
+
+    "meshoptimizer": ["meshoptimizer@1.1.1", "", {}, "sha512-oRFNWJRDA/WTrVj7NWvqa5HqE1t9MYDj2VaWirQCzCCrAd2GHrqR/sQezCxiWATPNlKTcRaPRHPJwIRoPBAp5g=="],
 
     "micromark": ["micromark@4.0.3", "", { "dependencies": { "@types/debug": "^4.0.0", "debug": "^4.0.0", "decode-named-character-reference": "^1.0.0", "devlop": "^1.0.0", "micromark-core-commonmark": "^2.0.0", "micromark-factory-space": "^2.0.0", "micromark-util-character": "^2.0.0", "micromark-util-chunked": "^2.0.0", "micromark-util-combine-extensions": "^2.0.0", "micromark-util-decode-numeric-character-reference": "^2.0.0", "micromark-util-edit-map": "^1.0.0", "micromark-util-encode": "^2.0.0", "micromark-util-normalize-identifier": "^2.0.0", "micromark-util-resolve-all": "^2.0.0", "micromark-util-sanitize-uri": "^2.0.0", "micromark-util-subtokenize": "^2.0.0", "micromark-util-symbol": "^2.0.0", "micromark-util-types": "^2.0.0" } }, "sha512-oGYfQzHSG5dOMovQcJ3fyTmZlWAWpi0XA0sJwJs+i6OT88o1+Jtw/8z0CmdowSLxGhhFK89rQ/oXph/wN02PNw=="],
 
@@ -2560,6 +2576,8 @@
     "tapable": ["tapable@2.3.3", "", {}, "sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A=="],
 
     "terminal-size": ["terminal-size@4.0.1", "", {}, "sha512-avMLDQpUI9I5XFrklECw1ZEUPJhqzcwSWsyyI8blhRLT+8N1jLJWLWWYQpB2q2xthq8xDvjZPISVh53T/+CLYQ=="],
+
+    "three": ["three@0.187.0", "", {}, "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA=="],
 
     "tinybench": ["tinybench@6.2.3", "", {}, "sha512-Al01C2JIBnO2CXCAPbpAl6sUiOZHeThGtHYNTa51JRw9PyWOCdr+9Ong05R4qg/Sk3+H645E8ov1h2c58ityNw=="],
 

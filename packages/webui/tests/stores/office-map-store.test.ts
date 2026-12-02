@@ -55,10 +55,13 @@ describe('office map store', () => {
     expect(useOfficeMapStore.persist.getOptions().name).toBe('wrongstack-officemap');
   });
 
-  it.each<OfficeViewMode>(['office', 'topology'])('setViewMode switches to %s', (mode) => {
-    store().setViewMode(mode);
-    expect(store().viewMode).toBe(mode);
-  });
+  it.each<OfficeViewMode>(['office', 'topology', 'campus'])(
+    'setViewMode switches to %s',
+    (mode) => {
+      store().setViewMode(mode);
+      expect(store().viewMode).toBe(mode);
+    },
+  );
 
   it.each<BackgroundStyle>(['dots', 'lines', 'cross', 'none'])(
     'setBackground switches the grid to %s',

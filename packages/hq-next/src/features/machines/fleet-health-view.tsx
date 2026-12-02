@@ -30,23 +30,30 @@ function useHealthOverview(): {
   const [overview, setOverview] = useState<{ key: string; points: HqHealthPoint[] }[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    let cancelled = false;
+    let sequence = 0;
+    let latestSettled = 0;
+    const accept = (request: number): boolean => {
+      if (request <= latestSettled) return false;
+      latestSettled = request;
+      return true;
+    };
     const load = (): void => {
+      const request = ++sequence;
       fetchHealthOverview().then(
         (result) => {
-          if (cancelled) return;
+          if (!accept(request)) return;
           setOverview(result.machines);
           setError(null);
         },
         (cause: unknown) => {
-          if (!cancelled) setError(errorText(cause));
+          if (accept(request)) setError(errorText(cause));
         },
       );
     };
     load();
     const timer = window.setInterval(load, REFRESH_MS);
     return () => {
-      cancelled = true;
+      latestSettled = sequence;
       window.clearInterval(timer);
     };
   }, []);
@@ -84,7 +91,10 @@ export function FleetHealthView(): ReactNode {
         </p>
         {error !== null && (
           <p role="alert" className="text-sm text-destructive">
-            The health history could not be read: {error}. Showing the current readings only.
+            The health history could not be read: {error}.{' '}
+            {rows.some((row) => row.readings > 0)
+              ? 'Showing the last loaded history and current readings.'
+              : 'Showing the current readings only.'}
           </p>
         )}
       </header>

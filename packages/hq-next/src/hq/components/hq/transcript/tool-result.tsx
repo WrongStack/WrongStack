@@ -32,7 +32,7 @@ export function CollapsibleText({
   const lines = useMemo(() => text.split('\n'), [text]);
   const isLong = lines.length > LONG_OUTPUT_THRESHOLD;
   const [expanded, setExpanded] = useState(!isLong);
-  const shown = expanded ? text : lines.slice(0, LONG_PEEK_LINES).join('\n');
+  const shown = !isLong || expanded ? text : lines.slice(0, LONG_PEEK_LINES).join('\n');
 
   return (
     <div className={cn(framed && 'border border-border bg-muted/30')}>

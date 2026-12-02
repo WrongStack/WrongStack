@@ -1,6 +1,6 @@
 {
   "name": "@wrongstack/project-surfaces",
-  "version": "1.7.34",
+  "version": "1.7.35",
   "private": true,
   "license": "MIT",
   "description": "Project surfaces shared by the WebUI and the desktop app (SAGE memory first). Each app renders the same components and feeds them through its own SurfaceHost; the components never import an app.",
@@ -42,6 +42,7 @@
     "qrcode": "^1.5.4",
     "react-i18next": "^18.0.2",
     "tailwind-merge": "^3.7.0",
+    "three": "^0.187.0",
     "zustand": "^5.1.0"
   },
   "peerDependencies": {
@@ -52,6 +53,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "i18next": "^27.1.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

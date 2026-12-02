@@ -315,3 +315,4 @@ npmtrial/
 
 acp-sessions/
 .acp-sessions/
+.playwright-mcp/

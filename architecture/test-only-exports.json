@@ -1362,8 +1362,8 @@
     "packages/project-surfaces/src/lib/model-calendar.ts": [
       "isCalendarRuleBlocking"
     ],
-    "packages/project-surfaces/src/office/AgentOfficeView/model.ts": [
-      "shortModelName"
+    "packages/project-surfaces/src/office/OfficeMapCanvas/mail-wires.ts": [
+      "MAIL_ROUTE_FRESH_MS"
     ],
     "packages/project-surfaces/src/office/OfficeMapCanvas/utils.ts": [
       "AGENT_COLS",
@@ -2340,6 +2340,11 @@
     ],
     "packages/webui/src/stores/chat-queue-helpers.ts": [
       "enqueueSequence"
+    ],
+    "packages/webui/src/stores/chat-retention.ts": [
+      "MAX_EXECUTION_OUTPUT_CHARS",
+      "MAX_PERSISTED_FIELD_CHARS",
+      "MAX_PERSISTED_LANE_BYTES"
     ],
     "packages/webui/src/stores/chimera-hub-store.ts": [
       "ensureChimeraHubHandlersInstalled"

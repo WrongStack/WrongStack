@@ -105,7 +105,14 @@ export async function sessionOwnedPaths(
     latest.set(rel, entry.sessionId);
   }
   return [...latest]
-    .filter(([rel, owner]) => owner === sessionId && rel && !rel.startsWith('..'))
+    .filter(
+      ([rel, owner]) =>
+        owner === sessionId &&
+        rel &&
+        rel !== '..' &&
+        !rel.startsWith('../') &&
+        !path.isAbsolute(rel),
+    )
     .map(([rel]) => rel);
 }
 

@@ -19,6 +19,12 @@ const SERVICES_STARTING_GRACE_MS = 30_000;
 const SERVICES_STARTING = /Project services (have not started|are starting)/;
 const ACTIVE_POLL_MS = 100;
 const IDLE_POLL_MS = 500;
+/**
+ * An idle reader in a hidden window has nobody looking at it. Polling it twice a second kept a
+ * minimized desktop talking to the host all day; nothing is lost by reading it slowly, because
+ * the window asks every reader for a fresh page the moment it becomes visible again.
+ */
+const HIDDEN_IDLE_POLL_MS = 3000;
 const ACTIVE_WINDOW_MS = 1000;
 /** How often views hear about a first read's progress before it reaches the journal's end. */
 export const REPLAY_NOTIFY_MS = 250;
@@ -71,6 +77,10 @@ export class BackendStream {
   /** Whether a view keeps this reader running now. */
   get open(): boolean {
     return !this.stopped;
+  }
+  /** Read once now: the window is visible again and a view may be waiting on this reader. */
+  wakeNow(): void {
+    this.wake?.();
   }
   private target() {
     return this.scope === 'project' ? { projectId: this.id } : { id: this.id };
@@ -181,7 +191,9 @@ export class BackendStream {
         if (run !== this.run || this.stopped) return;
         const active =
           this.state.running || this.operations.awaitingReply || Date.now() < this.activeUntil;
-        this.timer = setTimeout(poll, hasMore ? 0 : active ? ACTIVE_POLL_MS : IDLE_POLL_MS);
+        const idle =
+          typeof document !== 'undefined' && document.hidden ? HIDDEN_IDLE_POLL_MS : IDLE_POLL_MS;
+        this.timer = setTimeout(poll, hasMore ? 0 : active ? ACTIVE_POLL_MS : idle);
       } catch (error) {
         if (run === this.run && !this.stopped) {
           const starting =
@@ -216,6 +228,12 @@ export class BackendStream {
 }
 
 const streams = new Map<string, BackendStream>();
+// A window that comes back must not wait out the hidden idle delay for its first update.
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    for (const stream of streams.values()) stream.wakeNow();
+  });
 /**
  * How far this window has read a backend's journal, for the reconnect diagnostics; null when
  * nothing has read it, or its reader was dropped with the oldest closed ones.

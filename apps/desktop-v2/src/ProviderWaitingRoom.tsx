@@ -3,6 +3,7 @@ import { blockingCalendarRules, ruleTarget } from '@wrongstack/project-surfaces/
 import type { TFunction } from 'i18next';
 import { AlertTriangle, Clock3, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useNow } from './use-now';
 import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand } from './engine-operations';
 import type { EngineState } from './engine-state';
@@ -161,7 +162,14 @@ export function ProviderWaitingRoom({
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [now, setNow] = useState(() => Date.now());
+  const schedule = state.results['prefs.updated']?.['modelAvailabilitySchedule'];
+  // A countdown needs a clock: while a pair waits, or while the schedule holds rules that can
+  // expire. Both are known before those rules are evaluated against the current time.
+  const now = useNow(
+    Object.keys(state.waiting).length > 0 || (Array.isArray(schedule) && schedule.length > 0)
+      ? 1000
+      : null,
+  );
   const pairs = useMemo(
     () =>
       Object.values(state.waiting).sort(
@@ -169,7 +177,6 @@ export function ProviderWaitingRoom({
       ),
     [state.waiting],
   );
-  const schedule = state.results['prefs.updated']?.['modelAvailabilitySchedule'];
   const rules = useMemo(
     () =>
       blockingCalendarRules(
@@ -184,11 +191,6 @@ export function ProviderWaitingRoom({
     command('provider.status.get', {}, ['provider.status.snapshot']).catch(() => undefined);
   }, [live, command]);
   const waiting = pairs.length + rules.length > 0;
-  useEffect(() => {
-    if (!waiting) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [waiting]);
   if (!waiting) return null;
   const refresh = () => {
     setError('');

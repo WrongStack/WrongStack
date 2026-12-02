@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T20:03:22.259Z",
+  "generatedAt": "2026-12-02T11:09:34.107Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6772,
-    "testFiles": 6712,
-    "sourceLines": 1387322,
+    "sourceFiles": 6795,
+    "testFiles": 6742,
+    "sourceLines": 1393942,
     "workspaceEdges": 268,
-    "moduleEdges": 19953,
+    "moduleEdges": 20041,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 26,
+    "testsWithoutTypecheck": 27,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1092
+    "testOnlyExports": 1095
   },
   "errors": [],
   "packageCycles": [],
@@ -313,7 +313,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 115,
-      "testFiles": 25,
+      "testFiles": 26,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -354,7 +354,7 @@
     {
       "name": "@wrongstack/contracts",
       "dir": "packages/contracts",
-      "sourceFiles": 135,
+      "sourceFiles": 138,
       "testFiles": 17,
       "workspaceDependencies": [
         "@wrongstack/kanban",
@@ -427,8 +427,8 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 621,
-      "testFiles": 434,
+      "sourceFiles": 622,
+      "testFiles": 435,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -447,7 +447,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 434
+          "testFiles": 435
         }
       ]
     },
@@ -558,7 +558,7 @@
       "name": "@wrongstack/hq-next",
       "dir": "packages/hq-next",
       "sourceFiles": 206,
-      "testFiles": 104,
+      "testFiles": 125,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -575,7 +575,7 @@
         {
           "path": "packages/hq-next/tsconfig.test.json",
           "error": null,
-          "testFiles": 104
+          "testFiles": 125
         }
       ]
     },
@@ -785,8 +785,8 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 291,
-      "testFiles": 60,
+      "sourceFiles": 309,
+      "testFiles": 63,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -804,7 +804,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 60
+          "testFiles": 63
         }
       ]
     },
@@ -1180,7 +1180,7 @@
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
       "sourceFiles": 105,
-      "testFiles": 65,
+      "testFiles": 66,
       "workspaceDependencies": [
         "@wrongstack/webui-protocol"
       ],
@@ -1193,15 +1193,15 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 65
+          "testFiles": 66
         }
       ]
     },
     {
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
-      "sourceFiles": 825,
-      "testFiles": 612,
+      "sourceFiles": 826,
+      "testFiles": 615,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1227,7 +1227,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 612
+          "testFiles": 615
         }
       ]
     },
@@ -1390,15 +1390,10 @@
       {
         "kind": "type-module-cycle",
         "members": [
-          "packages/contracts/src/types/blocks.ts",
           "packages/contracts/src/types/context.ts",
           "packages/contracts/src/types/conversation-state.ts",
-          "packages/contracts/src/types/messages.ts",
           "packages/contracts/src/types/provider.ts",
           "packages/contracts/src/types/run-env.ts",
-          "packages/contracts/src/types/session-events.ts",
-          "packages/contracts/src/types/session-storage.ts",
-          "packages/contracts/src/types/session.ts",
           "packages/contracts/src/types/tool.ts"
         ]
       }
@@ -3962,6 +3957,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/update-notice.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/use-now.test.ts",
         "projects": [
           "root-node"
         ]
@@ -10856,6 +10857,12 @@
       },
       {
         "file": "packages/codebase/tests/bm25-snippet-radius.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/codebase/tests/circuit-breaker-ownership.test.ts",
         "projects": [
           "root-node"
         ]
@@ -18625,6 +18632,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/acp-session-settings.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/acp-settings-request.test.ts",
         "projects": [
           "root-node"
@@ -18703,6 +18716,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/coordination-views.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/events-brain-model.test.ts",
         "projects": [
           "root-node"
@@ -18721,6 +18740,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/fanout-panel.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/fleet-health-model.test.ts",
         "projects": [
           "root-node"
@@ -18733,13 +18758,31 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/fleet-health-view.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/fleet-model.test.ts",
         "projects": [
           "root-node"
         ]
       },
       {
+        "file": "packages/hq-next/tests/fleet-topology-views.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/fleet-versions-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/fleet-views.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -18776,6 +18819,12 @@
       },
       {
         "file": "packages/hq-next/tests/hq-format-usd-neg.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/hq-runtime.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -18830,6 +18879,12 @@
       },
       {
         "file": "packages/hq-next/tests/hq/data/auth.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/hq/data/hq-socket-reentrant-close.test.ts",
         "projects": [
           "root-node"
         ]
@@ -19081,6 +19136,18 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/machine-token-form.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/machine-tokens-panel.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/machines-model.test.ts",
         "projects": [
           "root-node"
@@ -19106,6 +19173,30 @@
       },
       {
         "file": "packages/hq-next/tests/mcp-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/monitoring-views.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/navigation-views.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/notification-settings.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/operations-views.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -19153,6 +19244,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/security-view.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/session-history-model.test.ts",
         "projects": [
           "root-node"
@@ -19189,6 +19286,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/telemetry-views.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/telemetry-window-nan.test.ts",
         "projects": [
           "root-node"
@@ -19201,7 +19304,31 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/token-gate.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/transcript-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/transcript-output.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/transcript-turn.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/trends-view.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -19232,6 +19359,12 @@
       },
       {
         "file": "packages/hq-next/tests/vault-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/vault-view.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -23845,7 +23978,25 @@
         ]
       },
       {
+        "file": "packages/project-surfaces/tests/office-campus-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/office-campus-nav.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/project-surfaces/tests/office-diff-rule-parity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/office-mail-wires.test.ts",
         "projects": [
           "root-node"
         ]
@@ -34813,6 +34964,12 @@
         ]
       },
       {
+        "file": "packages/vibeui/tests/workspace-surfaces.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/vibeui/tests/workspace-view-menu-label.test.ts",
         "projects": [
           "root-node"
@@ -39523,6 +39680,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/components/slash-routing-agent-controls.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/components/slash-routing-engine.test.ts",
         "projects": [
           "webui-jsdom"
@@ -39866,6 +40029,12 @@
       },
       {
         "file": "packages/webui/tests/hooks/background-tool-confirm.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/hooks/chat-queue-refresh.test.tsx",
         "projects": [
           "webui-jsdom"
         ]
@@ -41341,6 +41510,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/stores/throttled-storage.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/stores/tool-stats-owned-keys.test.ts",
         "projects": [
           "webui-jsdom"
@@ -41770,6 +41945,13 @@
         "typecheckProjects": []
       },
       {
+        "file": "packages/codebase/tests/circuit-breaker-ownership.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
         "file": "packages/codebase/tests/codebase-lru-peek-alias.test.ts",
         "runtimeProjects": [
           "root-node"
@@ -41949,6 +42131,11 @@
     {
       "from": "packages/project-surfaces/src/office/AgentOfficeView.tsx",
       "specifier": "./AgentOfficeView.css",
+      "syntax": "import"
+    },
+    {
+      "from": "packages/project-surfaces/src/office/campus/CampusView.tsx",
+      "specifier": "./campus.css",
       "syntax": "import"
     },
     {
@@ -46221,8 +46408,8 @@
       "name": "isCalendarRuleBlocking"
     },
     {
-      "file": "packages/project-surfaces/src/office/AgentOfficeView/model.ts",
-      "name": "shortModelName"
+      "file": "packages/project-surfaces/src/office/OfficeMapCanvas/mail-wires.ts",
+      "name": "MAIL_ROUTE_FRESH_MS"
     },
     {
       "file": "packages/project-surfaces/src/office/OfficeMapCanvas/utils.ts",
@@ -48063,6 +48250,18 @@
     {
       "file": "packages/webui/src/stores/chat-queue-helpers.ts",
       "name": "enqueueSequence"
+    },
+    {
+      "file": "packages/webui/src/stores/chat-retention.ts",
+      "name": "MAX_EXECUTION_OUTPUT_CHARS"
+    },
+    {
+      "file": "packages/webui/src/stores/chat-retention.ts",
+      "name": "MAX_PERSISTED_FIELD_CHARS"
+    },
+    {
+      "file": "packages/webui/src/stores/chat-retention.ts",
+      "name": "MAX_PERSISTED_LANE_BYTES"
     },
     {
       "file": "packages/webui/src/stores/chimera-hub-store.ts",

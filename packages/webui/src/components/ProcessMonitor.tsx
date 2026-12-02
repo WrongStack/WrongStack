@@ -77,11 +77,19 @@ export function ProcessMonitor({
         setProcesses(payload.processes);
       }) ?? null;
 
-    pollRef.current = setInterval(request, 3000);
+    pollRef.current = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      request();
+    }, 3000);
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) request();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       offRef.current?.();
       if (pollRef.current) clearInterval(pollRef.current);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [open, wsConnected, ws.client, sessionId]);
 

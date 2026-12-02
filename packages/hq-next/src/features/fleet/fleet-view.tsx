@@ -22,7 +22,7 @@ import type { FleetTopologyNode } from '@hq/domain/fleet-topology-types';
 import { useRetainedFleetTopology } from '@hq/domain/use-fleet-retention';
 import { EyeOff, ListTree, Network, Search, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { AddMachineButton, ConnectMachineSteps } from '@/components/connect-machine';
 import { plural } from '@/features/overview/model';
 import { cn } from '@/lib/cn';
@@ -69,6 +69,7 @@ export function FleetView(): ReactNode {
   const prefs = useHqLocalPrefs().fleet;
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const closePeek = useCallback(() => setSelectedId(null), []);
   const lastSelected = useRef<FleetTopologyNode | null>(null);
 
   const scope = useFleetScope();
@@ -213,7 +214,7 @@ export function FleetView(): ReactNode {
             />
           </div>
         )}
-        {selected !== null && <PeekPanel node={selected} onClose={() => setSelectedId(null)} />}
+        {selected !== null && <PeekPanel node={selected} onClose={closePeek} />}
       </div>
     </div>
   );

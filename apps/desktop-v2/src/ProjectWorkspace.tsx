@@ -25,26 +25,12 @@ import { useDesktopText } from './desktop-i18n';
 import { displayPath } from './display-path';
 import { projectHttp } from './engine-http';
 import { entries, record } from './engine-values';
-import { FileWorkspace } from './FileWorkspace';
 import { MailboxUnread } from './MailboxUnread';
 import { isLive, type Project, sessionStatus, sessionTitle, sortSessions } from './model';
 import { AdrPending } from './AdrPending';
-import { ProjectAdr } from './ProjectAdr';
-import { ProjectAgentWorkspace } from './ProjectAgentWorkspace';
-import { ProjectAnalytics } from './ProjectAnalytics';
-import { ProjectAtlas } from './ProjectAtlas';
 import { ProjectBreadcrumb } from './ProjectBreadcrumb';
-import { ProjectChronicle } from './ProjectChronicle';
-import { ProjectDiagnostics } from './ProjectDiagnostics';
-import { ProjectGoals } from './ProjectGoals';
-import { type KanbanFocus, ProjectKanban } from './ProjectKanban';
-import { ProjectMailbox } from './ProjectMailbox';
-import { ProjectOffice } from './ProjectOffice';
-import { ProjectSage } from './ProjectSage';
-import { ProjectSdd } from './ProjectSdd';
+import type { KanbanFocus } from './ProjectKanban';
 import { ProjectToolsMenu } from './ProjectToolsMenu';
-import { ProjectWorktrees } from './ProjectWorktrees';
-import { PromptWorkspace } from './PromptWorkspace';
 import {
   projectFormDraftStorage,
   requirementDraftStorage,
@@ -52,7 +38,6 @@ import {
 } from './platform';
 import { RuntimeGate } from './RuntimeGate';
 import { Metric } from './SessionCard';
-import { SkillLibrary } from './SkillLibrary';
 import { Button } from './ui';
 import type { DesktopController } from './useDesktop';
 import { useProjectEngine } from './useEngine';
@@ -82,6 +67,56 @@ const ProjectSessionHistory = lazy(() =>
 const ProjectTechStack = lazy(() =>
   import('./ProjectTechStack').then((module) => ({ default: module.ProjectTechStack })),
 );
+// Every page is its own chunk. One workspace chunk carried all of them, so opening any
+// project page parsed and evaluated the code of the other twenty-five first.
+const FileWorkspace = lazy(() =>
+  import('./FileWorkspace').then((module) => ({ default: module.FileWorkspace })),
+);
+const ProjectAdr = lazy(() =>
+  import('./ProjectAdr').then((module) => ({ default: module.ProjectAdr })),
+);
+const ProjectAgentWorkspace = lazy(() =>
+  import('./ProjectAgentWorkspace').then((module) => ({ default: module.ProjectAgentWorkspace })),
+);
+const ProjectAnalytics = lazy(() =>
+  import('./ProjectAnalytics').then((module) => ({ default: module.ProjectAnalytics })),
+);
+const ProjectAtlas = lazy(() =>
+  import('./ProjectAtlas').then((module) => ({ default: module.ProjectAtlas })),
+);
+const ProjectChronicle = lazy(() =>
+  import('./ProjectChronicle').then((module) => ({ default: module.ProjectChronicle })),
+);
+const ProjectDiagnostics = lazy(() =>
+  import('./ProjectDiagnostics').then((module) => ({ default: module.ProjectDiagnostics })),
+);
+const ProjectGoals = lazy(() =>
+  import('./ProjectGoals').then((module) => ({ default: module.ProjectGoals })),
+);
+const ProjectKanban = lazy(() =>
+  import('./ProjectKanban').then((module) => ({ default: module.ProjectKanban })),
+);
+const ProjectMailbox = lazy(() =>
+  import('./ProjectMailbox').then((module) => ({ default: module.ProjectMailbox })),
+);
+const ProjectOffice = lazy(() =>
+  import('./ProjectOffice').then((module) => ({ default: module.ProjectOffice })),
+);
+const ProjectSage = lazy(() =>
+  import('./ProjectSage').then((module) => ({ default: module.ProjectSage })),
+);
+const ProjectSdd = lazy(() =>
+  import('./ProjectSdd').then((module) => ({ default: module.ProjectSdd })),
+);
+const ProjectWorktrees = lazy(() =>
+  import('./ProjectWorktrees').then((module) => ({ default: module.ProjectWorktrees })),
+);
+const PromptWorkspace = lazy(() =>
+  import('./PromptWorkspace').then((module) => ({ default: module.PromptWorkspace })),
+);
+const SkillLibrary = lazy(() =>
+  import('./SkillLibrary').then((module) => ({ default: module.SkillLibrary })),
+);
 
 export function ProjectWorkspace({ project, vm }: { project: Project; vm: DesktopController }) {
   const [promptsOpen, setPromptsOpen] = useState(false);
@@ -97,13 +132,16 @@ export function ProjectWorkspace({ project, vm }: { project: Project; vm: Deskto
         <ProjectContent project={project} vm={vm} onOpenPrompts={() => setPromptsOpen(true)} />
       </RuntimeGate>
       {promptsOpen && (
-        <PromptWorkspace
-          key={project.id}
-          projectId={project.id}
-          sessionId=""
-          kind="library"
-          onClose={() => setPromptsOpen(false)}
-        />
+        // Its own boundary: the prompt library loading must not hide the page behind it.
+        <Suspense fallback={null}>
+          <PromptWorkspace
+            key={project.id}
+            projectId={project.id}
+            sessionId=""
+            kind="library"
+            onClose={() => setPromptsOpen(false)}
+          />
+        </Suspense>
       )}
     </div>
   );
@@ -161,276 +199,283 @@ function ProjectContent({
     );
   return (
     <div className="project-page-content" ref={pageContent}>
-      {vm.projectPage === 'files' || vm.projectPage === 'changes' ? (
-        <FileWorkspace
-          command={command}
-          send={send}
-          state={state}
-          scopeKey={project.root}
-          projectId={project.id}
-          mode={vm.projectPage}
-          initialPath={fileTarget.path}
-          {...(fileTarget.line ? { initialLine: fileTarget.line } : {})}
-          {...(fileTarget.endLine ? { initialEndLine: fileTarget.endLine } : {})}
-        />
-      ) : vm.projectPage === 'chronicle' ? (
-        <ProjectChronicle
-          command={command}
-          onOpenFile={(path) => {
-            setFileTarget(path);
-            vm.setProjectPage('files');
-          }}
-          onOpenSession={(sessionId) => {
-            setHistoryTarget(sessionId);
-            vm.setProjectPage('history');
-          }}
-        />
-      ) : vm.projectPage === 'mailbox' ? (
-        <ProjectMailbox key={project.id} command={command} projectId={project.id} state={state} />
-      ) : vm.projectPage === 'worktrees' ? (
-        <ProjectWorktrees key={project.id} state={state} send={send} />
-      ) : vm.projectPage === 'office' ? (
-        <ProjectOffice project={project} sessions={projectSessions} http={http} />
-      ) : vm.projectPage === 'diagnostics' ? (
-        <ProjectDiagnostics
-          projectId={project.id}
-          http={http}
-          sessions={projectSessions}
-          layout={vm.snapshot.layout}
-          draftDiagnostics={vm.draftDiagnostics}
-        />
-      ) : vm.projectPage === 'analytics' ? (
-        <ProjectAnalytics projectId={project.id} http={http} />
-      ) : vm.projectPage === 'roster' || vm.projectPage === 'live-fleet' ? (
-        <ProjectAgentWorkspace
-          project={project}
-          vm={vm}
-          command={command}
-          http={http}
-          events={state.results}
-          nativeSessions={projectSessions}
-          carrierId={state.sessionId}
-          tab={vm.projectPage === 'live-fleet' ? 'live' : 'roster'}
-          onTab={(tab) => vm.setProjectPage(tab === 'live' ? 'live-fleet' : 'roster')}
-          onOpenFile={(path) => {
-            setFileTarget(path);
-            vm.setProjectPage('files');
-          }}
-        />
-      ) : vm.projectPage === 'techstack' ? (
-        <Suspense
-          fallback={<p role="status">{t('project.openingPage', { page: t('pages.techstack') })}</p>}
-        >
-          <ProjectTechStack
-            key={project.id}
-            http={http}
-            projectId={project.id}
-            events={state.results}
-            onOpenFile={(path) => {
-              setFileTarget(path);
-              vm.setProjectPage('files');
-            }}
-          />
-        </Suspense>
-      ) : vm.projectPage === 'deadcode' ? (
-        <Suspense
-          fallback={<p role="status">{t('project.openingPage', { page: t('pages.deadcode') })}</p>}
-        >
-          <ProjectDeadCode
-            key={project.id}
-            http={http}
-            projectId={project.id}
-            sessions={projectSessions}
-            onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
-            onNewSession={() => vm.newSession(project.id)}
-            onOpenFile={(path, line, endLine) => {
-              setFileTarget(path, line, endLine);
-              vm.setProjectPage('files');
-            }}
-          />
-        </Suspense>
-      ) : vm.projectPage === 'design' ? (
-        <Suspense
-          fallback={<p role="status">{t('project.openingPage', { page: t('pages.design') })}</p>}
-        >
-          <ProjectDesignStudio
-            key={project.id}
-            projectId={project.id}
+      {/* Each page is its own chunk now; the wait for one reads like the runtime gate's. */}
+      <Suspense fallback={<p role="status">{t('project.gettingReady')}</p>}>
+        {vm.projectPage === 'files' || vm.projectPage === 'changes' ? (
+          <FileWorkspace
             command={command}
-            sessions={projectSessions}
-            onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
-            onNewSession={() => vm.newSession(project.id)}
+            send={send}
+            state={state}
+            scopeKey={project.root}
+            projectId={project.id}
+            mode={vm.projectPage}
+            initialPath={fileTarget.path}
+            {...(fileTarget.line ? { initialLine: fileTarget.line } : {})}
+            {...(fileTarget.endLine ? { initialEndLine: fileTarget.endLine } : {})}
+          />
+        ) : vm.projectPage === 'chronicle' ? (
+          <ProjectChronicle
+            command={command}
             onOpenFile={(path) => {
               setFileTarget(path);
               vm.setProjectPage('files');
             }}
+            onOpenSession={(sessionId) => {
+              setHistoryTarget(sessionId);
+              vm.setProjectPage('history');
+            }}
           />
-        </Suspense>
-      ) : vm.projectPage === 'history' ? (
-        <Suspense
-          fallback={<p role="status">{t('project.openingPage', { page: t('pages.history') })}</p>}
-        >
-          <ProjectSessionHistory
-            key={`${project.id}:${historyTarget}`}
-            focusSessionId={historyTarget}
+        ) : vm.projectPage === 'mailbox' ? (
+          <ProjectMailbox key={project.id} command={command} projectId={project.id} state={state} />
+        ) : vm.projectPage === 'worktrees' ? (
+          <ProjectWorktrees key={project.id} state={state} send={send} />
+        ) : vm.projectPage === 'office' ? (
+          <ProjectOffice project={project} sessions={projectSessions} http={http} />
+        ) : vm.projectPage === 'diagnostics' ? (
+          <ProjectDiagnostics
             projectId={project.id}
+            http={http}
+            sessions={projectSessions}
+            layout={vm.snapshot.layout}
+            draftDiagnostics={vm.draftDiagnostics}
+          />
+        ) : vm.projectPage === 'analytics' ? (
+          <ProjectAnalytics projectId={project.id} http={http} />
+        ) : vm.projectPage === 'roster' || vm.projectPage === 'live-fleet' ? (
+          <ProjectAgentWorkspace
+            project={project}
+            vm={vm}
+            command={command}
+            http={http}
+            events={state.results}
+            nativeSessions={projectSessions}
             carrierId={state.sessionId}
-            command={command}
-            sessions={projectSessions}
-            onOpen={vm.jumpToSession}
-            onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
-            onNewSession={() => vm.newSession(project.id)}
+            tab={vm.projectPage === 'live-fleet' ? 'live' : 'roster'}
+            onTab={(tab) => vm.setProjectPage(tab === 'live' ? 'live-fleet' : 'roster')}
             onOpenFile={(path) => {
               setFileTarget(path);
               vm.setProjectPage('files');
             }}
           />
-        </Suspense>
-      ) : vm.projectPage === 'reviews' ? (
-        <Suspense
-          fallback={<p role="status">{t('project.openingPage', { page: t('pages.reviews') })}</p>}
-        >
-          <ProjectChimera
-            key={project.id}
-            focusReportId={
-              vm.projectReportTarget?.projectId === project.id
-                ? vm.projectReportTarget.reportId
-                : ''
-            }
-            command={command}
-            projectId={project.id}
-            events={state.results}
-            sessions={projectSessions}
-            onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
-            onNewSession={() => vm.newSession(project.id)}
-            onOpenFile={(path, line) => {
-              setFileTarget(path, line);
-              vm.setProjectPage('files');
-            }}
-          />
-        </Suspense>
-      ) : vm.projectPage === 'github' ? (
-        <Suspense
-          fallback={<p role="status">{t('project.openingPage', { page: t('pages.github') })}</p>}
-        >
-          <ProjectGitHub
-            key={project.id}
-            projectId={project.id}
-            http={http}
-            sessions={projectSessions}
-            onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
-            onNewSession={() => vm.newSession(project.id)}
-          />
-        </Suspense>
-      ) : vm.projectPage === 'kit' ? (
-        <Suspense
-          fallback={<p role="status">{t('project.openingPage', { page: t('pages.kit') })}</p>}
-        >
-          <ProjectKit
-            key={project.id}
-            projectId={project.id}
-            http={http}
-            sessions={projectSessions}
-            onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
-            onNewSession={() => vm.newSession(project.id)}
-            onOpenFile={(path) => {
-              setFileTarget(path);
-              vm.setProjectPage('files');
-            }}
-          />
-        </Suspense>
-      ) : vm.projectPage === 'skills' ? (
-        <SkillLibrary
-          command={command}
-          scope="project"
-          projectId={project.id}
-          onOpenFile={(path) => {
-            setFileTarget(path);
-            vm.setProjectPage('files');
-          }}
-        />
-      ) : vm.projectPage === 'memory' ? (
-        <ProjectSage projectId={project.id} http={http} initialMemoryId={memoryTarget} />
-      ) : vm.projectPage === 'kanban' ? (
-        <ProjectKanban
-          projectId={project.id}
-          http={http}
-          command={command}
-          focus={kanbanFocus}
-          onOpenSource={(source) => {
-            if (source.system === 'goal') setGoalTarget(source.runId);
-            vm.setProjectPage(source.system === 'goal' ? 'goals' : 'sdd');
-          }}
-        />
-      ) : vm.projectPage === 'goals' ? (
-        <ProjectGoals
-          state={state}
-          send={send}
-          initialGoalId={goalTarget}
-          onKanban={(focus) => {
-            setKanbanFocus(focus ? { ...focus, nonce: Date.now() } : null);
-            vm.setProjectPage('kanban');
-          }}
-        />
-      ) : vm.projectPage === 'sdd' ? (
-        <ProjectSdd
-          state={state}
-          send={send}
-          command={command}
-          http={http}
-          draftStorage={requirementDrafts}
-          recordDraftStorage={recordDraftStorage}
-          resourceInputStorage={resourceInputStorage}
-          onKanban={(focus) => {
-            setKanbanFocus({ ...focus, nonce: Date.now() });
-            vm.setProjectPage('kanban');
-          }}
-        />
-      ) : vm.projectPage === 'atlas' ? (
-        <ProjectAtlas
-          projectId={project.id}
-          projectRoot={project.root}
-          http={http}
-          send={send}
-          state={state}
-          command={command}
-          onOpenFile={(path) => {
-            setFileTarget(path);
-            vm.setProjectPage('files');
-          }}
-          onOpenMemory={(id) => {
-            setMemoryTarget(id);
-            vm.setProjectPage('memory');
-          }}
-        />
-      ) : vm.projectPage === 'adr' ? (
-        <ProjectAdr key={project.id} projectId={project.id} http={http} command={command} />
-      ) : vm.projectPage === 'automations' ? (
-        <section className="project-automations">
-          <header className="studio-heading">
-            <div>
-              <h1>{t('pages.automations')}</h1>
-              <p>{t('project.automations', { name: project.name })}</p>
-            </div>
-          </header>
+        ) : vm.projectPage === 'techstack' ? (
           <Suspense
             fallback={
-              <p role="status">{t('project.openingPage', { page: t('pages.automations') })}</p>
+              <p role="status">{t('project.openingPage', { page: t('pages.techstack') })}</p>
             }
           >
-            <AutomationWorkspace key={project.id} projectId={project.id} http={http} />
+            <ProjectTechStack
+              key={project.id}
+              http={http}
+              projectId={project.id}
+              events={state.results}
+              onOpenFile={(path) => {
+                setFileTarget(path);
+                vm.setProjectPage('files');
+              }}
+            />
           </Suspense>
-        </section>
-      ) : (
-        <ProjectOverview
-          project={project}
-          vm={vm}
-          command={command}
-          http={http}
-          mailboxActivity={state.results['mailbox.event']}
-          onOpenPrompts={onOpenPrompts}
-        />
-      )}
+        ) : vm.projectPage === 'deadcode' ? (
+          <Suspense
+            fallback={
+              <p role="status">{t('project.openingPage', { page: t('pages.deadcode') })}</p>
+            }
+          >
+            <ProjectDeadCode
+              key={project.id}
+              http={http}
+              projectId={project.id}
+              sessions={projectSessions}
+              onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
+              onNewSession={() => vm.newSession(project.id)}
+              onOpenFile={(path, line, endLine) => {
+                setFileTarget(path, line, endLine);
+                vm.setProjectPage('files');
+              }}
+            />
+          </Suspense>
+        ) : vm.projectPage === 'design' ? (
+          <Suspense
+            fallback={<p role="status">{t('project.openingPage', { page: t('pages.design') })}</p>}
+          >
+            <ProjectDesignStudio
+              key={project.id}
+              projectId={project.id}
+              command={command}
+              sessions={projectSessions}
+              onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
+              onNewSession={() => vm.newSession(project.id)}
+              onOpenFile={(path) => {
+                setFileTarget(path);
+                vm.setProjectPage('files');
+              }}
+            />
+          </Suspense>
+        ) : vm.projectPage === 'history' ? (
+          <Suspense
+            fallback={<p role="status">{t('project.openingPage', { page: t('pages.history') })}</p>}
+          >
+            <ProjectSessionHistory
+              key={`${project.id}:${historyTarget}`}
+              focusSessionId={historyTarget}
+              projectId={project.id}
+              carrierId={state.sessionId}
+              command={command}
+              sessions={projectSessions}
+              onOpen={vm.jumpToSession}
+              onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
+              onNewSession={() => vm.newSession(project.id)}
+              onOpenFile={(path) => {
+                setFileTarget(path);
+                vm.setProjectPage('files');
+              }}
+            />
+          </Suspense>
+        ) : vm.projectPage === 'reviews' ? (
+          <Suspense
+            fallback={<p role="status">{t('project.openingPage', { page: t('pages.reviews') })}</p>}
+          >
+            <ProjectChimera
+              key={project.id}
+              focusReportId={
+                vm.projectReportTarget?.projectId === project.id
+                  ? vm.projectReportTarget.reportId
+                  : ''
+              }
+              command={command}
+              projectId={project.id}
+              events={state.results}
+              sessions={projectSessions}
+              onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
+              onNewSession={() => vm.newSession(project.id)}
+              onOpenFile={(path, line) => {
+                setFileTarget(path, line);
+                vm.setProjectPage('files');
+              }}
+            />
+          </Suspense>
+        ) : vm.projectPage === 'github' ? (
+          <Suspense
+            fallback={<p role="status">{t('project.openingPage', { page: t('pages.github') })}</p>}
+          >
+            <ProjectGitHub
+              key={project.id}
+              projectId={project.id}
+              http={http}
+              sessions={projectSessions}
+              onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
+              onNewSession={() => vm.newSession(project.id)}
+            />
+          </Suspense>
+        ) : vm.projectPage === 'kit' ? (
+          <Suspense
+            fallback={<p role="status">{t('project.openingPage', { page: t('pages.kit') })}</p>}
+          >
+            <ProjectKit
+              key={project.id}
+              projectId={project.id}
+              http={http}
+              sessions={projectSessions}
+              onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
+              onNewSession={() => vm.newSession(project.id)}
+              onOpenFile={(path) => {
+                setFileTarget(path);
+                vm.setProjectPage('files');
+              }}
+            />
+          </Suspense>
+        ) : vm.projectPage === 'skills' ? (
+          <SkillLibrary
+            command={command}
+            scope="project"
+            projectId={project.id}
+            onOpenFile={(path) => {
+              setFileTarget(path);
+              vm.setProjectPage('files');
+            }}
+          />
+        ) : vm.projectPage === 'memory' ? (
+          <ProjectSage projectId={project.id} http={http} initialMemoryId={memoryTarget} />
+        ) : vm.projectPage === 'kanban' ? (
+          <ProjectKanban
+            projectId={project.id}
+            http={http}
+            command={command}
+            focus={kanbanFocus}
+            onOpenSource={(source) => {
+              if (source.system === 'goal') setGoalTarget(source.runId);
+              vm.setProjectPage(source.system === 'goal' ? 'goals' : 'sdd');
+            }}
+          />
+        ) : vm.projectPage === 'goals' ? (
+          <ProjectGoals
+            state={state}
+            send={send}
+            initialGoalId={goalTarget}
+            onKanban={(focus) => {
+              setKanbanFocus(focus ? { ...focus, nonce: Date.now() } : null);
+              vm.setProjectPage('kanban');
+            }}
+          />
+        ) : vm.projectPage === 'sdd' ? (
+          <ProjectSdd
+            state={state}
+            send={send}
+            command={command}
+            http={http}
+            draftStorage={requirementDrafts}
+            recordDraftStorage={recordDraftStorage}
+            resourceInputStorage={resourceInputStorage}
+            onKanban={(focus) => {
+              setKanbanFocus({ ...focus, nonce: Date.now() });
+              vm.setProjectPage('kanban');
+            }}
+          />
+        ) : vm.projectPage === 'atlas' ? (
+          <ProjectAtlas
+            projectId={project.id}
+            projectRoot={project.root}
+            http={http}
+            send={send}
+            state={state}
+            command={command}
+            onOpenFile={(path) => {
+              setFileTarget(path);
+              vm.setProjectPage('files');
+            }}
+            onOpenMemory={(id) => {
+              setMemoryTarget(id);
+              vm.setProjectPage('memory');
+            }}
+          />
+        ) : vm.projectPage === 'adr' ? (
+          <ProjectAdr key={project.id} projectId={project.id} http={http} command={command} />
+        ) : vm.projectPage === 'automations' ? (
+          <section className="project-automations">
+            <header className="studio-heading">
+              <div>
+                <h1>{t('pages.automations')}</h1>
+                <p>{t('project.automations', { name: project.name })}</p>
+              </div>
+            </header>
+            <Suspense
+              fallback={
+                <p role="status">{t('project.openingPage', { page: t('pages.automations') })}</p>
+              }
+            >
+              <AutomationWorkspace key={project.id} projectId={project.id} http={http} />
+            </Suspense>
+          </section>
+        ) : (
+          <ProjectOverview
+            project={project}
+            vm={vm}
+            command={command}
+            http={http}
+            mailboxActivity={state.results['mailbox.event']}
+            onOpenPrompts={onOpenPrompts}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

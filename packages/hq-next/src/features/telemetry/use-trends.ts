@@ -15,21 +15,27 @@ import { useFleetScope } from '@/lib/use-scope';
 import { samplesForMachines } from './model';
 
 const POLL_MS = 30_000;
+const EMPTY_SAMPLES: readonly HqTimeseriesSample[] = [];
+
+interface TrendsResult {
+  query: string;
+  samples: readonly HqTimeseriesSample[];
+  error: string | null;
+  fetchedAt: number;
+}
 
 export interface Trends {
   samples: readonly HqTimeseriesSample[];
   loading: boolean;
   error: string | null;
-  /** When the series was last fetched; the clock the windows are cut against. */
+  /** When the latest successful series was fetched; anchors its time windows. */
   fetchedAt: number;
   refresh: () => void;
 }
 
 export function useTrends(): Trends {
-  const [samples, setSamples] = useState<readonly HqTimeseriesSample[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [fetchedAt, setFetchedAt] = useState(() => Date.now());
+  const [result, setResult] = useState<TrendsResult | null>(null);
+  const [openedAt] = useState(() => Date.now());
   const sequence = useRef(0);
   const scope = useFleetScope();
   const query =
@@ -44,16 +50,21 @@ export function useTrends(): Trends {
     try {
       const data = await fetchJson<{ samples: HqTimeseriesSample[] }>(`/api/trends/cost${query}`);
       if (request !== sequence.current) return;
-      setSamples(Array.isArray(data.samples) ? data.samples : []);
-      setError(null);
+      setResult({
+        query,
+        samples: Array.isArray(data.samples) ? data.samples : EMPTY_SAMPLES,
+        error: null,
+        fetchedAt: Date.now(),
+      });
     } catch (cause) {
       if (request !== sequence.current) return;
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      if (request === sequence.current) {
-        setLoading(false);
-        setFetchedAt(Date.now());
-      }
+      const error = cause instanceof Error ? cause.message : String(cause);
+      const attemptedAt = Date.now();
+      setResult((previous) =>
+        previous?.query === query
+          ? { ...previous, error }
+          : { query, samples: EMPTY_SAMPLES, error, fetchedAt: attemptedAt },
+      );
     }
   }, [query]);
 
@@ -67,6 +78,8 @@ export function useTrends(): Trends {
   }, [load]);
 
   const snapshot = useHqStore((state) => state.snapshot);
+  const current = result?.query === query ? result : null;
+  const samples = current?.samples ?? EMPTY_SAMPLES;
   const labelKeys = useMemo(
     () => (scope.kind === 'label' ? machineKeysWithLabel(snapshot, scope.id) : null),
     [scope.kind, scope.id, snapshot],
@@ -76,5 +89,11 @@ export function useTrends(): Trends {
     [samples, labelKeys],
   );
 
-  return { samples: scoped, loading, error, fetchedAt, refresh: () => void load() };
+  return {
+    samples: scoped,
+    loading: current === null,
+    error: current?.error ?? null,
+    fetchedAt: current?.fetchedAt ?? openedAt,
+    refresh: () => void load(),
+  };
 }
