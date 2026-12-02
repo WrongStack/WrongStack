@@ -11,10 +11,10 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export type BackgroundStyle = 'dots' | 'lines' | 'cross' | 'none';
-export type OfficeViewMode = 'office' | 'topology';
+export type OfficeViewMode = 'office' | 'topology' | 'campus';
 
 interface OfficeMapState {
-  /** Primary Fleet surface: human-friendly office lanes or the topology graph. */
+  /** Primary Fleet surface: office lanes, the topology graph, or the 3D campus. */
   viewMode: OfficeViewMode;
   /** Real-time Session Stats HUD overlay (top-left). */
   showHud: boolean;

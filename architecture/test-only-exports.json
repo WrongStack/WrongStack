@@ -1362,8 +1362,17 @@
     "packages/project-surfaces/src/lib/model-calendar.ts": [
       "isCalendarRuleBlocking"
     ],
-    "packages/project-surfaces/src/office/AgentOfficeView/model.ts": [
-      "shortModelName"
+    "packages/project-surfaces/src/office/campus/campus-layout.ts": [
+      "buildingDepth",
+      "BUILDINGS_PER_ROW"
+    ],
+    "packages/project-surfaces/src/office/campus/campus-model.ts": [
+      "assignBreakSpots",
+      "BREAK_ROTATION_MS",
+      "campusActivity"
+    ],
+    "packages/project-surfaces/src/office/campus/campus-nav.ts": [
+      "wallRects"
     ],
     "packages/project-surfaces/src/office/OfficeMapCanvas/mail-wires.ts": [
       "MAIL_ROUTE_FRESH_MS"

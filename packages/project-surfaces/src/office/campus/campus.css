@@ -1,0 +1,23 @@
+/* The 3D campus: the canvas fills its host; labels sit on top and never catch drags. */
+.campus .campus-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.campus .campus-canvas:active {
+  cursor: grabbing;
+}
+
+.campus .campus-label {
+  will-change: transform;
+  transition: opacity 120ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campus .campus-label {
+    transition: none;
+  }
+}

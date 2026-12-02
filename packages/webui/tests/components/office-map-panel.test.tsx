@@ -12,6 +12,8 @@ vi.mock('@/i18n', () => ({
         'activity:agentOffice.topology': 'Topology',
         'activity:agentOffice.officeDescription': 'Live agent desks and work',
         'activity:agentOffice.topologyDescription': 'Clients, agents and connections',
+        'activity:agentOffice.campus': 'Campus',
+        'activity:agentOffice.campusDescription': '3D office campus, live',
       })[key] ?? key,
   }),
 }));
@@ -24,6 +26,8 @@ vi.mock('@wrongstack/project-surfaces/lib/i18n', () => ({
         'activity:agentOffice.topology': 'Topology',
         'activity:agentOffice.officeDescription': 'Live agent desks and work',
         'activity:agentOffice.topologyDescription': 'Clients, agents and connections',
+        'activity:agentOffice.campus': 'Campus',
+        'activity:agentOffice.campusDescription': '3D office campus, live',
       })[key] ?? key,
   }),
 }));
@@ -34,6 +38,12 @@ vi.mock('@wrongstack/project-surfaces/office/AgentOfficeView', () => ({
 
 vi.mock('@wrongstack/project-surfaces/office/OfficeMapCanvas', () => ({
   OfficeMapCanvas: () => <div>Topology content</div>,
+}));
+
+// The real campus pulls in three.js and needs WebGL; the panel only decides when to show it.
+vi.mock('@wrongstack/project-surfaces/office/campus/CampusView', () => ({
+  default: () => <div>Campus content</div>,
+  CampusView: () => <div>Campus content</div>,
 }));
 
 vi.mock('@xyflow/react', () => ({
@@ -47,7 +57,7 @@ describe('OfficeMapPanel view navigation', () => {
 
   afterEach(cleanup);
 
-  it('keeps both primary tabs visible while switching views', () => {
+  it('keeps all three primary tabs visible while switching views', () => {
     render(<OfficeMapPanel />);
 
     const officeTab = screen.getByRole('tab', { name: /Office/ });
@@ -60,7 +70,18 @@ describe('OfficeMapPanel view navigation', () => {
     expect(topologyTab.getAttribute('aria-selected')).toBe('true');
     expect(officeTab.getAttribute('aria-selected')).toBe('false');
     expect(screen.getByText('Topology content')).toBeTruthy();
-    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+  });
+
+  it('opens the 3D campus lazily from its own tab', async () => {
+    render(<OfficeMapPanel />);
+
+    const campusTab = screen.getByRole('tab', { name: /Campus/ });
+    fireEvent.click(campusTab);
+
+    expect(campusTab.getAttribute('aria-selected')).toBe('true');
+    expect(useOfficeMapStore.getState().viewMode).toBe('campus');
+    expect(await screen.findByText('Campus content')).toBeTruthy();
   });
 
   it('supports arrow-key navigation between the tabs', () => {
@@ -72,5 +93,11 @@ describe('OfficeMapPanel view navigation', () => {
 
     expect(topologyTab.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(topologyTab);
+
+    fireEvent.keyDown(topologyTab, { key: 'End' });
+    const campusTab = screen.getByRole('tab', { name: /Campus/ });
+    expect(campusTab.getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(campusTab, { key: 'ArrowRight' });
+    expect(officeTab.getAttribute('aria-selected')).toBe('true');
   });
 });

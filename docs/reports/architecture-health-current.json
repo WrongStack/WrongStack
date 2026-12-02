@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T10:02:20.337Z",
+  "generatedAt": "2026-12-02T10:04:11.026Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6778,
-    "testFiles": 6738,
-    "sourceLines": 1388370,
+    "sourceFiles": 6795,
+    "testFiles": 6740,
+    "sourceLines": 1393882,
     "workspaceEdges": 268,
-    "moduleEdges": 19977,
+    "moduleEdges": 20041,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1096
+    "testOnlyExports": 1101
   },
   "errors": [],
   "packageCycles": [],
@@ -785,8 +785,8 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 292,
-      "testFiles": 61,
+      "sourceFiles": 309,
+      "testFiles": 63,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -804,7 +804,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 61
+          "testFiles": 63
         }
       ]
     },
@@ -23966,6 +23966,18 @@
         ]
       },
       {
+        "file": "packages/project-surfaces/tests/office-campus-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/office-campus-nav.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/project-surfaces/tests/office-diff-rule-parity.test.ts",
         "projects": [
           "root-node"
@@ -42103,6 +42115,11 @@
       "syntax": "import"
     },
     {
+      "from": "packages/project-surfaces/src/office/campus/CampusView.tsx",
+      "specifier": "./campus.css",
+      "syntax": "import"
+    },
+    {
       "from": "packages/project-surfaces/src/office/OfficeMapCanvas.tsx",
       "specifier": "./OfficeMapCanvas.css",
       "syntax": "import"
@@ -46372,8 +46389,28 @@
       "name": "isCalendarRuleBlocking"
     },
     {
-      "file": "packages/project-surfaces/src/office/AgentOfficeView/model.ts",
-      "name": "shortModelName"
+      "file": "packages/project-surfaces/src/office/campus/campus-layout.ts",
+      "name": "buildingDepth"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/campus-layout.ts",
+      "name": "BUILDINGS_PER_ROW"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/campus-model.ts",
+      "name": "assignBreakSpots"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/campus-model.ts",
+      "name": "BREAK_ROTATION_MS"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/campus-model.ts",
+      "name": "campusActivity"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/campus-nav.ts",
+      "name": "wallRects"
     },
     {
       "file": "packages/project-surfaces/src/office/OfficeMapCanvas/mail-wires.ts",
