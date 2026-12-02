@@ -372,7 +372,7 @@ class MinHeap {
 }
 
 /** The walls of a room as rectangles, leaving the door opening free. */
-export function wallRects(room: RoomRect): BlockRect[] {
+function wallRects(room: RoomRect): BlockRect[] {
   const t = WALL_THICKNESS;
   const { center: c, width: w, depth: d } = room;
   const north: BlockRect = { center: { x: c.x, z: c.z - d / 2 }, width: w + t, depth: t, angle: 0 };

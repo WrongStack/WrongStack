@@ -88,11 +88,11 @@ const BUILDING_ROW_GAP = 8;
 /** The main street in front of the first row of offices. */
 export const MAIN_STREET_Z = -15;
 /** Team offices per row before the campus grows another row further north. */
-export const BUILDINGS_PER_ROW = 4;
+const BUILDINGS_PER_ROW = 4;
 export const RACK_LIMIT = 8;
 
 /** Depth of an office holding `deskCount` desks. */
-export function buildingDepth(deskCount: number): number {
+function buildingDepth(deskCount: number): number {
   const rows = Math.max(1, Math.ceil(Math.max(1, deskCount) / DESK_COLUMNS));
   return rows * DESK_PITCH_Z + 4;
 }

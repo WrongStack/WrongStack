@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T10:04:11.026Z",
+  "generatedAt": "2026-12-02T10:31:51.226Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 51,
     "sourceFiles": 6795,
     "testFiles": 6740,
-    "sourceLines": 1393882,
+    "sourceLines": 1393878,
     "workspaceEdges": 268,
     "moduleEdges": 20041,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 26,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1101
+    "testOnlyExports": 1095
   },
   "errors": [],
   "packageCycles": [],
@@ -46387,30 +46387,6 @@
     {
       "file": "packages/project-surfaces/src/lib/model-calendar.ts",
       "name": "isCalendarRuleBlocking"
-    },
-    {
-      "file": "packages/project-surfaces/src/office/campus/campus-layout.ts",
-      "name": "buildingDepth"
-    },
-    {
-      "file": "packages/project-surfaces/src/office/campus/campus-layout.ts",
-      "name": "BUILDINGS_PER_ROW"
-    },
-    {
-      "file": "packages/project-surfaces/src/office/campus/campus-model.ts",
-      "name": "assignBreakSpots"
-    },
-    {
-      "file": "packages/project-surfaces/src/office/campus/campus-model.ts",
-      "name": "BREAK_ROTATION_MS"
-    },
-    {
-      "file": "packages/project-surfaces/src/office/campus/campus-model.ts",
-      "name": "campusActivity"
-    },
-    {
-      "file": "packages/project-surfaces/src/office/campus/campus-nav.ts",
-      "name": "wallRects"
     },
     {
       "file": "packages/project-surfaces/src/office/OfficeMapCanvas/mail-wires.ts",

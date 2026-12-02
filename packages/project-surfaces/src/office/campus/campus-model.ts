@@ -90,9 +90,9 @@ export interface CampusModel {
 }
 
 /** How often agents on a break pick a new spot, so the campus keeps moving. */
-export const BREAK_ROTATION_MS = 45_000;
+const BREAK_ROTATION_MS = 45_000;
 
-export function campusActivity(status: ClientStatus): CampusActivity {
+function campusActivity(status: ClientStatus): CampusActivity {
   if (status === 'active' || status === 'streaming') return 'working';
   if (status === 'error') return 'blocked';
   if (status === 'offline') return 'away';
@@ -113,11 +113,7 @@ export function stableHash(value: string): number {
  * id and the current rotation window and probes onwards when it is taken, so the assignment is
  * stable within a window and shuffles between windows.
  */
-export function assignBreakSpots(
-  agentIds: string[],
-  spotCount: number,
-  now: number,
-): Map<string, number> {
+function assignBreakSpots(agentIds: string[], spotCount: number, now: number): Map<string, number> {
   const assignment = new Map<string, number>();
   if (spotCount <= 0) return assignment;
   const rotation = Math.floor(now / BREAK_ROTATION_MS);

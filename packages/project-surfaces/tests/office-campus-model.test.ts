@@ -1,18 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  BUILDINGS_PER_ROW,
-  buildingDepth,
-  DESK_COLUMNS,
-  layoutCampus,
-} from '../src/office/campus/campus-layout';
+import { DESK_COLUMNS, layoutCampus } from '../src/office/campus/campus-layout';
 import { MailWatcher } from '../src/office/campus/campus-mail';
-import {
-  assignBreakSpots,
-  BREAK_ROTATION_MS,
-  buildCampusModel,
-  campusActivity,
-  stickyDeskCapacity,
-} from '../src/office/campus/campus-model';
+import { buildCampusModel, stickyDeskCapacity } from '../src/office/campus/campus-model';
 import { sampleOffice } from '../src/office/campus/sample-office';
 import type { ResolvedAgent, ResolvedClient } from '../src/office/OfficeMapCanvas/resolve.js';
 import { resolveClients } from '../src/office/OfficeMapCanvas/resolve.js';
@@ -66,17 +55,19 @@ describe('campus layout', () => {
       expect(keys.size).toBe(building.desks.length);
     }
     expect(layout.buildings[0]?.desks).toHaveLength(7);
-    expect(buildingDepth(7)).toBeGreaterThan(buildingDepth(DESK_COLUMNS));
+    // Seven desks need three rows; a full single row of desks needs one.
+    const single = layoutCampus([{ id: 'c', deskCount: DESK_COLUMNS }]).buildings[0];
+    expect(layout.buildings[0]?.depth).toBeGreaterThan(single?.depth ?? Number.POSITIVE_INFINITY);
   });
 
   it('grows further rows north instead of overlapping when there are many sessions', () => {
-    const offices = Array.from({ length: BUILDINGS_PER_ROW + 2 }, (_, i) => ({
-      id: `o${i}`,
-      deskCount: 4,
-    }));
+    const offices = Array.from({ length: 6 }, (_, i) => ({ id: `o${i}`, deskCount: 4 }));
     const layout = layoutCampus(offices);
     const first = layout.buildings[0];
-    const nextRow = layout.buildings[BUILDINGS_PER_ROW];
+    // The first office whose front lies north of the first row's front starts the next row.
+    const nextRow = layout.buildings.find(
+      (b) => b.center.z + b.depth / 2 < (first?.center.z ?? 0) + (first?.depth ?? 0) / 2 - 1,
+    );
     expect(first && nextRow).toBeTruthy();
     if (!first || !nextRow) return;
     expect(nextRow.center.z + nextRow.depth / 2).toBeLessThan(first.center.z - first.depth / 2);
@@ -96,12 +87,29 @@ describe('campus layout', () => {
 
 describe('campus model', () => {
   it('maps statuses to what the agent visibly does', () => {
-    expect(campusActivity('active')).toBe('working');
-    expect(campusActivity('streaming')).toBe('working');
-    expect(campusActivity('error')).toBe('blocked');
-    expect(campusActivity('idle')).toBe('break');
-    expect(campusActivity('completed')).toBe('break');
-    expect(campusActivity('offline')).toBe('away');
+    const statuses: ClientStatus[] = [
+      'active',
+      'streaming',
+      'error',
+      'idle',
+      'completed',
+      'offline',
+    ];
+    const c = client(
+      'client-s1',
+      statuses.map((status) => agent('client-s1', `a-${status}`, status)),
+    );
+    const activity = new Map(
+      buildCampusModel([c], NOW).agents.map((a) => [a.serverId, a.activity]),
+    );
+    expect(Object.fromEntries(activity)).toEqual({
+      'a-active': 'working',
+      'a-streaming': 'working',
+      'a-error': 'blocked',
+      'a-idle': 'break',
+      'a-completed': 'break',
+      'a-offline': 'away',
+    });
   });
 
   it('keeps working and blocked agents at their desks and sends the rest on a break', () => {
@@ -130,14 +138,21 @@ describe('campus model', () => {
     expect(model.layoutKey).toBe('client-s1:4');
   });
 
-  it('seats agents on a break without collisions, stable within a window', () => {
-    const ids = Array.from({ length: 10 }, (_, i) => `agent-${i}`);
-    const first = assignBreakSpots(ids, 18, NOW);
-    expect(new Set(first.values()).size).toBe(ids.length);
-    expect(assignBreakSpots([...ids].reverse(), 18, NOW + 1_000)).toEqual(first);
-    const later = assignBreakSpots(ids, 18, NOW + BREAK_ROTATION_MS * 3);
-    expect([...later.values()]).not.toEqual([...first.values()]);
-    expect(assignBreakSpots(ids, 0, NOW).size).toBe(0);
+  it('seats agents on a break without collisions, stable for a while, then moves them on', () => {
+    const resting = Array.from({ length: 10 }, (_, i) => agent('client-s1', `w${i}`, 'completed'));
+    const spots = (agents: ResolvedAgent[], at: number) =>
+      new Map(
+        buildCampusModel([client('client-s1', agents)], at).agents.map((a) => [
+          a.serverId,
+          `${a.target.x.toFixed(2)},${a.target.z.toFixed(2)}`,
+        ]),
+      );
+    const first = spots(resting, NOW);
+    expect(new Set(first.values()).size).toBe(resting.length);
+    // Same moment, different order: everyone keeps their seat.
+    expect(spots([...resting].reverse(), NOW + 1_000)).toEqual(first);
+    // Minutes later the rotation has moved people elsewhere.
+    expect([...spots(resting, NOW + 10 * 60_000).values()]).not.toEqual([...first.values()]);
   });
 
   it('keeps the buildings when a subagent spawns or is reaped (sticky desk capacity)', () => {

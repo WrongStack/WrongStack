@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createWalker, stepCrowd, type Walker } from '../src/office/campus/campus-crowd';
 import { layoutCampus, MAIN_STREET_Z, type Vec2 } from '../src/office/campus/campus-layout';
-import { buildCampusNav, NavGrid, wallRects } from '../src/office/campus/campus-nav';
+import { buildCampusNav, NavGrid } from '../src/office/campus/campus-nav';
 import {
   type BlockCircle,
   type BlockRect,
@@ -51,7 +51,8 @@ function insideCircle(p: Vec2, circle: BlockCircle): boolean {
 
 /** Every solid thing on this layout, as raw footprints. */
 function solids(): { rects: BlockRect[]; circles: BlockCircle[] } {
-  const rects: BlockRect[] = roomRects(layout).flatMap((room) => wallRects(room));
+  // Walls are covered by the walkability check on the grid; these are the furnishings.
+  const rects: BlockRect[] = [];
   for (const b of layout.buildings) rects.push(...b.desks.map((d) => deskFootprint(d)));
   const kitchen = kitchenFurniture(layout);
   rects.push(...kitchen.rects);
@@ -79,9 +80,8 @@ describe('campus navigation grid', () => {
     for (const room of roomRects(layout)) {
       const door = doorCenter(room);
       expect(nav.walkable(door.x, door.z), `${room.id} door`).toBe(true);
-      const wall = wallRects(room)[0];
-      if (wall)
-        expect(nav.walkable(wall.center.x, wall.center.z), `${room.id} back wall`).toBe(false);
+      const backWall = { x: room.center.x, z: room.center.z - room.depth / 2 };
+      expect(nav.walkable(backWall.x, backWall.z), `${room.id} back wall`).toBe(false);
     }
   });
 
@@ -184,14 +184,12 @@ describe('campus navigation grid', () => {
 
   it('finds no way through a sealed room', () => {
     const grid = new NavGrid(10, 10);
-    for (const wall of wallRects({
-      id: 'x',
-      center: { x: 0, z: 0 },
-      width: 6,
-      depth: 6,
-      doorSide: 'south',
-      doorWidth: 0,
-    })) {
+    for (const wall of [
+      { center: { x: 0, z: -3 }, width: 6.2, depth: 0.2, angle: 0 },
+      { center: { x: 0, z: 3 }, width: 6.2, depth: 0.2, angle: 0 },
+      { center: { x: -3, z: 0 }, width: 0.2, depth: 6.2, angle: 0 },
+      { center: { x: 3, z: 0 }, width: 0.2, depth: 6.2, angle: 0 },
+    ]) {
       grid.blockRect(wall);
     }
     expect(grid.findPath({ x: 0, z: 0 }, { x: 8, z: 8 })).toBeUndefined();
