@@ -7,10 +7,19 @@ if (process.argv.includes('--version')) {
 }
 
 const portIndex = process.argv.indexOf('--port');
-const port = Number(process.argv[portIndex + 1]);
+// 0 asks the OS for a free port. The host never pre-binds one: a reserved-then-dropped
+// socket races the engine's own bind, and on Windows that race surfaces as WSAEADDRINUSE
+// (os error 10048). The engine now owns port selection and reports the port it bound.
+const requestedPort = Number(process.argv[portIndex + 1]);
 const accessToken = process.env['WEBUI_TOKEN'];
 const distDir = process.env['WRONGSTACK_DESKTOP_EMPTY_DIST'];
-if (!Number.isInteger(port) || port < 1 || port > 65535 || !accessToken || !distDir) {
+if (
+  !Number.isInteger(requestedPort) ||
+  requestedPort < 0 ||
+  requestedPort > 65535 ||
+  !accessToken ||
+  !distDir
+) {
   throw new Error(
     'Desktop engine requires a valid port, private token, and disabled frontend directory.',
   );
@@ -72,10 +81,10 @@ if (resumeIndex >= 0) {
     throw Error('Recorded conversation boot requires a source and native readiness path.');
   if (process.argv.includes('--fork-session')) restoreId = await forkSession(resumeSource);
 }
-await startWebUI({
+const { httpPort } = await startWebUI({
   useCwdAsProjectRoot: process.env['WRONGSTACK_DESKTOP_USE_CWD_AS_PROJECT_ROOT'] === '1',
   wsHost: '127.0.0.1',
-  httpPort: port,
+  httpPort: requestedPort,
   accessToken,
   requireToken: true,
   desktopAcpClients: true,
@@ -93,6 +102,18 @@ await startWebUI({
     : undefined,
   ...(spareClaimFile ? { followSavedDefault: () => spareUnclaimed } : {}),
 });
+// The host connected to nothing yet: tell it exactly which port this process bound. It
+// replaces a reserved-then-dropped socket in the host, whose race on Windows could fail
+// with WSAEADDRINUSE (os error 10048) while a session was still pending.
+const listenFile = process.env['WRONGSTACK_DESKTOP_LISTEN_FILE'];
+if (listenFile) {
+  const { rename, rm, writeFile } = await import('node:fs/promises');
+  const payload = JSON.stringify({ port: httpPort });
+  const next = `${listenFile}.tmp`;
+  await writeFile(next, payload);
+  await rm(listenFile, { force: true });
+  await rename(next, listenFile);
+}
 const { isDesktopPromptVariant } = await import('./apply-prompt-variant');
 let claimedVariant: string | undefined;
 let pendingNewConversation = false;
@@ -140,7 +161,7 @@ const pinnedVariant =
 const pinPrompt = async (): Promise<void> => {
   if (!pinnedVariant || !readyFile) return;
   const { applyDesktopPromptVariant } = await import('./apply-prompt-variant');
-  await applyDesktopPromptVariant(port, accessToken, pinnedVariant);
+  await applyDesktopPromptVariant(httpPort, accessToken, pinnedVariant);
 };
 if (restoreId && readyFile) {
   const { writeFile } = await import('node:fs/promises');
@@ -149,7 +170,7 @@ if (restoreId && readyFile) {
     // Before resume seeds the recorded conversation: that seed reads the live
     // config, and a spare is still on the profile default until this runs.
     await pinPrompt();
-    const sessionId = await restoreEngineSession(port, accessToken, restoreId);
+    const sessionId = await restoreEngineSession(httpPort, accessToken, restoreId);
     await writeFile(readyFile, JSON.stringify({ sessionId }));
   } catch (error) {
     await writeFile(readyFile, readyError(error));

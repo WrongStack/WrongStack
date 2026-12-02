@@ -63,7 +63,7 @@ export async function startWebUI(
     requireToken?: boolean | undefined;
     open?: boolean | undefined;
   } = {},
-): Promise<void> {
+): Promise<{ httpPort: number }> {
   // Pin one stable shell for the session on Windows (PowerShell by default) via
   // WRONGSTACK_SHELL before the system-prompt builder is constructed below, so
   // the model is told exactly which shell + syntax to use. No-op on POSIX / when
@@ -540,4 +540,7 @@ export async function startWebUI(
   });
   const bootTiming = finishBootTiming();
   if (bootTiming) opts.reportBootTiming?.(bootTiming);
+  // The bind above may have advanced past an occupied port; the caller (the desktop
+  // engine) must address the socket that actually exists.
+  return { httpPort };
 }

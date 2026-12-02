@@ -22,6 +22,9 @@ use tungstenite::{client, Message};
 pub struct Engine {
     http: crate::http_bridge::EngineHttp,
     sender: SyncSender<Value>,
+    /// Host-side lifecycle frames for the journal, written by the socket thread so they share
+    /// its single writer instead of racing the engine process for the file.
+    notices: SyncSender<Value>,
     pub connected: AtomicBool,
     /// Set when the host asks for a stop: the connection closing is then expected, not a
     /// failure, so its journal frame carries no error banner.
@@ -221,13 +224,15 @@ impl SnapshotGate {
 }
 
 /// Frames the engine sends once (at connect, or on a model change) whose state a reader needs
-/// however far back they were written: who the session is, its model, whether it is connected.
-const SEED_TYPES: [&str; 5] = [
+/// however far back they were written: who the session is, its model, whether it is connected,
+/// and the latest thing the host learned about this engine's lifecycle.
+const SEED_TYPES: [&str; 6] = [
     "session.start",
     "model.switch_result",
     "provider.fallback",
     "provider.primary_restored",
     "desktop.disconnected",
+    "desktop.engine",
 ];
 
 /// The file beside a journal holding the newest frame of each [`SEED_TYPES`] kind, in the
@@ -286,6 +291,81 @@ fn stamp_frame(message: &mut Value, at: i64) {
     }
 }
 
+/// One host-side engine lifecycle transition. Folding start/ready/failure into a single typed
+/// frame means an idle or pending conversation has a small, replayable record of why its
+/// engine is not running, instead of raw socket text or repeated disconnect frames.
+pub(crate) fn engine_status_frame(state: &str, message: Option<&str>) -> Value {
+    let mut payload = json!({"state": state});
+    if let Some(message) = message {
+        payload["message"] = json!(message);
+    }
+    json!({"type":"desktop.engine","payload":payload})
+}
+
+/// Whether the journal's last complete line already is this frame, so a start retried after a
+/// failure does not append the same explanation again.
+fn last_journal_frame_is(path: &Path, frame: &Value) -> bool {
+    let Ok(mut file) = File::open(path) else {
+        return false;
+    };
+    let Ok(end) = file.metadata().map(|meta| meta.len()) else {
+        return false;
+    };
+    let start = end.saturating_sub(8192);
+    if file.seek(SeekFrom::Start(start)).is_err() {
+        return false;
+    }
+    let mut tail = Vec::new();
+    if file.take(end - start).read_to_end(&mut tail).is_err() {
+        return false;
+    }
+    let Some(last) = tail
+        .split(|byte| *byte == b'\n')
+        .rev()
+        .find(|line| !line.is_empty())
+    else {
+        return false;
+    };
+    serde_json::from_slice::<Value>(last).is_ok_and(|value| {
+        // Compare the whole payload: an identical repeat collapses, but a different failure
+        // message (port busy, then a bad restore) must still be appended and seeded.
+        value["type"] == frame["type"] && value["payload"] == frame["payload"]
+    })
+}
+
+/// Serializes the two in-process journal writers — the engine's socket thread and a host
+/// failure recorder — so an exit cannot interleave two JSON lines in the same journal.
+static JOURNAL_WRITE: Mutex<()> = Mutex::new(());
+fn journal_write_guard() -> std::sync::MutexGuard<'static, ()> {
+    JOURNAL_WRITE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Records a lifecycle frame while no engine process is writing this journal (the start
+/// failed before the connection existed). Repeated identical failures are collapsed.
+pub(crate) fn record_engine_status(path: &Path, frame: &Value) {
+    let _guard = journal_write_guard();
+    if last_journal_frame_is(path, frame) {
+        return;
+    }
+    let Ok(mut log) = OpenOptions::new().create(true).append(true).open(path) else {
+        return;
+    };
+    let Ok(mut line) = serde_json::to_vec(frame) else {
+        return;
+    };
+    line.push(b'\n');
+    if log.write_all(&line).is_ok() {
+        JournalSeeds::load(path).note(frame);
+    }
+}
+
+/// Records that an engine start failed, with the message the pending conversation shows.
+pub(crate) fn record_engine_failure(path: &Path, message: &str) {
+    record_engine_status(path, &engine_status_frame("failed", Some(message)));
+}
+
 /// Socket I/O that only means "not now": a read or write timeout, an interrupted call, or on
 /// Windows an overlapped operation still in flight (ERROR_IO_PENDING, os error 997). The
 /// engine connection is fine; treating 997 as fatal closed it at random, and the profile's
@@ -324,8 +404,9 @@ fn scope_message(message: &mut Value, identity: &Value, bind_session: bool) {
 #[cfg(test)]
 mod tests {
     use super::{
-        disconnected_frame, is_live_frame, kanban_supervision, scope_message, seed_path,
-        stamp_frame, transient_io, Engine, JournalSeeds, SnapshotGate,
+        disconnected_frame, engine_status_frame, is_live_frame, kanban_supervision,
+        record_engine_failure, scope_message, seed_path, stamp_frame, transient_io, Engine,
+        JournalSeeds, SnapshotGate,
     };
     #[test]
     fn kanban_supervision_reads_each_boards_supervisor_status() {
@@ -360,7 +441,8 @@ mod tests {
             None
         );
     }
-    use serde_json::json;
+    use crate::now;
+    use serde_json::{json, Value};
     use std::fs;
     use std::time::Duration;
     use uuid::Uuid;
@@ -379,6 +461,50 @@ mod tests {
         let failed = disconnected_frame(false, Some("socket closed".into()));
         assert_eq!(failed["payload"]["message"], json!("socket closed"));
         assert_eq!(failed["payload"]["expected"], json!(null));
+    }
+
+    #[test]
+    fn a_failed_start_is_one_seeded_lifecycle_frame() {
+        let dir = std::env::temp_dir().join(format!("desktop-engine-status-{}", now()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let journal = dir.join("s.events.jsonl");
+        let first = "The engine could not open its local port because another process is using it.";
+        record_engine_failure(&journal, first);
+        record_engine_failure(&journal, first);
+        let frames: Vec<Value> = std::fs::read_to_string(&journal)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(frames.len(), 1, "an identical retry is collapsed");
+        assert_eq!(frames[0]["type"], "desktop.engine");
+        assert_eq!(frames[0]["payload"]["state"], "failed");
+
+        record_engine_failure(&journal, "Recorded conversation startup timed out");
+        let frames: Vec<Value> = std::fs::read_to_string(&journal)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(frames.len(), 2, "a different failure is still recorded");
+        assert_eq!(
+            frames[1]["payload"]["message"],
+            json!("Recorded conversation startup timed out")
+        );
+
+        let seeds: Vec<Value> =
+            serde_json::from_slice(&std::fs::read(seed_path(&journal)).unwrap()).unwrap();
+        assert_eq!(seeds.len(), 1, "the seed carries only the newest state");
+        assert_eq!(
+            seeds[0]["payload"]["message"],
+            json!("Recorded conversation startup timed out")
+        );
+        assert_eq!(
+            engine_status_frame("ready", None)["payload"]["message"],
+            json!(null)
+        );
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -689,9 +815,11 @@ impl Engine {
             .open(path)
             .map_err(err)?;
         let (sender, receiver) = sync_channel::<Value>(128);
+        let (notices, notice_receiver) = sync_channel::<Value>(32);
         let engine = Arc::new(Self {
             http: crate::http_bridge::EngineHttp::new(port, token)?,
             sender,
+            notices,
             connected: AtomicBool::new(true),
             stopping: AtomicBool::new(false),
             identity: Mutex::new(json!({})),
@@ -705,6 +833,7 @@ impl Engine {
             // One write per frame: `to_writer` on a bare `File` makes a system call per JSON
             // token, and a busy engine sends many frames tens of kilobytes long.
             let record = |log: &mut File, message: &Value| -> std::io::Result<()> {
+                let _guard = journal_write_guard();
                 let mut line = serde_json::to_vec(message)?;
                 line.push(b'\n');
                 log.write_all(&line)
@@ -720,6 +849,14 @@ impl Engine {
                     // promptly once its spacing has passed.
                     for message in snapshots.due(Instant::now(), false) {
                         record(&mut log, &message).map_err(err)?;
+                    }
+                    // Host-side lifecycle frames go through this same writer, so they cannot
+                    // interleave with the engine's frames.
+                    for message in notice_receiver.try_iter() {
+                        let mut message = message;
+                        stamp_frame(&mut message, now());
+                        record(&mut log, &message).map_err(err)?;
+                        seeds.note(&message);
                     }
                     while let Ok(mut message) = receiver.try_recv() {
                         let identity = owner.identity.lock().map_err(err)?;
@@ -786,6 +923,12 @@ impl Engine {
     /// reports it as offline instead of as an engine failure.
     pub fn request_stop(&self) {
         self.stopping.store(true, Ordering::Release);
+    }
+    /// Adds a host-side lifecycle frame to this conversation's journal. The socket thread owns
+    /// the file, so the notice is ordered with every engine frame instead of racing it.
+    pub fn record_notice(&self, frame: Value) -> Result<()> {
+        self.notices.try_send(frame).map_err(err)?;
+        Ok(())
     }
     pub fn send(&self, message: Value) -> Result<Value> {
         if !self.connected.load(Ordering::Acquire) {

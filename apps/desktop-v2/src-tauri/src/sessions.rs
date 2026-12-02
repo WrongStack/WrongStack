@@ -1,4 +1,4 @@
-use crate::engine::Engine;
+use crate::engine::{engine_status_frame, Engine};
 use crate::transcript::{CursorHandshake, Transcript};
 use crate::{
     err, now,
@@ -7,11 +7,12 @@ use crate::{
 };
 use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, PtySize};
 use serde_json::{json, Value};
+#[cfg(test)]
+use std::net::TcpListener;
 use std::{
     collections::HashMap,
     fs::File,
     io::{Read, Seek, SeekFrom, Write},
-    net::TcpListener,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{Arc, Mutex},
@@ -150,6 +151,31 @@ fn engine_exit_state(
             ),
         )
     }
+}
+
+/// A startup failure a person can act on. The raw OS text (WSAEADDRINUSE, "os error 10048")
+/// stays in the engine transcript; the pending session gets the meaning instead of a socket
+/// phrase it cannot act on.
+pub(crate) fn engine_start_error(error: &str) -> String {
+    const PORT_BUSY: [&str; 3] = [
+        "os error 10048",
+        "address already in use",
+        "Address already in use",
+    ];
+    if PORT_BUSY.iter().any(|needle| error.contains(needle)) {
+        return "The engine could not open its local port because another process is using it. WrongStack retries automatically; restart the desktop if this keeps happening.".into();
+    }
+    error.to_owned()
+}
+
+/// The port an engine reported after binding. `None` while the file is absent or incomplete,
+/// when it is malformed, or for port 0 (never a usable address). The host waits on this answer
+/// instead of reserving a socket itself.
+fn engine_listen_port(path: &Path) -> Option<u16> {
+    let value: Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    u16::try_from(value["port"].as_u64()?)
+        .ok()
+        .filter(|port| *port > 0)
 }
 
 /// A command's program and arguments, to tell engines started from different builds apart.
@@ -473,11 +499,13 @@ impl HostState {
             self.start_engine_with_history(&s.id, &s.workdir, true, history)
         };
         if let Err(e) = result {
+            let message = engine_start_error(&e);
             self.registry
                 .lock()
                 .map_err(err)?
-                .state(&s.id, "error", None, Some(&e))?;
-            return Err(e);
+                .state(&s.id, "error", None, Some(&message))?;
+            self.record_engine_failure(&s.id, &message);
+            return Err(message);
         }
         if !self.apply_deferred_stop(&s.id)? && kind == "agent" {
             self.refill_spare(s.workdir.clone());
@@ -491,6 +519,14 @@ impl HostState {
             transcripts.join(format!("{runtime_id}.claim.json")),
             transcripts.join(format!("{runtime_id}.restore.json")),
         )
+    }
+    /// Where an engine records the port it actually bound. The host owns port selection no
+    /// more: it asks for `--port 0` and reads the answer here, so the two never race for the
+    /// same socket on Windows.
+    fn listen_file(&self, runtime_id: &str) -> PathBuf {
+        self.dir
+            .join("transcripts")
+            .join(format!("{runtime_id}.listen.json"))
     }
     /// A running spare for `workdir` from the current engine, removed from the pool. Spares
     /// from another engine build are stopped instead.
@@ -824,11 +860,13 @@ impl HostState {
             }
         }
         if let Err(e) = start_engine(&session, history) {
+            let message = engine_start_error(&e);
             self.registry
                 .lock()
                 .map_err(err)?
-                .state(id, "error", None, Some(&e))?;
-            return Err(e);
+                .state(id, "error", None, Some(&message))?;
+            self.record_engine_failure(id, &message);
+            return Err(message);
         }
         self.apply_deferred_stop(id)?;
         Ok(json!({ "id": id }))
@@ -1019,14 +1057,18 @@ impl HostState {
         history: Option<(&str, bool)>,
         spare: bool,
     ) -> Result<(ClaimTime, Arc<Mutex<String>>)> {
-        let reservation = TcpListener::bind("127.0.0.1:0").map_err(err)?;
-        let port = reservation.local_addr().map_err(err)?.port();
+        // The engine binds the port itself (`--port 0`) and reports the one it got. Reserving
+        // an ephemeral port here and dropping it before the child runs left a race the engine
+        // could lose with WSAEADDRINUSE (os error 10048) while its session was still pending.
+        let listen_path = self.listen_file(runtime_id);
+        let _ = std::fs::remove_file(&listen_path);
         let token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
         let mut command = self.engine_command()?;
         let (claim_path, ready_path) = self.spare_files(runtime_id);
         let stop_path = self.own_stop_file(runtime_id);
         let _ = std::fs::remove_file(&stop_path);
         command.env("WRONGSTACK_DESKTOP_STOP_FILE", &stop_path);
+        command.env("WRONGSTACK_DESKTOP_LISTEN_FILE", &listen_path);
         // Windows does not end a child with its parent: the engine watches this host and stops
         // itself once the host is gone, instead of running on with nobody to stop it.
         command.env(
@@ -1055,16 +1097,12 @@ impl HostState {
             }
         }
         command
-            .args([
-                "--host",
-                "127.0.0.1",
-                "--port",
-                &port.to_string(),
-                "--require-token",
-            ])
+            .args(["--host", "127.0.0.1", "--port", "0", "--require-token"])
             .current_dir(workdir)
             .env("WEBUI_TOKEN", &token)
-            .env("WEBUI_STRICT_PORT", "1")
+            // Let the engine's own bind retry advance past a port another process grabbed
+            // between its probe and its listen; it reports the port it finally bound.
+            .env("WEBUI_STRICT_PORT", "0")
             .env("WRONGSTACK_DESKTOP", "1")
             // This conversation's prompt, when one was chosen. Absent for a spare,
             // which learns it from the claim, and for a session opened before the picker.
@@ -1092,7 +1130,6 @@ impl HostState {
             command.process_group(0);
         }
         let sink = Transcript::open(&self.dir.join("transcripts"), runtime_id)?;
-        drop(reservation);
         let mut child = command.spawn().map_err(err)?;
         let pid = child.id();
         let _ = self.log_reader(
@@ -1182,6 +1219,7 @@ impl HostState {
                         for path in [
                             claim,
                             ready_file,
+                            transcripts.join(format!("{id}.listen.json")),
                             transcripts.join(format!("{id}.bin")),
                             transcripts.join(format!("{id}.jsonl")),
                         ] {
@@ -1231,21 +1269,29 @@ impl HostState {
                             continue;
                         }
                     }
-                    if let Ok(engine) = Engine::connect(
-                        port,
-                        &token,
-                        &host
-                            .dir
-                            .join("transcripts")
-                            .join(format!("{}.events.jsonl", owner())),
-                        bind_session,
-                    ) {
-                        let mut live = host.live.lock().unwrap();
-                        let conversation = owner();
-                        if let Some(session) = live.get_mut(&conversation) {
-                            host.attach_ready_engine(&conversation, session, engine);
+                    // The engine writes the port it actually bound once it listens. Reading it
+                    // is the only way to address a socket the host did not choose.
+                    if let Some(port) = engine_listen_port(&listen_path) {
+                        if let Ok(engine) = Engine::connect(
+                            port,
+                            &token,
+                            &host
+                                .dir
+                                .join("transcripts")
+                                .join(format!("{}.events.jsonl", owner())),
+                            bind_session,
+                        ) {
+                            let mut live = host.live.lock().unwrap();
+                            let conversation = owner();
+                            if let Some(session) = live.get_mut(&conversation) {
+                                host.attach_ready_engine(&conversation, session, engine);
+                            }
+                            ready = true;
+                        } else if expired() {
+                            startup_failure =
+                                Some("WrongStack engine startup timed out after 90 seconds".into());
+                            continue;
                         }
-                        ready = true;
                     } else if expired() {
                         startup_failure =
                             Some("WrongStack engine startup timed out after 90 seconds".into());
@@ -1268,6 +1314,7 @@ impl HostState {
                 for path in [
                     claim,
                     ready_file,
+                    transcripts.join(format!("{id}.listen.json")),
                     transcripts.join(format!("{id}.bin")),
                     transcripts.join(format!("{id}.jsonl")),
                 ] {
@@ -1292,7 +1339,9 @@ impl HostState {
             .lock()
             .map(|id| id.clone())
             .unwrap_or_else(|_| runtime_id.to_owned());
-        let _ = self.publish_runtime_state(&conversation, "error", None, Some(message));
+        let message = engine_start_error(message);
+        self.record_engine_failure(&conversation, &message);
+        let _ = self.publish_runtime_state(&conversation, "error", None, Some(&message));
         true
     }
     fn finish_engine_exit(
@@ -1317,6 +1366,10 @@ impl HostState {
             .unwrap_or_else(|_| runtime_id.to_owned());
         let (status, error) =
             engine_exit_state(code.success(), expected_stop, restore_error.as_deref());
+        let error = error.map(|message| engine_start_error(&message));
+        if let Some(message) = error.as_deref() {
+            self.record_engine_failure(&conversation, message);
+        }
         let _ = self.publish_runtime_state(&conversation, status, code.code(), error.as_deref());
         true
     }
@@ -1327,8 +1380,20 @@ impl HostState {
             engine.request_stop();
             return;
         }
+        // The journal gets one typed lifecycle frame, so a pending tab and a later replay both
+        // know the engine reached the ready state instead of inferring it from a disconnect.
+        let _ = engine.record_notice(engine_status_frame("ready", None));
         session.engine = Some(engine);
         let _ = self.publish_runtime_state(id, "running", None, None);
+    }
+    /// Gives a failed start a durable, readable journal entry beside the registry row. The
+    /// engine process has exited by the time this is called, so no other writer holds the file.
+    fn record_engine_failure(&self, id: &str, message: &str) {
+        let journal = self
+            .dir
+            .join("transcripts")
+            .join(format!("{id}.events.jsonl"));
+        crate::engine::record_engine_failure(&journal, message);
     }
     /// Releases an engine and reports whether the host had asked it to stop, so its exit is
     /// reported as a normal stop rather than a failure.
@@ -1555,6 +1620,7 @@ impl HostState {
             "jsonl",
             "events.jsonl",
             "events.jsonl.seed.json",
+            "listen.json",
             "system-prompt-variant",
         ] {
             // Best effort: a file still held open is left behind rather than failing the removal.
@@ -1737,6 +1803,35 @@ mod history_tests {
             engine_exit_state(false, false, Some("startup restore failed")),
             ("error", Some("startup restore failed".into()))
         );
+    }
+
+    #[test]
+    fn a_port_another_process_holds_reads_as_actionable_text() {
+        let message = engine_start_error(
+            "Only one usage of each socket address (protocol/network address/port) is normally permitted. (os error 10048)",
+        );
+        assert!(message.contains("another process"));
+        assert!(!message.contains("10048"));
+        assert_eq!(engine_start_error("fixture failed"), "fixture failed");
+    }
+
+    #[test]
+    fn the_host_waits_for_the_port_the_engine_reported() {
+        let dir = std::env::temp_dir().join(format!("desktop-listen-port-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("s.listen.json");
+        assert_eq!(engine_listen_port(&path), None, "absent file is not ready");
+        std::fs::write(&path, "{\"port\":").unwrap();
+        assert_eq!(
+            engine_listen_port(&path),
+            None,
+            "a partial write is not ready"
+        );
+        std::fs::write(&path, "{\"port\":0}").unwrap();
+        assert_eq!(engine_listen_port(&path), None, "0 is not a usable address");
+        std::fs::write(&path, "{\"port\":52341}").unwrap();
+        assert_eq!(engine_listen_port(&path), Some(52341));
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[cfg(windows)]
