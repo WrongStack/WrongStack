@@ -7,6 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.36] — 2026-12-02
+
+A 3D campus view of the agent office, a topology map that no longer stacks
+cards on top of each other, and fixes across Tribunal, HQ, the codebase index
+and WebUI origin checks.
+
+### Added
+
+- Office map: a third tab, **Campus**, in the WebUI and Desktop. Each live
+  session is a team building; agents sit at their desks while they work, stay
+  there with a red alert when blocked, and go to the cafeteria, garden or
+  plaza while they wait. Each model in use is a server rack whose lights
+  follow how many of its agents are working. The post office raises its flag
+  while mail is unread, and new messages fly as letters from the sender's
+  desk to the recipient's. Buildings have sliding doors; people and the
+  office cat walk around furniture, walls and each other. The sky follows
+  the local clock, with a day and night switch. Click an agent to follow it
+  or open its session. Sample agents can fill an empty campus and are labeled
+  as samples. three.js loads only when the tab opens.
+
+### Changed
+
+- Office topology: agent cards no longer overlap. Each mailbox wire shows only
+  the unread mail addressed to that session, fresh mail between two agents
+  appears as a labeled arc between their cards, dragged nodes keep their
+  place until Arrange, and hovering a node dims everything not connected to
+  it.
+
+### Fixed
+
+- HQ: a socket stopped from inside its own state callbacks stays closed
+  instead of opening, resuming or scheduling a reconnect.
+- Codebase index: only the probe that owns a half-open circuit breaker can
+  reopen it, and an open breaker ignores late failures.
+- `.gitignore` matching treats `**` as recursive only when it is a whole path
+  segment, as git does, so `foo**bar` no longer hides `foo/xbar`.
+- Tribunal: the last fenced JSON block in a reply is read first, a review with
+  no changed files still produces its snapshot, a failure to save the report
+  appears in the report, and session-owned paths exclude absolute paths.
+- WrongTrace: a NaN transport timeout uses the default instead of the
+  24.8-day maximum.
+- Office campus walkers no longer overshoot short legs of a route at low frame
+  rates.
+
+### Security
+
+- The WebUI server rejects origins that are not http or https (for example
+  `file://localhost`) before the loopback exception applies.
+- Desktop: the `cookie` crate is updated to 0.18.3 (private cookie nonces
+  could repeat in forked processes).
+
 ## [1.7.35] — 2026-12-02
 
 ### Added

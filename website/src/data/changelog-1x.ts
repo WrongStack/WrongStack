@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.7.35 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.7.36 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.7.36',
+    date: '2026-12-02',
+    tagline: 'A 3D office campus',
+    latest: true,
+    highlights: [
+      'Campus tab: live sessions as buildings, agents at desks or on a break, racks per model',
+      'Sliding doors and walkers that never pass through furniture or each other',
+      'Topology cards no longer overlap; agent-to-agent mail shows as arcs',
+      'Fixes for HQ socket shutdown, the index circuit breaker, gitignore ** and Tribunal',
+    ],
+  },
+  {
     version: '1.7.35',
     date: '2026-12-02',
     tagline: 'Tribunal in WebUI and Desktop',
-    latest: true,
     highlights: [
       '/tribunal runs from WebUI and Desktop, with one review active per repository',
       'WebUI limits local storage writes and pauses polling in hidden tabs',

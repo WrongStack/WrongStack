@@ -55,15 +55,15 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.7.35
+### What's new in 1.7.36
 
-- **Tribunal** runs from WebUI and Desktop, with one active review per
-  repository and enough time for long reviews to finish.
-- **WebUI** batches local storage writes and pauses background polling when
-  the tab is hidden.
-- **HQ** queues one message while a send is pending and shows all lines when
-  tool output becomes short enough to read without folding.
-- **Release checks** now include dedicated coverage gates for HQ Next and Desktop.
+- **Campus:** a 3D view of the agent office in the WebUI and Desktop, with
+  team buildings, a cafeteria, a garden, server racks per model and mail that
+  flies between desks.
+- **Topology:** cards no longer overlap, mail wires count only each session's
+  unread mail, and agent-to-agent mail shows as arcs.
+- **Fixes:** HQ socket shutdown, codebase index circuit breaker, `**` in
+  `.gitignore`, Tribunal snapshots and reports, and WebUI origin checks.
 
 Every earlier release is in the [changelog](CHANGELOG.md).
 

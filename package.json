@@ -1,7 +1,7 @@
 {
   "name": "wrongstack-monorepo",
   "private": true,
-  "version": "1.7.35",
+  "version": "1.7.36",
   "license": "MIT",
   "type": "module",
   "packageManager": "bun@1.4.5",
