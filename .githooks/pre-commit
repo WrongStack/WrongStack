@@ -33,10 +33,11 @@ fi
 # ── Mailbox-bridge integrity ─────────────────────────────────────
 # If any mailbox-bridge source file is staged, run the route-table +
 # source-union guard. Cheap to skip when nothing relevant is staged.
-# After the canonical router extraction, this includes
-# packages/core/src/coordination/mailbox-http-router.ts alongside the
-# existing bridge / types / subcommand-index files.
-mb_staged=$(git diff --cached --name-only --diff-filter=ACM | grep -E '^packages/(cli/src/subcommands/(handlers/mailbox-serve\.ts|index\.ts)|core/src/(coordination/(mailbox-(types|http-router)|index)|hq/protocol))\.ts$' || true)
+# Watched paths mirror scripts/guard-mailbox-bridge.mjs: the CLI bridge and
+# subcommand index, the @wrongstack/coordination router/validation/types,
+# the contracts mailbox source union, and the HQ protocol mailbox types.
+# Each alternative ends before the single trailing `\.ts$`.
+mb_staged=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^packages/(cli/src/subcommands/(handlers/mailbox-serve|index)|coordination/src/(mailbox-(types|http-router|http-validation)|index)|contracts/src/types/mailbox|hq/src/protocol(/mailbox)?)\.ts$' || true)
 if [ -n "$mb_staged" ]; then
   bun scripts/guard-mailbox-bridge.mjs --verbose
 fi
