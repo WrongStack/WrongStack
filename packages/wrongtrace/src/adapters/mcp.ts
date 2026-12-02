@@ -64,7 +64,9 @@ export function createMcpTransport(
       if (!handler) return null;
       const safeTimeoutMs = Number.isFinite(timeoutMs)
         ? Math.min(Math.max(0, timeoutMs), 2_147_483_647)
-        : 2_147_483_647;
+        : timeoutMs === Number.POSITIVE_INFINITY
+          ? 2_147_483_647
+          : DEFAULT_TRANSPORT_TIMEOUT_MS;
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         // Bound the await: a handler that never settles must resolve null

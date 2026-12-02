@@ -101,10 +101,14 @@ export function createIpcTransport(socketPath?: string, timeouts?: IpcTimeouts):
       };
       const safeConnectMs = Number.isFinite(connectTimeoutMs)
         ? Math.min(Math.max(0, connectTimeoutMs), 2_147_483_647)
-        : 2_147_483_647;
+        : connectTimeoutMs === Number.POSITIVE_INFINITY
+          ? 2_147_483_647
+          : CONNECT_TIMEOUT_MS;
       const safeReadMs = Number.isFinite(readTimeoutMs)
         ? Math.min(Math.max(0, readTimeoutMs), 2_147_483_647)
-        : 2_147_483_647;
+        : readTimeoutMs === Number.POSITIVE_INFINITY
+          ? 2_147_483_647
+          : READ_TIMEOUT_MS;
       try {
         const connected = _connectSocket.connect(socketPath);
         sock = connected;
