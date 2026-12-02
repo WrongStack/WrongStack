@@ -167,13 +167,16 @@ export async function materializeHeadSnapshot(
   // A private index: the user's real index is never read or written.
   const env = { GIT_INDEX_FILE: indexFile };
   try {
-    await gitOrThrow(git, ['read-tree', treeSha], { env });
-    const prefix = `${partial.replaceAll('\\', '/')}/`;
-    await gitOrThrow(git, ['checkout-index', '-f', '-z', '--stdin', `--prefix=${prefix}`], {
-      env,
-      input: `${selected.join('\0')}\0`,
-      timeoutMs: 120_000,
-    });
+    await fsp.mkdir(partial, { recursive: true });
+    if (selected.length > 0) {
+      await gitOrThrow(git, ['read-tree', treeSha], { env });
+      const prefix = `${partial.replaceAll('\\', '/')}/`;
+      await gitOrThrow(git, ['checkout-index', '-f', '-z', '--stdin', `--prefix=${prefix}`], {
+        env,
+        input: `${selected.join('\0')}\0`,
+        timeoutMs: 120_000,
+      });
+    }
     await fsp.writeFile(path.join(partial, COMPLETE_MARKER), `${treeSha}\n${scope}\n`);
     try {
       await fsp.rename(partial, root);

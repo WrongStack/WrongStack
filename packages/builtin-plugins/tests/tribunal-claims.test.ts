@@ -34,6 +34,22 @@ describe('extractJsonWithArray', () => {
     });
   });
 
+  it('takes the last fenced block when a reply contains multiple fenced JSON blocks', () => {
+    const text = [
+      'Initial draft:',
+      '```json',
+      '{"candidates": [{"title": "draft-1"}]}',
+      '```',
+      'Final answer:',
+      '```json',
+      '{"candidates": [{"title": "final-2"}]}',
+      '```',
+    ].join('\n');
+    expect(extractJsonWithArray(text, 'candidates')).toEqual({
+      candidates: [{ title: 'final-2' }],
+    });
+  });
+
   it('returns null when no object carries the array', () => {
     expect(extractJsonWithArray('{"findings": []}', 'candidates')).toBeNull();
     expect(extractJsonWithArray('no json here', 'candidates')).toBeNull();

@@ -98,7 +98,9 @@ function balancedObjects(text: string): string[] {
 
 /** The last JSON object in a model reply that carries an array under `key`. */
 export function extractJsonWithArray(text: string, key: string): Record<string, unknown> | null {
-  const fenced = [...text.matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)].map((m) => m[1] ?? '');
+  const fenced = [...text.matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)]
+    .map((m) => m[1] ?? '')
+    .reverse();
   const sources = [...fenced, text];
   for (const source of sources) {
     const objects = balancedObjects(source).reverse();
