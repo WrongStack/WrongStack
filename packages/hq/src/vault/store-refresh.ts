@@ -8,6 +8,7 @@
 import type { HqVaultKeyMeta } from './protocol.js';
 import {
   decryptHqVaultSecrets,
+  HQ_VAULT_OPTIONAL_TEXT_SECRET_FIELDS,
   type HqVaultFile,
   type HqVaultKeySecrets,
   type HqVaultStoredKey,
@@ -79,11 +80,11 @@ export async function renewHqVaultKey(
   });
   if (!renewal) return undefined;
   const merged: HqVaultKeySecrets = { ...secrets };
-  for (const [field, value] of Object.entries(renewal.secrets)) {
-    if (typeof value === 'string' && value !== '') {
-      merged[field as keyof HqVaultKeySecrets] = value;
-    }
+  for (const field of ['apiKey', ...HQ_VAULT_OPTIONAL_TEXT_SECRET_FIELDS] as const) {
+    const value = renewal.secrets[field];
+    if (typeof value === 'string' && value !== '') merged[field] = value;
   }
+  if (renewal.secrets.kiroAuthMethod === 'idc') merged.kiroAuthMethod = 'idc';
   const expiresAt = renewal.expiresAt ?? key.expiresAt;
   const accountId = renewal.accountId ?? key.accountId;
   return {

@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.7.36',
-  title: 'Your agent office, in 3D',
+  version: '1.7.37',
+  title: 'Kiro accounts in WrongStack',
   summary:
-    'The new Campus tab shows every live session as a team building: agents work at their desks, take breaks in the cafeteria or garden, and send mail that flies between desks. The topology map stops stacking cards and draws mail between agents.',
+    'Connect a Kiro account and choose its models. WrongStack keeps credentials separate by account, and HQ can renew Kiro credentials for enrolled devices.',
   socialDescription:
-    'WrongStack 1.7.36 adds a 3D campus view of the agent office, a cleaner topology map, and fixes for HQ, Tribunal and the codebase index.',
+    'WrongStack 1.7.37 adds account-bound Kiro support and fixes HQ credential renewal and Desktop session engine port reporting.',
   cards: [
     {
-      title: 'Campus',
-      body: 'Sessions become buildings, models become server racks, and agents walk between desks, the cafeteria and the garden as their status changes.',
-      href: '/interfaces',
-      linkLabel: 'See the interfaces',
+      title: 'Kiro accounts',
+      body: 'Sign in with the Kiro account you want to use, then choose its models in the picker.',
+      href: '/providers',
+      linkLabel: 'See providers',
     },
     {
-      title: 'Clearer topology',
-      body: 'Agent cards no longer overlap, each session counts only its own unread mail, and mail between agents is drawn as arcs.',
-      href: '/interfaces',
-      linkLabel: 'See the interfaces',
+      title: 'HQ Vault renewal',
+      body: 'HQ renews Kiro credentials for enrolled devices and keeps the stored sign-in method when a renewal returns an unsupported value.',
+      href: '/hq',
+      linkLabel: 'See HQ',
     },
     {
-      title: 'Fixes',
-      body: 'HQ sockets stay closed when stopped, the codebase index breaker follows its probe, and WebUI rejects non-web origins.',
+      title: 'Desktop port reporting',
+      body: 'The Desktop session engine reports the port it actually bound.',
       href: '/getting-started',
       linkLabel: 'Upgrade your installation',
     },

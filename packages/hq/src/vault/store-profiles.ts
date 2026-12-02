@@ -17,6 +17,7 @@ import {
 } from './protocol.js';
 import {
   encryptHqVaultSecrets,
+  HQ_VAULT_OPTIONAL_TEXT_SECRET_FIELDS,
   HqVaultError,
   type HqVaultFile,
   type HqVaultKeySecrets,
@@ -151,19 +152,7 @@ export function parseHqVaultKeyInput(input: Record<string, unknown>): HqVaultKey
   const authMethod: HqVaultKeyAuthMethod = input.authMethod === 'oauth' ? 'oauth' : 'api_key';
   const apiKey = hqVaultText(input.apiKey, MAX_SECRET_LENGTH) ?? invalid('apiKey is required.');
   const secrets: HqVaultKeySecrets = { apiKey };
-  for (const field of [
-    'refreshToken',
-    'idToken',
-    'tokenType',
-    'scope',
-    'project',
-    'oauthClientId',
-    'oauthSubject',
-    'profileArn',
-    'kiroRegion',
-    'kiroClientId',
-    'kiroClientSecret',
-  ] as const) {
+  for (const field of HQ_VAULT_OPTIONAL_TEXT_SECRET_FIELDS) {
     const value = hqVaultText(input[field], MAX_SECRET_LENGTH);
     if (value !== undefined) secrets[field] = value;
   }

@@ -38,13 +38,13 @@ import { buildRequestBody, normalizeRequestMessages, reasoningFields } from './r
 import {
   exponentialBackoff,
   extractKiroReason,
-  firstTokenTimeoutForModel,
   isCapacityError,
   isNonRetryableBodyError,
   isTooBigError,
   KIRO_REASON_CODES,
   MAX_RETRY_DELAY,
   REQUEST_HEADER_TIMEOUT,
+  resolveFirstTokenTimeout,
   resolveRequestRateRetryDelay,
 } from './retry.js';
 import { KiroStreamState, streamErrorFromFrame } from './stream-state.js';
@@ -436,7 +436,11 @@ export class KiroProvider implements Provider {
       const decoder = decodeKiroEventStream(response.body, signal);
       iterator = decoder[Symbol.asyncIterator]();
       let first = true;
-      const firstTokenMs = this.firstTokenTimeoutMs ?? firstTokenTimeoutForModel(args.model.id);
+      const firstTokenMs =
+        this.firstTokenTimeoutMs ??
+        resolveFirstTokenTimeout(
+          kiroModels.find((model) => model.id === args.model.id)?.firstTokenTimeout,
+        );
       while (true) {
         if (args.signal.aborted) throw abortReason(args.signal);
         const next = await withDeadline(

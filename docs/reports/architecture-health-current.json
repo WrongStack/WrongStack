@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T13:22:57.783Z",
+  "generatedAt": "2026-12-02T14:08:20.774Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,19 +14,17 @@
     "packages": 51,
     "sourceFiles": 6814,
     "testFiles": 6744,
-    "sourceLines": 1398806,
+    "sourceLines": 1398811,
     "workspaceEdges": 268,
-    "moduleEdges": 20099,
+    "moduleEdges": 20098,
     "nonCommandSlashImports": 0,
-    "runtimeModuleCycles": 1,
-    "typeModuleCycles": 2,
+    "runtimeModuleCycles": 0,
+    "typeModuleCycles": 1,
     "testsWithoutTypecheck": 27,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1096
   },
-  "errors": [
-    "2 unexcepted module cycle(s)"
-  ],
+  "errors": [],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -1387,16 +1385,7 @@
     }
   ],
   "cycles": {
-    "runtime": [
-      {
-        "kind": "runtime-module-cycle",
-        "members": [
-          "packages/providers/src/kiro/management.ts",
-          "packages/providers/src/kiro/models.ts",
-          "packages/providers/src/kiro/retry.ts"
-        ]
-      }
-    ],
+    "runtime": [],
     "type": [
       {
         "kind": "type-module-cycle",
@@ -1407,37 +1396,12 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
-      },
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/providers/src/kiro/management.ts",
-          "packages/providers/src/kiro/models.ts",
-          "packages/providers/src/kiro/retry.ts"
-        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": [
-      {
-        "kind": "runtime-module-cycle",
-        "members": [
-          "packages/providers/src/kiro/management.ts",
-          "packages/providers/src/kiro/models.ts",
-          "packages/providers/src/kiro/retry.ts"
-        ]
-      },
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/providers/src/kiro/management.ts",
-          "packages/providers/src/kiro/models.ts",
-          "packages/providers/src/kiro/retry.ts"
-        ]
-      }
-    ]
+    "unexcepted": []
   },
   "testOwnership": {
     "runtimeAssignments": [

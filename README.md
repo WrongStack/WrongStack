@@ -55,17 +55,16 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.7.36
+### What's new in 1.7.37
 
-- **Campus:** a 3D view of the agent office in the WebUI and Desktop, with
-  team buildings, a cafeteria, a garden, server racks per model and mail that
-  flies between desks.
-- **Topology:** cards no longer overlap, mail wires count only each session's
-  unread mail, and agent-to-agent mail shows as arcs.
-- **Fixes:** HQ socket shutdown, codebase index circuit breaker, `**` in
-  `.gitignore`, Tribunal snapshots and reports, and WebUI origin checks.
+- **Kiro:** connect an account and choose its models without sharing credentials
+  across accounts. HQ can renew Kiro credentials for enrolled devices.
+- **HQ Vault:** OAuth renewal preserves the stored Kiro sign-in method if a
+  response supplies an unsupported value.
+- **Desktop:** the session engine reports the port it actually bound.
 
-Every earlier release is in the [changelog](CHANGELOG.md).
+See the [1.7.37 release notes](docs/releases/1.7.37.md) and the
+[historical changelog](CHANGELOG.md).
 
 > **New here?** Jump to [Install](#install) → [Quick start](#quick-start).
 > **Already running it?** Keep current with [`wstack update`](#staying-current).

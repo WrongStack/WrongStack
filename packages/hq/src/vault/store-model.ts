@@ -49,6 +49,20 @@ export interface HqVaultKeySecrets {
   kiroAuthMethod?: 'idc';
 }
 
+export const HQ_VAULT_OPTIONAL_TEXT_SECRET_FIELDS = [
+  'refreshToken',
+  'idToken',
+  'tokenType',
+  'scope',
+  'project',
+  'oauthClientId',
+  'oauthSubject',
+  'profileArn',
+  'kiroRegion',
+  'kiroClientId',
+  'kiroClientSecret',
+] as const;
+
 export interface HqVaultStoredKey extends HqVaultKeyMeta {
   dek: HqVaultCipherText;
   payload: HqVaultCipherText;

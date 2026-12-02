@@ -115,6 +115,27 @@ describe('central OAuth renewal', () => {
     expect(calls).toBe(1);
   });
 
+  it('keeps the stored Kiro auth method when a renewal returns an unsupported value', async () => {
+    const { fetchKey } = await setup(60_000);
+    await fetchKey(async () => ({ secrets: { apiKey: 'access-2', kiroAuthMethod: 'idc' } }));
+
+    const renewed = await fetchKey(async ({ secrets }) => {
+      expect(secrets.kiroAuthMethod).toBe('idc');
+      const updates = { apiKey: 'access-3' };
+      // Simulate an untyped refresher returning an unsupported method.
+      Reflect.set(updates, 'kiroAuthMethod', 'unsupported');
+      return { secrets: updates };
+    });
+    expect(renewed.secrets?.apiKey).toBe('access-3');
+
+    const methods: unknown[] = [];
+    await fetchKey(async ({ secrets }) => {
+      methods.push(secrets.kiroAuthMethod);
+      return undefined;
+    });
+    expect(methods).toEqual(['idc']);
+  });
+
   it('a failed renewal is audited and the device still gets its bundle', async () => {
     const { store, fetchKey } = await setup(60_000);
     const key = await fetchKey(async () => {

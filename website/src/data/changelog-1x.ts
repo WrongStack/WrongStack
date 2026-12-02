@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.7.36 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.7.37 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,20 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.7.37',
+    date: '2026-12-02',
+    tagline: 'Account-bound Kiro support',
+    latest: true,
+    highlights: [
+      'Connect a Kiro account and choose its models in the picker',
+      'HQ Vault preserves the stored Kiro sign-in method during OAuth renewal',
+      'Desktop reports the port its session engine actually bound',
+    ],
+  },
+  {
     version: '1.7.36',
     date: '2026-12-02',
     tagline: 'A 3D office campus',
-    latest: true,
     highlights: [
       'Campus tab: live sessions as buildings, agents at desks or on a break, racks per model',
       'Sliding doors and walkers that never pass through furniture or each other',

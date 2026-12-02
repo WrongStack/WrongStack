@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-02T13:22:57.783Z
+**Generated:** 2026-12-02T14:08:20.774Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,19 +9,19 @@
 |---|---:|
 | Workspace packages | 51 |
 | Production source files | 6814 |
-| Production source lines | 1398806 |
+| Production source lines | 1398811 |
 | Test files | 6744 |
 | Workspace dependency edges | 268 |
-| Relative module edges | 20099 |
+| Relative module edges | 20098 |
 | Non-command slash imports | 0 |
-| Runtime module cycles | 1 |
-| Type-inclusive module cycles | 2 |
+| Runtime module cycles | 0 |
+| Type-inclusive module cycles | 1 |
 | Tests without TypeScript test-project coverage | 27 |
 | Tests in multiple TypeScript projects | 0 |
 
 ## Verification result
 
-- 2 unexcepted module cycle(s)
+PASS — no blocking architecture-health errors.
 
 ## Workspace packages
 
@@ -83,12 +83,11 @@
 
 ### Runtime
 
-- packages/providers/src/kiro/management.ts ↔ packages/providers/src/kiro/models.ts ↔ packages/providers/src/kiro/retry.ts
+None.
 
 ### Type-inclusive
 
 - packages/contracts/src/types/context.ts ↔ packages/contracts/src/types/conversation-state.ts ↔ packages/contracts/src/types/provider.ts ↔ packages/contracts/src/types/run-env.ts ↔ packages/contracts/src/types/tool.ts
-- packages/providers/src/kiro/management.ts ↔ packages/providers/src/kiro/models.ts ↔ packages/providers/src/kiro/retry.ts
 
 ## Largest production files
 
