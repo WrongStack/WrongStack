@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1054,
+      "files": 1058,
       "typeOnly": 79,
-      "runtimeOrMixed": 1010
+      "runtimeOrMixed": 1014
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -12737,6 +12737,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/auth-menu/direct.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/auth-menu/github-copilot-oauth.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -15864,6 +15870,24 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/providers/src/codex-account-catalog.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/providers/src/kiro/auth.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/providers/src/kiro/debug.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/providers/src/kiro/transport.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

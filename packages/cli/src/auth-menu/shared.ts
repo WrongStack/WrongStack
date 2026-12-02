@@ -206,6 +206,6 @@ export function suggestLabel(usedLabels: Set<string>): string {
 
 /** Validate a wire family string. Returns the WireFamily or null. */
 export function validateFamily(raw: string): WireFamily | null {
-  const valid: WireFamily[] = ['anthropic', 'openai', 'openai-compatible', 'google'];
+  const valid: WireFamily[] = ['anthropic', 'openai', 'openai-compatible', 'google', 'kiro'];
   return valid.includes(raw as WireFamily) ? (raw as WireFamily) : null;
 }

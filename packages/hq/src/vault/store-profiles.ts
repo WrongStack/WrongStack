@@ -39,6 +39,7 @@ export const HQ_VAULT_WIRE_FAMILIES: readonly WireFamily[] = [
   'github-copilot',
   'google',
   'google-antigravity',
+  'kiro',
 ];
 
 export interface HqVaultProfileFields {
@@ -158,10 +159,15 @@ export function parseHqVaultKeyInput(input: Record<string, unknown>): HqVaultKey
     'project',
     'oauthClientId',
     'oauthSubject',
+    'profileArn',
+    'kiroRegion',
+    'kiroClientId',
+    'kiroClientSecret',
   ] as const) {
     const value = hqVaultText(input[field], MAX_SECRET_LENGTH);
     if (value !== undefined) secrets[field] = value;
   }
+  if (input.kiroAuthMethod === 'idc') secrets.kiroAuthMethod = 'idc';
   const out: HqVaultKeyInput = { label, authMethod, secrets };
   if (input.expiresAt !== undefined) {
     const ms = typeof input.expiresAt === 'string' ? Date.parse(input.expiresAt) : Number.NaN;

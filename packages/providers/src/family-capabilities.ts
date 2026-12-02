@@ -180,6 +180,28 @@ export const CAPABILITIES_BY_FAMILY: Record<WireFamily, Capabilities> = {
     audio: false,
     multipleCompletions: false,
   },
+  // Kiro's runtime protocol. Models are account-scoped and discovered from
+  // Kiro's management plane, so context/output ceilings stay per-model.
+  kiro: {
+    tools: true,
+    parallelTools: true,
+    vision: true,
+    streaming: true,
+    promptCache: false,
+    systemPrompt: true,
+    jsonMode: false,
+    reasoning: true,
+    maxContext: 0,
+    cacheControl: 'none',
+    topK: false,
+    frequencyPenalty: false,
+    presencePenalty: false,
+    seed: false,
+    structuredOutput: false,
+    logprobs: false,
+    audio: false,
+    multipleCompletions: false,
+  },
   unsupported: {
     tools: false,
     parallelTools: false,

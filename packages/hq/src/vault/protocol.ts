@@ -183,6 +183,8 @@ export interface HqVaultRevocation {
  */
 export interface HqVaultSealedKeyFields {
   apiKey: string;
+  profileArn?: string;
+  kiroRegion?: string;
   tokenType?: string;
   scope?: string;
   project?: string;

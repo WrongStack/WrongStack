@@ -61,6 +61,8 @@ export function buildHqVaultBundleProfiles(
           ...(secrets.tokenType ? { tokenType: secrets.tokenType } : {}),
           ...(secrets.scope ? { scope: secrets.scope } : {}),
           ...(secrets.project ? { project: secrets.project } : {}),
+          ...(secrets.profileArn ? { profileArn: secrets.profileArn } : {}),
+          ...(secrets.kiroRegion ? { kiroRegion: secrets.kiroRegion } : {}),
         };
         entry.sealed = hqVaultSeal(
           JSON.stringify(sealed),

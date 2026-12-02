@@ -7,6 +7,11 @@
  */
 
 export { fetchCopilotModels } from '../github-copilot-models.js';
+export {
+  createKiroAuthStrategies,
+  KIRO_PROVIDER_ID,
+  loginKiroApiKeyOutcome,
+} from '../kiro/auth.js';
 export { extractAccountId } from '../openai-codex-account.js';
 export {
   type AntigravityAuthClient,

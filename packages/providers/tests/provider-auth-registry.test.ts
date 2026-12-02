@@ -30,7 +30,13 @@ describe('built-in provider auth strategies', () => {
       'kimi',
       'meta',
       'chatgpt-api',
+      'kiro',
+      'kiro-builder-id',
+      'kiro-idc',
     ]);
+    expect(registry.resolveId('kiro-builder-id')).toBe('kiro-builder-id');
+    expect(registry.resolveId('kiro-idc')).toBe('kiro-idc');
+    expect(registry.get('kiro')?.interactionTypes).toEqual(['device_code']);
     expect(registry.resolveId('openai-codex')).toBe('chatgpt');
     expect(registry.resolveId('anthropic-oauth')).toBeUndefined();
     expect(registry.resolveId('github-copilot')).toBe('copilot');

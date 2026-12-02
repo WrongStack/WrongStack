@@ -64,47 +64,58 @@ export function createHqVaultAuthRegistry(): HqVaultAuthRegistry {
 }
 
 /** HQ's renewal of a stored sign-in, with the account's own refresh token. */
-export const hqVaultRefresher: HqVaultRefresher = async ({ key, secrets }) => {
-  if (!key.signIn) return undefined;
-  const renewed = await renewStoredOAuthCredential(
-    {
-      label: key.label,
-      apiKey: secrets.apiKey,
-      createdAt: key.createdAt,
-      authMethod: 'oauth',
-      ...(secrets.refreshToken ? { refreshToken: secrets.refreshToken } : {}),
-      ...(secrets.idToken ? { idToken: secrets.idToken } : {}),
-      ...(secrets.tokenType ? { tokenType: secrets.tokenType } : {}),
-      ...(secrets.scope ? { scope: secrets.scope } : {}),
-      ...(secrets.project ? { project: secrets.project } : {}),
-      ...(secrets.oauthClientId ? { oauthClientId: secrets.oauthClientId } : {}),
-      ...(secrets.oauthSubject ? { oauthSubject: secrets.oauthSubject } : {}),
-      ...(key.oauthStrategyId ? { oauthStrategyId: key.oauthStrategyId } : {}),
-      ...(key.accountId ? { accountId: key.accountId } : {}),
-      ...(key.expiresAt ? { expiresAt: key.expiresAt } : {}),
-    },
-    key.signIn,
-  );
-  if (!renewed) return undefined;
-  const secretsOut: Record<string, string> = { apiKey: renewed.apiKey };
-  for (const field of [
-    'refreshToken',
-    'idToken',
-    'tokenType',
-    'scope',
-    'project',
-    'oauthClientId',
-    'oauthSubject',
-  ] as const) {
-    const value = renewed[field];
-    if (typeof value === 'string' && value !== '') secretsOut[field] = value;
-  }
-  return {
-    secrets: secretsOut as { apiKey: string },
-    ...(renewed.expiresAt ? { expiresAt: renewed.expiresAt } : {}),
-    ...(renewed.accountId ? { accountId: renewed.accountId } : {}),
+export function createHqVaultRefresher(fetchImpl: typeof fetch = fetch): HqVaultRefresher {
+  return async ({ key, secrets }) => {
+    if (!key.signIn) return undefined;
+    const renewed = await renewStoredOAuthCredential(
+      {
+        label: key.label,
+        apiKey: secrets.apiKey,
+        createdAt: key.createdAt,
+        authMethod: 'oauth',
+        ...(secrets.refreshToken ? { refreshToken: secrets.refreshToken } : {}),
+        ...(secrets.idToken ? { idToken: secrets.idToken } : {}),
+        ...(secrets.tokenType ? { tokenType: secrets.tokenType } : {}),
+        ...(secrets.scope ? { scope: secrets.scope } : {}),
+        ...(secrets.project ? { project: secrets.project } : {}),
+        ...(secrets.oauthClientId ? { oauthClientId: secrets.oauthClientId } : {}),
+        ...(secrets.oauthSubject ? { oauthSubject: secrets.oauthSubject } : {}),
+        ...{ profileArn: secrets.profileArn },
+        ...{ kiroRegion: secrets.kiroRegion },
+        ...{ kiroClientId: secrets.kiroClientId },
+        ...{ kiroClientSecret: secrets.kiroClientSecret },
+        ...{ kiroAuthMethod: secrets.kiroAuthMethod },
+        ...(key.oauthStrategyId ? { oauthStrategyId: key.oauthStrategyId } : {}),
+        ...(key.accountId ? { accountId: key.accountId } : {}),
+        ...(key.expiresAt ? { expiresAt: key.expiresAt } : {}),
+      },
+      key.signIn,
+      { fetchImpl },
+    );
+    if (!renewed) return undefined;
+    const secretsOut: Record<string, string> = { apiKey: renewed.apiKey };
+    for (const field of [
+      'refreshToken',
+      'idToken',
+      'tokenType',
+      'scope',
+      'project',
+      'oauthClientId',
+      'oauthSubject',
+    ] as const) {
+      const value = renewed[field];
+      if (typeof value === 'string' && value !== '') secretsOut[field] = value;
+    }
+    return {
+      secrets: secretsOut as { apiKey: string },
+      ...(renewed.expiresAt ? { expiresAt: renewed.expiresAt } : {}),
+      ...(renewed.accountId ? { accountId: renewed.accountId } : {}),
+    };
   };
-};
+}
+
+/** Production renewal uses the same path as the injected transport tests. */
+export const hqVaultRefresher = createHqVaultRefresher();
 
 export type HqVaultSignInPhase =
   | 'awaiting_browser'

@@ -20,6 +20,7 @@ import {
 import { GitHubCopilotProvider } from './github-copilot.js';
 import { GoogleProvider } from './google.js';
 import { AntigravityProvider } from './google-antigravity.js';
+import { KiroProvider } from './kiro/index.js';
 import {
   isLeasedEntry,
   leasedCredential,
@@ -560,6 +561,48 @@ function buildProviderWithKey(
         // to make.
         ...(resolveAntigravityClient(cfg) ?? {}),
         onRefresh: persistence.onRefresh,
+      });
+    }
+    case 'kiro': {
+      const entry = resolveActiveKeyEntry(cfg);
+      const external = isExternallyRenewed(entry) ? entry : undefined;
+      const parsedExpiry = entry?.expiresAt ? Date.parse(entry.expiresAt) : Number.NaN;
+      const persistence = oauthPersistenceCallbacks(id, cfg, expectDefined(apiKey));
+      return new KiroProvider({
+        id,
+        renewAccount: external
+          ? async (signal) => {
+              const renewed = await renewExternally(id, external, signal);
+              return {
+                accessToken: renewed.apiKey,
+                expiresAt: externalExpiry(renewed),
+                profileArn: renewed.profileArn ?? external.profileArn,
+                region: renewed.kiroRegion ?? external.kiroRegion,
+              };
+            }
+          : undefined,
+        credentials: {
+          accessToken: expectDefined(apiKey),
+          refreshToken: entry?.refreshToken,
+          expiresAt: Number.isFinite(parsedExpiry) ? parsedExpiry : undefined,
+          authMethod: entry?.kiroAuthMethod,
+          region: entry?.kiroRegion,
+          profileArn: entry?.profileArn,
+          clientId: entry?.kiroClientId,
+          clientSecret: entry?.kiroClientSecret,
+        },
+        onRefresh: (creds) =>
+          persistence.onRefresh({
+            accessToken: creds.accessToken,
+            refreshToken: creds.refreshToken,
+            expiresAt: creds.expiresAt,
+            profileArn: creds.profileArn,
+            kiroRegion: creds.region,
+            kiroAuthMethod: creds.authMethod,
+            kiroClientId: creds.clientId,
+            kiroClientSecret: creds.clientSecret,
+          }),
+        onModels: persistence.onModels,
       });
     }
     case 'google':

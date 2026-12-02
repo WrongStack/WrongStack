@@ -96,6 +96,11 @@ type RefreshedCredential = {
   idToken?: string | undefined;
   oauthClientId?: string | undefined;
   oauthSubject?: string | undefined;
+  profileArn?: string | undefined;
+  kiroRegion?: string | undefined;
+  kiroAuthMethod?: 'idc' | 'apikey' | undefined;
+  kiroClientId?: string | undefined;
+  kiroClientSecret?: string | undefined;
 };
 
 function credentialKeys(config: ProviderConfig): ProviderApiKey[] {
@@ -138,6 +143,11 @@ export function applyProviderOAuthRefresh(
   if (creds.idToken !== undefined) key.idToken = creds.idToken;
   if (creds.oauthClientId !== undefined) key.oauthClientId = creds.oauthClientId;
   if (creds.oauthSubject !== undefined) key.oauthSubject = creds.oauthSubject;
+  if (creds.profileArn !== undefined) key.profileArn = creds.profileArn;
+  if (creds.kiroRegion !== undefined) key.kiroRegion = creds.kiroRegion;
+  if (creds.kiroAuthMethod !== undefined) key.kiroAuthMethod = creds.kiroAuthMethod;
+  if (creds.kiroClientId !== undefined) key.kiroClientId = creds.kiroClientId;
+  if (creds.kiroClientSecret !== undefined) key.kiroClientSecret = creds.kiroClientSecret;
   config.apiKeys = keys;
   delete config.apiKey;
   if (!keys.some((key) => key.label === config.activeKey)) config.activeKey = keys[0]!.label;

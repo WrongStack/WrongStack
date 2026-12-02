@@ -29,6 +29,7 @@ const SIBLING_CATALOG: Record<string, string> = {
   'openai-codex': 'openai',
   'github-copilot': 'openai',
   'google-antigravity': 'google',
+  kiro: 'kiro',
 };
 
 interface ResolveMaxContextInput {

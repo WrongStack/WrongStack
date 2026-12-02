@@ -1,16 +1,10 @@
 /**
  * Renew a stored OAuth account with its own refresh token, whichever sign-in
- * made it — the one switch a host that refreshes centrally (the HQ key vault)
- * calls, instead of building a provider just to renew its credential.
- *
- * `signIn` is the strategy id the account came from (`chatgpt`, `copilot`,
- * `xai`, `kimi`, `meta`, `chatgpt-api`). Returns `undefined` when the account
- * cannot be renewed here (no refresh token, or a sign-in that needs host
- * configuration such as Antigravity's OAuth client) and a credential that
- * needs no renewal (OpenRouter's key has no expiry) is never passed in.
+ * made it. See {@link renewStoredOAuthCredential}.
  */
 import type { ProviderApiKey } from '@wrongstack/contracts/types';
 import { refreshCopilotToken } from '../github-copilot-token.js';
+import { refreshKiroGrant } from '../kiro/refresh.js';
 import { extractAccountId } from '../openai-codex-account.js';
 import { refreshChatGPTDirect } from './chatgpt-direct.js';
 import { refreshCodexTokens } from './codex-protocol.js';
@@ -24,9 +18,43 @@ export const RENEWABLE_SIGN_INS: ReadonlySet<string> = new Set([
   'kimi',
   'meta',
   'chatgpt-api',
+  'kiro',
+  'kiro-builder-id',
+  'kiro-idc',
   // OpenRouter's sign-in yields a plain key without an expiry: nothing to renew.
   'openrouter',
 ]);
+
+async function renewKiro(
+  credential: ProviderApiKey,
+  opts: { signal?: AbortSignal; fetchImpl?: typeof fetch },
+): Promise<ProviderApiKey> {
+  const refreshToken = credential.refreshToken;
+  if (!refreshToken) throw new Error('Kiro account has no refresh token.');
+  if (credential.kiroAuthMethod !== 'idc')
+    throw new Error('Unsupported or missing Kiro refresh method.');
+  const refreshed = await refreshKiroGrant(
+    {
+      refreshToken,
+      region: credential.kiroRegion,
+      clientId: credential.kiroClientId,
+      clientSecret: credential.kiroClientSecret,
+    },
+    opts.signal ?? new AbortController().signal,
+    opts.fetchImpl,
+  );
+  return {
+    ...credential,
+    apiKey: refreshed.access,
+    refreshToken: refreshed.refresh,
+    expiresAt: new Date(refreshed.expires).toISOString(),
+    profileArn: refreshed.profileArn ?? credential.profileArn,
+    kiroRegion: refreshed.region,
+    kiroAuthMethod: refreshed.authMethod,
+    kiroClientId: refreshed.clientId || credential.kiroClientId,
+    kiroClientSecret: refreshed.clientSecret || credential.kiroClientSecret,
+  };
+}
 
 export async function renewStoredOAuthCredential(
   credential: ProviderApiKey,
@@ -70,6 +98,10 @@ export async function renewStoredOAuthCredential(
         opts.fetchImpl,
         opts.signal,
       );
+    case 'kiro':
+    case 'kiro-builder-id':
+    case 'kiro-idc':
+      return renewKiro(credential, opts);
     default:
       return undefined;
   }

@@ -1,5 +1,6 @@
 import type { WireFamily } from '@wrongstack/contracts/types';
-import { authProfileAliasError } from '@wrongstack/providers';
+import { toErrorMessage } from '@wrongstack/core/utils';
+import { authProfileAliasError, loginKiroApiKeyOutcome } from '@wrongstack/providers';
 import {
   mutateConfigProviders,
   normalizeKeys,
@@ -44,6 +45,7 @@ export async function runAuthDirect(
     return 1;
   }
 
+  if (sourceId === 'kiro') opts.family = 'kiro';
   if (!existing && !opts.family) {
     // Try the catalog before giving up
     let knownFamily: WireFamily | undefined;
@@ -82,6 +84,15 @@ export async function runAuthDirect(
   const apiKey = await readKeyInput(deps, `API key for ${providerId}/${label}`);
   if (!apiKey) return 1;
 
+  let validated: Awaited<ReturnType<typeof loginKiroApiKeyOutcome>> | undefined;
+  if (sourceId === 'kiro') {
+    try {
+      validated = await loginKiroApiKeyOutcome(apiKey);
+    } catch (error) {
+      deps.renderer.writeError(`Kiro API key validation failed: ${toErrorMessage(error)}`);
+      return 1;
+    }
+  }
   await mutateConfigProviders(
     deps.profileConfigPath,
     deps.vault,
@@ -91,12 +102,26 @@ export async function runAuthDirect(
           `Auth profile "${providerId}" already exists. Choose another alias or manage its keys explicitly.`,
         );
       const p = all[providerId] ?? { type: sourceId };
+      if (validated && p.family && p.family !== 'kiro') {
+        throw new Error(`Auth profile "${providerId}" uses another provider family.`);
+      }
+      if (validated) {
+        p.baseUrl ??= validated.baseUrl;
+        p.models ??= [...validated.models];
+      }
       if (!p.type) p.type = sourceId;
       if (!p.family && opts.family) p.family = opts.family;
       if (!p.baseUrl && opts.baseUrl) p.baseUrl = opts.baseUrl;
       if (!p.envVars && opts.envVars) p.envVars = opts.envVars;
       const list = normalizeKeys(p);
-      list.push({ label, apiKey, createdAt: nowIso() });
+      // Recheck the label inside the write transaction as validation is asynchronous.
+      if (validated) {
+        const initial = label;
+        for (let n = 2; list.some((entry) => entry.label === label); n++) label = `${initial}-${n}`;
+        list.push({ ...validated.credential, label });
+      } else {
+        list.push({ label, apiKey, createdAt: nowIso() });
+      }
       writeKeysBack(p, list);
       if (!p.activeKey) p.activeKey = label;
       all[providerId] = p;

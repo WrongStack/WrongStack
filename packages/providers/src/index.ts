@@ -102,6 +102,18 @@ export {
   reportAntigravityQuota,
 } from './google-antigravity-quota.js';
 export {
+  decodeKiroEventStream,
+  decodeKiroHeaders,
+  isApiKey as isKiroApiKey,
+  KIRO_MODEL_IDS,
+  KiroProvider,
+  type KiroProviderCredentials,
+  type KiroProviderOptions,
+  loginKiroApiKeyOutcome,
+  loginKiroWithApiKey,
+  resolveKiroModel,
+} from './kiro/index.js';
+export {
   isLeasedEntry,
   type LeasedCredential,
   leasedCredentialId,

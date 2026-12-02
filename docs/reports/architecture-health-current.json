@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T12:52:08.491Z",
+  "generatedAt": "2026-12-02T13:22:57.783Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,19 +12,21 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6795,
-    "testFiles": 6742,
-    "sourceLines": 1393945,
+    "sourceFiles": 6814,
+    "testFiles": 6744,
+    "sourceLines": 1398806,
     "workspaceEdges": 268,
-    "moduleEdges": 20041,
+    "moduleEdges": 20099,
     "nonCommandSlashImports": 0,
-    "runtimeModuleCycles": 0,
-    "typeModuleCycles": 1,
+    "runtimeModuleCycles": 1,
+    "typeModuleCycles": 2,
     "testsWithoutTypecheck": 27,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1095
+    "testOnlyExports": 1096
   },
-  "errors": [],
+  "errors": [
+    "2 unexcepted module cycle(s)"
+  ],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -232,7 +234,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 657,
-      "testFiles": 764,
+      "testFiles": 765,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -284,7 +286,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 764
+          "testFiles": 765
         }
       ]
     },
@@ -811,8 +813,8 @@
     {
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
-      "sourceFiles": 142,
-      "testFiles": 164,
+      "sourceFiles": 161,
+      "testFiles": 165,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -826,7 +828,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 164
+          "testFiles": 165
         }
       ]
     },
@@ -1385,7 +1387,16 @@
     }
   ],
   "cycles": {
-    "runtime": [],
+    "runtime": [
+      {
+        "kind": "runtime-module-cycle",
+        "members": [
+          "packages/providers/src/kiro/management.ts",
+          "packages/providers/src/kiro/models.ts",
+          "packages/providers/src/kiro/retry.ts"
+        ]
+      }
+    ],
     "type": [
       {
         "kind": "type-module-cycle",
@@ -1396,12 +1407,37 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/providers/src/kiro/management.ts",
+          "packages/providers/src/kiro/models.ts",
+          "packages/providers/src/kiro/retry.ts"
+        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": []
+    "unexcepted": [
+      {
+        "kind": "runtime-module-cycle",
+        "members": [
+          "packages/providers/src/kiro/management.ts",
+          "packages/providers/src/kiro/models.ts",
+          "packages/providers/src/kiro/retry.ts"
+        ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/providers/src/kiro/management.ts",
+          "packages/providers/src/kiro/models.ts",
+          "packages/providers/src/kiro/retry.ts"
+        ]
+      }
+    ]
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -8097,6 +8133,12 @@
       },
       {
         "file": "packages/cli/tests/hq-vault-client.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/hq-vault-kiro.test.ts",
         "projects": [
           "root-node"
         ]
@@ -24531,6 +24573,12 @@
       },
       {
         "file": "packages/providers/tests/kimi-quota-timeout-neg.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/kiro.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44746,6 +44794,10 @@
     {
       "file": "packages/cli/src/hq-server/routes/vault-handlers.ts",
       "name": "isHqVaultSecureChannel"
+    },
+    {
+      "file": "packages/cli/src/hq-server/routes/vault-oauth.ts",
+      "name": "createHqVaultRefresher"
     },
     {
       "file": "packages/cli/src/hq-server/snapshot.ts",

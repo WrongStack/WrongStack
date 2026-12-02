@@ -200,7 +200,7 @@ export function openHqVaultBundle(
         throw new HqVaultClientError(`Key ${profile.id}/${key.label} in the bundle is empty.`);
       }
       const secrets: HqVaultSealedKeyFields = { apiKey: parsed.apiKey };
-      for (const field of ['tokenType', 'scope', 'project'] as const) {
+      for (const field of ['tokenType', 'scope', 'project', 'profileArn', 'kiroRegion'] as const) {
         if (typeof parsed[field] === 'string') secrets[field] = parsed[field];
       }
       return { ...meta, secrets };

@@ -64,6 +64,8 @@ export function hqBundleKeyToApiKey(
     ...(key.secrets.tokenType ? { tokenType: key.secrets.tokenType } : {}),
     ...(key.secrets.scope ? { scope: key.secrets.scope } : {}),
     ...(key.secrets.project ? { project: key.secrets.project } : {}),
+    ...(key.secrets.profileArn ? { profileArn: key.secrets.profileArn } : {}),
+    ...(key.secrets.kiroRegion ? { kiroRegion: key.secrets.kiroRegion } : {}),
     ...(key.accountId ? { accountId: key.accountId } : {}),
     ...(key.oauthStrategyId ? { oauthStrategyId: key.oauthStrategyId } : {}),
     source: {

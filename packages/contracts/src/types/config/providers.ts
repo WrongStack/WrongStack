@@ -59,6 +59,20 @@ export interface ProviderApiKey {
    */
   project?: string | undefined;
   /**
+   * Kiro credential metadata. `profileArn` selects the Kiro profile the
+   * runtime request is billed against; `kiroRegion` is the SSO/OIDC region
+   * and derives the management/runtime hosts. `kiroAuthMethod` selects the
+   * refresh protocol (AWS IDC, Kiro desktop social, enterprise external IdP,
+   * long-lived API key). The packed refresh material lives in `refreshToken`.
+   */
+  profileArn?: string | undefined;
+  kiroRegion?: string | undefined;
+  kiroAuthMethod?: 'idc' | 'apikey' | undefined;
+  /** OIDC client registration for Kiro's IDC refresh grant. */
+  kiroClientId?: string | undefined;
+  /** Encrypted by SecretVault: the field name contains `Secret`. */
+  kiroClientSecret?: string | undefined;
+  /**
    * Where the key came from when it was not entered on this machine. Absent
    * for keys pasted or signed in here. Member names deliberately avoid the
    * secret-field pattern (`secret`, `token`, `apiKey` …): provenance is not a

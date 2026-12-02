@@ -12,6 +12,7 @@
 | openai-chatgpt | ChatGPT plan API | openai | subscription-interactive | https://api.openai.com/v1 | — | catalog/discovery |
 | meta | Meta Model API | openai-compatible | metered-api | https://api.meta.ai/v1 | META_API_KEY | catalog/discovery |
 | google-antigravity | Google Antigravity | google-antigravity | subscription-interactive | — | — | catalog/discovery |
+| kiro | Kiro | kiro | subscription-interactive | https://runtime.us-east-1.kiro.dev/ | KIRO_API_KEY | claude-opus-4-8, claude-opus-4-7, claude-opus-4-6, claude-sonnet-5, claude-sonnet-4-6, claude-sonnet-4-5, claude-sonnet-4, claude-haiku-4-5, claude-fable-5, deepseek-3-2, minimax-m2-5, minimax-m2-1, glm-5, qwen3-coder-next, auto |
 | github-copilot | GitHub Copilot | github-copilot | subscription-interactive | — | — | catalog/discovery |
 | opencode-go | OpenCode Go | openai-compatible | subscription-interactive | https://opencode.ai/zen/go/v1 | OPENCODE_API_KEY | catalog/discovery |
 | xai | xAI | openai-compatible | metered-api | https://api.x.ai/v1 | XAI_API_KEY | catalog/discovery |

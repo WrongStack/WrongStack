@@ -42,6 +42,11 @@ export interface HqVaultKeySecrets {
   project?: string;
   oauthClientId?: string;
   oauthSubject?: string;
+  profileArn?: string;
+  kiroRegion?: string;
+  kiroClientId?: string;
+  kiroClientSecret?: string;
+  kiroAuthMethod?: 'idc';
 }
 
 export interface HqVaultStoredKey extends HqVaultKeyMeta {
