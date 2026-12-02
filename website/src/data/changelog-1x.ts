@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.7.34 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.7.35 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.7.35',
+    date: '2026-12-02',
+    tagline: 'Tribunal in WebUI and Desktop',
+    latest: true,
+    highlights: [
+      '/tribunal runs from WebUI and Desktop, with one review active per repository',
+      'WebUI limits local storage writes and pauses polling in hidden tabs',
+      'HQ prevents duplicate console sends and shows shortened tool output in full',
+      'Dedicated release coverage checks for HQ Next and Desktop',
+    ],
+  },
+  {
     version: '1.7.34',
     date: '2026-12-01',
     tagline: 'Tribunal reviews',
-    latest: true,
     highlights: [
       '/tribunal reviews a changeset; a verifier on another model confirms each finding',
       'Desktop tabs each keep the system prompt they were opened with',

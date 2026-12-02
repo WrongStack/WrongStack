@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.7.34',
-  title: 'A reviewer that has to convince a second model.',
+  version: '1.7.35',
+  title: 'Tribunal reviews in WebUI and Desktop',
   summary:
-    '/tribunal reviews a changeset against a read-only export of the head tree, and a verifier on another model must confirm each claim before it is listed. Desktop tabs each keep the system prompt they were opened with, and ToolFlow shows tools as one-line TypeScript signatures.',
+    'Run /tribunal in WebUI or Desktop to review a changeset with independent verification. WebUI does less work in hidden tabs, and HQ prevents duplicate console sends while a request is pending.',
   socialDescription:
-    'WrongStack 1.7.34: Tribunal reviews whose findings a second model must confirm, a system prompt per Desktop tab, and compact ToolFlow signatures.',
+    'WrongStack 1.7.35 brings Tribunal reviews to WebUI and Desktop, reduces background work in the browser, and fixes duplicate HQ console sends.',
   cards: [
     {
       title: 'Tribunal',
-      body: 'Every claim names a concrete failure; a verifier that never sees the reviewer reasoning rules it confirmed, plausible or refuted.',
+      body: 'Start a review from either chat composer. Each repository runs one review at a time, and another model checks the findings.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },
     {
-      title: 'Prompt per tab',
-      body: 'Pick Lite, Standard, Pro, Scout or Quick when opening a Desktop session. Other tabs and the CLI keep their own.',
+      title: 'WebUI background work',
+      body: 'The browser writes to local storage less often and pauses background polling while the tab is hidden.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },
     {
-      title: 'Compact ToolFlow',
-      body: 'tool_search returns a one-line TypeScript signature per tool, and scripts written in TypeScript run after their types are stripped.',
-      href: '/getting-started',
-      linkLabel: 'Upgrade your installation',
+      title: 'HQ console',
+      body: 'Repeating the send shortcut queues one request, and shortened tool output stays readable in full.',
+      href: '/hq',
+      linkLabel: 'See HQ',
     },
   ],
 } as const;
