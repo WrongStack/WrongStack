@@ -7,8 +7,10 @@
  * binary (`actions/attest-build-provenance`), and GitHub serves those
  * attestations by digest. A binary is accepted only if one of them says this
  * exact digest was built by `binaries.yml`, called from `release.yml`, for the
- * push of the tag `v<version>` in this repository, on a GitHub-hosted runner.
- * A build from a branch or a manual run is not a release and does not count.
+ * tag `v<version>` in this repository, on a GitHub-hosted runner. The tag may be
+ * reached by its own push or by a manual `workflow_dispatch` re-run started on
+ * that tag, which is how `release.yml` recovers a failed release build; a build
+ * from a branch does not count, whatever the event.
  *
  * The Sigstore signature over the statement is not verified here: the
  * statement is trusted as served by GitHub's API over TLS.
@@ -22,6 +24,15 @@ const REPO_URL = `https://github.com/${RELEASES_REPO}`;
 const IN_TOTO_PAYLOAD = 'application/vnd.in-toto+json';
 const IN_TOTO_STATEMENT = 'https://in-toto.io/Statement/v1';
 const SLSA_PROVENANCE = 'https://slsa.dev/provenance/v1';
+/**
+ * Events that can publish a release for a tag: the tag push itself, or a manual
+ * re-run of `release.yml` started on that tag. A dispatch run on a branch is not
+ * in this set, and the ref/builder checks below reject it anyway.
+ */
+const RELEASE_EVENTS = new Set(['push', 'workflow_dispatch']);
+
+const isReleaseEvent = (value: unknown): boolean =>
+  typeof value === 'string' && RELEASE_EVENTS.has(value);
 
 export interface AttestationSubject {
   /** Release asset name, e.g. `wstack-windows-x64.exe`. */
@@ -72,7 +83,7 @@ function vouches(attestation: Json, subject: AttestationSubject): boolean {
     workflow['path'] === '.github/workflows/release.yml' &&
     workflow['ref'] === tag &&
     builder?.['id'] === `${REPO_URL}/.github/workflows/binaries.yml@${tag}` &&
-    github?.['event_name'] === 'push' &&
+    isReleaseEvent(github?.['event_name']) &&
     github['runner_environment'] === 'github-hosted'
   );
 }
