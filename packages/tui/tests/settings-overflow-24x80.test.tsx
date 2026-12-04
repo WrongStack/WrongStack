@@ -266,17 +266,66 @@ describe('settings picker fills its box (no blank area above the bottom border)'
     return borderIdx;
   }
 
-  it('fits the two Autonomy fields without reserving unused rows at 40×80', async () => {
+  it('keeps one box height across short and long sections at 40×80', async () => {
+    const heights: number[] = [];
+    // Autonomy (2 fields), Fleet (1), Panels (13) and the last field.
+    for (const field of [0, 30, 46, 69]) {
+      const view = renderRealTty(
+        React.createElement(SettingsPicker, baseProps({ field, statuslineMode: 'minimum' })),
+        { columns: 80, rows: 40 },
+      );
+      await settle();
+      const lines = view.lines();
+      heights.push(lines.length);
+      expect(blankRowsAboveBorder(lines)).toBe(0);
+      view.unmount();
+    }
+    expect(new Set(heights)).toEqual(new Set([SETTINGS_PICKER_MAX_HEIGHT]));
+  });
+
+  it('fills a short section with its neighbours instead of shrinking', async () => {
     const view = renderRealTty(
       React.createElement(SettingsPicker, baseProps({ field: 0, statuslineMode: 'minimum' })),
       { columns: 80, rows: 40 },
     );
     await settle();
+    const frame = view.lastFrame() ?? '';
+    expect(frame).toContain('Settings / Autonomy');
+    expect(frame).toContain('Auto-proceed delay');
+    // The next group is visible under its own header, not a blank box.
+    expect(frame).toMatch(/── UX ─/);
+    expect(frame).toContain('YOLO mode');
+    view.unmount();
+  });
+
+  it('keeps the search box at the browse height for a narrow match', async () => {
+    const view = renderRealTty(
+      React.createElement(
+        SettingsPicker,
+        baseProps({ filter: 'yolo', field: 3, statuslineMode: 'minimum' }),
+      ),
+      { columns: 80, rows: 40 },
+    );
+    await settle();
     const lines = view.lines();
-    expect(lines.length).toBeLessThanOrEqual(9);
-    expect(blankRowsAboveBorder(lines)).toBe(0);
-    expect(view.lastFrame()).toContain('Auto-proceed delay');
-    expect(view.lastFrame()).not.toContain('Plugins');
+    expect(lines).toHaveLength(SETTINGS_PICKER_MAX_HEIGHT);
+    expect(view.lastFrame()).toContain('YOLO mode');
+    expect(lines.at(-2)).toContain('Persisted to');
+    view.unmount();
+  });
+
+  it('tags each flat search match with its section at the right edge', async () => {
+    const view = renderRealTty(
+      React.createElement(
+        SettingsPicker,
+        baseProps({ filter: 'yolo', field: 3, statuslineMode: 'minimum' }),
+      ),
+      { columns: 80, rows: 40 },
+    );
+    await settle();
+    const lines = view.lines();
+    expect(lines.find((line) => line.includes('YOLO mode'))).toMatch(/‹ off ›\s+UX │$/);
+    expect(lines.find((line) => line.includes('Show model reasoning'))).toMatch(/Display │$/);
     view.unmount();
   });
 
@@ -390,6 +439,49 @@ describe('settings picker section and field mapping', () => {
     expect(SETTINGS_SEARCH_FIELDS.map(({ label }) => label.toLowerCase())).toEqual(
       fieldRowIndex.map((rowIndex) => rows[rowIndex]?.label?.toLowerCase()),
     );
+  });
+});
+
+describe('settings picker single-line layout', () => {
+  it('keeps a long Unicode editor value on the selected row in a tall pane', async () => {
+    const field = settingsPickerJumpByName('WrongProxy URL');
+    if (field === undefined) throw new Error('Missing WrongProxy URL setting');
+    const view = renderRealTty(
+      <SettingsPicker
+        {...baseProps({
+          field,
+          wrongProxyUrlEditing: true,
+          wrongProxyUrlDraft: `https://${'界'.repeat(75)}/live-tail`,
+          columns: 60,
+        })}
+      />,
+      { columns: 60, rows: 60 },
+    );
+    try {
+      await settle();
+      const lines = view.lines();
+      expect(lines.find((line) => line.includes('›'))).toMatch(/WrongProxy URL.*live-tail▏/);
+      expect(lines.find((line) => line.includes('type a URL'))).not.toContain('WrongProxy URL');
+      expect(lines.at(-1)).toContain('╯');
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('uses a bounded window for a broad search on a tall terminal', async () => {
+    const view = renderRealTty(<SettingsPicker {...baseProps({ filter: '/a', maxRows: 100 })} />, {
+      columns: 80,
+      rows: 100,
+    });
+    try {
+      await settle();
+      expect(view.lines()).toHaveLength(20);
+      expect(view.lastFrame()).toContain('›');
+      expect(view.lastFrame()).toContain('Persisted to');
+      expect(view.lines().at(-1)).toContain('╯');
+    } finally {
+      view.unmount();
+    }
   });
 });
 

@@ -17,6 +17,7 @@ export const SETTINGS_SECTIONS: readonly { start: number; title: string }[] = [
   { start: 63, title: 'Agent guidance' },
   { start: 65, title: 'Startup' },
   { start: 67, title: 'Selection' },
+  { start: 68, title: 'Prompt files' },
 ];
 
 export function settingsSectionIndex(field: number): number {

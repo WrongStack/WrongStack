@@ -248,7 +248,8 @@ const SETTINGS_SECTIONS: ReadonlyArray<{ name: string; fields: readonly number[]
     name: 'Startup',
     fields: [65, 66],
   },
-  { name: 'Selection', fields: [67, 68, 69] },
+  { name: 'Selection', fields: [67] },
+  { name: 'Prompt files', fields: [68, 69] },
 ];
 
 /**

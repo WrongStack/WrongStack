@@ -371,10 +371,11 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         await terminalScreen.screenshot({ path: join(root, 'settings.png') });
         await page.keyboard.press('Tab');
         await menuScreen().toMatch(/Settings \/ Autonomy[\s\S]*Auto-proceed delay/);
-        await menuScreen().not.toContain('Terminal title animation');
+        // Fixed-height grouped list: the next section fills the rest of the box.
+        await menuScreen().toMatch(/── UX ─[\s\S]*Terminal title animation/);
         await terminalScreen.screenshot({ path: join(root, 'settings-autonomy.png') });
         await page.keyboard.press('Shift+Tab');
-        await menuScreen().toContain('Settings / Selection');
+        await menuScreen().toContain('Settings / Prompt files');
         await page.keyboard.press('Escape');
         await menuScreen().not.toContain('↑↓ field');
         await menuScreen().not.toMatch(/USER\s+\/settings\b/);

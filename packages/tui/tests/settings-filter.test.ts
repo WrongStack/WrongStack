@@ -103,14 +103,15 @@ describe('SettingsPicker filter mode', () => {
       expect(frame).toContain('Esc close');
     });
 
-    it('shows the selected section without rows from neighbouring sections', () => {
+    it('fills a short section with the next group under its own header', () => {
       const { lastFrame } = render(React.createElement(SettingsPicker, baseProps()));
       const frame = lastFrame() ?? '';
       expect(frame).toContain('Settings / Autonomy');
       expect(frame).toContain('Default autonomy mode');
       expect(frame).toContain('Auto-proceed delay');
-      expect(frame).not.toContain('Terminal title animation');
-      expect(frame.split('\n').length).toBeLessThanOrEqual(9);
+      // The box keeps its height: the next section follows instead of blank rows.
+      expect(frame).toMatch(/── UX ─/);
+      expect(frame).toContain('Terminal title animation');
     });
 
     it('keeps the Display header visible when the last row is selected', () => {
@@ -167,9 +168,10 @@ describe('SettingsPicker filter mode', () => {
         React.createElement(SettingsPicker, baseProps({ filter: '/multi' })),
       );
       const frame = lastFrame() ?? '';
+      // Matches render flat; only the title names the focused match's section.
+      expect(frame).not.toMatch(/── \S/);
       expect(frame).not.toContain('Autonomy');
-      expect(frame).not.toContain('UX');
-      expect(frame).not.toContain('Tools');
+      expect(frame).toContain('Settings / Tools');
     });
 
     it('shows only matching rows', () => {

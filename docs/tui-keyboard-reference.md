@@ -90,8 +90,10 @@ Two-step: Step 1 = select provider, Step 2 = select model.
 
 | Key | Effect |
 |---|---|
-| ↑ | Move field selection up |
-| ↓ | Move field selection down |
+| ↑ | Move field selection up (crosses into the previous section) |
+| ↓ | Move field selection down (crosses into the next section) |
+| Tab / Shift+Tab | Jump to the first field of the next / previous section |
+| / | Search all settings; matches list flat, the title names the focused match's section |
 | ← | Cycle field value backward / toggle boolean off |
 | → | Cycle field value forward / toggle boolean on |
 | Mouse wheel | Move field selection |

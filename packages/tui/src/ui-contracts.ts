@@ -48,7 +48,7 @@ export const METRIC_MIN_BODY_WIDTH = 24;
  * terminals still use their smaller available-height budget; large terminals
  * stop growing here instead of allowing the picker to fill the screen.
  */
-export const SETTINGS_PICKER_MAX_HEIGHT = 24;
+export const SETTINGS_PICKER_MAX_HEIGHT = 20;
 
 /**
  * Field index where the per-panel-position rows begin. The first 46
