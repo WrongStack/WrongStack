@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.7.37',
-  title: 'Kiro accounts in WrongStack',
+  version: '1.7.38',
+  title: 'The campus becomes a control room',
   summary:
-    'Connect a Kiro account and choose its models. WrongStack keeps credentials separate by account, and HQ can renew Kiro credentials for enrolled devices.',
+    'The office campus now shows what your agents are doing: an activity feed with failures first, station panels for providers, memory, tools, Kanban, files and GitHub, and an inspector for each agent.',
   socialDescription:
-    'WrongStack 1.7.37 adds account-bound Kiro support and fixes HQ credential renewal and Desktop session engine port reporting.',
+    'WrongStack 1.7.38 turns the office campus into a control room and fixes ACP terminal timeouts, Kiro refreshes and secret scrubbing.',
   cards: [
     {
-      title: 'Kiro accounts',
-      body: 'Sign in with the Kiro account you want to use, then choose its models in the picker.',
-      href: '/providers',
-      linkLabel: 'See providers',
+      title: 'Campus control room',
+      body: 'Follow tool calls, model traffic and mail in one feed, open project panels in place, and inspect any agent.',
+      href: '/interfaces',
+      linkLabel: 'See the interfaces',
     },
     {
-      title: 'HQ Vault renewal',
-      body: 'HQ renews Kiro credentials for enrolled devices and keeps the stored sign-in method when a renewal returns an unsupported value.',
-      href: '/hq',
-      linkLabel: 'See HQ',
+      title: 'Fixes',
+      body: 'ACP terminal waits, Kiro credential refreshes, non-UTF-8 pages, mailbox addressing and Kanban late reports behave correctly.',
+      href: '/getting-started',
+      linkLabel: 'Upgrade your installation',
     },
     {
-      title: 'Desktop port reporting',
-      body: 'The Desktop session engine reports the port it actually bound.',
+      title: 'Security',
+      body: 'API-key headers are scrubbed from text, ACP terminal ids are checked, and the TUI removes Trojan Source characters.',
       href: '/getting-started',
       linkLabel: 'Upgrade your installation',
     },

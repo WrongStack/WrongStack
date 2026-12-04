@@ -55,15 +55,16 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.7.37
+### What's new in 1.7.38
 
-- **Kiro:** connect an account and choose its models without sharing credentials
-  across accounts. HQ can renew Kiro credentials for enrolled devices.
-- **HQ Vault:** OAuth renewal preserves the stored Kiro sign-in method if a
-  response supplies an unsupported value.
-- **Desktop:** the session engine reports the port it actually bound.
+- **Campus control room:** an activity feed, in-place panels for providers,
+  memory, tools, Kanban, files and GitHub, and an inspector for each agent.
+- **Fixes:** ACP terminal timeouts, Kiro refresh cancellation, non-UTF-8 pages,
+  mailbox addressing, Kanban late reports and session message counts.
+- **Security:** API-key headers are scrubbed, ACP terminal ids are checked, and
+  the TUI removes Trojan Source characters.
 
-See the [1.7.37 release notes](docs/releases/1.7.37.md) and the
+See the [1.7.38 release notes](docs/releases/1.7.38.md) and the
 [historical changelog](CHANGELOG.md).
 
 > **New here?** Jump to [Install](#install) → [Quick start](#quick-start).

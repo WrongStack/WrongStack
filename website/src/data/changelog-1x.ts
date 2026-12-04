@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.7.37 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.7.38 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.7.38',
+    date: '2026-12-04',
+    tagline: 'A campus control room',
+    latest: true,
+    highlights: [
+      'Campus activity feed, station panels and an agent inspector',
+      'Tool receipts show hook blocks; guided tour and auto camera',
+      'Fixes for ACP terminal timeouts, Kiro refreshes, non-UTF-8 pages and Kanban',
+      'Secret scrubbing for API-key headers and Trojan Source removal in the TUI',
+    ],
+  },
+  {
     version: '1.7.37',
     date: '2026-12-02',
     tagline: 'Account-bound Kiro support',
-    latest: true,
     highlights: [
       'Connect a Kiro account and choose its models in the picker',
       'HQ Vault preserves the stored Kiro sign-in method during OAuth renewal',
