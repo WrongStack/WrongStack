@@ -71,6 +71,10 @@ const ISOLATED_COLOR_SURFACES = new Map<string, string>([
   // The Three.js scene has its own material palette and time-of-day lighting;
   // its React wrapper and controls still use semantic application tokens.
   ['project-surfaces/office/campus/three/actors.ts', 'Mesh colors for characters and their props.'],
+  [
+    'project-surfaces/office/campus/three/ambience.ts',
+    'Firefly, bird and balloon material colors.',
+  ],
   ['project-surfaces/office/campus/three/campus-scene.ts', 'Scene background and mesh highlights.'],
   ['project-surfaces/office/campus/three/effects.ts', 'Particle material colors.'],
   ['project-surfaces/office/campus/three/kit.ts', 'Shared scene material palette.'],

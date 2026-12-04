@@ -5,17 +5,20 @@
  */
 
 import * as THREE from 'three';
+import { festoonSpan } from '../campus-ambience';
 import type { CampusLayout, Vec2 } from '../campus-layout';
 import {
   type BlockCircle,
+  COURTYARD_PAVING,
+  COURTYARD_TREES,
   FLOWER_BEDS,
   FOUNTAIN_BED_RADIUS,
   HEDGES,
   LAMP_SPOTS,
   walkways,
 } from '../campus-scenery';
-import { bench, box, cylinder, freeze, mesh, type Palette } from './kit';
-import { grassTexture, pavingTexture } from './textures';
+import { bench, cylinder, freeze, mesh, type Palette } from './kit';
+import { grassTexture, pavingTexture, waterNormalTexture } from './textures';
 
 export interface WorldHandles {
   group: THREE.Group;
@@ -25,7 +28,13 @@ export interface WorldHandles {
   fountainTop: THREE.Vector3;
   lampLights: THREE.PointLight[];
   lampGlow: THREE.MeshStandardMaterial;
+  /** Festoon bulbs strung between the lamps; warm glow after dark. */
+  festoon: THREE.MeshStandardMaterial;
+  /** Cyan up-light in the fountain basin, switched on with the lamps. */
+  fountainLight: THREE.PointLight;
   water: THREE.MeshStandardMaterial;
+  /** Ripple normals for the pond and fountain; the scene scrolls it every frame. */
+  waterNormal: THREE.CanvasTexture;
   /** Tree trunks, for the navigation grid. */
   trunks: BlockCircle[];
 }
@@ -66,30 +75,37 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
   const group = new THREE.Group();
   const { halfWidth, halfDepth } = layout.bounds;
 
-  // Lawn, with a darker meadow beyond the campus edge.
-  const lawnMaterial = new THREE.MeshStandardMaterial({
-    map: grassTexture(halfWidth / 3),
+  // One continuous ground surface. Taller grass beyond the paths gradually darkens.
+  const groundSize = Math.max(900, 2 * Math.max(halfWidth, halfDepth) + 60);
+  const divisions = Math.ceil(groundSize / 12);
+  const ground = new THREE.PlaneGeometry(groundSize, groundSize, divisions, divisions);
+  ground.rotateX(-Math.PI / 2);
+  const vertices = ground.getAttribute('position');
+  const colors = new Float32Array(vertices.count * 3);
+  const grass = new THREE.Color();
+  const lawn = new THREE.Color('#faf9ee');
+  const meadow = new THREE.Color('#bcc5a7');
+  for (let i = 0; i < vertices.count; i += 1) {
+    const x = vertices.getX(i);
+    const z = vertices.getZ(i);
+    const edge = Math.max(Math.abs(x) - halfWidth, Math.abs(z) - halfDepth);
+    const variation = Math.sin(x / 12 + z / 8) * 0.045 + Math.sin(z / 15 - x / 7) * 0.025;
+    grass
+      .lerpColors(lawn, meadow, THREE.MathUtils.smoothstep(edge, -13, 30))
+      .multiplyScalar(0.94 + variation)
+      .toArray(colors, i * 3);
+  }
+  ground.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const groundMaterial = new THREE.MeshStandardMaterial({
+    map: grassTexture(groundSize / 6),
     roughness: 1,
+    vertexColors: true,
   });
-  const lawn = mesh(new THREE.PlaneGeometry(halfWidth * 2, halfDepth * 2), lawnMaterial, 0, 0, 0, {
-    cast: false,
-  });
-  lawn.rotation.x = -Math.PI / 2;
-  group.add(lawn);
-  const meadowMaterial = new THREE.MeshStandardMaterial({
-    map: grassTexture(40),
-    color: '#9fb88a',
-    roughness: 1,
-  });
-  const meadow = mesh(new THREE.PlaneGeometry(900, 900), meadowMaterial, 0, -0.03, 0, {
-    cast: false,
-  });
-  meadow.rotation.x = -Math.PI / 2;
-  group.add(meadow);
+  group.add(mesh(ground, groundMaterial, 0, 0, 0, { cast: false }));
 
   // Streets and paths, from the same list the navigation grid prefers.
   const paving = new THREE.MeshStandardMaterial({ map: pavingTexture(6), roughness: 0.9 });
-  const asphalt = new THREE.MeshStandardMaterial({ color: '#56595e', roughness: 0.95 });
+  const asphalt = new THREE.MeshStandardMaterial({ color: '#686968', roughness: 0.96 });
   walkways(layout).forEach((way, index) => {
     group.add(
       strip(
@@ -101,15 +117,26 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
       ),
     );
   });
-  const plaza = mesh(new THREE.CircleGeometry(9, 48), paving, 0, 0.016, 0, { cast: false });
+  const plaza = mesh(
+    new THREE.PlaneGeometry(COURTYARD_PAVING.width, COURTYARD_PAVING.depth),
+    paving,
+    0,
+    0.018,
+    0,
+    { cast: false },
+  );
   plaza.rotation.x = -Math.PI / 2;
   group.add(plaza);
 
-  // Pond with a stone rim and lily pads.
+  // Pond with a stone rim and lily pads. Ripple normals break up the reflection so the
+  // surface reads as water rather than blue glass; the scene scrolls them every frame.
+  const waterNormal = waterNormalTexture(2.4);
   const water = new THREE.MeshStandardMaterial({
-    color: '#2f5f7a',
-    roughness: 0.08,
-    metalness: 0.35,
+    color: '#4d6562',
+    roughness: 0.29,
+    metalness: 0.04,
+    normalMap: waterNormal,
+    normalScale: new THREE.Vector2(0.28, 0.28),
   });
   const pond = mesh(
     new THREE.CircleGeometry(layout.pond.radius, 48),
@@ -204,18 +231,47 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
   }
 
   // Hedges framing the garden, and flower beds.
-  const hedge = new THREE.MeshStandardMaterial({
-    color: '#36632d',
-    roughness: 0.9,
-    flatShading: true,
-  });
-  for (const [x, z, w, d] of HEDGES) group.add(box(hedge, w, 1.1, d, x, 0, z));
-  const flowerColors = ['#e94f64', '#f6c445', '#f08a3c', '#b56bd8', '#f4f1ea', '#ff7aa8'];
-  const flowerGeometry = new THREE.SphereGeometry(0.09, 6, 4);
-  const flowerMaterial = new THREE.MeshStandardMaterial({ roughness: 0.7 });
-  const flowerCount = 420;
-  const flowers = new THREE.InstancedMesh(flowerGeometry, flowerMaterial, flowerCount);
   const color = new THREE.Color();
+  const hedges = HEDGES.map(([x, z, w, d]) => ({
+    x,
+    z,
+    w,
+    d,
+    count: Math.ceil(Math.max(w, d) / 0.52),
+  }));
+  const hedgeFoliage = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(1, 1),
+    new THREE.MeshStandardMaterial({ roughness: 0.96, flatShading: true }),
+    hedges.reduce((count, hedge) => count + hedge.count, 0),
+  );
+  const hedgeShade = new THREE.Color('#465e36');
+  let shrub = 0;
+  for (const { x, z, w, d, count } of hedges) {
+    const alongX = w > d;
+    const length = Math.max(w, d);
+    q.identity();
+    for (let i = 0; i < count; i += 1) {
+      const shift = ((i + 0.5) / count - 0.5) * (length - 0.36);
+      p.set(x + (alongX ? shift : 0), 0.39 + rand() * 0.07, z + (alongX ? 0 : shift));
+      s.set(Math.min(w * 0.52, 0.44), 0.45 + rand() * 0.1, Math.min(d * 0.52, 0.44));
+      hedgeFoliage.setMatrixAt(shrub, m4.compose(p, q, s));
+      hedgeFoliage.setColorAt(shrub, color.copy(hedgeShade).multiplyScalar(0.8 + rand() * 0.4));
+      shrub += 1;
+    }
+  }
+  hedgeFoliage.castShadow = true;
+  hedgeFoliage.receiveShadow = true;
+  group.add(hedgeFoliage);
+  const flowerColors = ['#dfcdb2', '#b5797b', '#a88162', '#c4ae80'];
+  const flowerGeometry = new THREE.SphereGeometry(0.068, 6, 4);
+  const flowerMaterial = new THREE.MeshStandardMaterial({ roughness: 0.7 });
+  const flowerCount = 280;
+  const flowers = new THREE.InstancedMesh(flowerGeometry, flowerMaterial, flowerCount);
+  const stems = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.012, 0.018, 1, 5),
+    new THREE.MeshStandardMaterial({ color: '#566748', roughness: 1 }),
+    flowerCount,
+  );
   // The rectangular beds, then the ring round the fountain (marked by a zero size).
   const beds: Array<[number, number, number, number]> = [
     ...FLOWER_BEDS,
@@ -236,12 +292,19 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
       fx = bx + Math.cos(angle) * radius;
       fz = bz + Math.sin(angle) * radius;
     }
-    p.set(fx, 0.2 + rand() * 0.15, fz);
+    const height = 0.12 + rand() * 0.16;
+    p.set(fx, height / 2, fz);
+    s.set(1, height, 1);
+    stems.setMatrixAt(i, m4.compose(p, q, s));
+    p.y = height;
     s.setScalar(0.7 + rand() * 0.8);
     flowers.setMatrixAt(i, m4.compose(p, q, s));
-    flowers.setColorAt(i, color.set(flowerColors[i % flowerColors.length] ?? '#ffffff'));
+    flowers.setColorAt(
+      i,
+      color.set(flowerColors[(i % beds.length) % flowerColors.length] ?? '#dfcdb2'),
+    );
   }
-  group.add(flowers);
+  group.add(stems, flowers);
 
   const forest = trees(layout, rand);
   group.add(forest.trunks, forest.crowns);
@@ -260,6 +323,58 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
     lampLights.push(light);
   }
 
+  // Festoon lights: slack cables between the lamps, with warm bulbs that come on with them.
+  // The bulbs share one instanced mesh and one emissive material, so night costs nothing extra.
+  const festoon = new THREE.MeshStandardMaterial({
+    color: '#3a2c1c',
+    emissive: '#ffcf7a',
+    emissiveIntensity: 0,
+    roughness: 0.55,
+  });
+  const wireMaterial = new THREE.LineBasicMaterial({
+    color: '#3b342b',
+    transparent: true,
+    opacity: 0.75,
+  });
+  const strands: Array<[Vec2, Vec2]> = [
+    [
+      { x: -15, z: 8.4 },
+      { x: 15, z: 8.4 },
+    ],
+    [
+      { x: -12, z: -17.6 },
+      { x: 12, z: -17.6 },
+    ],
+    [
+      { x: -3, z: 20 },
+      { x: 16, z: 26 },
+    ],
+  ];
+  const bulbs = strands.flatMap(([from, to]) => festoonSpan(from, to, 4.12, 1.35));
+  const bulbMatrix = new THREE.Matrix4();
+  const bulbGeometry = new THREE.SphereGeometry(0.075, 8, 6);
+  const festoonBulbs = new THREE.InstancedMesh(bulbGeometry, festoon, bulbs.length);
+  bulbs.forEach((bulb, index) => {
+    festoonBulbs.setMatrixAt(index, bulbMatrix.makeTranslation(bulb.x, bulb.y, bulb.z));
+  });
+  group.add(festoonBulbs);
+  for (const [from, to] of strands) {
+    const span = festoonSpan(from, to, 4.12, 1.35);
+    group.add(
+      new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(
+          span.map((point) => new THREE.Vector3(point.x, point.y, point.z)),
+        ),
+        wireMaterial,
+      ),
+    );
+  }
+
+  // A cyan up-light in the fountain, so the spray glows on warm nights.
+  const fountainLight = new THREE.PointLight('#7cd4ff', 0, 12, 2);
+  fountainLight.position.set(f.x, 1.4, f.z);
+  group.add(fountainLight);
+
   freeze(group);
   // The spray moves; keep its matrix live.
   spray.matrixAutoUpdate = true;
@@ -270,7 +385,10 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
     fountainTop: new THREE.Vector3(f.x, 2.15, f.z),
     lampLights,
     lampGlow,
+    festoon,
+    fountainLight,
     water,
+    waterNormal,
     trunks: forest.circles,
   };
 }
@@ -281,7 +399,7 @@ function trees(
   rand: () => number,
 ): { trunks: THREE.InstancedMesh; crowns: THREE.InstancedMesh; circles: BlockCircle[] } {
   const { halfWidth, halfDepth } = layout.bounds;
-  const spots: Vec2[] = [];
+  const spots: Vec2[] = [...COURTYARD_TREES];
   const blocked = (x: number, z: number) =>
     layout.buildings.some(
       (b) =>
@@ -358,7 +476,7 @@ function trees(
       );
       s.set(spread * scale, (conifer ? 0.8 : 0.75) * scale, spread * scale);
       crowns.setMatrixAt(index * 3 + layer, m4.compose(p, q, s));
-      crowns.setColorAt(index * 3 + layer, color.setHSL(hue, 0.45, 0.24 + rand() * 0.1));
+      crowns.setColorAt(index * 3 + layer, color.setHSL(hue, 0.32, 0.25 + rand() * 0.1));
     }
   });
   for (const instanced of [trunks, crowns]) {

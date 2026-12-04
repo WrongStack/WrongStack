@@ -1,6 +1,8 @@
 import type React from 'react';
 import { useFileReferenceStore } from '@/stores/file-reference-store.js';
-import { FilePicker } from '../FilePicker';
+import { FilePicker, type FilePickerListState } from '../FilePicker';
+
+export type { FilePickerListState };
 
 export interface FileMentionState {
   start: number;
@@ -13,6 +15,8 @@ interface FileMentionPickerProps {
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
   setInput: (value: string) => void;
   setAtMention: (value: FileMentionState | null) => void;
+  /** Forwarded to FilePicker so the composer can expose the listbox relation. */
+  onListStateChange?: ((state: FilePickerListState | null) => void) | undefined;
 }
 
 export function FileMentionPicker({
@@ -21,6 +25,7 @@ export function FileMentionPicker({
   textareaRef,
   setInput,
   setAtMention,
+  onListStateChange,
 }: FileMentionPickerProps) {
   const { addRef } = useFileReferenceStore.getState();
 
@@ -50,6 +55,7 @@ export function FileMentionPicker({
           }
         });
       }}
+      onListStateChange={onListStateChange}
     />
   );
 }

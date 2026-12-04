@@ -252,6 +252,38 @@ describe('layoutInputRows — caret resting on a newline', () => {
     for (const row of rows) expect(row.length).toBeLessThanOrEqual(2);
   });
 
+  it('maps the spilled caret row and every row below it back to their buffer indices', () => {
+    // Regression: inputIndexAtRowCol modelled one row FEWER than the painted
+    // composer once the caret's virtual cell spilled, so every row below the
+    // spill resolved a whole line too far — Down-arrow from the caret row
+    // skipped the next line entirely.
+    //
+    // width 12, prompt '› ' (2 columns): row0 holds 10 value columns, exactly
+    // filling the row, so the caret on that '\n' has nowhere to go but a row
+    // of its own.
+    const value = `${'x'.repeat(10)}\nsecond\nthird`;
+    const cursor = 10; // the first '\n'
+    const rows = layoutInputRows(PROMPT, value, cursor, 12);
+    expect(rows.map(rowText)).toEqual(['› ' + 'x'.repeat(10), ' ', 'second', 'third']);
+
+    // The spilled row round-trips to the '\n' it holds the caret for, and the
+    // rows below it resolve to the line they actually show.
+    expect(inputIndexAtRowCol(PROMPT, value, 12, 1, 0, cursor)).toBe(cursor);
+    expect(inputIndexAtRowCol(PROMPT, value, 12, 2, 0, cursor)).toBe(cursor + 1);
+    expect(inputIndexAtRowCol(PROMPT, value, 12, 3, 0, cursor)).toBe(
+      cursor + 1 + 'second\n'.length,
+    );
+
+    // Control: the same buffer with the caret NOT on that '\n' has no spill
+    // row, so the inverse must keep its pre-existing geometry there.
+    expect(layoutInputRows(PROMPT, value, 0, 12).map(rowText)).toEqual([
+      '› ' + 'x'.repeat(10),
+      'second',
+      'third',
+    ]);
+    expect(inputIndexAtRowCol(PROMPT, value, 12, 1, 0, 0)).toBe(cursor + 1);
+  });
+
   it('still renders exactly one caret mid-text and at end of buffer', () => {
     expect(caretCount(layoutInputRows(PROMPT, 'a\nb', 0, 10))).toBe(1);
     expect(caretCount(layoutInputRows(PROMPT, 'a\nb', 3, 10))).toBe(1);

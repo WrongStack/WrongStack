@@ -259,4 +259,58 @@ describe('session loader snapshot payload retention', () => {
     expect(JSON.stringify(inputs)).toContain('hi');
     expect(JSON.stringify(inputs)).toContain('bye');
   });
+
+  it('charges the retention budget in source bytes, not UTF-16 units', async () => {
+    const budget = 4_000;
+    const writeCase = async (label: string, text: (index: number) => string) => {
+      const caseDir = path.join(dir, label);
+      await fs.mkdir(caseDir, { recursive: true });
+      const file = path.join(caseDir, `${SESSION_ID}.jsonl`);
+      const lines = [JSON.stringify(start)];
+      const byTs = new Map<string, string>([[start.ts, lines[0]!]]);
+      for (let index = 0; index < 60; index += 1) {
+        const ts = `2026-01-01T00:01:${String(index).padStart(2, '0')}.000Z`;
+        const line = JSON.stringify({
+          type: 'user_input',
+          ts,
+          content: [{ type: 'text', text: text(index) }],
+        });
+        lines.push(line);
+        byTs.set(ts, line);
+      }
+      await fs.writeFile(file, `${lines.join('\n')}\n`);
+      return { file, byTs };
+    };
+
+    // Regression: the budget is documented and sized in source bytes, but the
+    // loader charged `line.length` (UTF-16 code units). '漢' costs 3 UTF-8
+    // bytes per unit, so a CJK journal retained ~3x the configured cap while
+    // ASCII stayed inside it — the OOM guard this budget exists for leaked.
+    for (const [label, text] of [
+      ['ascii', (index: number) => `turn-${index}-${'x'.repeat(600)}`],
+      ['cjk', (index: number) => `turn-${index}-${'漢'.repeat(600)}`],
+    ] as const) {
+      const { file, byTs } = await writeCase(label, text);
+      const data = await loadSessionDataFromFile({
+        id: SESSION_ID,
+        file,
+        full: false,
+        secretScrubber: passthroughScrubber,
+        maxRetainedEventBytes: budget,
+      });
+
+      expect(data.eventsDropped ?? 0, label).toBeGreaterThan(0);
+      const retainedSourceBytes = data.events.reduce((sum, event) => {
+        const line = byTs.get(event.ts);
+        if (line === undefined) throw new Error(`No source line for retained event ${event.ts}`);
+        return sum + Buffer.byteLength(line, 'utf8');
+      }, 0);
+      expect(retainedSourceBytes, label).toBeLessThanOrEqual(budget);
+      // Eviction stays tail-oriented: the newest event survives.
+      expect(
+        data.events.some((event) => event.ts.endsWith(':59.000Z')),
+        label,
+      ).toBe(true);
+    }
+  });
 });

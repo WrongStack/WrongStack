@@ -69,6 +69,7 @@ export const emptyEngineState: EngineState = {
   sddAgentText: '',
   specDetails: {},
   activity: [],
+  officeRuntime: [],
   context: emptyContextUsage,
   runTimeline: [],
   turnActivity: {},
@@ -648,6 +649,19 @@ function reduceFrame(state: EngineState, event: EngineEvent): EngineState {
         noticesAfter: [...(noticeHost.noticesAfter ?? []), watchNotice].slice(-NOTICES_AFTER_LIMIT),
       },
     ];
+  }
+  if (
+    (event.type === 'provider.response' &&
+      (typeof p['sessionId'] !== 'string' || p['sessionId'] === next.sessionId)) ||
+    (event.type === 'memory.event' &&
+      typeof p['sessionId'] === 'string' &&
+      p['sessionId'] === next.sessionId)
+  ) {
+    const payload =
+      event.type === 'provider.response'
+        ? { usage: p['usage'], agentId: p['agentId'], messageId: p['messageId'] }
+        : { event: p['event'], agentId: p['agentId'] };
+    next.officeRuntime = [...state.officeRuntime.slice(-95), { ...event, payload }];
   }
   if (event.type === 'provider.response') next.activeTextMessageId = null;
   next.toolCalls = reduceSessionToolCalls(next.toolCalls, event);

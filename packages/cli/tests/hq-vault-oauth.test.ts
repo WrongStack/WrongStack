@@ -385,4 +385,48 @@ describe('HQ sign-ins under concurrent starts', () => {
       signIns.close();
     }
   });
+
+  it('F2820: closes a sign-in whose start was still in flight at shutdown', async () => {
+    const hold = gate();
+    let sessionsClosed = 0;
+    let beginAborted = false;
+    const registry: HqVaultAuthRegistry = {
+      list: () => [],
+      resolveId: (id) => (id === 'chatgpt' ? 'chatgpt' : undefined),
+      async begin(_id, _deps, signal): Promise<ProviderAuthSession> {
+        signal?.addEventListener('abort', () => {
+          beginAborted = true;
+        });
+        await hold.promise;
+        return {
+          strategyId: 'chatgpt',
+          providerId: 'openai-codex',
+          interaction: {
+            type: 'browser',
+            authorizeUrl: 'https://auth.example.test/authorize?x=1',
+            bound: true,
+          },
+          waitForCompletion: () => new Promise<ProviderAuthOutcome | null>(() => undefined),
+          completeWithCode: async () => OUTCOME,
+          close: () => {
+            sessionsClosed += 1;
+          },
+        };
+      },
+    };
+    const signIns = signInsFor(registry);
+    const pending = signIns.start('chatgpt', undefined, 'admin').then(
+      () => 'accepted',
+      (error: unknown) =>
+        error instanceof HqVaultSignInError ? `refused:${error.status}` : 'failed',
+    );
+    signIns.close();
+    hold.resolve();
+    expect(await pending).toBe('refused:503');
+    expect(beginAborted).toBe(true);
+    expect(sessionsClosed).toBe(1);
+    await expect(signIns.start('chatgpt', undefined, 'admin')).rejects.toMatchObject({
+      status: 503,
+    });
+  });
 });

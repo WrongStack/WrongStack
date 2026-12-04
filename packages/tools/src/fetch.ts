@@ -11,7 +11,7 @@ import {
 } from '@wrongstack/contracts/types';
 import { ALLOW_PRIVATE, assertNotPrivate, guardedFetch } from './_fetch-guard.js';
 import { getTurndown } from './_turndown.js';
-import { capBytesWithNotice } from './_util.js';
+import { capBytesWithNotice, decodeHttpBody } from './_util.js';
 
 export type FetchFormat = 'markdown' | 'text' | 'raw';
 
@@ -301,7 +301,7 @@ export const fetchTool: Tool<FetchInput, FetchOutput> = {
           reader.releaseLock();
         }
       }
-      const text = Buffer.concat(chunks).toString('utf8');
+      const text = decodeHttpBody(Buffer.concat(chunks), ct);
 
       const isHtml = normalizedType.includes('text/html');
       const isJson = /[/+]json(;|$)/i.test(ct);

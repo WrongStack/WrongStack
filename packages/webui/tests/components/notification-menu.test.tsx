@@ -254,6 +254,25 @@ describe('NotificationMenu Component', () => {
     expect(unread.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('publishes notification rows under a container role that may own them', () => {
+    // WCAG 4.1.2 / 1.3.1: rows carry role="menuitem", and ARIA 1.2 only lets
+    // menu/menubar/group own a menuitem. role="list" demands listitem children,
+    // so it left assistive tech with a contradictory tree.
+    toast.warn('Owned row one');
+    toast.error('Owned row two');
+
+    render(<NotificationMenu defaultOpen />);
+
+    const rows = screen.getAllByRole('menuitem');
+    expect(rows).toHaveLength(2);
+
+    const owner = rows[0]?.parentElement;
+    expect(owner).not.toBeNull();
+    expect(['menu', 'menubar', 'group']).toContain(owner?.getAttribute('role'));
+    // The owner still lives inside the menu Radix renders.
+    expect(screen.getByRole('menu').contains(owner)).toBe(true);
+  });
+
   it('defaults to important notifications and scopes the badge to the selected type', () => {
     toast.info('Routine detail');
     toast.success('Routine success');

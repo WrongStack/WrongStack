@@ -17,6 +17,8 @@ export interface Walker {
   speed: number;
   /** Remaining waypoints; empty when standing still. */
   path: Vec2[];
+  /** Keep the route queued while the actor gets up. */
+  paused?: boolean;
   /** Where the current route started and where it ends: seats and benches sit inside
    * furniture, so the ground right around both counts as walkable for this walker. */
   origin?: Vec2 | Spot | undefined;
@@ -68,7 +70,7 @@ export function stepCrowd(walkers: Walker[], dt: number, world: CrowdWorld): str
     walker.vx = 0;
     walker.vz = 0;
     let target = walker.path[0];
-    if (!target) {
+    if (!target || walker.paused) {
       walker.stuck = 0;
       continue;
     }
@@ -92,6 +94,8 @@ export function stepCrowd(walkers: Walker[], dt: number, world: CrowdWorld): str
       distance = Math.hypot(toX, toZ);
     }
     if (!target || distance < 1e-6) {
+      walker.vx = (walker.x - startX) / Math.max(dt, 1e-6);
+      walker.vz = (walker.z - startZ) / Math.max(dt, 1e-6);
       walker.stuck = 0;
       continue;
     }
@@ -115,7 +119,7 @@ export function stepCrowd(walkers: Walker[], dt: number, world: CrowdWorld): str
       const uz = dz / gap;
       const ahead = dirX * ux + dirZ * uz;
       if (ahead > 0.25 && gap < min + LOOKAHEAD) {
-        const otherMoving = other.path.length > 0;
+        const otherMoving = isWalking(other);
         const otherSpeed = Math.hypot(other.vx, other.vz);
         const heading = otherSpeed > 0.05 ? (dirX * other.vx + dirZ * other.vz) / otherSpeed : 0;
         const closeness = 1 - Math.max(0, gap - min) / LOOKAHEAD;
@@ -179,12 +183,16 @@ export function stepCrowd(walkers: Walker[], dt: number, world: CrowdWorld): str
   return replan;
 }
 
+function isWalking(walker: Walker): boolean {
+  return !walker.paused && walker.path.length > 0;
+}
+
 /** The final spot is taken by someone standing still: wait instead of stepping into them. */
 function blockedByStanding(walker: Walker, walkers: Walker[], target: Vec2): boolean {
   return walkers.some(
     (other) =>
       other !== walker &&
-      other.path.length === 0 &&
+      !isWalking(other) &&
       Math.hypot(other.x - target.x, other.z - target.z) < walker.radius + other.radius,
   );
 }
@@ -217,8 +225,8 @@ function separate(walkers: Walker[], world: CrowdWorld): void {
         const ux = gap > 1e-6 ? dx / gap : 1;
         const uz = gap > 1e-6 ? dz / gap : 0;
         const overlap = min - gap;
-        const aMoves = a.path.length > 0;
-        const bMoves = b.path.length > 0;
+        const aMoves = isWalking(a);
+        const bMoves = isWalking(b);
         const shareA = aMoves === bMoves ? 0.5 : aMoves ? 1 : 0;
         const shareB = 1 - shareA;
         const ax = a.x - ux * overlap * shareA;

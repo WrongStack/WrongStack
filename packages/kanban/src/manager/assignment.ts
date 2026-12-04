@@ -257,6 +257,9 @@ export async function updateTaskAssignment(
     ) {
       return null;
     }
+    // Inactive cards take no worker reports: `assignTask` refuses them and
+    // reconciliation skips them, so a late report must not revive one.
+    if (task.status === 'archived' || task.mergedIntoTaskId) return null;
     const nextStatus = patch.status ?? task.assignment?.status;
     if (nextStatus === 'running') {
       const dependencyIssues = getDependencyReadinessIssues(board, task);

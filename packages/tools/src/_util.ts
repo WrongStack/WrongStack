@@ -336,11 +336,59 @@ export function truncateMiddle(s: string, max: number): string {
  */
 export function capBytesWithNotice(text: string, maxBytes: number, notice: string): string {
   if (Buffer.byteLength(text, 'utf8') <= maxBytes) return text;
+  return capBytesWithSuffix(text, maxBytes, notice);
+}
+
+/**
+ * Cut `text` so that `text` + a MANDATORY `suffix` fits `maxBytes`, always
+ * keeping the suffix.
+ *
+ * {@link capBytesWithNotice} leaves the text untouched when it already fits,
+ * which is right when the notice explains a cut about to happen. A caller
+ * whose cut happened upstream (a bounded read stopped at the memory guard or
+ * at `maxBytes * 4` while the converted content still fits) must still say so,
+ * so the suffix's room is reserved from the budget and only `text` is cut.
+ * The cut is code-point-safe like `takeHeadBytes`; when the suffix cannot fit
+ * at all, the text is hard-cut rather than overrunning the cap.
+ */
+export function capBytesWithSuffix(text: string, maxBytes: number, suffix: string): string {
   const separator = '\n\n';
-  const reserved = Buffer.byteLength(`${separator}${notice}`, 'utf8');
+  const reserved = Buffer.byteLength(`${separator}${suffix}`, 'utf8');
   const head = takeHeadBytes(text, Math.max(0, maxBytes - reserved));
   if (!head) return takeHeadBytes(text, maxBytes);
-  return `${head}${separator}${notice}`;
+  return `${head}${separator}${suffix}`;
+}
+
+/**
+ * Label from a `Content-Type` charset parameter, if one is declared.
+ * Accepts `charset=utf-8`, `charset="windows-1254"`, and arbitrary spacing.
+ */
+function httpCharsetLabel(contentType: string | null | undefined): string | undefined {
+  if (!contentType) return undefined;
+  const match = /;\s*charset\s*=\s*(?:"([^"]*)"|([^;\s]*))/i.exec(contentType);
+  const label = (match?.[1] ?? match?.[2] ?? '').trim();
+  return label === '' ? undefined : label;
+}
+
+/**
+ * Decode an HTTP body with the charset its `Content-Type` declares.
+ *
+ * `Response.text()` is specified as UTF-8 regardless of the header, and both
+ * HTTP readers collect bytes and call `toString('utf8')`, so a page served as
+ * windows-1254 / iso-8859-9 reached the model as U+FFFD replacements — the
+ * bytes were right, the text was not. Honour the declaration; an unknown or
+ * unsupported label falls back to UTF-8 rather than failing the read.
+ */
+export function decodeHttpBody(body: Uint8Array, contentType: string | null | undefined): string {
+  const label = httpCharsetLabel(contentType);
+  if (label !== undefined) {
+    try {
+      return new TextDecoder(label).decode(body);
+    } catch {
+      // Unsupported label: UTF-8 is the only safe fallback.
+    }
+  }
+  return new TextDecoder('utf-8').decode(body);
 }
 
 export function isBinaryBuffer(buf: Buffer): boolean {

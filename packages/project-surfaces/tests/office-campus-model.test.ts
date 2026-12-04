@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { campusDispatches } from '../src/office/campus/campus-dispatch';
 import { DESK_COLUMNS, layoutCampus } from '../src/office/campus/campus-layout';
-import { MailWatcher } from '../src/office/campus/campus-mail';
 import { buildCampusModel, stickyDeskCapacity } from '../src/office/campus/campus-model';
 import { sampleOffice } from '../src/office/campus/sample-office';
 import type { ResolvedAgent, ResolvedClient } from '../src/office/OfficeMapCanvas/resolve.js';
@@ -155,6 +155,20 @@ describe('campus model', () => {
     expect([...spots(resting, NOW + 10 * 60_000).values()]).not.toEqual([...first.values()]);
   });
 
+  it('keeps the approach side of chairs and benches when agents go on a break', () => {
+    const agents = Array.from({ length: 10 }, (_, i) => agent('client-s1', `w${i}`, 'completed'));
+    const model = buildCampusModel([client('client-s1', agents)], NOW);
+    const seated = model.agents.filter(({ target }) => target.pose === 'sit');
+    expect(seated.length).toBeGreaterThan(0);
+    for (const { target } of seated) {
+      const spot = model.layout.breakSpots.find(
+        (seat) => seat.x === target.x && seat.z === target.z,
+      );
+      expect(spot?.approach).toBeDefined();
+      expect(target.approach).toBe(spot?.approach);
+    }
+  });
+
   it('keeps the buildings when a subagent spawns or is reaped (sticky desk capacity)', () => {
     const two = client('client-s1', [
       agent('client-s1', 'leader', 'idle'),
@@ -195,7 +209,7 @@ describe('campus model', () => {
   });
 });
 
-describe('campus mail watcher', () => {
+describe('campus mailbox activity', () => {
   const message = (
     id: string,
     from: string,
@@ -216,7 +230,7 @@ describe('campus mail watcher', () => {
     senderSessionId,
   });
 
-  it('never replays the backlog, then reports each new message once with its desks', () => {
+  it('keeps dated mail in the activity panel and resolves its sender to the right office', () => {
     const clients = [
       client('client-s1', [
         agent('client-s1', 'leader', 'idle', { name: 'Leader' }),
@@ -224,23 +238,23 @@ describe('campus mail watcher', () => {
       ]),
       client('client-s2', [agent('client-s2', 'leader', 'idle', { name: 'Leader' })]),
     ];
-    const watcher = new MailWatcher();
-    expect(watcher.next([message('m1', 'Ada', 'Leader', 's1')], clients)).toEqual([]);
-    const fresh = watcher.next(
-      [message('m1', 'Ada', 'Leader', 's1'), message('m2', 'Ada', 'Leader', 's1')],
+    const model = buildCampusModel(clients, NOW);
+    const entries = campusDispatches(
+      model,
       clients,
+      [],
+      [message('m2', 'Ada', 'Leader', 's1')],
+      [],
     );
-    // "Leader" exists in both sessions; the sender's session picks the right desk.
-    expect(fresh).toEqual([
+    expect(entries).toMatchObject([
       {
-        id: 'm2',
-        source: 'client-s1__agent-ada',
-        target: 'client-s1__agent-leader',
-        subject: 'subject m2',
+        id: 'mail:m2',
+        label: 'subject m2',
+        kind: 'mail',
+        at: NOW,
+        from: { kind: 'agent', id: 'client-s1__agent-ada' },
+        to: { kind: 'mailbox', id: 'mailbox' },
       },
     ]);
-    expect(watcher.next([message('m2', 'Ada', 'Leader', 's1')], clients)).toEqual([]);
-    watcher.reset();
-    expect(watcher.next([message('m3', 'Ada', 'Leader')], clients)).toEqual([]);
   });
 });

@@ -8,7 +8,7 @@ import {
 } from '@wrongstack/contracts/types';
 import { guardedFetch } from './_fetch-guard.js';
 import { getTurndown } from './_turndown.js';
-import { capBytesWithNotice } from './_util.js';
+import { capBytesWithNotice, capBytesWithSuffix, decodeHttpBody } from './_util.js';
 
 export interface ReadUrlContentInput {
   /** Target web page URL to read. */
@@ -46,6 +46,7 @@ export const MAX_READ_URL_BYTES = TOOL_MEMORY_GUARD_BYTES;
 async function readBounded(
   res: Response,
   limit: number,
+  contentType: string | null | undefined,
 ): Promise<{ text: string; truncated: boolean }> {
   const reader = res.body?.getReader();
   if (!reader) return { text: await res.text(), truncated: false };
@@ -68,7 +69,10 @@ async function readBounded(
   } finally {
     reader.releaseLock();
   }
-  return { text: Buffer.concat(chunks).subarray(0, limit).toString('utf8'), truncated };
+  return {
+    text: decodeHttpBody(Buffer.concat(chunks).subarray(0, limit), contentType),
+    truncated,
+  };
 }
 const TIMEOUT_MS = 25_000;
 
@@ -161,7 +165,11 @@ export const readUrlContentTool: Tool<ReadUrlContentInput, ReadUrlContentOutput>
     }
     const readLimit =
       maxBytes === undefined ? MAX_READ_URL_BYTES : Math.min(maxBytes * 4, MAX_READ_URL_BYTES);
-    const { text: rawBody, truncated: readTruncated } = await readBounded(res, readLimit);
+    const { text: rawBody, truncated: readTruncated } = await readBounded(
+      res,
+      readLimit,
+      contentType,
+    );
 
     let content: string;
     if (normalizedType.includes('text/html') || normalizedType.includes('application/xhtml+xml')) {
@@ -183,10 +191,18 @@ export const readUrlContentTool: Tool<ReadUrlContentInput, ReadUrlContentOutput>
       // Name the cap that actually cut: a small `maxBytes` stops the read at
       // 4x its size, and calling that "the memory guard" sent the model to
       // look for a size problem that did not exist.
-      content +=
+      const notice =
         readLimit < MAX_READ_URL_BYTES
-          ? `\n\n[Content truncated: maxBytes=${maxBytes} read only the first ${readLimit} bytes of the response]`
-          : '\n\n[Content truncated: response body exceeded the memory guard]';
+          ? `[Content truncated: maxBytes=${maxBytes} read only the first ${readLimit} bytes of the response]`
+          : '[Content truncated: response body exceeded the memory guard]';
+      // `maxBytes` is the documented cap on returned bytes and the read stopped
+      // early, so this notice must be paid for from that same budget: appending
+      // it after the fact returned content larger than the caller's cap whenever
+      // the converted content happened to fit inside it.
+      content =
+        maxBytes === undefined
+          ? `${content}\n\n${notice}`
+          : capBytesWithSuffix(content, maxBytes, notice);
     }
 
     return {

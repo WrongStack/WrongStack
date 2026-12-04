@@ -156,6 +156,7 @@ export interface WSToolExecuted {
     agentName?: string | undefined;
     durationMs: number;
     ok: boolean;
+    blockedByHook?: boolean | undefined;
     input?: unknown | undefined;
     fileTargets?: WSCodeMapFileTarget[] | undefined;
     output?: string | undefined;

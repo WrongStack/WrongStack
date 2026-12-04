@@ -5,6 +5,7 @@ import {
   type CustomModelDefinition,
   type ProviderConfig,
 } from '@wrongstack/contracts/types';
+import { lookupCatalogModel } from '@wrongstack/core/models';
 import { decryptConfigSecretsForRewrite, encryptConfigSecrets } from '@wrongstack/core/security';
 import {
   atomicWrite,
@@ -155,7 +156,9 @@ export async function modelsCaps(
   if (usesAccountCatalog(deps.config.providers?.[providerId])) {
     await discoverProviderModels(deps, [providerId], providerId);
   }
-  const resolved = await deps.modelsRegistry.getModel(providerId, modelId);
+  // Cache-first: resolving one model's capabilities must not re-download the
+  // whole models.dev catalog per invocation (boot runs with `ttlSeconds: 0`).
+  const resolved = await lookupCatalogModel(deps.modelsRegistry, providerId, modelId);
   if (!resolved) {
     deps.renderer.writeError('Model not found in catalog: ' + providerId + '/' + modelId);
     deps.renderer.write(

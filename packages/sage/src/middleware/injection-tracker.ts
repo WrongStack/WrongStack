@@ -113,6 +113,11 @@ export class InjectionTracker {
     if (tokens < this.minTokens) return;
     this.prune(now);
     const contextKey = `${sessionId ?? '<no-session>'}\0${memoryId}`;
+    // A re-injection is the NEWEST injection: overflow eviction walks insertion
+    // order, and `Map.set` on an existing key keeps its old slot, so a memory
+    // re-recorded every turn was evicted first.
+    this.entries.delete(contextKey);
+    this.contextEntries.delete(contextKey);
     this.entries.set(contextKey, { memoryId, sessionId, textKey, tokens, tokenSet, at: now });
     this.contextEntries.set(contextKey, {
       memoryId,

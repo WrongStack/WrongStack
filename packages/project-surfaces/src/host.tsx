@@ -10,6 +10,7 @@ import type { AtlasHost } from './atlas/atlas-host';
 import type { ContextFeed } from './context/context-host';
 import type { GitHubHost } from './github/github-host';
 import type { KanbanHost } from './kanban/kanban-host';
+import type { CampusNavigation } from './office/campus/campus-stations';
 import type { OfficeFeed } from './office/feed-types';
 import type { ProviderHost } from './providers/provider-host';
 import type { SetupHost } from './setup/setup-host';
@@ -124,6 +125,7 @@ export interface SurfaceHost {
   ): Promise<unknown>;
   /** The live data the office surfaces render; hosts without an office leave it out. */
   office?: OfficeFeed | undefined;
+  campusNavigation?: CampusNavigation | undefined;
   /** What the Kanban surfaces need; hosts without a board leave it out. */
   kanban?: KanbanHost | undefined;
   /** What the application adds to the Code Atlas (its code-assist panel, views and evidence). */

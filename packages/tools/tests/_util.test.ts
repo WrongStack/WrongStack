@@ -7,9 +7,11 @@ import {
   assertRealInsideRoot,
   COMMAND_OUTPUT_MAX_BYTES,
   capBytesWithNotice,
+  capBytesWithSuffix,
   collapseCarriageReturns,
   collapseConsecutiveDuplicates,
   createCommandOutputCapture,
+  decodeHttpBody,
   detectPackageManager,
   ensureInsideRoot,
   isBinaryBuffer,
@@ -213,6 +215,52 @@ describe('capBytesWithNotice', () => {
     expect(capBytesWithNotice('a'.repeat(100), 4, '[a notice far longer than the budget]')).toBe(
       'aaaa',
     );
+  });
+});
+
+describe('capBytesWithSuffix', () => {
+  // Regression (bug-hunter r10 2026-12-02): `read_url_content` stops the RAW
+  // read at 4x maxBytes, and when the converted content still fit the cap the
+  // truncation notice was appended after the fact. The documented "cap on
+  // returned bytes" was then overshot by the notice itself. A mandatory
+  // suffix must always be kept AND paid for from the same budget.
+  it('keeps a mandatory suffix even when the text already fits', () => {
+    const out = capBytesWithSuffix('hello', 1024, '[Content truncated: raw read stopped]');
+    expect(out).toBe('hello\n\n[Content truncated: raw read stopped]');
+  });
+
+  it('reserves the suffix from the cap instead of overrunning it', () => {
+    const suffix = '[Content truncated: maxBytes=400 read only the first 1600 bytes]';
+    const out = capBytesWithSuffix('a'.repeat(5000), 400, suffix);
+    expect(out.endsWith(suffix)).toBe(true);
+    expect(Buffer.byteLength(out, 'utf8')).toBeLessThanOrEqual(400);
+    expect(out).not.toContain('\uFFFD');
+  });
+
+  it('hard-cuts when the suffix cannot fit at all', () => {
+    expect(capBytesWithSuffix('a'.repeat(100), 4, '[a suffix far longer than the budget]')).toBe(
+      'aaaa',
+    );
+  });
+});
+
+describe('decodeHttpBody', () => {
+  const TURKISH = 'şığİ';
+  const W1254 = Buffer.from([0xfe, 0xfd, 0xf0, 0xdd]);
+
+  it('decodes the declared charset, quoted or bare', () => {
+    expect(decodeHttpBody(W1254, 'text/plain; charset=windows-1254')).toBe(TURKISH);
+    expect(decodeHttpBody(W1254, 'text/html; charset="windows-1254"')).toBe(TURKISH);
+  });
+
+  it('keeps UTF-8 when no charset is declared', () => {
+    const utf8 = Buffer.from(TURKISH, 'utf8');
+    expect(decodeHttpBody(utf8, 'text/plain')).toBe(TURKISH);
+    expect(decodeHttpBody(utf8, undefined)).toBe(TURKISH);
+  });
+
+  it('falls back to UTF-8 for an unsupported label instead of throwing', () => {
+    expect(decodeHttpBody(Buffer.from('ok'), 'text/plain; charset=x-not-a-charset')).toBe('ok');
   });
 });
 

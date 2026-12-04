@@ -54,17 +54,30 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 3px 7px;
-  margin: 0 0 4px;
-  gap: 6px;
-  background: var(--raised);
-  border-color: var(--settings-field-edge);
-  border-radius: var(--settings-field-radius);
+  padding: 3px 9px;
+  margin: 0 0 6px;
+  gap: 7px;
+  background: var(--ds-sunken, var(--raised));
+  border-color: var(--ds-border-subtle, var(--settings-field-edge));
+  border-radius: var(--corner-sm);
+  transition:
+    border-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
 }
 .wrongstack-settings .settings-search > svg {
   flex: none;
 }
+.wrongstack-settings .settings-search:hover {
+  border-color: var(--ds-border-strong);
+}
 .wrongstack-settings .settings-search:focus-within {
+  border-color: var(--accent);
+  background: var(--base);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
+  outline: none;
+}
+:root[data-contrast="more"] .wrongstack-settings .settings-search:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -105,9 +118,9 @@
   letter-spacing: 0.025em;
 }
 .wrongstack-settings .settings-section-heading {
-  border-bottom: 1px solid var(--border);
-  margin-block-end: 16px;
-  padding-block-end: 15px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
+  margin-block-end: 18px;
+  padding-block-end: 14px;
 }
 .wrongstack-settings .settings-section-heading h2 {
   font-size: clamp(22px, 2vw, 28px);
@@ -241,9 +254,10 @@
   text-align: start;
 }
 .appearance-settings :is(.appearance-modes, .theme-choices) > [aria-pressed="true"] {
-  background: var(--accent-soft);
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent-soft) 58%, var(--ds-raised, var(--raised)));
   color: var(--accent-ink);
-  box-shadow: none;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 70%, transparent);
 }
 /* Button switches and checkbox-backed switches share geometry without changing semantics. */
 :is(.settings-detail, .appearance-settings)

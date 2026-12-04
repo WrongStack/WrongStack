@@ -12,9 +12,11 @@ export interface OfficeFleet {
   leaderId: string | undefined;
   /** Tool calls as office activity events, newest first. */
   toolEvents: VizEvent[];
+  runtimeEvents?: VizEvent[] | undefined;
 }
 
-type FleetSource = Pick<EngineState, 'sessionId' | 'fleet' | 'agents' | 'activity' | 'lastAt'>;
+type FleetSource = Pick<EngineState, 'sessionId' | 'fleet' | 'agents' | 'activity' | 'lastAt'> &
+  Partial<Pick<EngineState, 'officeRuntime'>>;
 
 /** Tool events the office keeps, as many as the WebUI's activity store keeps. */
 export const OFFICE_TOOL_EVENT_LIMIT = 600;
@@ -64,6 +66,7 @@ export function mergeOfficeFleet(states: readonly FleetSource[]): OfficeFleet {
   const transcripts = new Map<string, AgentTranscriptEntry[]>();
   let leaderId: string | undefined;
   const toolEvents: VizEvent[] = [];
+  const runtimeEvents: VizEvent[] = [];
   for (const state of states) {
     for (const [id, agent] of state.fleet.agents) agents.set(id, agent);
     for (const [id, entries] of state.fleet.agentTranscripts) transcripts.set(id, entries);
@@ -71,6 +74,24 @@ export function mergeOfficeFleet(states: readonly FleetSource[]): OfficeFleet {
       if (transcript.entries.length) transcripts.set(id, transcript.entries);
     leaderId ??= state.fleet.leaderId;
     toolEvents.push(...officeToolEvents(state));
+    for (const event of state.officeRuntime ?? []) {
+      const model = event.type === 'provider.response';
+      const usage = (event.payload['usage'] ?? {}) as { input?: number; output?: number };
+      const at = event.at ?? state.lastAt;
+      const label = model
+        ? `${usage.input ?? 0} in / ${usage.output ?? 0} out`
+        : text(event.payload['event'])?.replace(/^memory\./, '');
+      if (!label) continue;
+      runtimeEvents.push({
+        id: `${state.sessionId}:${event.type}:${text(event.payload['messageId']) ?? `${at}:${label}`}`,
+        kind: model ? 'provider:response' : 'memory:event',
+        timestamp: at,
+        source: model ? 'provider' : 'sage',
+        target: text(event.payload['agentId']) ?? 'leader',
+        label,
+        data: { sessionId: state.sessionId, agentId: event.payload['agentId'] },
+      });
+    }
   }
   // Reversed first so a call's finish stays ahead of its start when both carry the same time.
   toolEvents.reverse().sort((a, b) => b.timestamp - a.timestamp);
@@ -79,6 +100,7 @@ export function mergeOfficeFleet(states: readonly FleetSource[]): OfficeFleet {
     transcripts,
     leaderId,
     toolEvents: toolEvents.slice(0, OFFICE_TOOL_EVENT_LIMIT),
+    runtimeEvents: runtimeEvents.sort((a, b) => b.timestamp - a.timestamp).slice(0, 96),
   };
 }
 
@@ -94,5 +116,5 @@ export function officeFleetParts(state: FleetSource): unknown[] {
     count += 1;
     last = `${event.type}:${String(event.payload['id'] ?? '')}`;
   }
-  return [state.fleet, state.agents, `${state.sessionId}|${count}|${last}`];
+  return [state.fleet, state.agents, state.officeRuntime, `${state.sessionId}|${count}|${last}`];
 }

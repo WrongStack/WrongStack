@@ -1,11 +1,18 @@
 import { expectDefined } from '@wrongstack/core/utils/expect-defined';
 import { FileText, Folder } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { getWSClient } from '@/lib/ws-client';
 import { useConfigStore } from '@/stores';
+
+export interface FilePickerListState {
+  /** `id` of the rendered `role="listbox"`. */
+  listId: string;
+  /** `id` of the currently highlighted `role="option"`, while one exists. */
+  activeId?: string | undefined;
+}
 
 interface FilePickerProps {
   /** Whatever the user typed after the `@` trigger (case-preserved). */
@@ -14,6 +21,14 @@ interface FilePickerProps {
   onPick: (relPath: string) => void;
   /** Called when the picker should close without inserting (Esc). */
   onClose: () => void;
+  /**
+   * Reports the listbox id and the active option id so the composing
+   * textarea can expose `aria-controls` / `aria-activedescendant`, the same
+   * contract the `$skill` and `#github` pickers implement. Keyboard focus
+   * stays in the textarea, so without this the highlighted file is a purely
+   * visual state (WCAG 2.2 SC 4.1.2).
+   */
+  onListStateChange?: ((state: FilePickerListState | null) => void) | undefined;
 }
 
 /**
@@ -21,17 +36,32 @@ interface FilePickerProps {
  * supports ↑/↓ Tab Enter Esc. Refetches on query change with a small
  * debounce so we don't spam the backend on every keystroke.
  */
-export function FilePicker({ query, onPick, onClose }: FilePickerProps) {
+export function FilePicker({ query, onPick, onClose, onListStateChange }: FilePickerProps) {
   const { t } = useAppTranslation();
   const ws = useWebSocket();
   const wsUrl = useConfigStore((s) => s.wsUrl);
   const [files, setFiles] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
+  const listId = useId();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wantHandle = useRef<{ resolve: (paths: string[]) => void } | null>(null);
   // The query of the latest request. Requests are answered concurrently, so a
   // reply for an earlier query can arrive last; each reply names its query.
   const requested = useRef<string | undefined>(undefined);
+  // The highlighted row drives both the visual highlight and the programmatic
+  // selection, so clamp it to the rows actually rendered.
+  const activeIndex = files.length === 0 ? -1 : Math.min(index, files.length - 1);
+  const activeId = activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined;
+
+  // Keyboard focus stays in the composing textarea; report the list and the
+  // active row so it can expose aria-controls / aria-activedescendant.
+  useEffect(() => {
+    onListStateChange?.({ listId, activeId });
+  }, [onListStateChange, listId, activeId]);
+  useEffect(() => {
+    if (!onListStateChange) return;
+    return () => onListStateChange(null);
+  }, [onListStateChange]);
 
   // Subscribe to the single `files.list` event for the lifetime of this
   // picker. We use the raw client.on() rather than the hook because the
@@ -104,25 +134,33 @@ export function FilePicker({ query, onPick, onClose }: FilePickerProps) {
           {query ? t('activity:filePicker.noMatch', { query }) : t('activity:filePicker.searching')}
         </div>
       ) : (
-        files.map((p, i) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => onPick(p)}
-            onMouseEnter={() => setIndex(i)}
-            className={cn(
-              'w-full text-left px-3 py-1.5 rounded transition-colors flex items-center gap-2 font-mono text-xs',
-              i === index ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/40',
-            )}
-          >
-            {p.includes('/') ? (
-              <Folder className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-            ) : (
-              <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-            )}
-            <span className="truncate">{p}</span>
-          </button>
-        ))
+        <div id={listId} role="listbox" aria-label={t('activity:filePicker.heading')}>
+          {files.map((p, i) => (
+            <button
+              key={p}
+              id={`${listId}-${i}`}
+              type="button"
+              role="option"
+              aria-selected={i === activeIndex}
+              onClick={() => onPick(p)}
+              onMouseEnter={() => setIndex(i)}
+              className={cn(
+                'w-full text-left px-3 py-1.5 rounded transition-colors flex items-center gap-2 font-mono text-xs',
+                i === activeIndex ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/40',
+              )}
+            >
+              {p.includes('/') ? (
+                <Folder className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+              ) : (
+                <FileText
+                  className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="truncate">{p}</span>
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

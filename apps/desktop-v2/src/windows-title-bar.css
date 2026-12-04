@@ -47,13 +47,16 @@
   background: transparent;
   color: var(--muted);
   cursor: default;
+  transition:
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
 }
 .desktop-titlebar-button:hover {
-  background: var(--accent-soft);
+  background: var(--ds-hover, var(--accent-soft));
   color: var(--text);
 }
 .desktop-titlebar-button:active {
-  background: color-mix(in srgb, var(--accent-soft) 70%, var(--border));
+  background: var(--ds-active, color-mix(in srgb, var(--accent-soft) 70%, var(--border)));
 }
 .desktop-titlebar-button:focus-visible {
   outline: 2px solid var(--accent);

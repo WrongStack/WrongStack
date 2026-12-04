@@ -86,6 +86,7 @@ export function registerSetupEventsSubagentHandlers(options: {
           name: e.name,
           durationMs: e.durationMs,
           ok: e.ok,
+          ...(e.blockedByHook ? { blockedByHook: true } : {}),
           input: scrub(e.input),
           fileTargets: extractCodeMapFileTargets(projectRoot || '.', e.name, e.input),
           output: scrub(e.output),

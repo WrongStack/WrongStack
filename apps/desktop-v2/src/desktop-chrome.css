@@ -78,10 +78,12 @@
   white-space: nowrap;
 }
 .desktop-status-live {
-  min-height: 24px;
-  padding-inline: 5px;
+  min-height: 22px;
+  padding-inline: 7px;
+  border-radius: var(--corner-pill);
   color: var(--text);
   font-variant-numeric: tabular-nums;
+  transition: background-color 140ms var(--ds-ease);
 }
 .desktop-status-live:hover {
   background: var(--accent-soft);
@@ -89,6 +91,7 @@
 .desktop-status-connection > i {
   width: 6px;
   height: 6px;
+  border-radius: var(--corner-pill);
   background: var(--danger);
 }
 .desktop-status-connection[data-connected="true"] > i {

@@ -6,6 +6,7 @@ import type { Logger, LogLevel } from '@wrongstack/contracts/types/logger';
 import { restrictDirPermissions, restrictFilePermissions } from '@wrongstack/persistence';
 import { color } from '../utils/color.js';
 import { redactText, redactValue } from '../utils/redaction.js';
+import { safeStringify } from '../utils/safe-json.js';
 import { writeErr } from '../utils/term.js';
 
 const LEVEL_RANK: Record<LogLevel, number> = {
@@ -241,7 +242,12 @@ export class DefaultLogger implements Logger {
     // sync file I/O. Children route through their parent's tail, so
     // a parent's `flush()` waits for every chained child append.
     if (this.file) {
-      const line = `${JSON.stringify(entry)}\n`;
+      // `safeStringify`, not `JSON.stringify`: the entry is caller-supplied and
+      // `redactValue` preserves cycles, so a self-referencing `ctx` or binding
+      // made the serializer throw right here in the caller's stack — a logging
+      // call crashing the host, which the tail contract above forbids. The
+      // cycle-safe serializer renders `[Circular]` and degrades instead.
+      const line = `${safeStringify(entry)}\n`;
       const bytes = Buffer.byteLength(line, 'utf8');
       const root = this.root;
       if (
@@ -277,7 +283,7 @@ export class DefaultLogger implements Logger {
     // so plugin/library log messages don't interleave with Ink's rendering.
     if (!this.stderr) return;
     if (this.format === 'json') {
-      writeErr(`${JSON.stringify(entry)}\n`);
+      writeErr(`${safeStringify(entry)}\n`);
     } else {
       const head = `${color.dim(ts)} ${COLORS[level](level.toUpperCase().padEnd(5))} ${String(entry.msg)}`;
       if (ctx !== undefined) {

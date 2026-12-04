@@ -123,6 +123,28 @@ describe('resolveWin32Command', () => {
       fs.rmSync(parent, { recursive: true, force: true });
     }
   });
+
+  it('treats a dot in the base name as base-name content, not as an extension (win32)', () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' });
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w32-dotted-'));
+    try {
+      const full = path.join(dir, 'mytool.1.cmd');
+      fs.writeFileSync(full, '@echo off');
+      fs.chmodSync(full, 0o755);
+      process.env['PATHEXT'] = '.CMD';
+      process.env['PATH'] = dir;
+      // Regression: `path.extname('mytool.1')` is '.1', which is not a PATHEXT
+      // suffix — the name still has to be walked through PATHEXT. Skipping the
+      // walk returned 'mytool.1' unchanged, so the caller spawned it without
+      // the cmd.exe shim and failed ENOENT even though the shim was on PATH.
+      expect(resolveWin32Command('mytool.1')).toBe(full);
+      // A real PATHEXT suffix still means the caller already named the file.
+      expect(resolveWin32Command('mytool.cmd')).toBe('mytool.cmd');
+      expect(resolveWin32Command(full)).toBe(full);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('resolveWin32Command — gh.exe path-with-spaces regression', () => {

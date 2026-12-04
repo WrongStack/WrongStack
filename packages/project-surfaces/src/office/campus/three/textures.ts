@@ -5,6 +5,7 @@
  */
 
 import * as THREE from 'three';
+import type { WorkstationDisplay } from '../campus-workstation';
 
 function canvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const element = document.createElement('canvas');
@@ -41,18 +42,18 @@ function finish(texture: THREE.CanvasTexture, repeat?: number): THREE.CanvasText
 export function grassTexture(repeat: number): THREE.CanvasTexture {
   const [element, ctx] = canvas(256, 256);
   const rand = seeded(7);
-  ctx.fillStyle = '#5f7f45';
+  ctx.fillStyle = '#68794f';
   ctx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 5200; i += 1) {
     const shade = 70 + Math.floor(rand() * 60);
-    ctx.fillStyle = `rgba(${shade - 12}, ${shade + 34}, ${Math.floor(shade / 2.2)}, ${0.22 + rand() * 0.3})`;
+    ctx.fillStyle = `rgba(${shade - 3}, ${shade + 19}, ${shade - 21}, ${0.17 + rand() * 0.19})`;
     ctx.fillRect(rand() * 256, rand() * 256, 1 + rand() * 2, 2 + rand() * 4);
   }
   for (let i = 0; i < 26; i += 1) {
     ctx.fillStyle =
       rand() > 0.5
-        ? `rgba(40, 62, 25, ${0.06 + rand() * 0.08})`
-        : `rgba(128, 132, 70, ${0.05 + rand() * 0.06})`;
+        ? `rgba(63, 72, 44, ${0.025 + rand() * 0.035})`
+        : `rgba(127, 125, 86, ${0.025 + rand() * 0.035})`;
     ctx.beginPath();
     ctx.arc(rand() * 256, rand() * 256, 10 + rand() * 30, 0, Math.PI * 2);
     ctx.fill();
@@ -81,6 +82,55 @@ export function pavingTexture(repeat: number): THREE.CanvasTexture {
   return finish(new THREE.CanvasTexture(element), repeat);
 }
 
+/**
+ * A tileable ripple normal map for the pond and fountain. Each wave uses whole-number
+ * frequencies over the canvas, so the texture repeats without a seam; slopes are encoded as a
+ * tangent-space normal and left linear, unlike the colour maps.
+ */
+export function waterNormalTexture(repeat: number): THREE.CanvasTexture {
+  const size = 128;
+  const [element, ctx] = canvas(size, size);
+  const image = ctx.createImageData(size, size);
+  const waves = [
+    { kx: 2, ky: 1, amp: 0.55, phase: 0 },
+    { kx: -1, ky: 3, amp: 0.4, phase: 1.7 },
+    { kx: 3, ky: -2, amp: 0.3, phase: 4.1 },
+    { kx: -4, ky: -1, amp: 0.22, phase: 2.6 },
+  ];
+  const tau = Math.PI * 2;
+  const slope = 0.055;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      let gx = 0;
+      let gy = 0;
+      for (const wave of waves) {
+        const angle = tau * (wave.kx * (x / size) + wave.ky * (y / size)) + wave.phase;
+        const cosine = Math.cos(angle) * wave.amp * tau;
+        gx += cosine * wave.kx;
+        gy += cosine * wave.ky;
+      }
+      const nx = -gx * slope;
+      const ny = -gy * slope;
+      const length = Math.hypot(nx, ny, 1);
+      const offset = (y * size + x) * 4;
+      image.data[offset] = Math.round(((nx / length) * 0.5 + 0.5) * 255);
+      image.data[offset + 1] = Math.round(((ny / length) * 0.5 + 0.5) * 255);
+      image.data[offset + 2] = Math.round(((1 / length) * 0.5 + 0.5) * 255);
+      image.data[offset + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(element);
+  // Normal maps hold directions, not colour: keep them in linear space.
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(repeat, repeat);
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export function woodTexture(): THREE.CanvasTexture {
   const [element, ctx] = canvas(128, 128);
   const rand = seeded(23);
@@ -105,26 +155,80 @@ export function carpetTexture(hue: number): THREE.CanvasTexture {
   return finish(new THREE.CanvasTexture(element), 3);
 }
 
-/** A dark editor full of plausible code lines; monitors tint it by status. */
-export function codeScreenTexture(): THREE.CanvasTexture {
+/** Small variations between masonry courses keep the exterior legible up close. */
+export function masonryTexture(): THREE.CanvasTexture {
+  const [element, ctx] = canvas(256, 256);
+  const rand = seeded(29);
+  ctx.fillStyle = '#b7ac9a';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let row = 0; row < 8; row += 1) {
+    for (let x = -64; x < 256; x += 64) {
+      const tone = 153 + Math.floor(rand() * 20);
+      ctx.fillStyle = `rgb(${tone + 19}, ${tone + 4}, ${tone - 11})`;
+      ctx.fillRect(x + (row % 2) * 32 + 1, row * 32 + 1, 62, 30);
+    }
+  }
+  for (let i = 0; i < 3400; i += 1) {
+    ctx.fillStyle = `rgba(65, 53, 42, ${rand() * 0.13})`;
+    ctx.fillRect(rand() * 256, rand() * 256, 1, 1);
+  }
+  return finish(new THREE.CanvasTexture(element), 3);
+}
+
+/** Small, offline representations of the windows on a workstation. */
+export function workstationTexture(display: WorkstationDisplay): THREE.CanvasTexture {
   const [element, ctx] = canvas(256, 160);
   const rand = seeded(97);
-  ctx.fillStyle = '#0d1117';
+  ctx.fillStyle = display === 'reading' ? '#d5d9d5' : '#171d22';
   ctx.fillRect(0, 0, 256, 160);
-  ctx.fillStyle = '#161b22';
-  ctx.fillRect(0, 0, 34, 160);
-  const colors = ['#ff7b72', '#79c0ff', '#d2a8ff', '#a5d6ff', '#7ee787', '#e6edf3', '#ffa657'];
-  for (let line = 0; line < 15; line += 1) {
-    const y = 8 + line * 10;
-    ctx.fillStyle = '#484f58';
-    ctx.fillRect(8, y, 16, 4);
-    let x = 42 + Math.floor(rand() * 4) * 10;
-    const tokens = 2 + Math.floor(rand() * 5);
-    for (let t = 0; t < tokens && x < 240; t += 1) {
-      const width = 8 + Math.floor(rand() * 34);
-      ctx.fillStyle = colors[Math.floor(rand() * colors.length)] ?? '#e6edf3';
-      ctx.fillRect(x, y, width, 4);
-      x += width + 6;
+
+  ctx.fillStyle = display === 'reading' ? '#a4ada8' : '#35404a';
+  ctx.fillRect(0, 0, 256, 18);
+  ctx.fillStyle = display === 'reading' ? '#657573' : '#84939d';
+  for (const x of [10, 21, 32]) ctx.fillRect(x, 7, 5, 5);
+
+  if (display === 'editing' || display === 'reading') {
+    ctx.fillStyle = display === 'reading' ? '#b9c3bd' : '#222a32';
+    ctx.fillRect(0, 18, 45, 142);
+    ctx.fillStyle = display === 'reading' ? '#8a9995' : '#576975';
+    for (let y = 31; y < 150; y += 14) ctx.fillRect(9, y, 10 + rand() * 22, 3);
+    if (display === 'reading') {
+      ctx.fillStyle = '#5c6e6c';
+      ctx.fillRect(60, 33, 99, 7);
+      for (let y = 53; y < 150; y += 10) ctx.fillRect(60, y, 65 + rand() * 110, 3);
+    } else {
+      const colors = ['#96bacd', '#a7bc93', '#c19eaa', '#d1b198', '#9dacae'] as const;
+      ctx.fillStyle = '#33444e';
+      ctx.fillRect(45, 92, 211, 10);
+      for (let y = 30; y < 150; y += 10) {
+        let x = 57 + Math.floor(rand() * 4) * 10;
+        for (let token = 0; token < 5 && x < 218; token += 1) {
+          const width = 9 + Math.floor(rand() * 25);
+          ctx.fillStyle = colors[token] ?? colors[0];
+          ctx.fillRect(x, y, width, 4);
+          x += width + 6;
+        }
+      }
+    }
+  } else if (display === 'terminal') {
+    ctx.fillStyle = '#89ab92';
+    for (let y = 32; y < 124; y += 11) {
+      ctx.fillRect(14, y, 6, 4);
+      ctx.fillRect(28, y, 42 + rand() * 157, 3);
+    }
+    ctx.fillRect(14, 131, 7, 8);
+  } else {
+    // A compact message panel, with the warning treatment confined to the window.
+    ctx.fillStyle = '#283139';
+    ctx.fillRect(32, 46, 192, 68);
+    ctx.fillStyle = display === 'warning' ? '#c29a6d' : '#81939e';
+    ctx.fillRect(44, 58, 68, 6);
+    ctx.fillStyle = '#7d8b8e';
+    ctx.fillRect(44, 77, 146, 3);
+    ctx.fillRect(44, 87, 107, 3);
+    if (display === 'warning') {
+      ctx.fillStyle = '#c29a6d';
+      ctx.fillRect(32, 46, 3, 68);
     }
   }
   return finish(new THREE.CanvasTexture(element));

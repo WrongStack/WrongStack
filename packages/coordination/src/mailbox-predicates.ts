@@ -111,6 +111,16 @@ export function normalizeRecipient(to: string, sessionId?: string): string {
   const normalized = trimmed.toLowerCase();
   if (normalized === 'all') return '*';
   if (normalized === '@session') return sessionRecipient(sessionId ?? '');
+  // The `@session:` alias prefix is case-insensitive for the same reason the
+  // two aliases above are, but every reader of the canonical address matches
+  // it case-sensitively: `checkMailboxSendType`'s multi-recipient guard,
+  // `resolveSendType`'s broadcast default, and recipient resolution. Returning
+  // the caller's spelling left `@Session:<id>` as a literal agent id — it
+  // slipped past the `assign`/`steer` guard and was never routed to the
+  // session. Canonicalize the prefix only; session ids are case-sensitive.
+  if (normalized.startsWith(SESSION_RECIPIENT_PREFIX)) {
+    return `${SESSION_RECIPIENT_PREFIX}${trimmed.slice(SESSION_RECIPIENT_PREFIX.length)}`;
+  }
   return trimmed;
 }
 

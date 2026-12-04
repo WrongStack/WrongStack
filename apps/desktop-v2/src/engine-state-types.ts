@@ -101,6 +101,7 @@ export interface EngineState {
   sddAgentText: string;
   specDetails: Record<string, Record<string, unknown>>;
   activity: EngineEvent[];
+  officeRuntime: EngineEvent[];
   /** How full the conversation's context window is. */
   context: ContextUsage;
   /** The running turn's tool calls, thinking and retries, every one of them, oldest first. */

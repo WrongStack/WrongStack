@@ -403,16 +403,20 @@
 .native-composer .composer-chip.model-selector {
   min-width: 0;
   max-width: 240px;
-  padding: 0 9px 0 8px;
-  border-color: color-mix(in srgb, var(--border) 90%, transparent);
+  padding: 0 10px 0 8px;
+  border-color: var(--ds-border-subtle, color-mix(in srgb, var(--border) 90%, transparent));
   border-radius: var(--corner-pill);
-  background: color-mix(in srgb, var(--base) 55%, transparent);
+  background: color-mix(in oklab, var(--base) 62%, transparent);
   color: var(--text);
   font-weight: 500;
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
 }
 .native-composer .composer-chip.model-selector:hover:not(:disabled),
 .native-composer .composer-chip.model-selector[data-state="open"] {
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  border-color: var(--accent-border, color-mix(in srgb, var(--accent) 50%, var(--border)));
+  background: var(--base);
 }
 .model-selector-chevron {
   transition: transform 140ms ease;
@@ -623,9 +627,17 @@
 /* Delivery mode and send: one control group at the row's end. */
 .native-composer .composer-actions > .composer-chip.submit-mode {
   min-height: 30px;
-  padding: 0 4px 0 8px;
-  border-color: color-mix(in srgb, var(--border) 90%, transparent);
+  padding: 0 4px 0 9px;
+  border-color: var(--ds-border-subtle, color-mix(in srgb, var(--border) 90%, transparent));
   border-radius: var(--corner-pill);
+  background: color-mix(in oklab, var(--base) 50%, transparent);
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
+}
+.native-composer .composer-actions > .composer-chip.submit-mode:hover {
+  border-color: var(--ds-border-strong);
+  background: var(--base);
 }
 .native-composer .composer-actions > .composer-chip.submit-mode select {
   max-width: 120px;
@@ -656,12 +668,12 @@
 .native-composer .composer-send {
   display: grid;
   place-items: center;
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  min-height: 32px;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
   padding: 0;
-  border-radius: var(--corner-md);
+  border-radius: var(--corner-pill);
 }
 .native-composer .composer-send:disabled {
   opacity: 0.4;

@@ -255,6 +255,7 @@ export function installSubagentEventBridge(opts: {
       name: e.name,
       durationMs: e.durationMs,
       ok: e.ok,
+      ...(e.settlement === 'blocked_by_hook' ? { blockedByHook: true } : {}),
       input: compactBridgeToolInput(e.input),
       output: compactBridgeToolOutput(e.output),
       outputBytes: e.outputBytes,

@@ -46,6 +46,35 @@ function fleetState(): EngineState {
 }
 
 describe('conversation fleet', () => {
+  it('projects model and memory activity from the same conversation without copying response content', () => {
+    const state = replayEngineBatch(
+      { ...emptyEngineState, sessionId: 's1' },
+      [
+        {
+          type: 'provider.response',
+          at: 1000,
+          payload: {
+            sessionId: 's1',
+            messageId: 'answer',
+            usage: { input: 20, output: 5 },
+            content: 'private text',
+          },
+        },
+        {
+          type: 'memory.event',
+          at: 1100,
+          payload: { sessionId: 'foreign', event: 'memory.injected' },
+        },
+        { type: 'memory.event', at: 1200, payload: { sessionId: 's1', event: 'memory.retrieved' } },
+      ],
+      false,
+    );
+    expect(mergeOfficeFleet([state]).runtimeEvents).toMatchObject([
+      { kind: 'memory:event', label: 'retrieved', data: { sessionId: 's1' } },
+      { kind: 'provider:response', label: '20 in / 5 out', data: { sessionId: 's1' } },
+    ]);
+    expect(JSON.stringify(state.officeRuntime)).not.toContain('private text');
+  });
   it('retains a completed worker and transcript when completion and routine disposal replay in one batch', () => {
     const frames = [
       subagent({ kind: 'spawned', subagentId: 'finished', name: 'Completed worker' }, 1000),

@@ -32,6 +32,35 @@ const ANSI_CONTROL_STRING_RE = new RegExp(
   'g',
 );
 const ANSI_ESCAPE_RE = /\x1b[ -/]*[@-~]/g;
+/**
+ * Unicode bidi and zero-width formatting controls — the "Trojan Source" class.
+ *
+ * They are legal characters, so the printable-character filter below keeps
+ * them: U+202E renders `\u202Egnp.exe` as `exe.png`, and U+200B/U+200D hide a
+ * character boundary outright. In the TUI that text is tool output, a diff and
+ * the confirmation prompt, so the rendered string would differ from the one
+ * being approved. Mirrors `BIDI_AND_ZERO_WIDTH_RE` in
+ * `@wrongstack/core`'s terminal-sanitize.ts (the security-owning copy); this
+ * package sits below core in the dependency graph, so the set is repeated
+ * rather than imported — keep the two definitions identical.
+ *
+ * One TUI-only difference: inside an emoji grapheme (👨‍👩‍👧‍👦, ❤️, tag
+ * flags) the joiners, variation selectors and tag characters are part of the
+ * visible glyph, so they are kept there. Bidi controls are removed everywhere.
+ */
+const BIDI_AND_ZERO_WIDTH_RE = /[\p{Bidi_Control}\p{Default_Ignorable_Code_Point}]/gu;
+const BIDI_CONTROL_RE = /\p{Bidi_Control}/gu;
+const PICTOGRAPHIC_RE = /\p{Extended_Pictographic}/u;
+const HAS_ZERO_WIDTH_RE = /[\p{Bidi_Control}\p{Default_Ignorable_Code_Point}]/u;
+
+function stripZeroWidthOutsideEmoji(value: string): string {
+  if (!HAS_ZERO_WIDTH_RE.test(value)) return value;
+  let out = '';
+  for (const { segment } of GRAPHEME_SEGMENTER.segment(value)) {
+    out += PICTOGRAPHIC_RE.test(segment) ? segment : segment.replace(BIDI_AND_ZERO_WIDTH_RE, '');
+  }
+  return out;
+}
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 const LIGATURE_PAIRS = new Set(['->', '<-', '=>', '<=', '>=', '!=', '==', '~>', '<~']);
@@ -79,11 +108,13 @@ export function sanitizeTerminalText(value: string, tabWidth = 2): string {
     .replace(ANSI_CONTROL_STRING_RE, '')
     .replace(ANSI_RE, '')
     .replace(ANSI_ESCAPE_RE, '')
+    .replace(BIDI_CONTROL_RE, '');
+  const withoutInvisible = stripZeroWidthOutsideEmoji(withoutEscapes)
     .replace(/\t/g, tab)
     .replace(/\r/g, '');
 
   let safe = '';
-  for (const char of withoutEscapes) {
+  for (const char of withoutInvisible) {
     const code = char.codePointAt(0) ?? 0;
     if (char === '\n' || (code >= 0x20 && code !== 0x7f && !(code >= 0x80 && code <= 0x9f))) {
       safe += char;

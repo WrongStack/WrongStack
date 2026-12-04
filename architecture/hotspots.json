@@ -3,7 +3,7 @@
   "thresholdLines": 701,
   "files": {
     "packages/acp/src/agent/protocol-session-management.ts": {
-      "lines": 876,
+      "lines": 877,
       "relativeImports": 3
     },
     "packages/acp/src/agent/server-agent-turn.ts": {
@@ -11,7 +11,7 @@
       "relativeImports": 7
     },
     "packages/acp/src/client/acp-session.ts": {
-      "lines": 1146,
+      "lines": 1169,
       "relativeImports": 27
     },
     "packages/browser-tools/src/manager.ts": {
@@ -178,6 +178,10 @@
       "lines": 1118,
       "relativeImports": 0
     },
+    "packages/project-surfaces/src/office/campus/three/campus-scene.ts": {
+      "lines": 966,
+      "relativeImports": 17
+    },
     "packages/project-surfaces/src/sage/useMemoryManagerState.ts": {
       "lines": 719,
       "relativeImports": 14
@@ -241,6 +245,10 @@
     "packages/tools/src/read.ts": {
       "lines": 760,
       "relativeImports": 5
+    },
+    "packages/tools/src/_util.ts": {
+      "lines": 739,
+      "relativeImports": 3
     },
     "packages/tui/src/reducers/panel-pickers.ts": {
       "lines": 762,
@@ -325,6 +333,10 @@
     "apps/desktop-v2/src/AutomationWorkspace.tsx": {
       "lines": 853,
       "relativeImports": 17
+    },
+    "apps/desktop-v2/src/engine-state.ts": {
+      "lines": 703,
+      "relativeImports": 22
     },
     "apps/desktop-v2/src/EngineWorkspace.tsx": {
       "lines": 797,

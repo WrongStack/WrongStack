@@ -31,13 +31,18 @@ export interface CampusAgent {
   serverId: string;
   officeId: string;
   sessionId?: string | undefined;
+  workingDir?: string | undefined;
   name: string;
   role: AgentVisualRole;
   status: ClientStatus;
   activity: CampusActivity;
   isLeader: boolean;
+  provider?: string | undefined;
   model?: string | undefined;
   task?: string | undefined;
+  taskId?: string | undefined;
+  recentTools?: ResolvedAgent['recentTools'];
+  filesTouched?: string[] | undefined;
   tool?: string | undefined;
   toolCalls: number;
   iteration: number;
@@ -59,6 +64,7 @@ export interface CampusOffice {
   status: ClientStatus;
   sessionId?: string | undefined;
   branch?: string | undefined;
+  todos?: ResolvedClient['todos'];
   slot: BuildingSlot;
   agents: CampusAgent[];
 }
@@ -66,6 +72,7 @@ export interface CampusOffice {
 export interface CampusMachine {
   id: string;
   label: string;
+  provider?: string | undefined;
   agentIds: string[];
   /** Agents on this model working right now. */
   busy: number;
@@ -89,8 +96,8 @@ export interface CampusModel {
   layoutKey: string;
 }
 
-/** How often agents on a break pick a new spot, so the campus keeps moving. */
-const BREAK_ROTATION_MS = 45_000;
+/** An idle agent keeps its seat for a few minutes before it moves elsewhere. */
+const BREAK_ROTATION_MS = 180_000;
 
 function campusActivity(status: ClientStatus): CampusActivity {
   if (status === 'active' || status === 'streaming') return 'working';
@@ -110,16 +117,16 @@ export function stableHash(value: string): number {
 
 /**
  * Seats agents on a break without two sharing a spot. Each agent prefers a spot picked by its
- * id and the current rotation window and probes onwards when it is taken, so the assignment is
- * stable within a window and shuffles between windows.
+ * id and an offset rotation window, so the campus does not move everyone at once.
  */
 function assignBreakSpots(agentIds: string[], spotCount: number, now: number): Map<string, number> {
   const assignment = new Map<string, number>();
   if (spotCount <= 0) return assignment;
-  const rotation = Math.floor(now / BREAK_ROTATION_MS);
   const taken = new Set<number>();
   for (const id of [...agentIds].sort()) {
-    const preferred = (stableHash(id) + rotation * 7) % spotCount;
+    const hash = stableHash(id);
+    const rotation = Math.floor((now + (hash % BREAK_ROTATION_MS)) / BREAK_ROTATION_MS);
+    const preferred = (hash + rotation * 7) % spotCount;
     let spot = preferred;
     // More agents than seats: the overflow shares, still deterministic.
     for (let probe = 0; probe < spotCount && taken.has(spot); probe += 1) {
@@ -138,13 +145,18 @@ function campusAgent(agent: ResolvedAgent, client: ResolvedClient, desk: Spot): 
     serverId: agent.serverId,
     officeId: agent.officeId,
     sessionId: client.sessionId,
+    workingDir: client.workingDir,
     name: agent.name,
     role: agentVisualRole(agent),
     status,
     activity: campusActivity(status),
     isLeader: agent.serverId === 'leader' || agent.serverId.startsWith('leader@'),
+    provider: agent.provider,
     model: agent.model,
     task: agent.currentTask,
+    taskId: agent.taskId,
+    recentTools: agent.recentTools,
+    filesTouched: agent.activity?.filesTouched,
     tool: agent.currentTool,
     toolCalls: agent.toolCalls,
     iteration: agent.iteration,
@@ -207,6 +219,7 @@ export function buildCampusModel(
       status: client.status,
       sessionId: client.sessionId,
       branch: client.branch,
+      todos: client.todos,
       slot,
       agents: officeAgents,
     });
@@ -222,9 +235,10 @@ export function buildCampusModel(
   for (const agent of onBreak) {
     const spot = layout.breakSpots[seats.get(agent.id) ?? 0];
     if (!spot) continue;
-    agent.target = { x: spot.x, z: spot.z, facing: spot.facing, pose: spot.pose };
-    agent.zone = spot.zone;
-    agent.targetDoor = spot.zone === 'kitchen' ? layout.kitchen.door : undefined;
+    const { zone, ...target } = spot;
+    agent.target = target;
+    agent.zone = zone;
+    agent.targetDoor = zone === 'kitchen' ? layout.kitchen.door : undefined;
   }
 
   return {
@@ -244,27 +258,44 @@ export function buildCampusModel(
 
 /** One rack per model in use (busiest first), up to the hall's capacity. */
 export function buildMachines(agents: CampusAgent[], layout: CampusLayout): CampusMachine[] {
-  const byModel = new Map<string, CampusAgent[]>();
+  const byModel = new Map<
+    string,
+    { label: string; provider?: string | undefined; agents: CampusAgent[] }
+  >();
   for (const agent of agents) {
     if (!agent.model || agent.activity === 'away') continue;
-    const label = shortModelName(agent.model, 26);
-    const list = byModel.get(label);
-    if (list) list.push(agent);
-    else byModel.set(label, [agent]);
+    const modelName = agent.provider
+      ? agent.model.startsWith(`${agent.provider}/`)
+        ? agent.model.slice(agent.provider.length + 1)
+        : agent.model
+      : shortModelName(agent.model, Infinity);
+    const id = JSON.stringify([agent.provider ?? '', modelName]);
+    const rack = byModel.get(id);
+    if (rack) rack.agents.push(agent);
+    else
+      byModel.set(id, {
+        label: shortModelName(agent.model, 26),
+        provider: agent.provider,
+        agents: [agent],
+      });
   }
   return [...byModel.entries()]
-    .map(([label, list]) => ({
+    .map(([id, { label, provider, agents: list }]) => ({
+      id: `rack-${id}`,
       label,
+      provider,
       agentIds: list.map((agent) => agent.id),
       busy: list.filter((agent) => agent.activity === 'working').length,
     }))
     .sort(
       (a, b) =>
-        b.busy - a.busy || b.agentIds.length - a.agentIds.length || a.label.localeCompare(b.label),
+        b.busy - a.busy ||
+        b.agentIds.length - a.agentIds.length ||
+        a.label.localeCompare(b.label) ||
+        a.id.localeCompare(b.id),
     )
     .slice(0, RACK_LIMIT)
     .map((machine, index) => ({
-      id: `rack-${machine.label}`,
       ...machine,
       spot: layout.racks[index] ?? layout.racks[0] ?? { x: 0, z: 0, facing: 0, pose: 'stand' },
     }));

@@ -128,18 +128,21 @@
   height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--corner-sm);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
+  transition:
+    background-color 140ms var(--ds-ease),
+    color 140ms var(--ds-ease);
 }
 .session-inspector-rail-tabs > button:hover {
   color: var(--text);
-  background: var(--raised);
+  background: var(--ds-hover, var(--raised));
 }
 .session-inspector-rail-tabs > button[aria-selected="true"] {
-  color: var(--text);
-  background: var(--raised);
+  color: var(--accent);
+  background: color-mix(in oklab, var(--accent-soft) 65%, transparent);
   box-shadow: inset 2px 0 0 var(--accent);
 }
 .session-inspector-rail-label {
@@ -200,7 +203,7 @@
 .session-inspector [hidden] {
   display: none;
 }
-.session-inspector :focus-visible {
+.session-inspector :focus-visible:not(.pane-splitter) {
   outline: 2px solid var(--accent);
   outline-offset: -3px;
 }
@@ -216,7 +219,8 @@
   flex: none;
   flex-wrap: wrap;
   gap: 4px 10px;
-  padding: 10px 12px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--ds-border-subtle);
 }
 .session-inspector .session-agent-heading {
   padding: 0;
@@ -513,7 +517,6 @@
   .session-inspector-rail {
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
   .session-inspector-rail-tabs {
     flex: none;

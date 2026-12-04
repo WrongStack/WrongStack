@@ -5,13 +5,21 @@
  * The campus offers it only behind an explicit "sample agents" toggle, badged as such.
  */
 
-import type { LiveAgent, LiveSession, MailboxAgent, MailboxMessage, SubagentView } from '../types';
+import type {
+  LiveAgent,
+  LiveSession,
+  MailboxAgent,
+  MailboxMessage,
+  SubagentView,
+  VizEvent,
+} from '../types';
 
 export interface SampleOffice {
   sessions: LiveSession[];
   fleet: ReadonlyMap<string, SubagentView>;
   mailboxMessages: MailboxMessage[];
   mailboxAgents: MailboxAgent[];
+  events: VizEvent[];
 }
 
 const TOOLS = [
@@ -22,13 +30,16 @@ const TOOLS = [
   'web_search',
   'write_file',
   'codebase_search',
+  'memory_search',
+  'kanban_read',
+  'github_list_issues',
 ];
 
 interface SampleAgentSpec {
   id: string;
   name: string;
   model: string;
-  /** Seconds per status phase; agents cycle working → idle (and some → failed). */
+  /** Seconds per cycle, long enough for a walk and a break before returning to work. */
   period: number;
   offset: number;
   canFail?: boolean;
@@ -56,24 +67,24 @@ const SESSIONS: SampleSessionSpec[] = [
         id: 'leader',
         name: 'Leader',
         model: 'claude-opus-5-5',
-        period: 50,
-        offset: 0,
+        period: 152,
+        offset: 48,
         task: 'Ship checkout v2',
       },
       {
         id: 'sample-ada',
         name: 'Ada',
         model: 'claude-sonnet-5-5',
-        period: 34,
-        offset: 7,
+        period: 180,
+        offset: 106,
         task: 'Refactor cart reducer',
       },
       {
         id: 'sample-turing',
         name: 'Turing',
         model: 'gpt-5.4',
-        period: 41,
-        offset: 19,
+        period: 166,
+        offset: 36,
         canFail: true,
         task: 'Fix flaky payment test',
       },
@@ -81,8 +92,8 @@ const SESSIONS: SampleSessionSpec[] = [
         id: 'sample-lovelace',
         name: 'Lovelace',
         model: 'claude-haiku-5-5',
-        period: 27,
-        offset: 3,
+        period: 138,
+        offset: 71,
         task: 'Write migration notes',
       },
     ],
@@ -98,24 +109,24 @@ const SESSIONS: SampleSessionSpec[] = [
         id: 'leader',
         name: 'Leader',
         model: 'claude-sonnet-5-5',
-        period: 45,
-        offset: 11,
+        period: 162,
+        offset: 51,
         task: 'Build 3D campus view',
       },
       {
         id: 'sample-hopper',
         name: 'Hopper',
         model: 'claude-sonnet-5-5',
-        period: 30,
-        offset: 5,
+        period: 136,
+        offset: 60,
         task: 'Model the kitchen',
       },
       {
         id: 'sample-knuth',
         name: 'Knuth',
         model: 'gemini-3-pro',
-        period: 38,
-        offset: 23,
+        period: 158,
+        offset: 115,
         canFail: true,
         task: 'Profile frame budget',
       },
@@ -132,16 +143,16 @@ const SESSIONS: SampleSessionSpec[] = [
         id: 'leader',
         name: 'Leader',
         model: 'gpt-5.4-mini',
-        period: 60,
-        offset: 30,
+        period: 172,
+        offset: 68,
         task: 'Bump dependencies',
       },
       {
         id: 'sample-dijkstra',
         name: 'Dijkstra',
         model: 'gpt-5.4-mini',
-        period: 36,
-        offset: 14,
+        period: 146,
+        offset: 28,
         task: 'Audit lockfile drift',
       },
     ],
@@ -174,16 +185,35 @@ const MAIL_SUBJECTS = [
 ] as const;
 
 /** The sample office at `now` (ms). */
-export function sampleOffice(now: number): SampleOffice {
-  const seconds = Math.floor(now / 1000);
+export function sampleOffice(now: number, playbackStart = 0): SampleOffice {
+  const seconds = Math.floor(Math.max(0, now - playbackStart) / 1000);
   const fleet = new Map<string, SubagentView>();
   const startedAt = new Date(now - 47 * 60_000).toISOString();
 
   const sessions: LiveSession[] = SESSIONS.map((session) => {
     const agents: LiveAgent[] = session.agents.map((spec, index) => {
-      const { status, tick } = phase(spec, seconds);
+      const phaseState = phase(spec, seconds);
+      const beat = seconds % 30;
+      const checkoutIncident =
+        spec.id === 'sample-turing' && phaseState.status === 'running' && beat >= 10 && beat < 14;
+      const status = checkoutIncident ? 'failed' : phaseState.status;
+      const { tick } = phaseState;
       const tool = TOOLS[(tick + index + Math.floor(seconds / 6)) % TOOLS.length];
       const toolCalls = 12 + tick * 7 + index * 3;
+      const completedAt =
+        playbackStart +
+        Math.floor((now - playbackStart - index * 700) / 8_000) * 8_000 +
+        index * 700;
+      const receiptTool =
+        TOOLS[(Math.floor(completedAt / 6_000) + index) % TOOLS.length] ?? 'read_file';
+      const input = receiptTool.endsWith('_file')
+        ? { path: `src/${session.clientType}/workspace.ts`, line: 12 + index }
+        : undefined;
+      const provider = spec.model.startsWith('claude')
+        ? 'anthropic'
+        : spec.model.startsWith('gemini')
+          ? 'google'
+          : 'openai';
       const agent: LiveAgent = {
         id: spec.id,
         name: spec.name,
@@ -197,6 +227,21 @@ export function sampleOffice(now: number): SampleOffice {
         tokensOut: toolCalls * 310,
         ctxPct: Math.min(96, 18 + ((tick * 13 + index * 9) % 70)),
         model: spec.model,
+        provider,
+        recentTools:
+          status === 'running' && spec.id === 'sample-dijkstra'
+            ? [
+                {
+                  id: `sample-tool-${completedAt}`,
+                  name: receiptTool,
+                  input,
+                  startedAt: completedAt - 180,
+                  completedAt,
+                  durationMs: 180,
+                  ok: true,
+                },
+              ]
+            : [],
         lastActivityAt: new Date(now - (status === 'running' ? 2_000 : 40_000)).toISOString(),
       };
       if (spec.id !== 'leader') {
@@ -206,6 +251,7 @@ export function sampleOffice(now: number): SampleOffice {
           sessionId: session.sessionId,
           name: spec.name,
           status: status === 'idle' ? 'completed' : status,
+          provider,
           model: spec.model,
           description: spec.task,
           iteration: agent.iterations ?? 0,
@@ -260,7 +306,7 @@ export function sampleOffice(now: number): SampleOffice {
       readBy: i > 1 ? { [to]: new Date(now).toISOString() } : {},
       readByCount: i > 1 ? 1 : 0,
       completed: false,
-      timestamp: new Date(n * 9_000).toISOString(),
+      timestamp: new Date(playbackStart + n * 9_000).toISOString(),
     });
   }
 
@@ -276,5 +322,77 @@ export function sampleOffice(now: number): SampleOffice {
     })),
   );
 
-  return { sessions, fleet, mailboxMessages, mailboxAgents };
+  const briefing: Array<{
+    offset: number;
+    kind: VizEvent['kind'];
+    agentIndex: number;
+    label: string;
+    data?: Record<string, unknown>;
+  }> = [
+    { offset: 1_000, kind: 'provider:call', agentIndex: 1, label: 'Planning checkout migration' },
+    { offset: 3_900, kind: 'provider:response', agentIndex: 1, label: '2,840 in / 320 out' },
+    { offset: 6_200, kind: 'memory:event', agentIndex: 2, label: 'checkout invariants retrieved' },
+    {
+      offset: 9_400,
+      kind: 'tool:executed',
+      agentIndex: 2,
+      label: 'edit',
+      data: { ok: false, blockedByHook: true, input: { path: 'src/checkout/payment.ts' } },
+    },
+    {
+      offset: 13_600,
+      kind: 'tool:executed',
+      agentIndex: 1,
+      label: 'read',
+      data: { ok: true, input: { path: 'src/checkout/fixtures.ts' } },
+    },
+    {
+      offset: 15_200,
+      kind: 'tool:executed',
+      agentIndex: 2,
+      label: 'edit',
+      data: { ok: true, input: { path: 'src/checkout/fixtures.ts' } },
+    },
+    {
+      offset: 17_200,
+      kind: 'tool:executed',
+      agentIndex: 3,
+      label: 'kanban_task_update',
+      data: { ok: true },
+    },
+    {
+      offset: 22_100,
+      kind: 'tool:executed',
+      agentIndex: 2,
+      label: 'github_pull_request_read',
+      data: { ok: true },
+    },
+    { offset: 25_500, kind: 'provider:response', agentIndex: 3, label: '1,105 in / 154 out' },
+  ];
+  const cycleMs = 30_000;
+  const cycleStart = playbackStart + Math.floor((now - playbackStart) / cycleMs) * cycleMs;
+  const team = sessions[0];
+  const events: VizEvent[] = team
+    ? [cycleStart, cycleStart - cycleMs]
+        .flatMap((start) =>
+          briefing.flatMap((beat) => {
+            const timestamp = start + beat.offset;
+            const agentId = team.agents[beat.agentIndex]?.id;
+            if (!agentId || timestamp > now || timestamp < playbackStart) return [];
+            const id = `sample-beat:${timestamp}`;
+            return [
+              {
+                id,
+                kind: beat.kind,
+                timestamp,
+                source: beat.label,
+                label: beat.label,
+                data: { id, agentId, sessionId: team.sessionId, name: beat.label, ...beat.data },
+              },
+            ];
+          }),
+        )
+        .sort((a, b) => b.timestamp - a.timestamp)
+    : [];
+  return { sessions, fleet, mailboxMessages, mailboxAgents, events };
 }

@@ -19,6 +19,10 @@
   width: 2px;
   content: "";
   pointer-events: none;
+  transition:
+    background-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    width 140ms var(--ds-ease);
 }
 .pane-splitter[data-side="left"]::after {
   right: 0;
@@ -26,10 +30,19 @@
 .pane-splitter[data-side="right"]::after {
   left: 0;
 }
-.pane-splitter:is(:hover, :focus-visible, [data-dragging])::after {
+.pane-splitter:is(:hover, [data-dragging])::after {
   background: var(--accent);
 }
 .pane-splitter:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: none;
+}
+.pane-splitter:focus-visible::after {
+  width: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 28%, transparent);
+}
+:root[data-contrast="more"] .pane-splitter:focus-visible::after {
+  width: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
 }

@@ -26,6 +26,7 @@ export interface OfficeToolCall {
   toolName: string;
   kind: OfficeToolKind;
   status: 'running' | 'succeeded' | 'failed';
+  blockedByHook?: boolean | undefined;
   startedAt: number;
   completedAt?: number | undefined;
   durationMs?: number | undefined;
@@ -380,6 +381,7 @@ function normalizeToolEvent(event: VizEvent): OfficeToolCall | null {
     toolName,
     kind,
     status,
+    ...(data['blockedByHook'] === true ? { blockedByHook: true } : {}),
     startedAt:
       status === 'running' ? event.timestamp : Math.max(0, event.timestamp - (durationMs ?? 0)),
     ...(status === 'running' ? {} : { completedAt: event.timestamp }),
@@ -404,6 +406,7 @@ interface SnapshotToolReceipt {
   startedAt?: number | undefined;
   durationMs?: number | undefined;
   ok?: boolean | undefined;
+  blockedByHook?: boolean | undefined;
   input?: unknown | undefined;
   output?: string | undefined;
   inputLines?: number | undefined;

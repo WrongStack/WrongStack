@@ -437,14 +437,17 @@ describe('setupEvents worklist board pairing', () => {
         sessionId: 'sess-b',
         id: 't1',
         name: 'todo',
-        ok: true,
+        ok: false,
+        settlement: 'blocked_by_hook',
         durationMs: 1,
       });
       expect(todosFrames(broadcast)).toEqual([]);
-      // The event itself is honest data and still goes out.
-      expect(
-        broadcast.mock.calls.some(([, msg]) => (msg as { type: string }).type === 'tool.executed'),
-      ).toBe(true);
+      expect(broadcast.mock.calls.map(([, msg]) => msg)).toContainEqual(
+        expect.objectContaining({
+          type: 'tool.executed',
+          payload: expect.objectContaining({ id: 't1', ok: false, blockedByHook: true }),
+        }),
+      );
     } finally {
       dispose();
     }

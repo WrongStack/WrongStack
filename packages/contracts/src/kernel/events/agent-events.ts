@@ -336,6 +336,7 @@ export interface AgentEventMap {
     name: string;
     durationMs: number;
     ok: boolean;
+    blockedByHook?: boolean | undefined;
     input?: unknown | undefined;
     output?: string | undefined;
     outputBytes?: number | undefined;

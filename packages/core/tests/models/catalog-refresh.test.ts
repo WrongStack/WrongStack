@@ -3,7 +3,12 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import type { ModelsDevPayload, ModelsRegistry } from '@wrongstack/contracts/types/models-registry';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { refreshCatalogIfStale, startCatalog } from '../../src/models/catalog-refresh.js';
+import {
+  ensureCatalogLoaded,
+  lookupCatalogModel,
+  refreshCatalogIfStale,
+  startCatalog,
+} from '../../src/models/catalog-refresh.js';
 import { DefaultModelsRegistry } from '../../src/models/models-registry.js';
 
 function payload(context: number): ModelsDevPayload {
@@ -354,5 +359,86 @@ describe('startCatalog', () => {
 
     expect(result.mode).toBe('foreground');
     expect(registry.refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ensureCatalogLoaded (cache-first custom-model reads)', () => {
+  it('serves the on-disk catalog with no network I/O when the TTL is 0', async () => {
+    await writeCache(cacheFile, payload(100_000), 2 * 24 * 3600 * 1000);
+    const fetchImpl = vi.fn(async () => {
+      throw new Error('must not fetch');
+    });
+    // `ttlSeconds: 0` is the CLI boot registry: every read used to refetch.
+    const registry = new DefaultModelsRegistry({ cacheFile, ttlSeconds: 0, fetchImpl });
+
+    await expect(ensureCatalogLoaded(registry)).resolves.toBe('cache');
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect((await registry.getModel('anthropic', 'model-a'))?.capabilities.maxContext).toBe(
+      100_000,
+    );
+  });
+
+  it('fetches once when there is no usable cache, then reuses the payload', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(payload(200_000)));
+    const registry = new DefaultModelsRegistry({ cacheFile, ttlSeconds: 0, fetchImpl });
+
+    await expect(ensureCatalogLoaded(registry)).resolves.toBe('fetched');
+    await expect(ensureCatalogLoaded(registry)).resolves.toBe('cache');
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports "unavailable" instead of throwing when the cache is missing and the network is down', async () => {
+    const registry = new DefaultModelsRegistry({
+      cacheFile,
+      ttlSeconds: 0,
+      fetchImpl: async () => {
+        throw new Error('offline');
+      },
+    });
+
+    await expect(ensureCatalogLoaded(registry)).resolves.toBe('unavailable');
+  });
+
+  it('falls back to load() for registries without loadCached', async () => {
+    const registry: ModelsRegistry & { load: ReturnType<typeof vi.fn> } = {
+      load: vi.fn(async () => payload(50_000)),
+      refresh: vi.fn(async () => ({})),
+      listProviders: vi.fn(async () => []),
+      getProvider: vi.fn(),
+      getModel: vi.fn(),
+      suggestModel: vi.fn(),
+      ageSeconds: vi.fn(async () => 0),
+    };
+
+    await expect(ensureCatalogLoaded(registry)).resolves.toBe('fetched');
+    expect(registry.load).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('lookupCatalogModel (extra/custom model forms)', () => {
+  it('resolves a model from the cache without downloading models.dev', async () => {
+    await writeCache(cacheFile, payload(128_000), 3 * 3600 * 1000);
+    const fetchImpl = vi.fn(async () => {
+      throw new Error('must not fetch');
+    });
+    const registry = new DefaultModelsRegistry({ cacheFile, ttlSeconds: 0, fetchImpl });
+
+    const model = await lookupCatalogModel(registry, 'anthropic', 'model-a');
+
+    expect(model?.capabilities.maxContext).toBe(128_000);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('resolves undefined offline instead of failing the form', async () => {
+    const registry = new DefaultModelsRegistry({
+      cacheFile,
+      ttlSeconds: 0,
+      fetchImpl: async () => {
+        throw new Error('offline');
+      },
+    });
+
+    await expect(lookupCatalogModel(registry, 'anthropic', 'model-a')).resolves.toBeUndefined();
   });
 });

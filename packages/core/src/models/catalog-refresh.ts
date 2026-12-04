@@ -1,5 +1,5 @@
 import type { Logger } from '@wrongstack/contracts/types/logger';
-import type { ModelsRegistry } from '@wrongstack/contracts/types/models-registry';
+import type { ModelsRegistry, ResolvedModel } from '@wrongstack/contracts/types/models-registry';
 import { toErrorMessage } from '../utils/error.js';
 
 /**
@@ -12,6 +12,69 @@ export const RECENT_CATALOG_REFRESH_SECONDS = 10 * 60;
 export const BACKGROUND_CATALOG_REFRESH_INTERVAL_MS = 30 * 60 * 1000;
 
 export type CatalogRefreshOutcome = 'refreshed' | 'recent';
+
+/** How a cache-first read obtained the catalog (or that it could not). */
+export type CatalogEnsureOutcome = 'cache' | 'fetched' | 'unavailable';
+
+/**
+ * Make the catalog readable WITHOUT paying for a models.dev download when a
+ * usable copy already exists.
+ *
+ * Extra/custom model workflows (`models add`, `models caps`, the provider
+ * editor's model form) only need reference values — a context window, a price.
+ * A short-lived CLI process used to force a fresh 3.45 MB fetch on first read
+ * (the boot registry runs with `ttlSeconds: 0`), so adding one model cost a
+ * network round-trip, and an offline machine paid the full timeout. This
+ * serves the on-disk cache first — the same catalog a REPL boot uses, within
+ * the registry's stale-age limit — and touches the network only when there is
+ * no usable copy.
+ *
+ * Never throws: a workflow that cannot read the catalog degrades to its own
+ * "not in catalog" path instead of failing. Callers that need current data use
+ * `registry.refresh()` (or `wstack models refresh`) explicitly.
+ */
+export async function ensureCatalogLoaded(registry: ModelsRegistry): Promise<CatalogEnsureOutcome> {
+  // Already live in this process (the REPL, a server, or an earlier read in a
+  // multi-step workflow): reuse it rather than re-reading the cache file.
+  if ((registry.catalogGeneration?.() ?? 0) > 0) return 'cache';
+  if (typeof registry.loadCached === 'function') {
+    try {
+      if (await registry.loadCached()) return 'cache';
+    } catch {
+      // A poisoned or unreadable cache file must not block the network path.
+    }
+  }
+  try {
+    await registry.load();
+    return 'fetched';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+/**
+ * Cache-first single-model lookup for the extra/custom model forms.
+ *
+ * Resolves `undefined` when the catalog cannot be read at all, so a form that
+ * shows "catalog reference: ?" keeps working offline instead of throwing out
+ * of the workflow.
+ */
+export async function lookupCatalogModel(
+  registry: ModelsRegistry,
+  providerId: string,
+  modelId: string,
+): Promise<ResolvedModel | undefined> {
+  const outcome = await ensureCatalogLoaded(registry);
+  // `unavailable` with a real `load` means the catalog could not be read at
+  // all. A registry without one (a stub or a host-provided minimal registry)
+  // answers model reads directly, so ask it rather than assuming failure.
+  if (outcome === 'unavailable' && typeof registry.load === 'function') return undefined;
+  try {
+    return await registry.getModel(providerId, modelId);
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Refresh the catalog unless the last successful fetch is younger than

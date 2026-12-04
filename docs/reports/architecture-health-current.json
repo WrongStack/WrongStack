@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T15:40:58.516Z",
+  "generatedAt": "2026-12-04T02:08:01.917Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 51,
-    "sourceFiles": 6814,
-    "testFiles": 6744,
-    "sourceLines": 1398811,
+    "sourceFiles": 6824,
+    "testFiles": 6756,
+    "sourceLines": 1402387,
     "workspaceEdges": 268,
-    "moduleEdges": 20098,
+    "moduleEdges": 20149,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 27,
+    "testsWithoutTypecheck": 28,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1096
+    "testOnlyExports": 1101
   },
   "errors": [],
   "packageCycles": [],
@@ -93,7 +93,7 @@
       "name": "@wrongstack/acp",
       "dir": "packages/acp",
       "sourceFiles": 70,
-      "testFiles": 99,
+      "testFiles": 102,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -109,7 +109,7 @@
         {
           "path": "packages/acp/tsconfig.test.json",
           "error": null,
-          "testFiles": 99
+          "testFiles": 102
         }
       ]
     },
@@ -313,7 +313,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 115,
-      "testFiles": 26,
+      "testFiles": 27,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -377,7 +377,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 193,
-      "testFiles": 251,
+      "testFiles": 252,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -395,7 +395,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 251
+          "testFiles": 252
         }
       ]
     },
@@ -767,7 +767,7 @@
       "name": "@wrongstack/primitives",
       "dir": "packages/primitives",
       "sourceFiles": 27,
-      "testFiles": 55,
+      "testFiles": 56,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -778,15 +778,15 @@
         {
           "path": "packages/primitives/tsconfig.test.json",
           "error": null,
-          "testFiles": 55
+          "testFiles": 56
         }
       ]
     },
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 309,
-      "testFiles": 63,
+      "sourceFiles": 319,
+      "testFiles": 66,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -804,7 +804,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 63
+          "testFiles": 66
         }
       ]
     },
@@ -812,7 +812,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 161,
-      "testFiles": 165,
+      "testFiles": 166,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -826,7 +826,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 165
+          "testFiles": 166
         }
       ]
     },
@@ -999,7 +999,7 @@
       "name": "@wrongstack/security-scanner",
       "dir": "packages/security-scanner",
       "sourceFiles": 21,
-      "testFiles": 45,
+      "testFiles": 46,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -1013,7 +1013,7 @@
         {
           "path": "packages/security-scanner/tsconfig.test.json",
           "error": null,
-          "testFiles": 45
+          "testFiles": 46
         }
       ]
     },
@@ -1201,7 +1201,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 826,
-      "testFiles": 615,
+      "testFiles": 616,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1227,7 +1227,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 615
+          "testFiles": 616
         }
       ]
     },
@@ -4238,6 +4238,12 @@
         ]
       },
       {
+        "file": "packages/acp/tests/acp-session-host-timeout.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/acp/tests/acp-session-initial-mode.test.ts",
         "projects": [
           "root-node"
@@ -4514,6 +4520,12 @@
         ]
       },
       {
+        "file": "packages/acp/tests/terminal-ownership-nonstring-id.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/acp/tests/terminal-server-coverage.test.ts",
         "projects": [
           "root-node"
@@ -4533,6 +4545,12 @@
       },
       {
         "file": "packages/acp/tests/terminal-server.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/acp/tests/terminal-wait-timeout.test.ts",
         "projects": [
           "root-node"
         ]
@@ -10952,6 +10970,12 @@
         ]
       },
       {
+        "file": "packages/codebase/tests/yaml-parser-block-scalar.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/contracts/src/kernel/__tests__/pipeline-inflight.test.ts",
         "projects": [
           "root-node"
@@ -12099,6 +12123,12 @@
       },
       {
         "file": "packages/coordination/tests/mailbox-project-server.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/mailbox-recipient-canonicalization.test.ts",
         "projects": [
           "root-node"
         ]
@@ -23744,6 +23774,12 @@
         ]
       },
       {
+        "file": "packages/primitives/tests/scrubber-api-key-header-text.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/primitives/tests/scrubber-aws-stripe-coverage.test.ts",
         "projects": [
           "root-node"
@@ -23984,6 +24020,18 @@
         ]
       },
       {
+        "file": "packages/project-surfaces/tests/office-campus-actors.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/office-campus-ambience.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/project-surfaces/tests/office-campus-model.test.ts",
         "projects": [
           "root-node"
@@ -23991,6 +24039,12 @@
       },
       {
         "file": "packages/project-surfaces/tests/office-campus-nav.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/office-campus-operations.test.ts",
         "projects": [
           "root-node"
         ]
@@ -24537,6 +24591,12 @@
       },
       {
         "file": "packages/providers/tests/kimi-quota-timeout-neg.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/kiro-refresh-abort-and-rate-hint.test.ts",
         "projects": [
           "root-node"
         ]
@@ -27753,6 +27813,12 @@
       },
       {
         "file": "packages/security-scanner/tests/detector.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/security-scanner/tests/file-gathering-glob-redos.test.ts",
         "projects": [
           "root-node"
         ]
@@ -38756,6 +38822,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/components/file-mention-picker-a11y.test.tsx",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/components/file-menu-focus.test.tsx",
         "projects": [
           "webui-jsdom"
@@ -42055,6 +42127,13 @@
         "typecheckProjects": []
       },
       {
+        "file": "packages/codebase/tests/yaml-parser-block-scalar.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
         "file": "packages/wrongtrace/tests/wrongtrace-timeout-nan.test.ts",
         "runtimeProjects": [
           "root-node"
@@ -43201,7 +43280,7 @@
   "hotspotCandidates": [
     {
       "file": "packages/acp/src/agent/protocol-session-management.ts",
-      "lines": 876,
+      "lines": 877,
       "relativeImports": 3
     },
     {
@@ -43211,7 +43290,7 @@
     },
     {
       "file": "packages/acp/src/client/acp-session.ts",
-      "lines": 1146,
+      "lines": 1169,
       "relativeImports": 27
     },
     {
@@ -43420,6 +43499,11 @@
       "relativeImports": 0
     },
     {
+      "file": "packages/project-surfaces/src/office/campus/three/campus-scene.ts",
+      "lines": 966,
+      "relativeImports": 17
+    },
+    {
       "file": "packages/project-surfaces/src/sage/useMemoryManagerState.ts",
       "lines": 719,
       "relativeImports": 14
@@ -43498,6 +43582,11 @@
       "file": "packages/tools/src/read.ts",
       "lines": 760,
       "relativeImports": 5
+    },
+    {
+      "file": "packages/tools/src/_util.ts",
+      "lines": 739,
+      "relativeImports": 3
     },
     {
       "file": "packages/tui/src/reducers/panel-pickers.ts",
@@ -43605,6 +43694,11 @@
       "relativeImports": 17
     },
     {
+      "file": "apps/desktop-v2/src/engine-state.ts",
+      "lines": 703,
+      "relativeImports": 22
+    },
+    {
       "file": "apps/desktop-v2/src/EngineWorkspace.tsx",
       "lines": 797,
       "relativeImports": 61
@@ -43702,14 +43796,14 @@
       "relativeImports": 2
     },
     {
+      "file": "packages/acp/src/client/acp-session.ts",
+      "lines": 1169,
+      "relativeImports": 27
+    },
+    {
       "file": "packages/core/src/execution/design-md.ts",
       "lines": 1162,
       "relativeImports": 2
-    },
-    {
-      "file": "packages/acp/src/client/acp-session.ts",
-      "lines": 1146,
-      "relativeImports": 27
     },
     {
       "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
@@ -43730,6 +43824,11 @@
       "file": "packages/webui/src/components/ChimeraReviewsView.tsx",
       "lines": 1042,
       "relativeImports": 3
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/three/campus-scene.ts",
+      "lines": 966,
+      "relativeImports": 17
     },
     {
       "file": "apps/desktop-v2/src/ProjectChimera.tsx",
@@ -43768,7 +43867,7 @@
     },
     {
       "file": "packages/acp/src/agent/protocol-session-management.ts",
-      "lines": 876,
+      "lines": 877,
       "relativeImports": 3
     },
     {
@@ -43935,11 +44034,6 @@
       "file": "packages/fleet/src/host-skill-companion.ts",
       "lines": 756,
       "relativeImports": 3
-    },
-    {
-      "file": "apps/desktop-v2/src/ProjectSessionHistory.tsx",
-      "lines": 754,
-      "relativeImports": 16
     }
   ],
   "testOnlyExports": [
@@ -46422,6 +46516,26 @@
     {
       "file": "packages/project-surfaces/src/lib/model-calendar.ts",
       "name": "isCalendarRuleBlocking"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/three/sky.ts",
+      "name": "nightFactor"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/three/sky.ts",
+      "name": "sunElevation"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/three/tour.ts",
+      "name": "TOUR_HOLD"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/three/tour.ts",
+      "name": "TOUR_TRAVEL"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/three/tour.ts",
+      "name": "tourPose"
     },
     {
       "file": "packages/project-surfaces/src/office/OfficeMapCanvas/mail-wires.ts",

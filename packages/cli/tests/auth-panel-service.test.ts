@@ -39,6 +39,10 @@ function makeModelsRegistry(
   models: Array<Partial<ResolvedModel> & { providerId: string; modelId: string }> = [],
 ): ModelsRegistry {
   return {
+    // A usable on-disk catalog is the normal case; `load` (the network path)
+    // must stay untouched by the custom-model forms.
+    loadCached: vi.fn(async () => true),
+    load: vi.fn(async () => ({})),
     getProvider: vi.fn(async (id: string) => catalog.find((p) => p.id === id)),
     listProviders: vi.fn(async () => catalog as ResolvedProvider[]),
     getModel: vi.fn(async (providerId: string, modelId: string) =>
@@ -68,13 +72,14 @@ async function setup(
     await fs.writeFile(configPath, JSON.stringify(opts.preExisting), { mode: 0o600 });
   }
   const vault = new DefaultSecretVault({ keyFile: path.join(tmpDir, '.key') });
+  const modelsRegistry = makeModelsRegistry(opts.catalog ?? [], opts.models ?? []);
   const host = createAuthPanelHost({
     vault,
-    modelsRegistry: makeModelsRegistry(opts.catalog ?? [], opts.models ?? []),
+    modelsRegistry,
     profileConfigPath: configPath,
     onProvidersChanged: opts.onProvidersChanged,
   });
-  return { host, configPath, rootConfigPath };
+  return { host, configPath, rootConfigPath, modelsRegistry };
 }
 
 /** Scripted AuthFlowIo: each prompt consumes the next answer (Error → reject). */
@@ -752,5 +757,19 @@ describe('model ops — editModelDetails field-group prompts + catalog reference
     const { io, log } = makeIo(['', '', '', '', '']);
     await host.editModelDetails('anthropic', 'claude-sonnet-4-6', io);
     expect(log.some((l) => l.includes('no catalog entry'))).toBe(true);
+  });
+
+  it('reads catalog reference values from the cache instead of downloading models.dev', async () => {
+    const { host, modelsRegistry } = await setup({
+      preExisting: MODEL_CONFIG,
+      models: [CATALOG_MODEL],
+    });
+    const { io, log } = makeIo(['', '', '', '', '']);
+    await host.editModelDetails('anthropic', 'claude-sonnet-4-6', io);
+
+    expect(log.some((l) => l.includes('Catalog reference: ctx=200000, out=8192'))).toBe(true);
+    // Cache-first: opening the custom-model form must not force the network path.
+    expect(modelsRegistry.loadCached).toHaveBeenCalled();
+    expect(modelsRegistry.load).not.toHaveBeenCalled();
   });
 });

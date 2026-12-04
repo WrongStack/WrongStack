@@ -256,3 +256,68 @@ describe('DefaultLogger secret redaction (WS-SEC-07)', () => {
     expect(fs.existsSync(`${logFile}.1`)).toBe(true);
   });
 });
+
+/**
+ * The class contract says a log call must never crash the host. `redactValue`
+ * preserves object identity, so a self-referencing `ctx` or binding used to
+ * reach `JSON.stringify` still cyclic and throw `TypeError` from the caller's
+ * own stack. Both sinks now serialize through the cycle-safe helper.
+ */
+describe('DefaultLogger host safety (cyclic context)', () => {
+  let tmp: string;
+
+  beforeEach(async () => {
+    tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'wstack-log-cyclic-'));
+  });
+
+  afterEach(async () => {
+    await fsp.rm(tmp, { recursive: true, force: true });
+  });
+
+  function cyclicContext(): Record<string, unknown> {
+    const cyclic: Record<string, unknown> = { step: 'boom' };
+    cyclic['self'] = cyclic;
+    return cyclic;
+  }
+
+  it('does not throw on a cyclic ctx, and records the cycle', async () => {
+    const logFile = path.join(tmp, 'ctx.log');
+    const log = new DefaultLogger({ level: 'info', file: logFile, stderr: false });
+
+    expect(() => log.info('cyclic-ctx', cyclicContext())).not.toThrow();
+    await log.flush();
+
+    const entry = JSON.parse(fs.readFileSync(logFile, 'utf8').trim());
+    expect(entry.msg).toBe('cyclic-ctx');
+    expect(entry.ctx.self).toBe('[Circular]');
+  });
+
+  it('does not throw on a cyclic child binding', async () => {
+    const logFile = path.join(tmp, 'binding.log');
+    const root = new DefaultLogger({ level: 'info', file: logFile, stderr: false });
+    const log = root.child({ payload: cyclicContext() });
+
+    expect(() => log.info('cyclic-binding')).not.toThrow();
+    await root.flush();
+
+    const entry = JSON.parse(fs.readFileSync(logFile, 'utf8').trim());
+    expect(entry.payload.self).toBe('[Circular]');
+  });
+
+  it('does not throw on a cyclic ctx through the JSON stderr sink', () => {
+    const writes: string[] = [];
+    const orig = process.stderr.write.bind(process.stderr);
+    process.stderr.write = ((chunk: unknown) => {
+      writes.push(String(chunk));
+      return true;
+    }) as typeof process.stderr.write;
+    try {
+      const log = new DefaultLogger({ level: 'info', format: 'json' });
+      expect(() => log.info('cyclic-stderr', cyclicContext())).not.toThrow();
+    } finally {
+      process.stderr.write = orig;
+    }
+
+    expect(writes.join('')).toContain('[Circular]');
+  });
+});

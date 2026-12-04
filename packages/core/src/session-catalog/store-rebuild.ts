@@ -70,10 +70,11 @@ export function summarizeTranscriptFile(transcriptFilePath: string, id: string):
     // must report the same counts whether the file-backed store scanned it or
     // the SQLite catalog rebuilt it — including failed tool calls and file
     // changes, and including the shared `count > 0 ? count : undefined`
-    // emission shape for every optional counter. Legacy journals use
-    // user_input/llm_response; modern journals use message_appended.
+    // emission shape for every optional counter. A message is counted from the
+    // FIRST record the writer emits for it (`user_input` / `llm_response`);
+    // `message_appended` is the exact-state projection of that same message, so
+    // counting it as well double-counted every modern journal.
     if (event.type === 'user_input') messageCount++;
-    if (event.type === 'message_appended' && event.version === 1 && event.message) messageCount++;
     if (event.type === 'llm_response') {
       messageCount++;
       tokenTotal += totalUsageTokens(event.usage);

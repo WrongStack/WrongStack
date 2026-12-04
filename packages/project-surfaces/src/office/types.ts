@@ -79,6 +79,7 @@ export interface LiveAgent {
   tokensIn?: number | undefined;
   tokensOut?: number | undefined;
   ctxPct?: number | undefined;
+  provider?: string | undefined;
   model?: string | undefined;
   partialText?: string | undefined;
   recentTools?: LiveToolActivity[] | undefined;
@@ -105,6 +106,7 @@ export interface LiveToolActivity {
   completedAt: number;
   durationMs: number;
   ok: boolean;
+  blockedByHook?: boolean | undefined;
   input?: unknown | undefined;
   output?: string | undefined;
   inputLines?: number | undefined;

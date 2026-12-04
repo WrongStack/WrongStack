@@ -157,9 +157,15 @@ export async function loadSessionDataFromFile(params: {
         // O(1) snapshots instead of O(session length).
         const eventSeq = typeof ev.seq === 'number' ? ev.seq : parsedEventIndex;
         parsedEventIndex += 1;
+        // Charge SOURCE BYTES, the unit the budget is documented and sized in
+        // (see DEFAULT_MAX_RETAINED_EVENT_BYTES). `line.length` is UTF-16 code
+        // units: 'ş'/'ı' cost 2 source bytes per unit, '漢' 3, an emoji pair 4
+        // per 2 units — so a non-ASCII journal undercharged this OOM guard by
+        // up to ~3x and could retain several times the bytes it promises.
+        const lineBytes = Buffer.byteLength(line, 'utf8');
         events.push(ev);
-        eventBytes.push(line.length);
-        retainedBytes += line.length;
+        eventBytes.push(lineBytes);
+        retainedBytes += lineBytes;
         if (ev.type === 'branch_created') {
           // A fork replays its parent's history up to `forkSeq`, and the tree
           // coordinator rebuilds that lineage from these events. The snapshot a

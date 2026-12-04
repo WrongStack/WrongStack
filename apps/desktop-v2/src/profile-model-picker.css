@@ -255,26 +255,28 @@ dialog.modal:has(.profile-model-picker) {
   scrollbar-gutter: stable;
 }
 .profile-model-picker .composer-model-list > button {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 56px;
-  padding: 8px 10px;
+  min-height: 52px;
+  padding: 9px 12px;
   border: 1px solid transparent;
   border-radius: var(--corner-md);
   background: transparent;
   color: var(--text);
   text-align: start;
+  transition:
+    background-color 140ms var(--ds-ease),
+    border-color 140ms var(--ds-ease);
 }
 .profile-model-picker .composer-model-list > button:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--border) 80%, transparent);
-  background: color-mix(in srgb, var(--text) 4%, transparent);
+  border-color: var(--ds-border-subtle);
+  background: var(--ds-hover);
 }
 .profile-model-picker .composer-model-list > button[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in oklab, var(--accent) 52%, var(--border));
+  background: color-mix(in oklab, var(--accent-soft) 68%, transparent);
 }
 .profile-model-picker .composer-model-list > button:focus-visible {
   outline-offset: -2px;
@@ -289,7 +291,8 @@ dialog.modal:has(.profile-model-picker) {
 }
 .model-picker-row-copy {
   display: grid;
-  gap: 5px;
+  flex: 1;
+  gap: 4px;
   min-width: 0;
 }
 .model-picker-row-title {
@@ -299,8 +302,8 @@ dialog.modal:has(.profile-model-picker) {
   min-width: 0;
 }
 .model-picker-row-title > strong {
-  flex: none;
-  max-width: 70%;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -308,6 +311,7 @@ dialog.modal:has(.profile-model-picker) {
   font-weight: 600;
 }
 .model-picker-row-title > small {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   color: var(--subtle);
@@ -318,8 +322,10 @@ dialog.modal:has(.profile-model-picker) {
 }
 .model-picker-row-state {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
+  margin-inline-start: auto;
 }
 .model-picker-row-state > svg {
   color: var(--accent);

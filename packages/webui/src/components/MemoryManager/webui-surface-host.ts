@@ -7,6 +7,7 @@ import {
 import type { KanbanHost } from '@wrongstack/project-surfaces/kanban/kanban-host';
 import { type OfficeFeed, WEBUI_SELF } from '@wrongstack/project-surfaces/office/feed';
 import { useCallback, useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { CodeAssistPanel } from '@/components/CodeAssistPanel';
 import { confirmModal } from '@/components/ConfirmModal';
 import { useProviderModels } from '@/hooks/useProviderModels';
@@ -47,6 +48,17 @@ const webuiOfficeFeed: OfficeFeed = {
   useMailboxMessages: () => useMailboxStore((state) => state.messages),
   useMailboxAgents: () => useMailboxStore((state) => state.agents),
   useVizEvents: () => useVizStore((state) => state.events),
+  useRuntimeEvents: () =>
+    useVizStore(
+      useShallow((state) =>
+        state.events
+          .filter(
+            ({ kind }) =>
+              kind === 'provider:response' || kind === 'provider:call' || kind === 'memory:event',
+          )
+          .slice(0, 80),
+      ),
+    ),
   useToolEvents: () => useVizStore((state) => state.toolEvents),
   useProjectName: () => useSessionStore((state) => state.projectName),
   self: WEBUI_SELF,
@@ -97,6 +109,20 @@ export const webuiSurfaceHost: SurfaceHost = {
   fetch: (path, init) => globalThis.fetch(path, init),
   requestRoster: (type, payload, signal) => sendRosterMessage(type, payload, signal),
   office: webuiOfficeFeed,
+  campusNavigation: {
+    openWorkspace: (destination) =>
+      navigateToView(
+        destination === 'providers'
+          ? 'provider-quota'
+          : destination === 'tools'
+            ? 'settings'
+            : destination,
+      ),
+    openFile: (filePath) => {
+      navigateToView('files');
+      window.dispatchEvent(new CustomEvent('wrongstack:open-file', { detail: { filePath } }));
+    },
+  },
   kanban: webuiKanbanHost,
   atlas: { CodeAssist: CodeAssistPanel },
   story: webuiStoryFeed,

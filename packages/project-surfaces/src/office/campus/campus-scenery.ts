@@ -76,6 +76,8 @@ export const HEDGES: Array<[number, number, number, number]> = [
   [17, 15, 12, 0.9],
   [-23, 25, 0.9, 20],
   [23, 25, 0.9, 20],
+  [-13, -10.1, 15, 0.82],
+  [15, -9.7, 17, 0.82],
 ];
 
 /** Rectangular flower beds: [centre x, centre z, width, depth]; plus a ring round the fountain. */
@@ -84,7 +86,17 @@ export const FLOWER_BEDS: Array<[number, number, number, number]> = [
   [17, 16.4, 11, 1.4],
   [-4.5, 9.5, 3, 1.2],
   [4.5, 9.5, 3, 1.2],
+  [-11, -5.8, 8, 1.5],
+  [12, -5.6, 8.5, 1.5],
 ];
+
+export const COURTYARD_TREES: Vec2[] = [
+  { x: -18.1, z: -6.2 },
+  { x: -9.5, z: -8.2 },
+  { x: 9.7, z: -7.7 },
+  { x: 17.6, z: -5.6 },
+];
+export const COURTYARD_PAVING = { width: 16.8, depth: 10.8 };
 export const FOUNTAIN_RADIUS = 2.4;
 export const FOUNTAIN_BED_RADIUS = 3.4;
 
@@ -111,7 +123,7 @@ export function walkways(layout: CampusLayout): Walkway[] {
       from: { x: layout.servers.door.x, z: 6 },
       to: { x: layout.kitchen.door.x, z: 6 },
       width: 3.6,
-      kind: 'asphalt',
+      kind: 'paving',
     },
     { from: { x: 0, z: -15 }, to: { x: 0, z: 4 }, width: 4, kind: 'paving' },
     { from: { x: 0, z: 4 }, to: { x: 0, z: 34 }, width: 2.6, kind: 'paving' },
@@ -218,20 +230,9 @@ export function officePlants(layout: CampusLayout): BlockCircle[] {
   });
 }
 
-/** The post office: pillar box, sorting shelves and canopy posts. */
-export function postOfficeFurniture(at: Vec2): { rects: BlockRect[]; circles: BlockCircle[] } {
-  return {
-    rects: [{ center: { x: at.x, z: at.z - 1.2 }, width: 2.6, depth: 0.4, angle: 0 }],
-    circles: [
-      { x: at.x, z: at.z, radius: 0.48 },
-      ...[
-        [-1.8, -1.4],
-        [1.8, -1.4],
-        [-1.8, 1.4],
-        [1.8, 1.4],
-      ].map(([dx, dz]) => ({ x: at.x + (dx ?? 0), z: at.z + (dz ?? 0), radius: 0.08 })),
-    ],
-  };
+/** Clearance around the small freestanding mailbox. */
+export function mailboxFootprint(at: Vec2): BlockRect {
+  return { center: at, width: 0.74, depth: 0.57, angle: 0 };
 }
 
 /** A garden bench (its sitter reaches the seat through the goal allowance of the planner). */

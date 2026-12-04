@@ -18,7 +18,8 @@ function truncateAtLine(text: string, limit: number): string {
   if (text.length <= limit) return text;
   const cut = text.slice(0, limit);
   const lastNewline = cut.lastIndexOf('\n');
-  return lastNewline > 0 ? cut.slice(0, lastNewline) : cut;
+  // No whole line fits: keep none rather than half of the first one.
+  return lastNewline > 0 ? cut.slice(0, lastNewline) : '';
 }
 
 /** A line consisting only of comment syntax, in any of the indexed languages. */
@@ -137,7 +138,11 @@ export async function renderSkeletonSections(
       section = header + indented;
     } else {
       if (room <= 0) break;
-      section = `${header}${truncateAtLine(indented, room)}${TRUNCATION_NOTE}`;
+      // Even with no whole line left, the file stays in the map by its header.
+      const kept = truncateAtLine(indented, room);
+      section = kept
+        ? `${header}${kept}${TRUNCATION_NOTE}`
+        : `${header}${TRUNCATION_NOTE.slice(1)}`;
     }
     const sectionChars = section.length + 2;
     if (chars + sectionChars > charBudget && files.length > 0) break;

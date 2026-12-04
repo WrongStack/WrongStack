@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 
-export type CampusTimeMode = 'auto' | 'day' | 'night';
+export type CampusTimeMode = 'auto' | 'day' | 'dusk' | 'night';
 
 /** Sun elevation in degrees for a fractional local hour: −70 at midnight, +70 at noon. */
 export function sunElevation(hour: number): number {
@@ -20,6 +20,8 @@ export function nightFactor(elevation: number): number {
 
 export function modeHour(mode: CampusTimeMode, date: Date): number {
   if (mode === 'day') return 13.5;
+  // The sun sits on the horizon: warm light, long shadows and the lamps just coming on.
+  if (mode === 'dusk') return 18;
   if (mode === 'night') return 0.5;
   return date.getHours() + date.getMinutes() / 60;
 }
@@ -90,7 +92,29 @@ export function createSkyRig(scene: THREE.Scene, halfExtent: number): SkyRig {
   stars.frustumCulled = false;
   scene.add(stars);
 
+  // The moon rises opposite the sun, with a cool halo the bloom pass can bloom.
+  const moon = new THREE.Group();
+  const moonDiscMaterial = new THREE.MeshBasicMaterial({
+    color: '#f2eee0',
+    transparent: true,
+    opacity: 0,
+    fog: false,
+  });
+  const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(30, 24, 16), moonDiscMaterial);
+  const moonHaloMaterial = new THREE.MeshBasicMaterial({
+    color: '#9fb8e8',
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+  });
+  const moonHalo = new THREE.Mesh(new THREE.SphereGeometry(54, 24, 16), moonHaloMaterial);
+  moon.add(moonDisc, moonHalo);
+  scene.add(moon);
+
   const sunDir = new THREE.Vector3();
+  const moonDir = new THREE.Vector3();
   const apply = (hour: number) => {
     const elevation = sunElevation(hour);
     const azimuth = ((hour - 6) / 12) * 180 - 90;
@@ -110,6 +134,13 @@ export function createSkyRig(scene: THREE.Scene, halfExtent: number): SkyRig {
     hemi.intensity = THREE.MathUtils.lerp(1.1, 0.25, night);
     hemi.color.set(night > 0.6 ? '#5a6d9c' : '#dfefff');
     (stars.material as THREE.PointsMaterial).opacity = Math.max(0, night - 0.3) * 1.2;
+    // The moon sits opposite the sun, high enough to clear the skyline once it is dark.
+    moonDir.set(-sunDir.x, Math.max(0.3, -sunDir.y), -sunDir.z).normalize();
+    moon.position.copy(moonDir).multiplyScalar(1250);
+    const moonGlow = Math.max(0, night - 0.22) * 1.3;
+    moonDiscMaterial.opacity = Math.min(1, moonGlow);
+    moonHaloMaterial.opacity = Math.min(0.14, moonGlow * 0.16);
+    moon.visible = moonGlow > 0.01;
     return night;
   };
 

@@ -72,6 +72,10 @@ Custom providers can opt into the same behavior with
 
 `models add` accepts provider/name, context/output limits, pricing, and capability flags including `--tools`/`--no-tools`, vision, reasoning, attachment, and temperature controls. Run `wstack models add --help` for the exact current flags.
 
+#### Catalog reads are cache-first
+
+The workflows that add or inspect a custom or extra model — `models caps`, the model list, `models hide/show/hidden`, and the provider editor's model form (catalog reference values for add/edit/reset) — read the models.dev catalog from its on-disk cache. They do not force a network fetch: a short-lived CLI process used to re-download the full catalog on its first registry read, so adding one model paid a network round-trip (and an offline machine paid the fetch timeout). With no usable cache the first read still fetches, and a failed fetch degrades to "not in catalog" instead of failing the command. `models refresh` remains the explicit way to update the cache; the model list reports its age.
+
 #### Full models.dev schema support (ME-2/ME-5)
 
 Custom model definitions now carry the complete models.dev schema, not just name + capabilities. Each definition is stored under `customModels[modelId]` and can include:

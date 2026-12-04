@@ -6,7 +6,6 @@
 
 import * as THREE from 'three';
 import type { Walker } from '../campus-crowd';
-import type { CampusActivity } from '../campus-model';
 import type { NavGrid } from '../campus-nav';
 import type { Palette } from './kit';
 import { type KitchenHandles, type SlidingDoor, setDoorOpen } from './rooms';
@@ -88,11 +87,37 @@ export function approach(value: number, target: number, step: number): number {
   return Math.abs(target - value) <= step ? target : value + Math.sign(target - value) * step;
 }
 
-export function ownerName(object: THREE.Object3D, prefix: string): string | undefined {
-  for (let node: THREE.Object3D | null = object; node; node = node.parent) {
-    if (node.name.startsWith(prefix)) return node.name.slice(prefix.length);
-  }
-  return undefined;
+export interface CampusHighlight {
+  group: THREE.Group;
+  update(anchor: THREE.Vector3 | undefined): void;
+}
+
+/** A small, stationary outline shows the selected location. */
+export function createHighlight(): CampusHighlight {
+  const group = new THREE.Group();
+  group.visible = false;
+  const ringMaterial = new THREE.MeshBasicMaterial({
+    color: '#e5ddd1',
+    transparent: true,
+    opacity: 0.8,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.6, 40), ringMaterial);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.03;
+  group.add(ring);
+  return {
+    group,
+    update(anchor) {
+      if (!anchor) {
+        group.visible = false;
+        return;
+      }
+      group.visible = true;
+      group.position.copy(anchor);
+    },
+  };
 }
 
 export function isDescendant(object: THREE.Object3D, ancestor: THREE.Object3D): boolean {
@@ -102,10 +127,10 @@ export function isDescendant(object: THREE.Object3D, ancestor: THREE.Object3D): 
 }
 
 export function paletteMaterials(palette: Palette): Array<THREE.Material | THREE.Texture> {
-  return Object.values(palette).filter(
-    (value): value is THREE.Material | THREE.Texture =>
-      value instanceof THREE.Material || value instanceof THREE.Texture,
+  const materials = Object.values(palette).filter(
+    (value): value is THREE.Material => value instanceof THREE.Material,
   );
+  return [...materials, ...Object.values(palette.screens)];
 }
 
 /** Frees every geometry, material and texture under `root`, except those in `keep`. */
@@ -114,6 +139,7 @@ export function disposeTree(
   keep: Set<THREE.Material | THREE.Texture> = new Set(),
 ): void {
   root.traverse((child) => {
+    if (child instanceof THREE.InstancedMesh) child.dispose();
     const node = child as THREE.Mesh;
     node.geometry?.dispose();
     const materials = Array.isArray(node.material)
@@ -154,7 +180,7 @@ export function placeLabels(
     const distance = anchor.distanceTo(camera.position);
     anchor.project(camera);
     const onScreen = anchor.z < 1 && Math.abs(anchor.x) < 1.1 && Math.abs(anchor.y) < 1.1;
-    const far = id.startsWith('agent:') ? 135 : 62;
+    const far = id.startsWith('rack:') ? 62 : 135;
     if (!onScreen || distance > far) {
       element.style.visibility = 'hidden';
       continue;
@@ -167,46 +193,6 @@ export function placeLabels(
     element.style.zIndex = String(10_000 - Math.round(distance * 10));
   }
 }
-
-/** Above every roof (parapets top out at 3.4 m) and almost every tree crown. */
-const LETTER_CRUISE = 8;
-
-/**
- * The flight line for a letter: straight up from the sender, across at cruising height, down
- * in front of the post office and in under its canopy to the slot; then out the same way, up,
- * across and straight down to the recipient. Rooms are roofless, so vertical legs never meet
- * a wall.
- */
-export function letterRoute(
-  slot: THREE.Vector3,
-  from: THREE.Vector3 | undefined,
-  to: THREE.Vector3 | undefined,
-): THREE.Vector3[] {
-  const porch = new THREE.Vector3(slot.x, 2.2, slot.z + 2.6);
-  const overPorch = new THREE.Vector3(slot.x, LETTER_CRUISE, slot.z + 4);
-  const points: THREE.Vector3[] = [];
-  if (from) {
-    points.push(new THREE.Vector3(from.x, from.y + 1.4, from.z));
-    points.push(new THREE.Vector3(from.x, LETTER_CRUISE, from.z));
-  } else {
-    points.push(overPorch.clone().add(new THREE.Vector3(0, 4, 6)));
-  }
-  points.push(overPorch.clone(), porch.clone(), slot.clone());
-  if (to) {
-    points.push(porch.clone(), overPorch.clone());
-    points.push(new THREE.Vector3(to.x, LETTER_CRUISE, to.z));
-    points.push(new THREE.Vector3(to.x, to.y + 1.4, to.z));
-  }
-  return points;
-}
-
-/** How a monitor looks for its owner's state; an empty desk's screen is dark. */
-export const SCREEN_LOOK: Record<CampusActivity, { color: string; intensity: number }> = {
-  working: { color: '#cfe8ff', intensity: 1.05 },
-  blocked: { color: '#ff7b7b', intensity: 0.95 },
-  break: { color: '#6f7f91', intensity: 0.22 },
-  away: { color: '#000000', intensity: 0.02 },
-};
 
 /** Cells around everyone standing still near `walker`, to route around them once. */
 export function standingCells(walkers: Walker[], walker: Walker, nav: NavGrid): Set<number> {

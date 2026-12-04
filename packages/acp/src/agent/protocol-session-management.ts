@@ -563,7 +563,8 @@ export async function handleSessionPromptOp(
   const api = createRunTurnApi(
     sessionId,
     ctx.clientCapabilities ?? {},
-    (method, req, signal) => ctx.request(method, req, signal ? 5 * 60_000 : undefined, signal),
+    (method, req, signal, timeoutMs) =>
+      ctx.request(method, req, signal ? 5 * 60_000 : timeoutMs, signal),
     async (update, childSessionId) => {
       // Unprompted updates outlive this turn. Identity (not just the id) is
       // checked so nothing reaches a client for a session it closed, deleted,

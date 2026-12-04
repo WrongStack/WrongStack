@@ -8,6 +8,7 @@
  *
  * @module agent-status-helpers
  */
+import type { ToolSettlement } from '@wrongstack/contracts/types';
 import type {
   AgentActivityTotals,
   AgentRecentMail,
@@ -33,6 +34,8 @@ export interface CompletedToolPayload {
   name: string;
   durationMs?: number | undefined;
   ok?: boolean | undefined;
+  settlement?: ToolSettlement | undefined;
+  blockedByHook?: boolean | undefined;
   input?: unknown | undefined;
   output?: string | undefined;
   outputLines?: number | undefined;
@@ -186,6 +189,9 @@ export function completedToolReceipt(
     completedAt,
     durationMs,
     ok: payload.ok !== false,
+    ...(payload.blockedByHook || payload.settlement === 'blocked_by_hook'
+      ? { blockedByHook: true }
+      : {}),
     ...compact,
     ...(payload.output !== undefined ? { output: compactText(payload.output) } : {}),
     ...(payload.outputLines !== undefined ? { outputLines: payload.outputLines } : {}),

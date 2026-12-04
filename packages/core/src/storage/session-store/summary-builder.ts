@@ -114,7 +114,14 @@ async function summarizeSessionEventSequence(opts: {
         }
         messageCount++;
       } else if (e.type === 'message_appended' && e.version === 1 && e.message) {
-        messageCount++;
+        // NOT a message count: the writer journals each message twice — once as
+        // `user_input`/`llm_response`, then again as this exact-state projection
+        // (load-session-data.ts: "The writer records a prompt as `user_input`
+        // and then journals the same message"). Counting both double-counted
+        // every modern journal and made this summary disagree with the live
+        // tracker, which counts only the first form. The title / last-user-
+        // message derivation below stays: it is idempotent beside the
+        // `user_input` branch above.
         if (e.message.role === 'user') {
           if (title === '(empty session)') title = userInputTitle(e.message.content);
           const userMessageMs = Date.parse(e.ts);

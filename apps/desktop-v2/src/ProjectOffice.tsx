@@ -1,5 +1,6 @@
+import type { CampusNavigation } from '@wrongstack/project-surfaces/office/campus/campus-stations';
 import { OfficeWorkspace } from '@wrongstack/project-surfaces/office/OfficeWorkspace';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { desktopOfficeFeed } from './desktop-office-feed';
 import { desktopSurfaceHost } from './desktop-surface-host';
 import type { EngineHttp } from './engine-http';
@@ -53,13 +54,17 @@ export function ProjectOffice({
   project,
   sessions,
   http,
+  navigation,
 }: {
   project: Project;
   sessions: readonly Session[];
   http: EngineHttp;
+  navigation: CampusNavigation;
 }) {
   const { id: projectId, name: projectName } = project;
   const confirm = useSurfaceConfirm();
+  const routes = useRef(navigation);
+  routes.current = navigation;
   const surface = useMemo(() => {
     const base = desktopSurfaceHost(
       backendStream('project', projectId),
@@ -74,7 +79,15 @@ export function ProjectOffice({
       pingFleet: () => http('/api/fleet/ping', 'POST', {}),
     });
     return {
-      host: { ...base.host, office: office.feed, Markdown: OfficeMarkdown },
+      host: {
+        ...base.host,
+        office: office.feed,
+        campusNavigation: {
+          openWorkspace: (destination) => routes.current.openWorkspace(destination),
+          openFile: (path, line, endLine) => routes.current.openFile(path, line, endLine),
+        } satisfies CampusNavigation,
+        Markdown: OfficeMarkdown,
+      },
       attach: base.attach,
       start: office.start,
       setFleet: office.setFleet,

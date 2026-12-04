@@ -35,6 +35,8 @@ export interface OfficeFeed {
   useMailboxAgents(): MailboxAgent[];
   /** The activity feed, newest first, and its tool events. */
   useVizEvents(): VizEvent[];
+  /** Model and memory receipts, without the streaming text deltas. */
+  useRuntimeEvents?(): VizEvent[];
   useToolEvents(): VizEvent[];
   useProjectName(): string | undefined;
   /** How the office names the application it runs in, when no session reports it yet. */

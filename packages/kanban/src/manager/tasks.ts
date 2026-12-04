@@ -361,12 +361,17 @@ export async function removeTask(
     board.tasks.splice(index, 1);
     removeTaskContractGraphState(board, taskToRemove.id);
     const affectedTasks = new Set<KanbanTask>();
+    // Only a card that lost a DEPENDENCY may be unblocked below: losing a
+    // parent/child/chain/merge link says nothing about why it is blocked (an
+    // operator, a park or a review), the reason compaction dropped this flip.
+    const lostDependency = new Set<KanbanTask>();
     for (const task of board.tasks) {
       let taskChanged = false;
       if (task.dependsOn?.includes(taskToRemove.id)) {
         task.dependsOn = task.dependsOn.filter((depId) => depId !== taskToRemove.id);
         if (task.dependsOn.length === 0) delete task.dependsOn;
         taskChanged = true;
+        lostDependency.add(task);
       }
       if (task.childTaskIds?.includes(taskToRemove.id)) {
         task.childTaskIds = task.childTaskIds.filter((childId) => childId !== taskToRemove.id);
@@ -402,7 +407,12 @@ export async function removeTask(
     const now = nowIso();
     for (const task of affectedTasks) {
       stampAtomicityAssessment(board, task);
-      if (!isManaged && task.status === 'blocked' && areDependenciesMet(board, task.id)) {
+      if (
+        !isManaged &&
+        lostDependency.has(task) &&
+        task.status === 'blocked' &&
+        areDependenciesMet(board, task.id)
+      ) {
         task.status = 'ready';
         const previousColumnId = task.columnId;
         syncTaskColumnForStatus(board, task, previousColumnId);

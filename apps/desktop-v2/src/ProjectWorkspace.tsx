@@ -21,13 +21,13 @@ import {
   useRef,
   useState,
 } from 'react';
+import { AdrPending } from './AdrPending';
 import { useDesktopText } from './desktop-i18n';
 import { displayPath } from './display-path';
 import { projectHttp } from './engine-http';
 import { entries, record } from './engine-values';
 import { MailboxUnread } from './MailboxUnread';
 import { isLive, type Project, sessionStatus, sessionTitle, sortSessions } from './model';
-import { AdrPending } from './AdrPending';
 import { ProjectBreadcrumb } from './ProjectBreadcrumb';
 import type { KanbanFocus } from './ProjectKanban';
 import { ProjectToolsMenu } from './ProjectToolsMenu';
@@ -230,7 +230,22 @@ function ProjectContent({
         ) : vm.projectPage === 'worktrees' ? (
           <ProjectWorktrees key={project.id} state={state} send={send} />
         ) : vm.projectPage === 'office' ? (
-          <ProjectOffice project={project} sessions={projectSessions} http={http} />
+          <ProjectOffice
+            project={project}
+            sessions={projectSessions}
+            http={http}
+            navigation={{
+              openWorkspace: (destination) => {
+                if (destination === 'providers' || destination === 'tools')
+                  vm.openWrongStackSettings();
+                else vm.setProjectPage(destination);
+              },
+              openFile: (path, line, endLine) => {
+                setFileTarget(path, line, endLine);
+                vm.setProjectPage('files');
+              },
+            }}
+          />
         ) : vm.projectPage === 'diagnostics' ? (
           <ProjectDiagnostics
             projectId={project.id}

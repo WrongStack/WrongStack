@@ -514,7 +514,7 @@
 /* A session's name is whatever its first prompt (or the user) said: however long, the tab keeps
    its width and the name ends in an ellipsis; the tooltip shows it whole. */
 .session-tab-list > .session-tab {
-  max-width: 220px;
+  max-width: 280px;
 }
 .session-tab-title {
   display: block;
@@ -570,7 +570,7 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
 }
 .sessions-region .session-card {
   display: grid;
@@ -578,14 +578,15 @@
   gap: 12px;
   min-width: 0;
   border: 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  transition: background-color 140ms var(--ds-ease);
 }
 .sessions-region .session-card:hover,
 .sessions-region .session-card.selected {
-  background: var(--raised);
+  background: var(--ds-hover, var(--raised));
   transform: none;
 }
 .sessions-region .session-card-main {
@@ -600,7 +601,7 @@
   margin: 0;
 }
 .sessions-region .session-card-title h3 {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 550;
 }
 .sessions-region .session-card-title .session-icon {
@@ -626,24 +627,43 @@
 .session-card-open {
   flex: none;
   color: var(--muted);
+  opacity: 0;
+  transition:
+    opacity 150ms var(--ds-ease),
+    transform 150ms var(--ds-ease);
+}
+.sessions-region .session-card:is(:hover, :focus-within, .selected) .session-card-open {
+  opacity: 1;
 }
 .sessions-region .session-card > footer {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px 8px 0;
+  gap: 10px;
+  padding: 8px 10px 8px 0;
   border: 0;
 }
 .sessions-region .card-age {
   min-width: 60px;
+  color: var(--subtle);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .sessions-region .card-pin {
   display: grid;
   place-items: center;
-  width: 32px;
-  min-height: 32px;
+  width: 28px;
+  min-height: 28px;
   padding: 0;
+  opacity: 0.32;
+  transition:
+    opacity 140ms var(--ds-ease),
+    background-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease);
+}
+.sessions-region .session-card:is(:hover, :focus-within) .card-pin,
+.sessions-region .card-pin.is-pinned {
+  opacity: 1;
 }
 .card-pin-label {
   position: absolute;

@@ -189,7 +189,7 @@ export function resolveClients(
         tokensIn: fleet?.tokensIn ?? a.tokensIn ?? 0,
         tokensOut: fleet?.tokensOut ?? a.tokensOut ?? 0,
         ctxPct: fleet?.ctxPct ?? a.ctxPct,
-        provider: fleet?.provider,
+        provider: fleet?.provider ?? a.provider,
         model: fleet?.model ?? a.model,
         lastActivityAt: a.lastActivityAt,
         currentTool: fleet?.currentTool ?? a.currentTool,

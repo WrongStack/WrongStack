@@ -1365,6 +1365,15 @@
     "packages/project-surfaces/src/lib/model-calendar.ts": [
       "isCalendarRuleBlocking"
     ],
+    "packages/project-surfaces/src/office/campus/three/sky.ts": [
+      "nightFactor",
+      "sunElevation"
+    ],
+    "packages/project-surfaces/src/office/campus/three/tour.ts": [
+      "TOUR_HOLD",
+      "TOUR_TRAVEL",
+      "tourPose"
+    ],
     "packages/project-surfaces/src/office/OfficeMapCanvas/mail-wires.ts": [
       "MAIL_ROUTE_FRESH_MS"
     ],

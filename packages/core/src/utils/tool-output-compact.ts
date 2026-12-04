@@ -49,7 +49,12 @@ function countDiffFiles(lines: string[]): number {
       oldRemaining = 0;
       newRemaining = 0;
       const match = /^diff --git\s+a\/(.+?)\s+b\/(.+)$/.exec(line);
-      if (match) files.add(key(match[1]!));
+      // `match[1]` is ALREADY the bare path — the pattern consumed the `a/`
+      // prefix. Keying it stripped a SECOND leading `a/`/`b/`, so a real
+      // top-level directory of that name split one file into two entries:
+      // `a/x.ts` became `x.ts` here while the `--- a/a/x.ts` header still keyed
+      // `a/x.ts`. (It also made `a/x.ts` and `b/x.ts` collide.)
+      if (match) files.add(match[1]!);
       continue;
     }
     const inHunk = oldRemaining > 0 || newRemaining > 0;
@@ -63,8 +68,10 @@ function countDiffFiles(lines: string[]): number {
     }
     // Only a pair OUTSIDE a hunk is a header; inside one it is content.
     if (!inHunk && line.startsWith('--- ') && lines[i + 1]?.startsWith('+++ ')) {
-      const from = line.slice(4);
-      const to = (lines[i + 1] ?? '').slice(4);
+      // A TAB ends the path: git appends one when the name has a space
+      // (`--- a/my file.ts\t`) and `diff -u` puts the timestamp after it.
+      const from = line.slice(4).split('\t')[0] ?? '';
+      const to = (lines[i + 1] ?? '').slice(4).split('\t')[0] ?? '';
       // `/dev/null` is git's marker for the absent side of an add
       // (`--- /dev/null`) or a delete (`+++ /dev/null`); it is not a file.
       // Keying it registered a second entry beside the real path from

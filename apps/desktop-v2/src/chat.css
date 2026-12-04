@@ -82,31 +82,34 @@ button.text-link:has(> svg) {
   gap: 5px;
 }
 .markdown-content code {
-  background: var(--raised);
-  padding: 2px 5px;
+  background: var(--ds-sunken, var(--raised));
+  border: 1px solid var(--ds-border-subtle, transparent);
+  padding: 1px 5px;
   border-radius: var(--corner-xs);
-  font: 12px / 1.7 var(--user-font-code, Consolas, monospace);
+  font: 0.875em / 1.6 var(--user-font-code, Consolas, monospace);
 }
 .markdown-code-block {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
   overflow: hidden;
   margin: 16px 0;
+  box-shadow: var(--ds-shadow-xs);
 }
 .code-block-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 12px;
-  background: var(--raised);
-  border-bottom: 1px solid var(--border);
+  padding: 6px 12px;
+  background: var(--ds-raised, var(--raised));
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   color: var(--muted);
   font-size: 11px;
+  font-weight: 500;
 }
 .markdown-code-block pre {
   margin: 0;
-  padding: 16px;
+  padding: 14px 16px;
   white-space: pre;
   overflow: auto;
   max-height: 560px;
@@ -114,16 +117,20 @@ button.text-link:has(> svg) {
 }
 .markdown-code-block code {
   background: transparent;
+  border: 0;
   padding: 0;
+  font-size: 12.5px;
 }
 .markdown-content hr {
   border: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   margin: 24px 0;
 }
 .markdown-table {
   overflow-x: auto;
   margin: 16px 0;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
 }
 .markdown-table table {
   border-collapse: collapse;
@@ -131,13 +138,18 @@ button.text-link:has(> svg) {
   font-size: 13px;
 }
 .markdown-table :is(th, td) {
-  border: 1px solid var(--border);
-  padding: 10px 12px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
+  padding: 9px 12px;
   text-align: left;
 }
+.markdown-table tr:last-child td {
+  border-bottom: 0;
+}
 .markdown-table th {
-  background: var(--raised);
-  font-weight: 500;
+  background: var(--ds-raised, var(--raised));
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 .markdown-image {
   display: inline-flex;
@@ -145,8 +157,8 @@ button.text-link:has(> svg) {
   flex-wrap: wrap;
   gap: 10px;
   padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
   color: var(--muted);
 }
 .chat-follow-control {
@@ -156,19 +168,33 @@ button.text-link:has(> svg) {
 }
 .chat-follow-control button {
   color: var(--accent);
-  background: var(--raised);
-  border: 1px solid var(--border);
-  border-radius: var(--corner-lg);
-  padding: 6px 12px;
-  font-size: 11px;
+  background: var(--ds-overlay, var(--raised));
+  border: 1px solid var(--accent-border, var(--border));
+  border-radius: var(--corner-pill);
+  padding: 5px 13px;
+  font-size: 11.5px;
+  font-weight: 550;
+  box-shadow: var(--ds-shadow-sm);
+  transition:
+    background-color 140ms var(--ds-ease),
+    border-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    transform 140ms var(--ds-ease);
+}
+.chat-follow-control button:hover {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent-soft) 65%, var(--ds-overlay, var(--raised)));
+  box-shadow: var(--ds-shadow-md);
+  transform: translateY(-1px);
 }
 .input-request-card {
   max-width: 850px;
-  border: 1px solid oklch(0.43 0.04 126);
-  border-radius: var(--corner-md);
-  padding: 22px;
+  border: 1px solid var(--accent-border, var(--border));
+  border-radius: var(--corner-lg);
+  padding: 20px 22px;
   margin: 20px 0;
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-sm);
 }
 .input-request-heading {
   display: flex;

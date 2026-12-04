@@ -106,6 +106,23 @@ export type {
   ACPSessionRunResult,
 } from './acp-session-types.js';
 
+/**
+ * Node clamps a `setTimeout` delay above 2^31-1 ms to 1 ms, so an oversized
+ * host deadline would fire every request at once. `terminal-server.ts`,
+ * `acp-session-callbacks.ts` and `handshake-timeout.ts` already cap or chunk
+ * their timers for exactly this reason; the session's request and idle
+ * deadlines need the same guard. A huge finite value is capped (a longer
+ * deadline must never become a shorter one); non-finite or non-positive values
+ * fall back to the documented default.
+ */
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
+
+function sessionTimerDelay(value: number | undefined, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? Math.min(Math.floor(value), MAX_TIMER_DELAY_MS)
+    : fallback;
+}
+
 export class ACPSession {
   private readonly transport: ACPClientTransport;
   private readonly fileServer: FileServer;
@@ -277,8 +294,8 @@ export class ACPSession {
   private constructor(opts: ACPSessionOptions, transport: ACPClientTransport) {
     this.opts = opts;
     this.transport = transport;
-    this.timeoutMs = opts.timeoutMs ?? 5 * 60_000;
-    this.promptIdleTimeoutMs = opts.promptIdleTimeoutMs ?? 10 * 60_000;
+    this.timeoutMs = sessionTimerDelay(opts.timeoutMs, 5 * 60_000);
+    this.promptIdleTimeoutMs = sessionTimerDelay(opts.promptIdleTimeoutMs, 10 * 60_000);
     this.fileServer = new FileServer({
       projectRoot: opts.projectRoot,
       allowOutsideRoot: opts.allowOutsideProjectRoot === true,
@@ -797,7 +814,13 @@ export class ACPSession {
         }
         reject(error);
       };
-      const effectiveTimeout = timeoutMs ?? this.timeoutMs;
+      // Explicit overrides (e.g. `close()` grace) hit the same platform limit:
+      // cap the delay so a longer deadline can never become a 1 ms one.
+      const requestedTimeout = timeoutMs ?? this.timeoutMs;
+      const effectiveTimeout =
+        Number.isFinite(requestedTimeout) && requestedTimeout > 0
+          ? Math.min(Math.floor(requestedTimeout), MAX_TIMER_DELAY_MS)
+          : this.timeoutMs;
       // `idle`: the clock restarts whenever the agent is heard from
       // (touchIdleRequests), so it measures silence, not the request's length.
       const expire = (): void => {

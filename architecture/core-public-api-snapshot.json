@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@wrongstack/core",
-  "packageVersion": "1.7.37",
+  "packageVersion": "1.7.38",
   "policy": "Root is compatibility-only; new imports use owned domain subpaths.",
   "subpaths": [
     {
@@ -794,7 +794,7 @@
       "declarations": [
         "export type { ModelBlackoutRule } from '@wrongstack/contracts/types/model-availability';",
         "export { ALIBABA_TOKEN_PLAN_MODELS, type AlibabaTokenPlanModelMeta, alibabaTokenPlanModelMeta, } from './alibaba-token-plan-catalog.js';",
-        "export { BACKGROUND_CATALOG_REFRESH_INTERVAL_MS, type CatalogRefreshOutcome, type CatalogStartupOptions, type CatalogStartupResult, RECENT_CATALOG_REFRESH_SECONDS, refreshCatalogIfStale, startCatalog, } from './catalog-refresh.js';",
+        "export { BACKGROUND_CATALOG_REFRESH_INTERVAL_MS, type CatalogEnsureOutcome, type CatalogRefreshOutcome, type CatalogStartupOptions, type CatalogStartupResult, ensureCatalogLoaded, lookupCatalogModel, RECENT_CATALOG_REFRESH_SECONDS, refreshCatalogIfStale, startCatalog, } from './catalog-refresh.js';",
         "export { CODEX_MODELS, type CodexModelMeta, codexModelMeta } from './codex-catalog.js';",
         "export { DEFAULT_MODES } from './default-modes.js';",
         "export { DefaultModeStore, loadProjectModes, loadUserModes, type ModeLoaderOptions, } from './mode-store.js';",
@@ -1129,14 +1129,14 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or focused infrastructure package",
       "sourceFiles": 7,
-      "sourceLines": 2193
+      "sourceLines": 2199
     },
     {
       "directory": "models",
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or Providers",
       "sourceFiles": 19,
-      "sourceLines": 4474
+      "sourceLines": 4540
     },
     {
       "directory": "notifications",
@@ -1213,7 +1213,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "project-scoped ownership and catalog subsystem",
       "sourceFiles": 20,
-      "sourceLines": 5849
+      "sourceLines": 5851
     },
     {
       "directory": "skills",
@@ -1234,7 +1234,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "repositories over dependency-free persistence",
       "sourceFiles": 130,
-      "sourceLines": 30587
+      "sourceLines": 30600
     },
     {
       "directory": "tasking",
@@ -1255,7 +1255,7 @@
       "classification": "kernel primitive",
       "intendedOwner": "split dependency-free primitives from concrete helpers",
       "sourceFiles": 98,
-      "sourceLines": 16427
+      "sourceLines": 16434
     },
     {
       "directory": "vcs",

@@ -140,7 +140,10 @@ function regexParse(opts: { file: string; content: string; lang: SymbolLang }): 
   // anchoring `-` at column 0 silently dropped every indented item, and the
   // section-2 kvRegex cannot catch them either (`-` + space never satisfies
   // `\s*:`), so they produced no symbol at all.
-  const listItemRegex = /^([ \t]*)-(\s+)([^:#\s][^:#\s]*)\s*:/gm;
+  // The gap after `-` stays on the dash's line: `\s+` crossed the newline of a
+  // bare `-` item (`-\n    name: x`), re-emitting the next line's key on the
+  // dash's line with a column past its end (section 2 already owns that key).
+  const listItemRegex = /^([ \t]*)-([ \t]+)([^:#\s][^:#\s]*)\s*:/gm;
   for (
     let match = listItemRegex.exec(content);
     match !== null;
@@ -216,7 +219,13 @@ const BLOCK_SCALAR_VALUE = /^[|>][-+0-9]*(\s|#|$)/;
 /** 0-based indices of lines that belong to a block scalar's text. */
 function blockScalarBodyLines(lines: readonly string[]): Set<number> {
   const body = new Set<number>();
-  const header = /^(\s*)(?:(?:-[ \t]+)?[^#\n]*?:|-)[ \t]*[|>][-+0-9]*[ \t]*(?:#.*)?$/;
+  // The captured indent must reach the KEY, not the sequence indicator: for a
+  // list item whose first key is the block scalar (`- run: |`), the body is
+  // indented past the key's column, so a sibling key of the same item
+  // (`    name: Test`) sits at `indent === baseIndent + 2`. Indenting from the
+  // dash instead put that sibling above the threshold and swallowed it as
+  // scalar text, where `inScalarBody` drops it from every symbol pass.
+  const header = /^(\s*(?:-[ \t]+)?)(?:[^#\n]*?:|-)[ \t]*[|>][-+0-9]*[ \t]*(?:#.*)?$/;
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] ?? '').replace(/\r$/, '');
     const match = header.exec(line);

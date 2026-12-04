@@ -14,6 +14,17 @@ import {
 } from './protocol-contract.js';
 
 /**
+ * `terminal/wait_for_exit` must outlast the client's own command budget. The
+ * client's TerminalServer keeps a command alive for its `commandTimeoutMs`
+ * (5 minutes by default) and hosts budget 5 minutes per tool call, so the
+ * 60 s control-plane default would report a legitimately long command as
+ * `terminal/wait_for_exit timed out after 60000ms` and then release (kill) it.
+ * One minute of margin covers exit propagation; the session abort still
+ * cancels the wait, and a hung client is still bounded.
+ */
+const TERMINAL_WAIT_TIMEOUT_MS = 6 * 60_000;
+
+/**
  * Login without leaving the client: the client relaunches this agent with
  * `args` appended (`wstack acp auth`) in a terminal, then reconnects. Offered
  * only to clients that announce terminal login.
@@ -274,7 +285,12 @@ export function errorToJsonRpc(err: unknown): { code: number; message: string; d
 export function createRunTurnApi(
   sessionId: string,
   clientCapabilities: ClientCapabilities,
-  request: (method: string, params: unknown, signal?: AbortSignal) => Promise<unknown>,
+  request: (
+    method: string,
+    params: unknown,
+    signal?: AbortSignal,
+    timeoutMs?: number,
+  ) => Promise<unknown>,
   sendSessionUpdate?: RunTurnApi['sendSessionUpdate'],
   currentModeId?: () => string | undefined,
 ): RunTurnApi {
@@ -317,10 +333,14 @@ export function createRunTurnApi(
       const terminalId = created?.terminalId;
       if (!terminalId) return { output: '', exitCode: null };
       try {
-        const exit = (await request('terminal/wait_for_exit', {
-          sessionId,
-          terminalId,
-        })) as {
+        // The client keeps the command alive for its own budget (5 minutes by
+        // default), so the wait must outlast it rather than the 60 s default.
+        const exit = (await request(
+          'terminal/wait_for_exit',
+          { sessionId, terminalId },
+          undefined,
+          TERMINAL_WAIT_TIMEOUT_MS,
+        )) as {
           exitCode?: number | null;
         };
         const out = (await request('terminal/output', { sessionId, terminalId })) as {

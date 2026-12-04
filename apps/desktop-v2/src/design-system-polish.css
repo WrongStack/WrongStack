@@ -540,6 +540,57 @@
     border-color 130ms var(--ds-ease);
 }
 
+:where(
+  .skill-library-search,
+  .kit-search,
+  .mcp-content-search,
+  .catalog-model-search,
+  .project-history-search,
+  .history-transcript-search,
+  .process-search,
+  .tools-search,
+  .feature-search,
+  .sage-retrieval-search
+) {
+  border-color: var(--ds-border-subtle);
+  border-radius: var(--corner-sm);
+  transition:
+    border-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
+}
+
+:where(
+  .skill-library-search,
+  .kit-search,
+  .mcp-content-search,
+  .catalog-model-search,
+  .project-history-search,
+  .history-transcript-search,
+  .process-search,
+  .tools-search,
+  .feature-search,
+  .sage-retrieval-search
+):hover {
+  border-color: var(--ds-border-strong);
+}
+
+:where(
+  .skill-library-search,
+  .kit-search,
+  .mcp-content-search,
+  .catalog-model-search,
+  .project-history-search,
+  .history-transcript-search,
+  .process-search,
+  .tools-search,
+  .feature-search,
+  .sage-retrieval-search
+):focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
+}
+
 :where(.button:not([data-ds]), .icon-button:not([data-ds])) {
   transition:
     background-color 140ms var(--ds-ease),

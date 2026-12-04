@@ -119,18 +119,6 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
           }
         />
       </div>
-      <div className="workspace-overview">
-        <Button
-          variant="secondary"
-          size="sm"
-          className="overview-terminal"
-          disabled={!native || !snapshot.projects.length}
-          onClick={() => newSession(undefined, 'terminal')}
-        >
-          <Terminal size={14} />
-          {t('fleetView.openTerminal')}
-        </Button>
-      </div>
       <div className="section-toolbar flex flex-wrap items-center justify-between gap-3">
         <Tabs value={filter} onValueChange={setFilter}>
           <TabsList aria-label={t('fleetView.filterSessions')}>
@@ -146,14 +134,26 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
             ))}
           </TabsList>
         </Tabs>
-        <SearchField
-          className="w-full max-w-[280px] sm:w-[240px]"
-          aria-label={t('fleetView.searchSessions')}
-          value={search}
-          onChange={setSearch}
-          onClear={() => setSearch('')}
-          placeholder={t('fleetView.findSession')}
-        />
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:flex-initial">
+          <SearchField
+            className="w-full max-w-[260px] sm:w-[220px]"
+            aria-label={t('fleetView.searchSessions')}
+            value={search}
+            onChange={setSearch}
+            onClear={() => setSearch('')}
+            placeholder={t('fleetView.findSession')}
+          />
+          <Button
+            variant="secondary"
+            size="md"
+            className="overview-terminal"
+            disabled={!native || !snapshot.projects.length}
+            onClick={() => newSession(undefined, 'terminal')}
+          >
+            <Terminal size={14} />
+            {t('fleetView.openTerminal')}
+          </Button>
+        </div>
       </div>
       {projects.map((item) => (
         <section
@@ -175,7 +175,7 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
               </Badge>
             </div>
             <Button
-              variant="secondary"
+              variant="ghost"
               size="xs"
               disabled={!native || pending}
               onClick={() => newSession(item.id)}

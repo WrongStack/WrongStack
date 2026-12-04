@@ -103,8 +103,13 @@
 .app-shell .rail-brand {
   width: 44px;
   height: 40px;
+  margin-top: 2px;
   margin-bottom: 6px;
   border: 1px solid transparent;
+  border-radius: var(--corner-sm);
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
 }
 
 .app-shell .rail-brand .brand-mark,
@@ -407,13 +412,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The operator's own turn is a soft, tinted card. */
+/* The operator's own turn is a soft, tinted card sized to its prompt. */
 .native-chat-messages .chat-message.user .user-chat-body {
+  width: fit-content;
+  max-width: calc(100% - 30px);
   margin-inline-start: 30px;
   padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  border: 1px solid color-mix(in oklab, var(--accent) 22%, var(--border));
   border-radius: var(--corner-lg);
-  background: color-mix(in srgb, var(--accent) 7%, var(--raised));
+  background: color-mix(in oklab, var(--accent) 7%, var(--ds-raised, var(--raised)));
 }
 
 /* The answer reads in line with the speaker's name, past the avatar. */

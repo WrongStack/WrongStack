@@ -121,4 +121,29 @@ describe('terminal column helpers', () => {
     expect(displayWidth(head) + displayWidth(tail)).toBe(48);
     expect(stripAnsi(tail)).toBe('╮');
   });
+
+  it('strips bidi and zero-width format characters from untrusted text', () => {
+    // U+202E renders "\u202Egnp.exe" as "exe.png"; U+200B/U+200D hide a
+    // character boundary. Tool output, diffs and the confirm prompt all pass
+    // through here, so a survivor makes the rendered text differ from the text
+    // the user is approving (the "Trojan Source" class). Kept in sync with
+    // @wrongstack/core's terminal-sanitize.ts.
+    expect(sanitizeTerminalText('\u202Egnp.exe')).toBe('gnp.exe');
+    expect(sanitizeTerminalText('invoice\u202Efdp.exe')).toBe('invoicefdp.exe');
+    expect(sanitizeTerminalText('pay\u200Bload')).toBe('payload');
+    expect(sanitizeTerminalText('a\u200Db')).toBe('ab');
+    expect(sanitizeTerminalText('\u2066evil\u2069')).toBe('evil');
+    // Control: printable text and newlines are untouched.
+    expect(sanitizeTerminalText('keep me\nand me')).toBe('keep me\nand me');
+  });
+
+  it('keeps joiners and variation selectors that belong to an emoji glyph', () => {
+    const family = '👨‍👩‍👧‍👦';
+    expect(sanitizeTerminalText(`${family} 名前`)).toBe(`${family} 名前`);
+    expect(sanitizeTerminalText('❤️ ok')).toBe('❤️ ok');
+    // A bidi override inside an emoji sequence is still removed.
+    expect(sanitizeTerminalText('👨‮‍👩')).toBe('👨‍👩');
+    // Outside emoji the joiner still goes.
+    expect(sanitizeTerminalText('a‍b')).toBe('ab');
+  });
 });

@@ -69,9 +69,9 @@
       "runtimeOrMixed": 2
     },
     "@wrongstack/core/models": {
-      "files": 46,
+      "files": 49,
       "typeOnly": 10,
-      "runtimeOrMixed": 37
+      "runtimeOrMixed": 41
     },
     "@wrongstack/core/notifications": {
       "files": 7,
@@ -5279,6 +5279,18 @@
     },
     {
       "specifier": "@wrongstack/core/models",
+      "file": "packages/cli/src/auth-menu/add-provider.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/models",
+      "file": "packages/cli/src/auth-menu/panel-service.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/models",
       "file": "packages/cli/src/boot-subcommand-dispatch.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -5327,9 +5339,15 @@
     },
     {
       "specifier": "@wrongstack/core/models",
+      "file": "packages/cli/src/subcommands/handlers/providers-models-custom.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/models",
       "file": "packages/cli/src/subcommands/handlers/providers-models-visibility.ts",
       "typeOnly": 1,
-      "runtimeOrMixed": 0
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/models",

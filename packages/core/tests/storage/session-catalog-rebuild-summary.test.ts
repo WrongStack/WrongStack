@@ -11,6 +11,7 @@ import {
   initializeCatalogSchema,
 } from '../../src/session-catalog/store-schema.js';
 import { summarizeSessionEvents } from '../../src/storage/session-store/summary-builder.js';
+import { SessionSummaryTracker } from '../../src/storage/session-summary-tracker.js';
 import { loadDatabaseSync } from '../../src/utils/sqlite-database.js';
 
 const ts = (second: number) => `2026-01-01T00:00:${String(second).padStart(2, '0')}.000Z`;
@@ -148,5 +149,58 @@ describe('catalog rebuild summary parity', () => {
     } finally {
       db.close();
     }
+  });
+
+  it('counts each message once when the journal carries both the record and its message_appended projection', async () => {
+    // What the writer actually journals for one user→assistant turn:
+    // `user_input`, then the same message's `message_appended` projection, then
+    // `llm_response`, then the assistant message's projection
+    // (load-session-data.ts: "The writer records a prompt as `user_input` and
+    // then journals the same message"). Counting both forms double-counted every
+    // modern journal and made the disk/catalog summaries disagree with the live
+    // tracker. Two messages exist, so all three producers must report 2.
+    const events: Event[] = [
+      { type: 'session_start', ts: ts(0), model: 'm', provider: 'p' },
+      { type: 'user_input', ts: ts(1), content: 'first' },
+      {
+        type: 'message_appended',
+        ts: ts(2),
+        version: 1,
+        message: { role: 'user', content: 'first' },
+      },
+      {
+        type: 'llm_response',
+        ts: ts(3),
+        content: [{ type: 'text', text: 'answer' }],
+        usage: { input: 4, output: 2 },
+        model: 'm',
+        provider: 'p',
+      },
+      {
+        type: 'message_appended',
+        ts: ts(4),
+        version: 1,
+        message: { role: 'assistant', content: 'answer' },
+      },
+    ];
+
+    const tracker = new SessionSummaryTracker({
+      id: 'writer-modern',
+      startedAt: ts(0),
+      meta: { id: 'writer-modern', model: 'm', provider: 'p' },
+    });
+    for (const event of events) tracker.observe(event as never);
+
+    const file = await writeJournal(dir, 'writer-modern', events);
+    const rebuild = summarizeTranscriptFile(file, 'writer-modern');
+    const canonical = await summarizeSessionEvents({
+      id: 'writer-modern',
+      events: events as never,
+      mtime: ts(59),
+    });
+
+    expect(tracker.snapshot().messageCount).toBe(2);
+    expect(canonical.messageCount).toBe(2);
+    expect(rebuild.messageCount).toBe(2);
   });
 });

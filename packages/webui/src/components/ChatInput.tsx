@@ -30,7 +30,11 @@ import {
 } from './ChatInput/chat-input-bars.js';
 import { ComposerButtonBar } from './ChatInput/composer-button-bar.js';
 import { DraftTokenCounter } from './ChatInput/draft-token-counter.js';
-import { FileMentionPicker, type FileMentionState } from './ChatInput/file-mention-picker.js';
+import {
+  FileMentionPicker,
+  type FileMentionState,
+  type FilePickerListState,
+} from './ChatInput/file-mention-picker.js';
 import { useGitHubMentionPicker } from './ChatInput/github-mention-picker.js';
 import {
   isPdfAttachment,
@@ -128,6 +132,9 @@ export function ChatInput({
   const lastInputTokens = useSessionStore((s) => s.lastInputTokens);
   const maxContext = useSessionStore((s) => s.maxContext);
   const [atMention, setAtMention] = useState<FileMentionState | null>(null);
+  // The `@` picker owns its listbox id and active option id; mirror them here
+  // so the textarea can expose the relation (same contract as `$` / `#`).
+  const [fileMentionList, setFileMentionList] = useState<FilePickerListState | null>(null);
   const [refinePickOpen, setRefinePickOpen] = useState(false);
   const [topicCheckBusy, setTopicCheckBusy] = useState(false);
   const topicCheckBusyRef = useRef(false);
@@ -165,9 +172,9 @@ export function ChatInput({
     textareaRef,
     skillMentionSessionId,
   );
-  const mentionList = [workflowMentions, skillMentions, githubMentions].find(
-    (picker) => picker.open,
-  );
+  const mentionList =
+    [workflowMentions, skillMentions, githubMentions].find((picker) => picker.open) ??
+    (atMention ? fileMentionList : null);
   const fileRefs = useFileReferenceStore((s) => s.refs);
   const { removeRef, clearRefs } = useFileReferenceStore.getState();
 
@@ -505,6 +512,7 @@ export function ChatInput({
             textareaRef={textareaRef}
             setInput={setInput}
             setAtMention={setAtMention}
+            onListStateChange={setFileMentionList}
           />
 
           {!atMention && !mentionList && (

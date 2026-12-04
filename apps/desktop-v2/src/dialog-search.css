@@ -2,12 +2,17 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  padding-inline-start: 10px;
+  padding-inline-start: 11px;
   border: 1px solid var(--border);
-  background: var(--base);
+  border-radius: var(--corner-md);
+  background: var(--ds-sunken, var(--base));
   color: var(--muted);
+  transition:
+    border-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
 }
 
 .dialog-search-field > svg {
@@ -18,7 +23,7 @@
   min-height: 36px;
   min-width: 0;
   margin: 0;
-  padding: 6px 9px 6px 0;
+  padding: 6px 10px 6px 0;
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -28,7 +33,18 @@
   outline: none;
 }
 
+.dialog-search-field:hover {
+  border-color: var(--ds-border-strong);
+}
+
 .dialog-search-field:focus-within {
+  border-color: var(--accent);
+  background: var(--base);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
+  outline: none;
+}
+
+:root[data-contrast="more"] .dialog-search-field:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

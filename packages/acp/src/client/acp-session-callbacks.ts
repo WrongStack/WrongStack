@@ -197,11 +197,19 @@ export async function handleAcpTerminalRequest(
   if (id === undefined) return;
   const params = (msg as { params?: Record<string, unknown> }).params ?? {};
   const ownerId = callbackOptions.ownerSessionId;
+  // The cases below look the terminal up with `String(params.terminalId ?? '')`,
+  // so the ownership decision must be made on that same coerced value. Gating
+  // the guard on `typeof === 'string'` let a non-string id that stringifies to
+  // a real one (`["term_1"]`) skip the check entirely and cross sessions.
+  // `terminal/create` carries no id yet: it is only guarded when the request
+  // supplies one, exactly as the string-only gate did before.
+  const terminalId = String(params.terminalId ?? '');
   try {
     if (
       ownerId &&
-      typeof params.terminalId === 'string' &&
-      !terminalServer.owns(params.terminalId, ownerId)
+      params.terminalId != null &&
+      (msg.method !== 'terminal/create' || typeof params.terminalId === 'string') &&
+      !terminalServer.owns(terminalId, ownerId)
     ) {
       await sender.sendErrorResponse(id, -32602, 'Terminal is outside this ACP session.');
       return;
@@ -267,25 +275,21 @@ export async function handleAcpTerminalRequest(
         return;
       }
       case 'terminal/output': {
-        const terminalId = String(params.terminalId ?? '');
         const out = terminalServer.output(terminalId);
         await sender.sendResult(id, out);
         return;
       }
       case 'terminal/wait_for_exit': {
-        const terminalId = String(params.terminalId ?? '');
         const exit = await terminalServer.waitForExit(terminalId);
         await sender.sendResult(id, exit);
         return;
       }
       case 'terminal/kill': {
-        const terminalId = String(params.terminalId ?? '');
         terminalServer.kill(terminalId);
         await sender.sendResult(id, {});
         return;
       }
       case 'terminal/release': {
-        const terminalId = String(params.terminalId ?? '');
         terminalServer.release(terminalId);
         await sender.sendResult(id, {});
         return;

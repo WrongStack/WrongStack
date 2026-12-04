@@ -168,6 +168,10 @@ export class HqVaultSignInError extends Error {
   }
 }
 
+function shuttingDown(): HqVaultSignInError {
+  return new HqVaultSignInError(503, 'UNAVAILABLE', 'HQ is shutting down.');
+}
+
 function toResult(outcome: ProviderAuthOutcome): HqVaultSignInResult {
   return {
     providerId: outcome.providerId,
@@ -182,6 +186,10 @@ export class HqVaultSignIns {
   private readonly attempts = new Map<string, Attempt>();
   /** Slots taken by starts that are past the cap check but not yet registered. */
   private starting = 0;
+  /** Controllers of those starts, so a shutdown can abort them mid-`begin`. */
+  private readonly startingControllers = new Set<AbortController>();
+  /** Set by {@link close}: HQ is shutting down, no sign-in starts any more. */
+  private closed = false;
 
   constructor(
     private readonly registry: HqVaultAuthRegistry,
@@ -216,6 +224,7 @@ export class HqVaultSignIns {
       typeof profileInput === 'string' && profileInput.trim() !== ''
         ? profileInput.trim()
         : undefined;
+    if (this.closed) throw shuttingDown();
     const live = [...this.attempts.values()].filter((a) => !a.settled).length + this.starting;
     if (live >= MAX_ATTEMPTS) {
       throw new HqVaultSignInError(
@@ -231,6 +240,7 @@ export class HqVaultSignIns {
     // counted only registered attempts let every concurrent caller claim the
     // same free slot.
     this.starting += 1;
+    this.startingControllers.add(controller);
     let session: ProviderAuthSession;
     try {
       session = await this.registry.begin(
@@ -240,7 +250,15 @@ export class HqVaultSignIns {
       );
     } catch (error) {
       this.starting -= 1;
-      throw error;
+      throw this.closed ? shuttingDown() : error;
+    } finally {
+      this.startingControllers.delete(controller);
+    }
+    // HQ shut down while `begin` ran: `close` could not reach this session.
+    if (this.closed) {
+      this.starting -= 1;
+      session.close();
+      throw shuttingDown();
     }
     const attemptId = randomBytes(12).toString('hex');
     const view: HqVaultSignInView = {
@@ -323,6 +341,8 @@ export class HqVaultSignIns {
 
   /** Close every open session (server shutdown). */
   close(): void {
+    this.closed = true;
+    for (const controller of this.startingControllers) controller.abort();
     for (const attempt of this.attempts.values()) {
       attempt.controller.abort();
       attempt.session?.close();

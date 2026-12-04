@@ -7,7 +7,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin: 0 0 20px;
+  margin: 0 0 18px;
 }
 .metric {
   --tone: var(--accent);
@@ -16,17 +16,17 @@
   align-content: start;
   gap: 8px;
   min-width: 0;
-  padding: 14px 16px 14px;
+  padding: 14px 16px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border: 1px solid var(--ds-border-subtle, color-mix(in srgb, var(--border) 85%, transparent));
   border-radius: var(--corner-lg);
   background:
     radial-gradient(
-      120% 90% at 100% 0%,
-      color-mix(in srgb, var(--tone) 10%, transparent),
-      transparent 60%
+      110% 85% at 100% 0%,
+      color-mix(in oklab, var(--tone) 9%, transparent),
+      transparent 58%
     ),
-    var(--raised);
+    var(--ds-raised, var(--raised));
 }
 .metric.tone-info,
 :is(.metric-bar, .metric-legend) > .tone-info {
@@ -110,7 +110,7 @@
 .metric-bar {
   display: flex;
   gap: 2px;
-  height: 6px;
+  height: 4px;
   overflow: hidden;
   border-radius: var(--corner-pill);
   background: color-mix(in srgb, var(--text) 8%, transparent);

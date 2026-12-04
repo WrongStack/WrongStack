@@ -1,31 +1,27 @@
 /**
- * The people, the cat and the mail on the campus. Each actor owns its meshes and a tiny
+ * The people and the cat on the campus. Each actor owns its meshes and a tiny
  * animation rig (hips, knees, shoulders, elbows); the scene feeds it routes and statuses.
  */
 
 import * as THREE from 'three';
 import type { AgentVisualRole } from '../../AgentOfficeView/model';
 import { createWalker, type Walker } from '../campus-crowd';
-import type { Spot, Vec2 } from '../campus-layout';
+import { type Spot, sameSpot, type Vec2 } from '../campus-layout';
 import type { CampusActivity } from '../campus-model';
 import { stableHash } from '../campus-model';
+import type { WorkstationMode } from '../campus-workstation';
 
-const WALK_SPEED = 1.45;
+const WALK_SPEED = 1.42;
+const HIP_HEIGHT = 0.92;
 const SKIN = ['#f1c7a5', '#e0ac85', '#c68863', '#9b6544', '#6e452c', '#f6d7c1'];
 const HAIR = ['#2b1d14', '#5a3a22', '#8c5a2b', '#d6b26e', '#1c1c1c', '#a33b20', '#c9c9c9'];
 const ROLE_SHIRT: Record<AgentVisualRole, string> = {
   leader: '#2f3a4f',
-  builder: '#2f7dd1',
-  researcher: '#2c9c74',
-  reviewer: '#c0533b',
-  planner: '#8a5cc7',
-  operator: '#d39b2a',
-};
-const STATUS_COLOR: Record<CampusActivity, string> = {
-  working: '#35d07f',
-  blocked: '#ff4d4f',
-  break: '#f5b942',
-  away: '#8b8f96',
+  builder: '#526b80',
+  researcher: '#607660',
+  reviewer: '#83594e',
+  planner: '#716775',
+  operator: '#a18c68',
 };
 
 function limb(material: THREE.Material, radius: number, length: number): THREE.Group {
@@ -50,30 +46,38 @@ export class PersonActor {
   readonly root = new THREE.Group();
   readonly id: string;
   private readonly body = new THREE.Group();
+  private readonly upperBody = new THREE.Group();
   private readonly legs: Array<{ root: THREE.Group; joint: THREE.Group }> = [];
   private readonly arms: Array<{ root: THREE.Group; joint: THREE.Group }> = [];
-  private readonly orb: THREE.Mesh;
-  private readonly orbMaterial: THREE.MeshStandardMaterial;
-  private readonly selection: THREE.Mesh;
+  private readonly head = new THREE.Group();
+  private readonly mug = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055, 0.044, 0.105, 10),
+    new THREE.MeshStandardMaterial({ color: '#b5ada0', roughness: 0.62 }),
+  );
   private readonly shirt: THREE.MeshStandardMaterial;
   /** Position, route and velocity; the crowd step moves it, this actor animates it. */
   readonly walker: Walker;
   private final: Spot | undefined;
   private heading = 0;
-  private phase = Math.random() * 10;
+  private phase: number;
+  private readonly posturePhase: number;
   private seated = 0;
+  private stride = 0;
+  private keyboard = 0;
+  private mouse = 0;
+  private desk: Spot | undefined;
   activity: CampusActivity = 'break';
-  typing = false;
-  /** The door of the room the actor is in (undefined outdoors). */
-  door: Vec2 | undefined;
+  workstation: WorkstationMode = 'off';
   /** The spot the actor is walking to, as last assigned. */
   goal: Spot | undefined;
 
   constructor(id: string, name: string, role: AgentVisualRole, isLeader: boolean) {
     this.id = id;
-    this.walker = createWalker(id, 0, 0, 0.3, WALK_SPEED);
+    this.walker = createWalker(id, 0, 0, 0.3, 0);
     this.root.name = `agent:${id}`;
     const hash = stableHash(name || id);
+    this.phase = (hash % 100) / 10;
+    this.posturePhase = this.phase;
     const skin = new THREE.MeshStandardMaterial({
       color: SKIN[hash % SKIN.length] ?? '#e0ac85',
       roughness: 0.75,
@@ -90,71 +94,55 @@ export class PersonActor {
     const shoe = new THREE.MeshStandardMaterial({ color: '#1d1d1f', roughness: 0.6 });
 
     this.root.add(this.body);
+    this.upperBody.position.y = HIP_HEIGHT;
+    this.body.add(this.upperBody);
     const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.34, 4, 12), this.shirt);
-    torso.position.y = 1.2;
+    torso.position.y = 1.2 - HIP_HEIGHT;
     torso.scale.set(1.15, 1, 0.72);
     torso.castShadow = true;
-    this.body.add(torso);
+    this.upperBody.add(torso);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 14), skin);
-    head.position.y = 1.66;
     head.castShadow = true;
-    this.body.add(head);
+    this.head.position.y = 1.66 - HIP_HEIGHT;
+    this.head.add(head);
+    this.upperBody.add(this.head);
     const cap = new THREE.Mesh(
       new THREE.SphereGeometry(0.142, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
       hair,
     );
-    cap.position.set(0, 1.675, -0.01);
+    cap.position.set(0, 0.015, -0.01);
     cap.rotation.x = -0.25;
-    this.body.add(cap);
+    this.head.add(cap);
     if (isLeader) {
       const badge = new THREE.Mesh(
-        new THREE.TorusGeometry(0.15, 0.025, 8, 24),
-        new THREE.MeshStandardMaterial({ color: '#e8b93c', metalness: 0.8, roughness: 0.3 }),
+        new THREE.BoxGeometry(0.055, 0.075, 0.012),
+        new THREE.MeshStandardMaterial({ color: '#d3cbc0', roughness: 0.72 }),
       );
-      badge.position.y = 1.45;
-      badge.rotation.x = Math.PI / 2;
-      this.body.add(badge);
+      badge.position.set(0.095, 1.26 - HIP_HEIGHT, 0.14);
+      this.upperBody.add(badge);
     }
 
     for (const side of [-1, 1]) {
       const leg = jointed(pants, 0.075, 0.44, 0.45);
-      leg.root.position.set(side * 0.1, 0.92, 0);
+      leg.root.position.set(side * 0.1, HIP_HEIGHT, 0);
       const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.22), shoe);
       foot.position.set(0, -0.45, 0.05);
       leg.joint.add(foot);
       this.body.add(leg.root);
       this.legs.push(leg);
       const arm = jointed(this.shirt, 0.055, 0.3, 0.3);
-      arm.root.position.set(side * 0.25, 1.44, 0);
+      arm.root.position.set(side * 0.25, 1.44 - HIP_HEIGHT, 0);
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), skin);
       hand.position.y = -0.31;
       arm.joint.add(hand);
-      this.body.add(arm.root);
+      if (side === 1) {
+        this.mug.position.set(0.035, -0.32, 0.06);
+        this.mug.visible = false;
+        arm.joint.add(this.mug);
+      }
+      this.upperBody.add(arm.root);
       this.arms.push(arm);
     }
-
-    this.orbMaterial = new THREE.MeshStandardMaterial({
-      color: '#111111',
-      emissive: STATUS_COLOR.working,
-      emissiveIntensity: 1.6,
-    });
-    this.orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), this.orbMaterial);
-    this.orb.position.y = 2.05;
-    this.body.add(this.orb);
-
-    this.selection = new THREE.Mesh(
-      new THREE.RingGeometry(0.42, 0.52, 32),
-      new THREE.MeshBasicMaterial({
-        color: '#ffffff',
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false,
-      }),
-    );
-    this.selection.rotation.x = -Math.PI / 2;
-    this.selection.position.y = 0.02;
-    this.selection.visible = false;
-    this.root.add(this.selection);
   }
 
   get position(): THREE.Vector3 {
@@ -165,29 +153,38 @@ export class PersonActor {
     return this.walker.path.length > 0;
   }
 
-  /** Where the current route ends. */
-  get destination(): Spot | undefined {
-    return this.final;
+  private get atDestination(): boolean {
+    const spot = this.final;
+    return (
+      !!spot && !this.moving && Math.hypot(this.walker.x - spot.x, this.walker.z - spot.z) < 0.08
+    );
+  }
+
+  at(spot: Spot): boolean {
+    return (
+      this.atDestination &&
+      !!this.final &&
+      sameSpot(this.final, spot) &&
+      (spot.pose === 'stand' || this.seated >= 0.95)
+    );
+  }
+
+  hasRouteTo(spot: Spot): boolean {
+    return !!this.final && sameSpot(this.final, spot) && (this.moving || this.atDestination);
   }
 
   /** Where the label should float, in world space. */
   labelAnchor(target: THREE.Vector3): THREE.Vector3 {
     return target.set(
       this.root.position.x,
-      this.root.position.y + 2.35 - this.seated * 0.37,
+      this.root.position.y + 1.97 - this.seated * 0.37,
       this.root.position.z,
     );
   }
 
-  setSelected(selected: boolean): void {
-    this.selection.visible = selected;
-  }
-
-  setActivity(activity: CampusActivity, typing: boolean): void {
+  setActivity(activity: CampusActivity, desk: Spot): void {
     this.activity = activity;
-    this.typing = typing;
-    this.orbMaterial.emissive.set(STATUS_COLOR[activity]);
-    this.orb.visible = activity === 'working' || activity === 'blocked';
+    this.desk = desk;
     this.root.visible = activity !== 'away';
   }
 
@@ -199,6 +196,14 @@ export class PersonActor {
     this.walker.path = [];
     this.walker.origin = undefined;
     this.walker.goal = spot;
+    this.walker.paused = false;
+    this.walker.vx = 0;
+    this.walker.vz = 0;
+    this.walker.speed = 0;
+    this.walker.stuck = 0;
+    this.stride = 0;
+    this.keyboard = 0;
+    this.mouse = 0;
     this.heading = spot.facing;
     this.final = spot;
     this.seated = spot.pose === 'sit' ? 1 : 0;
@@ -206,15 +211,10 @@ export class PersonActor {
 
   /** Where a route starts: the seat itself (with its approach side) when getting up from it. */
   departure(): Vec2 | Spot {
-    const seat = this.final;
     const here = { x: this.walker.x, z: this.walker.z };
-    if (
-      seat &&
-      this.walker.path.length === 0 &&
-      Math.hypot(seat.x - here.x, seat.z - here.z) < 0.3
-    ) {
-      return { ...seat, ...here };
-    }
+    const origin = this.moving ? this.walker.origin : this.final;
+    if (origin && Math.hypot(origin.x - here.x, origin.z - here.z) < 0.3)
+      return { ...origin, ...here };
     return here;
   }
 
@@ -222,8 +222,18 @@ export class PersonActor {
     this.walker.origin = this.departure();
     this.walker.goal = final;
     this.walker.path = route.slice();
+    this.walker.paused = this.seated > 0;
     this.walker.stuck = 0;
     this.final = final;
+  }
+
+  waitForRoute(): void {
+    const from = this.departure();
+    this.walker.path = [];
+    this.walker.origin = from;
+    this.walker.goal = undefined;
+    this.walker.paused = false;
+    this.walker.speed = 0;
   }
 
   update(
@@ -237,38 +247,81 @@ export class PersonActor {
     pos.z = this.walker.z;
     const speed = Math.hypot(this.walker.vx, this.walker.vz);
     const walking = speed > 0.08;
-    if (walking) {
-      this.heading = turnTowards(this.heading, Math.atan2(this.walker.vx, this.walker.vz), dt * 8);
-    } else if (this.walker.path.length === 0 && this.final) {
+    let facingSeat = false;
+    if (this.atDestination && this.final) {
       this.heading = turnTowards(this.heading, this.final.facing, dt * 5);
+      facingSeat = Math.abs(this.heading - this.final.facing) < 0.12;
+    } else if (walking) {
+      this.heading = turnTowards(this.heading, Math.atan2(this.walker.vx, this.walker.vz), dt * 8);
     }
-    const sitting = !walking && this.walker.path.length === 0 && this.final?.pose === 'sit';
-    this.seated = approach(this.seated, sitting ? 1 : 0, dt * 3);
+    const sitting = facingSeat && this.final?.pose === 'sit';
+    this.seated = approach(this.seated, sitting ? 1 : 0, dt * 2.4);
+    this.walker.paused = this.moving && this.seated > 0;
+    const next = this.walker.path[0];
+    if (next && !this.walker.paused) {
+      const distance = Math.hypot(next.x - pos.x, next.z - pos.z);
+      const pace =
+        this.walker.path.length === 1
+          ? Math.min(WALK_SPEED, Math.max(0.28, Math.sqrt(distance * 3.5)))
+          : WALK_SPEED;
+      this.walker.speed = approach(this.walker.speed, pace, dt * 2.9);
+    } else this.walker.speed = 0;
     pos.y = approach(pos.y, groundAt(pos.x, pos.z), dt * 4);
     this.root.rotation.y = this.heading;
 
-    if (walking) this.phase += dt * 7.5 * Math.min(1.2, speed / WALK_SPEED + 0.2);
-    const swing = walking && !reducedMotion ? Math.sin(this.phase) : 0;
-    const s = this.seated;
-    this.body.position.y = -0.37 * s + (walking ? Math.abs(Math.sin(this.phase)) * 0.04 : 0);
+    if (walking) this.phase += dt * speed * 5.3;
+    this.stride = reducedMotion
+      ? 0
+      : approach(this.stride, Math.min(1, speed / WALK_SPEED), dt * 6);
+    const swing = Math.sin(this.phase) * this.stride;
+    const s = THREE.MathUtils.smoothstep(this.seated, 0, 1);
+    this.body.position.y = -0.37 * s + Math.abs(swing) * 0.035;
+    this.upperBody.rotation.x = reducedMotion ? 0 : 0.52 * s * (1 - s) + 0.035 * this.stride;
     this.legs.forEach((leg, index) => {
       const sign = index === 0 ? 1 : -1;
       leg.root.rotation.x = swing * 0.55 * sign * (1 - s) - (Math.PI / 2) * s;
       leg.joint.rotation.x = Math.max(0, -swing * sign) * 0.6 * (1 - s) + (Math.PI / 2) * s;
     });
-    const typing = this.typing && s > 0.8 && !reducedMotion;
+    const atDesk = !reducedMotion && this.desk && this.at(this.desk);
+    this.keyboard = approach(
+      this.keyboard,
+      atDesk && this.workstation === 'editing' ? 1 : 0,
+      dt * 4,
+    );
+    this.mouse = approach(this.mouse, atDesk && this.workstation === 'reading' ? 1 : 0, dt * 4);
+    this.upperBody.rotation.x += this.keyboard * 0.12 + this.mouse * 0.13;
+    const look = time + this.posturePhase;
+    const resting = sitting && s > 0.97 && this.activity === 'break';
+    const sipTime = look % 18;
+    const sip =
+      resting && !reducedMotion && sipTime < 2.4 ? Math.sin((Math.PI * sipTime) / 2.4) ** 2 : 0;
+    this.mug.visible = resting;
+    this.head.rotation.y =
+      Math.sin(look * 0.43) * (resting && !reducedMotion ? 0.23 : this.mouse * 0.09);
+    this.head.rotation.x =
+      this.keyboard * (0.06 + Math.sin(look * 0.72) * 0.045) +
+      this.mouse * (0.025 + Math.sin(look * 1.1) * 0.025) +
+      sip * 0.08;
     this.arms.forEach((arm, index) => {
       const sign = index === 0 ? -1 : 1;
-      const tap = typing ? Math.sin(time * 14 + index * 1.7) * 0.06 : 0;
-      arm.root.rotation.x = swing * 0.5 * sign * (1 - s) - (typing ? 0.55 : 0.25 * s);
-      arm.joint.rotation.x = -(typing ? 1.15 + tap : 0.15 + 0.7 * s);
+      const pointer = index === 1 ? this.mouse : 0;
+      const tap = Math.sin(look * 13 + index * 1.7) * (0.045 + 0.02 * Math.sin(look * 3));
+      const scroll = Math.max(0, Math.sin(look * 1.8) - 0.72) * 0.1;
+      arm.root.rotation.x =
+        swing * 0.5 * sign * (1 - s) - 0.25 * s - 0.47 * this.keyboard - 0.65 * pointer;
+      arm.root.rotation.z = 0.26 * pointer - sign * 0.17 * this.keyboard;
+      arm.joint.rotation.x = -(
+        0.15 +
+        0.7 * s +
+        (0.17 + tap) * this.keyboard +
+        (-0.05 + scroll) * pointer
+      );
+      if (index === 1 && resting) {
+        arm.root.rotation.x -= 0.12 + sip * 0.47;
+        arm.joint.rotation.x -= 0.18 + sip * 0.8;
+        this.mug.rotation.x = -(arm.root.rotation.x + arm.joint.rotation.x);
+      }
     });
-    if (this.orb.visible) {
-      this.orb.position.y = 2.05 + (reducedMotion ? 0 : Math.sin(time * 2.4) * 0.05);
-      this.orb.rotation.y = time * 1.5;
-      const pulse = this.activity === 'blocked' ? 1.4 + Math.sin(time * 6) * 0.8 : 1.4;
-      this.orbMaterial.emissiveIntensity = reducedMotion ? 1.4 : pulse;
-    }
   }
 }
 
@@ -425,66 +478,3 @@ export class CatActor {
     return this.root.position;
   }
 }
-
-/**
- * A letter in flight along a polyline at constant speed. The scene builds the polyline so
- * every leg is either vertical or above the roofs and trees, which keeps letters out of walls,
- * canopies and crowns.
- */
-export class EnvelopeActor {
-  readonly root = new THREE.Group();
-  private points: THREE.Vector3[] = [];
-  private leg = 0;
-  private travelled = 0;
-  done = false;
-
-  constructor(material: THREE.Material, seal: THREE.Material) {
-    const paper = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.02, 0.24), material);
-    paper.castShadow = true;
-    this.root.add(paper);
-    const stamp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.025, 12), seal);
-    stamp.position.y = 0.012;
-    this.root.add(stamp);
-    // Larger than life so mail reads from the overview camera.
-    this.root.scale.setScalar(2.2);
-  }
-
-  fly(points: THREE.Vector3[]): void {
-    this.points = points.map((point) => point.clone());
-    this.leg = 0;
-    this.travelled = 0;
-    this.done = this.points.length < 2;
-    if (this.points[0]) this.root.position.copy(this.points[0]);
-  }
-
-  update(dt: number, time: number): void {
-    if (this.done) return;
-    let budget = ENVELOPE_SPEED * dt;
-    while (budget > 0) {
-      const from = this.points[this.leg];
-      const to = this.points[this.leg + 1];
-      if (!from || !to) {
-        this.done = true;
-        return;
-      }
-      const length = from.distanceTo(to);
-      const left = length - this.travelled;
-      if (budget < left) {
-        this.travelled += budget;
-        this.root.position.lerpVectors(from, to, length > 0 ? this.travelled / length : 1);
-        budget = 0;
-      } else {
-        budget -= left;
-        this.leg += 1;
-        this.travelled = 0;
-        this.root.position.copy(to);
-      }
-    }
-    // A gentle flutter; it never moves the letter off its safe line by more than a hand.
-    this.root.rotation.y += dt * 3;
-    this.root.rotation.z = Math.sin(time * 6) * 0.25;
-  }
-}
-
-/** Metres per second for letters in flight. */
-const ENVELOPE_SPEED = 9;

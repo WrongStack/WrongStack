@@ -219,7 +219,7 @@ try {
     //    with the file BASENAME), and sends nothing.
     await focusEnd();
     await ta.pressSequentially('look at @in');
-    await page.getByRole('button', { name: /src\/index\.ts/ }).waitFor({ timeout: 5000 });
+    await page.getByRole('option', { name: /src\/index\.ts/ }).waitFor({ timeout: 5000 });
     await ta.press('Enter');
     // The chip shows the basename "index.ts", not the full path.
     await page.getByText('index.ts').first().waitFor({ timeout: 5000 });

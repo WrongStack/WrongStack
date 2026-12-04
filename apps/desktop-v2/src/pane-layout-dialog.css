@@ -57,7 +57,10 @@
 }
 .pane-layout-preset[aria-pressed="true"] {
   border-color: var(--accent);
-  box-shadow: inset 0 -2px var(--accent);
+}
+.pane-layout-preset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .pane-layout-thumbnail {
   display: flex;
@@ -85,7 +88,7 @@
 .pane-layout-row {
   flex-wrap: wrap;
   padding-block: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   font-size: 13px;
 }
 .pane-layout-row label {
@@ -95,14 +98,20 @@
 }
 .pane-layout-row input[type="number"] {
   width: 76px;
-  padding: 5px;
-  background: var(--base);
+  padding: 5px 8px;
+  border-radius: var(--corner-sm);
+  background: var(--ds-sunken, var(--base));
   border: 1px solid var(--border);
   color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 .pane-layout-dialog footer {
   justify-content: flex-end;
+  margin-top: 10px;
   margin-bottom: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
 }
 
 /* One row per pane: checkbox and name on the left, width and unit on the right. The modal's

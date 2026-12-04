@@ -1,7 +1,7 @@
 import { open, readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import { DEFAULT_WALK_IGNORE_DIRS } from '@wrongstack/core/utils';
+import { compileGlobMatcher, DEFAULT_WALK_IGNORE_DIRS } from '@wrongstack/core/utils';
 
 export const DEFAULT_EXCLUDE_PATTERNS = [...DEFAULT_WALK_IGNORE_DIRS];
 
@@ -87,49 +87,63 @@ export interface GatherFilesOptions {
   excludeHidden?: boolean | undefined;
 }
 
-function escapeRegex(value: string): string {
-  return value.replace(/[|\\{}()[\]^$+?.]/g, '\\$&');
+/** Whole-path matcher for one normalised glob. */
+interface GlobMatcher {
+  test(input: string): boolean;
 }
 
-function globToRegex(pattern: string): RegExp {
-  const normalized = pattern
+/**
+ * Normalise a caller- or model-supplied glob to this module's dialect.
+ *
+ * `*`, `**`, `**\/` and `?` are wildcards; every other character is literal —
+ * in particular `[`/`]` are NOT a character class here.
+ */
+function normalizeGlobPattern(pattern: string): string {
+  return pattern
     .replace(/\\/g, '/')
     .replace(/^(\.\/|\/)+/, '')
     .replace(/\/+$/, '')
     .replace(/(?:\*\*\/)+/g, '**/');
-  let source = '';
-  for (let index = 0; index < normalized.length; index++) {
-    const char = normalized[index];
-    if (char === '*') {
-      if (normalized[index + 1] === '*') {
-        if (normalized[index + 2] === '/') {
-          source += '(?:.*/)?';
-          index += 2;
-        } else {
-          source += '.*';
-          index++;
-        }
-      } else {
-        source += '[^/]*';
-      }
-    } else if (char === '?') {
-      source += '[^/]';
-    } else {
-      source += escapeRegex(char!);
-    }
-  }
-  return new RegExp(`^(?:${source})$`);
 }
 
-const GLOB_REGEX_CACHE = new Map<string, RegExp>();
+/**
+ * Matching runs on `@wrongstack/core`'s linear NFA rather than a backtracking
+ * `RegExp`.
+ *
+ * Compiling `*` to `[^/]*` and `**` to `.*` under `^(?:…)$` is catastrophic on
+ * repeated wildcards: `'*a'.repeat(5)` — a 9-character glob — needed 10.9 s
+ * against a 256-character non-matching path, and one wildcard fewer 142 ms, so
+ * the cost is exponential in the pattern. V8's regex engine is uninterruptible,
+ * so the whole process wedges. These globs come from generated skill
+ * `targetFiles` (model output) and caller-supplied `excludePaths`, and the same
+ * case is reachable through the public `gatherFiles` `includePatterns`. The
+ * shared linear matcher answers it in ~1 ms.
+ */
+const GLOB_MATCHER_CACHE = new Map<string, GlobMatcher>();
 
-function getGlobRegex(pattern: string): RegExp {
-  let re = GLOB_REGEX_CACHE.get(pattern);
-  if (!re) {
-    re = globToRegex(pattern);
-    GLOB_REGEX_CACHE.set(pattern, re);
+/**
+ * Never matches — used when a pattern is too long for the shared compiler.
+ * That is the safe direction here: an exclude then excludes nothing and an
+ * include includes nothing, so the scan still runs and still scans nothing it
+ * was not asked to.
+ */
+const NEVER_MATCH: GlobMatcher = { test: () => false };
+
+function getGlobMatcher(pattern: string): GlobMatcher {
+  const cached = GLOB_MATCHER_CACHE.get(pattern);
+  if (cached) return cached;
+  const normalized = normalizeGlobPattern(pattern);
+  let matcher: GlobMatcher;
+  try {
+    // `[[]` spells a literal `[`: the shared parser starts a character class
+    // at `[`, while this dialect has no classes, so the two must not be
+    // confused. A bare `]` is already literal there.
+    matcher = compileGlobMatcher(normalized.replace(/\[/g, '[[]'), false, true);
+  } catch {
+    matcher = NEVER_MATCH;
   }
-  return re;
+  GLOB_MATCHER_CACHE.set(pattern, matcher);
+  return matcher;
 }
 
 export function shouldExcludeDir(
@@ -162,7 +176,7 @@ export function shouldExcludeDir(
     ) {
       return name === pattern;
     }
-    const matcher = getGlobRegex(pattern);
+    const matcher = getGlobMatcher(pattern);
     return matcher.test(normalizedPath) || matcher.test(`${normalizedPath}/`);
   });
 }
@@ -199,7 +213,7 @@ export function shouldExcludeFile(
     ) {
       return name === pattern;
     }
-    const matcher = getGlobRegex(pattern);
+    const matcher = getGlobMatcher(pattern);
     return matcher.test(normalizedPath);
   });
 }
@@ -215,7 +229,7 @@ export async function gatherFiles(options: GatherFilesOptions): Promise<string[]
         }),
     ),
   ];
-  const includeMatchers = (options.includePatterns ?? []).map(getGlobRegex);
+  const includeMatchers = (options.includePatterns ?? []).map(getGlobMatcher);
   const unrestricted = extensions.length === 0 && includeMatchers.length === 0;
   const maxDepth =
     Number.isFinite(options.maxDepth) && options.maxDepth >= 0 ? Math.floor(options.maxDepth) : 0;

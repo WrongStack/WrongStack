@@ -17,6 +17,10 @@ const { mkSandbox, newSignal } = await import('./fixtures.js');
 let base = '';
 let largeClosedEarly = false;
 const closedStreams = new Set<string>();
+const PADDED_TEXT = 'lorem ipsum dolor sit amet '.repeat(16).slice(0, 400);
+// The padding trails the text so the bounded raw read still contains the
+// paragraph while the response is far larger than `maxBytes * 4`.
+const PADDED_HTML = `<html><body><p>${PADDED_TEXT}</p><div data-pad="${'x'.repeat(8000)}"></div></body></html>`;
 const server: Server = createServer((req, res) => {
   if (req.url?.startsWith('/stream-')) {
     const route = req.url;
@@ -37,6 +41,9 @@ const server: Server = createServer((req, res) => {
     res.end(
       '<html><head><title>T</title><style>.x{}</style></head><body><script>evil()</script><h1>Hello</h1><p>A &amp; B</p></body></html>',
     );
+  } else if (req.url === '/padded-html') {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end(PADDED_HTML);
   } else if (req.url === '/binary') {
     res.writeHead(200, { 'content-type': 'application/octet-stream' });
     res.end(Buffer.from([0, 1, 2, 255]));
@@ -55,6 +62,9 @@ const server: Server = createServer((req, res) => {
       res.end();
     };
     pump();
+  } else if (req.url === '/w1254') {
+    res.writeHead(200, { 'content-type': 'text/plain; charset=windows-1254' });
+    res.end(Buffer.from([0xfe, 0xfd, 0xf0, 0xdd]));
   } else if (req.url === '/plain-large') {
     res.writeHead(200, { 'content-type': 'text/plain' });
     res.end('a'.repeat(8000));
@@ -123,6 +133,23 @@ describe('fetch body handling', () => {
     }
   });
 
+  // Regression (bug-hunter r2 2026-12-02): both readers collected bytes and
+  // called toString('utf8'), so a body served with a declared non-UTF-8 charset
+  // reached the model as U+FFFD. `Response.text()` is UTF-8 by spec, so the
+  // header has to be honoured explicitly.
+  it('decodes a body with the charset its Content-Type declares', async () => {
+    const sb = await mkSandbox();
+    try {
+      const out = await fetchTool.execute({ url: `${base}/w1254`, format: 'text' }, sb.ctx, {
+        signal: newSignal(),
+      });
+      expect(out.content).toBe('şığİ');
+      expect(out.content).not.toContain('\uFFFD');
+    } finally {
+      await sb.cleanup();
+    }
+  });
+
   it('format "text" strips HTML to plain text rather than returning raw markup', async () => {
     const sb = await mkSandbox();
     try {
@@ -147,6 +174,14 @@ describe('read_url_content body handling', () => {
     await expect(
       readUrlContentTool.execute({ url: `${base}/binary` }, {} as never, { signal: newSignal() }),
     ).rejects.toThrow(/binary/);
+  });
+
+  it('decodes a body with the charset its Content-Type declares', async () => {
+    const out = await readUrlContentTool.execute({ url: `${base}/w1254` }, {} as never, {
+      signal: newSignal(),
+    });
+    expect(out.content).toBe('şığİ');
+    expect(out.content).not.toContain('\uFFFD');
   });
 
   it('stops reading at maxBytes instead of buffering the whole body', async () => {
@@ -174,6 +209,27 @@ describe('read_url_content body handling', () => {
     );
     expect(out.content).toContain('[Content truncated at 2048 bytes]');
     expect(Buffer.byteLength(out.content, 'utf8')).toBeLessThanOrEqual(2048);
+  });
+
+  // Regression (bug-hunter r10 2026-12-02): the OTHER truncation branch. When
+  // `maxBytes` stopped the RAW read at 4x its size but the converted content
+  // still fit the cap, the "[Content truncated: …]" notice was appended after
+  // the fact — the documented cap on returned bytes was overshot by the notice.
+  it('keeps the raw-read truncation notice inside maxBytes', async () => {
+    const full = await readUrlContentTool.execute({ url: `${base}/padded-html` }, {} as never, {
+      signal: newSignal(),
+    });
+    const cap = Buffer.byteLength(full.content, 'utf8') + 8;
+    // The bounded read must actually stop early, or the branch is not exercised.
+    expect(PADDED_HTML.length).toBeGreaterThan(cap * 4);
+
+    const out = await readUrlContentTool.execute(
+      { url: `${base}/padded-html`, maxBytes: cap },
+      {} as never,
+      { signal: newSignal() },
+    );
+    expect(out.content).toContain('[Content truncated:');
+    expect(Buffer.byteLength(out.content, 'utf8')).toBeLessThanOrEqual(cap);
   });
 });
 

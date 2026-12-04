@@ -225,6 +225,33 @@ describe('wstack models caps', () => {
     expect(output(messages)).toContain('Model not found in catalog: anthropic/not-a-model');
   });
 
+  it('reads the cached catalog instead of forcing a models.dev download', async () => {
+    const { renderer, messages } = makeRenderer();
+    const loadCached = vi.fn(async () => true);
+    const load = vi.fn(async () => {
+      throw new Error('must not fetch');
+    });
+    const deps = makeDeps(baseConfig(), configPath, renderer, { loadCached, load });
+    const code = await modelsCmd(['caps'], deps as never);
+    expect(code).toBe(0);
+    expect(output(messages)).toContain('context:      200000');
+    expect(loadCached).toHaveBeenCalledTimes(1);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('reports a missing catalog entry instead of throwing when the catalog is unavailable', async () => {
+    const { renderer, messages } = makeRenderer();
+    const deps = makeDeps(baseConfig(), configPath, renderer, {
+      loadCached: vi.fn(async () => false),
+      load: vi.fn(async () => {
+        throw new Error('offline');
+      }),
+    });
+    const code = await modelsCmd(['caps'], deps as never);
+    expect(code).toBe(1);
+    expect(output(messages)).toContain('Model not found in catalog: anthropic/claude-opus-4');
+  });
+
   it('prints capabilities, pricing, and reasoning config', async () => {
     const { renderer, messages } = makeRenderer();
     const deps = makeDeps(baseConfig(), configPath, renderer);

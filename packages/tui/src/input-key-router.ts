@@ -225,7 +225,18 @@ export async function routeInputKey(
               ),
             );
       if (targetRow !== row) {
-        const target = inputIndexAtRowCol(host.prompt, buffer, width, targetRow, column);
+        // The layout this row index came from was built with the CURRENT
+        // caret, and a caret resting on a full row's '\n' gets a row of its
+        // own — so the inverse must be given the same cursor or every row
+        // below that spill resolves one line too far (Down skipped a line).
+        const target = inputIndexAtRowCol(
+          host.prompt,
+          buffer,
+          width,
+          targetRow,
+          column,
+          cursor,
+        );
         verticalColumns.set(navigationOwner, {
           buffer,
           cursor: target,

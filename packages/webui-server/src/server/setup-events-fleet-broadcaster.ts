@@ -103,6 +103,7 @@ export function registerSetupEventsFleetBroadcaster(
             tokensIn: a.tokensIn,
             tokensOut: a.tokensOut,
             ctxPct: a.ctxPct,
+            provider: a.provider,
             model: a.model,
             partialText: a.partialText,
             recentTools: a.recentTools,

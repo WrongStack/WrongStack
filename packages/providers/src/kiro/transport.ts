@@ -43,9 +43,11 @@ import {
   isTooBigError,
   KIRO_REASON_CODES,
   MAX_RETRY_DELAY,
+  parseRetryAfterMs,
   REQUEST_HEADER_TIMEOUT,
   resolveFirstTokenTimeout,
   resolveRequestRateRetryDelay,
+  resolveStreamRetryDelay,
 } from './retry.js';
 import { KiroStreamState, streamErrorFromFrame } from './stream-state.js';
 
@@ -102,7 +104,14 @@ export class KiroProvider implements Provider {
   private readonly firstTokenTimeoutMs: number | undefined;
   private readonly renewAccount: KiroProviderOptions['renewAccount'];
   private catalog?: { fetchedAt: number; models: KiroModel[] };
-  private refreshInFlight: Promise<void> | undefined;
+  /**
+   * The expiry refresh is shared by every caller that needs it. It runs on its
+   * own controller, aborted only once every joined caller has aborted, so one
+   * caller's cancellation never fails another caller's request.
+   */
+  private refreshInFlight:
+    | { promise: Promise<void>; controller: AbortController; waiters: number }
+    | undefined;
 
   constructor(opts: KiroProviderOptions) {
     this.id = opts.id ?? 'kiro';
@@ -286,17 +295,47 @@ export class KiroProvider implements Provider {
   private async ensureFreshCredential(signal: AbortSignal): Promise<void> {
     if (isApiKey(this.credentials.accessToken)) return;
     if (this.credentials.authMethod === 'apikey') return;
-    if (this.refreshInFlight) return this.refreshInFlight;
+    const inFlight = this.refreshInFlight;
+    if (inFlight && !inFlight.controller.signal.aborted) return this.joinRefresh(inFlight, signal);
     const expiresAt = this.credentials.expiresAt;
     if (expiresAt !== undefined && Number.isFinite(expiresAt) && Date.now() < expiresAt - 60_000) {
       return;
     }
-    this.refreshInFlight = this.refreshCredential(signal, false)
-      .then(() => {})
-      .finally(() => {
-        this.refreshInFlight = undefined;
+    // No waiter would ever count down, so a refresh started for a dead caller could not be cancelled.
+    if (signal.aborted) throw abortReason(signal);
+    const controller = new AbortController();
+    const flight = {
+      controller,
+      waiters: 0,
+      promise: this.refreshCredential(controller.signal, false)
+        .then(() => {})
+        .finally(() => {
+          if (this.refreshInFlight === flight) this.refreshInFlight = undefined;
+        }),
+    };
+    // Every waiter may have left; a failed refresh must not surface as an unhandled rejection.
+    flight.promise.catch(() => undefined);
+    this.refreshInFlight = flight;
+    return this.joinRefresh(flight, signal);
+  }
+
+  private joinRefresh(
+    flight: { promise: Promise<void>; controller: AbortController; waiters: number },
+    signal: AbortSignal,
+  ): Promise<void> {
+    if (signal.aborted) return Promise.reject(abortReason(signal));
+    flight.waiters++;
+    return new Promise<void>((resolve, reject) => {
+      const onAbort = () => {
+        flight.waiters--;
+        if (flight.waiters === 0) flight.controller.abort(abortReason(signal));
+        reject(abortReason(signal));
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+      flight.promise.then(resolve, reject).finally(() => {
+        signal.removeEventListener('abort', onAbort);
       });
-    return this.refreshInFlight;
+    });
   }
 
   /** Refresh the selected account only; there is no machine-wide fallback. */
@@ -369,14 +408,28 @@ export class KiroProvider implements Provider {
       if (error.status === 429) {
         const reason = extractKiroReason(error.body?.raw ?? '');
         if (reason === KIRO_REASON_CODES.USER_REQUEST_RATE_EXCEEDED) {
+          // Honor the server's window (capped); fall back only when it sent none.
+          const hint = error.body?.retryAfterMs;
           return {
             retry: true,
-            delayMs: resolveRequestRateRetryDelay(undefined).delayMs,
+            delayMs:
+              hint !== undefined
+                ? Math.min(hint, MAX_RETRY_DELAY)
+                : resolveRequestRateRetryDelay(undefined).delayMs,
           };
         }
       }
       if (error.retryable || error.status === 408 || error.status >= 500) {
-        return { retry: true, delayMs: exponentialBackoff(attempt, 1000, MAX_RETRY_DELAY) };
+        // A server-stated window (a ThrottlingException frame's retryAfterMilliseconds, or a
+        // Retry-After header) wins over the computed backoff; see resolveStreamRetryDelay.
+        return {
+          retry: true,
+          delayMs: resolveStreamRetryDelay(
+            error.body?.retryAfterMs,
+            exponentialBackoff(attempt, 1000, MAX_RETRY_DELAY),
+            MAX_RETRY_DELAY,
+          ),
+        };
       }
       return { retry: false, delayMs: 0 };
     }
@@ -526,16 +579,13 @@ export class KiroProvider implements Provider {
       kind === 'server' ||
       kind === 'timeout' ||
       (kind === 'rate_limit' && reason === KIRO_REASON_CODES.USER_REQUEST_RATE_EXCEEDED);
-    const headerRetry = headers.get('retry-after-ms') ?? headers.get('retry-after');
-    const retryAfterMs = headerRetry
-      ? Number(headerRetry) * (headers.has('retry-after-ms') ? 1 : 1000)
-      : undefined;
+    const retryAfterMs = parseRetryAfterMs(headers);
     return new ProviderError(message, status, retryable, this.id, {
       body: {
         message: body.slice(0, 500),
         raw: body.slice(0, 2000),
         ...(reason ? { code: reason } : {}),
-        ...(Number.isFinite(retryAfterMs) ? { retryAfterMs } : {}),
+        ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
       },
       kind,
     });

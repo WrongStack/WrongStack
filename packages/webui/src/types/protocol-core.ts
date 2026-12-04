@@ -54,6 +54,7 @@ export interface WSCodeMapToolExecuted {
     name: string;
     durationMs: number;
     ok: boolean;
+    blockedByHook?: boolean | undefined;
     input?: unknown | undefined;
     fileTargets?: WSCodeMapFileTarget[] | undefined;
   };

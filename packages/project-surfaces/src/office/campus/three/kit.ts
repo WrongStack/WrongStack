@@ -4,11 +4,14 @@
  */
 
 import * as THREE from 'three';
-import { codeScreenTexture, whiteboardTexture, woodTexture } from './textures';
+import type { WorkstationDisplay, WorkstationMode } from '../campus-workstation';
+import { masonryTexture, whiteboardTexture, woodTexture, workstationTexture } from './textures';
 
 export interface Palette {
   concrete: THREE.MeshStandardMaterial;
   wall: THREE.MeshStandardMaterial;
+  masonry: THREE.MeshStandardMaterial;
+  roofing: THREE.MeshStandardMaterial;
   trim: THREE.MeshStandardMaterial;
   glass: THREE.MeshStandardMaterial;
   doorGlass: THREE.MeshStandardMaterial;
@@ -22,7 +25,7 @@ export interface Palette {
   soil: THREE.MeshStandardMaterial;
   lampGlow: THREE.MeshStandardMaterial;
   board: THREE.MeshStandardMaterial;
-  screenTexture: THREE.CanvasTexture;
+  screens: Record<WorkstationDisplay, THREE.CanvasTexture>;
 }
 
 export function createPalette(): Palette {
@@ -30,12 +33,14 @@ export function createPalette(): Palette {
     new THREE.MeshStandardMaterial(params);
   return {
     concrete: standard({ color: '#c9c4bb', roughness: 0.92 }),
-    wall: standard({ color: '#ece8e1', roughness: 0.85 }),
-    trim: standard({ color: '#3a3f46', roughness: 0.5, metalness: 0.4 }),
+    wall: standard({ color: '#e3dacf', roughness: 0.88 }),
+    masonry: standard({ map: masonryTexture(), roughness: 0.96 }),
+    roofing: standard({ color: '#777a72', roughness: 0.93, metalness: 0.06 }),
+    trim: standard({ color: '#58574f', roughness: 0.66, metalness: 0.18 }),
     glass: standard({
-      color: '#b8d4e3',
-      roughness: 0.05,
-      metalness: 0.2,
+      color: '#d3dddb',
+      roughness: 0.16,
+      metalness: 0.08,
       transparent: true,
       opacity: 0.22,
       depthWrite: false,
@@ -51,14 +56,20 @@ export function createPalette(): Palette {
     wood: standard({ map: woodTexture(), roughness: 0.7 }),
     metal: standard({ color: '#b4b8bd', roughness: 0.35, metalness: 0.8 }),
     darkMetal: standard({ color: '#2b2f35', roughness: 0.45, metalness: 0.6 }),
-    fabric: standard({ color: '#3d4a5c', roughness: 0.95 }),
+    fabric: standard({ color: '#555b55', roughness: 0.95 }),
     white: standard({ color: '#f4f3ef', roughness: 0.6 }),
     leaf: standard({ color: '#3f7a35', roughness: 0.8, flatShading: true }),
     pot: standard({ color: '#b2633f', roughness: 0.85 }),
     soil: standard({ color: '#4a3524', roughness: 1 }),
     lampGlow: standard({ color: '#fff4d6', emissive: '#ffd27a', emissiveIntensity: 0 }),
     board: standard({ map: whiteboardTexture(), roughness: 0.35 }),
-    screenTexture: codeScreenTexture(),
+    screens: {
+      waiting: workstationTexture('waiting'),
+      reading: workstationTexture('reading'),
+      editing: workstationTexture('editing'),
+      terminal: workstationTexture('terminal'),
+      warning: workstationTexture('warning'),
+    },
   };
 }
 
@@ -128,6 +139,7 @@ export interface DeskHandles {
   group: THREE.Group;
   screen: THREE.MeshStandardMaterial;
   lamp: THREE.MeshStandardMaterial;
+  mode: WorkstationMode;
 }
 
 /**
@@ -135,7 +147,7 @@ export interface DeskHandles {
  * in front of it along the group's +z axis, so rotating the group by the seat's heading
  * turns the whole workstation.
  */
-export function workstation(palette: Palette): DeskHandles {
+export function workstation(palette: Palette, index: number): DeskHandles {
   const group = new THREE.Group();
   const top = box(palette.wood, 1.6, 0.05, 0.8, 0, 0.72, 0.75);
   group.add(top);
@@ -150,8 +162,8 @@ export function workstation(palette: Palette): DeskHandles {
   const screen = new THREE.MeshStandardMaterial({
     color: '#0b0f14',
     emissive: '#ffffff',
-    emissiveMap: palette.screenTexture,
-    emissiveIntensity: 0.15,
+    emissiveMap: palette.screens.waiting,
+    emissiveIntensity: 0,
     roughness: 0.3,
   });
   group.add(box(palette.darkMetal, 0.08, 0.28, 0.08, 0, 0.77, 0.98, { cast: false }));
@@ -163,6 +175,15 @@ export function workstation(palette: Palette): DeskHandles {
   panel.rotation.y = Math.PI;
   group.add(panel);
   group.add(box(palette.darkMetal, 0.46, 0.02, 0.15, 0, 0.77, 0.62, { cast: false }));
+  group.add(box(palette.darkMetal, 0.17, 0.012, 0.2, 0.37, 0.77, 0.59, { cast: false }));
+  group.add(box(palette.trim, 0.07, 0.029, 0.11, 0.37, 0.78, 0.6, { cast: false }));
+  if (index % 2 === 0) {
+    const notebook = box(palette.fabric, 0.19, 0.03, 0.25, -0.54, 0.77, 0.66, { cast: false });
+    notebook.rotation.y = -0.13;
+    group.add(notebook);
+  } else {
+    group.add(cylinder(palette.white, 0.041, 0.034, 0.09, -0.46, 0.77, 0.97, 9));
+  }
   // Desk lamp: glows at night.
   const lamp = palette.lampGlow.clone();
   group.add(cylinder(palette.darkMetal, 0.015, 0.015, 0.4, 0.62, 0.77, 0.95, 6));
@@ -171,7 +192,7 @@ export function workstation(palette: Palette): DeskHandles {
   );
   // Chair at the origin.
   group.add(chair(palette));
-  return { group, screen, lamp };
+  return { group, screen, lamp, mode: 'off' };
 }
 
 export function chair(palette: Palette): THREE.Group {

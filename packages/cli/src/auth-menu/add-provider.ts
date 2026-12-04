@@ -1,4 +1,5 @@
 import type { ProviderConfig, ResolvedProvider, WireFamily } from '@wrongstack/contracts/types';
+import { ensureCatalogLoaded } from '@wrongstack/core/models';
 import { color } from '@wrongstack/core/utils';
 import {
   authProfileAliasError,
@@ -48,6 +49,9 @@ export function ownDefinitionsAsCatalog(known: Set<string>): ResolvedProvider[] 
 export async function addFromCatalog(deps: AuthMenuDeps): Promise<boolean> {
   let catalog: ResolvedProvider[] = [];
   try {
+    // Cache-first: adding a provider from the catalog must not download
+    // models.dev when a usable cache already exists.
+    await ensureCatalogLoaded(deps.modelsRegistry);
     catalog = (await deps.modelsRegistry.listProviders()).filter((p) => p.family !== 'unsupported');
   } catch {
     deps.renderer.writeWarning('Catalog unavailable — falling back to manual entry.\n');

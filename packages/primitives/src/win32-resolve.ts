@@ -13,16 +13,25 @@ import * as path from 'node:path';
 export function resolveWin32Command(cmd: string): string {
   if (process.platform !== 'win32') return cmd;
 
-  // Already has a path or extension — use as-is
-  // Normalize forward slashes so path.extname correctly detects extensions
-  // even when a Unix-style path is passed on Windows.
-  if (cmd.includes('/') || cmd.includes('\\') || path.extname(cmd.replace(/\//g, '\\'))) {
-    return cmd;
-  }
-
   const pathext = (process.env['PATHEXT'] ?? '.COM;.EXE;.BAT;.CMD;.VBS;.JS;.WS;.MSC')
     .toLowerCase()
     .split(';');
+
+  // A path or a PATHEXT-qualified name is already the file to execute. A dot
+  // that is merely part of the BASE name (`mytool.1`, `python3.12`) is not an
+  // extension: treating every `path.extname` as "already resolved" returned
+  // `mytool.1` unchanged when `mytool.1.cmd` was on PATH, so the caller never
+  // built the cmd.exe shim and spawn failed with ENOENT. Windows itself only
+  // appends `.exe` when the name has no extension, and never appends a PATHEXT
+  // suffix to a dotted name, so such a command has to be resolved here.
+  const extension = path.extname(cmd.replace(/\//g, '\\')).toLowerCase();
+  if (
+    cmd.includes('/') ||
+    cmd.includes('\\') ||
+    (extension !== '' && pathext.includes(extension))
+  ) {
+    return cmd;
+  }
 
   const pathDirs = (process.env['PATH'] ?? '').split(path.delimiter);
 

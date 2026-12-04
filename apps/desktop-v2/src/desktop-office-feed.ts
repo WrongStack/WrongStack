@@ -29,6 +29,8 @@ interface OfficeState {
   fleet: OfficeFleet;
 }
 
+const EMPTY_RUNTIME_EVENTS: VizEvent[] = [];
+
 /** Activity feed entries kept, newest first. */
 export const OFFICE_FEED_LIMIT = 200;
 /** Mailbox traffic arrives in bursts; one refresh per burst. */
@@ -177,6 +179,8 @@ export function desktopOfficeFeed({
     useMailboxMessages: () => useStore(store, (state) => state.mailboxMessages),
     useMailboxAgents: () => useStore(store, (state) => state.mailboxAgents),
     useVizEvents: () => useStore(store, (state) => state.vizEvents),
+    useRuntimeEvents: () =>
+      useStore(store, (state) => state.fleet.runtimeEvents ?? EMPTY_RUNTIME_EVENTS),
     useToolEvents: () => useStore(store, (state) => state.fleet.toolEvents),
     useProjectName: () => projectName,
     self: DESKTOP_SELF,

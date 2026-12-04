@@ -8,26 +8,30 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { stepCrowd, type Walker } from '../campus-crowd';
-import type { Spot, Vec2 } from '../campus-layout';
-import type { MailDelivery } from '../campus-mail';
+import { type CampusDispatch, DISPATCH_WINDOW, nextCameraDispatch } from '../campus-dispatch';
+import { type Spot, sameSpot, type Vec2 } from '../campus-layout';
 import type { CampusAgent, CampusModel } from '../campus-model';
 import { buildCampusNav, type NavGrid } from '../campus-nav';
-import { CatActor, EnvelopeActor, PersonActor } from './actors';
+import { type RoomRect, roomRects } from '../campus-scenery';
+import type { CampusStation } from '../campus-stations';
+import { type WorkstationMode, workstationMode } from '../campus-workstation';
+import { CatActor, PersonActor } from './actors';
+import { type Ambience, createAmbience } from './ambience';
 import {
   animateDoors,
   animateSpray,
   animateSteam,
   approach,
+  type CampusHighlight,
+  createHighlight,
   disposeTree,
   isDescendant,
-  letterRoute,
-  ownerName,
   paletteMaterials,
   placeLabels,
-  SCREEN_LOOK,
   standingCells,
 } from './effects';
 import { createPalette, type Palette } from './kit';
+import { createPostProcessing, type PostProcessing } from './post';
 import {
   buildKitchen,
   buildOffice,
@@ -41,29 +45,51 @@ import {
   type SlidingDoor,
 } from './rooms';
 import { type CampusTimeMode, createSkyRig, modeHour, type SkyRig } from './sky';
+import { CAMERA_FOV, CampusTour, overviewShot, tourShots } from './tour';
 import { buildWorld, type WorldHandles } from './world';
 
 export type CampusSelection =
   | { kind: 'agent'; id: string }
   | { kind: 'office'; id: string }
   | { kind: 'rack'; id: string }
+  | { kind: 'station'; id: CampusStation; agentId?: string }
+  | { kind: 'directory'; id: 'agents' }
   | { kind: 'mailbox'; id: 'mailbox' };
 
 export interface CampusSceneOptions {
-  onSelect(selection: CampusSelection | null): void;
+  onSelect(selection: CampusSelection | null, follow?: boolean): void;
   reducedMotion: boolean;
   signs: CampusSigns;
+  onFollowChange?(active: boolean): void;
+  onDirectorChange?(active: boolean): void;
+  onBroadcast?(event: CampusDispatch | null): void;
+  onAgentTravelChange?(agentId: string | null): void;
+  /** Fired when the cinematic tour starts or stops, including when a drag interrupts it. */
+  onTourChange?(active: boolean): void;
 }
 
 const DAY_FOG = new THREE.Color('#c9d7e3');
 const NIGHT_FOG = new THREE.Color('#0b1220');
+const DESK_BRIGHTNESS: Record<WorkstationMode, number> = {
+  off: 0,
+  waiting: 0.47,
+  reading: 0.78,
+  editing: 0.9,
+  terminal: 0.85,
+  warning: 0.75,
+};
+
+type Roof = RoomRect & { group: THREE.Group };
 
 interface StructureSet {
   key: string;
   nav: NavGrid;
   doors: SlidingDoor[];
   world: WorldHandles;
+  ambience: Ambience;
   offices: Map<string, OfficeHandles>;
+  officeBounds: Map<string, THREE.Box3>;
+  roofs: Roof[];
   kitchen: KitchenHandles;
   servers: ServerHallHandles;
   post: PostOfficeHandles;
@@ -76,22 +102,20 @@ export class CampusScene {
   private readonly camera: THREE.PerspectiveCamera;
   private readonly controls: OrbitControls;
   private readonly palette: Palette;
+  private readonly liveDispatches = new Map<string, number>();
+  private director = false;
+  private cameraQueue: CampusDispatch[] = [];
+  private shotRemaining = 0;
+  private scenicShot = 0;
   private readonly skyRig: SkyRig;
+  private readonly post: PostProcessing;
+  private readonly highlight: CampusHighlight;
   private readonly envTarget: THREE.WebGLRenderTarget;
   private readonly timer = new THREE.Timer();
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
   private readonly people = new Map<string, PersonActor>();
   private readonly cat = new CatActor();
-  private readonly envelopes: EnvelopeActor[] = [];
-  private readonly envelopePaper = new THREE.MeshStandardMaterial({
-    color: '#f8f5ee',
-    roughness: 0.7,
-  });
-  private readonly envelopeSeal = new THREE.MeshStandardMaterial({
-    color: '#c2352b',
-    roughness: 0.5,
-  });
   private readonly labels = new Map<string, HTMLElement>();
   private readonly steam: THREE.Points;
   private structures: StructureSet | undefined;
@@ -104,15 +128,21 @@ export class CampusScene {
   private night = 0;
   private lastSkyAt = -Infinity;
   private selected: CampusSelection | null = null;
+  private travellingAgentId: string | null = null;
   private follow = false;
+  private showInteriors = false;
+  private viewingOverview = true;
+  private inspectTarget = false;
+  private tour: CampusTour | undefined;
+  private hoverAt = 0;
   private unread = 0;
-  private populated = false;
   /** People who may keep walking after a rebuild (they stand on free ground). */
   private readonly resettle = new Set<string>();
   private downAt: { x: number; y: number } | undefined;
   private readonly resizeObserver: ResizeObserver;
   private readonly intersectionObserver: IntersectionObserver | undefined;
   private readonly tmp = new THREE.Vector3();
+  private readonly marker = new THREE.Vector3();
 
   constructor(
     private readonly container: HTMLElement,
@@ -133,14 +163,16 @@ export class CampusScene {
     container.appendChild(this.renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    const environment = new RoomEnvironment();
+    this.envTarget = pmrem.fromScene(environment, 0.04);
+    environment.dispose();
     pmrem.dispose();
     this.scene.environment = this.envTarget.texture;
     this.scene.environmentIntensity = 0.35;
     this.scene.fog = new THREE.Fog('#c9d7e3', 140, 520);
 
-    this.camera = new THREE.PerspectiveCamera(42, 1, 0.5, 6000);
-    this.camera.position.set(34, 46, 62);
+    this.camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.5, 6000);
+    this.camera.position.set(29, 42, 63);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(0, 0, -6);
     this.controls.enableDamping = true;
@@ -150,11 +182,19 @@ export class CampusScene {
     this.controls.maxDistance = 190;
     this.controls.screenSpacePanning = false;
     this.controls.addEventListener('start', () => {
+      this.stopDirector();
+      if (this.follow) this.options.onFollowChange?.(false);
       this.follow = false;
+      this.flight = undefined;
+      this.viewingOverview = false;
+      this.inspectTarget = false;
     });
 
     this.palette = createPalette();
     this.skyRig = createSkyRig(this.scene, 70);
+    this.post = createPostProcessing(this.renderer, this.scene, this.camera);
+    this.highlight = createHighlight();
+    this.scene.add(this.highlight.group);
     this.scene.add(this.cat.root);
     this.cat.root.position.set(3, 0, 10);
 
@@ -178,6 +218,10 @@ export class CampusScene {
     const canvas = this.renderer.domElement;
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointerup', this.onPointerUp);
+    canvas.addEventListener('pointermove', this.onPointerMove);
+    canvas.addEventListener('pointerleave', this.onPointerLeave);
+    canvas.addEventListener('dblclick', this.onDoubleClick);
+    canvas.addEventListener('wheel', this.onWheel, { passive: true });
     document.addEventListener('visibilitychange', this.onVisibility);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
@@ -192,9 +236,88 @@ export class CampusScene {
     this.syncLoop();
   }
 
+  clearDispatches(): void {
+    this.liveDispatches.clear();
+    this.cameraQueue = [];
+    this.shotRemaining = 0;
+    this.scenicShot = 0;
+  }
+
+  receiveDispatches(events: CampusDispatch[], now: number): void {
+    if (!this.model || document.hidden) return;
+    for (const [id, at] of this.liveDispatches)
+      if (now - at > DISPATCH_WINDOW) this.liveDispatches.delete(id);
+    const fresh = events.filter(
+      (event) =>
+        now >= event.at && now - event.at <= DISPATCH_WINDOW && !this.liveDispatches.has(event.id),
+    );
+    for (const event of fresh) this.liveDispatches.set(event.id, event.at);
+    if (this.director && fresh.length > 0)
+      this.cameraQueue = [
+        ...fresh.filter((event) => this.dispatchAnchor(event)),
+        ...this.cameraQueue,
+      ].slice(0, 24);
+  }
+
+  updateWorkstations(history: ReadonlyMap<string, CampusDispatch[]>, now: number): void {
+    for (const agent of this.model?.agents ?? []) {
+      const person = this.people.get(agent.id);
+      if (person) person.workstation = workstationMode(agent, history.get(agent.id) ?? [], now);
+    }
+  }
+
+  setDirector(active: boolean): void {
+    this.director = active && !this.options.reducedMotion;
+    this.cameraQueue = [];
+    this.shotRemaining = 0;
+    if (this.director) {
+      this.stopTour();
+      this.follow = false;
+    }
+  }
+
+  private stopDirector(): void {
+    if (!this.director) return;
+    this.setDirector(false);
+    this.flight = undefined;
+    this.options.onDirectorChange?.(false);
+  }
+
+  private dispatchAnchor(event: CampusDispatch): THREE.Vector3 | undefined {
+    // Software panels have no map location. Frame the agent or an existing room.
+    const person = event.agent && this.people.get(event.agent.id);
+    if (person?.root.visible) return person.position.clone();
+    return this.anchorOf(event.to) ?? (event.from && this.anchorOf(event.from));
+  }
+
+  canShowDispatch(event: CampusDispatch): boolean {
+    return Boolean(this.dispatchAnchor(event));
+  }
+
+  /** Show the agent or room associated with an activity entry. */
+  reviewDispatch(event: CampusDispatch, manual = true): void {
+    const target = this.dispatchAnchor(event);
+    if (!target) return;
+    if (manual) {
+      this.stopDirector();
+      this.stopTour();
+    }
+    this.follow = false;
+    target.y += 1.1;
+    const offset = this.camera.position.clone().sub(this.controls.target).setLength(19);
+    this.flyTo(target, target.clone().add(offset));
+    this.inspectTarget = true;
+    if (!manual) this.options.onBroadcast?.(event);
+  }
+
   setTimeMode(mode: CampusTimeMode): void {
     this.timeMode = mode;
     this.lastSkyAt = -Infinity;
+  }
+
+  setInteriors(visible: boolean): void {
+    this.showInteriors = visible;
+    this.renderOnce();
   }
 
   /** Binds (or unbinds, with null) a DOM label the loop keeps over an anchor. */
@@ -204,23 +327,86 @@ export class CampusScene {
   }
 
   select(selection: CampusSelection | null, follow = false): void {
+    if (selection) this.stopDirector();
+    this.stopTour();
+    const previous = this.selected;
+    const changed = selection?.kind !== previous?.kind || selection?.id !== previous?.id;
+    const startFollow = follow && !this.follow;
     this.selected = selection;
     this.follow = follow && selection?.kind === 'agent';
-    for (const [id, person] of this.people)
-      person.setSelected(selection?.kind === 'agent' && selection.id === id);
-    if (selection && !follow) this.focus(selection);
+    if (changed) this.inspectTarget = false;
+    if (selection?.kind === 'directory') this.flight = undefined;
+    else if (selection && (changed || (this.follow && startFollow))) this.focus(selection);
+    this.reportTravel();
   }
 
   /** Back to the overview shot. */
   overview(): void {
+    this.stopDirector();
+    this.stopTour();
     this.follow = false;
-    this.flyTo(new THREE.Vector3(0, 0, -6), new THREE.Vector3(34, 46, 62));
+    this.frameOverview(true);
+  }
+
+  private frameOverview(animate: boolean): void {
+    if (!this.model) return;
+    const shot = overviewShot(this.model.layout, this.camera.aspect);
+    const target = new THREE.Vector3(...shot.target);
+    const position = new THREE.Vector3(...shot.position);
+    this.controls.maxDistance = Math.max(190, target.distanceTo(position) * 1.15);
+    if (animate) this.flyTo(target, position);
+    else {
+      this.flight = undefined;
+      this.controls.target.copy(target);
+      this.camera.position.copy(position);
+      this.controls.update();
+    }
+    this.viewingOverview = true;
+    this.inspectTarget = false;
+  }
+
+  /** Starts or stops the cinematic camera tour (the toolbar button drives this). */
+  setTour(active: boolean): void {
+    if (active === Boolean(this.tour?.active)) return;
+    if (active) {
+      this.stopDirector();
+      if (!this.model || this.options.reducedMotion) {
+        // Nothing to frame yet (or motion is disabled): tell the caller the request was
+        // dropped, so the toolbar does not stay pressed for a tour that never started.
+        this.options.onTourChange?.(false);
+        return;
+      }
+      this.follow = false;
+      this.flight = undefined;
+      this.viewingOverview = false;
+      this.inspectTarget = false;
+      this.tour = new CampusTour(
+        this.camera,
+        this.controls.target,
+        tourShots(this.model.layout, this.camera.aspect),
+      );
+      this.tour.start();
+      this.controls.enabled = false;
+    } else {
+      this.tour = undefined;
+      this.controls.enabled = true;
+      this.controls.update();
+    }
+  }
+
+  private stopTour(): void {
+    if (!this.tour) return;
+    this.setTour(false);
+    this.options.onTourChange?.(false);
   }
 
   update(model: CampusModel, unread: number): void {
     this.model = model;
     this.unread = unread;
-    if (!this.structures || this.structures.key !== model.layoutKey) this.rebuild(model);
+    if (!this.structures || this.structures.key !== model.layoutKey) {
+      this.rebuild(model);
+      if (this.viewingOverview) this.frameOverview(false);
+    }
     const structures = this.structures;
     if (!structures) return;
 
@@ -240,24 +426,9 @@ export class CampusScene {
         person = new PersonActor(agent.id, agent.name, agent.role, agent.isLeader);
         this.people.set(agent.id, person);
         this.scene.add(person.root);
-        person.setSelected(this.selected?.kind === 'agent' && this.selected.id === agent.id);
       }
-      person.setActivity(agent.activity, agent.activity === 'working' && agent.zone === 'desk');
+      person.setActivity(agent.activity, agent.desk);
       this.steer(person, agent, fresh);
-    }
-
-    // Monitors follow their owner's state.
-    for (const office of model.offices) {
-      const handles = structures.offices.get(office.id);
-      if (!handles) continue;
-      handles.desks.forEach((desk, index) => {
-        const agent = office.agents[index];
-        const look = SCREEN_LOOK[agent ? agent.activity : 'away'];
-        desk.screen.emissive.set(look.color);
-        desk.screen.emissiveIntensity = look.intensity;
-        desk.screen.userData.base = look.intensity;
-        desk.lamp.userData.on = Boolean(agent && agent.activity !== 'away');
-      });
     }
 
     // Racks: one per model in use; LEDs scale with how many agents on it are busy.
@@ -269,33 +440,8 @@ export class CampusScene {
       rack.beacon.emissiveIntensity = machine ? 1.6 : 0;
     });
 
-    this.populated = true;
-    // Redraw the sign (a texture upload) only when the count changes.
-    if (structures.post.sign.texture.userData.unread !== unread) {
-      structures.post.sign.texture.userData.unread = unread;
-      const { signs } = this.options;
-      structures.post.sign.draw(
-        signs.postOffice,
-        unread > 0 ? signs.unread(unread) : signs.allRead,
-        '#c2352b',
-      );
-    }
+    this.reportTravel();
     this.syncLoop();
-  }
-
-  /** Sends envelopes for new mail: sender desk → post office → recipient desk. */
-  deliver(deliveries: MailDelivery[]): void {
-    const post = this.structures?.post;
-    if (!post || this.options.reducedMotion) return;
-    for (const delivery of deliveries) {
-      const from = delivery.source ? this.people.get(delivery.source) : undefined;
-      const to = delivery.target ? this.people.get(delivery.target) : undefined;
-      const points = letterRoute(post.slot, from?.position, to?.position);
-      const envelope = new EnvelopeActor(this.envelopePaper, this.envelopeSeal);
-      envelope.fly(points);
-      this.envelopes.push(envelope);
-      this.scene.add(envelope.root);
-    }
   }
 
   dispose(): void {
@@ -307,10 +453,16 @@ export class CampusScene {
     const canvas = this.renderer.domElement;
     canvas.removeEventListener('pointerdown', this.onPointerDown);
     canvas.removeEventListener('pointerup', this.onPointerUp);
+    canvas.removeEventListener('pointermove', this.onPointerMove);
+    canvas.removeEventListener('pointerleave', this.onPointerLeave);
+    canvas.removeEventListener('dblclick', this.onDoubleClick);
+    canvas.removeEventListener('wheel', this.onWheel);
     this.controls.dispose();
-    disposeTree(this.scene);
+    this.post.dispose();
+    const screens = Object.values(this.palette.screens);
+    disposeTree(this.scene, new Set(screens));
     this.envTarget.dispose();
-    this.palette.screenTexture.dispose();
+    for (const screen of screens) screen.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     canvas.remove();
@@ -320,6 +472,8 @@ export class CampusScene {
   // ── internals ────────────────────────────────────────────────────────────
 
   private rebuild(model: CampusModel): void {
+    // A layout change invalidates the tour's framings.
+    this.stopTour();
     if (this.structures) {
       this.scene.remove(this.structures.root);
       disposeTree(
@@ -330,16 +484,31 @@ export class CampusScene {
     const root = new THREE.Group();
     const world = buildWorld(this.palette, model.layout);
     root.add(world.group);
+    const ambience = createAmbience();
+    root.add(ambience.group);
     const offices = new Map<string, OfficeHandles>();
-    for (const office of model.offices) {
-      const handles = buildOffice(this.palette, office);
+    const officeBounds = new Map<string, THREE.Box3>();
+    const { signs } = this.options;
+    for (const [index, office] of model.offices.entries()) {
+      const handles = buildOffice(this.palette, office, `${signs.office} ${index + 1}`);
       offices.set(office.id, handles);
+      officeBounds.set(office.id, new THREE.Box3().setFromObject(handles.group));
       root.add(handles.group);
     }
-    const { signs } = this.options;
     const kitchen = buildKitchen(this.palette, model.layout, signs);
     const servers = buildServerHall(this.palette, model.layout, signs);
     const post = buildPostOffice(this.palette, model.layout.mailbox, signs);
+    const roofs: Roof[] = [];
+    for (const rect of roomRects(model.layout)) {
+      const group =
+        offices.get(rect.id)?.roof ??
+        (rect.doorSide === 'west'
+          ? kitchen.roof
+          : rect.doorSide === 'east'
+            ? servers.roof
+            : undefined);
+      if (group) roofs.push({ ...rect, group });
+    }
     root.add(kitchen.group, servers.group, post.group);
     this.scene.add(root);
     const nav = buildCampusNav(model.layout, world.trunks);
@@ -353,7 +522,10 @@ export class CampusScene {
       nav,
       doors,
       world,
+      ambience,
       offices,
+      officeBounds,
+      roofs,
       kitchen,
       servers,
       post,
@@ -385,21 +557,20 @@ export class CampusScene {
 
   private steer(person: PersonActor, agent: CampusAgent, fresh: boolean): void {
     const goal = agent.target;
-    if (person.goal && sameSpot(person.goal, goal)) return;
-    const reduced = this.options.reducedMotion;
-    if (fresh && this.populated && !reduced) {
-      // A newcomer walks in from the plaza.
-      person.place({ x: 0, z: 9.5, facing: Math.PI, pose: 'stand' });
-      this.route(person, goal);
-    } else if (fresh || reduced || (!person.goal && !this.resettle.has(person.id))) {
-      // First look, reduced motion, or enclosed by a rebuild: no walking through walls.
+    if (person.goal && sameSpot(person.goal, goal) && person.hasRouteTo(goal)) return;
+    if (
+      fresh ||
+      !person.root.visible ||
+      this.options.reducedMotion ||
+      (!person.goal && !this.resettle.has(person.id))
+    ) {
+      // The first observation already describes work or a break. Walk on later changes.
       person.place(goal);
     } else {
       this.route(person, goal);
     }
     this.resettle.delete(person.id);
     person.goal = goal;
-    person.door = agent.targetDoor;
   }
 
   /** Plans a walk on the navigation grid; with no route at all, the person waits in place. */
@@ -412,7 +583,15 @@ export class CampusScene {
     const from = person.departure();
     const path = nav.findPath(from, goal, avoid) ?? (avoid ? nav.findPath(from, goal) : undefined);
     if (path) person.walk(path, goal);
-    else person.walk([], goal);
+    else person.waitForRoute();
+  }
+
+  private reportTravel(): void {
+    const person = this.selected?.kind === 'agent' ? this.people.get(this.selected.id) : undefined;
+    const id = person?.root.visible && person.goal && !person.at(person.goal) ? person.id : null;
+    if (id === this.travellingAgentId) return;
+    this.travellingAgentId = id;
+    this.options.onAgentTravelChange?.(id);
   }
 
   private walkers(): Walker[] {
@@ -421,43 +600,72 @@ export class CampusScene {
     return list;
   }
 
-  private groundAt = (x: number, z: number): number => {
-    const layout = this.model?.layout;
-    if (!layout) return 0;
-    for (const b of layout.buildings) {
-      if (Math.abs(x - b.center.x) <= b.width / 2 && Math.abs(z - b.center.z) <= b.depth / 2)
-        return 0.15;
+  private roomAt(x: number, z: number): Roof | undefined {
+    for (const room of this.structures?.roofs ?? []) {
+      if (
+        Math.abs(x - room.center.x) <= room.width / 2 &&
+        Math.abs(z - room.center.z) <= room.depth / 2
+      )
+        return room;
     }
-    for (const a of [layout.kitchen, layout.servers]) {
-      if (Math.abs(x - a.center.x) <= a.width / 2 && Math.abs(z - a.center.z) <= a.depth / 2)
-        return 0.15;
+    return undefined;
+  }
+
+  private groundAt = (x: number, z: number): number => (this.roomAt(x, z) ? 0.15 : 0);
+
+  private updateRoofs(): void {
+    const roofs = this.structures?.roofs;
+    if (!roofs) return;
+    let openRoom: Roof | undefined;
+    if (!this.showInteriors && !this.viewingOverview) {
+      const closeShot =
+        this.inspectTarget ||
+        (Boolean(this.tour || this.director) &&
+          this.camera.position.distanceToSquared(this.controls.target) < 35 ** 2);
+      const target = closeShot
+        ? (this.flight?.to[0] ?? this.controls.target)
+        : this.selected && !this.tour && !this.director
+          ? this.anchorOf(this.selected, this.marker)
+          : undefined;
+      if (target) openRoom = this.roomAt(target.x, target.z);
     }
-    return Math.hypot(x - layout.mailbox.x, z - layout.mailbox.z) < 4.2 ? 0.12 : 0;
-  };
+    for (const roof of roofs) roof.group.visible = !this.showInteriors && roof !== openRoom;
+  }
 
   private focus(selection: CampusSelection): void {
     const at = this.anchorOf(selection);
     if (!at) return;
-    const offset = this.camera.position
-      .clone()
-      .sub(this.controls.target)
-      .setLength(selection.kind === 'agent' ? 18 : 30);
-    this.flyTo(at.clone().setY(0), at.clone().setY(0).add(offset));
+    at.y = this.groundAt(at.x, at.z) + 1.15;
+    const distance =
+      selection.kind === 'office'
+        ? Math.max(24, 16 / this.camera.aspect)
+        : selection.kind === 'agent'
+          ? 13
+          : 17;
+    const offset = this.camera.position.clone().sub(this.controls.target).setLength(distance);
+    this.flyTo(at, at.clone().add(offset));
   }
 
-  private anchorOf(selection: CampusSelection): THREE.Vector3 | undefined {
+  private anchorOf(
+    selection: CampusSelection | CampusDispatch['to'],
+    target = new THREE.Vector3(),
+  ): THREE.Vector3 | undefined {
     const model = this.model;
     if (!model) return undefined;
-    if (selection.kind === 'agent') return this.people.get(selection.id)?.position.clone();
+    if (selection.kind === 'agent') {
+      const person = this.people.get(selection.id);
+      return person ? target.copy(person.position) : undefined;
+    }
     if (selection.kind === 'office') {
       const office = model.offices.find((o) => o.id === selection.id);
-      return office ? new THREE.Vector3(office.slot.center.x, 0, office.slot.center.z) : undefined;
+      return office ? target.set(office.slot.center.x, 0, office.slot.center.z) : undefined;
     }
     if (selection.kind === 'rack') {
       const machine = model.machines.find((m) => m.id === selection.id);
-      return machine ? new THREE.Vector3(machine.spot.x, 0, machine.spot.z) : undefined;
+      return machine ? target.set(machine.spot.x, 0, machine.spot.z) : undefined;
     }
-    return new THREE.Vector3(model.layout.mailbox.x, 0, model.layout.mailbox.z);
+    if (selection.kind === 'station' || selection.kind === 'directory') return undefined;
+    return target.set(model.layout.mailbox.x, 0, model.layout.mailbox.z);
   }
 
   private flight:
@@ -465,9 +673,11 @@ export class CampusScene {
     | undefined;
 
   private flyTo(target: THREE.Vector3, position: THREE.Vector3): void {
+    this.viewingOverview = false;
     if (this.options.reducedMotion) {
       this.controls.target.copy(target);
       this.camera.position.copy(position);
+      this.controls.update();
       return;
     }
     this.flight = {
@@ -484,6 +694,12 @@ export class CampusScene {
     this.renderer.setSize(clientWidth, clientHeight, false);
     this.camera.aspect = clientWidth / clientHeight;
     this.camera.updateProjectionMatrix();
+    if (this.viewingOverview) this.frameOverview(false);
+    if (this.tour && this.model) {
+      this.tour.reframe(tourShots(this.model.layout, this.camera.aspect));
+      this.tour.update(0);
+    }
+    this.post.setSize(clientWidth, clientHeight);
     this.renderOnce();
   }
 
@@ -501,7 +717,9 @@ export class CampusScene {
   }
 
   private renderOnce(): void {
-    if (!this.disposed) this.renderer.render(this.scene, this.camera);
+    if (this.disposed) return;
+    this.updateRoofs();
+    this.post.render();
   }
 
   private tick = (timestamp: number): void => {
@@ -510,13 +728,33 @@ export class CampusScene {
     const dt = Math.min(0.1, this.timer.getDelta());
     const time = this.timer.getElapsed();
     this.step(dt, time);
-    this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+    if (!this.tour?.update(dt)) this.controls.update();
+    this.renderOnce();
     this.placeLabels();
     this.frame = requestAnimationFrame(this.tick);
   };
 
   private step(dt: number, time: number): void {
+    if (this.director) {
+      this.shotRemaining -= dt;
+      if (this.shotRemaining <= 0) {
+        const event = nextCameraDispatch(this.cameraQueue, Date.now());
+        this.cameraQueue = [];
+        if (event) {
+          this.reviewDispatch(event, false);
+          this.shotRemaining = 7;
+        } else if (this.model) {
+          const shots = tourShots(this.model.layout, this.camera.aspect);
+          const shot = shots[this.scenicShot % shots.length];
+          this.scenicShot += 1;
+          this.inspectTarget = false;
+          if (shot)
+            this.flyTo(new THREE.Vector3(...shot.target), new THREE.Vector3(...shot.position));
+          this.options.onBroadcast?.(null);
+          this.shotRemaining = 9;
+        }
+      }
+    }
     const reduced = this.options.reducedMotion;
     const structures = this.structures;
     if (time - this.lastSkyAt > 10 || this.lastSkyAt === -Infinity) {
@@ -526,16 +764,15 @@ export class CampusScene {
       this.renderer.toneMappingExposure = THREE.MathUtils.lerp(0.62, 0.78, night);
       this.scene.environmentIntensity = THREE.MathUtils.lerp(0.35, 0.04, night);
       (this.scene.fog as THREE.Fog).color.lerpColors(DAY_FOG, NIGHT_FOG, night);
+      this.post.setNight(night);
       if (structures) {
         for (const light of structures.world.lampLights) light.intensity = night * 40;
         for (const office of structures.offices.values()) office.light.intensity = night * 34;
         structures.kitchen.light.intensity = night * 34;
         structures.servers.light.intensity = night * 22;
         structures.world.lampGlow.emissiveIntensity = this.night * 2.4;
-        for (const office of structures.offices.values()) {
-          for (const desk of office.desks)
-            desk.lamp.emissiveIntensity = desk.lamp.userData.on ? this.night * 2 : 0;
-        }
+        structures.world.festoon.emissiveIntensity = night * 0.65;
+        structures.world.fountainLight.intensity = night * 9;
       }
     }
 
@@ -544,15 +781,20 @@ export class CampusScene {
       const walkers = this.walkers();
       for (const id of stepCrowd(walkers, dt, nav)) {
         const person = this.people.get(id);
-        const goal = person?.destination;
-        if (person && goal)
-          this.route(person, goal, standingCells(this.walkers(), person.walker, nav));
+        const goal = person?.goal;
+        if (person && goal) this.route(person, goal, standingCells(walkers, person.walker, nav));
       }
     }
     for (const person of this.people.values()) person.update(dt, time, this.groundAt, reduced);
+    this.reportTravel();
     const visitors: Vec2[] = [];
     for (const agent of this.model?.agents ?? []) {
-      if (agent.activity === 'break' && agent.zone !== 'kitchen') visitors.push(agent.target);
+      if (
+        agent.activity === 'break' &&
+        agent.zone !== 'kitchen' &&
+        this.people.get(agent.id)?.at(agent.target)
+      )
+        visitors.push(agent.target);
     }
     this.cat.update(dt, time, this.model?.layout.catSpots ?? [], visitors, reduced, (from, to) => {
       const spot = nav?.nearestWalkable(to, 3);
@@ -560,27 +802,22 @@ export class CampusScene {
     });
     this.cat.root.position.y = this.groundAt(this.cat.position.x, this.cat.position.z);
 
-    for (let i = this.envelopes.length - 1; i >= 0; i -= 1) {
-      const envelope = this.envelopes[i];
-      if (!envelope) continue;
-      envelope.update(dt, time);
-      if (envelope.done) {
-        this.scene.remove(envelope.root);
-        envelope.root.traverse((child) => {
-          if (child instanceof THREE.Mesh) child.geometry.dispose();
-        });
-        this.envelopes.splice(i, 1);
-      }
-    }
-
     if (structures) {
-      // Monitors flicker as code scrolls; racks blink with load; the flag shows unread mail.
-      for (const office of structures.offices.values()) {
-        office.desks.forEach((desk, index) => {
-          const base = (desk.screen.userData.base as number | undefined) ?? 0.1;
+      // Screens mirror the work at occupied desks; empty desks go to sleep.
+      for (const office of this.model?.offices ?? []) {
+        structures.offices.get(office.id)?.desks.forEach((desk, index) => {
+          const agent = office.agents[index];
+          const person = agent && this.people.get(agent.id);
+          const mode = agent && person?.at(agent.desk) ? person.workstation : 'off';
+          if (desk.mode !== mode) {
+            if (mode !== 'off') desk.screen.emissiveMap = this.palette.screens[mode];
+            desk.mode = mode;
+          }
+          const brightness = DESK_BRIGHTNESS[mode];
           desk.screen.emissiveIntensity = reduced
-            ? base
-            : base * (0.92 + Math.sin(time * 9 + index) * 0.08);
+            ? brightness
+            : THREE.MathUtils.damp(desk.screen.emissiveIntensity, brightness, 8, dt);
+          desk.lamp.emissiveIntensity = mode === 'off' ? 0 : this.night * 2;
         });
       }
       structures.servers.racks.forEach((rack, index) => {
@@ -589,19 +826,22 @@ export class CampusScene {
         rack.face.emissiveIntensity =
           reduced || busy === 0
             ? base
-            : base * (0.75 + Math.abs(Math.sin(time * (3 + busy) + index)) * 0.5);
+            : base * (0.9 + Math.abs(Math.sin(time * (1 + busy * 0.2) + index)) * 0.17);
       });
       // Sliding doors part for anyone within a few metres and close behind them.
       animateDoors(structures.doors, this.walkers(), dt, reduced);
       const flag = structures.post.flag;
       flag.rotation.x = approach(flag.rotation.x, this.unread > 0 ? 0 : -Math.PI / 2, dt * 3);
       animateSpray(structures.world, dt, reduced);
+      // Scroll the ripple normals so the pond and basin never look frozen.
+      if (!reduced) structures.world.waterNormal.offset.set(time * 0.02, time * 0.013);
       animateSteam(this.steam, structures.kitchen, time, reduced);
+      structures.ambience.update(time, this.night, reduced);
     }
 
     if (this.flight) {
-      this.flight.t = Math.min(1, this.flight.t + dt / 1.1);
-      const e = 1 - (1 - this.flight.t) ** 3;
+      this.flight.t = Math.min(1, this.flight.t + dt / 1.75);
+      const e = this.flight.t ** 2 * (3 - 2 * this.flight.t);
       this.controls.target.lerpVectors(this.flight.from[0], this.flight.to[0], e);
       this.camera.position.lerpVectors(this.flight.from[1], this.flight.to[1], e);
       if (this.flight.t >= 1) this.flight = undefined;
@@ -617,6 +857,9 @@ export class CampusScene {
         this.camera.position.add(delta);
       }
     }
+
+    const anchor = this.selected ? this.anchorOf(this.selected, this.marker) : undefined;
+    this.highlight.update(anchor);
   }
 
   private placeLabels(): void {
@@ -626,65 +869,97 @@ export class CampusScene {
   private labelAnchor(id: string): THREE.Vector3 | undefined {
     if (id.startsWith('agent:')) {
       const person = this.people.get(id.slice(6));
-      return person?.root.visible ? person.labelAnchor(this.tmp) : undefined;
+      if (person?.root.visible && !this.roomAt(person.position.x, person.position.z)?.group.visible)
+        return person.labelAnchor(this.tmp);
     }
     if (id.startsWith('rack:')) {
       const machine = this.model?.machines.find((m) => m.id === id.slice(5));
-      return machine ? this.tmp.set(machine.spot.x, 2.75, machine.spot.z) : undefined;
+      if (machine && !this.structures?.servers.roof.visible)
+        return this.tmp.set(machine.spot.x, 2.75, machine.spot.z);
     }
     return undefined;
   }
 
   private onPointerDown = (event: PointerEvent): void => {
+    this.stopTour();
     this.downAt = { x: event.clientX, y: event.clientY };
   };
+
+  private onPointerMove = (event: PointerEvent): void => {
+    if (this.downAt) return;
+    const now = performance.now();
+    if (now - this.hoverAt < 90) return;
+    this.hoverAt = now;
+    this.aim(event.clientX, event.clientY);
+    this.renderer.domElement.style.cursor = this.pick() ? 'pointer' : '';
+  };
+
+  private onPointerLeave = (): void => {
+    this.renderer.domElement.style.cursor = '';
+  };
+
+  /** Double-clicking a person selects and follows them; anything else just focuses. */
+  private onDoubleClick = (event: MouseEvent): void => {
+    this.aim(event.clientX, event.clientY);
+    const selection = this.pick();
+    if (selection) this.options.onSelect(selection, selection.kind === 'agent');
+  };
+
+  private onWheel = (): void => {
+    this.stopTour();
+  };
+
+  /** Points the raycaster at a client-space position. */
+  private aim(clientX: number, clientY: number): void {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.pointer.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+  }
 
   private onPointerUp = (event: PointerEvent): void => {
     const down = this.downAt;
     this.downAt = undefined;
     if (!down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5) return;
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    this.pointer.set(
-      ((event.clientX - rect.left) / rect.width) * 2 - 1,
-      -((event.clientY - rect.top) / rect.height) * 2 + 1,
-    );
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-    const selection = this.pick();
-    this.options.onSelect(selection);
+    this.aim(event.clientX, event.clientY);
+    this.options.onSelect(this.pick());
   };
 
   private pick(): CampusSelection | null {
-    const people = [...this.people.values()].filter((p) => p.root.visible).map((p) => p.root);
-    const personHit = this.raycaster.intersectObjects(people, true)[0];
-    if (personHit) {
-      const id = ownerName(personHit.object, 'agent:');
-      if (id) return { kind: 'agent', id };
-    }
     const structures = this.structures;
     if (!structures) return null;
-    const rackHit = this.raycaster.intersectObjects(
-      structures.servers.racks.map((r) => r.group),
-      true,
-    )[0];
-    if (rackHit && this.model) {
-      const index = structures.servers.racks.findIndex((rack) =>
-        isDescendant(rackHit.object, rack.group),
-      );
-      const machine = this.model.machines[index];
-      if (machine) return { kind: 'rack', id: machine.id };
+    const targets = new Map<THREE.Object3D, CampusSelection | null>();
+    for (const person of this.people.values()) {
+      if (person.root.visible) targets.set(person.root, { kind: 'agent', id: person.id });
     }
-    if (this.raycaster.intersectObject(structures.post.group, true)[0])
-      return { kind: 'mailbox', id: 'mailbox' };
+    structures.servers.racks.forEach((rack, index) => {
+      const machine = this.model?.machines[index];
+      if (machine) targets.set(rack.group, { kind: 'rack', id: machine.id });
+    });
+    targets.set(structures.post.group, { kind: 'mailbox', id: 'mailbox' });
+    for (const roof of [structures.kitchen.roof, structures.servers.roof]) {
+      if (roof.visible) targets.set(roof, null);
+    }
     for (const office of structures.offices.values()) {
-      if (this.raycaster.intersectObject(office.group, true)[0])
-        return { kind: 'office', id: office.id };
+      const bounds = structures.officeBounds.get(office.id);
+      if (bounds && this.raycaster.ray.intersectsBox(bounds)) {
+        targets.set(office.group, { kind: 'office', id: office.id });
+      }
+    }
+    const hit = this.raycaster.intersectObjects([...targets.keys()], true).find(({ object }) => {
+      for (let node: THREE.Object3D | null = object; node; node = node.parent)
+        if (!node.visible) return false;
+      return true;
+    });
+    if (hit) {
+      for (const [root, selection] of targets) {
+        if (isDescendant(hit.object, root)) return selection;
+      }
     }
     return null;
   }
 
   private onVisibility = (): void => this.syncLoop();
-}
-
-function sameSpot(a: Spot, b: Spot): boolean {
-  return Math.abs(a.x - b.x) < 0.01 && Math.abs(a.z - b.z) < 0.01 && a.pose === b.pose;
 }

@@ -16,7 +16,7 @@
 }
 .composer-dialog header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 15px;
 }
@@ -24,7 +24,10 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  margin: 8px 0 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .composer-dialog p {
   font-size: 13px;
@@ -85,6 +88,8 @@
   flex-wrap: wrap;
   gap: 9px;
   margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
 }
 /* The grace period before an automatic refinement starts. */
 .refine-countdown {

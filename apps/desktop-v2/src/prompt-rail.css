@@ -39,11 +39,11 @@
   content: "";
   width: 10px;
   height: 2px;
-  border-radius: 2px;
+  border-radius: var(--corner-pill);
   background: color-mix(in srgb, var(--muted) 55%, transparent);
   transition:
-    width 120ms ease,
-    background-color 120ms ease;
+    width 120ms var(--ds-ease),
+    background-color 120ms var(--ds-ease);
 }
 .prompt-rail-tick:hover::before,
 .prompt-rail-tick:focus-visible::before {
@@ -66,9 +66,9 @@
   padding: 7px 10px;
   border: 1px solid var(--border);
   border-radius: var(--corner-sm);
-  background: var(--raised);
+  background: var(--ds-overlay, var(--raised));
   color: var(--text);
-  box-shadow: var(--ds-shadow-md);
+  box-shadow: var(--ds-shadow-popover, var(--ds-shadow-md));
   font-size: 12px;
   line-height: 1.45;
   pointer-events: none;

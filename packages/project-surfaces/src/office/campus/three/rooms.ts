@@ -1,7 +1,6 @@
 /**
  * The campus buildings: team offices (one per live session), the cafeteria, the server hall
- * and the post office kiosk. Roofless "dollhouse" rooms, so the camera sees desks and people
- * from above; glass fronts and low side glazing keep the walls from hiding anyone.
+ * and the mailbox. Roofs finish the exterior and lift out of view for a room inspection.
  */
 
 import * as THREE from 'three';
@@ -76,7 +75,7 @@ export function roomShell(
   depth: number,
   floor: THREE.Material,
   doorWidth = 2.4,
-): { group: THREE.Group; door: SlidingDoor } {
+): { group: THREE.Group; door: SlidingDoor; roof: THREE.Group } {
   const group = new THREE.Group();
   group.add(box(palette.concrete, width + 0.6, 0.15, depth + 0.6, 0, 0, 0, { cast: false }));
   const inner = mesh(new THREE.PlaneGeometry(width - WALL_T, depth - WALL_T), floor, 0, 0.152, 0, {
@@ -87,10 +86,12 @@ export function roomShell(
 
   // Back wall: solid.
   group.add(box(palette.wall, width, WALL_H, WALL_T, 0, 0.15, -depth / 2));
+  group.add(box(palette.masonry, width, WALL_H, 0.024, 0, 0.15, -depth / 2 - WALL_T / 2));
   // Side walls: a solid knee wall with glazing above.
   for (const side of [-1, 1]) {
     const x = (side * width) / 2;
-    group.add(box(palette.wall, WALL_T, 1, depth, x, 0.15, 0));
+    group.add(box(palette.masonry, WALL_T, 1, depth, x, 0.15, 0));
+    group.add(box(palette.concrete, 0.25, 0.07, depth, x, 1.15, 0, { cast: false }));
     group.add(
       box(palette.glass, 0.04, WALL_H - 1, depth, x, 1.15, 0, { cast: false, receive: false }),
     );
@@ -104,11 +105,16 @@ export function roomShell(
   }
   // Front: fixed glass either side of the opening and a transom over it.
   const panel = (width - doorWidth) / 2;
+  const divisions = Math.ceil(panel / 2.2);
   for (const side of [-1, 1]) {
     const cx = side * (doorWidth / 2 + panel / 2);
     group.add(
       box(palette.glass, panel, WALL_H, 0.04, cx, 0.15, depth / 2, { cast: false, receive: false }),
     );
+    for (let i = 1; i < divisions; i += 1) {
+      const x = side * (doorWidth / 2 + (i * panel) / divisions);
+      group.add(box(palette.trim, 0.058, WALL_H, 0.09, x, 0.15, depth / 2, { cast: false }));
+    }
     group.add(
       box(palette.trim, 0.08, WALL_H, 0.08, side * (width / 2), 0.15, depth / 2, { cast: false }),
     );
@@ -138,8 +144,29 @@ export function roomShell(
   for (const side of [-1, 1]) {
     group.add(box(palette.trim, 0.24, 0.22, depth, (side * width) / 2, WALL_H + 0.15, 0));
   }
+  // Standing-seam roof with an overhanging fascia and a covered entrance.
+  const roof = new THREE.Group();
+  const roofWidth = width + 0.82;
+  const roofDepth = depth + 0.82;
+  roof.add(box(palette.trim, roofWidth, 0.18, roofDepth, 0, WALL_H + 0.28));
+  roof.add(box(palette.roofing, roofWidth - 0.15, 0.085, roofDepth - 0.15, 0, WALL_H + 0.46));
+  const seamCount = Math.ceil(width / 1.18);
+  const seams = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.032, 0.024, roofDepth - 0.2),
+    palette.trim,
+    seamCount,
+  );
+  const seam = new THREE.Matrix4();
+  for (let i = 0; i < seamCount; i += 1) {
+    const x = ((i + 0.5) / seamCount - 0.5) * width;
+    seams.setMatrixAt(i, seam.makeTranslation(x, WALL_H + 0.552, 0));
+  }
+  roof.add(seams);
+  group.add(roof);
+  group.add(box(palette.trim, doorWidth + 1.05, 0.12, 1.42, 0, 2.97, depth / 2 + 0.52));
   return {
     group,
+    roof,
     door: {
       left,
       right,
@@ -182,8 +209,8 @@ function signBoard(sign: SignTexture, width: number): THREE.Mesh {
 export interface OfficeHandles {
   id: string;
   group: THREE.Group;
+  roof: THREE.Group;
   desks: DeskHandles[];
-  sign: SignTexture;
   floor: THREE.Mesh;
   door: SlidingDoor;
   /** Ceiling light; the scene turns it on at night. */
@@ -198,13 +225,11 @@ function ceilingLight(x: number, z: number, color = '#ffe2b0', distance = 16): T
 }
 
 const KIND_HUE: Record<CampusOffice['kind'], number> = { tui: 150, webui: 210, repl: 35 };
-const KIND_ACCENT: Record<CampusOffice['kind'], string> = {
-  tui: '#3fb27f',
-  webui: '#4c8dff',
-  repl: '#e0a33a',
-};
-
-export function buildOffice(palette: Palette, office: CampusOffice): OfficeHandles {
+export function buildOffice(
+  palette: Palette,
+  office: CampusOffice,
+  roomName: string,
+): OfficeHandles {
   const { slot } = office;
   const group = new THREE.Group();
   group.name = `office:${office.id}`;
@@ -219,8 +244,8 @@ export function buildOffice(palette: Palette, office: CampusOffice): OfficeHandl
   const door = placeDoor(room);
   freeze(shell);
 
-  const desks = slot.desks.map((spot) => {
-    const desk = workstation(palette);
+  const desks = slot.desks.map((spot, index) => {
+    const desk = workstation(palette, index);
     desk.group.position.set(spot.x, 0.15, spot.z);
     desk.group.rotation.y = spot.facing;
     group.add(desk.group);
@@ -247,13 +272,9 @@ export function buildOffice(palette: Palette, office: CampusOffice): OfficeHandl
 
   // Sign over the door, readable from the plaza.
   const sign = signTexture();
-  sign.draw(
-    office.label,
-    office.branch ? `⎇ ${office.branch}` : office.sublabel,
-    KIND_ACCENT[office.kind],
-  );
-  const board2 = signBoard(sign, 4.6);
-  board2.position.set(slot.center.x, 3.7, slot.center.z + slot.depth / 2 + 0.16);
+  sign.draw(roomName, undefined, '#a8a397');
+  const board2 = signBoard(sign, 2.85);
+  board2.position.set(slot.center.x + 2.8, 2.63, slot.center.z + slot.depth / 2 + 0.14);
   group.add(board2);
   // Entrance mat.
   group.add(
@@ -268,7 +289,7 @@ export function buildOffice(palette: Palette, office: CampusOffice): OfficeHandl
   );
   group.add(light);
   const floorHit = shell.children[1] as THREE.Mesh;
-  return { id: office.id, group, desks, sign, floor: floorHit, light, door };
+  return { id: office.id, group, roof: room.roof, desks, floor: floorHit, light, door };
 }
 
 /** Places a local-frame shell so its door (local +z) faces `doorSide`. */
@@ -284,6 +305,7 @@ function placeShell(
 
 export interface KitchenHandles {
   group: THREE.Group;
+  roof: THREE.Group;
   coffeeLight: THREE.MeshStandardMaterial;
   steamOrigin: THREE.Vector3;
   light: THREE.PointLight;
@@ -292,14 +314,10 @@ export interface KitchenHandles {
 
 /** The words painted on the campus signs, in the display language. */
 export interface CampusSigns {
+  office: string;
   cafeteria: string;
-  cafeteriaSub: string;
   machineHall: string;
-  machineHallSub: string;
   postOffice: string;
-  mailbox: string;
-  unread(count: number): string;
-  allRead: string;
 }
 
 export function buildKitchen(
@@ -360,7 +378,7 @@ export function buildKitchen(
   group.add(pottedPlant(palette, cx - 4.8, cz + kitchen.depth / 2 - 0.8));
   // Menu sign over the door.
   const sign = signTexture();
-  sign.draw(signs.cafeteria, signs.cafeteriaSub, '#e0a33a');
+  sign.draw(signs.cafeteria, undefined, '#a99274');
   const board = signBoard(sign, 4.2);
   board.position.set(kitchen.center.x - kitchen.width / 2 - 0.16, 3.7, cz);
   board.rotation.y = -Math.PI / 2;
@@ -373,6 +391,7 @@ export function buildKitchen(
   freeze(group);
   return {
     group,
+    roof: room.roof,
     coffeeLight,
     steamOrigin: new THREE.Vector3(barX - 0.1, 1.8, cz - 1.6),
     light,
@@ -388,6 +407,7 @@ export interface RackHandles {
 
 export interface ServerHallHandles {
   group: THREE.Group;
+  roof: THREE.Group;
   racks: RackHandles[];
   light: THREE.PointLight;
   door: SlidingDoor;
@@ -451,61 +471,44 @@ export function buildServerHall(
     ),
   );
   const sign = signTexture();
-  sign.draw(signs.machineHall, signs.machineHallSub, '#4c8dff');
+  sign.draw(signs.machineHall, undefined, '#8e9b97');
   const board = signBoard(sign, 4.2);
   board.position.set(hall.center.x + hall.width / 2 + 0.16, 3.7, hall.center.z);
   board.rotation.y = Math.PI / 2;
   group.add(board);
   const light = ceilingLight(hall.center.x, hall.center.z, '#9cc4ff', 15);
   group.add(light);
-  return { group, racks, light, door };
+  return { group, roof: room.roof, racks, light, door };
 }
 
 export interface PostOfficeHandles {
   group: THREE.Group;
   flag: THREE.Object3D;
-  sign: SignTexture;
-  slot: THREE.Vector3;
 }
 
 export function buildPostOffice(palette: Palette, at: Vec2, signs: CampusSigns): PostOfficeHandles {
   const group = new THREE.Group();
   group.position.set(at.x, 0, at.z);
-  const red = new THREE.MeshStandardMaterial({ color: '#c2352b', roughness: 0.45, metalness: 0.2 });
-  // Round paved island.
-  group.add(cylinder(palette.concrete, 4.2, 4.4, 0.12, 0, 0, 0, 40));
-  // Canopy on four posts.
-  for (const [px, pz] of [
-    [-1.8, -1.4],
-    [1.8, -1.4],
-    [-1.8, 1.4],
-    [1.8, 1.4],
-  ] as const) {
-    group.add(cylinder(palette.trim, 0.06, 0.06, 2.9, px, 0.12, pz, 8));
-  }
-  group.add(box(palette.trim, 4.2, 0.12, 3.4, 0, 3, 0));
-  group.add(box(palette.wall, 4, 0.1, 3.2, 0, 3.12, 0));
-  // The mailbox: a pillar box with a domed top and a slot.
-  group.add(cylinder(red, 0.42, 0.42, 1.2, 0, 0.12, 0, 24));
-  group.add(
-    mesh(new THREE.SphereGeometry(0.42, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), red, 0, 1.32, 0),
-  );
-  group.add(box(palette.darkMetal, 0.36, 0.04, 0.05, 0, 1.1, 0.41, { cast: false }));
-  // Sorting shelves behind it.
-  group.add(box(palette.wood, 2.6, 1.6, 0.4, 0, 0.12, -1.2));
-  for (let row = 0; row < 3; row += 1) {
-    group.add(box(palette.white, 2.5, 0.03, 0.36, 0, 0.5 + row * 0.45, -1.18, { cast: false }));
-  }
-  // Flag on the mailbox: raised while mail is unread.
+  const paint = new THREE.MeshStandardMaterial({
+    color: '#69706a',
+    roughness: 0.74,
+    metalness: 0.13,
+  });
+  group.add(box(palette.concrete, 0.7, 0.07, 0.52));
+  group.add(box(palette.trim, 0.12, 0.82, 0.12, 0, 0.07));
+  group.add(box(paint, 0.65, 0.47, 0.53, 0, 0.81));
+  group.add(box(palette.trim, 0.73, 0.045, 0.57, 0, 1.28));
+  group.add(box(palette.darkMetal, 0.39, 0.036, 0.016, 0, 1.16, 0.267, { cast: false }));
   const flag = new THREE.Group();
-  flag.position.set(0.44, 0.9, 0);
-  flag.add(box(palette.darkMetal, 0.03, 0.5, 0.03, 0, 0, 0, { cast: false }));
-  flag.add(box(red, 0.03, 0.16, 0.22, 0, 0.36, 0.11, { cast: false }));
+  flag.position.set(0.337, 1.0, -0.07);
+  const flagPaint = new THREE.MeshStandardMaterial({ color: '#965a47', roughness: 0.78 });
+  flag.add(box(flagPaint, 0.025, 0.25, 0.033, 0, 0, 0, { cast: false }));
+  flag.add(box(flagPaint, 0.03, 0.09, 0.15, 0, 0.18, 0.055, { cast: false }));
   group.add(flag);
   const sign = signTexture();
-  sign.draw(signs.postOffice, signs.mailbox, '#c2352b');
-  const board = signBoard(sign, 3.6);
-  board.position.set(0, 3.55, 1.72);
+  sign.draw(signs.postOffice, undefined, '#a28c78');
+  const board = signBoard(sign, 0.43);
+  board.position.set(0, 0.99, 0.274);
   group.add(board);
-  return { group, flag, sign, slot: new THREE.Vector3(at.x, 1.15, at.z + 0.45) };
+  return { group, flag };
 }

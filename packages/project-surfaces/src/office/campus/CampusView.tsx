@@ -1,28 +1,32 @@
 /**
  * Campus — a 3D simulation of the project office: one team building per live session, agents
  * at their desks while they work and in the cafeteria or garden while they wait, the models
- * they run on as server racks, envelopes flying through the post office as mail arrives, and
- * a cat. Everything shown comes from the live office feed unless the viewer switches on the
+ * they run on as server racks, a mailbox, and a cat. The view uses live data unless the viewer switches on the
  * clearly badged sample agents. Loaded lazily: three.js only downloads when this tab opens.
  */
 
 import { isMailboxMessageUnread } from '@wrongstack/contracts/types/mailbox';
-import { Building2, Sparkles } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Building2, Users } from 'lucide-react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useSurfaceHost } from '../../host';
 import { useAppTranslation } from '../../lib/i18n';
 import { useOfficeFeed, WEBUI_SELF } from '../feed';
 import { SessionWatchDrawer } from '../OfficeMapCanvas/CanvasPanels.js';
 import { resolveClients } from '../OfficeMapCanvas/resolve.js';
 import { useRecentlyFinishedFleetAgents } from '../OfficeMapCanvas/use-recently-finished.js';
+import { CampusBroadcast, CampusDispatchInspector } from './CampusBroadcast';
+import { CampusDirectory, CampusDock, CampusInspector } from './CampusControl';
+import { CampusDetails, CampusIdentity, CampusLabels, CampusToolbar } from './CampusPanels';
+import { CampusStationContent } from './CampusStationContent';
 import {
-  CampusDetails,
-  CampusIdentity,
-  CampusLabels,
-  CampusLegend,
-  CampusToolbar,
-} from './CampusPanels';
-import { MailWatcher } from './campus-mail';
+  agentDispatches,
+  type CampusDispatch,
+  campusDispatches,
+  mergeAgentDispatches,
+  mergeDispatches,
+} from './campus-dispatch';
 import { buildCampusModel, stickyDeskCapacity } from './campus-model';
+import { campusFiles, campusToolReceipts } from './campus-operations';
 import { sampleOffice } from './sample-office';
 import { CampusScene, type CampusSelection } from './three/campus-scene';
 import type { CampusTimeMode } from './three/sky';
@@ -56,7 +60,7 @@ function useReducedMotion(): boolean {
 }
 
 /** The clients the campus shows: the live feed, or the sample office when switched on. */
-function useCampusClients(sample: boolean, now: number) {
+function useCampusClients(demoStart: number | null, now: number) {
   const feed = useOfficeFeed();
   const liveSessions = feed.useLiveSessions();
   const fleetAgents = feed.useFleetAgents();
@@ -64,8 +68,8 @@ function useCampusClients(sample: boolean, now: number) {
   const liveMessages = feed.useMailboxMessages();
   const recentlyFinished = useRecentlyFinishedFleetAgents(fleetAgents);
   return useMemo(() => {
-    if (sample) {
-      const office = sampleOffice(now);
+    if (demoStart !== null) {
+      const office = sampleOffice(Math.max(now, demoStart), demoStart);
       return {
         clients: resolveClients(
           office.sessions,
@@ -75,6 +79,7 @@ function useCampusClients(sample: boolean, now: number) {
           now,
         ),
         messages: office.mailboxMessages,
+        sampleEvents: office.events,
       };
     }
     return {
@@ -89,7 +94,7 @@ function useCampusClients(sample: boolean, now: number) {
       messages: liveMessages,
     };
   }, [
-    sample,
+    demoStart,
     now,
     liveSessions,
     fleetAgents,
@@ -104,16 +109,32 @@ export function CampusView() {
   const { t } = useAppTranslation();
   const feed = useOfficeFeed();
   const projectName = feed.useProjectName();
+  const toolEvents = feed.useToolEvents();
+  const vizEvents = useDeferredValue((feed.useRuntimeEvents ?? feed.useVizEvents)());
+  const host = useSurfaceHost();
+  const connected = host.useConnected();
   const reducedMotion = useReducedMotion();
-  const [sample, setSample] = useState(false);
-  const [timeMode, setTimeMode] = useState<CampusTimeMode>('auto');
-  const [showLabels, setShowLabels] = useState(true);
+  const [demoStart, setDemoStart] = useState<number | null>(null);
+  const sample = demoStart !== null;
+  const [timeMode, setTimeMode] = useState<CampusTimeMode>('day');
+  const [showLabels, setShowLabels] = useState(false);
+  const [showInteriors, setShowInteriors] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
   const [selection, setSelection] = useState<CampusSelection | null>(null);
+  const [travellingAgentId, setTravellingAgentId] = useState<string | null>(null);
   const [following, setFollowing] = useState(false);
+  const [touring, setTouring] = useState(false);
+  const [director, setDirector] = useState(false);
+  const [onAir, setOnAir] = useState<CampusDispatch | null>(null);
+  const [review, setReview] = useState<CampusDispatch | null>(null);
+  const [journal, setJournal] = useState<{
+    project: CampusDispatch[];
+    agents: ReadonlyMap<string, CampusDispatch[]>;
+  }>(() => ({ project: [], agents: new Map() }));
   const [watch, setWatch] = useState<{ sessionId: string; label: string } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const now = useTicker(sample ? 2_000 : 5_000);
-  const { clients, messages } = useCampusClients(sample, now);
+  const now = useTicker(sample ? 750 : 2_000);
+  const { clients, messages, sampleEvents } = useCampusClients(demoStart, now);
   const capacityRef = useRef(new Map<string, number>());
   const model = useMemo(() => {
     capacityRef.current = stickyDeskCapacity(clients, capacityRef.current);
@@ -123,10 +144,19 @@ export function CampusView() {
     () => messages.filter((m) => isMailboxMessageUnread(m)).length,
     [messages],
   );
+  const receipts = useMemo(
+    () => campusToolReceipts(model.agents, sampleEvents ?? toolEvents),
+    [model.agents, sampleEvents, toolEvents],
+  );
+  const files = useMemo(() => campusFiles(model.agents, receipts), [model.agents, receipts]);
+  const dispatchSnapshot = useMemo(
+    () => campusDispatches(model, clients, receipts, messages, sampleEvents ?? vizEvents),
+    [model, clients, receipts, messages, sampleEvents, vizEvents],
+  );
+  const previousModel = useRef<typeof model | undefined>(undefined);
 
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<CampusScene | null>(null);
-  const watcherRef = useRef(new MailWatcher());
   const labelElements = useRef(new Map<string, HTMLElement>());
   // Bumped when a scene is (re)created so the effects below push their state into it.
   const [sceneVersion, setSceneVersion] = useState(0);
@@ -139,25 +169,30 @@ export function CampusView() {
     try {
       scene = new CampusScene(host, {
         reducedMotion,
+        onFollowChange: setFollowing,
+        onAgentTravelChange: setTravellingAgentId,
+        onDirectorChange: setDirector,
+        onBroadcast: setOnAir,
         signs: {
+          office: t('activity:agentOffice.office'),
           cafeteria: t('activity:campus.signCafeteria'),
-          cafeteriaSub: t('activity:campus.signCafeteriaSub'),
           machineHall: t('activity:campus.signMachineHall'),
-          machineHallSub: t('activity:campus.signMachineHallSub'),
           postOffice: t('activity:campus.postOffice'),
-          mailbox: t('activity:campus.signMailbox'),
-          unread: (count) => t('activity:campus.signUnread', { count }),
-          allRead: t('activity:campus.signAllRead'),
         },
-        onSelect: (next) => {
+        onSelect: (next, follow) => {
+          setReview(null);
+          setOnAir(null);
           setSelection(next);
-          setFollowing(false);
+          setFollowing(Boolean(follow));
         },
+        onTourChange: (active) => setTouring(active),
       });
     } catch (error) {
       setFailure(error instanceof Error ? error.message : String(error));
       return;
     }
+    setFailure(null);
+    setTravellingAgentId(null);
     sceneRef.current = scene;
     for (const [id, element] of labelElements.current) scene.bindLabel(id, element);
     setSceneVersion((version) => version + 1);
@@ -173,15 +208,50 @@ export function CampusView() {
   }, [timeMode, sceneVersion]);
 
   useEffect(() => {
-    watcherRef.current.reset();
-  }, [sample]);
+    sceneRef.current?.setInteriors(showInteriors);
+  }, [showInteriors, sceneVersion]);
+
+  useEffect(() => {
+    sceneRef.current?.setTour(touring);
+  }, [touring, sceneVersion]);
+
+  useEffect(() => {
+    sceneRef.current?.setDirector(director);
+  }, [director, sceneVersion]);
+
+  useEffect(() => {
+    sceneRef.current?.clearDispatches();
+    previousModel.current = undefined;
+    setJournal({ project: [], agents: new Map() });
+    setOnAir(null);
+    setReview(null);
+  }, [demoStart, projectName]);
 
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
     scene.update(model, unread);
-    scene.deliver(watcherRef.current.next(messages, clients));
-  }, [model, unread, messages, clients, sceneVersion]);
+  }, [model, unread, sceneVersion]);
+
+  useEffect(() => {
+    const now = Date.now();
+    const transitions = previousModel.current
+      ? agentDispatches(previousModel.current, model, now)
+      : [];
+    previousModel.current = model;
+    const events = [...dispatchSnapshot, ...transitions];
+    const projectEvents = mergeDispatches([], events);
+    const agentIds = new Set(model.agents.map((agent) => agent.id));
+    sceneRef.current?.receiveDispatches(projectEvents, now);
+    setJournal((previous) => ({
+      project: mergeDispatches(previous.project, projectEvents),
+      agents: mergeAgentDispatches(previous.agents, events, agentIds),
+    }));
+  }, [model, dispatchSnapshot, sceneVersion]);
+
+  useEffect(() => {
+    sceneRef.current?.updateWorkstations(journal.agents, Date.now());
+  }, [journal.agents, sceneVersion]);
 
   // Keep the scene's selection ring in step; drop a selection whose target left.
   useEffect(() => {
@@ -199,17 +269,25 @@ export function CampusView() {
   }, [model, selection]);
 
   useEffect(() => {
-    if (!selection && !watch) return;
+    if (!selection && !watch && !review) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (watch) setWatch(null);
+      else if (review) setReview(null);
       else setSelection(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selection, watch]);
+  }, [selection, watch, review]);
 
   const labelRefs = useRef(new Map<string, (element: HTMLElement | null) => void>());
+  useEffect(() => {
+    const active = new Set([
+      ...model.agents.map((agent) => `agent:${agent.id}`),
+      ...model.machines.map((machine) => `rack:${machine.id}`),
+    ]);
+    for (const id of labelRefs.current.keys()) if (!active.has(id)) labelRefs.current.delete(id);
+  }, [model]);
   const bindLabel = useCallback((id: string) => {
     let ref = labelRefs.current.get(id);
     if (!ref) {
@@ -224,85 +302,183 @@ export function CampusView() {
   }, []);
 
   const select = useCallback((next: CampusSelection) => {
+    setReview(null);
+    setOnAir(null);
     setSelection(next);
     setFollowing(false);
   }, []);
-
-  const liveAgents = model.stats.total;
+  const selectAgent = (id: string) => select({ kind: 'agent', id });
+  const toggleSample = () => {
+    setDemoStart(sample ? null : Date.now());
+    setSelection(null);
+    setWatch(null);
+    setFollowing(false);
+    sceneRef.current?.overview();
+    setTouring(false);
+    setDirector(false);
+  };
+  const reviewEvent = (event: CampusDispatch) => {
+    setSelection(null);
+    setFollowing(false);
+    setTouring(false);
+    setDirector(false);
+    setOnAir(null);
+    setReview(event);
+  };
+  const closeSelection = () => setSelection(null);
+  const station = selection?.kind === 'station' ? selection.id : undefined;
+  const stationAgentId = selection?.kind === 'station' ? selection.agentId : undefined;
+  const reviewFile = review?.file;
+  const navigation = host.campusNavigation;
 
   return (
-    <div
-      className="campus relative h-full w-full overflow-hidden bg-background"
-      data-testid="office-campus"
-    >
-      <div ref={hostRef} className="absolute inset-0" />
-      {failure ? (
-        <div className="absolute inset-0 grid place-items-center bg-background p-6">
-          <div className="max-w-sm rounded-lg border border-border bg-card p-5 text-center shadow-lg">
-            <Building2 className="mx-auto mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
-            <h3 className="text-sm font-semibold text-foreground">
-              {t('activity:campus.noWebglTitle')}
-            </h3>
-            <p className="mt-1 text-xs text-muted-foreground">{t('activity:campus.noWebglBody')}</p>
-          </div>
-        </div>
-      ) : (
-        <>
-          {showLabels && <CampusLabels model={model} bind={bindLabel} onSelect={select} />}
-          <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2">
-            <CampusIdentity project={projectName} model={model} sample={sample} />
-            <CampusToolbar
-              timeMode={timeMode}
-              onTimeMode={setTimeMode}
-              showLabels={showLabels}
-              onToggleLabels={() => setShowLabels((value) => !value)}
-              sample={sample}
-              onToggleSample={() => {
-                setSample((value) => !value);
-                setSelection(null);
-              }}
-              onOverview={() => {
-                setSelection(null);
-                setFollowing(false);
-                sceneRef.current?.overview();
-              }}
-            />
-          </div>
-          <div className="pointer-events-none absolute bottom-3 left-3 z-20">
-            <CampusLegend />
-          </div>
-          {selection && (
-            <div className="pointer-events-none absolute right-3 top-20 z-20">
-              <CampusDetails
-                selection={selection}
-                model={model}
-                messages={messages}
-                unread={unread}
-                following={following}
-                onClose={() => setSelection(null)}
-                onFollow={() => setFollowing((value) => !value)}
-                onWatch={(sessionId, label) => setWatch({ sessionId, label })}
-                onSelect={select}
-              />
-            </div>
-          )}
-          {liveAgents === 0 && !sample && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center px-4">
-              <div className="pointer-events-auto flex max-w-md items-center gap-3 rounded-lg border border-border/70 bg-card/92 px-4 py-3 text-xs shadow-lg backdrop-blur-md">
-                <span className="text-muted-foreground">{t('activity:campus.emptyHint')}</span>
-                <button
-                  type="button"
-                  onClick={() => setSample(true)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2 py-1 font-medium text-primary hover:bg-primary/15"
-                >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t('activity:campus.showSample')}
-                </button>
+    <div className="campus" data-testid="office-campus">
+      <header className="campus-header">
+        <CampusIdentity project={projectName} model={model} sample={sample} connected={connected} />
+        <CampusToolbar
+          timeMode={timeMode}
+          onTimeMode={setTimeMode}
+          showLabels={showLabels}
+          onToggleLabels={() => setShowLabels((value) => !value)}
+          showInteriors={showInteriors}
+          onToggleInteriors={() => setShowInteriors((value) => !value)}
+          sample={sample}
+          onToggleSample={toggleSample}
+          onOverview={() => {
+            setSelection(null);
+            setFollowing(false);
+            setTouring(false);
+            setDirector(false);
+            setReview(null);
+            sceneRef.current?.overview();
+          }}
+          touring={touring}
+          onTour={() => {
+            setDirector(false);
+            setTouring((value) => !value);
+          }}
+          tourDisabled={reducedMotion || Boolean(failure)}
+          sceneUnavailable={Boolean(failure)}
+        />
+      </header>
+      <div className="campus-workspace">
+        <div className="campus-stage">
+          <div ref={hostRef} className="absolute inset-0" />
+          {failure ? (
+            <div className="absolute inset-0 grid place-items-center bg-background p-6">
+              <div className="max-w-sm rounded-lg border border-border bg-card p-5 text-center shadow-lg">
+                <Building2
+                  className="mx-auto mb-2 h-6 w-6 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <h3 className="text-sm font-semibold text-foreground">
+                  {t('activity:campus.noWebglTitle')}
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t('activity:campus.noWebglBody')}
+                </p>
               </div>
             </div>
+          ) : (
+            showLabels && <CampusLabels model={model} bind={bindLabel} onSelect={select} />
           )}
-        </>
+        </div>
+        {review && (
+          <CampusDispatchInspector
+            event={review}
+            onClose={() => setReview(null)}
+            onInspect={select}
+            onShowOnMap={
+              sceneRef.current?.canShowDispatch(review) && !failure
+                ? () => sceneRef.current?.reviewDispatch(review)
+                : undefined
+            }
+            onFile={
+              !sample && reviewFile && navigation
+                ? () => navigation.openFile(reviewFile.path, reviewFile.line, reviewFile.endLine)
+                : undefined
+            }
+          />
+        )}
+        {station && (
+          <CampusInspector
+            title={t(`activity:campus.control.station.${station}`)}
+            station={station}
+            onClose={closeSelection}
+          >
+            <CampusStationContent
+              key={`${station}:${sample}:${stationAgentId ?? ''}`}
+              id={station}
+              sample={sample}
+              model={model}
+              receipts={receipts}
+              files={files}
+              onAgent={selectAgent}
+              {...(stationAgentId
+                ? {
+                    agentId: stationAgentId,
+                    onClearAgent: () => select({ kind: 'station', id: station }),
+                  }
+                : {})}
+            />
+          </CampusInspector>
+        )}
+        {selection?.kind === 'directory' && (
+          <CampusInspector
+            title={t('activity:campus.control.agents')}
+            icon={Users}
+            onClose={closeSelection}
+          >
+            <CampusDirectory agents={model.agents} onAgent={selectAgent} onSample={toggleSample} />
+          </CampusInspector>
+        )}
+        {selection && selection.kind !== 'station' && selection.kind !== 'directory' && (
+          <CampusDetails
+            selection={selection}
+            model={model}
+            messages={messages}
+            unread={unread}
+            following={following}
+            travelling={selection.id === travellingAgentId}
+            activity={journal.agents.get(selection.id) ?? []}
+            onActivityFile={
+              !sample && navigation
+                ? (file) => navigation.openFile(file.path, file.line, file.endLine)
+                : undefined
+            }
+            onClose={closeSelection}
+            onFollow={failure ? undefined : () => setFollowing((value) => !value)}
+            onWatch={sample ? undefined : (sessionId, label) => setWatch({ sessionId, label })}
+            onSelect={select}
+          />
+        )}
+      </div>
+      {activityOpen && (
+        <CampusBroadcast
+          events={journal.project}
+          current={review ?? (director ? onAir : null)}
+          onReview={reviewEvent}
+          now={now}
+          onSample={sample ? undefined : toggleSample}
+          director={director}
+          canDirect={!reducedMotion && !failure}
+          onDirector={() => {
+            setSelection(null);
+            setReview(null);
+            setOnAir(null);
+            setTouring(false);
+            setDirector((active) => !active);
+          }}
+        />
       )}
+      <CampusDock
+        selection={selection}
+        agents={model.stats.total}
+        unread={unread}
+        activityOpen={activityOpen}
+        onToggleActivity={() => setActivityOpen((value) => !value)}
+        onSelect={select}
+      />
       {watch && (
         <SessionWatchDrawer
           closeTitle={t('activity:office.closeEsc')}

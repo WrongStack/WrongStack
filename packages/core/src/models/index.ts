@@ -7,9 +7,12 @@ export {
 } from './alibaba-token-plan-catalog.js';
 export {
   BACKGROUND_CATALOG_REFRESH_INTERVAL_MS,
+  type CatalogEnsureOutcome,
   type CatalogRefreshOutcome,
   type CatalogStartupOptions,
   type CatalogStartupResult,
+  ensureCatalogLoaded,
+  lookupCatalogModel,
   RECENT_CATALOG_REFRESH_SECONDS,
   refreshCatalogIfStale,
   startCatalog,

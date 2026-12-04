@@ -36,10 +36,22 @@
   margin-left: auto;
   width: clamp(160px, 28vw, 350px);
   padding: 7px 11px;
-  background: var(--base);
-  border: 1px solid var(--border);
+  background: var(--ds-sunken, var(--base));
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-sm);
   color: var(--subtle);
+  transition:
+    border-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
+}
+.file-workspace-search:hover {
+  border-color: var(--ds-border-strong);
+}
+.file-workspace-search:focus-within {
+  border-color: var(--accent);
+  background: var(--base);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
 }
 .file-workspace-search input {
   width: 100%;
@@ -61,8 +73,8 @@
   flex-shrink: 0;
 }
 .file-workspace-error {
-  background: oklch(0.65 0.18 25 / 0.1);
-  color: var(--danger, #d97373);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 .file-workspace-notice {
   display: flex;
@@ -132,6 +144,9 @@
   font-size: 12px;
   white-space: nowrap;
   color: var(--muted);
+  transition:
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
 }
 .file-tree-row:hover {
   background: var(--raised);

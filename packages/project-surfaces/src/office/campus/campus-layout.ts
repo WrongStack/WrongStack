@@ -24,6 +24,16 @@ export interface Spot extends Vec2 {
   approach?: 'front' | 'back' | undefined;
 }
 
+export function sameSpot(a: Spot, b: Spot): boolean {
+  return (
+    Math.abs(a.x - b.x) < 0.01 &&
+    Math.abs(a.z - b.z) < 0.01 &&
+    a.facing === b.facing &&
+    a.pose === b.pose &&
+    a.approach === b.approach
+  );
+}
+
 /** Unit direction a seat is reached from, or undefined for open standing spots. */
 export function approachDirection(spot: Spot): Vec2 | undefined {
   if (!spot.approach) return undefined;
@@ -244,7 +254,7 @@ export function layoutCampus(offices: Array<{ id: string; deskCount: number }>):
     buildings,
     kitchen,
     servers,
-    mailbox: { x: 0, z: 0 },
+    mailbox: { x: 4.7, z: 1.8 },
     pond,
     fountain,
     breakSpots,

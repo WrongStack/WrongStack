@@ -178,6 +178,14 @@ export function layoutInputRows(
  * matches what's on screen. Clicking the prompt → start of buffer; clicking
  * past a row's last character → just after it; clicking below all rows → end of
  * buffer. Exported for the TUI input-click handler and unit tests.
+ *
+ * `cursor` is the caret index the layout was rendered with. It is needed
+ * because layoutInputRows' geometry depends on it: a caret resting on a
+ * consumed `\n` cell gets a virtual caret cell, which occupies a row of its
+ * own when the row is already full. Without the same cursor this inverse
+ * models one row fewer than the screen shows, and every row below the spill
+ * resolves one line too far — Down skipped a line. Omit it only when no caret
+ * cell applies (the default of -1 can never equal a cell's buffer index).
  */
 export function inputIndexAtRowCol(
   prompt: string,
@@ -185,6 +193,7 @@ export function inputIndexAtRowCol(
   width: number,
   row: number,
   col: number,
+  cursor = -1,
 ): number {
   const w = Math.max(1, Math.floor(width));
   // Flat cells: prompt (buf = -1) then value (buf = its index). Newlines are
@@ -202,6 +211,26 @@ export function inputIndexAtRowCol(
     if (cell.ch === '\n' || cell.ch === '\r\n') {
       rows.push(cur);
       starts.push(curStart);
+      // Mirror layoutInputRows' spilled caret cell. When this consumed '\n' is
+      // the caret cell and the row is already full, the layout cannot fit the
+      // virtual caret space on it and terminates that row, giving the caret a
+      // row of its own. Modelling one row fewer here shifted every row below
+      // the spill by a line, so Down from the caret row skipped a whole line.
+      if (
+        cell.buf >= 0 &&
+        cursor >= cell.buf &&
+        cursor < cell.buf + cell.ch.length &&
+        rowWouldOverflow(curChars, ' ', w)
+      ) {
+        // Only the virtual caret cell is on this row, and it carries no
+        // buffer character — it stands for the '\n' itself. A zero-width cell
+        // makes every column on this caret-only row resolve to that index:
+        // column 0 hits it, later columns fall through to the row's last
+        // value cell. Using a real space would make column > 0 resolve one
+        // past the '\n', so Up from a shorter line could not reach the caret.
+        rows.push([{ buf: cell.buf, ch: '' }]);
+        starts.push(cell.buf);
+      }
       cur = [];
       curChars = '';
       curStart = cell.buf + cell.ch.length; // content after the newline

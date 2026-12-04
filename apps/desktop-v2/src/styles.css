@@ -528,10 +528,10 @@ h1 {
   overflow: hidden;
 }
 .session-card:hover {
-  border-color: oklch(0.41 0.015 126);
+  border-color: var(--accent-border, var(--border));
 }
 .session-card.selected {
-  border-color: oklch(0.6 0.065 126);
+  border-color: var(--accent);
 }
 .session-card-main {
   width: 100%;
@@ -558,11 +558,11 @@ h1 {
 }
 .status-pill.running {
   color: var(--accent);
-  border-color: oklch(0.32 0.025 126);
+  border-color: var(--accent-border, var(--border));
 }
 .status-pill.error,
 .status-pill.interrupted {
-  color: oklch(0.8 0.1 55);
+  color: hsl(var(--ws-warning));
 }
 .status-dot {
   height: 5px;
@@ -1095,10 +1095,10 @@ h1 {
   letter-spacing: 1px;
 }
 .approval-card {
-  background: oklch(0.25 0.02 85);
-  border: 1px solid oklch(0.4 0.04 85);
+  background: color-mix(in oklab, hsl(var(--ws-warning)) 8%, var(--ds-raised, var(--raised)));
+  border: 1px solid color-mix(in oklab, hsl(var(--ws-warning)) 36%, var(--border));
   padding: 20px;
-  border-radius: var(--corner-md);
+  border-radius: var(--corner-lg);
   margin: 20px 0;
 }
 .approval-card p {

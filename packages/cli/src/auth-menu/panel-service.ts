@@ -19,6 +19,7 @@
  * modal prompt sends the plaintext only INTO the flow (never back out).
  */
 import type { ProviderConfig } from '@wrongstack/contracts/types';
+import { ensureCatalogLoaded, lookupCatalogModel } from '@wrongstack/core/models';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import type {
   AuthCatalogRow,
@@ -128,8 +129,11 @@ export function createAuthPanelHost(deps: AuthPanelServiceDeps): AuthPanelHost {
     },
 
     async listCatalog(): Promise<AuthCatalogRow[]> {
+      // Cache-first: the add-provider picker lists what is already cached
+      // instead of downloading models.dev to open.
+      await ensureCatalogLoaded(deps.modelsRegistry);
       const [catalog, providers] = await Promise.all([
-        deps.modelsRegistry.listProviders(),
+        deps.modelsRegistry.listProviders().catch(() => []),
         loadProviders(),
       ]);
       const saved = new Set(Object.keys(providers));
@@ -363,10 +367,10 @@ export function createAuthPanelHost(deps: AuthPanelServiceDeps): AuthPanelHost {
           return false;
         }
 
-        // Fetch catalog reference values so the user can see defaults
-        const catalogModel = await deps.modelsRegistry
-          .getModel(cfg.type && cfg.type !== providerId ? cfg.type : providerId, modelId)
-          .catch(() => undefined);
+        // Reference values for the custom-model form. Cache-first: opening the
+        // form must not re-download models.dev for every model edit.
+        const lookupId = cfg.type && cfg.type !== providerId ? cfg.type : providerId;
+        const catalogModel = await lookupCatalogModel(deps.modelsRegistry, lookupId, modelId);
 
         const existing = cfg.customModels?.[modelId];
         const currentMd = existing?.modelsDev ?? {};
@@ -500,11 +504,10 @@ export function createAuthPanelHost(deps: AuthPanelServiceDeps): AuthPanelHost {
           return false;
         }
 
-        // If from catalog, try to prefill
+        // If from catalog, try to prefill (cache-first — no catalog download).
         if (opts?.fromCatalog) {
-          const catalogModel = await deps.modelsRegistry
-            .getModel(cfg.type && cfg.type !== providerId ? cfg.type : providerId, modelId)
-            .catch(() => undefined);
+          const lookupId = cfg.type && cfg.type !== providerId ? cfg.type : providerId;
+          const catalogModel = await lookupCatalogModel(deps.modelsRegistry, lookupId, modelId);
           if (catalogModel) {
             io.onLog(
               `Found in catalog: ctx=${catalogModel.capabilities.maxContext}, out=${catalogModel.capabilities.maxOutput}`,
@@ -556,9 +559,11 @@ export function createAuthPanelHost(deps: AuthPanelServiceDeps): AuthPanelHost {
         const cfg = providers[providerId];
         if (!cfg) return `Provider "${providerId}" no longer in config.`;
 
-        const catalogModel = await deps.modelsRegistry
-          .getModel(cfg.type && cfg.type !== providerId ? cfg.type : providerId, modelId)
-          .catch(() => undefined);
+        const catalogModel = await lookupCatalogModel(
+          deps.modelsRegistry,
+          cfg.type && cfg.type !== providerId ? cfg.type : providerId,
+          modelId,
+        );
         if (!catalogModel) {
           return `Model "${modelId}" not found in catalog — cannot reset.`;
         }

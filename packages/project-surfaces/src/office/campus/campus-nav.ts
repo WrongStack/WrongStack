@@ -13,6 +13,7 @@ import {
   type BlockCircle,
   type BlockRect,
   benchFootprint,
+  COURTYARD_PAVING,
   deskFootprint,
   doorCenter,
   FLOWER_BEDS,
@@ -20,8 +21,8 @@ import {
   HEDGES,
   kitchenFurniture,
   LAMP_SPOTS,
+  mailboxFootprint,
   officePlants,
-  postOfficeFurniture,
   type RoomRect,
   roomRects,
   terraceBench,
@@ -404,7 +405,7 @@ export function buildCampusNav(layout: CampusLayout, trees: BlockCircle[] = []):
   const grid = new NavGrid(layout.bounds.halfWidth, layout.bounds.halfDepth);
   for (const way of walkways(layout)) grid.paveSegment(way.from, way.to, way.width);
   // The round plaza.
-  grid.paveSegment(layout.mailbox, layout.mailbox, 18);
+  grid.paveRect({ x: 0, z: 0 }, COURTYARD_PAVING.width, COURTYARD_PAVING.depth);
   for (const room of roomRects(layout)) {
     grid.paveRect(room.center, room.width, room.depth);
     for (const wall of wallRects(room)) grid.blockRect(wall);
@@ -427,9 +428,7 @@ export function buildCampusNav(layout: CampusLayout, trees: BlockCircle[] = []):
     depth: 0.8,
     angle: 0,
   });
-  const post = postOfficeFurniture(layout.mailbox);
-  for (const rect of post.rects) grid.blockRect(rect);
-  for (const circle of post.circles) grid.blockCircle(circle);
+  grid.blockRect(mailboxFootprint(layout.mailbox));
   for (const spot of layout.breakSpots) {
     if (spot.zone !== 'kitchen' && spot.pose === 'sit') grid.blockRect(benchFootprint(spot));
   }

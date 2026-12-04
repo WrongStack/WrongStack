@@ -54,14 +54,18 @@
   margin-bottom: 10px;
 }
 .project-overview .project-session-rows {
-  border-block-start: 1px solid var(--border);
+  display: grid;
+  gap: 6px;
+  border-block-start: 0;
 }
 .project-overview .project-session-rows > button {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) minmax(64px, max-content) 14px;
-  gap: 8px;
-  padding: 10px 8px;
-  min-height: 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 42px;
+  border: 1px solid var(--ds-border-subtle);
 }
 .project-overview .project-session-rows > button:hover {
   background: var(--raised);

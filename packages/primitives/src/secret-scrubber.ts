@@ -296,6 +296,19 @@ const JSON_CREDENTIAL_WORD = /(?:key|token|secret|password|authorization|bearer)
 const BASIC_AUTH_HEADER = /authorization\s*:\s*basic\s/i;
 
 /**
+ * The `api_key_header` pattern matches the hyphenated header name in ANY
+ * casing (again per-letter classes, because the combined regex cannot take
+ * the `i` flag), so `X-Api-Key:` / `X-Goog-Api-Key:` would clear a
+ * case-sensitive anchor pre-scan and every regex pass would be skipped — the
+ * value would go out verbatim, exactly the drift `basic_auth` hit above.
+ *
+ * `api-key` is a substring of all three accepted names, so one
+ * case-insensitive test admits every casing the pattern can match. Same
+ * arrangement as {@link BEARER_WORD}.
+ */
+const API_KEY_HEADER_WORD = /api-key/i;
+
+/**
  * Quick pre-scan: does the text contain any substring that MUST be present for
  * some credential pattern to match? If not, the text is guaranteed clean and
  * every regex pass is skipped.
@@ -319,6 +332,7 @@ function hasCredentialAnchors(text: string): boolean {
   return (
     BEARER_WORD.test(text) ||
     BASIC_AUTH_HEADER.test(text) ||
+    API_KEY_HEADER_WORD.test(text) ||
     ANCHOR_PRESCAN.test(text) ||
     JSON_CREDENTIAL_WORD.test(text)
   );

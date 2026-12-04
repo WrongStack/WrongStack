@@ -24,6 +24,7 @@ export interface AgentRecentTool {
   completedAt: number;
   durationMs: number;
   ok: boolean;
+  blockedByHook?: boolean | undefined;
   input?: unknown | undefined;
   output?: string | undefined;
   inputLines?: number | undefined;

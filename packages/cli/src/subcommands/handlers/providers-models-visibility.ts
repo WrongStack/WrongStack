@@ -1,5 +1,6 @@
 import type { ProviderConfig } from '@wrongstack/contracts/types';
 import type { DefaultModelsRegistry } from '@wrongstack/core/models';
+import { ensureCatalogLoaded } from '@wrongstack/core/models';
 import { color } from '@wrongstack/core/utils';
 import { activeProfileConfigPath } from '../../profile-config-path.js';
 import { mutateConfigProviders } from '../../provider-config-utils.js';
@@ -49,6 +50,9 @@ export async function getCatalogProviderForConfigProvider(
   provider: Awaited<ReturnType<typeof deps.modelsRegistry.getProvider>>;
 }> {
   const cfg = deps.config.providers?.[providerId];
+  // Cache-first: `models hide/show/hidden` and the model listing only need the
+  // catalog that is already on disk, never a fresh models.dev download.
+  await ensureCatalogLoaded(deps.modelsRegistry);
   // A signed-in account's catalog entry is only the curated overlay until its
   // account snapshot is merged: listing it bare showed every model with no
   // context, output or capabilities. Boot merges the snapshot; a subcommand

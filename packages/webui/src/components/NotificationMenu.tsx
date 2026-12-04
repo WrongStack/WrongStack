@@ -365,10 +365,13 @@ export function NotificationMenu({
           </button>
         </div>
 
-        {/* Notification list */}
+        {/* Notification list — a `group` rather than a `list`: the rows are
+            `role="menuitem"`, and ARIA 1.2 only lets `menu`/`menubar`/`group`
+            own a menuitem. `role="list"` would demand `listitem` children and
+            leave assistive tech with a contradictory tree (WCAG 4.1.2). */}
         {/* biome-ignore lint/a11y/useSemanticElements: rows are role="menuitem" divs; a <ul> would require <li> children. */}
         <div
-          role="list"
+          role="group"
           className="min-h-0 max-h-[340px] overflow-y-auto divide-y divide-border/30"
           aria-label={t('toasts:menu.title', { defaultValue: 'Notifications' })}
         >

@@ -211,6 +211,27 @@ export const PATTERNS: Pattern[] = [
     regex: /(?:AccountKey|SharedAccessKey)=[A-Za-z0-9+/]{40,512}={0,2}/g,
     anchor: ['AccountKey=', 'SharedAccessKey='],
   },
+  {
+    type: 'api_key_header',
+    // A plain-text API-key REQUEST HEADER line — `> x-api-key: …` as `curl -v`
+    // prints it, a proxy/gateway debug dump, or an error body that echoes
+    // request headers. The catalog already treats these header names as
+    // credential keys: `json_credential_key` covers the JSON spelling and
+    // `redact-command.ts` the command spelling. Arbitrary persisted text had no
+    // rule, so an Anthropic / Azure / Google key sitting after the exact header
+    // name the project calls a credential reached the session journal,
+    // chronicle, HQ broadcast and telemetry verbatim.
+    // The combined regex cannot take the `i` flag (it would fold `AKIA` and the
+    // other case-sensitive prefixes), so the name is spelled with per-letter
+    // classes the way `basic_auth` does. The 20-character value floor keeps
+    // ordinary header lines (`content-type: application/json`) and prose out.
+    regex:
+      /(?<![A-Za-z0-9_-])(?:[Xx]-[Gg][Oo][Oo][Gg]-[Aa][Pp][Ii]-[Kk][Ee][Yy]|[Xx]-[Aa][Pp][Ii]-[Kk][Ee][Yy]|[Aa][Pp][Ii]-[Kk][Ee][Yy])\s*:\s*['"]?[A-Za-z0-9_/+=.-]{20,512}/g,
+    // The pattern accepts every casing; this anchor is the lowercase spelling
+    // and `API_KEY_HEADER_WORD` in secret-scrubber.ts admits the rest to the
+    // pre-scan, the same arrangement as `bearer_token`'s 'Bearer' anchor.
+    anchor: 'api-key',
+  },
   // AI/ML provider keys — modern LLM services with well-known prefixes
   {
     type: 'huggingface_token',

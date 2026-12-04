@@ -158,6 +158,7 @@ export function registerSetupEventsToolHandlers(options: {
         name: e.name,
         durationMs: e.durationMs,
         ok: e.ok,
+        ...(e.settlement === 'blocked_by_hook' ? { blockedByHook: true } : {}),
         input: scrub(e.input),
         fileTargets: extractCodeMapFileTargets(projectRoot || '.', e.name, e.input),
         output: scrub(e.output),

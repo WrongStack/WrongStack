@@ -23,19 +23,23 @@
   gap: 6px;
   margin-left: 0;
   padding: 2px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-pill);
   color: var(--text);
   font: inherit;
   background: transparent;
   cursor: pointer;
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
 }
 .native-usage > .context-meter {
   margin-left: 0;
   color: var(--text);
 }
 .context-meter:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--accent-border, var(--accent));
+  background: var(--ds-hover);
 }
 .context-meter-bar {
   position: relative;
