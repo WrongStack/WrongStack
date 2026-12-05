@@ -55,16 +55,16 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.7.38
+### What's new in 1.7.39
 
-- **Campus control room:** an activity feed, in-place panels for providers,
-  memory, tools, Kanban, files and GitHub, and an inspector for each agent.
-- **Fixes:** ACP terminal timeouts, Kiro refresh cancellation, non-UTF-8 pages,
-  mailbox addressing, Kanban late reports and session message counts.
-- **Security:** API-key headers are scrubbed, ACP terminal ids are checked, and
-  the TUI removes Trojan Source characters.
+- **TUI:** a fixed-height grouped `/settings` list, layouts that fit narrow
+  terminals, and hints that lead from the prompt to shortcuts and panels.
+- **Campus:** agents show their linked Kanban card.
+- **Fixes:** checkpoint pruning during a capture, session moves, tool claims
+  after a failed pre-tool check, Kanban worker recovery and live config reload.
+- **Security:** Kanban patch paths are checked against the files they write.
 
-See the [1.7.38 release notes](docs/releases/1.7.38.md) and the
+See the [1.7.39 release notes](docs/releases/1.7.39.md) and the
 [historical changelog](CHANGELOG.md).
 
 > **New here?** Jump to [Install](#install) → [Quick start](#quick-start).

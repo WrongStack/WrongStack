@@ -1,6 +1,6 @@
 {
   "name": "@wrongstack/persistence",
-  "version": "1.7.38",
+  "version": "1.7.39",
   "private": true,
   "license": "MIT",
   "description": "Dependency-free filesystem persistence primitives shared across WrongStack packages.",

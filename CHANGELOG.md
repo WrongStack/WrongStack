@@ -7,6 +7,111 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.39] — 2026-12-05
+
+A steadier TUI on narrow terminals and linked Kanban cards in Office Campus.
+See the [full release notes](docs/releases/1.7.39.md).
+
+### Added
+
+- Office Campus shows an agent's linked Kanban card in the inspector and at
+  the Kanban station, including its board, status, priority and assignee.
+- The empty TUI composer points to `?` for shortcuts, `/` for commands and
+  `/panels` for the panel launcher.
+
+### Changed
+
+- TUI: `/settings` uses one fixed-height list with inline section headers.
+  Search results show their section, and the AGENTS.md toggles have their own
+  Prompt files section. Tool cards, the sidebar, the status bar and the
+  inspect overlay fit narrow terminals and handle wide characters and emoji.
+- WebUI: switching away from a busy tab no longer shows a toast. Closing it
+  still lists what is running.
+- Desktop: refined panel styling.
+
+### Fixed
+
+- Checkpoint pruning no longer races capture, and `--dry-run` reports every
+  stale checkpoint. Sessions can move back to a project they previously left,
+  stale locks with malformed process IDs are cleaned up, and
+  `wstack sessions fork --to=` rejects empty or non-numeric values.
+- Failed pre-tool checks release hook claims and report the tool as skipped.
+  Inactive Kanban workers can be recovered even without a timestamp, and
+  stopping a Goal run does not wait for a pending retry.
+- WebUI context limits and provider changes take effect without restarting.
+- ADR files with a byte-order mark and tab-delimited Go `replace` lines are
+  read correctly. TechStack respects cancellation after the last workspace.
+- Rate-limited Telegram messages keep their queue position. HQ bounds its
+  publisher queue, deduplicates health history after restart and shows
+  transcript times in 24-hour format.
+- Chronicle day ranges include both boundary milliseconds. Unsubscribing
+  during fleet event delivery no longer removes another subscriber. On
+  Windows, command lookup skips directories on PATH.
+
+### Security
+
+- Kanban checks patch paths against the files they actually write, and the
+  HTTP client rejects session IDs that are not valid Unicode.
+- DOMPurify now requires 3.5.1 to address `SAFE_FOR_TEMPLATES` advisories.
+
+## [1.7.38] — 2026-12-04
+
+Office Campus becomes a control room for watching live work and opening
+project tools in place. See the [full release notes](docs/releases/1.7.38.md).
+
+### Added
+
+- Campus gains an activity feed with a Needs attention filter, a directory,
+  an agent inspector and six stations: Providers, Memory, Tools, Kanban,
+  Files and GitHub. Tool receipts show whether a call is running, succeeded,
+  failed or was blocked by a hook, with clickable file paths.
+- A guided tour, an automatic camera that follows activity, dusk and night
+  ambience. Mail now appears in the feed instead of as flying envelopes.
+
+### Changed
+
+- Provider model commands and the provider model form reuse the cached
+  catalog instead of downloading it on every command. Desktop gets a
+  design-token polish pass.
+
+### Fixed
+
+- ACP terminal waits honor the configured timeout, including values above
+  the platform timer limit. Kiro credential refresh survives cancellation
+  by one caller, and rate-limit retries honor the server's delay.
+- Fetch and URL reading decode non-UTF-8 pages; `read_url_content` keeps its
+  truncation notice inside the byte cap. The index sees YAML keys after
+  sequence block scalars, and mailbox session aliases match case-insensitively.
+- Late Kanban worker reports no longer revive archived or merged cards.
+  Session message counts no longer double, and retained events are measured
+  in bytes. The logger handles circular objects.
+- Windows resolves dotted command names on PATH. TUI Down navigation no
+  longer skips a wrapped line. HQ shutdown cancels in-progress Vault OAuth
+  sign-ins, and WebUI file mentions and notifications work with screen readers.
+
+### Security
+
+- The scrubber redacts API-key headers in plain text regardless of case.
+  ACP rejects non-string terminal IDs. The TUI strips invisible direction
+  controls from displayed text, including approvals, while preserving emoji
+  joiners. The security scanner bounds glob matching.
+
+## [1.7.37] — 2026-12-02
+
+Kiro support and a Desktop engine connection fix. See the
+[full release notes](docs/releases/1.7.37.md).
+
+### Added
+
+- Account-bound Kiro support in the provider and model picker. HQ can renew
+  Kiro credentials for enrolled devices.
+
+### Fixed
+
+- HQ Vault keeps the stored Kiro sign-in method when renewal returns an
+  unsupported value, also fixing TypeScript declaration generation.
+- Desktop reports the port its session engine actually bound.
+
 ## [1.7.36] — 2026-12-02
 
 A 3D campus view of the agent office, a topology map that no longer stacks
