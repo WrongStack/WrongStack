@@ -118,4 +118,18 @@ describe('renderCronList', () => {
     expect(output).toContain('5.0m');
     expect(output).toContain('2.0h');
   });
+
+  it('carries an interval that rounds up to 60 into the next unit', () => {
+    // session_wakeup accepts fractional every_s: 59.97 s and 3599.97 s are valid.
+    const output = renderCronList(
+      snapshot([
+        makeJob({ name: 'near-minute', intervalMs: 59_970 }),
+        makeJob({ name: 'near-hour', intervalMs: 3_599_970 }),
+      ]),
+    );
+    expect(output).toMatch(/near-minute\s+1\.0m\s/);
+    expect(output).toMatch(/near-hour\s+1\.0h\s/);
+    expect(output).not.toContain('60.0s');
+    expect(output).not.toContain('60.0m');
+  });
 });

@@ -38,8 +38,11 @@ interface CronJobsPanelProps {
 function fmtInterval(ms: number): string {
   if (ms <= 0) return 'once';
   if (ms < 1000) return `${ms}ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
-  if (ms < 3_600_000) return `${(ms / 60_000).toFixed(1)}m`;
+  // Choose the unit from the ROUNDED value: 59_970 ms is "1.0m", not "60.0s".
+  const seconds = (ms / 1000).toFixed(1);
+  if (Number(seconds) < 60) return `${seconds}s`;
+  const minutes = (ms / 60_000).toFixed(1);
+  if (Number(minutes) < 60) return `${minutes}m`;
   return `${(ms / 3_600_000).toFixed(1)}h`;
 }
 
