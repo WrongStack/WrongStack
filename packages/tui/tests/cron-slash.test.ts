@@ -132,4 +132,25 @@ describe('renderCronList', () => {
     expect(output).not.toContain('60.0s');
     expect(output).not.toContain('60.0m');
   });
+
+  it('carries next/last run times that round to 60m or 24h into the next unit', () => {
+    const now = Date.now();
+    const output = renderCronList(
+      snapshot([
+        makeJob({
+          name: 'near-hour',
+          nextRun: new Date(now + 59 * 60_000 + 40_000).toISOString(),
+          lastRun: new Date(now - 59 * 60_000 - 40_000).toISOString(),
+        }),
+        // delay_s may be up to 86_400, so a wakeup 23h40m out is valid.
+        makeJob({
+          name: 'near-day',
+          nextRun: new Date(now + 23 * 3_600_000 + 2_400_000).toISOString(),
+        }),
+      ]),
+    );
+    expect(output).toMatch(/near-hour.*next:1h\s+last:1h ago/);
+    expect(output).not.toMatch(/\b60m\b/);
+    expect(output).not.toMatch(/next:24h/);
+  });
 });

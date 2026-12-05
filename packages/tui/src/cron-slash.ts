@@ -123,14 +123,12 @@ function fmtTime(iso: string | null): string {
 
   // Recent — show relative
   if (abs < 60_000) return diff >= 0 ? '<1m' : '<1m ago';
-  if (abs < 3_600_000) {
-    const mins = Math.round(abs / 60_000);
-    return diff >= 0 ? `${mins}m` : `${mins}m ago`;
-  }
-  if (abs < 86_400_000) {
-    const hrs = Math.round(abs / 3_600_000);
-    return diff >= 0 ? `${hrs}h` : `${hrs}h ago`;
-  }
+  // Choose the unit from the ROUNDED value: 59m40s is "1h", not "60m", and
+  // 23h40m falls through to the date instead of reading "24h".
+  const mins = Math.round(abs / 60_000);
+  if (mins < 60) return diff >= 0 ? `${mins}m` : `${mins}m ago`;
+  const hrs = Math.round(abs / 3_600_000);
+  if (hrs < 24) return diff >= 0 ? `${hrs}h` : `${hrs}h ago`;
   // Far — show date
   return d.toLocaleString(undefined, {
     month: 'short',
