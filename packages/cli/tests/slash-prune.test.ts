@@ -62,7 +62,9 @@ describe('buildPruneCommand', () => {
     const list = vi.fn().mockResolvedValue([]);
     const cmd = buildPruneCommand(makeOpts({ sessionStore: { list, prune: vi.fn() } } as never));
     const res = await cmd.run('--dry-run');
-    expect(list).toHaveBeenCalledWith(1000);
+    // A store without listPage falls back to its whole scan pool, not the
+    // newest 1000 that hid the stale tail (F2971).
+    expect(list).toHaveBeenCalledWith(10_000);
     expect(res?.message).toMatch(/No sessions older than/);
   });
 
