@@ -99,10 +99,17 @@ describe('which attestation vouches for a download', () => {
     expect(await attestationsVouchFor(response(manualRun, attestation()), subject)).toBe(true);
   });
 
-  it('refuses a build that was not the push of this version tag', async () => {
+  it('accepts a manual re-run started on the release tag', async () => {
+    const rerun = attestation({ event: 'workflow_dispatch' });
+    expect(await attestationsVouchFor(response(rerun), subject)).toBe(true);
+  });
+
+  it('refuses a build that is not bound to this version tag', async () => {
     const cases: Shape[] = [
       { ref: 'refs/heads/main', event: 'workflow_dispatch' },
-      { event: 'workflow_dispatch' },
+      { ref: 'refs/heads/main' },
+      { event: 'workflow_dispatch', builderRef: 'refs/heads/main' },
+      { event: 'pull_request' },
       { ref: 'refs/tags/v1.0.24' },
       { builderRef: 'refs/heads/main' },
       { builderWorkflow: 'ci.yml' },

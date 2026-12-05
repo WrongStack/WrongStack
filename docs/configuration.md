@@ -1466,9 +1466,10 @@ global packages. It never updates through a package manager.
   download. One session downloads at a time.
 - **What it checks.** The build must be listed in the release's
   `SHA256SUMS`, match the digest GitHub recorded when it was uploaded, and have
-  a build attestation from this repository's release workflow for the push of
-  that version's tag (`release.yml` calling `binaries.yml`, on a GitHub-hosted
-  runner). A build from a branch or a manual workflow run is refused. The
+  a build attestation from this repository's release workflow for that version's
+  tag (`release.yml` calling `binaries.yml`, on a GitHub-hosted runner). The tag
+  may be reached by its own push or by a manual `workflow_dispatch` re-run
+  started on that tag; a build from a branch is refused. The
   attestation is read from GitHub's API; its Sigstore signature is not verified
   locally. `wstack update` makes the same checks.
 - **When it applies.** Nothing is replaced under a running session. When a
