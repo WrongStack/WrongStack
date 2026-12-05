@@ -4,6 +4,7 @@ import { type CellRange, mountedTextRuns, type TextRun } from '../cell-selection
 import { EntryHeightCache } from '../height-cache.js';
 import { SCROLLBAR_HIT_WIDTH } from '../hit-test.js';
 import { useActiveTheme } from '../hooks/use-active-theme.js';
+import { COPY_ICON_RAIL_COL } from './history/copy-icon.js';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, type DOMElement, measureElement } from '../ink.js';
 import { computeLayout } from '../layout-engine.js';
@@ -420,7 +421,7 @@ export const ScrollableHistory = memo(function ScrollableHistory({
     clip,
     tailRows: mountedTailRows,
     viewportRows: vp,
-    iconCol: termWidth,
+    iconCol: termWidth + COPY_ICON_RAIL_COL,
     showModelReasoning,
     liveToolVisible: Boolean(plan.mountTail && toolTail && toolStream),
     viewModeForEntry,

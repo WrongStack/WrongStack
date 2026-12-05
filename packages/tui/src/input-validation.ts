@@ -1,3 +1,4 @@
+import { PANEL_IDS } from './ui-contracts.js';
 import { validateDisplayAction } from './input-validation-display.js';
 /**
  * Central input validation for the TUI.
@@ -452,6 +453,11 @@ export function validateAction(action: {
       }
       return { valid: true, value: payload };
     }
+    case 'sidebarOverflowSelect':
+      return PANEL_IDS.some((id) => id === action.panel) && typeof action.activate === 'boolean'
+        ? { valid: true, value: payload }
+        : { valid: false, error: 'sidebarOverflowSelect: expected a panel and an activate flag.' };
+
     case 'setEffectiveMaxContext':
     case 'setStreamingText':
     case 'setToolStream':

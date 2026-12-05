@@ -53,8 +53,8 @@ describe('panel routing single source (effectivePanelPositions)', () => {
   });
   it('switches an open panel to the bottom just below the sidebar width threshold', () => {
     const state = createTestState({ monitorOpen: true });
-    const narrow = resolveAppSidebarLayout(state, 63, persistedSidebarFleet, false);
-    const wide = resolveAppSidebarLayout(state, 64, persistedSidebarFleet, false);
+    const narrow = resolveAppSidebarLayout(state, 79, persistedSidebarFleet, false);
+    const wide = resolveAppSidebarLayout(state, 80, persistedSidebarFleet, false);
     expect(narrow).toMatchObject({
       panelPositions: { fleet: 'bottom' },
       overlayOpen: true,

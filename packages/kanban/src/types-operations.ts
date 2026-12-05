@@ -618,6 +618,8 @@ export interface KanbanGenerationInput {
 export interface KanbanSearchInput {
   query?: string | undefined;
   boardId?: string | undefined;
+  /** Match an exact card ID or the exact run task ID assigned to it. */
+  taskRef?: string | undefined;
   assignedAgent?: string | undefined;
   status?: KanbanTaskStatus | undefined;
   priority?: KanbanTaskPriority | undefined;
@@ -634,6 +636,17 @@ export interface KanbanSearchResult {
   task: KanbanTask;
   contractStatus?: KanbanWorkbenchContractStatus | undefined;
 }
+
+export type KanbanTaskLocation =
+  | { kind: 'missing' | 'ambiguous' }
+  | {
+      kind: 'found';
+      boardTitle: string;
+      task: Pick<
+        KanbanTask,
+        'title' | 'description' | 'status' | 'priority' | 'assignee' | 'assignedAgent'
+      >;
+    };
 
 export const DEFAULT_COLUMNS: KanbanColumn[] = [
   { id: 'backlog', title: 'Backlog', order: 0, wipLimit: 0, color: '#64748b' },

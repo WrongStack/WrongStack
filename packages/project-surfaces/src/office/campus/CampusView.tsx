@@ -435,6 +435,7 @@ export function CampusView() {
         {selection && selection.kind !== 'station' && selection.kind !== 'directory' && (
           <CampusDetails
             selection={selection}
+            allowKanban={!sample}
             model={model}
             messages={messages}
             unread={unread}

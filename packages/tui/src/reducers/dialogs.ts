@@ -403,10 +403,19 @@ export function reduceDialogs(state: State, action: DialogAction): State {
     case 'inspectOverlayClose':
       return { ...state, inspectOverlay: null };
     case 'inspectOverlayScroll': {
-      if (!state.inspectOverlay) return state;
-      const next = Math.max(0, state.inspectOverlay.scroll + action.delta);
-      if (next === state.inspectOverlay.scroll) return state;
-      return { ...state, inspectOverlay: { ...state.inspectOverlay, scroll: next } };
+      const overlay = state.inspectOverlay;
+      if (!overlay) return state;
+      const previousLimit = overlay.maxScroll ?? 0;
+      const maxScroll = action.maxScroll ?? previousLimit;
+      const offset = Math.min(overlay.scroll, maxScroll);
+      const scroll =
+        action.delta === 'start'
+          ? 0
+          : action.delta === 'end'
+            ? maxScroll
+            : Math.max(0, Math.min(maxScroll, offset + action.delta));
+      if (scroll === overlay.scroll && maxScroll === previousLimit) return state;
+      return { ...state, inspectOverlay: { ...overlay, scroll, maxScroll } };
     }
     case 'sendModePickerOpen':
       return { ...state, sendModePicker: action.info };

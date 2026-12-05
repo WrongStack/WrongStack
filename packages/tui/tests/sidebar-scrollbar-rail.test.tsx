@@ -1,72 +1,68 @@
 import { render } from 'ink-testing-library';
-import React from 'react';
 import { describe, expect, it } from 'vitest';
+import { Scrollbar } from '../src/components/history/scrollbar-rail.js';
 import { SidebarScrollbar } from '../src/components/sidebar-scrollbar.js';
 import { stripAnsi } from '../src/terminal-width.js';
 import { glyphs } from '../src/ui-glyphs.js';
 
-describe('SidebarScrollbar persistent rail', () => {
-  it('renders a dimmed thumb-less track when there is nothing to scroll', () => {
-    const view = render(
-      React.createElement(SidebarScrollbar, { viewportRows: 4, offset: 0, maxScroll: 0 }),
-    );
-    const frame = stripAnsi(view.lastFrame() ?? '');
-    // The rail no longer disappears when maxScroll is 0 — it draws the
-    // reserved column as a quiet track instead.
-    expect(frame).not.toBe('');
-    expect(frame).toContain(glyphs.cellEmpty);
-    expect(frame).not.toContain(glyphs.meter7);
-    expect(frame.split('\n')).toHaveLength(4);
-    view.unmount();
+describe.each([
+  [
+    'sidebar',
+    (rows: number, offset: number, overflow: number) => (
+      <SidebarScrollbar viewportRows={rows} offset={offset} maxScroll={overflow} />
+    ),
+  ],
+  [
+    'chat',
+    (rows: number, offset: number, overflow: number) => (
+      <Scrollbar rows={rows} offset={overflow - offset} total={rows + overflow} copyHits={[]} />
+    ),
+  ],
+] as const)('%s scroll rail', (name, rail) => {
+  it('draws nothing when the content fits', () => {
+    const view = render(rail(6, 0, 0));
+    try {
+      expect(stripAnsi(view.lastFrame() ?? '').trim()).toBe('');
+    } finally {
+      view.unmount();
+    }
   });
 
-  it('draws the thumb once content overflows', () => {
-    const view = render(
-      React.createElement(SidebarScrollbar, { viewportRows: 6, offset: 0, maxScroll: 12 }),
-    );
-    const frame = stripAnsi(view.lastFrame() ?? '');
-    expect(frame).toContain(glyphs.meter7);
-    expect(frame).toContain(glyphs.cellEmpty);
-    view.unmount();
+  it.each([0, 6, 12])('draws the slim thumb and track at offset %i', (offset) => {
+    const view = render(rail(6, offset, 12));
+    try {
+      const rows = stripAnsi(view.lastFrame() ?? '')
+        .split('\n')
+        .map((row) => row.trim());
+      const thumb = glyphs.railMid;
+      const dot = glyphs.dividerDot;
+      const expected =
+        offset === 0
+          ? [thumb, thumb, '', '', '', dot]
+          : offset === 6
+            ? [dot, '', thumb, thumb, '', dot]
+            : [dot, '', '', '', thumb, thumb];
+      expect(rows).toEqual(name === 'chat' ? expected.map((cell) => cell || dot) : expected);
+    } finally {
+      view.unmount();
+    }
   });
 
-  it('moves the thumb to the bottom of the track at max offset', () => {
-    const view = render(
-      React.createElement(SidebarScrollbar, { viewportRows: 6, offset: 12, maxScroll: 12 }),
-    );
-    const rows = stripAnsi(view.lastFrame() ?? '').split('\n');
-    expect(rows[rows.length - 1]).toContain(glyphs.meter7);
-    view.unmount();
+  it('shows just the thumb in a single overflowing row', () => {
+    const view = render(rail(1, 5, 5));
+    try {
+      expect(stripAnsi(view.lastFrame() ?? '').trim()).toBe(glyphs.railMid);
+    } finally {
+      view.unmount();
+    }
   });
 
-  it('still renders nothing when there is no room for a track', () => {
-    const view = render(
-      React.createElement(SidebarScrollbar, { viewportRows: 0, offset: 0, maxScroll: 5 }),
-    );
-    expect(stripAnsi(view.lastFrame() ?? '')).toBe('');
-    view.unmount();
-  });
-
-  it('pins the degenerate single-row track: one cell, thumb whenever scrollable', () => {
-    // Idle single-row viewport: exactly one dimmed track cell, never a thumb.
-    const idle = render(
-      React.createElement(SidebarScrollbar, { viewportRows: 1, offset: 0, maxScroll: 0 }),
-    );
-    const idleFrame = stripAnsi(idle.lastFrame() ?? '');
-    expect(idleFrame.split('\n')).toHaveLength(1);
-    expect(idleFrame).toContain(glyphs.cellEmpty);
-    expect(idleFrame).not.toContain(glyphs.meter7);
-    idle.unmount();
-
-    // Scrollable single-row viewport: the thumb math degenerates to a
-    // full-height thumb (round(viewport²/content) clamps 0 → 1 row), so the
-    // lone cell is `▉` at every offset.
-    const scrolled = render(
-      React.createElement(SidebarScrollbar, { viewportRows: 1, offset: 5, maxScroll: 5 }),
-    );
-    const scrolledFrame = stripAnsi(scrolled.lastFrame() ?? '');
-    expect(scrolledFrame.split('\n')).toHaveLength(1);
-    expect(scrolledFrame).toContain(glyphs.meter7);
-    scrolled.unmount();
+  it('draws nothing in a zero-row viewport', () => {
+    const view = render(rail(0, 0, 5));
+    try {
+      expect(stripAnsi(view.lastFrame() ?? '').trim()).toBe('');
+    } finally {
+      view.unmount();
+    }
   });
 });

@@ -37,6 +37,7 @@ import { CronJobsMonitor } from '../src/components/cron-jobs.js';
 import { EnhancePanel } from '../src/components/enhance-panel.js';
 import { EscConfirmPrompt } from '../src/components/esc-confirm-prompt.js';
 import { GoalPanel } from '../src/components/goal-panel.js';
+import { HelpOverlay } from '../src/components/help-overlay.js';
 import { InspectOverlay } from '../src/components/inspect-overlay.js';
 import { RefineCountdownPanel } from '../src/components/refine-countdown-panel.js';
 import { SendModePicker } from '../src/components/send-mode-picker.js';
@@ -95,6 +96,17 @@ interface SweepCase {
 }
 
 const CASES: SweepCase[] = [
+  {
+    file: 'help-overlay.tsx',
+    mount: () => {
+      const onClose = vi.fn();
+      const view = render(<HelpOverlay onClose={onClose} />);
+      view.stdin.write('/');
+      return { view, spies: [onClose] };
+    },
+    liveKey: 'paste',
+    assertLive: (view) => expect(view.lastFrame()).toContain('Ctrl+V'),
+  },
   {
     file: 'refine-countdown-panel.tsx',
     mount: () => {
@@ -408,7 +420,7 @@ interface UnsweptEntry {
 const UNSWEPT: Record<string, UnsweptEntry> = {
   'input.tsx': {
     reason: 'drops the leak itself before forwarding a keystroke to handleKey',
-    guard: { line: 199, contains: 'isLeakedMouseInput' },
+    guard: { line: 205, contains: 'isLeakedMouseInput' },
   },
   'user-input-prompt.tsx': {
     reason: 'drops the leak itself before handling question and text input',

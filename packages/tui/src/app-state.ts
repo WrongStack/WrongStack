@@ -1,3 +1,4 @@
+import type { PanelId } from './ui-contracts.js';
 // State, Action, and supporting types extracted from app-reducer.ts.
 // This file has NO React or Ink dependencies — pure type definitions.
 import type { AutonomyStage, FleetChatVerbosity } from '@wrongstack/contracts/types';
@@ -328,6 +329,8 @@ export type State = PanelState & {
   cronMonitorOpen: boolean;
   /** When true, keyboard focus is on the right sidebar (↑↓ scrolls sidebar content). */
   sidebarFocused: boolean;
+  sidebarOverflowSelection?: PanelId | undefined;
+  sidebarPromotedPanel?: PanelId | undefined;
   /** Vertical scroll offset for the sidebar content (in rows). */
   sidebarScrollOffset: number;
   /** Measured overflow of the right viewport. Initially unavailable. */

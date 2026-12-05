@@ -6,11 +6,9 @@ import { useActiveTheme } from '../../hooks/use-active-theme.js';
  * Instead of rendering N separate tool cards for N consecutive `read` (or
  * `bash`, `grep`, …) calls, this module collapses them into one visual group:
  *
- *     ╭─ ◆ read ×5  ·  0.5s
- *     │ [1] path/to/a.ts  …
- *     │ [2] path/to/b.tsx …
- *     │ …
- *     ╰──────────────────────────────────────────
+ *     ▲  ▼  ✓  ◆ read   5 calls                              512ms
+ *       ✓ #1 path/to/a.ts  …
+ *       ✓ #2 path/to/b.tsx …
  *
  * The group header carries a count badge and aggregated stats; each sub-entry
  * keeps its own arg preview, output, diff, and timing. Non-tool entries and
@@ -21,24 +19,13 @@ import { toolDisplayName } from '@wrongstack/tools/tool-summary';
 import type React from 'react';
 import { memo } from 'react';
 import { Box, Text } from '../../ink.js';
-import {
-  displayWidth,
-  sanitizeTerminalText,
-  truncateDisplay,
-  truncateDisplayStart,
-} from '../../terminal-width.js';
+import { displayWidth, sanitizeTerminalText, truncateDisplayStart } from '../../terminal-width.js';
 import { theme } from '../../theme.js';
 import { getToolVisual } from '../../tool-glyph.js';
 import type { ToolResultViewMode } from '../../tool-result-view-mode.js';
 import { glyphs } from '../../ui-glyphs.js';
 import { DIFF_MAX_LINES, MULTI_DIFF_MAX_ROWS } from './code-block.js';
-import {
-  CARD_LEAD_CLOSED,
-  CARD_LEAD_OPEN,
-  VIEW_CONTROL_LESS,
-  VIEW_CONTROL_MORE,
-  VIEW_CONTROL_PREFIX,
-} from './tool-card-geometry.js';
+import { ToolHeader } from './tool-card.js';
 import type { HistoryEntry } from './types.js';
 import { formatToolArgs, parseSageMemoryLine, resolveEntrySage } from './utils.js';
 
@@ -128,7 +115,7 @@ export function estimateRenderGroupRows(
   viewMode: ToolResultViewMode = 'normal',
 ): number {
   if (group.type === 'tool-group')
-    return viewMode === 'minimal' ? 1 : group.data.entries.length + 2;
+    return viewMode === 'minimal' ? 1 : group.data.entries.length + 1;
 
   const { entry } = group;
   if (entry.kind === 'tool') {
@@ -218,22 +205,27 @@ export function estimateRenderGroupRows(
 }
 
 /**
- * Walk entries and merge consecutive same-tool entries into bounded groups.
- * Non-tool entries and isolated tool entries (no consecutive sibling)
- * remain as individual items.
+ * Walk entries and merge consecutive eligible tool entries into bounded
+ * groups. In `minimal` mode, any run of eligible tools groups together
+ * regardless of tool name (mixed groups); in `normal` mode only consecutive
+ * same-tool entries group. `full` mode, structured-diff tools, entries with
+ * injected SAGE memory, non-tool entries, and isolated tool entries remain
+ * as individual items.
  */
 export function groupEntries(
   entries: readonly HistoryEntry[],
   viewModeForEntry?: (entryId: number) => ToolResultViewMode,
 ): RenderGroup[] {
   const result: RenderGroup[] = [];
-  let buffer: HistoryEntry[] = [];
-  let currentName = '';
+  let buffer: Extract<HistoryEntry, { kind: 'tool' }>[] = [];
+  /** View mode the buffered entries were grouped under; null when empty. */
+  let currentMode: ToolResultViewMode | null = null;
 
   const flush = () => {
-    if (buffer.length === 0) return;
+    const first = buffer[0];
+    if (!first) return;
     if (buffer.length === 1) {
-      result.push({ type: 'single', entry: buffer[0]! });
+      result.push({ type: 'single', entry: first });
     } else {
       let totalDurationMs = 0;
       let okCount = 0;
@@ -245,27 +237,36 @@ export function groupEntries(
           else failCount++;
         }
       }
+      const name = buffer.every((e) => e.name === first.name) ? first.name : 'tools';
       result.push({
         type: 'tool-group',
-        data: { name: currentName, entries: buffer, totalDurationMs, okCount, failCount },
+        data: { name, entries: buffer, totalDurationMs, okCount, failCount },
       });
     }
     buffer = [];
-    currentName = '';
+    currentMode = null;
   };
 
   for (const entry of entries) {
     const containsInjectedMemory = entry.kind === 'tool' && hasInjectedMemory(entry);
-    const expanded = entry.kind === 'tool' && viewModeForEntry?.(entry.id) === 'full';
-    if (
+    const mode: ToolResultViewMode =
+      entry.kind === 'tool' ? (viewModeForEntry?.(entry.id) ?? 'normal') : 'normal';
+    const expanded = mode === 'full';
+    const eligible =
       entry.kind === 'tool' &&
       !STRUCTURED_DIFF_TOOLS.has(entry.name) &&
       !containsInjectedMemory &&
-      !expanded
-    ) {
-      if (currentName !== entry.name) {
+      !expanded;
+    if (eligible) {
+      // Mode boundaries split runs: a normal-mode entry between two minimal
+      // entries starts its own same-name group, and vice versa. Normal mode
+      // additionally keeps groups same-tool, so a name change flushes.
+      const firstBuffered = buffer[0];
+      const nameChanged =
+        mode === 'normal' && firstBuffered !== undefined && firstBuffered.name !== entry.name;
+      if (currentMode !== mode || nameChanged) {
         flush();
-        currentName = entry.name;
+        currentMode = mode;
       }
       buffer.push(entry);
       if (buffer.length === MAX_TOOL_GROUP_ENTRIES) flush();
@@ -281,9 +282,10 @@ export function groupEntries(
 // ── Group renderer ──
 
 /**
- * Compact group header rendered once for N consecutive same-tool calls.
- * Shows tool glyph, count badge, fail tally (when any), and total duration.
- * Per-call ok/fail lives on each sub-entry row — not as a leading status mark.
+ * Group header rendered once for N consecutive calls, in the same one-row
+ * grammar as a single tool card: status mark (× when any call failed), the
+ * tool chip, the call count as detail, and right-aligned total duration plus
+ * the failure tally. Per-call ok/fail lives on each sub-entry row.
  */
 function ToolGroupHeader({
   name,
@@ -301,60 +303,27 @@ function ToolGroupHeader({
   viewMode: ToolResultViewMode;
 }): React.ReactElement {
   const { glyph, color } = getToolVisual(name);
-  const allOk = failCount === 0;
-  const meta = `${totalDurationMs}ms`;
-  const safeName = sanitizeTerminalText(name);
-  const controlPrefix = VIEW_CONTROL_PREFIX;
-  const cardLead = viewMode === 'minimal' ? CARD_LEAD_CLOSED : CARD_LEAD_OPEN;
-  const visibleName = truncateDisplay(
-    toolDisplayName(safeName),
-    Math.max(1, termWidth - 16 - controlPrefix.length),
-  );
-  const fixedHeader = `${controlPrefix}${glyph} ${visibleName}`;
-  const tailBudget = Math.max(0, termWidth - displayWidth(fixedHeader) - 10);
-  const metaBudget = meta ? Math.min(displayWidth(meta), Math.floor(tailBudget * 0.36)) : 0;
-  const railColor = allOk ? theme.borderSubtle : theme.error;
-  const countLabel = `×${totalCount}`;
-
   return (
-    <Box flexDirection="column" marginY={0}>
-      <Text>
-        <Text color={railColor}>{cardLead}</Text>
-        <Text color={viewMode === 'minimal' ? theme.borderSubtle : theme.textMuted}>
-          {VIEW_CONTROL_LESS}
-        </Text>
-        <Text color={viewMode === 'full' ? theme.borderSubtle : theme.textMuted}>
-          {VIEW_CONTROL_MORE}
-        </Text>
-        <Text color={color}>{glyph}</Text>
-        <Text> </Text>
-        <Text bold color={theme.textPrimary}>
-          {visibleName}
-        </Text>
-        <Text> </Text>
-        <Text bold color={theme.textSecondary}>
-          {countLabel}
-        </Text>
-        {metaBudget >= 2 ? <Text color={theme.textMuted}>{`  ·  ${meta}`}</Text> : null}
-        {failCount > 0 ? <Text color={theme.error}>{`  ✗${failCount}`}</Text> : null}
-      </Text>
-    </Box>
+    <ToolHeader
+      glyph={glyph}
+      color={color}
+      title={toolDisplayName(name)}
+      detail={`${totalCount} calls`}
+      meta={`${totalDurationMs}ms`}
+      alert={failCount > 0 ? `${failCount} failed` : undefined}
+      ok={failCount === 0}
+      termWidth={termWidth}
+      hasBody={viewMode !== 'minimal'}
+      viewMode={viewMode}
+    />
   );
 }
 
 /**
  * Render a group of consecutive same-tool entries.
  *
- * Layout:
- *   ╭─ ◆ read ×5  ·  0.5s
- *   │ [1] path/to/a.ts  ·  12ms
- *   │     (output preview…)
- *   │ [2] path/to/b.tsx  ·  8ms
- *   │     (output preview…)
- *   ╰──────────────────────────────────────
- *
- * Each sub-entry is rendered as a compact list item with its index,
- * arg summary, timing, and a single-line output preview.
+ * The header keeps the view controls at their shared hit columns, and the
+ * body uses indentation rather than a border to group the numbered calls.
  */
 function ToolGroupImpl({
   data,
@@ -366,8 +335,7 @@ function ToolGroupImpl({
   viewMode?: ToolResultViewMode | undefined;
 }): React.ReactElement {
   useActiveTheme();
-  const { name, entries, totalDurationMs, okCount: _okCount, failCount } = data;
-  const railColor = failCount === 0 ? theme.borderSubtle : theme.error;
+  const { name, entries, totalDurationMs, failCount } = data;
   const toolContentWidth = Math.max(1, termWidth - 2);
 
   return (
@@ -381,30 +349,19 @@ function ToolGroupImpl({
         viewMode={viewMode}
       />
       {viewMode === 'minimal' ? null : (
-        <>
-          <Box
-            flexDirection="column"
-            borderStyle="single"
-            borderTop={false}
-            borderRight={false}
-            borderBottom={false}
-            borderColor={railColor}
-            paddingLeft={1}
-          >
-            {entries.map((entry, idx) => {
-              if (entry.kind !== 'tool') return null;
-              return (
-                <ToolGroupItem
-                  key={entry.id}
-                  entry={entry}
-                  index={idx + 1}
-                  contentWidth={toolContentWidth}
-                />
-              );
-            })}
-          </Box>
-          <Text color={railColor}>{`╰${'─'.repeat(Math.max(2, termWidth - 1))}`}</Text>
-        </>
+        <Box flexDirection="column" paddingLeft={2}>
+          {entries.map((entry, idx) => {
+            if (entry.kind !== 'tool') return null;
+            return (
+              <ToolGroupItem
+                key={entry.id}
+                entry={entry}
+                index={idx + 1}
+                contentWidth={toolContentWidth}
+              />
+            );
+          })}
+        </Box>
       )}
     </Box>
   );

@@ -2,6 +2,8 @@ import { render } from 'ink-testing-library';
 import React, { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Input } from '../src/components/input.js';
+import { ComposerTopRail } from '../src/components/input-rows.js';
+import { Box } from '../src/ink.js';
 import type { ComposerStatus } from '../src/components/composer-status-chip.js';
 import { displayWidth, stripAnsi } from '../src/terminal-width.js';
 
@@ -99,5 +101,62 @@ describe('<Input> composer top rail', () => {
     // Idle never animates — the glyph must not drift.
     expect(line()).toContain('◆ ASK WRONGSTACK');
     view.unmount();
+  });
+});
+
+describe('ComposerTopRail exact width (width-constrained parent)', () => {
+  /** Render the rail inside a fixed-width box, as <Input> mounts it. */
+  function railLines(
+    width: number,
+    workingClock: { base: number; startedAt: number | null } | undefined,
+  ): string[] {
+    const view = render(
+      React.createElement(
+        Box,
+        { width },
+        React.createElement(ComposerTopRail, {
+          width,
+          title: 'ASK WRONGSTACK',
+          status: { kind: 'working', word: 'thinking' },
+          animationStyle: 'dots',
+          disabled: false,
+          workingClock,
+        }),
+      ),
+    );
+    const frame = view.lastFrame() ?? '';
+    view.unmount();
+    return frame.split('\n').filter((line) => line.length > 0);
+  }
+
+  it('keeps a working-clock rail on one row at narrow widths', () => {
+    // Regression: the working-time chip joined the title block without being
+    // budgeted, so at <=46 columns the rail overflowed its box and WRAPPED —
+    // a second row inside a container whose height is fixed at
+    // visibleRows.length + 2, displacing the composer's bottom border.
+    for (const width of [40, 44]) {
+      const lines = railLines(width, { base: 12_000, startedAt: null });
+      expect(lines.length, `width ${width}: ${JSON.stringify(lines)}`).toBe(1);
+      expect(displayWidth(stripAnsi(lines[0] ?? ''))).toBe(width);
+    }
+  });
+
+  it('truncates the title instead of wrapping when there is no room', () => {
+    for (const width of [24, 32, 36]) {
+      const lines = railLines(width, undefined);
+      expect(lines.length, `width ${width}: ${JSON.stringify(lines)}`).toBe(1);
+      expect(displayWidth(stripAnsi(lines[0] ?? ''))).toBe(width);
+    }
+  });
+
+  it('leaves wide rails unchanged (corners intact, status chip intact)', () => {
+    const lines = railLines(100, { base: 12_000, startedAt: null });
+    expect(lines.length).toBe(1);
+    const text = stripAnsi(lines[0] ?? '');
+    expect(displayWidth(text)).toBe(100);
+    expect(text.startsWith('╭')).toBe(true);
+    expect(text.endsWith('╮')).toBe(true);
+    expect(text).toContain('ASK WRONGSTACK');
+    expect(text).toContain('thinking');
   });
 });

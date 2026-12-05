@@ -1,6 +1,6 @@
 import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
-import { COPY_ICON, INSPECT_ICON } from '../src/components/history/copy-icon.js';
+import { COPY_ICON, COPY_ICON_RAIL_COL, INSPECT_ICON } from '../src/components/history/copy-icon.js';
 import { groupEntries, renderGroupId } from '../src/components/history/tool-group.js';
 import type { HistoryEntry } from '../src/components/history.js';
 import {
@@ -9,6 +9,7 @@ import {
 } from '../src/components/scrollable-history.js';
 import { SCROLLBAR_HIT_WIDTH } from '../src/hit-test.js';
 import { LayoutStore } from '../src/layout-store.js';
+import { glyphs } from '../src/ui-glyphs.js';
 import { cleanFrame, renderRealTty, settle } from './helpers/real-tty.js';
 
 function toolHeavyEntries(turns: number): HistoryEntry[] {
@@ -121,16 +122,18 @@ describe('virtual scroll copy rail geometry', () => {
     }
     const iconRow = lines.findIndex((line) => line.slice(-SCROLLBAR_HIT_WIDTH).includes(COPY_ICON));
     expect(iconRow).toBeGreaterThanOrEqual(0);
-    expect(controllerRef.current?.hasCopyTargetAt(iconRow, expectedLayoutWidth)).toBe(true);
+    expect(controllerRef.current?.hasCopyTargetAt(iconRow, expectedLayoutWidth + COPY_ICON_RAIL_COL)).toBe(true);
     expect(controllerRef.current?.hasCopyTargetAt(iconRow, expectedLayoutWidth + 1)).toBe(false);
     const inspectRow = lines.findIndex((line) =>
       line.slice(-SCROLLBAR_HIT_WIDTH).includes(INSPECT_ICON),
     );
     expect(inspectRow).toBeGreaterThanOrEqual(0);
-    expect(lines[inspectRow]?.slice(-SCROLLBAR_HIT_WIDTH)).toMatch(/^❏ ⌕ {3}.[█│]$/);
-    expect(controllerRef.current?.hasInspectTargetAt(inspectRow, expectedLayoutWidth + 2)).toBe(
-      true,
-    );
+    const rail = lines[inspectRow]?.slice(expectedLayoutWidth);
+    expect(rail?.slice(0, -1)).toBe(`   ${INSPECT_ICON} ${COPY_ICON} `);
+    expect([glyphs.railMid, glyphs.dividerDot]).toContain(rail?.at(-1));
+    expect(
+      controllerRef.current?.hasInspectTargetAt(inspectRow, expectedLayoutWidth + COPY_ICON_RAIL_COL - 2),
+    ).toBe(true);
     expect(controllerRef.current?.hasInspectTargetAt(inspectRow, columns - 2)).toBe(false);
     tty.unmount();
   });

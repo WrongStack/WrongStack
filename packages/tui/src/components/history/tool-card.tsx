@@ -2,6 +2,7 @@ import type React from 'react';
 import { Box, Text } from '../../ink.js';
 import { displayWidth, sanitizeTerminalText, truncateDisplay } from '../../terminal-width.js';
 import { theme } from '../../theme.js';
+import { mixHexColors } from '../../theme-utils.js';
 import type { ToolResultViewMode } from '../../tool-result-view-mode.js';
 import { glyphs } from '../../ui-glyphs.js';
 import {
@@ -12,100 +13,202 @@ import {
   VIEW_CONTROL_PREFIX,
 } from './tool-card-geometry.js';
 
-interface ToolCardProps {
+/**
+ * Cells kept free at the right edge of a header. The meta is right-aligned, so
+ * the row runs close to the edge; a terminal that draws a nerd-font or
+ * ambiguous-width glyph one cell wider than `displayWidth` measures it must
+ * still not wrap the header onto a second row (every row estimate assumes one).
+ */
+const HEADER_EDGE_SLACK = 2;
+/** Minimum blank cells between the left run (title/detail) and the meta. */
+const META_GAP = 2;
+/** Title cells always allowed, however narrow the row. */
+const MIN_TITLE_CAP = 12;
+/** Detail cells a long title must leave free (a call count, a path head). */
+const MIN_DETAIL_RESERVE = 12;
+/** Share of the tool colour mixed into the raised surface behind the chip. */
+const CHIP_TINT = 0.22;
+/** Separator between meta parts, shared by every tool header. */
+const META_SEPARATOR = ' · ';
+
+/**
+ * Longest leading run of ` · `-separated meta parts that fits `budget` cells.
+ * Parts drop whole from the right (size before duration) instead of being cut
+ * mid-number, so a narrow header shows `412ms` rather than `412ms · 2 L · 1.8…`.
+ */
+function fitMetaParts(meta: string | undefined, budget: number): string | undefined {
+  if (!meta || budget <= 0) return undefined;
+  const parts = meta.split(META_SEPARATOR);
+  for (let count = parts.length; count > 0; count--) {
+    const candidate = parts.slice(0, count).join(META_SEPARATOR);
+    if (displayWidth(candidate) <= budget) return candidate;
+  }
+  return undefined;
+}
+
+export interface ToolHeaderProps {
   glyph: string;
   color: string;
   title: string;
+  /** Secondary text after the title chip (arguments, call count). */
   detail?: string | undefined;
+  /** Right-aligned, muted facts (duration, size). */
   meta?: string | undefined;
+  /** Right-aligned fact painted in the error colour after `meta`. */
+  alert?: string | undefined;
   ok: boolean;
   termWidth: number;
+  /** Whether a body follows; selects the card lead. */
   hasBody: boolean;
-  children?: React.ReactNode;
   viewMode?: ToolResultViewMode | undefined;
 }
 
 /**
- * Shared terminal-native anatomy for committed tool results. The open left
- * rail keeps dense output readable without turning every tiny call into a
- * heavy full-width modal, while the compact header makes tool/state/timing
- * easy to scan in long transcripts.
+ * The one-row header shared by tool cards and tool groups.
+ *
+ *     ▲  ▼  ✓  ◆ read   src/a.ts                       12ms · 40 L · 2.1 KB
+ *
+ * Without a frame the header has to carry the structure on its own: the tool
+ * name sits in a raised chip (foreground-only when the theme has no
+ * background support), a failure paints the title in the error colour, the
+ * detail stays secondary and the meta is right-aligned so durations line up
+ * down the transcript. Everything left of the status mark is pinned by the
+ * view-control hit columns in `tool-card-geometry.ts`.
  */
-export function ToolCard({
+export function ToolHeader({
   glyph,
   color,
   title,
   detail,
   meta,
+  alert,
   ok,
   termWidth,
   hasBody,
-  children,
   viewMode,
-}: ToolCardProps): React.ReactElement {
+}: ToolHeaderProps): React.ReactElement {
   const safeTitle = sanitizeTerminalText(title);
   const safeDetail = detail ? sanitizeTerminalText(detail) : undefined;
   const safeMeta = meta ? sanitizeTerminalText(meta) : undefined;
+  const safeAlert = alert ? sanitizeTerminalText(alert) : undefined;
   const status = ok ? glyphs.success : glyphs.failure;
   const statusColor = ok ? theme.success : theme.error;
-  const controlPrefix = viewMode ? VIEW_CONTROL_PREFIX : '';
   const cardLead = hasBody ? CARD_LEAD_OPEN : CARD_LEAD_CLOSED;
-  const titleBudget = Math.max(
-    1,
-    termWidth - displayWidth(`${cardLead}${controlPrefix}${status} ${glyph} `),
+  const controlPrefix = viewMode ? VIEW_CONTROL_PREFIX : '';
+  const useChip = theme.supportsBackground;
+  const chipPad = useChip ? ' ' : '';
+  // A plain raised surface can equal the terminal's own background (the
+  // default preset's is the common #1e1e2e), so tint it toward the tool
+  // colour; named (non-hex) tool colours fall back to the plain surface.
+  const chipBackground = /^#[0-9a-f]{6}$/iu.test(color)
+    ? mixHexColors(color, theme.surfaceRaised, CHIP_TINT)
+    : theme.surfaceRaised;
+
+  const avail = Math.max(1, termWidth - HEADER_EDGE_SLACK);
+  const prefixWidth = displayWidth(`${cardLead}${controlPrefix}${status} `);
+  const chipFixedWidth = displayWidth(`${chipPad}${glyph} ${chipPad}`);
+  // A long title (a namespaced MCP tool, say) may not starve what follows it:
+  // it leaves room for the first meta part, the alert and the head of the
+  // detail. With nothing to share the row, it keeps the whole width.
+  const titleRoom = Math.max(1, avail - prefixWidth - chipFixedWidth);
+  const firstMeta = safeMeta?.split(META_SEPARATOR)[0];
+  const reservedTail =
+    firstMeta || safeAlert
+      ? META_GAP +
+        (firstMeta ? displayWidth(firstMeta) : 0) +
+        (firstMeta && safeAlert ? META_SEPARATOR.length : 0) +
+        (safeAlert ? displayWidth(safeAlert) : 0)
+      : 0;
+  const reservedDetail = safeDetail
+    ? 2 + Math.min(displayWidth(safeDetail), MIN_DETAIL_RESERVE)
+    : 0;
+  const visibleTitle = truncateDisplay(
+    safeTitle,
+    Math.min(titleRoom, Math.max(MIN_TITLE_CAP, titleRoom - reservedTail - reservedDetail)),
   );
-  const visibleTitle = truncateDisplay(safeTitle, titleBudget);
-  const fixedHeader = `${controlPrefix}${status} ${glyph} ${visibleTitle}`;
-  const tailBudget = Math.max(0, termWidth - displayWidth(fixedHeader) - 10);
-  const metaBudget = safeMeta ? Math.min(displayWidth(safeMeta), Math.floor(tailBudget * 0.36)) : 0;
-  const visibleMeta =
-    metaBudget >= 2 && safeMeta ? truncateDisplay(safeMeta, metaBudget) : undefined;
-  const detailBudget = Math.max(0, tailBudget - (visibleMeta ? displayWidth(visibleMeta) + 5 : 0));
+  const chipWidth = chipFixedWidth + displayWidth(visibleTitle);
+  let room = Math.max(0, avail - prefixWidth - chipWidth);
+
+  // The meta may take half of what is left, or at least the share the title
+  // reserved for it; the alert (a failure tally) is kept whole ahead of it.
+  const metaRoom = Math.min(
+    Math.max(0, room - META_GAP),
+    Math.max(Math.floor(room / 2), reservedTail) - META_GAP,
+  );
+  const alertWidth = safeAlert ? displayWidth(safeAlert) : 0;
+  const visibleAlert = safeAlert && alertWidth <= metaRoom ? safeAlert : undefined;
+  const visibleMeta = fitMetaParts(
+    safeMeta,
+    metaRoom - (visibleAlert ? alertWidth + META_SEPARATOR.length : 0),
+  );
+  const tailWidth =
+    visibleMeta || visibleAlert
+      ? META_GAP +
+        (visibleMeta ? displayWidth(visibleMeta) : 0) +
+        (visibleMeta && visibleAlert ? META_SEPARATOR.length : 0) +
+        (visibleAlert ? alertWidth : 0)
+      : 0;
+  room -= tailWidth;
+
+  const detailBudget = room - 2;
   const visibleDetail =
-    detailBudget >= 2 && safeDetail ? truncateDisplay(safeDetail, detailBudget) : undefined;
-  const railColor = ok ? theme.borderSubtle : theme.error;
+    safeDetail && detailBudget >= 4 ? truncateDisplay(safeDetail, detailBudget) : undefined;
+  if (visibleDetail) room -= 2 + displayWidth(visibleDetail);
+  // Pad only in front of a tail: a header without meta never ends in blanks.
+  const pad = tailWidth > 0 ? ' '.repeat(Math.max(0, room) + META_GAP) : '';
 
   return (
-    <Box flexDirection="column" marginY={0}>
-      <Text>
-        <Text color={railColor}>{cardLead}</Text>
-        {viewMode ? (
-          <>
-            <Text color={viewMode === 'minimal' ? theme.borderSubtle : theme.textMuted}>
-              {VIEW_CONTROL_LESS}
-            </Text>
-            <Text color={viewMode === 'full' ? theme.borderSubtle : theme.textMuted}>
-              {VIEW_CONTROL_MORE}
-            </Text>
-          </>
-        ) : null}
-        <Text bold color={statusColor}>
-          {status}
-        </Text>
-        <Text> </Text>
+    <Text>
+      <Text>{cardLead}</Text>
+      {viewMode ? (
+        <>
+          <Text color={viewMode === 'minimal' ? theme.borderSubtle : theme.textMuted}>
+            {VIEW_CONTROL_LESS}
+          </Text>
+          <Text color={viewMode === 'full' ? theme.borderSubtle : theme.textMuted}>
+            {VIEW_CONTROL_MORE}
+          </Text>
+        </>
+      ) : null}
+      <Text bold color={statusColor}>
+        {status}
+      </Text>
+      <Text> </Text>
+      <Text {...(useChip ? { backgroundColor: chipBackground } : {})}>
+        {chipPad}
         <Text color={color}>{glyph}</Text>
         <Text> </Text>
-        <Text bold color={theme.textPrimary}>
+        <Text bold color={ok ? theme.textPrimary : theme.error}>
           {visibleTitle}
         </Text>
-        {visibleDetail ? <Text color={theme.textSecondary}>{`  ${visibleDetail}`}</Text> : null}
-        {visibleMeta ? <Text color={theme.textMuted}>{`  ·  ${visibleMeta}`}</Text> : null}
+        {chipPad}
       </Text>
+      {visibleDetail ? <Text color={theme.textSecondary}>{`  ${visibleDetail}`}</Text> : null}
+      {pad ? <Text>{pad}</Text> : null}
+      {visibleMeta ? <Text color={theme.textMuted}>{visibleMeta}</Text> : null}
+      {visibleMeta && visibleAlert ? <Text color={theme.textMuted}>{META_SEPARATOR}</Text> : null}
+      {visibleAlert ? (
+        <Text bold color={theme.error}>
+          {visibleAlert}
+        </Text>
+      ) : null}
+    </Text>
+  );
+}
+
+interface ToolCardProps extends Omit<ToolHeaderProps, 'alert'> {
+  children?: React.ReactNode;
+}
+
+/** Compact tool header with optional output indented below it, without a frame. */
+export function ToolCard({ hasBody, children, ...header }: ToolCardProps): React.ReactElement {
+  return (
+    <Box flexDirection="column" marginY={0}>
+      <ToolHeader {...header} hasBody={hasBody} />
       {hasBody ? (
-        <>
-          <Box
-            flexDirection="column"
-            borderStyle="single"
-            borderTop={false}
-            borderRight={false}
-            borderBottom={false}
-            borderColor={railColor}
-            paddingLeft={1}
-          >
-            {children}
-          </Box>
-          <Text color={railColor}>{`╰${'─'.repeat(Math.max(2, termWidth - 1))}`}</Text>
-        </>
+        <Box flexDirection="column" paddingLeft={2}>
+          {children}
+        </Box>
       ) : null}
     </Box>
   );

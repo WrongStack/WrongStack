@@ -3,9 +3,7 @@
 // One column wide, flush with the rail's right edge (RightSidebar renders
 // it in what was the right padding column, so no content column is ever
 // taken from the routed twins or the persistent cards). The rail is
-// persistent: when the sidebar's estimated content does not overflow the
-// viewport it renders a dimmed, thumb-less track instead of disappearing,
-// so the bottom-right thumb never flickers the whole rail in and out.
+// reserved even when content fits, but painted only when it overflows.
 //
 // Math contract (shared with the reducer clamp — do NOT re-derive):
 //   * `maxScroll` is `estimateSidebarMaxScroll(...)` from
@@ -75,8 +73,7 @@ export interface SidebarScrollbarProps {
   /** Current scroll offset in rows. */
   offset: number;
   /**
-   * Estimated overflow beyond the viewport; ≤ 0 renders a dimmed,
-   * thumb-less track — the rail column itself stays visible.
+   * Estimated overflow beyond the viewport; ≤ 0 keeps the rail column blank.
    */
   maxScroll: number;
   /** When true the thumb reads in the accent color (keyboard focus). */
@@ -84,11 +81,8 @@ export interface SidebarScrollbarProps {
 }
 
 /**
- * The rail itself: one column of `░` track cells with a `▉` thumb segment.
- * Persistent by design: when there is nothing to scroll it renders a dimmed
- * thumb-less track (not null) so the rail never pops in and out of existence
- * as the content-height estimate fluctuates. Returns null only when there is
- * no room to draw a track at all (< 1 viewport row).
+ * A slim thumb and endpoint dots, with a blank track between them.
+ * Keep the column reserved when there is nothing to scroll.
  */
 export function SidebarScrollbar({
   viewportRows,
@@ -97,18 +91,16 @@ export function SidebarScrollbar({
   focused = false,
 }: SidebarScrollbarProps): React.ReactElement | null {
   if (viewportRows < 1) return null;
-  const scrollable = maxScroll > 0;
+  if (maxScroll <= 0) return <Box width={1} flexShrink={0} />;
   const { size, top } = sidebarScrollbarThumb(viewportRows, maxScroll, offset);
   const rows: React.ReactElement[] = [];
   for (let row = 0; row < viewportRows; row++) {
-    const inThumb = scrollable && row >= top && row < top + size;
+    const inThumb = row >= top && row < top + size;
+    const endpoint = row === 0 || row === viewportRows - 1;
     rows.push(
       <Box key={row} height={1} flexShrink={0}>
-        <Text
-          color={inThumb ? (focused ? theme.accent : theme.textMuted) : theme.borderSubtle}
-          dimColor={!scrollable}
-        >
-          {inThumb ? glyphs.meter7 : glyphs.cellEmpty}
+        <Text color={inThumb ? (focused ? theme.accent : theme.textMuted) : theme.borderSubtle}>
+          {inThumb ? glyphs.railMid : endpoint ? glyphs.dividerDot : ' '}
         </Text>
       </Box>,
     );

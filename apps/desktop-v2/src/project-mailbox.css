@@ -46,17 +46,19 @@
 .mailbox-layout {
   display: grid;
   grid-template-columns: minmax(220px, 0.85fr) minmax(0, 2fr);
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
+  box-shadow: var(--ds-shadow-xs);
   overflow: hidden;
   margin-top: 20px;
 }
 .mailbox-thread-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px;
+  gap: 8px;
+  padding: 14px;
   background: var(--sidebar);
+  border-right: 1px solid var(--ds-border-subtle, var(--border));
   max-height: 850px;
   overflow-y: auto;
 }
@@ -68,15 +70,26 @@
 .mailbox-thread {
   padding: 12px 14px;
   text-align: left;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
   color: var(--text);
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs);
   overflow-wrap: anywhere;
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease);
+}
+.mailbox-thread:hover {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-overlay, var(--raised));
+  box-shadow: var(--ds-shadow-sm);
 }
 .mailbox-thread[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  background: color-mix(in oklab, var(--accent-soft) 58%, var(--ds-raised, var(--raised)));
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent);
 }
 .mailbox-thread > div {
   display: flex;

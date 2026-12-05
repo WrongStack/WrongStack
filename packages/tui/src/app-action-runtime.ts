@@ -11,7 +11,7 @@ import type {
   SlashCommandMatch,
 } from './app-state-core-types.js';
 import type { HistoryEntry } from './history-entry.js';
-import type { HelpEntry, PluginPickerItem, ProjectPickerItem } from './ui-contracts.js';
+import type { HelpEntry, PanelId, PluginPickerItem, ProjectPickerItem } from './ui-contracts.js';
 export type AppActionRuntime =
   | { type: 'addEntry'; entry: DraftEntry }
   | { type: 'archiveLoaded'; entries: HistoryEntry[] }
@@ -62,7 +62,7 @@ export type AppActionRuntime =
       entryIds?: readonly number[] | undefined;
     }
   | { type: 'inspectOverlayClose' }
-  | { type: 'inspectOverlayScroll'; delta: number }
+  | { type: 'inspectOverlayScroll'; delta: number | 'start' | 'end'; maxScroll?: number }
   | { type: 'chatSearchOpen'; query?: string | undefined; includeReasoning: boolean }
   | { type: 'chatSearchSetQuery'; query: string; includeReasoning: boolean }
   | { type: 'chatSearchStep'; delta: -1 | 1; includeReasoning: boolean }
@@ -230,6 +230,7 @@ export type AppActionRuntime =
   | { type: 'togglePlanPanel' }
   | { type: 'closeAllPanels' }
   | { type: 'toggleSidebarFocus' }
+  | { type: 'sidebarOverflowSelect'; panel: PanelId; activate: boolean }
   | { type: 'sidebarMeasureScroll'; maxScroll: number }
   | {
       type: 'sidebarScroll';

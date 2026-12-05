@@ -28,7 +28,7 @@
   flex-wrap: wrap;
   gap: 20px;
   padding: 18px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   margin-bottom: 18px;
   font-size: 13px;
   color: var(--muted);
@@ -66,9 +66,10 @@
   gap: 14px;
 }
 .mcp-task-list > article {
-  border: 1px solid var(--border);
-  background: var(--raised);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  background: var(--ds-raised, var(--raised));
+  border-radius: var(--corner-lg);
+  box-shadow: var(--ds-shadow-xs);
   padding: 20px;
 }
 .mcp-task-list h3 {

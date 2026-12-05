@@ -132,10 +132,19 @@ export function windowThemeRows(
     used += cost;
   }
 
-  // Grow upward.
+  // Grow upward. A row that BEGINS a family (its header sits directly above
+  // the current start) must bring that header with it — the same rule the
+  // downward loop applies. Without it a leftover row above the focused
+  // family's header pulled in the previous family's first option alone, and
+  // the window's top row was an unlabelled option sitting directly above
+  // another family's header (it reads as belonging to that family).
   while (used < capacity && start > 0) {
-    start -= 1;
-    used += 1;
+    const beginsFamily =
+      start >= 2 && rows[start - 1]?.kind === 'option' && rows[start - 2]?.kind === 'header';
+    const cost = beginsFamily ? 2 : 1;
+    if (used + cost > capacity) break;
+    start -= cost;
+    used += cost;
   }
 
   return {

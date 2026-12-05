@@ -71,6 +71,7 @@ export const ALLOWED_ACTION_TYPES = defineActionTypes([
   'sidebarScrollSet',
   'sidebarScrollReset',
   'toggleSidebarFocus',
+  'sidebarOverflowSelect',
   'skillMentionResults',
   'skillPickerClose',
   'skillPickerHint',

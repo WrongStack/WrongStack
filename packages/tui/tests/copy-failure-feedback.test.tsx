@@ -27,6 +27,7 @@ import {
   ScrollableHistory,
 } from '../src/components/scrollable-history.js';
 import { SCROLLBAR_HIT_WIDTH } from '../src/hit-test.js';
+import { COPY_ICON_RAIL_COL } from '../src/components/history/copy-icon.js';
 import { useComposerPointer } from '../src/hooks/use-composer-pointer.js';
 import type { DOMElement } from '../src/ink.js';
 import { Text } from '../src/ink.js';
@@ -109,7 +110,7 @@ function mountHistory(entries: readonly HistoryEntry[]): {
   if (controllerRef.current === null) throw new Error('controllerRef not populated');
   return {
     controller: controllerRef.current,
-    copyIconCol: Math.min(app.stdout.columns, 120) - SCROLLBAR_HIT_WIDTH,
+    copyIconCol: Math.min(app.stdout.columns, 120) - SCROLLBAR_HIT_WIDTH + COPY_ICON_RAIL_COL,
     unmount: () => app.unmount(),
   };
 }

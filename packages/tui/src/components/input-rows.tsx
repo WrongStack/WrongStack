@@ -2,7 +2,7 @@ import type React from 'react';
 import { Text } from '../ink.js';
 import type { InputCell } from '../input-tokens.js';
 import { useElapsedMs } from '../second-clock.js';
-import { displayWidth } from '../terminal-width.js';
+import { displayWidth, truncateDisplay } from '../terminal-width.js';
 import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 import type { AnimationStyle } from './animation-style.js';
@@ -58,13 +58,29 @@ export function ComposerTopRail({
   const statusSuffix = statusWidth > 0 ? ' ─' : '';
 
   // — 2. Title section (left side) —
-  // Reserve space for the title prefix: "─ icon TITLE "
-  const titlePrefixRaw = title ? `─ ${icon} ${title}` : '';
-  // Working time chip: [MM:SS] or [H:MM:SS], shown only when > 0
-  const workingTimeChip =
-    workingTime != null && workingTime > 0 ? ` [${fmtElapsed(workingTime)}]` : '';
-  // If no title, just show a leading dash so the rail doesn't start bare
-  const titlePrefix = title ? `${titlePrefixRaw}${workingTimeChip} ` : '';
+  // The block must fit the width left beside the status chip: this component
+  // is the "exact-width" rail inside a container whose height is fixed at
+  // `visibleRows.length + 2`, so a block that overflows WRAPS, adding a second
+  // row and displacing the composer's bottom border. The working-time clock is
+  // decoration and yields first; the title is identity and is truncated only
+  // after the clock is gone; with no room at all the block is omitted.
+  const titleBudget = Math.max(0, available - statusSectionW);
+  const rawClock = workingTime != null && workingTime > 0 ? ` [${fmtElapsed(workingTime)}]` : '';
+  const prefixWidth = (text: string, clock: string): number =>
+    text ? displayWidth(`─ ${icon} ${text}${clock} `) : 0;
+  let visibleTitle = title;
+  let workingTimeChip = rawClock;
+  if (title && prefixWidth(visibleTitle, workingTimeChip) > titleBudget) {
+    workingTimeChip = '';
+    if (prefixWidth(visibleTitle, workingTimeChip) > titleBudget) {
+      // "─ " + icon + " " (before the title) + " " (trailing).
+      const room = Math.max(0, titleBudget - displayWidth(`─ ${icon}  `));
+      visibleTitle = room > 0 ? truncateDisplay(title, room) : '';
+    }
+  }
+  const titlePrefix = visibleTitle
+    ? `─ ${icon} ${visibleTitle}${workingTimeChip} `
+    : '';
   const titleW = displayWidth(titlePrefix);
 
   // — 3. Fill — remaining space between title and status
@@ -73,7 +89,7 @@ export function ComposerTopRail({
   return (
     <Text bold color={disabled ? theme.error : (accent ?? theme.brandPrimary)}>
       {'╭'}
-      {title ? (
+      {visibleTitle ? (
         <>
           <Text>{'─ '}</Text>
           {staticMode ? (
@@ -81,7 +97,7 @@ export function ComposerTopRail({
           ) : (
             <ComposerActivityIcon status={status} idleGlyph={glyphs.brand} disabled={disabled} />
           )}
-          <Text>{` ${title}`}</Text>
+          <Text>{` ${visibleTitle}`}</Text>
           {workingTimeChip ? <Text dimColor>{workingTimeChip}</Text> : null}
           <Text> </Text>
         </>

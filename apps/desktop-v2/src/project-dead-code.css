@@ -48,9 +48,10 @@
   display: grid;
   gap: 10px;
   padding: 18px;
-  background: var(--raised);
-  border: 1px solid var(--border);
+  background: var(--ds-raised, var(--raised));
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
+  box-shadow: var(--ds-shadow-xs);
 }
 .dead-code-stats small {
   color: var(--muted);
@@ -59,6 +60,8 @@
 .dead-code-stats strong {
   font-size: 25px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 .dead-code-warnings {
   border: 1px solid var(--accent-border);
@@ -102,9 +105,10 @@
 }
 .dead-code-findings article {
   padding: 18px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs);
   min-width: 0;
 }
 .dead-code-findings article > label {

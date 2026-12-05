@@ -32,11 +32,25 @@
   align-items: center;
   gap: 9px;
   flex: 1;
-  border: 1px solid var(--border);
-  background: var(--raised);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  background: var(--ds-sunken, var(--raised));
   border-radius: var(--corner-sm);
   padding: 10px 12px;
   min-width: 170px;
+  transition:
+    border-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
+}
+.history-filters > label:hover,
+.history-transcript-search > label:hover {
+  border-color: var(--ds-border-strong);
+}
+.history-filters > label:focus-within,
+.history-transcript-search > label:focus-within {
+  border-color: var(--accent);
+  background: var(--base);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
 }
 .history-filters input,
 .history-transcript-search input {

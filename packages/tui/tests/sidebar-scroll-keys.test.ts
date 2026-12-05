@@ -1,11 +1,75 @@
 import { describe, expect, it } from 'vitest';
+import type { Action } from '../src/app-action-type.js';
 import { reducer } from '../src/app-reducer.js';
+import { resolveAppSidebarLayout } from '../src/app-ui-state.js';
 import { EMPTY_KEY } from '../src/components/input.js';
 import type { KeyRouteContext } from '../src/key-handler-context.js';
 import { routeSidebarFocusScroll } from '../src/key-routes/key-route-pointer.js';
+import { DEFAULT_PANEL_POSITIONS } from '../src/ui-contracts.js';
 import { createTestState } from './helpers/create-test-state.js';
 
 describe('Sidebar focus + scroll key routing', () => {
+  it('cycles hidden panels and promotes one without closing or rerouting any panel', () => {
+    const panelPositions = {
+      ...DEFAULT_PANEL_POSITIONS,
+      fleet: 'sidebar',
+      agents: 'sidebar',
+      worktree: 'sidebar',
+      plan: 'sidebar',
+      todos: 'sidebar',
+      queue: 'sidebar',
+      processList: 'sidebar',
+      goal: 'sidebar',
+    } as const;
+    let state = createTestState({
+      sidebarFocused: true,
+      sidebarScrollOffset: 4,
+      monitorOpen: true,
+      agentsMonitorOpen: true,
+      worktreeMonitorOpen: true,
+      planPanelOpen: true,
+      todosMonitorOpen: true,
+      queuePanelOpen: true,
+      processListOpen: true,
+      goalPanelOpen: true,
+    });
+    const getSettings = () => ({ panelPositions });
+    const layout = () =>
+      resolveAppSidebarLayout(
+        state,
+        120,
+        getSettings() as ReturnType<NonNullable<KeyRouteContext['getSettings']>>,
+        false,
+      );
+    const press = (key: Partial<typeof EMPTY_KEY>) =>
+      routeSidebarFocusScroll(
+        {
+          state,
+          dispatch: (action: Action) => {
+            state = reducer(state, action);
+          },
+          historyWidth: 90,
+          stdout: { columns: 120, rows: 15 },
+          getSettings,
+        } as KeyRouteContext,
+        '',
+        { ...EMPTY_KEY, ...key },
+      );
+    expect(layout().sidebarSlots.hidden).toEqual(['processList', 'goal']);
+    expect(press({ rightArrow: true })).toBe(true);
+    expect(state.sidebarOverflowSelection).toBe('goal');
+    expect(press({ leftArrow: true })).toBe(true);
+    expect(state.sidebarOverflowSelection).toBe('processList');
+    expect(press({ rightArrow: true })).toBe(true);
+    expect(state.sidebarOverflowSelection).toBe('goal');
+    expect(state.sidebarScrollOffset).toBe(4);
+    expect(press({ return: true })).toBe(true);
+    expect(state.sidebarScrollOffset).toBe(0);
+    expect(layout().sidebarSlots.visible[0]).toBe('goal');
+    expect(layout().sidebarSlots.hidden).toEqual(['queue', 'processList']);
+    expect(state.queuePanelOpen).toBe(true);
+    expect(layout().panelPositions.queue).toBe('sidebar');
+  });
   it('keeps keyboard focus in the composer when the right rail is hidden', () => {
     const actions: unknown[] = [];
     const context = {
@@ -57,7 +121,7 @@ describe('Sidebar focus + scroll key routing', () => {
     expect(s.sidebarFocused).toBe(false);
   });
 
-  it('unfocusing resets scroll offset to 0', () => {
+  it('preserves scroll position when leaving and refocusing the sidebar', () => {
     let s = createStateWithContent();
     s = reducer(s, { type: 'toggleSidebarFocus' }); // focus
     s = reducer(s, { type: 'sidebarScroll', delta: 5 });
@@ -67,7 +131,38 @@ describe('Sidebar focus + scroll key routing', () => {
 
     s = reducer(s, { type: 'toggleSidebarFocus' }); // unfocus
     expect(s.sidebarFocused).toBe(false);
-    expect(s.sidebarScrollOffset).toBe(0);
+    expect(s.sidebarScrollOffset).toBe(8);
+    s = reducer(s, { type: 'toggleSidebarFocus' });
+    expect(s.sidebarFocused).toBe(true);
+    expect(s.sidebarScrollOffset).toBe(8);
+  });
+
+  it('pages and jumps to either end of the measured sidebar while focused', () => {
+    let state = createTestState({ sidebarFocused: true, sidebarMaxScroll: 21 });
+    const press = (key: Partial<typeof EMPTY_KEY>) =>
+      routeSidebarFocusScroll(
+        {
+          state,
+          dispatch: (action: Action) => {
+            state = reducer(state, action);
+          },
+          historyWidth: 60,
+          stdout: { columns: 80, rows: 10 },
+          termRows: 10,
+        } as KeyRouteContext,
+        '',
+        { ...EMPTY_KEY, ...key },
+      );
+    expect(press({ pageDown: true })).toBe(true);
+    expect(state.sidebarScrollOffset).toBe(8);
+    expect(press({ end: true })).toBe(true);
+    expect(state.sidebarScrollOffset).toBe(21);
+    expect(press({ pageUp: true })).toBe(true);
+    expect(state.sidebarScrollOffset).toBe(13);
+    expect(press({ home: true })).toBe(true);
+    expect(state.sidebarScrollOffset).toBe(0);
+    state = reducer(state, { type: 'toggleSidebarFocus' });
+    expect(press({ end: true })).toBe(false);
   });
 
   it('sidebarScroll +1/-1 adjusts offset', () => {

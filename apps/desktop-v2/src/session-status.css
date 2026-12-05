@@ -53,26 +53,26 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: var(--ws-success);
+  background: hsl(var(--ws-success));
   transition: width 0.3s ease;
 }
 .context-warn .context-meter-bar > span {
-  background: var(--ws-warning);
+  background: hsl(var(--ws-warning));
 }
 .context-critical .context-meter-bar > span {
-  background: var(--ws-destructive);
+  background: hsl(var(--ws-destructive));
 }
 .context-meter.context-critical {
-  border-color: var(--ws-destructive);
+  border-color: hsl(var(--ws-destructive));
 }
 strong.context-warn {
-  color: var(--ws-warning);
+  color: hsl(var(--ws-warning));
 }
 strong.context-critical {
-  color: var(--ws-destructive);
+  color: hsl(var(--ws-destructive));
 }
 .context-limit-warning {
-  color: var(--ws-warning);
+  color: hsl(var(--ws-warning));
 }
 .context-live {
   display: grid;

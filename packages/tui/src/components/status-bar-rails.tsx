@@ -281,10 +281,7 @@ export function buildVitalsChipEntries(p: StatusBarRailBuildParams): RailSpanEnt
           <Text color={chipColor(theme.accent, isNoColor)}>
             {STATUSLINE_ICONS.queue} queued {queueCount}
           </Text>,
-          <Text color={chipColor(theme.accent, isNoColor)}>
-            {STATUSLINE_ICONS.queue}
-            {queueCount}
-          </Text>,
+          <Text color={chipColor(theme.accent, isNoColor)}>{queueCount} queued</Text>,
         ])
       : null,
     // Ephemeral notices (copied notice / running tools). Last on the rail so

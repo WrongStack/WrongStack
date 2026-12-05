@@ -59,6 +59,27 @@ describe('helpSections', () => {
 });
 
 describe('HelpOverlay', () => {
+  it('finds shortcuts from other tabs and returns to the current tab on Escape', async () => {
+    const view = renderRealTty(React.createElement(HelpOverlay), { columns: 60, rows: 14 });
+    try {
+      await settle();
+      view.stdin.write('/');
+      await settle();
+      view.stdin.write('paste');
+      await settle();
+      expect(view.lastFrame()).toContain('Find help');
+      expect(view.lastFrame()).toContain('Ctrl+V');
+      view.stdin.write('zzzz');
+      await settle();
+      expect(view.lastFrame()).toContain('No matching shortcuts');
+      view.stdin.write('\x1b');
+      await settle();
+      expect(view.lastFrame()).toContain('[Start]');
+    } finally {
+      view.unmount();
+    }
+  });
+
   it('renders the header title', () => {
     const view = render(React.createElement(HelpOverlay));
     const frame = view.lastFrame() ?? '';

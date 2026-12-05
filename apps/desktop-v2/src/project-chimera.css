@@ -53,16 +53,27 @@
 }
 .review-report-list > button {
   padding: 16px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs);
   color: var(--text);
   text-align: left;
   cursor: pointer;
+  transition:
+    border-color 150ms var(--ds-ease),
+    background-color 150ms var(--ds-ease),
+    box-shadow 150ms var(--ds-ease);
+}
+.review-report-list > button:hover {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-overlay, var(--raised));
+  box-shadow: var(--ds-shadow-sm);
 }
 .review-report-list > button[aria-pressed="true"] {
-  background: var(--accent-soft);
+  background: color-mix(in oklab, var(--accent-soft) 58%, var(--ds-raised, var(--raised)));
   border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 42%, transparent);
 }
 .review-report-list header {
   display: flex;

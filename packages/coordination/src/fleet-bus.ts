@@ -76,7 +76,7 @@ export class FleetBus {
     set.add(handler);
     return () => {
       set.delete(handler);
-      if (set.size === 0) this.byId.delete(subagentId);
+      if (set.size === 0 && this.byId.get(subagentId) === set) this.byId.delete(subagentId);
     };
   }
 
@@ -90,7 +90,7 @@ export class FleetBus {
     set.add(handler);
     return () => {
       set.delete(handler);
-      if (set.size === 0) this.byType.delete(type);
+      if (set.size === 0 && this.byType.get(type) === set) this.byType.delete(type);
     };
   }
 

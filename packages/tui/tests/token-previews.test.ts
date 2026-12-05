@@ -155,3 +155,26 @@ describe('resolveAttachmentTokens', () => {
     expect(await resolveAttachmentTokens(`/fix ${token}`, attachments)).toBe(`/fix ${token}`);
   });
 });
+
+describe('createTokenPreview — code-point boundaries', () => {
+  it('never cuts a surrogate pair at the character cap', () => {
+    // Regression: the cap cut at `charLimit - suffix.length` code units, so a
+    // large single-line paste whose offset landed inside an emoji produced a
+    // lone high surrogate — rendered as a replacement glyph in the chip.
+    const cut = TOKEN_PREVIEW_MAX_CHARS - '\n… [preview truncated]'.length;
+    const value = `${'a'.repeat(cut - 1)}😀${'b'.repeat(32)}`;
+    const preview = createTokenPreview(value, TOKEN_PREVIEW_MAX_CHARS, TOKEN_PREVIEW_MAX_LINES);
+    expect(preview.length).toBeLessThanOrEqual(TOKEN_PREVIEW_MAX_CHARS);
+    expect(preview.endsWith('… [preview truncated]')).toBe(true);
+    for (let i = 0; i < preview.length; i++) {
+      const code = preview.charCodeAt(i);
+      if (code >= 0xd800 && code <= 0xdbff) {
+        const next = preview.charCodeAt(i + 1);
+        expect(next >= 0xdc00 && next <= 0xdfff, `lone high surrogate at ${i}`).toBe(true);
+        i++;
+      } else {
+        expect(code >= 0xdc00 && code <= 0xdfff, `lone low surrogate at ${i}`).toBe(false);
+      }
+    }
+  });
+});

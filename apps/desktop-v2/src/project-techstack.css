@@ -84,9 +84,10 @@
   display: grid;
   gap: 10px;
   padding: 18px;
-  background: var(--raised);
-  border: 1px solid var(--border);
+  background: var(--ds-raised, var(--raised));
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
+  box-shadow: var(--ds-shadow-xs);
 }
 .tech-stats small {
   font-size: 12px;
@@ -95,6 +96,8 @@
 .tech-stats strong {
   font-size: 27px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 .tech-snapshot-meta {
   display: grid;

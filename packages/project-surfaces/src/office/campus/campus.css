@@ -364,11 +364,6 @@
   display: none;
 }
 
-.campus-agent-activity summary:hover,
-.campus-agent-activity details[open] > summary {
-  background: hsl(var(--accent));
-}
-
 .campus-agent-activity summary > svg {
   flex: none;
   color: hsl(var(--activity-tone, var(--muted-foreground)));
@@ -420,7 +415,8 @@
 .campus button:focus-visible,
 .campus a:focus-visible,
 .campus input:focus-visible,
-.campus-agent-activity summary:focus-visible {
+.campus-agent-activity summary:focus-visible,
+.campus-kanban-task summary:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: -2px;
 }
@@ -512,6 +508,56 @@
 
 .campus-agent-activity .campus-data-list > li {
   padding: 0;
+}
+
+.campus-data-list > .campus-kanban-item {
+  padding: 0;
+}
+
+.campus-kanban-standalone {
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.45rem;
+}
+
+.campus-kanban-task summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 0.5rem;
+  list-style: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.campus-kanban-task summary::-webkit-details-marker {
+  display: none;
+}
+
+:where(.campus-agent-activity, .campus-kanban-task) summary:hover,
+:where(.campus-agent-activity details, .campus-kanban-task)[open] > summary {
+  background: hsl(var(--accent));
+}
+
+.campus-kanban-task summary svg {
+  flex: none;
+}
+
+.campus-kanban-task[open] > summary svg {
+  transform: rotate(90deg);
+}
+
+.campus-kanban-task summary small {
+  display: block;
+  color: hsl(var(--muted-foreground));
+}
+
+.campus-kanban-detail {
+  display: grid;
+  gap: 0.28rem;
+  padding: 0.45rem 0.5rem;
+  border-top: 1px solid hsl(var(--border));
+  overflow-wrap: anywhere;
 }
 
 .campus-directory-item button {

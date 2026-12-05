@@ -227,7 +227,7 @@ export async function evaluateToolKanbanBoundary(
         ? 'read'
         : undefined;
   const shellLike = caps.some((capability) => capability.startsWith('shell.'));
-  const candidates = access ? await extractCandidatePaths(tool.name, input, ctx) : [];
+  const candidates = access ? await extractCandidatePaths(tool, input, ctx) : [];
 
   let evaluation: KanbanBoundaryEvaluation;
   if (shellLike || (access && candidates.length === 0)) {
@@ -297,19 +297,22 @@ function resolveKanbanIdentity(ctx: AgentContext): {
 }
 
 async function extractCandidatePaths(
-  toolName: string,
+  tool: Tool,
   input: Record<string, unknown>,
   ctx: AgentContext,
 ): Promise<string[]> {
+  const toolName = tool.name;
   if (toolName === 'patch' && typeof input['patch'] === 'string') {
     const directoryInput = stringValue(input['directory']) ?? ctx.workingDir;
     const directory = path.isAbsolute(directoryInput)
       ? directoryInput
       : path.resolve(ctx.workingDir, directoryInput);
     const strip = Math.max(0, Math.trunc(numericValue(input['strip']) ?? 1));
-    const targets = extractPatchTargets(input['patch'], strip).map((target) =>
-      relativeToProject(path.resolve(directory, target), ctx.projectRoot),
-    );
+    // Check what the tool writes: its own header parsing and -pN stripping
+    // keep "./x" and "/x" components this parser drops (F3021).
+    const targets = (
+      declaredWriteTargets(tool, input) ?? extractPatchTargets(input['patch'], strip)
+    ).map((target) => relativeToProject(path.resolve(directory, target), ctx.projectRoot));
     return Promise.all(targets.map((target) => canonicalizeCandidatePath(target, ctx)));
   }
 
@@ -386,6 +389,16 @@ function relativeToProject(absolute: string, projectRoot: string): string {
   return relative === '..' || relative.startsWith('../') || path.isAbsolute(relative)
     ? absolute
     : relative || '.';
+}
+
+/** `Tool.writeTargets`, or undefined when absent or it throws (treated as absent). */
+function declaredWriteTargets(tool: Tool, input: Record<string, unknown>): string[] | undefined {
+  if (typeof tool.writeTargets !== 'function') return undefined;
+  try {
+    return tool.writeTargets(input).filter((p) => typeof p === 'string' && p.length > 0);
+  } catch {
+    return undefined;
+  }
 }
 
 function extractPatchTargets(patchText: string, strip: number): string[] {

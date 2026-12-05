@@ -109,7 +109,7 @@ export class PublisherQueue {
     }
 
     while (
-      (this.queue.length >= this.maxQueuedMessages ||
+      (this.queue.length + 1 > this.maxQueuedMessages ||
         this.queueBytes + bytes > this.maxQueuedBytes) &&
       this.queue.length > 0
     ) {

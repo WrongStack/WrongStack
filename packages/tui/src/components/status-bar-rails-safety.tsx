@@ -103,7 +103,7 @@ export function buildSafetyWorkEntries(p: StatusBarRailBuildParams): RailSpanEnt
               {STATUSLINE_ICONS.breaker} kill/reset in {secs}s
             </Text>,
             <Text color={isNoColor ? undefined : color} bold>
-              {STATUSLINE_ICONS.breaker} {secs}s
+              wait {secs}s
             </Text>,
           ]);
         })()

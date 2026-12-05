@@ -1,8 +1,9 @@
 import type React from 'react';
 import type { MutableRefObject } from 'react';
-import { memo, useMemo } from 'react';
+import { memo, useLayoutEffect, useMemo } from 'react';
 import { useActiveTheme } from '../hooks/use-active-theme.js';
 import { Box, type DOMElement, measureElement, Text, useInput } from '../ink.js';
+import { displayWidth, sanitizeTerminalText } from '../terminal-width.js';
 import { theme } from '../theme.js';
 import { LIVE_TOOL_STREAM_COPY_ID } from './history/copy-geometry.js';
 import {
@@ -45,22 +46,36 @@ export function resolveInspectOverlayContent(
   };
 }
 
+const inspectGraphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
 export function wrapInspectLines(text: string, width: number): string[] {
   const w = Math.max(1, width);
-  const source =
-    text.length > INSPECT_BODY_CHAR_CAP
-      ? `${text.slice(0, INSPECT_BODY_CHAR_CAP)}\n… truncated (${text.length - INSPECT_BODY_CHAR_CAP} more chars)`
-      : text;
-  const lines = source.replace(/\r\n/g, '\n').split('\n');
+  const capped = text.length > INSPECT_BODY_CHAR_CAP;
+  // Cut at a grapheme boundary even when the display cap lands inside emoji.
+  const end = capped
+    ? (inspectGraphemes.segment(text).containing(INSPECT_BODY_CHAR_CAP)?.index ??
+      INSPECT_BODY_CHAR_CAP)
+    : text.length;
+  const source = capped
+    ? `${text.slice(0, end)}\n… truncated (${text.length - end} more chars)`
+    : text;
   const rows: string[] = [];
-  for (const line of lines) {
-    if (line.length === 0) {
-      rows.push('');
-      continue;
+  for (const line of sanitizeTerminalText(source).split('\n')) {
+    let row = '';
+    let used = 0;
+    for (const { segment } of inspectGraphemes.segment(line)) {
+      const columns = displayWidth(segment);
+      if (used + columns > w && row) {
+        rows.push(row);
+        row = '';
+        used = 0;
+      }
+      row += columns > w ? '…' : segment;
+      used += columns > w ? 1 : columns;
     }
-    for (let i = 0; i < line.length; i += w) rows.push(line.slice(i, i + w));
+    rows.push(row);
   }
-  return rows.length > 0 ? rows : [''];
+  return rows;
 }
 
 export function inspectOverlaySize(
@@ -70,9 +85,9 @@ export function inspectOverlaySize(
   width: number;
   height: number;
 } {
-  const width = Math.max(24, Math.min(termCols - 2, Math.floor(termCols * 0.9)));
+  const width = Math.max(1, Math.min(termCols, Math.max(24, Math.floor(termCols * 0.9))));
   const preferred = Math.max(INSPECT_OVERLAY_MIN_ROWS, Math.floor(viewportRows * 0.85));
-  const height = Math.max(8, Math.min(viewportRows, preferred));
+  const height = Math.max(0, Math.min(viewportRows, preferred));
   return { width, height };
 }
 
@@ -133,7 +148,8 @@ interface InspectOverlayProps {
   scroll: number;
   termCols: number;
   viewportRows: number;
-  onScroll: (delta: number) => void;
+  onScroll: (delta: number | 'start' | 'end') => void;
+  onScrollLimit?: (maxScroll: number) => void;
   onClose: () => void;
   copied?: boolean | undefined;
   headerRef?: MutableRefObject<DOMElement | null> | undefined;
@@ -146,16 +162,21 @@ export const InspectOverlay = memo(function InspectOverlay({
   termCols,
   viewportRows,
   onScroll,
+  onScrollLimit,
   onClose,
   copied = false,
   headerRef,
 }: InspectOverlayProps): React.ReactElement {
   useActiveTheme();
   const { width, height } = inspectOverlaySize(termCols, viewportRows);
-  // Inner width minus border(2) + paddingX(2), then reserve one column for the
-  // scrollbar gutter so wrapped line count stays stable while scrolling.
-  const contentWidth = Math.max(8, width - 5);
-  const bodyRows = Math.max(4, height - 4);
+  const framed = width >= 24 && height >= 5;
+  const padding = framed ? 1 : 0;
+  const innerWidth = width - (framed ? 4 : 0);
+  const showControls = innerWidth >= INSPECT_COPY_LABEL.length + 1 + INSPECT_CLOSE_LABEL.length;
+  const showDetails = height >= (framed ? 6 : 3);
+  const showScrollbar = innerWidth >= 8;
+  const contentWidth = innerWidth - Number(showScrollbar);
+  const bodyRows = Math.max(0, height - 1 - (framed ? 2 : 0) - Number(showDetails));
   const lines = useMemo(() => wrapInspectLines(body, contentWidth), [body, contentWidth]);
   const maxScroll = Math.max(0, lines.length - bodyRows);
   const offset = Math.max(0, Math.min(scroll, maxScroll));
@@ -163,6 +184,12 @@ export const InspectOverlay = memo(function InspectOverlay({
   const page = Math.max(1, bodyRows - 1);
   const scrollable = maxScroll > 0;
   const { thumbStart, thumbLength } = scrollbarThumbGeometry(lines.length, bodyRows, offset);
+
+  // Share the measured bound with the reducer so routed wheel events and
+  // keyboard events both clamp against the same viewport.
+  useLayoutEffect(() => {
+    onScrollLimit?.(maxScroll);
+  }, [maxScroll, onScrollLimit]);
 
   useInput((input, key) => {
     if (key.escape || input === 'q') {
@@ -173,8 +200,8 @@ export const InspectOverlay = memo(function InspectOverlay({
     else if (key.downArrow) onScroll(1);
     else if (key.pageUp) onScroll(-page);
     else if (key.pageDown) onScroll(page);
-    else if (key.home) onScroll(-maxScroll);
-    else if (key.end) onScroll(maxScroll);
+    else if (key.home) onScroll('start');
+    else if (key.end) onScroll('end');
   });
 
   const moreAbove = offset;
@@ -192,57 +219,78 @@ export const InspectOverlay = memo(function InspectOverlay({
         flexDirection="column"
         width={width}
         height={height}
-        borderStyle="round"
+        borderStyle={framed ? 'round' : undefined}
         borderColor={theme.accent}
-        paddingX={1}
+        paddingX={padding}
         overflowY="hidden"
       >
-        <Box ref={headerRef} flexDirection="row">
-          <Box flexGrow={1} overflowX="hidden">
-            <Text bold color={theme.accent} wrap="truncate-end">
-              {`${INSPECT_ICON} ${title}`}
-            </Text>
-          </Box>
-          {width >= 48 ? (
-            <Text dimColor>{`${lines.length} line${lines.length === 1 ? '' : 's'} · `}</Text>
-          ) : null}
-          <Text bold color={copied ? theme.success : theme.accent}>
-            {INSPECT_COPY_LABEL}
-          </Text>
-          <Text> </Text>
-          <Text bold color={theme.accent}>
-            {INSPECT_CLOSE_LABEL}
-          </Text>
-        </Box>
-        <Text dimColor>
-          {moreAbove > 0 ? `↑ ${moreAbove} more` : ''}
-          {moreAbove > 0 && moreBelow > 0 ? '  ' : ''}
-          {moreBelow > 0 ? `↓ ${moreBelow} more` : ''}
-          {moreAbove === 0 && moreBelow === 0 ? '↑↓ scroll' : ''}
-        </Text>
-        <Box flexDirection="row" height={bodyRows} overflowY="hidden">
-          <Box flexDirection="column" width={contentWidth} overflowY="hidden">
-            {visible.map((line, i) => (
-              <Text key={`${offset}-${i}`} wrap="truncate">
-                {line.length > 0 ? line : ' '}
+        {height > 0 ? (
+          <Box
+            ref={showControls ? headerRef : undefined}
+            flexDirection="row"
+            height={1}
+            flexShrink={0}
+          >
+            <Box flexGrow={1} overflowX="hidden">
+              <Text bold color={theme.accent} wrap="truncate-end">
+                {`${INSPECT_ICON} ${title}`}
               </Text>
-            ))}
-          </Box>
-          <Box flexDirection="column" width={1} flexShrink={0}>
-            {Array.from({ length: bodyRows }, (_, row) => {
-              const inThumb = row >= thumbStart && row < thumbStart + thumbLength;
-              return (
-                <Text
-                  key={row}
-                  color={inThumb && scrollable ? theme.accent : undefined}
-                  dimColor={!inThumb || !scrollable}
-                >
-                  {inThumb ? SCROLLBAR_THUMB_GLYPH : SCROLLBAR_TRACK_GLYPH}
+            </Box>
+            {width >= 48 ? (
+              <Text dimColor>{`${lines.length} line${lines.length === 1 ? '' : 's'} · `}</Text>
+            ) : null}
+            {showControls ? (
+              <>
+                <Text bold color={copied ? theme.success : theme.accent}>
+                  {INSPECT_COPY_LABEL}
                 </Text>
-              );
-            })}
+                <Text> </Text>
+                <Text bold color={theme.accent}>
+                  {INSPECT_CLOSE_LABEL}
+                </Text>
+              </>
+            ) : (
+              <Text wrap="truncate-end" color={theme.accent}>
+                c · Esc
+              </Text>
+            )}
           </Box>
-        </Box>
+        ) : null}
+        {showDetails ? (
+          <Text dimColor wrap="truncate-end">
+            {moreAbove > 0 ? `↑ ${moreAbove} more` : ''}
+            {moreAbove > 0 && moreBelow > 0 ? '  ' : ''}
+            {moreBelow > 0 ? `↓ ${moreBelow} more` : ''}
+            {moreAbove > 0 || moreBelow > 0 ? ' · ' : ''}c copy · Esc close
+          </Text>
+        ) : null}
+        {bodyRows > 0 ? (
+          <Box flexDirection="row" height={bodyRows} overflowY="hidden">
+            <Box flexDirection="column" width={contentWidth} overflowY="hidden">
+              {visible.map((line, i) => (
+                <Text key={`${offset}-${i}`} wrap="truncate">
+                  {line.length > 0 ? line : ' '}
+                </Text>
+              ))}
+            </Box>
+            {showScrollbar ? (
+              <Box flexDirection="column" width={1} flexShrink={0}>
+                {Array.from({ length: bodyRows }, (_, row) => {
+                  const inThumb = row >= thumbStart && row < thumbStart + thumbLength;
+                  return (
+                    <Text
+                      key={row}
+                      color={inThumb && scrollable ? theme.accent : undefined}
+                      dimColor={!inThumb || !scrollable}
+                    >
+                      {inThumb ? SCROLLBAR_THUMB_GLYPH : SCROLLBAR_TRACK_GLYPH}
+                    </Text>
+                  );
+                })}
+              </Box>
+            ) : null}
+          </Box>
+        ) : null}
       </Box>
     </Box>
   );

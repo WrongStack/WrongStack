@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppMainColumn } from './app-main-column.js';
 import { AppStatusRegion } from './app-status-region.js';
 import {
-  buildSidebarOpenFlags,
   isBlockingPromptOpen,
   isPickerOverlayOpen,
   resolveAppSidebarLayout,
@@ -38,7 +37,7 @@ import { setMotionStatic } from './motion.js';
 import { estimateSidebarMaxScroll } from './reducers/workspace-panels.js';
 import { screenBackground, theme } from './theme.js';
 import type { ToolResultViewMode } from './tool-result-view-mode.js';
-import { PANEL_IDS, type PanelId, SIDEBAR_PANEL_LIMIT } from './ui-contracts.js';
+import type { PanelId } from './ui-contracts.js';
 import { glyphs } from './ui-glyphs.js';
 
 const INPUT_PROMPT = DEFAULT_INPUT_PROMPT;
@@ -163,6 +162,7 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
     sidebarContentWidth,
     mainColumnWidth,
     sidebarTwinRowCount,
+    sidebarSlots,
     effectiveSwarmOnSidebar,
   } = resolveAppSidebarLayout(state, termCols, liveSettings, mailbox.mailboxPanelOpen);
   const routedToSidebar = (id: PanelId): boolean => panelPositions[id] === 'sidebar';
@@ -197,14 +197,8 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
     runtime.termRows - statusRows - effectiveInputHeight - activityRows - backgroundRows - 1,
   );
 
-  const sidebarPanelOpenFlags = buildSidebarOpenFlags(state, liveSettings);
-  const openSidebarPanelIds = PANEL_IDS.filter(
-    (id) => routedToSidebar(id) && (sidebarPanelOpenFlags[id] ?? false),
-  );
-  const visibleSidebarPanelIds = openSidebarPanelIds.slice(0, SIDEBAR_PANEL_LIMIT);
-  const hiddenSidebarPanelCount = openSidebarPanelIds.length - visibleSidebarPanelIds.length;
   const sidebarSlotVisible = (id: PanelId): boolean =>
-    sidebarWidth > 0 && visibleSidebarPanelIds.includes(id);
+    sidebarWidth > 0 && sidebarSlots.visible.includes(id);
   // Use an estimate before the right viewport has measured its contents.
   const sidebarMaxScroll =
     state.sidebarMaxScroll ??
@@ -267,8 +261,14 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
   );
 
   const onInspectScroll = useCallback(
-    (delta: number) => {
+    (delta: number | 'start' | 'end') => {
       runtime.dispatch({ type: 'inspectOverlayScroll', delta });
+    },
+    [runtime.dispatch],
+  );
+  const onInspectScrollLimit = useCallback(
+    (maxScroll: number) => {
+      runtime.dispatch({ type: 'inspectOverlayScroll', delta: 0, maxScroll });
     },
     [runtime.dispatch],
   );
@@ -298,6 +298,7 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
                   termCols={mainColumnWidth}
                   viewportRows={state.viewportRows}
                   onScroll={onInspectScroll}
+                  onScrollLimit={onInspectScrollLimit}
                   onClose={onInspectClose}
                   copied={state.copiedEntryId === state.inspectOverlay.entryId}
                   headerRef={runtime.inspectOverlayHeaderRef}
@@ -425,7 +426,7 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
               sidebarScrollOffset={state.sidebarScrollOffset}
               sidebarMaxScroll={sidebarMaxScroll}
               sidebarSlotVisible={sidebarSlotVisible}
-              hiddenSidebarPanelCount={hiddenSidebarPanelCount}
+              sidebarSlots={sidebarSlots}
               sidebarProcessData={sidebarProcessData}
               sidebarConnectionsData={sidebarConnectionsData}
               sidebarKanbanData={sidebarKanbanData}

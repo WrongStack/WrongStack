@@ -122,8 +122,8 @@ function SidebarStatusPill({
 /**
  * A label : value row, sized for narrow rails. Reserves the first column
  * for an optional accent rail so a stat block reads as a single column of
- * cohesive data rather than a stack of loose Text nodes. The separator is
- * a flexible dot-leader so the value always lands at the right edge.
+ * cohesive data rather than a stack of loose Text nodes. Whitespace aligns
+ * the value to the right edge without drawing a divider.
  */
 export function SidebarStatRow({
   label,
@@ -145,9 +145,7 @@ export function SidebarStatRow({
   const left = label;
   const leftW = displayWidth(left);
   const railW = accent ? 1 : 0;
-  const gap = 1;
-  // 2-cell minimum dot leader keeps the row from collapsing at narrow widths.
-  const fill = Math.max(0, innerWidth - leftW - displayWidth(value) - railW - gap);
+  const fill = Math.max(1, innerWidth - leftW - displayWidth(value) - railW);
   // Note: we deliberately do NOT set `width={innerWidth}` on the Box here.
   // The Card's per-row wrapper already constrains the middle slot to
   // `innerWidth - 2` (the space between the two `│` bars). If we re-set
@@ -164,7 +162,7 @@ export function SidebarStatRow({
       <Text color={theme.textMuted} wrap="truncate">
         {left}
       </Text>
-      <Text color={theme.borderSubtle}>{glyphs.dividerDot.repeat(Math.max(2, fill))}</Text>
+      <Text>{' '.repeat(fill)}</Text>
       <Text color={valueMuted ? theme.textMuted : color} bold={!valueMuted} wrap="truncate">
         {value}
       </Text>
@@ -207,8 +205,8 @@ export function SidebarDivider({
 }
 
 /**
- * A section header: colored glyph + bold uppercase label, a dotted leader
- * filling the remaining width, and an optional right-aligned badge. Always
+ * A section header: colored glyph + bold uppercase label and an optional
+ * badge aligned to the right with whitespace. Always
  * renders exactly one row of exactly `innerWidth` columns — the badge is
  * dropped gracefully when there is no room (narrow terminals).
  *
@@ -265,8 +263,7 @@ export function SidebarSectionHeader({
   const useBadge = usePill || fitsBare;
   const badgeW = usePill ? pillW : bareW;
   const fillCount = Math.max(0, innerWidth - leftW - (useBadge ? badgeW : 0));
-  // One leftover column reads as a stray dot glued to the label; leave it blank.
-  const leader = fillCount >= 2 ? glyphs.dividerDot.repeat(fillCount) : ' '.repeat(fillCount);
+  const leader = ' '.repeat(fillCount);
   return (
     <Box>
       <Text color={color} bold>

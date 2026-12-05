@@ -78,6 +78,8 @@ export default class AffectedRecorder {
     // nothing recorded earlier can still be trusted.
     const entries = cache.salt === salt ? cache.entries : {};
     const hashes = cache.salt === salt ? cache.hashes : {};
+    const changedDeps = new Set();
+    const refreshed = new Set();
 
     for (const project of this.vitest.projects ?? []) {
       const moduleGraph = (project.vite ?? project.server)?.moduleGraph;
@@ -95,8 +97,13 @@ export default class AffectedRecorder {
           delete entries[rel];
           continue;
         }
-        for (const dep of deps) hashes[dep] = hashFile(dep);
+        for (const dep of deps) {
+          const hash = hashFile(dep);
+          if (hash !== hashes[dep]) changedDeps.add(dep);
+          hashes[dep] = hash;
+        }
         entries[rel] = { status: modulePassed(testModule) ? 'pass' : 'fail', deps };
+        refreshed.add(rel);
       }
     }
 
@@ -105,7 +112,12 @@ export default class AffectedRecorder {
     // appeared in any closure would stay, including ones no test imports any
     // more and paths recorded by older, buggier versions of this reporter.
     const live = {};
-    for (const entry of Object.values(entries)) {
+    for (const [file, entry] of Object.entries(entries)) {
+      // A shared hash is only fresh evidence for tests recorded in this run.
+      if (!refreshed.has(file) && entry.deps.some((dep) => changedDeps.has(dep))) {
+        delete entries[file];
+        continue;
+      }
       for (const dep of entry.deps) {
         if (dep in hashes) live[dep] = hashes[dep];
       }

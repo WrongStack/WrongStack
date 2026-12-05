@@ -6211,6 +6211,10 @@
       "task": "Task",
       "sampleOnly": "Switch to the live campus to open this workspace.",
       "noFiles": "No recent file activity.",
+      "card": {
+        "missing": "No Kanban card was found for this task.",
+        "ambiguous": "Several cards match this task. Open the card from its board."
+      },
       "noModels": "No model routes reported by live agents.",
       "noReceipts": "No tool receipts yet.",
       "noMatches": "No matches.",

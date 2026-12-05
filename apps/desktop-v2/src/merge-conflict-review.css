@@ -32,18 +32,20 @@
 }
 .merge-conflict-sides article {
   min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
   overflow: hidden;
+  box-shadow: var(--ds-shadow-xs);
 }
 .merge-conflict-sides article > header {
-  padding: 12px;
-  background: var(--base);
+  padding: 10px 12px;
+  background: var(--ds-raised, var(--base));
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   flex-wrap: wrap;
   font-size: 13px;
   /* The base side has no choose button; keep its header as tall as the others so the three
      columns line up. */
-  min-height: 58px;
+  min-height: 56px;
 }
 .merge-conflict-sides pre {
   padding: 12px;
@@ -51,8 +53,9 @@
   min-height: 100px;
   max-height: 25vh;
   overflow: auto;
-  font-size: 13px;
-  line-height: 1.7;
+  font-family: var(--user-font-code, Consolas, monospace);
+  font-size: 12.5px;
+  line-height: 1.65;
 }
 .merge-result-label {
   display: grid;

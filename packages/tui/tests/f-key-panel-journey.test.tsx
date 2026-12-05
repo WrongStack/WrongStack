@@ -61,7 +61,7 @@ describe('F1-F12 application journey', () => {
         { columns: 40, rows: 24 },
       );
       try {
-        await vi.waitFor(() => expect(view.lastFrame()).toContain('Enter send'), {
+        await vi.waitFor(() => expect(view.lastFrame()).toMatch(/^╰─ .*\? (?:help|shortcuts)/m), {
           timeout: 5_000,
         });
         view.stdin.write('kept draft');
@@ -134,7 +134,7 @@ describe('F1-F12 application journey', () => {
       },
     );
     try {
-      await vi.waitFor(() => expect(view.lastFrame()).toContain('Enter send'));
+      await vi.waitFor(() => expect(view.lastFrame()).toMatch(/^╰─ .*\? (?:help|shortcuts)/m));
       view.stdin.write('preserved draft');
       await vi.waitFor(() => expect(view.lastFrame()).toContain('preserved draft'));
       view.stdin.write('\x1bOQ');
@@ -183,7 +183,7 @@ describe('F1-F12 application journey', () => {
       { columns: 40, rows: 24 },
     );
     try {
-      await vi.waitFor(() => expect(view.lastFrame()).toContain('Enter send'));
+      await vi.waitFor(() => expect(view.lastFrame()).toMatch(/^╰─ .*\? (?:help|shortcuts)/m));
       view.stdin.write('\x1bOP');
       await vi.waitFor(() => expect(view.lastFrame()).toContain('First project'));
       view.stdin.write('\x1b[B');
@@ -202,7 +202,7 @@ describe('F1-F12 application journey', () => {
         expect(view.lastFrame()).toContain('F2/Esc');
       });
       view.stdin.write('\x1b');
-      await vi.waitFor(() => expect(view.lastFrame()).toContain('Enter send'));
+      await vi.waitFor(() => expect(view.lastFrame()).toMatch(/^╰─ .*\? (?:help|shortcuts)/m));
       expect(view.lastFrame()).not.toContain('FLEET CONTROL');
     } finally {
       view.unmount();

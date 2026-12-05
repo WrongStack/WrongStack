@@ -51,7 +51,10 @@ export const sessionsCmd: SubcommandHandler = async (args, deps) => {
     }
     let checkpointPromptIndex: number | undefined;
     if (checkpointRaw !== null) {
-      checkpointPromptIndex = Number(checkpointRaw);
+      // Digits only, as rewind's --to: Number('') is 0, so `--to=` forked at
+      // checkpoint 0 and reported success (F2990).
+      const trimmed = checkpointRaw.trim();
+      checkpointPromptIndex = /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
       if (!Number.isInteger(checkpointPromptIndex) || checkpointPromptIndex < 0) {
         deps.renderer.writeError('--to must be a non-negative checkpoint index.\n');
         return 1;

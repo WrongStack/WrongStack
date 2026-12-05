@@ -12,8 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  *   - a busy slot (live run or running subagent — `isTabBusy`) is never
  *     recycled;
  *   - the tab in front is never recycled, even when it is empty;
- *   - the busy-foreground toast fires ONCE per open, not once per internal
- *     recycle hop.
+ *   - switching away from a busy foreground is silent.
  */
 
 const toasts = vi.hoisted(() => ({
@@ -100,9 +99,8 @@ describe('openTab recycles one empty slot when the strip is full', () => {
     expect(result).toEqual({ success: true, reason: 'replaced_empty_tab' });
     expect(strip()).toEqual(['busy-a', 'busy-b', 'busy-c', 'brand-new']);
     expect(useSessionLanes.getState().activeSessionId).toBe('brand-new');
-    // The busy foreground keeps running behind — reported once, not once per
-    // internal recycle hop.
-    expect(toasts.warn).toHaveBeenCalledTimes(1);
+    expect(toasts.warn).not.toHaveBeenCalled();
+    expect(useFleetStore.getState().agents.get('agent-busy-a')?.status).toBe('running');
   });
 
   it('never recycles a busy slot — all-busy strip still refuses', () => {

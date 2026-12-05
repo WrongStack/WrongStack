@@ -83,10 +83,18 @@ function toProjectRelative(repoRoot: string, projectRoot: string, relative: stri
  * younger than its age floor, so a new checkpoint that reuses an old object or
  * manifest must make it young again — otherwise a sweep running concurrently
  * deletes what the new checkpoint references.
+ *
+ * False when the file is gone: a sweep removed it after it was found, so the
+ * caller must publish it again rather than reference it (F2961).
  */
-async function touch(file: string): Promise<void> {
+async function touch(file: string): Promise<boolean> {
   const now = new Date();
-  await fsp.utimes(file, now, now).catch(() => undefined);
+  try {
+    await fsp.utimes(file, now, now);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
+  }
+  return true;
 }
 
 function isWrongStackWorktreePath(relative: string): boolean {
@@ -180,7 +188,15 @@ export class SessionCheckpointCas {
           scheduledBytes += stat.size;
           const content = await fsp.readFile(absolute);
           const blobHash = sha256(content);
-          await this.putBlob(blobHash, content);
+          try {
+            await this.putBlob(blobHash, content);
+          } catch (err) {
+            // A store failure (an ENOENT among them, e.g. a sweep removed the
+            // shard dir) must not reach the ENOENT -> 'absent' branch below:
+            // that would record a changed file as deleted (F2962).
+            unresolved.push({ path: relative, reason: `checkpoint store: ${toErrorMessage(err)}` });
+            return null;
+          }
           return { path: relative, state: 'file', blobHash, mode: stat.mode & 0o777 };
         } catch (err) {
           if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
@@ -348,8 +364,8 @@ export class SessionCheckpointCas {
     try {
       const existing = await fsp.readFile(target);
       if (sha256(existing) !== hash) throw new Error(`Corrupt CAS object collision: ${hash}`);
-      await touch(target);
-      return;
+      if (await touch(target)) return;
+      // Swept between the read and the touch: publish it again (F2961).
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
     }
@@ -363,6 +379,8 @@ export class SessionCheckpointCas {
     );
     let handle: fsp.FileHandle | undefined;
     try {
+      // A sweep removes emptied shard dirs; recreate it for a re-publish.
+      await fsp.mkdir(objectDir, { recursive: true });
       handle = await fsp.open(temp, 'wx', 0o600);
       await handle.writeFile(content);
       await handle.sync();
@@ -379,7 +397,8 @@ export class SessionCheckpointCas {
         if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
         const existing = await fsp.readFile(target);
         if (sha256(existing) !== hash) throw new Error(`Corrupt CAS object collision: ${hash}`);
-        await touch(target);
+        // Swept before the touch: link our complete temp once more (F2961).
+        if (!(await touch(target))) await fsp.link(temp, target);
       }
     } finally {
       await handle?.close().catch(() => undefined);
@@ -393,8 +412,8 @@ export class SessionCheckpointCas {
     if (existing) {
       if (sha256(existing) !== hash)
         throw new Error(`Corrupt checkpoint manifest collision: ${hash}`);
-      await touch(target);
-      return;
+      // Swept between the read and the touch: write it again (F2961).
+      if (await touch(target)) return;
     }
     await atomicWrite(target, encoded, { mode: 0o600 });
   }

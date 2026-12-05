@@ -135,7 +135,7 @@
       "relativeImports": 3
     },
     "packages/goal/src/phase-orchestrator.ts": {
-      "lines": 727,
+      "lines": 737,
       "relativeImports": 10
     },
     "packages/hq/src/commands.ts": {
@@ -177,6 +177,10 @@
     "packages/project-surfaces/src/atlas/codemap-model.ts": {
       "lines": 1118,
       "relativeImports": 0
+    },
+    "packages/project-surfaces/src/office/campus/CampusStationContent.tsx": {
+      "lines": 731,
+      "relativeImports": 10
     },
     "packages/project-surfaces/src/office/campus/three/campus-scene.ts": {
       "lines": 966,

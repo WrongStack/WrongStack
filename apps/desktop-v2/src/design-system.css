@@ -66,6 +66,7 @@
 :root {
   --ds-canvas: var(--sidebar);
   --ds-raised: var(--raised);
+  --surface: var(--ds-raised);
   --ds-overlay: color-mix(in oklab, var(--raised) 96%, white);
   --ds-sunken: color-mix(in oklab, var(--base) 96%, var(--text));
   --ds-hover: color-mix(in oklab, var(--text) 6%, transparent);

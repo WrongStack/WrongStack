@@ -1,3 +1,4 @@
+import { resolveAppSidebarLayout } from '../app-ui-state.js';
 /**
  * Pointer routes for the TUI key handler — decomposition Phase 3 route 4.
  *
@@ -31,8 +32,8 @@ import { standaloneModalStoreOf } from '../standalone-modal-store.js';
 
 /**
  * Sidebar focus + scroll. Shift+Tab on an empty draft toggles keyboard focus
- * between the chat input and the right sidebar. When sidebar-focused, ↑/↓
- * scroll the sidebar content. Esc or typing unfocuses automatically.
+ * between the chat input and the right sidebar. When sidebar-focused,
+ * arrows and page keys scroll; Home/End jump. Esc or typing returns to chat.
  */
 export function routeSidebarFocusScroll(
   ctx: KeyRouteContext,
@@ -58,25 +59,48 @@ export function routeSidebarFocusScroll(
     return true;
   }
   if (state.sidebarFocused && !overlayOpen) {
+    if (key.leftArrow || key.rightArrow || key.return) {
+      const {
+        sidebarSlots: { hidden },
+      } = resolveAppSidebarLayout(state, ctx.stdout?.columns ?? 80, ctx.getSettings?.(), false);
+      if (hidden.length > 0) {
+        const index = Math.max(
+          0,
+          hidden.findIndex((id) => id === state.sidebarOverflowSelection),
+        );
+        const delta = key.return ? 0 : key.leftArrow ? -1 : 1;
+        const next = (index + delta + hidden.length) % hidden.length;
+        const panel = hidden[next];
+        if (panel) dispatch({ type: 'sidebarOverflowSelect', panel, activate: key.return });
+        return true;
+      }
+    }
     // The estimator provides a fallback before the first measured frame.
     const sidebarViewportHeight = termRows - 2;
-    if (key.upArrow) {
-      dispatch({
-        type: 'sidebarScroll',
-        delta: -1,
-        viewportHeight: sidebarViewportHeight,
-        sidebarTwinRowCount,
-        effectiveSwarmOnSidebar,
-      });
+    const scrollLayout = {
+      viewportHeight: sidebarViewportHeight,
+      sidebarTwinRowCount,
+      effectiveSwarmOnSidebar,
+    };
+    if (key.home || key.end) {
+      const offset = key.home
+        ? 0
+        : (state.sidebarMaxScroll ??
+          estimateSidebarMaxScroll(
+            state,
+            Math.max(1, sidebarViewportHeight - sidebarTwinRowCount),
+            effectiveSwarmOnSidebar,
+          ));
+      dispatch({ type: 'sidebarScrollSet', offset, ...scrollLayout });
       return true;
     }
-    if (key.downArrow) {
+    if (key.upArrow || key.downArrow || key.pageUp || key.pageDown) {
+      // Leave one row of overlap between pages (viewport excludes the footer).
+      const step = key.pageUp || key.pageDown ? Math.max(1, sidebarViewportHeight) : 1;
       dispatch({
         type: 'sidebarScroll',
-        delta: 1,
-        viewportHeight: sidebarViewportHeight,
-        sidebarTwinRowCount,
-        effectiveSwarmOnSidebar,
+        delta: key.upArrow || key.pageUp ? -step : step,
+        ...scrollLayout,
       });
       return true;
     }

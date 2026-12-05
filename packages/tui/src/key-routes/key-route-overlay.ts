@@ -298,6 +298,7 @@ export function routeSettingsOverlay(
         state: ctx.state,
         getSettings: ctx.getSettings,
         saveSettings: ctx.saveSettings,
+        getActiveModelReasoningEffortLevels: ctx.getActiveModelReasoningEffortLevels,
         lastEnterAt: ctx.lastEnterAtRef,
         dispatch: ctx.dispatch,
       },

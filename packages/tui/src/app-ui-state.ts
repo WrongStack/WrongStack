@@ -11,6 +11,7 @@ import {
   DEFAULT_PANEL_POSITIONS,
   hasPanelRoutedToSidebar,
   PANEL_IDS,
+  SIDEBAR_PANEL_LIMIT,
   type PanelId,
   type PanelPositionMap,
 } from './ui-contracts.js';
@@ -252,7 +253,19 @@ export function resolveAppSidebarLayout(
   );
 }
 
+export function sidebarPanelSlots(open: readonly PanelId[], promoted?: PanelId) {
+  const ordered =
+    promoted && open.includes(promoted) && open.length > SIDEBAR_PANEL_LIMIT
+      ? [promoted, ...open.filter((id) => id !== promoted)]
+      : open;
+  return {
+    visible: ordered.slice(0, SIDEBAR_PANEL_LIMIT),
+    hidden: ordered.slice(SIDEBAR_PANEL_LIMIT),
+  };
+}
+
 export interface SidebarLayoutState {
+  sidebarSlots: ReturnType<typeof sidebarPanelSlots>;
   panelPositions: PanelPositionMap;
   overlayOpen: boolean;
   sidebarWidth: number;
@@ -410,7 +423,8 @@ function resolveSidebarLayout(
   // one global eight-row estimate under-reserves them and makes lower persistent
   // content unreachable. The per-panel table mirrors each variant's maximum
   // rendered rows while retaining the existing finite wrap ceiling.
-  const sidebarTwinRowCount = sumSidebarTwinRowCount(openSidebarPanels);
+  const sidebarSlots = sidebarPanelSlots(openSidebarPanels, state.sidebarPromotedPanel);
+  const sidebarTwinRowCount = sumSidebarTwinRowCount(sidebarSlots.visible);
 
   return {
     panelPositions,
@@ -420,6 +434,7 @@ function resolveSidebarLayout(
     mainColumnWidth: termCols - sidebarWidth,
     effectiveSwarmOnSidebar,
     sidebarTwinRowCount,
+    sidebarSlots,
   };
 }
 

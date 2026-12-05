@@ -31,7 +31,6 @@
  */
 
 import { writeClipboardText } from '@wrongstack/runtime/clipboard';
-import { render } from 'ink-testing-library';
 import { describe, expect, it, vi } from 'vitest';
 import { createAppKeyHandler } from '../src/app-key-handler.js';
 import { mountedTextRuns } from '../src/cell-selection.js';
@@ -39,25 +38,16 @@ import {
   copyableTextForEntries,
   copyableTextForEntry,
 } from '../src/components/history/copy-icon.js';
-import type { RenderGroup } from '../src/components/history/tool-group.js';
 import type { HistoryEntry } from '../src/components/history.js';
 import type { KeyEvent } from '../src/components/input.js';
 import {
-  assembleSelectionText,
   buildMountedCardSpans,
   type HistoryScrollController,
-  isOutOfBand,
-  type MountedCardSpan,
-  normalizeSelection,
-  ScrollableHistory,
   SELECTION_COPY_ID,
-  type SelectionRect,
-  selectionHitAt,
-  selectionTouchedEntryIds,
 } from '../src/components/scrollable-history.js';
-import { EntryHeightCache } from '../src/height-cache.js';
 import { SCROLLBAR_HIT_WIDTH } from '../src/hit-test.js';
 import { parseMouseEvent } from '../src/mouse.js';
+import { mountHistory, textEntry, tick } from './helpers/drag-selection-mount.js';
 import { createTestState } from './helpers/create-test-state.js';
 
 // Capture every clipboard write so we can assert exact text + call count.
@@ -87,259 +77,31 @@ const HELPERS_NOT_INTERNAL = (() => {
   // unrelated tests. If this block ever throws, the helpers were renamed in
   // scrollable-history.tsx without re-exporting them.
   if (typeof buildMountedCardSpans !== 'function') throw new Error('buildMountedCardSpans missing');
-  if (typeof selectionHitAt !== 'function') throw new Error('selectionHitAt missing');
-  if (typeof normalizeSelection !== 'function') throw new Error('normalizeSelection missing');
-  if (typeof selectionTouchedEntryIds !== 'function')
-    throw new Error('selectionTouchedEntryIds missing');
-  if (typeof assembleSelectionText !== 'function') throw new Error('assembleSelectionText missing');
-  if (typeof isOutOfBand !== 'function') throw new Error('isOutOfBand missing');
   return true;
 })();
 
-// ── Pure helpers ─────────────────────────────────────────────────────────
-
-describe('isOutOfBand', () => {
-  it('flags columns outside the rendered card band', () => {
-    // The rendered band width is `viewportWidth - SCROLLBAR_HIT_WIDTH`,
-    // captured in `termWidth` inside ScrollableHistory. Everything inside the
-    // band is selectable; only the band-relative extremes are rejected.
-    expect(isOutOfBand(-1, 80)).toBe(true);
-    expect(isOutOfBand(0, 80)).toBe(false);
-    expect(isOutOfBand(79, 80)).toBe(false);
-    expect(isOutOfBand(80, 80)).toBe(true);
-  });
-});
-
-describe('normalizeSelection', () => {
-  it('orders endpoints regardless of drag direction', () => {
-    const a = { row: 5, col: 12 };
-    const b = { row: 3, col: 18 };
-    const rect = normalizeSelection(a, b, true);
-    expect(rect).toEqual({
-      topLeft: { row: 3, col: 12 },
-      bottomRight: { row: 5, col: 18 },
-      inProgress: true,
-    });
-  });
-});
-
-describe('buildMountedCardSpans + selectionHitAt', () => {
-  // Build a tiny, deterministic render-group list spanning two cards. Heights
-  // are pinned through the height cache so the visibleClip math is stable.
-  function fakeGroup(id: number): RenderGroup {
-    return { type: 'single', entry: { id, kind: 'assistant', text: 'x' } };
-  }
-  const cache = new EntryHeightCache();
-  cache.sync([10, 11]);
-  cache.record(10, 3);
-  cache.record(11, 2);
-  const spans: MountedCardSpan[] = buildMountedCardSpans({
-    renderGroups: [fakeGroup(10), fakeGroup(11)],
-    heightCache: cache,
-    scrolled: false,
-    clip: 0,
-    tailRows: 0,
-    viewportRows: 10,
-  });
-
-  it('returns per-card viewport spans covering the mounted rows', () => {
-    // Pinned frames with mounted stack shorter than the viewport park the
-    // first card at row `vp - mountedRows`. With total mountedRows=5 and
-    // viewportRows=10, the slack is 5, so card 10 occupies rows 5..8 and
-    // card 11 occupies rows 8..10 — mirroring the flex-end Ink layout.
-    expect(spans).toEqual([
-      { entryId: 10, viewportStartRow: 5, viewportEndRow: 8, totalRows: 3 },
-      { entryId: 11, viewportStartRow: 8, viewportEndRow: 10, totalRows: 2 },
-    ]);
-  });
-
-  it('finds the card whose viewport row range contains the cell', () => {
-    expect(selectionHitAt(5, spans)).toEqual({ entryId: 10 });
-    expect(selectionHitAt(7, spans)).toEqual({ entryId: 10 });
-    expect(selectionHitAt(8, spans)).toEqual({ entryId: 11 });
-    expect(selectionHitAt(9, spans)).toEqual({ entryId: 11 });
-  });
-
-  it('returns null for gaps and out-of-viewport rows', () => {
-    expect(selectionHitAt(-1, spans)).toBeNull();
-    expect(selectionHitAt(99, spans)).toBeNull();
-  });
-});
-
-describe('selectionTouchedEntryIds', () => {
-  const cards = [
-    { entryId: 10, viewportStartRow: 0, viewportEndRow: 3 },
-    { entryId: 11, viewportStartRow: 4, viewportEndRow: 6 },
-  ];
-
-  it('returns the card when the rect touches even ONE of its rows', () => {
-    const rect: SelectionRect = {
-      topLeft: { row: 1, col: 4 },
-      bottomRight: { row: 1, col: 12 },
-      inProgress: false,
-    };
-    // Block-based: a single-row touch claims the whole block — the id is all
-    // that survives; no row/col clipping exists anymore.
-    expect(selectionTouchedEntryIds({ selection: rect, cards })).toEqual([10]);
-  });
-
-  it('returns every touched card in viewport order across a multi-card drag', () => {
-    const rect: SelectionRect = {
-      topLeft: { row: 2, col: 10 },
-      bottomRight: { row: 5, col: 30 },
-      inProgress: false,
-    };
-    // Rows 2..5 touch card 10 (rows 0..2) and card 11 (rows 4..5); the ids
-    // come back in document order regardless of drag direction.
-    expect(selectionTouchedEntryIds({ selection: rect, cards })).toEqual([10, 11]);
-  });
-
-  it('returns no ids when the selection lands in a gap', () => {
-    const rect: SelectionRect = {
-      topLeft: { row: 3, col: 0 },
-      bottomRight: { row: 3, col: 79 },
-      inProgress: false,
-    };
-    expect(selectionTouchedEntryIds({ selection: rect, cards })).toEqual([]);
-  });
-});
-
-describe('assembleSelectionText', () => {
-  const CARD_TEXT = 'line one\nline two\nline three';
-  const entries = new Map<number, HistoryEntry>([
-    [42, { id: 42, kind: 'assistant', text: CARD_TEXT }],
-  ]);
-
-  it('returns "" when no blocks are touched', () => {
-    expect(assembleSelectionText({ entryIds: [], entriesById: entries })).toBe('');
-  });
-
-  it('copies the WHOLE block from a partial touch — no row/col slicing', () => {
-    // The core block contract: one touched block = its full copyable text,
-    // regardless of which rows/cols the drag actually passed over.
-    expect(assembleSelectionText({ entryIds: [42], entriesById: entries })).toBe(CARD_TEXT);
-  });
-
-  it('joins distinct blocks in the given order with the "---" card boundary', () => {
-    const entries2 = new Map<number, HistoryEntry>([
-      [42, { id: 42, kind: 'assistant', text: 'A' }],
-      [43, { id: 43, kind: 'assistant', text: 'B' }],
-    ]);
-    expect(assembleSelectionText({ entryIds: [42, 43], entriesById: entries2 })).toBe('A\n---\nB');
-  });
-
-  it('returns "" when the underlying entry is no longer in the map', () => {
-    expect(assembleSelectionText({ entryIds: [999], entriesById: entries })).toBe('');
-  });
-
-  it('skips unknown ids but keeps the known blocks around them', () => {
-    const entries2 = new Map<number, HistoryEntry>([
-      [42, { id: 42, kind: 'assistant', text: 'A' }],
-      [44, { id: 44, kind: 'assistant', text: 'C' }],
-    ]);
-    expect(assembleSelectionText({ entryIds: [42, 999, 44], entriesById: entries2 })).toBe(
-      'A\n---\nC',
-    );
-  });
-
-  it('expands every member of a compact tool group as ONE block', () => {
-    const groupEntries = new Map<number, HistoryEntry>([
-      [50, { id: 50, kind: 'assistant', text: 'first' }],
-      [51, { id: 51, kind: 'assistant', text: 'second' }],
-    ]);
-    const toolGroupsByHeadId = new Map<number, readonly number[]>([[50, [50, 51]]]);
-    const expected = JSON.stringify([groupEntries.get(50), groupEntries.get(51)], null, 2);
-    expect(
-      assembleSelectionText({ entryIds: [50], entriesById: groupEntries, toolGroupsByHeadId }),
-    ).toContain(expected);
-  });
-});
-
-// ── Component-level ──────────────────────────────────────────────────────
-
-interface MountedHandle {
-  controller: HistoryScrollController;
-  copyIconCol: number;
-  entries: readonly HistoryEntry[];
-  lastFrame: () => string;
-  unmount: () => void;
-}
-
-/** Mount a minimal ScrollableHistory and wait one frame so the controller
- *  ref is populated. We use `viewportRows={1}` with single-line entries so
- *  every card mounts deterministically at row 0 — ink-testing-library's
- *  `measureElement` returns 0 (no real yoga), which collapses `pinnedSlack`
- *  to `vp` under larger viewports and pushes all cards off-screen. With
- *  `viewportRows={1}` the slack is always 0 and the first card's icon row
- *  is always row 0. */
-function mountHistory(entries: readonly HistoryEntry[], maxWidth = 120): MountedHandle {
-  const controllerRef: { current: HistoryScrollController | null } = { current: null };
-  const app = render(
-    <ScrollableHistory
-      entries={[...entries]}
-      viewportRows={1}
-      controllerRef={controllerRef}
-      maxWidth={maxWidth}
-      autonomyMode="off"
-      multiDiffSummaryThreshold={5}
-    />,
-  );
-  // Force a frame so useEffect runs and controllerRef is populated.
-  app.rerender(
-    <ScrollableHistory
-      entries={[...entries]}
-      viewportRows={1}
-      controllerRef={controllerRef}
-      maxWidth={maxWidth}
-      autonomyMode="off"
-      multiDiffSummaryThreshold={5}
-    />,
-  );
-  if (controllerRef.current === null) throw new Error('controllerRef not populated');
-  return {
-    controller: controllerRef.current,
-    copyIconCol: Math.min(app.stdout.columns, maxWidth) - SCROLLBAR_HIT_WIDTH,
-    entries,
-    lastFrame: () => app.frames[app.frames.length - 1] ?? '',
-    unmount: () => app.unmount(),
-  };
-}
-
-function textEntry(id: number, text: string): HistoryEntry {
-  return { id, kind: 'assistant', text };
-}
-
-const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
-
 describe('Selection highlight band (external-store rail feedback)', () => {
-  // The rail occupies the last SCROLLBAR_HIT_WIDTH columns of the history
-  // row: [copy][gap][inspect][band][track]. We assert on the last two columns —
-  // the band glyph and the untouched track cell — so the test stays robust to
-  // the icon glyphs.
-  // The rail row is located BY THE CARD TEXT, not by output-line index: the
-  // frame's first line need not be the card's row (leading blank rows or any
-  // future layout change), but the rail always renders alongside the card's
-  // own text row, so finding the line containing the card text and taking
-  // its last two cells targets the band regardless of vertical placement.
-  const railTail = (frame: string, cardText: string): string =>
-    frame
-      .split('\n')
-      .find((line) => line.includes(cardText))
-      ?.slice(-2) ?? '';
+  // Find the card's row by text and address the band and track by column.
+  // A quiet rail may have no visible cells for the renderer to retain.
+  const railTail = (frame: string, cardText: string, copyIconCol: number): string => {
+    const line = frame.split('\n').find((row) => row.includes(cardText));
+    if (line === undefined) throw new Error(`Missing card: ${cardText}`);
+    return line.padEnd(copyIconCol + 3).slice(copyIconCol + 1, copyIconCol + 3);
+  };
 
   it('fills the rail gap column during a drag and clears it on commit, without touching card text', async () => {
     writeClipboardTextMock.mockClear();
     const card = 'alpha bravo charlie';
     const h = mountHistory([textEntry(1, card)]);
     try {
-      const before = railTail(h.lastFrame(), card);
+      const before = railTail(h.lastFrame(), card, h.copyIconCol);
       expect(before[0]).toBe(' '); // gap column empty before the drag
 
       h.controller.beginSelection(0, 0);
       h.controller.extendSelection(0, 4);
       await tick();
 
-      const during = railTail(h.lastFrame(), card);
+      const during = railTail(h.lastFrame(), card, h.copyIconCol);
       expect(during[0]).toBe('█'); // head-row band glyph in the gap column
       expect(during[1]).toBe(before[1]); // track column untouched by the band
       // The card body is unchanged — the band re-renders only the rail.
@@ -349,7 +111,7 @@ describe('Selection highlight band (external-store rail feedback)', () => {
       expect(ok).toBe(true);
       await tick();
 
-      expect(railTail(h.lastFrame(), card)[0]).toBe(' '); // band cleared on commit
+      expect(railTail(h.lastFrame(), card, h.copyIconCol)[0]).toBe(' '); // band cleared on commit
     } finally {
       h.unmount();
     }
@@ -361,7 +123,7 @@ describe('Selection highlight band (external-store rail feedback)', () => {
     try {
       h.controller.beginSelection(1, 0); // row 1 is blank — no card there
       await tick();
-      expect(railTail(h.lastFrame(), card)[0]).toBe(' ');
+      expect(railTail(h.lastFrame(), card, h.copyIconCol)[0]).toBe(' ');
     } finally {
       h.unmount();
     }

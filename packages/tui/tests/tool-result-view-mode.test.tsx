@@ -22,16 +22,13 @@ describe('tool result view modes', () => {
     const minimal = render(<Entry entry={tool} termWidth={90} toolResultViewMode="minimal" />);
     expect(minimal.lastFrame()).toContain('extension_tool');
     expect(minimal.lastFrame()).toContain('▲  ▼');
-    // Collapsed cards close the rail (`└─ `) instead of opening a
-    // continuation one (`╭─ `) — b315ce08c inverted BOTH assertions into
-    // `not.toMatch`, which no frame can satisfy: the header always starts
-    // with one lead or the other.
-    expect(minimal.lastFrame()).toMatch(/^└─/u);
+    expect(minimal.lastFrame()).toMatch(/^ +▲/u);
+    expect(minimal.lastFrame()?.split('\n')).toHaveLength(1);
     expect(minimal.lastFrame()).not.toContain('first line');
     minimal.unmount();
 
     const normal = render(<Entry entry={tool} termWidth={90} toolResultViewMode="normal" />);
-    expect(normal.lastFrame()).toMatch(/^╭─/u);
+    expect(normal.lastFrame()).not.toMatch(/[╭╰│]/u);
     expect(normal.lastFrame()).toContain('first line second line third line');
     expect(normal.lastFrame()).not.toContain('canonical tail');
     normal.unmount();

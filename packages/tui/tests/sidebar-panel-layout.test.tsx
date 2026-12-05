@@ -44,7 +44,7 @@ describe('routed sidebar panel layout', () => {
       displayText: `ITEM${index + 1}`,
     }));
     const initial = createTestState({ queuePanelOpen: true, sidebarFocused: true });
-    function sidebar(offset: number) {
+    function sidebar(offset: number, overflow = false) {
       const props = {
         host: { agent: { ctx: {} } },
         runtime: {
@@ -60,7 +60,7 @@ describe('routed sidebar panel layout', () => {
         sidebarScrollOffset: offset,
         sidebarMaxScroll: 31,
         sidebarSlotVisible: (id: string) => id === 'queue',
-        hiddenSidebarPanelCount: 0,
+        sidebarSlots: { visible: ['queue'], hidden: overflow ? ['sessions', 'connections'] : [] },
         sidebarConnectionsData: [],
       } as unknown as React.ComponentProps<typeof AppViewSidebar>;
       return <AppViewSidebar {...props} />;
@@ -76,6 +76,12 @@ describe('routed sidebar panel layout', () => {
       expect(view.lastFrame()).toContain('ITEM8');
       expect(view.lines()).toHaveLength(rows);
       expect(view.lines().at(-1)).toContain('Shift+Tab');
+      view.rerender(sidebar(4, true));
+      await settle();
+      expect(view.lastFrame()).toContain('ITEM8');
+      expect(view.lines()).toHaveLength(rows);
+      expect(view.lines().at(-1)).toContain('Sessions');
+      expect(view.lines().at(-1)).toContain('↵');
     } finally {
       view.unmount();
     }

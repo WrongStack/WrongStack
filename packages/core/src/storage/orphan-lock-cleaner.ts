@@ -49,7 +49,10 @@ export async function cleanOrphanLocks(
         const lockStat = await fsp.stat(lockPath).catch(() => null);
         if (lockStat) {
           const raw = await fsp.readFile(lockPath, 'utf8').catch(() => '');
-          const pid = parseInt(raw.trim(), 10);
+          // A recorded pid is the whole content; parseInt alone took any text
+          // that merely starts with digits ("1.4.5") as one (F2960).
+          const recorded = raw.trim();
+          const pid = /^\d+$/.test(recorded) ? Number(recorded) : Number.NaN;
           if (Number.isInteger(pid) && pid > 0) {
             if (!pidAlive(pid)) {
               // Owning process is dead, remove stale lock

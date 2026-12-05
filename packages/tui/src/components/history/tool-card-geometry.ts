@@ -12,9 +12,9 @@
 
 import { displayWidth } from '../../terminal-width.js';
 
-/** Card lead for a card that owns a body (`hasBody`), and for a closed one. */
-export const CARD_LEAD_OPEN = '╭─ ';
-export const CARD_LEAD_CLOSED = '└─ ';
+/** Borderless indent; preserves the existing view-control hit columns. */
+export const CARD_LEAD_OPEN = '   ';
+export const CARD_LEAD_CLOSED = CARD_LEAD_OPEN;
 
 /** "Show less" (▲) and "show more" (▼) controls: glyph plus two spaces. */
 export const VIEW_CONTROL_LESS = '▲  ';

@@ -255,6 +255,10 @@
   font-size: 11px;
   color: var(--accent);
 }
+.skill-document-editor:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 16%, transparent);
+}
 .skill-document-editor > textarea {
   resize: vertical;
   min-height: 400px;

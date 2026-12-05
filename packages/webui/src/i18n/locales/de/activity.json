@@ -6211,6 +6211,10 @@
       "task": "Aufgabe",
       "sampleOnly": "Wechsle zum Live-Campus, um diesen Bereich zu öffnen.",
       "noFiles": "Keine aktuelle Dateiaktivität.",
+      "card": {
+        "missing": "Zu dieser Aufgabe wurde keine Kanban-Karte gefunden.",
+        "ambiguous": "Mehrere Karten passen zu dieser Aufgabe. Öffne die Karte über ihr Board."
+      },
       "noModels": "Aktive Agenten haben keine Modellrouten gemeldet.",
       "noReceipts": "Noch keine Werkzeugprotokolle.",
       "noMatches": "Keine Treffer.",

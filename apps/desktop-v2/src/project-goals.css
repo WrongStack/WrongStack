@@ -77,6 +77,9 @@
 .goal-percent {
   color: var(--accent);
   font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 .goal-catalog small {
   grid-column: 1 / -1;
@@ -85,9 +88,10 @@
   max-width: 850px;
   margin: 28px auto;
   padding: 24px;
-  background: var(--raised);
-  border: 1px solid var(--border);
+  background: var(--ds-raised, var(--raised));
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
+  box-shadow: var(--ds-shadow-xs);
 }
 .goal-create h2 {
   margin-bottom: 5px;

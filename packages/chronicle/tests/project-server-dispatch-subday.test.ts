@@ -144,6 +144,26 @@ describe('dispatchChronicle query summary window alignment', () => {
       expect(unfiltered.total).toBe(3);
       expect(unfiltered.summary.completedTools).toBe(2);
       expect(unfiltered.summary.failedTools).toBe(1);
+
+      await dispatchChronicle(host, 'append', {
+        inputs: [
+          eventInput({ occurredAt: '2026-07-24T00:00:00.000Z' }),
+          eventInput({ occurredAt: '2026-07-24T23:59:59.999Z' }),
+        ],
+      });
+      // Bounds are compared as strings, not parsed instants. The alternate
+      // spellings below each exclude one of the canonical boundary events.
+      for (const [label, from, to, expected] of [
+        ['canonical day', '2026-07-24T00:00:00.000Z', '2026-07-24T23:59:59.999Z', 4],
+        ['date-only lower bound', '2026-07-24', '2026-07-24T23:59:59.999Z', 4],
+        ['short midnight fraction', '2026-07-24T00:00:00.0Z', '2026-07-24T23:59:59.999Z', 3],
+        ['extended end fraction', '2026-07-24T00:00:00.000Z', '2026-07-24T23:59:59.9990Z', 3],
+      ] as const) {
+        const result = await dispatchChronicle(host, 'query', { query: { from, to } });
+        expect.soft(result.total, `${label}: matched events`).toBe(expected);
+        expect.soft(result.events, `${label}: returned events`).toHaveLength(expected);
+        expect.soft(result.summary.families.tool, `${label}: tool summary`).toBe(expected);
+      }
     } finally {
       metricsStore.close();
       journal.close();

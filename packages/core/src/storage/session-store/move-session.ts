@@ -170,6 +170,9 @@ export async function executeAdoptMovedSession(
       uncompressedSize: located.size,
     });
   } else {
+    // Moving a session out tombstoned its id here; a plain summary row never
+    // overrides a tombstone, so a session moved back stayed hidden (F2950).
+    await host.undeleteInIndex?.(id);
     await host.appendToIndex(summary);
   }
   host.clearLoadCache(id);

@@ -78,7 +78,7 @@ describe('liveToolStreamCopyHit', () => {
       startRow: 3,
       endRow: 4,
       iconCol: 57,
-      inspectCol: 59,
+      inspectCol: 55,
     });
   });
 

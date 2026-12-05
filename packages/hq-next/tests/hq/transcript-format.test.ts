@@ -212,4 +212,21 @@ describe('formatClock', () => {
   it('formats a valid ISO timestamp', () => {
     expect(formatClock('2026-07-08T12:34:56Z')).toMatch(/\d/);
   });
+
+  it.each(['13:34:56', '00:34:56'])('displays local %s in 24-hour time under en-US', (time) => {
+    const format = Date.prototype.toLocaleTimeString;
+    // Set the locale without replacing the platform's time formatting.
+    const spy = vi.spyOn(Date.prototype, 'toLocaleTimeString').mockImplementation(function (
+      this: Date,
+      _locales,
+      options,
+    ) {
+      return format.call(this, 'en-US', options);
+    });
+    try {
+      expect(formatClock(`2026-07-08T${time}`)).toBe(time);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

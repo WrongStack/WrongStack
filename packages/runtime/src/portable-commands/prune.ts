@@ -1,4 +1,4 @@
-import type { SlashCommand } from '@wrongstack/contracts/types';
+import type { SessionStore, SessionSummary, SlashCommand } from '@wrongstack/contracts/types';
 import type { CheckpointGcResult } from '@wrongstack/core/storage';
 import { color } from '@wrongstack/core/utils';
 import type { SessionCommandHost } from './host.js';
@@ -8,6 +8,33 @@ function parseMaxAgeDays(parts: readonly string[]): number {
   const numPart = parts.find((p) => /^\d+$/.test(p));
   if (!numPart) return 30;
   return Math.max(1, Math.min(365, Number.parseInt(numPart, 10)));
+}
+
+/**
+ * Every session, for the dry-run preview. Pages through `listPage` (bounded
+ * pages, so a catalog-backed store never sends one oversized IPC frame);
+ * stores without it fall back to their scan pool bound (SESSION_FILTER_POOL_LIMIT).
+ */
+async function listAllForPreview(store: SessionStore): Promise<SessionSummary[]> {
+  const listPage = store.listPage?.bind(store);
+  if (!listPage) return store.list(10_000);
+  // A continuation is bound to the first page's revision; a catalog that
+  // changes mid-walk throws, so start over (a few times) before giving up.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const first = await listPage({ limit: 200 });
+      const all = [...first.sessions];
+      let offset = first.nextOffset;
+      while (offset !== null) {
+        const page = await listPage({ limit: 200, offset, expectedRevision: first.revision });
+        all.push(...page.sessions);
+        offset = page.nextOffset !== null && page.nextOffset > offset ? page.nextOffset : null;
+      }
+      return all;
+    } catch (err) {
+      if (attempt >= 3) throw err;
+    }
+  }
 }
 
 export function buildPruneCommand(opts: SessionCommandHost): SlashCommand {
@@ -91,7 +118,9 @@ export function buildPruneCommand(opts: SessionCommandHost): SlashCommand {
         }
         // For dry-run, list sessions that would be pruned.
         const cutoff = Date.now() - maxAgeDays * 86_400_000;
-        const list = await opts.sessionStore.list(1000);
+        // list() is newest-first: the 1000 newest hid exactly the stale tail a
+        // real /prune deletes (F2971).
+        const list = await listAllForPreview(opts.sessionStore);
         // The store prunes by a transcript's last write, not its start: a
         // session started long ago but used yesterday is kept, so it must not
         // be listed here either.

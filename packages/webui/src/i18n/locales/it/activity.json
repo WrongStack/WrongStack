@@ -6211,6 +6211,10 @@
       "task": "Attività",
       "sampleOnly": "Passa al campus in diretta per aprire questo spazio.",
       "noFiles": "Nessuna attività recente sui file.",
+      "card": {
+        "missing": "Nessuna scheda Kanban trovata per questa attività.",
+        "ambiguous": "Più schede corrispondono a questa attività. Apri la scheda dalla sua bacheca."
+      },
       "noModels": "Gli agenti attivi non hanno segnalato modelli.",
       "noReceipts": "Nessuna esecuzione di strumenti registrata.",
       "noMatches": "Nessuna corrispondenza.",

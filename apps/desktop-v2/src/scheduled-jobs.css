@@ -1,8 +1,10 @@
 .scheduled-jobs {
   margin: 0 16px 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
+  padding: 9px 12px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs);
   font-size: 13px;
 }
 .scheduled-jobs.overdue {

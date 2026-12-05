@@ -13,10 +13,11 @@
   width: 128px;
   height: 86px;
   padding: 7px;
-  background: var(--raised);
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
-  opacity: 0.9;
+  background: var(--ds-overlay, var(--raised));
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  box-shadow: var(--ds-shadow-sm);
+  opacity: 0.94;
   cursor: crosshair;
 }
 .graph-minimap rect {
@@ -36,13 +37,13 @@
   margin-top: 18px;
 }
 .atlas-symbol-signature {
-  font: 11px / 1.8 var(--user-font-code, Consolas, monospace);
+  font: 11.5px / 1.75 var(--user-font-code, Consolas, monospace);
   overflow: auto;
   white-space: pre-wrap;
   padding: 13px;
-  background: var(--base);
-  border: 1px solid var(--border);
-  border-radius: var(--corner-xs);
+  background: var(--ds-sunken, var(--base));
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-sm);
   color: var(--text);
 }
 .atlas-node-facts {

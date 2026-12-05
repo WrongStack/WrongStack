@@ -153,4 +153,52 @@ describe('windowThemeRows', () => {
     expect(w.rows.some((r) => r.kind === 'option' && r.index === 2)).toBe(true);
     expect(visible[2]!.id).toBe('tokyo-night-moon');
   });
+
+  it('never starts a window on a family-opening option without its header', () => {
+    // Regression: upward growth added single rows with no header rule, so a
+    // spare row above the focused family's header pulled in the previous
+    // family's ONLY option alone. The window then began with an unlabelled
+    // option sitting directly above another family's header — the exact
+    // mislabelling the windowing contract forbids. Flexoki, Japanese and
+    // Nightfox are single-preset families in the real catalogue, and
+    // type-to-filter narrows families further, so this needs no synthetic data
+    // to reach.
+    for (const budget of [2, 3, 4, 5, 6, 7, 8, 10, 12]) {
+      for (let selected = 0; selected < THEME_OPTIONS.length; selected++) {
+        const w = windowThemeRows(rows, selected, budget);
+        const first = w.rows[0];
+        // The documented exception: the header loses when header..focus cannot
+        // fit, and the window starts on the focused row itself.
+        if (!first || first.kind !== 'option' || first.index === selected) continue;
+        const pos = rows.indexOf(first);
+        expect(rows[pos - 1]?.kind, `budget ${budget}, selected ${selected}`).not.toBe('header');
+      }
+    }
+  });
+
+  it('keeps the focused family header when one spare row exists above it', () => {
+    // A single-preset family (Flexoki) sits directly above the focused
+    // family's header, so the row model is: #Alpha · Alpha · #Beta · B1 · B2.
+    const alphaOption = THEME_OPTIONS.find((option) => option.family === 'Flexoki');
+    const betaOptions = THEME_OPTIONS.filter((option) => option.family === 'Catppuccin');
+    expect(alphaOption).toBeDefined();
+    expect(betaOptions.length).toBeGreaterThanOrEqual(2);
+    const synthetic: ThemeRow[] = [
+      { kind: 'header', family: 'Flexoki' },
+      { kind: 'option', index: 0, option: alphaOption! },
+      { kind: 'header', family: 'Catppuccin' },
+      { kind: 'option', index: 1, option: betaOptions[0]! },
+      { kind: 'option', index: 2, option: betaOptions[1]! },
+    ];
+    const w = windowThemeRows(synthetic, 1, 4);
+    // The spare row cannot buy a useful labelled row, so it stays unused
+    // rather than rendering Flexoki's orphaned option above Catppuccin's
+    // header.
+    expect(w.rows.map((r) => (r.kind === 'header' ? `#${r.family}` : r.option.name))).toEqual([
+      '#Catppuccin',
+      betaOptions[0]!.name,
+      betaOptions[1]!.name,
+    ]);
+    expect(w.rows.length).toBeLessThanOrEqual(4);
+  });
 });

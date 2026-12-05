@@ -53,8 +53,11 @@ import {
   rememberToolResultFingerprint,
 } from '../utils/tool-result-fingerprint.js';
 import { toolErrorResult } from './tool-error-taxonomy.js';
-import { ToolExecutorCore } from './tool-executor-core.js';
-import { validateToolInputAndHooks } from './tool-executor-guard.js';
+import { ToolExecutorCore, type ToolUseAuthorization } from './tool-executor-core.js';
+import {
+  type PreExecutionValidationResult,
+  validateToolInputAndHooks,
+} from './tool-executor-guard.js';
 import {
   deniedResult,
   errorWantsContract,
@@ -246,7 +249,19 @@ export class ToolExecutor extends ToolExecutorCore {
         }
       }
 
-      const guard = await validateToolInputAndHooks(tool, use, ctx, this.opts);
+      const guardProgress: { preToolUseRan: boolean; use?: ToolUseBlock | undefined } = {
+        preToolUseRan: false,
+      };
+      let guard: PreExecutionValidationResult;
+      try {
+        guard = await validateToolInputAndHooks(tool, use, ctx, this.opts, guardProgress);
+      } catch (err) {
+        // A step after PreToolUse threw (tool.validate, the Kanban board read):
+        // the tool will not run, so claim-taking hooks must still release (F3020).
+        if (guardProgress.preToolUseRan)
+          await this.toolSkipped(tool, guardProgress.use ?? use, ctx, toErrorMessage(err));
+        throw err;
+      }
       if (!guard.ok) {
         const result = guard.errorResult!;
         // A refusal AFTER PreToolUse (later hook deny, tool.validate, Kanban
@@ -261,7 +276,16 @@ export class ToolExecutor extends ToolExecutorCore {
       use = guard.use;
       const preToolContext = guard.preToolContext;
       const boundary = guard.boundary ?? { decision: 'allow' as const };
-      const gate = await this.authorizeToolUse(tool, use, ctx, preToolContext, boundary, start);
+      let gate: ToolUseAuthorization;
+      try {
+        gate = await this.authorizeToolUse(tool, use, ctx, preToolContext, boundary, start);
+      } catch (err) {
+        // The tool will not run: a gate that throws (e.g. persisting an
+        // "always" answer fails) must still let claim-taking PreToolUse hooks
+        // release, as a denial does (F2980).
+        await this.toolSkipped(tool, use, ctx, toErrorMessage(err));
+        throw err;
+      }
       if (gate.kind === 'done') {
         if (gate.charge !== undefined) budget = this.budgetForString(gate.charge, budget);
         return gate.output;

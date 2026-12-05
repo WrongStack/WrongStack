@@ -25,7 +25,11 @@ import {
 } from './session-checkpoint-gc.js';
 import { captureCheckpoint, materializeCheckpoint } from './session-helpers.js';
 import { historyPageFromSummaries } from './session-history-page.js';
-import { type CreateSessionHost, executeCreateSession } from './session-store/create-session.js';
+import {
+  appendIndexUndeleteRow,
+  type CreateSessionHost,
+  executeCreateSession,
+} from './session-store/create-session.js';
 import { assertSessionCanBeDeleted } from './session-store/delete-session-guards.js';
 import { forkSession } from './session-store/fork-session.js';
 import {
@@ -116,6 +120,7 @@ export class DefaultSessionStore extends SessionStoreCore implements SessionStor
       invalidateShardManifestBySessionId: (...args) =>
         this.invalidateShardManifestBySessionId(...args),
       appendToIndex: (...args) => this.appendToIndex(...args),
+      undeleteInIndex: (id) => appendIndexUndeleteRow(this.asCreateHost(), id),
     };
   }
 

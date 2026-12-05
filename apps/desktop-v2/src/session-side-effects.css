@@ -45,12 +45,14 @@
   align-items: center;
   gap: 28px;
   flex-wrap: wrap;
-  border-block: 1px solid var(--border);
+  border-block: 1px solid var(--ds-border-subtle, var(--border));
   padding: 18px 0;
   margin: 24px 0;
 }
 .effects-summary strong {
   font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   margin-right: 8px;
 }
 .effects-summary small {
@@ -91,8 +93,10 @@
   color: var(--muted);
 }
 .effects-window-note {
-  padding: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-border, var(--border));
   border-left: 3px solid var(--accent);
+  border-radius: var(--corner-md);
   background: var(--accent-soft);
   color: var(--accent-ink);
   font-size: 13px;

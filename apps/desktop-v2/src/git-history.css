@@ -27,11 +27,23 @@
   align-items: center;
   gap: 8px;
   margin-left: auto;
-  background: var(--base);
-  border: 1px solid var(--border);
-  padding: 8px 10px;
-  border-radius: var(--corner-xs);
+  background: var(--ds-sunken, var(--base));
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  padding: 7px 10px;
+  border-radius: var(--corner-sm);
   min-width: 0;
+  transition:
+    border-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
+}
+.git-history-toolbar > label:hover {
+  border-color: var(--ds-border-strong);
+}
+.git-history-toolbar > label:focus-within {
+  border-color: var(--accent);
+  background: var(--base);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
 }
 .git-history-toolbar input {
   border: 0;
@@ -86,13 +98,17 @@
   align-items: start;
   gap: 13px;
   text-align: left;
-  padding: 19px 18px;
-  border-bottom: 1px solid var(--border);
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   position: relative;
+  transition: background-color 130ms var(--ds-ease);
 }
-.git-commit-list > button.selected-commit,
 .git-commit-list > button:hover {
-  background: var(--accent-soft);
+  background: var(--ds-hover);
+}
+.git-commit-list > button.selected-commit {
+  background: color-mix(in oklab, var(--accent-soft) 68%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 .git-commit-dot {
   width: 9px;

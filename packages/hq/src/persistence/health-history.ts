@@ -69,7 +69,7 @@ export class HqHealthHistory {
     });
   }
 
-  /** Seed memory from disk; points recorded meanwhile stay after them. */
+  /** Seed memory from disk, merging in points recorded meanwhile. */
   async load(now: number = Date.now()): Promise<void> {
     const prior = (await this.log.readAll().catch(() => [])).filter(isPoint);
     const live = this.series;
@@ -79,7 +79,15 @@ export class HqHealthHistory {
       list.push(point);
       seeded.set(point.key, list);
     }
-    for (const [key, points] of live) seeded.set(key, [...(seeded.get(key) ?? []), ...points]);
+    for (const [key, points] of live) {
+      // A live sample may already have been flushed while the log was loading.
+      const byTime = new Map<number, HqHealthPoint>();
+      for (const point of [...(seeded.get(key) ?? []), ...points]) {
+        byTime.set(Date.parse(point.at), point);
+      }
+      const merged = [...byTime].sort(([a], [b]) => a - b).map(([, point]) => point);
+      seeded.set(key, merged);
+    }
     this.series.clear();
     for (const [key, points] of seeded) {
       if (this.series.size >= MAX_MACHINES) break;

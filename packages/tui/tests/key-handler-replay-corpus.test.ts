@@ -64,6 +64,19 @@ it('navigates wrapped input at the main-column width when the sidebar is open', 
   expect(h.dispatch).not.toHaveBeenCalledWith({ type: 'historyDown' });
 });
 
+it('unfocuses the sidebar before Escape can close a routed panel', async () => {
+  const h = makeHandler(
+    createTestState({ sidebarFocused: true, queuePanelOpen: true }),
+    undefined,
+    {
+      terminalColumns: 120,
+      mainColumnWidth: 90,
+    },
+  );
+  await h.handler('', key({ escape: true }));
+  expect(h.dispatch.mock.calls.map(([action]) => action.type)).toEqual(['toggleSidebarFocus']);
+});
+
 const CASES: CorpusCase[] = [
   {
     name: 'ctrl+c escalates the interrupt ladder before any other route',

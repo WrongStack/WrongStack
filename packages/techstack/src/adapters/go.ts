@@ -130,7 +130,7 @@ function parseGoReplacements(content: string): Map<string, GoReplacement> {
       inBlock = false;
       continue;
     }
-    const candidate = inBlock ? line : line.startsWith('replace ') ? line.slice(8).trim() : '';
+    const candidate = inBlock ? line : /^replace[ \t]/.test(line) ? line.slice(8).trim() : '';
     const match = candidate.match(
       /^("[^"]+"|\S+)(?:\s+(v\S+))?\s+=>\s+("[^"]+"|\S+)(?:\s+(v\S+))?/,
     );

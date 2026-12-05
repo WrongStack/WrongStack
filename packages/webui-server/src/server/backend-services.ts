@@ -305,7 +305,9 @@ export async function createAgentServices(input: AgentServicesInput): Promise<Ag
   /** Refresh AutoCompactionMiddleware denominator when the active model changes. */
   const updateAutoCompactionMaxContext = createMaxContextUpdater({
     config,
-    getConfig: () => input.config,
+    // The LIVE config: input.config is the boot snapshot, so hot-reloaded
+    // context limits and provider records were ignored here (F3010).
+    getConfig: () => input.getConfig?.() ?? input.config,
     context,
     modelsRegistry,
     events,

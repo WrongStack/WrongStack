@@ -6211,6 +6211,10 @@
       "task": "Tâche",
       "sampleOnly": "Passez au campus en direct pour ouvrir cet espace.",
       "noFiles": "Aucune activité récente sur les fichiers.",
+      "card": {
+        "missing": "Aucune carte Kanban ne correspond à cette tâche.",
+        "ambiguous": "Plusieurs cartes correspondent à cette tâche. Ouvrez la carte depuis son tableau."
+      },
       "noModels": "Aucun modèle signalé par les agents actifs.",
       "noReceipts": "Aucune exécution d’outil enregistrée.",
       "noMatches": "Aucun résultat.",

@@ -166,13 +166,9 @@ if (options.all) {
 if (fullRunReason) console.log(`test:affected: running the full suite (${fullRunReason})`);
 if (options.list) process.exit(0);
 
-// Nothing to prove. Handing Vitest a skip list that covers every file it can
-// see makes it exit with "No test files found", which reads like a broken
-// setup rather than the good news it is.
-if (!fullRunReason && affectedCount === 0) {
-  console.log('test:affected: nothing to run — every cached file is unchanged and green.');
-  process.exit(0);
-}
+// Even when every cached file can be skipped, Vitest must discover new files.
+// A genuinely empty unfiltered selection is still a successful warm run.
+const allowEmpty = !fullRunReason && affectedCount === 0 && options.passthrough.length === 0;
 
 const configArgs = [];
 if (skip.length > 0) {
@@ -185,6 +181,7 @@ const args = [
   'vitest',
   'run',
   ...configArgs,
+  ...(allowEmpty ? ['--passWithNoTests'] : []),
   '--reporter=default',
   `--reporter=${recorder}`,
   ...options.passthrough,

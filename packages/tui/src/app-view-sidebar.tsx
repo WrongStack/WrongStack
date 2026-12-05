@@ -1,5 +1,5 @@
-import { type ReactElement, useCallback } from 'react';
-import { effectiveAgentSwarmPanelMode } from './app-ui-state.js';
+import { Fragment, type ReactElement, useCallback } from 'react';
+import { effectiveAgentSwarmPanelMode, type SidebarLayoutState } from './app-ui-state.js';
 import type { AppViewProps } from './app-view-contract.js';
 import type { usePlanPanelData } from './components/plan-panel.js';
 import { RightSidebar } from './components/sidebar.js';
@@ -29,8 +29,13 @@ import type {
   useSidebarWrongProxy,
 } from './hooks/use-sidebar-panel-data.js';
 import { Text } from './ink.js';
+import { displayWidth, truncateDisplay } from './terminal-width.js';
 import { getActiveThemeName, theme } from './theme.js';
 import type { PanelId } from './ui-contracts.js';
+
+function panelLabel(id: PanelId): string {
+  return id.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (start) => start.toUpperCase());
+}
 
 interface AppViewSidebarProps {
   host: AppViewProps['host'];
@@ -46,7 +51,7 @@ interface AppViewSidebarProps {
    */
   sidebarMaxScroll: number;
   sidebarSlotVisible: (id: PanelId) => boolean;
-  hiddenSidebarPanelCount: number;
+  sidebarSlots: SidebarLayoutState['sidebarSlots'];
   sidebarProcessData: ReturnType<typeof useSidebarProcessList>;
   sidebarConnectionsData: ReturnType<typeof useSidebarConnections>;
   sidebarKanbanData: ReturnType<typeof useSidebarKanban>;
@@ -71,7 +76,7 @@ export function AppViewSidebar({
   sidebarScrollOffset,
   sidebarMaxScroll,
   sidebarSlotVisible,
-  hiddenSidebarPanelCount,
+  sidebarSlots,
   sidebarProcessData,
   sidebarConnectionsData,
   sidebarKanbanData,
@@ -95,33 +100,121 @@ export function AppViewSidebar({
 
   if (sidebarWidth <= 0) return null;
 
-  // `effectiveSidebarRoutes` mirrors `sidebarSlotVisible` exactly: it is the
-  // set of F-key panels that are routed to the sidebar AND win a slot under
-  // SIDEBAR_PANEL_LIMIT this render. `SidebarContent` reads it to skip the
-  // persistent AGENT SWARM / MISSIONS / SESSIONS cards when their F twin is
-  // already mounted above — otherwise the user would see the same data
-  // rendered twice (once as a routed twin, once as a persistent card).
-  // Computed as a single Set here so the call sites stay declarative and
-  // the gating logic lives in one place.
-  const effectiveSidebarRoutes = new Set<PanelId>(
-    (
-      [
-        'projectPicker',
-        'fleet',
-        'agents',
-        'worktree',
-        'plan',
-        'todos',
-        'queue',
-        'processList',
-        'goal',
-        'sessions',
-        'coordinator',
-        'kanban',
-        'connections',
-      ] as const
-    ).filter((id) => sidebarSlotVisible(id)),
+  const { visible, hidden } = sidebarSlots;
+  const effectiveSidebarRoutes = new Set(visible.filter(sidebarSlotVisible));
+  const selected = Math.max(
+    0,
+    hidden.findIndex((id) => id === state.sidebarOverflowSelection),
   );
+  const selectedPanel = hidden[selected];
+  // Match the footer's one-cell inset; reserve the action key before fitting the name.
+  const footerWidth = sidebarWidth - 1;
+  const prefix = `←→ ${selected + 1}/${hidden.length} `;
+  const suffix = footerWidth >= 28 ? ' · ↵ show' : ' ↵';
+  const overflowHint = selectedPanel
+    ? state.sidebarFocused
+      ? `${prefix}${truncateDisplay(panelLabel(selectedPanel), footerWidth - displayWidth(prefix + suffix))}${suffix}`
+      : `+${hidden.length} more · Shift+Tab`
+    : undefined;
+  const panels: Record<PanelId, () => ReactElement> = {
+    projectPicker: () => (
+      <ProjectPickerSidebar
+        items={state.projectPicker.items}
+        selected={state.projectPicker.selected}
+        filter={state.projectPicker.filter}
+        hint={state.projectPicker.hint}
+        currentProject={agent.ctx.projectRoot}
+        width={sidebarContentWidth}
+      />
+    ),
+    fleet: () => (
+      <FleetPanelSidebar
+        entries={statusbar.entriesWithLeader}
+        runningCount={
+          Object.values(statusbar.entriesWithLeader).filter((e) => e.status === 'running').length
+        }
+        nowTick={activity.nowTick}
+        width={sidebarContentWidth}
+      />
+    ),
+    agents: () => (
+      <AgentsPanelSidebar
+        entries={statusbar.entriesWithLeader}
+        totalCost={state.fleetCost}
+        nowTick={activity.nowTick}
+        width={sidebarContentWidth}
+      />
+    ),
+    worktree: () => (
+      <WorktreePanelSidebar
+        worktrees={state.worktrees}
+        nowTick={activity.nowTick}
+        width={sidebarContentWidth}
+      />
+    ),
+    plan: () => (
+      <PlanPanelSidebar
+        openCount={sidebarPlanData.items.filter((item) => item.status === 'open').length}
+        inProgressCount={
+          sidebarPlanData.items.filter((item) => item.status === 'in_progress').length
+        }
+        doneCount={sidebarPlanData.items.filter((item) => item.status === 'done').length}
+        items={sidebarPlanData.items}
+        title={sidebarPlanData.title}
+        width={sidebarContentWidth}
+      />
+    ),
+    todos: () => <TodosPanelSidebar todos={liveTodos ?? []} width={sidebarContentWidth} />,
+    queue: () => <QueuePanelSidebar items={state.queue} width={sidebarContentWidth} />,
+    processList: () => (
+      <ProcessListPanelSidebar
+        activeCount={sidebarProcessData.activeCount}
+        totalCount={sidebarProcessData.totalCount}
+        processes={sidebarProcessData.processes}
+        width={sidebarContentWidth}
+      />
+    ),
+    goal: () => (
+      <GoalPanelSidebar
+        goal={state.goalSummary}
+        coordinatorRunning={state.goalRun?.monitorOpen ?? false}
+        width={sidebarContentWidth}
+      />
+    ),
+    sessions: () => (
+      <SessionsPanelSidebar
+        liveSessions={state.sessionsPanel.sessions}
+        resumeSessions={state.resumePicker.sessions}
+        currentSessionId={agent.ctx.session?.id}
+        width={sidebarContentWidth}
+      />
+    ),
+    coordinator: () => (
+      <CoordinatorPanelSidebar
+        running={state.coordinator.monitorOpen || (state.goalRun?.monitorOpen ?? false)}
+        activePhases={state.goalRun?.runningPhaseIds.length ?? 0}
+        completedPhases={
+          state.goalRun
+            ? Object.values(state.goalRun.phases).filter((p) => p.status === 'completed').length
+            : 0
+        }
+        phaseNames={state.goalRun ? Object.values(state.goalRun.phases).map((p) => p.name) : []}
+        elapsedMs={state.goalRun?.elapsedMs ?? 0}
+        width={sidebarContentWidth}
+      />
+    ),
+    kanban: () => (
+      <KanbanPanelSidebar
+        columns={sidebarKanbanData.columns}
+        totalActive={sidebarKanbanData.totalActive}
+        activeCardTitles={sidebarKanbanData.activeCardTitles}
+        width={sidebarContentWidth}
+      />
+    ),
+    connections: () => (
+      <ConnectionsPanelSidebar connections={sidebarConnectionsData} width={sidebarContentWidth} />
+    ),
+  };
 
   return (
     <RightSidebar
@@ -136,113 +229,16 @@ export function AppViewSidebar({
           <SidebarIpcIcons connections={sidebarConnectionsData} width={sidebarWidth} />
         )
       }
+      overflowHint={overflowHint}
     >
-      {/* Per-panel sidebar variants: render only when the panel is
-      open AND routed to 'sidebar' AND wins a slot under
-      SIDEBAR_PANEL_LIMIT (allocated above). Render order mirrors
-      PANEL_IDS exactly so the sidebar reads top-to-bottom in the
-      same sequence the settings picker lists the panels. */}
-      {sidebarSlotVisible('projectPicker') ? (
-        <ProjectPickerSidebar
-          items={state.projectPicker.items}
-          selected={state.projectPicker.selected}
-          filter={state.projectPicker.filter}
-          hint={state.projectPicker.hint}
-          currentProject={agent.ctx.projectRoot}
-          width={sidebarContentWidth}
-        />
+      {overflowHint && !state.sidebarFocused && !overview ? (
+        <Text color={theme.textMuted} wrap="truncate-end">
+          {overflowHint}
+        </Text>
       ) : null}
-      {sidebarSlotVisible('fleet') ? (
-        <FleetPanelSidebar
-          entries={statusbar.entriesWithLeader}
-          runningCount={
-            Object.values(statusbar.entriesWithLeader).filter((e) => e.status === 'running').length
-          }
-          nowTick={activity.nowTick}
-          width={sidebarContentWidth}
-        />
-      ) : null}
-      {sidebarSlotVisible('agents') ? (
-        <AgentsPanelSidebar
-          entries={statusbar.entriesWithLeader}
-          totalCost={state.fleetCost}
-          nowTick={activity.nowTick}
-          width={sidebarContentWidth}
-        />
-      ) : null}
-      {sidebarSlotVisible('worktree') ? (
-        <WorktreePanelSidebar
-          worktrees={state.worktrees}
-          nowTick={activity.nowTick}
-          width={sidebarContentWidth}
-        />
-      ) : null}
-      {sidebarSlotVisible('plan') ? (
-        <PlanPanelSidebar
-          openCount={sidebarPlanData.items.filter((item) => item.status === 'open').length}
-          inProgressCount={
-            sidebarPlanData.items.filter((item) => item.status === 'in_progress').length
-          }
-          doneCount={sidebarPlanData.items.filter((item) => item.status === 'done').length}
-          items={sidebarPlanData.items}
-          title={sidebarPlanData.title}
-          width={sidebarContentWidth}
-        />
-      ) : null}
-      {sidebarSlotVisible('todos') ? (
-        <TodosPanelSidebar todos={liveTodos ?? []} width={sidebarContentWidth} />
-      ) : null}
-      {sidebarSlotVisible('queue') ? (
-        <QueuePanelSidebar items={state.queue} width={sidebarContentWidth} />
-      ) : null}
-      {sidebarSlotVisible('processList') ? (
-        <ProcessListPanelSidebar
-          activeCount={sidebarProcessData.activeCount}
-          totalCount={sidebarProcessData.totalCount}
-          processes={sidebarProcessData.processes}
-          width={sidebarContentWidth}
-        />
-      ) : null}
-      {sidebarSlotVisible('goal') ? (
-        <GoalPanelSidebar
-          goal={state.goalSummary}
-          coordinatorRunning={state.goalRun?.monitorOpen ?? false}
-          width={sidebarContentWidth}
-        />
-      ) : null}
-      {sidebarSlotVisible('sessions') ? (
-        <SessionsPanelSidebar
-          liveSessions={state.sessionsPanel.sessions}
-          resumeSessions={state.resumePicker.sessions}
-          currentSessionId={agent.ctx.session?.id}
-          width={sidebarContentWidth}
-        />
-      ) : null}
-      {sidebarSlotVisible('coordinator') ? (
-        <CoordinatorPanelSidebar
-          running={state.coordinator.monitorOpen || (state.goalRun?.monitorOpen ?? false)}
-          activePhases={state.goalRun?.runningPhaseIds.length ?? 0}
-          completedPhases={
-            state.goalRun
-              ? Object.values(state.goalRun.phases).filter((p) => p.status === 'completed').length
-              : 0
-          }
-          phaseNames={state.goalRun ? Object.values(state.goalRun.phases).map((p) => p.name) : []}
-          elapsedMs={state.goalRun?.elapsedMs ?? 0}
-          width={sidebarContentWidth}
-        />
-      ) : null}
-      {sidebarSlotVisible('kanban') ? (
-        <KanbanPanelSidebar
-          columns={sidebarKanbanData.columns}
-          totalActive={sidebarKanbanData.totalActive}
-          activeCardTitles={sidebarKanbanData.activeCardTitles}
-          width={sidebarContentWidth}
-        />
-      ) : null}
-      {sidebarSlotVisible('connections') ? (
-        <ConnectionsPanelSidebar connections={sidebarConnectionsData} width={sidebarContentWidth} />
-      ) : null}
+      {visible.map((id) =>
+        sidebarSlotVisible(id) ? <Fragment key={id}>{panels[id]()}</Fragment> : null,
+      )}
       {/* WrongProxy status panel — gated on the master switch from
           `liveSettings.wrongProxyEnabled` so it never appears when the
           user has the proxy off. The component itself renders the
@@ -257,9 +253,7 @@ export function AppViewSidebar({
       {sidebarWrongProxyEnabled ? (
         <WrongProxyPanelSidebar proxy={sidebarWrongProxyData} width={sidebarContentWidth} />
       ) : null}
-      {hiddenSidebarPanelCount > 0 ? (
-        <Text color={theme.textMuted}>+{hiddenSidebarPanelCount} more</Text>
-      ) : null}
+
       <SidebarContent
         contextWindow={statusbar.contextWindow}
         contextBreakdown={statusbar.contextBreakdown}

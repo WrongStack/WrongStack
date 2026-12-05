@@ -77,6 +77,48 @@ describe('TelegramBotOutbound', () => {
     }
   });
 
+  it.each([
+    ['one millisecond before the sweep (control)', 58_999],
+    ['at the sweep', 59_000],
+  ])('preserves one-token pacing when the refill lands %s', async (_label, start) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const sent: string[] = [];
+    const send = vi.fn(async (_chatId: string | number, text: string) => {
+      sent.push(text);
+      return { ok: true as const, result: { message_id: sent.length } };
+    });
+    const queue = new TelegramBotOutbound({
+      bot: makeBot(send),
+      log: silentLog,
+      getRateLimitTokensPerSecond: () => 1,
+      getRateLimitBurst: () => 1,
+    });
+    try {
+      await vi.advanceTimersByTimeAsync(start);
+      await queue.sendManual(1, 'first');
+      const later = Promise.all([queue.sendManual(1, 'second'), queue.sendManual(1, 'third')]);
+      await vi.advanceTimersByTimeAsync(1_000);
+      const atFirstRefill = [...sent];
+      await vi.advanceTimersByTimeAsync(1_000);
+      await later;
+
+      expect(atFirstRefill, 'only one send can use the refilled token').toEqual([
+        'first',
+        'second',
+      ]);
+      expect(sent).toEqual(['first', 'second', 'third']);
+    } finally {
+      const stopping = queue.stop();
+      try {
+        await vi.advanceTimersByTimeAsync(5);
+        await stopping;
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  });
+
   it('routes manual sends through the queue and resolves with the bot result', async () => {
     const send = vi.fn(async () => ({
       ok: true as const,

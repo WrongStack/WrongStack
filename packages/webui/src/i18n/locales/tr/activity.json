@@ -6211,6 +6211,10 @@
       "task": "Görev",
       "sampleOnly": "Bu çalışma alanını açmak için canlı kampüse geç.",
       "noFiles": "Yakın zamanda dosya etkinliği yok.",
+      "card": {
+        "missing": "Bu görevle eşleşen bir Kanban kartı bulunamadı.",
+        "ambiguous": "Bu görev birden fazla kartla eşleşiyor. Kartı panosu üzerinden aç."
+      },
       "noModels": "Canlı ajanlardan model bilgisi gelmedi.",
       "noReceipts": "Henüz araç kaydı yok.",
       "noMatches": "Eşleşme yok.",

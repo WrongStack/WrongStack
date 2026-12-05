@@ -6211,6 +6211,10 @@
       "task": "Tarefa",
       "sampleOnly": "Mude para o campus ao vivo para abrir este espaço.",
       "noFiles": "Nenhuma atividade recente em arquivos.",
+      "card": {
+        "missing": "Nenhum cartão Kanban foi encontrado para esta tarefa.",
+        "ambiguous": "Vários cartões correspondem a esta tarefa. Abra o cartão no quadro."
+      },
       "noModels": "Os agentes ativos não informaram rotas de modelos.",
       "noReceipts": "Ainda não há registros de ferramentas.",
       "noMatches": "Nenhum resultado.",

@@ -40,7 +40,11 @@ export const NOT_A_DEFECT_FIX =
   /^fix\((release|ci|build|deps?|docs?|lint|format|tests?)\)|\b(coverage|flaky|typo|lint|formatting)\b/i;
 
 async function git(repo: string, args: string[]): Promise<string> {
-  const { stdout } = await execFileAsync('git', args, { cwd: repo, maxBuffer: 64 * 1024 * 1024 });
+  // Keep Unicode paths literal in both the changed-file list and blame output.
+  const { stdout } = await execFileAsync('git', ['-c', 'core.quotePath=false', ...args], {
+    cwd: repo,
+    maxBuffer: 64 * 1024 * 1024,
+  });
   return stdout;
 }
 

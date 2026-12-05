@@ -30,11 +30,12 @@ function withQuery(
   jumpSeq: number,
 ): State['chatSearch'] {
   const matches = findTranscriptMatches(state.entries, query, { includeReasoning });
-  const selectedEntryId = matches[matches.length - 1]?.entryId ?? null;
+  const selected = matches.at(-1);
   return {
     query,
-    selectedEntryId,
-    jumpSeq: selectedEntryId === null ? jumpSeq : jumpSeq + 1,
+    selectedEntryId: selected?.entryId ?? null,
+    ...(selected ? { selectedOffset: selected.offset } : {}),
+    jumpSeq: selected ? jumpSeq + 1 : jumpSeq,
   };
 }
 
@@ -68,11 +69,16 @@ export function reduceChatSearch(state: State, action: ChatSearchAction): State 
       const matches = findTranscriptMatches(state.entries, search.query, {
         includeReasoning: action.includeReasoning,
       });
-      const selectedEntryId = stepTranscriptMatch(matches, search.selectedEntryId, action.delta);
-      if (selectedEntryId === null) return state;
+      const selected = stepTranscriptMatch(matches, search, action.delta);
+      if (!selected) return state;
       return {
         ...state,
-        chatSearch: { ...search, selectedEntryId, jumpSeq: search.jumpSeq + 1 },
+        chatSearch: {
+          ...search,
+          selectedEntryId: selected.entryId,
+          selectedOffset: selected.offset,
+          jumpSeq: search.jumpSeq + 1,
+        },
       };
     }
     case 'chatSearchClose':

@@ -60,8 +60,12 @@ const { handleError, handleSessionStart } = await import(
 const { handleIterationStarted, handleTextDelta, handleThinkingDelta } = await import(
   '../../src/hooks/ws-handlers/chat-handlers'
 );
-const { handleProviderFallback, handleProviderModelSwitched, handleProviderResponse } =
-  await import('../../src/hooks/ws-handlers/session-execution-handlers');
+const {
+  handleProviderFallback,
+  handleProviderModelSwitched,
+  handleProviderResponse,
+  handleSessionDamaged,
+} = await import('../../src/hooks/ws-handlers/session-execution-handlers');
 const { handleBrainAnswer, handleBrainEvent } = await import(
   '../../src/hooks/ws-handlers/brain-handlers'
 );
@@ -119,6 +123,51 @@ beforeEach(() => {
 });
 
 describe('session.start — tab isolation', () => {
+  it('switches away from a running tab without a toast or a stale replay warning', () => {
+    start('destination');
+    useChatStore.getState().addMessage({ role: 'user', content: 'destination history' });
+    start('running');
+    fire('iteration.started', 'running', { iteration: 1 });
+    toast.warn.mockClear();
+    toast.error.mockClear();
+
+    expect(useSessionTabStore.getState().openTab('destination')).toEqual({
+      success: true,
+      reason: 'switched',
+    });
+    handleSessionDamaged({
+      type: 'session.damaged',
+      payload: {
+        sessionId: 'running',
+        detail: '1 tool_use blocks without matching results - replay repaired',
+      },
+    });
+
+    expect(useChatStore.getState().messages.map((message) => message.content)).toEqual([
+      'destination history',
+    ]);
+    expect(readLane('running').isLoading).toBe(true);
+    expect(readLane('running').messages).toEqual([]);
+    expect(toast.warn).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('ignores a late replay repair warning after the old tab is replaced', () => {
+    start('old-session');
+    useSessionTabStore.getState().swapTabSession('old-session', 'new-session');
+    toast.error.mockClear();
+    handleSessionDamaged({
+      type: 'session.damaged',
+      payload: {
+        sessionId: 'old-session',
+        detail: '1 tool_use blocks without matching results - replay repaired',
+      },
+    });
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(hasLane('old-session')).toBe(false);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it('keeps each tab transcript, and finds it unchanged on the way back', () => {
     start('sess_a');
     useChatStore.getState().addMessage({ role: 'user', content: 'question in tab A' });

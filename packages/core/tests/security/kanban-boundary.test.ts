@@ -756,5 +756,38 @@ describe('tool Kanban boundary integration', () => {
         ),
       ).resolves.toMatchObject({ decision: 'block' });
     });
+
+    it('checks the targets the patch tool declares, not a re-parse that drops "./" (F3021)', async () => {
+      const projectRoot = await mkdtemp(join(tmpdir(), 'wstack-boundary-patch-dot-'));
+      roots.push(projectRoot);
+      const board = await createBoard(projectRoot, {
+        title: 'Deny secret',
+        boundary: {
+          enabled: true,
+          enforcement: 'block',
+          shellAccess: 'allow',
+          allow: [],
+          deny: [{ kind: 'directory', path: 'secret', access: 'write' }],
+        },
+      });
+      const ctx = {
+        projectRoot,
+        workingDir: projectRoot,
+        currentKanbanBoardId: board.id,
+        meta: {},
+      } as unknown as Context;
+      // GNU -p1 on "./secret/key.txt" writes "secret/key.txt", which is what
+      // the real patch tool declares through writeTargets.
+      const patchTool = {
+        name: 'patch',
+        mutating: true,
+        capabilities: ['fs.write'],
+        writeTargets: () => ['secret/key.txt'],
+      } as unknown as Tool;
+      const dotPatch = ['--- ./secret/key.txt', '+++ ./secret/key.txt', '@@ -1 +1 @@', '-a', '+b'];
+      await expect(
+        evaluateToolKanbanBoundary(patchTool, { patch: dotPatch.join('\n') }, ctx),
+      ).resolves.toMatchObject({ decision: 'block', path: 'secret/key.txt' });
+    });
   });
 });

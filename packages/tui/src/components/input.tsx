@@ -17,6 +17,12 @@ import { ComposerTopRail, renderRow } from './input-rows.js';
 import { TextSelectionOverlay } from './text-selection-overlay.js';
 
 export const DEFAULT_INPUT_PROMPT = `${glyphs.prompt} `;
+const IDLE_DISCOVERY_HINTS = [
+  '? shortcuts · / commands · /panels panels',
+  '? help · / cmds · /panels',
+  '? help · / cmds',
+  '? · /',
+];
 export const MAX_INPUT_BODY_ROWS = 10;
 
 /** Columns available to input tokens inside the two-sided composer rail. */
@@ -358,7 +364,12 @@ export const Input = memo(function Input({
   const leftBorder = '╰─ ';
   const leftBW = 3;
   const maxHintW = Math.max(0, availW - leftBW - 2 - displayWidth(scrollIndicator));
-  const hintOptions = typeof footerHint === 'string' ? [footerHint] : footerHint;
+  const hintOptions =
+    value.length === 0 && railStatus.kind === 'idle' && !disabled && prompt === DEFAULT_INPUT_PROMPT
+      ? IDLE_DISCOVERY_HINTS
+      : typeof footerHint === 'string'
+        ? [footerHint]
+        : footerHint;
   const fittingHint = hintOptions.find((text) => displayWidth(modeLabel + text) <= maxHintW);
   const bottomHint =
     modeLabel + (pointer.notice || hint || fittingHint || hintOptions.at(-1) || '');
@@ -369,7 +380,12 @@ export const Input = memo(function Input({
   // one: it gets a rule cell, not the gap space, so the corner still lands in
   // the last column.
   const restW = Math.max(0, availW - leftBW - shownHintW - 1 - displayWidth(scrollIndicator));
-  const fill = restW >= 2 ? ` ${'─'.repeat(restW - 1)}` : '─'.repeat(restW);
+  // Give the scroll counter its own breathing room; the corners still anchor the frame.
+  const fill = needsScroll
+    ? ' '.repeat(restW)
+    : restW >= 2
+      ? ` ${'─'.repeat(restW - 1)}`
+      : '─'.repeat(restW);
 
   return (
     <Box

@@ -270,6 +270,7 @@ export function AppStatusRegion({
           tokenCounter={tokenCounter}
           hint={state.copiedNotice || renderRunningTools(state.runningTools) || state.hint}
           queueCount={state.queue.length}
+          approvalPending={state.confirmQueue.length > 0}
           yolo={yoloLive}
           // `/yolo plus` writes the conversation meta; read it per render.
           yoloPlus={yoloLive && agent.ctx.meta['yoloPlus'] === true}
@@ -339,7 +340,9 @@ export function AppStatusRegion({
               measurement and every status-bar hit-test row was off by the
               panel's height whenever /mailbox was open. */}
       <Box ref={belowStatusBarRef} flexDirection="column" flexShrink={0}>
-        {state.helpOpen ? <HelpOverlay /> : null}
+        {state.helpOpen ? (
+          <HelpOverlay onClose={() => runtime.dispatch({ type: 'toggleHelp' })} />
+        ) : null}
         <Box flexDirection="column" display={panelsSuppressed ? 'none' : 'flex'}>
           {/* Mailbox panel — toggled via /mailbox slash command */}
           <MailboxPanel

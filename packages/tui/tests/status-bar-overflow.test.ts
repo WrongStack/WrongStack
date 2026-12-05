@@ -91,6 +91,34 @@ async function railsAt(
   return byLogical;
 }
 
+describe('urgent status in constrained viewports', () => {
+  it('keeps actionable approval and queued work ahead of telemetry without color', async () => {
+    const lines = await frameAt(32, {
+      mode: 'no-color',
+      maxRows: 1,
+      approvalPending: true,
+      queueCount: 2,
+      context: { used: 1200, max: 8000 },
+    });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/Approval.*y\/n.*2 queued/);
+    expect(lines[0]).not.toMatch(/claude|ctx/);
+  });
+
+  it('retains the configured queue rail when detail is limited to two rows', async () => {
+    const lines = await frameAt(28, {
+      mode: 'no-color',
+      maxRows: 2,
+      queueCount: 2,
+      statuslineLines: { queue: 4 },
+      context: { used: 1200, max: 8000 },
+      yolo: true,
+    });
+    expect(lines).toHaveLength(2);
+    expect(lines.join('\n')).toContain('queued 2');
+  });
+});
+
 describe('truncateChip', () => {
   it('passes short text through unchanged', () => {
     expect(truncateChip('main', 24)).toBe('main');
@@ -123,6 +151,16 @@ describe('nodeText', () => {
 });
 
 describe('StatusBar overflow handling (width-budget)', () => {
+  it('keeps vitals and active safety indicators when only two rails fit', async () => {
+    const rails = await railsAt(100, {
+      maxRows: 2,
+      todos: { pending: 2, inProgress: 1, completed: 0 },
+    });
+    expect([...rails.keys()]).toEqual([2, 3]);
+    expect(rails.get(2)?.ids).toContain('state');
+    expect(rails.get(3)?.ids).toContain('todos');
+  });
+
   it('keeps the left inset and lets the connected rail end at its content', async () => {
     const lines = await frameAt(100, {
       projectName: 'WrongStack',

@@ -22,7 +22,7 @@ import { fmtCompact } from '../OfficeMapCanvas/utils.js';
 import type { MailboxMessage } from '../types';
 import { CampusAgentActivity } from './CampusBroadcast';
 import { CampusInspector } from './CampusControl';
-import { WorkspaceButton } from './CampusStationContent';
+import { CampusKanbanTask, WorkspaceButton } from './CampusStationContent';
 import type { CampusDispatch } from './campus-dispatch';
 import type { CampusAgent, CampusMachine, CampusModel, CampusOffice } from './campus-model';
 import type { CampusSelection } from './three/campus-scene';
@@ -267,6 +267,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 export function CampusDetails({
   selection,
+  allowKanban,
   model,
   messages,
   unread,
@@ -280,6 +281,7 @@ export function CampusDetails({
   onSelect,
 }: {
   selection: Exclude<CampusSelection, { kind: 'station' | 'directory' }>;
+  allowKanban: boolean;
   model: CampusModel;
   messages: MailboxMessage[];
   unread: number;
@@ -303,6 +305,7 @@ export function CampusDetails({
     body = (
       <AgentBody
         agent={agent}
+        allowKanban={allowKanban}
         following={following}
         travelling={travelling}
         activity={
@@ -317,7 +320,9 @@ export function CampusDetails({
     const office = model.offices.find((o) => o.id === selection.id);
     if (!office) return null;
     title = office.label;
-    body = <OfficeBody office={office} onWatch={onWatch} onSelect={onSelect} />;
+    body = (
+      <OfficeBody office={office} allowKanban={allowKanban} onWatch={onWatch} onSelect={onSelect} />
+    );
   } else if (selection.kind === 'rack') {
     const machine = model.machines.find((m) => m.id === selection.id);
     if (!machine) return null;
@@ -361,6 +366,7 @@ export function CampusDetails({
 
 function AgentBody({
   agent,
+  allowKanban,
   following,
   travelling,
   activity,
@@ -369,6 +375,7 @@ function AgentBody({
   onSelect,
 }: {
   agent: CampusAgent;
+  allowKanban: boolean;
   following: boolean;
   travelling: boolean;
   activity: ReactNode;
@@ -399,10 +406,21 @@ function AgentBody({
           </span>
         )}
       </div>
-      {agent.task && (
-        <p className="mb-2 line-clamp-3 text-[11px] leading-snug text-foreground/90">
-          {agent.task}
-        </p>
+      {allowKanban && agent.taskId ? (
+        <div className="campus-kanban-standalone">
+          <CampusKanbanTask
+            key={agent.taskId}
+            taskId={agent.taskId}
+            title={agent.task ?? agent.taskId}
+            subtitle={t('activity:campus.control.station.kanban')}
+          />
+        </div>
+      ) : (
+        agent.task && (
+          <p className="mb-2 line-clamp-3 text-[11px] leading-snug text-foreground/90">
+            {agent.task}
+          </p>
+        )
       )}
       {agent.tool && agent.activity === 'working' && (
         <Row label={t('activity:campus.tool')}>{agent.tool}</Row>
@@ -439,7 +457,6 @@ function AgentBody({
         {agent.provider && (
           <Row label={t('activity:campus.control.provider')}>{agent.provider}</Row>
         )}
-        {agent.taskId && <Row label={t('activity:campus.control.task')}>{agent.taskId}</Row>}
         <Row label={t('activity:campus.toolCalls')}>{fmtCompact(agent.toolCalls)}</Row>
         <Row label={t('activity:campus.iteration')}>{agent.iteration}</Row>
         <Row label={t('activity:campus.cost')}>${displayDecimal(agent.costUsd, 2)}</Row>
@@ -467,14 +484,26 @@ function AgentBody({
 
 function OfficeBody({
   office,
+  allowKanban,
   onWatch,
   onSelect,
 }: {
   office: CampusOffice;
+  allowKanban: boolean;
   onWatch?: ((sessionId: string, label: string) => void) | undefined;
   onSelect: (selection: CampusSelection) => void;
 }) {
   const { t } = useAppTranslation();
+  const linkedTasks = new Map<string, { title: string; agents: string[] }>();
+  if (allowKanban) {
+    for (const agent of office.agents) {
+      if (!agent.taskId || agent.activity === 'away') continue;
+      const link = linkedTasks.get(agent.taskId);
+      if (link) link.agents.push(agent.name);
+      else
+        linkedTasks.set(agent.taskId, { title: agent.task ?? agent.taskId, agents: [agent.name] });
+    }
+  }
   return (
     <>
       <p className="mb-2 truncate font-mono text-[10px] text-muted-foreground">{office.sublabel}</p>
@@ -506,6 +535,18 @@ function OfficeBody({
           </li>
         ))}
       </ul>
+      {linkedTasks.size > 0 && (
+        <section className="campus-lane" aria-label={t('activity:campus.control.station.kanban')}>
+          <h4>{t('activity:campus.control.station.kanban')}</h4>
+          <ul className="campus-data-list">
+            {[...linkedTasks].map(([taskId, { title, agents }]) => (
+              <li key={taskId} className="campus-kanban-item">
+                <CampusKanbanTask taskId={taskId} title={title} subtitle={agents.join(', ')} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {office.todos && office.todos.length > 0 && (
         <ul className="campus-data-list">
           {office.todos.slice(0, 6).map((todo) => (

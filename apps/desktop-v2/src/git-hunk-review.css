@@ -47,22 +47,25 @@
   max-width: 100%;
 }
 .git-hunk-review article {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
   margin: 15px 0;
   overflow: hidden;
+  box-shadow: var(--ds-shadow-xs);
 }
 .git-hunk-review article > header {
-  padding: 12px;
-  background: var(--raised);
+  padding: 10px 14px;
+  background: var(--ds-raised, var(--raised));
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   flex-wrap: wrap;
 }
 .git-hunk-review pre {
   margin: 0;
   overflow: auto;
-  padding: 15px;
-  font-size: 13px;
-  line-height: 1.7;
+  padding: 14px;
+  font-family: var(--user-font-code, Consolas, monospace);
+  font-size: 12.5px;
+  line-height: 1.65;
   max-height: 38vh;
 }
 .git-hunk-review pre span {

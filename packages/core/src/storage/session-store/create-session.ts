@@ -48,6 +48,41 @@ export interface CreateSessionHost {
   clearIndexCache: () => void;
 }
 
+/**
+ * Append the `{action:'create'}` row that lifts a prior tombstone for `id`;
+ * the index parser lets no other row override one. Used by `create()` with a
+ * reused id and by adopting a session moved back into this store (F2950).
+ */
+export async function appendIndexUndeleteRow(
+  host: Pick<CreateSessionHost, 'indexFile' | 'onIndexAppendCreate' | 'clearIndexCache'>,
+  id: string,
+): Promise<void> {
+  await withFileLock(host.indexFile, async () => {
+    try {
+      await fsp.appendFile(host.indexFile, `${JSON.stringify({ action: 'create', id })}\n`, {
+        encoding: 'utf8',
+        mode: 0o600,
+      });
+      // F46 (WS-045 class): on Windows `mode: 0o600` is a no-op; harden the
+      // index after the create row (best-effort).
+      await restrictFilePermissions(host.indexFile, { label: 'session-index' });
+    } finally {
+      // Drop the parsed snapshot whether or not the append reported
+      // success. A rejection does not prove nothing landed (a short write,
+      // or an error raised while closing after the bytes were already
+      // durable), and a cache predating a create row would keep serving a
+      // view in which this id is still tombstoned. Invalidation only costs
+      // a re-parse, so it is unconditional.
+      host.clearIndexCache();
+    }
+    // The in-memory undelete stays on the SUCCESS path only: evicting the
+    // tombstone without a durable {action:'create'} row would make the id
+    // look live to this process while every other reader — and this one
+    // after a restart — still sees it deleted.
+    host.onIndexAppendCreate(id);
+  });
+}
+
 export async function executeCreateSession(
   host: CreateSessionHost,
   meta: Omit<SessionMetadata, 'startedAt'>,
@@ -137,30 +172,7 @@ export async function executeCreateSession(
   // hide a live writer forever. In-memory eviction happens only after
   // the control row lands CONFIRMED.
   try {
-    await withFileLock(host.indexFile, async () => {
-      try {
-        await fsp.appendFile(host.indexFile, `${JSON.stringify({ action: 'create', id })}\n`, {
-          encoding: 'utf8',
-          mode: 0o600,
-        });
-        // F46 (WS-045 class): on Windows `mode: 0o600` is a no-op; harden the
-        // index after the create row (best-effort).
-        await restrictFilePermissions(host.indexFile, { label: 'session-index' });
-      } finally {
-        // Drop the parsed snapshot whether or not the append reported
-        // success. A rejection does not prove nothing landed (a short write,
-        // or an error raised while closing after the bytes were already
-        // durable), and a cache predating a create row would keep serving a
-        // view in which this id is still tombstoned. Invalidation only costs
-        // a re-parse, so it is unconditional.
-        host.clearIndexCache();
-      }
-      // The in-memory undelete stays on the SUCCESS path only: evicting the
-      // tombstone without a durable {action:'create'} row would make the id
-      // look live to this process while every other reader — and this one
-      // after a restart — still sees it deleted.
-      host.onIndexAppendCreate(id);
-    });
+    await appendIndexUndeleteRow(host, id);
   } catch (cause) {
     throw new Error(
       `Failed to record session create in the index for ${id}: ${toErrorMessage(cause)}`,

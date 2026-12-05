@@ -251,6 +251,10 @@ export function buildAppPipelineArgs(params: {
       onSddLifecycle: props.onSddLifecycle,
       getSettings: props.getSettings,
       saveSettings: props.saveSettings,
+      // Host-injected capability, not a Settings field: the Ctrl+S settings
+      // boundary needs it for the same model-aware reasoning-effort cycle the
+      // `/settings` boundary gets from usePanelControllers.
+      getActiveModelReasoningEffortLevels: props.getActiveModelReasoningEffortLevels,
       lastEnterAtRef,
       draftRef,
       setDraft,

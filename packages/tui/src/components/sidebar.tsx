@@ -4,38 +4,18 @@
 // sane range) so the main chat column can narrow and wrap while this area is
 // available for future task panels, agent monitors, or contextual widgets.
 //
-// Width policy:
-//   - Below SIDEBAR_MIN_TERMINAL (≈64 cols) the sidebar is hidden entirely so
-//     narrow terminals keep the full width for chat.
-//   - Otherwise the width is 25% of terminal columns, clamped to
-//     [SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH].
-//
-// Visual treatment:
-//   The shell is the only border in the rail — routed panels and content
-//   cards spend the saved columns on data. To make the rail feel "designed"
-//   we layer:
-//     1. An accent-ribbon title strip at the top (drawn ABOVE the frame, so
-//        it always reads as a branded rail and never collides with panels
-//        whose own section headers use box-drawing glyphs).
-//     2. A double border when focused (single when not), with a subtle
-//        accent dot pulsing at the top-left to read as "live" telemetry.
-//     3. A footer hairline + focus hint so the rail never feels amputated
-//        at the bottom of a narrow terminal.
-//
-//   These are pure visual upgrades — the component contract (width, height,
-//   children passthrough) is unchanged so existing routed panels and
-//   SidebarContent keep working without modification.
+// Keep all columns for chat below the sidebar breakpoint. The sidebar shell
+// leaves framing to its cards and reserves one footer row for status or focus.
 
 import { type ReactElement, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, type DOMElement, measureElement, Text } from '../ink.js';
 import { displayWidth, truncateDisplay } from '../terminal-width.js';
 import { theme } from '../theme.js';
-import { glyphs } from '../ui-glyphs.js';
 import { SidebarScrollbar } from './sidebar-scrollbar.js';
 
 /** Terminal widths below this hide the sidebar entirely. */
-export const SIDEBAR_MIN_TERMINAL = 64;
+export const SIDEBAR_MIN_TERMINAL = 80;
 /** Smallest sidebar width (in columns) when visible. */
 export const SIDEBAR_MIN_WIDTH = 20;
 /** Largest sidebar width (in columns). */
@@ -93,9 +73,8 @@ interface RightSidebarProps {
   /**
    * Estimated scrollable overflow in rows (from
    * `estimateSidebarMaxScroll`). > 0 draws a one-column scrollbar with a
-   * thumb in the rail's right padding column; ≤ 0 keeps the rail visible
-   * as a dimmed, thumb-less track (persistent rail — no bottom-right
-   * flicker). Content columns are untouched either way.
+   * thumb in the rail's right padding column; ≤ 0 keeps that column blank.
+   * Content columns are untouched either way.
    */
   maxScroll?: number | undefined;
   /**
@@ -105,28 +84,38 @@ interface RightSidebarProps {
   children?: ReactNode | undefined;
   /** Icon-only live connection strip, sharing the existing one-row footer. */
   statusIcons?: ReactNode | undefined;
+  /** Overflow chooser, pinned in the footer rather than scrolled with cards. */
+  overflowHint?: string | undefined;
   /** Publish the actual scroll range of all rendered cards. */
   onMeasureScroll?: ((maxScroll: number) => void) | undefined;
 }
 
-/** Hairline + key hint that anchors the bottom of the rail on focus. */
-function SidebarFooter({ width, focused }: { width: number; focused: boolean }): ReactElement {
-  if (!focused) {
-    return (
-      <Box width={width} flexShrink={0}>
-        <Text color={theme.borderSubtle}>{glyphs.dividerDash.repeat(Math.max(0, width))}</Text>
-      </Box>
-    );
-  }
-  const full = '↑↓ scroll · Shift+Tab exits';
-  const hint = truncateDisplay(displayWidth(full) <= width ? full : '↑↓ · Shift+Tab', width);
-  const fill = Math.max(0, width - displayWidth(hint));
+/** Keep navigation and overflow controls in one fixed row outside the scroll viewport. */
+function SidebarFooter({
+  width,
+  focused,
+  overflowHint,
+}: {
+  width: number;
+  focused: boolean;
+  overflowHint?: string | undefined;
+}): ReactElement {
+  const available = Math.max(0, width - 1);
+  const hints = [
+    '↑↓ scroll · PgUp/Dn · Shift+Tab exits',
+    '↑↓ scroll · Shift+Tab exits',
+    '↑↓ · Pg · Shift+Tab',
+    '↑↓ · Esc',
+  ];
+  const hint =
+    overflowHint ?? (focused ? hints.find((text) => displayWidth(text) <= available) : undefined);
   return (
-    <Box width={width} height={1} flexShrink={0}>
-      <Text color={theme.accent} bold wrap="truncate-end">
-        {glyphs.dividerDash.repeat(fill)}
-        {hint}
-      </Text>
+    <Box width={width} height={1} paddingLeft={1} flexShrink={0}>
+      {hint ? (
+        <Text color={focused ? theme.accent : theme.textMuted} wrap="truncate-end">
+          {truncateDisplay(hint, available)}
+        </Text>
+      ) : null}
     </Box>
   );
 }
@@ -139,6 +128,7 @@ export function RightSidebar({
   maxScroll = 0,
   children,
   statusIcons,
+  overflowHint,
   onMeasureScroll,
 }: RightSidebarProps): ReactElement | null {
   const { columns: termCols } = useTerminalSize({ fallbackColumns: 80 });
@@ -187,11 +177,7 @@ export function RightSidebar({
             )}
           </Box>
         </Box>
-        {/* Persistent scroll rail: dimmed, thumb-less track when the content
-            fits, thumb when it overflows. The column is always reserved by
-            the row layout, so the rail no longer pops in/out with the
-            content-height estimate (no bottom-right flicker) and toggling
-            never reflows the content beside it. */}
+        {/* Reserve the scroll column even when it has nothing to draw. */}
         <SidebarScrollbar
           viewportRows={innerHeight ?? 0}
           offset={visibleOffset}
@@ -202,7 +188,7 @@ export function RightSidebar({
       {!focused && statusIcons ? (
         statusIcons
       ) : (
-        <SidebarFooter width={resolvedWidth} focused={focused} />
+        <SidebarFooter width={resolvedWidth} focused={focused} overflowHint={overflowHint} />
       )}
     </Box>
   );

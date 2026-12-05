@@ -27,15 +27,21 @@ describe('SidebarSectionHeader on a narrow card', () => {
     }
   });
 
-  it('never glues a lone leader dot to the label', () => {
-    const label = 'PROMPT CACHE';
-    // Rail, node and label take 16 columns; one column is left over.
+  it('right-aligns the badge with whitespace instead of dotted leaders', () => {
     const view = renderRealTty(
-      <SidebarSectionHeader glyph="◔" label={label} color="cyan" innerWidth={17} />,
+      <SidebarSectionHeader
+        glyph="◔"
+        label="PROMPT CACHE"
+        color="cyan"
+        innerWidth={30}
+        badge="LIVE"
+      />,
       { columns: 40, rows: 4 },
     );
     try {
-      expect(view.lines()[0]).not.toContain(`${label}·`);
+      const row = view.lines()[0]?.trimEnd() ?? '';
+      expect(row).toMatch(/PROMPT CACHE {2,}LIVE$/);
+      expect(displayWidth(row)).toBe(30);
     } finally {
       view.unmount();
     }

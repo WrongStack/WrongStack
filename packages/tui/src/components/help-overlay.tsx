@@ -2,7 +2,8 @@ import type React from 'react';
 import { useState } from 'react';
 import { F_KEY_PANEL_ENTRIES } from '../f-key-panels.js';
 import { Box, Text, useInput } from '../ink.js';
-import { displayWidth } from '../terminal-width.js';
+import { isLeakedMouseInput } from '../mouse.js';
+import { displayWidth, sanitizeTerminalText } from '../terminal-width.js';
 import { theme } from '../theme.js';
 import { getToolVisual } from '../tool-glyph.js';
 import { panelWindow, truncatePanelText, useMonitorSize } from './monitor-shell.js';
@@ -39,7 +40,11 @@ export function helpSections(): HelpSection[] {
   const nav: HelpEntry[] = [];
   nav.push(
     { keys: '↑/↓', desc: 'previous / next input (empty prompt)' },
-    { keys: 'Shift+Tab', desc: 'focus sidebar for scroll (↑/↓), Esc to unfocus' },
+    {
+      keys: 'Shift+Tab',
+      desc: 'focus sidebar · ↑↓ scroll · PgUp/PgDn page · Home/End jump · Esc exit',
+    },
+    { keys: '←→ / Enter', desc: 'browse / show hidden panels while the sidebar is focused' },
     { keys: '?', desc: 'open this help (empty prompt)' },
     { keys: 'Alt+F or /chat-search', desc: 'search the chat transcript' },
     { keys: 'Alt+↑ / Alt+↓', desc: 'jump to the previous / next message you sent' },
@@ -288,23 +293,31 @@ const START_HELP: HelpEntry[] = [
 ];
 
 /** Start with everyday actions and keep reference material one tab away. */
-export function HelpOverlay(): React.ReactElement {
+export function HelpOverlay({ onClose }: { onClose?: () => void } = {}): React.ReactElement {
   const size = useMonitorSize();
   const [cursor, setCursor] = useState(0);
   const [tab, setTab] = useState(0);
+  const [query, setQuery] = useState<string | null>(null);
+  const search = query !== null;
   const rows: HelpRow[] =
-    tab === 0
-      ? START_HELP.map((entry) => ({ kind: 'entry', ...entry }))
-      : buildHelpRows(
-          helpSections().filter(({ title }) =>
-            tab === 1
-              ? title === 'Monitors'
-              : tab === 2
-                ? title === 'Navigation' || title === 'Editing'
-                : title === 'Commands' || title === 'Settings' || title === 'Tool Colors',
-          ),
-          size.contentWidth >= 56,
-        );
+    query !== null
+      ? [...START_HELP, ...helpSections().flatMap(({ entries }) => entries)]
+          .filter(({ keys, desc }) =>
+            `${keys} ${desc}`.toLowerCase().includes(query.trim().toLowerCase()),
+          )
+          .map((entry) => ({ kind: 'entry', ...entry }))
+      : tab === 0
+        ? START_HELP.map((entry) => ({ kind: 'entry', ...entry }))
+        : buildHelpRows(
+            helpSections().filter(({ title }) =>
+              tab === 1
+                ? title === 'Monitors'
+                : tab === 2
+                  ? title === 'Navigation' || title === 'Editing'
+                  : title === 'Commands' || title === 'Settings' || title === 'Tool Colors',
+            ),
+            size.contentWidth >= 56,
+          );
 
   // Keep the title, tabs, and optional scroll hint within the shared panel budget.
   const tight = size.rows < 6;
@@ -314,8 +327,42 @@ export function HelpOverlay(): React.ReactElement {
     : Math.max(1, size.contentRows - (showOverflow ? 3 : 2));
   const lastRow = Math.max(0, rows.length - 1);
   const page = Math.max(1, limit - 1);
-  useInput((_input, key) => {
-    if (key.leftArrow || key.rightArrow || key.tab) {
+  useInput((input, key) => {
+    if (isLeakedMouseInput(input)) return;
+    if (search) {
+      if (key.escape || key.tab) {
+        setQuery(null);
+        setCursor(0);
+        return;
+      }
+      if (key.backspace || key.delete || (key.ctrl && input === 'u')) {
+        setQuery((value) =>
+          key.ctrl
+            ? ''
+            : Array.from(value ?? '')
+                .slice(0, -1)
+                .join(''),
+        );
+        setCursor(0);
+        return;
+      }
+      if (!key.ctrl && !key.meta && !key.return && input) {
+        const text = sanitizeTerminalText(input).replace(/\n/g, ' ');
+        if (text) {
+          setQuery((value) => `${value ?? ''}${text}`.slice(0, 256));
+          setCursor(0);
+          return;
+        }
+      }
+    } else if (key.escape || (!key.ctrl && !key.meta && (input === '?' || input === 'q'))) {
+      onClose?.();
+      return;
+    } else if (input === '/' && !key.ctrl && !key.meta) {
+      setQuery('');
+      setCursor(0);
+      return;
+    }
+    if (!search && (key.leftArrow || key.rightArrow || key.tab)) {
       const delta = key.leftArrow || (key.tab && key.shift) ? -1 : 1;
       setTab((current) => (current + delta + HELP_TABS.length) % HELP_TABS.length);
       setCursor(0);
@@ -357,11 +404,19 @@ export function HelpOverlay(): React.ReactElement {
   // The row budget reserves exactly one header row. Pick the shorter hint
   // before layout so the title and the close affordance cannot wrap into a
   // second row and steal a sheet row on narrow terminals.
-  const title = tight ? `Help / ${HELP_TABS[tab]}` : 'Help';
-  const fullHint = 'Esc close · ←→ tabs · ↑↓ scroll';
-  const compactHint = 'Esc · ←→ tabs';
+  const title = search
+    ? tight
+      ? `Find: ${query}`
+      : 'Find help'
+    : tight
+      ? `Help / ${HELP_TABS[tab]}`
+      : 'Help';
+  const fullHint = search ? 'Esc back · ↑↓ scroll' : 'Esc close · / find · ←→ tabs · ↑↓ scroll';
+  const compactHint = search ? 'Esc back' : 'Esc close · / find';
+  const hints = search ? [fullHint] : [`${fullHint} · then /help or /panels`, fullHint];
   const hint =
-    displayWidth(title) + displayWidth(fullHint) + 1 <= size.contentWidth ? fullHint : compactHint;
+    hints.find((text) => displayWidth(title) + 2 + displayWidth(text) <= size.contentWidth) ??
+    compactHint;
 
   return (
     <Box
@@ -379,7 +434,10 @@ export function HelpOverlay(): React.ReactElement {
           {hint}
         </Text>
       </Text>
-      {!tight ? (
+      {!tight && search ? (
+        <Text color={theme.accent} wrap="truncate-end">{`/ ${query} ▌ (${rows.length})`}</Text>
+      ) : null}
+      {!tight && !search ? (
         <Text color={theme.textSecondary} wrap="truncate-end">
           {size.contentWidth < 32
             ? `${tab + 1}/${HELP_TABS.length} ${HELP_TABS[tab]}`
@@ -393,6 +451,11 @@ export function HelpOverlay(): React.ReactElement {
                   {index === tab ? `[${name}]` : name}
                 </Text>
               ))}
+        </Text>
+      ) : null}
+      {search && rows.length === 0 && limit > 0 ? (
+        <Text dimColor wrap="truncate-end">
+          No matching shortcuts.
         </Text>
       ) : null}
       {visible.map((row, i) => {

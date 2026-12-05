@@ -86,6 +86,8 @@ export async function runInventoryPhase(
     completed++;
     options.onProgress?.('inventorying', completed, workspaces.length);
   }
+  // The final progress callback can cancel after the last workspace is read.
+  if (options.signal?.aborted) throw new DOMException('TechStack job cancelled', 'AbortError');
   const snapshot: Snapshot = {
     id: randomUUID(),
     projectId,

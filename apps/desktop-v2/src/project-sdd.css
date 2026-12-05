@@ -4,7 +4,7 @@
 .sdd-navigation {
   display: flex;
   gap: 8px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   margin: 24px 0;
   overflow-x: auto;
 }
@@ -17,6 +17,12 @@
   white-space: nowrap;
   cursor: pointer;
   font: inherit;
+  transition:
+    color 130ms var(--ds-ease),
+    border-color 130ms var(--ds-ease);
+}
+.sdd-navigation button:hover {
+  color: var(--text);
 }
 .sdd-navigation button[aria-pressed="true"] {
   color: var(--accent);
@@ -44,9 +50,10 @@
 .sdd-spec-detail,
 .sdd-board {
   min-width: 0;
-  background: var(--raised);
-  border: 1px solid var(--border);
+  background: var(--ds-raised, var(--raised));
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
+  box-shadow: var(--ds-shadow-xs);
   padding: 20px;
 }
 .sdd-start {

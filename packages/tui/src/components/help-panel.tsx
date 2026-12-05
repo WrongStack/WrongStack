@@ -171,7 +171,10 @@ export function HelpPanel({
         <Text color={theme.textSecondary} wrap="truncate-end">
           {query
             ? `Filter: ${filter} (${filtered.length} match${filtered.length === 1 ? '' : 'es'})`
-            : 'Type to filter commands…'}
+            : ([
+                'Type to filter · Esc, then ? shortcuts or /panels',
+                'Type to filter commands…',
+              ].find((line) => displayWidth(line) <= contentWidth) ?? 'Type to filter')}
         </Text>
       ) : null}
       <Box flexDirection={split ? 'row' : 'column'} height={bodyHeight} flexShrink={0}>

@@ -1,22 +1,24 @@
 #!/usr/bin/env bun
 /** Run selected package suites without changing the full release gate. */
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const available = new Map();
+function addPackage(directory, short) {
+  const manifest = path.join(root, directory, 'package.json');
+  if (!existsSync(manifest)) return;
+  const { name } = JSON.parse(readFileSync(manifest, 'utf8'));
+  available.set(directory, { name, directory, short });
+}
 for (const group of ['packages', 'apps']) {
   for (const entry of readdirSync(path.join(root, group), { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const directory = `${group}/${entry.name}`;
-    const manifest = path.join(root, directory, 'package.json');
-    if (!existsSync(manifest)) continue;
-    const { name } = JSON.parse(readFileSync(manifest, 'utf8'));
-    available.set(directory, { name, directory, short: entry.name });
+    if (entry.isDirectory()) addPackage(`${group}/${entry.name}`, entry.name);
   }
 }
+addPackage('website', 'website');
 
 const argv = process.argv.slice(2);
 const dryRun = argv.includes('--dry-run');
@@ -44,7 +46,7 @@ for (const selector of selectors) {
 
 const plan = [];
 for (const item of selected.values()) {
-  if (item.directory === 'packages/webui') {
+  if (item.directory === 'packages/webui' || item.directory === 'website') {
     plan.push({ cwd: item.directory, args: ['--config', 'vitest.config.ts'] });
   } else {
     // Keep root aliases, isolation, setup and exclusions authoritative.

@@ -33,6 +33,7 @@ export const KANBAN_CLIENT_MESSAGE_TYPES = [
   'kanban.task.copy',
   'kanban.task.dispatch',
   'kanban.task.get',
+  'kanban.task.locate',
   'kanban.task.merge',
   'kanban.task.metric.add',
   'kanban.task.metric.update',

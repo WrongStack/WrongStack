@@ -54,9 +54,10 @@
 }
 .usage-card,
 .usage-token-overview {
-  border: 1px solid var(--border);
-  background: var(--raised);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  background: var(--ds-raised, var(--raised));
   border-radius: var(--corner-lg);
+  box-shadow: var(--ds-shadow-xs);
   padding: 20px;
   margin-bottom: 20px;
   min-width: 0;
@@ -90,14 +91,16 @@
   font-size: 22px;
   margin: 0;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .usage-segments {
-  height: 12px;
+  height: 8px;
   display: flex;
   overflow: hidden;
-  background: var(--sidebar);
-  border-radius: var(--corner-sm);
+  background: var(--ds-sunken, var(--sidebar));
+  border-radius: var(--corner-pill);
   margin: 16px 0 22px;
 }
 .usage-segment-input {

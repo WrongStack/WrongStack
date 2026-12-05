@@ -27,9 +27,10 @@
 }
 .live-fleet-metrics > span {
   padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border: 1px solid var(--ds-border-subtle, color-mix(in srgb, var(--border) 85%, transparent));
   border-radius: var(--corner-lg);
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs);
   color: var(--muted);
 }
 .live-fleet-metrics strong {
@@ -76,9 +77,10 @@
 }
 .live-fleet-map {
   height: 460px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
   background: var(--base);
+  box-shadow: var(--ds-shadow-xs);
 }
 .live-fleet-map :where(.react-flow__node) strong,
 .live-fleet-map :where(.react-flow__node) small {
@@ -98,9 +100,10 @@
   gap: 16px;
 }
 .live-fleet-list article {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  background: var(--raised);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs);
   padding: 18px;
   min-width: 0;
 }

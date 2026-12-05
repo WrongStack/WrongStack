@@ -30,6 +30,17 @@ describe('package test command', () => {
     ]);
   });
 
+  it.each(['website', 'wrongstack-website'])(
+    'selects the website with its local config via %s',
+    (selector) => {
+      const result = plan(selector);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout.trim()).toBe(
+        '[website] bun --bun run vitest run --config vitest.config.ts',
+      );
+    },
+  );
+
   it('rejects missing or unknown selectors before starting any suite', () => {
     for (const args of [[], ['missing-package'], ['../core']]) {
       const result = plan(...args);

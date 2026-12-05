@@ -262,6 +262,11 @@ export function createAppKeyHandler(
       return;
     }
 
+    // A focused sidebar owns Escape before any open panel can close.
+    if (key.escape && ctx.state.sidebarFocused && routeSidebarFocusScroll(ctx, input, key)) {
+      ctx.lastEscAtRef.current = 0;
+      return;
+    }
     if (routeEscClosePanels(ctx, key)) return;
 
     // Panel-owned Esc must be resolved before the draft-clearing shortcut.

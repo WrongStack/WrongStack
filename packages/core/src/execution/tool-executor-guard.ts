@@ -35,6 +35,11 @@ export async function validateToolInputAndHooks(
   use0: ToolUseBlock,
   ctx: Context,
   opts: ToolExecutorOptions,
+  /**
+   * Set once PreToolUse ran (with the call as the guard then holds it), so a
+   * caller can still release claims if a later step throws (F3020).
+   */
+  progress?: { preToolUseRan: boolean; use?: ToolUseBlock | undefined },
 ): Promise<PreExecutionValidationResult> {
   let use = use0;
   let preToolContext: { text: string; contextAs: 'inline' | 'separate' } | undefined;
@@ -90,6 +95,10 @@ export async function validateToolInputAndHooks(
       mutating: tool.mutating,
     });
     preToolUseRan = true;
+    if (progress) {
+      progress.preToolUseRan = true;
+      progress.use = use;
+    }
     if (pre.block) {
       return {
         ok: false,
@@ -128,6 +137,7 @@ export async function validateToolInputAndHooks(
           return { ok: false, use, errorResult, settlement: 'blocked_by_hook', preToolUseRan };
         }
         use = { ...use, input: pre.input };
+        if (progress) progress.use = use;
       }
     }
   }

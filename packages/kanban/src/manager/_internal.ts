@@ -346,6 +346,12 @@ export function matchesKanbanSearch(
   input: KanbanSearchInput,
 ): boolean {
   const query = input.query?.trim().toLowerCase();
+  if (
+    input.taskRef !== undefined &&
+    task.id !== input.taskRef &&
+    task.assignment?.runTaskId !== input.taskRef
+  )
+    return false;
   if (input.assignedAgent && task.assignedAgent !== input.assignedAgent) return false;
   if (input.status && task.status !== input.status) return false;
   if (input.priority && task.priority !== input.priority) return false;

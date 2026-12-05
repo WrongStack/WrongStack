@@ -156,9 +156,19 @@ export function validateDisplayAction(
     }
 
     case 'inspectOverlayScroll': {
-      const delta = Number(action.delta);
-      if (!Number.isInteger(delta) || delta < -10_000 || delta > 10_000) {
-        return { valid: false, error: `${type}.delta: not a bounded integer.` };
+      const { delta, maxScroll } = action;
+      if (
+        delta !== 'start' &&
+        delta !== 'end' &&
+        (typeof delta !== 'number' || !Number.isInteger(delta) || Math.abs(delta) > 10_000)
+      ) {
+        return { valid: false, error: `${type}.delta: expected a bounded integer or scroll edge.` };
+      }
+      if (
+        maxScroll !== undefined &&
+        (typeof maxScroll !== 'number' || !Number.isSafeInteger(maxScroll) || maxScroll < 0)
+      ) {
+        return { valid: false, error: `${type}.maxScroll: expected a nonnegative integer.` };
       }
       return { valid: true, value: payload };
     }

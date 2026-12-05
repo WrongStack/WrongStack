@@ -2,7 +2,14 @@ import { applyQuotaFrame } from '@wrongstack/project-surfaces/providers/frames';
 import { isFinalTurnStopReason } from '@wrongstack/tools/next-steps';
 import { toast } from '@/components/Toaster';
 import { streamCoalescer } from '@/lib/stream-coalescer';
-import { chatFor, isActiveSessionMessage, pipeViz, sessionFor } from '@/lib/ws-client-utils';
+import {
+  chatFor,
+  foregroundSessionId,
+  isActiveSessionMessage,
+  messageSessionId,
+  pipeViz,
+  sessionFor,
+} from '@/lib/ws-client-utils';
 import type { ProviderAuditEntry, SessionHistoryEntry } from '@/stores';
 import {
   useConfigStore,
@@ -501,6 +508,10 @@ export function handleToolLoopDetected(msg: WSServerMessage) {
 }
 
 export function handleSessionDamaged(msg: WSServerMessage) {
+  // A replay diagnostic is only relevant to the session being viewed. Do not
+  // let a late diagnostic recreate a retired tab's chat lane.
+  const sessionId = messageSessionId(msg);
+  if (!sessionId || sessionId !== foregroundSessionId()) return;
   const chat = chatFor(msg);
   if (!chat) return;
   const p = msg.payload as { sessionId: string; detail: string };

@@ -8,9 +8,10 @@ import {
   ToolGroup,
   type ToolGroupData,
 } from '../src/components/history/tool-group.js';
+import { extractSageBlock } from '../src/components/history/utils.js';
 import { Text } from '../src/ink.js';
 import { displayWidth } from '../src/terminal-width.js';
-import { extractSageBlock } from '../src/components/history/utils.js';
+import { theme } from '../src/theme.js';
 
 const injectedMemory = [
   '--- SAGE: related project knowledge (Memory Injector) ---',
@@ -199,13 +200,97 @@ describe('<ToolCard /> frame', () => {
     );
     const lines = (lastFrame() ?? '').split('\n');
     const top = lines[0]?.trimEnd() ?? '';
-    const bottom = lines.at(-1)?.trimEnd() ?? '';
     unmount();
 
     expect(top).toContain('read');
     expect(top).toContain('13ms');
-    expect(top.match(/─/g)).toHaveLength(1);
-    expect(displayWidth(bottom)).toBe(80);
+    expect(top).not.toMatch(/[╭─]/);
+    expect(lines.slice(1).map((line) => line.trimEnd())).toEqual(['  result']);
+  });
+});
+
+describe('<ToolCard /> header', () => {
+  const longCard = (termWidth: number, ok = true) =>
+    render(
+      React.createElement(ToolCard, {
+        glyph: '◆',
+        color: '#89b4fa',
+        title: 'bash',
+        detail: 'bun run lint --filter @wrongstack/tui -- --max-diagnostics=500 --reporter=json',
+        meta: '412ms · 2 L · 1.8KB',
+        ok,
+        termWidth,
+        hasBody: false,
+        viewMode: 'normal',
+      }),
+    );
+
+  /** Run `body` with and without the background chip (two extra cells). */
+  const withAndWithoutChip = (body: (chip: boolean) => void) => {
+    const original = theme.supportsBackground;
+    try {
+      for (const chip of [false, true]) {
+        theme.supportsBackground = chip;
+        body(chip);
+      }
+    } finally {
+      theme.supportsBackground = original;
+    }
+  };
+
+  it('right-aligns the meta at the row end', () => {
+    withAndWithoutChip(() => {
+      const view = longCard(100);
+      const header = (view.lastFrame() ?? '').split('\n')[0]?.trimEnd() ?? '';
+      view.unmount();
+      expect(header.endsWith('412ms · 2 L · 1.8KB')).toBe(true);
+      expect(header).toContain('bun run lint');
+      expect(displayWidth(header)).toBeLessThanOrEqual(100);
+    });
+  });
+
+  it('fits narrow rows by dropping whole meta parts, never cutting a number', () => {
+    withAndWithoutChip((chip) => {
+      for (const width of [40, 50, 60]) {
+        const view = longCard(width, false);
+        const lines = (view.lastFrame() ?? '').split('\n');
+        view.unmount();
+        const header = lines[0]?.trimEnd() ?? '';
+        // ink-testing-library renders at 100 columns, so wrapping cannot be
+        // observed directly: the header must fit the width it was given.
+        expect(displayWidth(header), `${width} cols, chip=${chip}`).toBeLessThanOrEqual(width);
+        expect(header).toMatch(/(412ms|2 L|1\.8KB)$/u);
+        expect(header.startsWith('   ▲  ▼  ×')).toBe(true);
+      }
+    });
+  });
+
+  it('keeps a long tool name from crowding out a group count and duration', () => {
+    const name = 'mcp__claude_ai_Claude_Data__get_certified_query_source_items';
+    const data: ToolGroupData = {
+      name,
+      totalDurationMs: 35,
+      okCount: 3,
+      failCount: 0,
+      entries: [1, 2, 3].map((id) => ({
+        id,
+        kind: 'tool' as const,
+        name,
+        durationMs: 10,
+        ok: true,
+        input: {},
+      })),
+    };
+    withAndWithoutChip((chip) => {
+      for (const width of [60, 80]) {
+        const view = render(React.createElement(ToolGroup, { data, termWidth: width }));
+        const header = (view.lastFrame() ?? '').split('\n')[0]?.trimEnd() ?? '';
+        view.unmount();
+        expect(displayWidth(header), `${width} cols, chip=${chip}`).toBeLessThanOrEqual(width);
+        expect(header).toContain('3 calls');
+        expect(header.endsWith('35ms')).toBe(true);
+      }
+    });
   });
 });
 
@@ -256,7 +341,7 @@ describe('estimateRenderGroupRows', () => {
     };
 
     expect(diffEstimate).toBe(203);
-    expect(estimateRenderGroupRows({ type: 'tool-group', data }, 80)).toBe(4);
+    expect(estimateRenderGroupRows({ type: 'tool-group', data }, 80)).toBe(3);
   });
 });
 
@@ -280,10 +365,15 @@ describe('<ToolGroup /> frame', () => {
     const bottom = lines.at(-1)?.trimEnd() ?? '';
     unmount();
 
-    expect(top).toContain('read ×3');
-    expect(top).toContain('✗1');
-    expect(top.match(/─/g)).toHaveLength(1);
-    expect(displayWidth(bottom)).toBe(80);
+    expect(top).toMatch(/read +3 calls/u);
+    // Total duration and failure tally are right-aligned at the row's end.
+    expect(top.endsWith('35ms · 1 failed')).toBe(true);
+    // Borderless shared card lead: the header starts with the three-space
+    // lead and the ▲/▼ view controls at the hit-test columns.
+    expect(top.startsWith('   ▲  ▼')).toBe(true);
+    expect(lines).toHaveLength(4);
+    expect(bottom).toContain('#3');
+    expect(lines.join('\n')).not.toMatch(/[╭╰┌└│─]/);
   });
 
   it('shows the useful argument detail for every grouped call', () => {
@@ -324,7 +414,7 @@ describe('<ToolGroup /> frame', () => {
     const frame = lastFrame() ?? '';
     unmount();
 
-    expect(frame).toContain('codebase-search ×3');
+    expect(frame).toMatch(/codebase-search +3 calls/u);
     expect(frame).toContain('"tool grouping" · function');
     expect(frame).toContain('"history renderer" · ts');
     expect(frame).toContain('"format arguments" · in');

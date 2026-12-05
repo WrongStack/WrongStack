@@ -36,6 +36,13 @@
   background: transparent;
   border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
   border-radius: var(--corner-sm);
+  transition:
+    background-color 140ms var(--ds-ease),
+    border-color 140ms var(--ds-ease);
+}
+.saved-provider-list .provider-remove-button:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger);
 }
 .provider-management-confirm {
   padding: 12px;

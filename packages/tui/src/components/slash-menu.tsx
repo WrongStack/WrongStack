@@ -31,7 +31,8 @@ export function SlashMenu({
   const compact = budget < 12;
   const minimal = budget < 6;
   // Borders, title, optional subtitle and keyboard hint all share the same budget.
-  const chrome = 3 + (minimal ? 0 : 1) + (compact ? 0 : 1);
+  const showDetail = !viewport.compact && budget >= 8 && matches.length > 0;
+  const chrome = 3 + (minimal ? 0 : 1) + (compact ? 0 : 1) + (showDetail ? 1 : 0);
   const listed = query
     ? matches
     : matches.map((item) => ({
@@ -39,6 +40,7 @@ export function SlashMenu({
         category: STARTER_COMMANDS.includes(item.name) ? 'Common' : item.category,
       }));
   const visible = commandListWindow(listed, selected, Math.min(8, budget - chrome));
+  const focused = matches[visible.focus];
   const resultMeta = matches.length ? `${visible.focus + 1}/${matches.length}` : 'no matches';
   if (viewport.compact) {
     return (
@@ -94,13 +96,15 @@ export function SlashMenu({
           >
             {row.index === visible.focus ? '› ' : '  '}
             <Text bold>{row.item.name}</Text>
-            {query && row.index === visible.focus && row.item.argsHint ? (
+            {!showDetail && query && row.index === visible.focus && row.item.argsHint ? (
               <Text> {row.item.argsHint}</Text>
             ) : null}
-            {row.item.matchedAlias ? <Text> alias /{row.item.matchedAlias}</Text> : null}
+            {!showDetail && row.item.matchedAlias ? (
+              <Text> alias /{row.item.matchedAlias}</Text>
+            ) : null}
             <Text color={row.index === visible.focus ? undefined : theme.textSecondary}>
               {' '}
-              — {row.item.description}
+              {showDetail && row.index === visible.focus ? null : `— ${row.item.description}`}
             </Text>
           </Text>
         ),
@@ -108,6 +112,16 @@ export function SlashMenu({
       {matches.length === 0 ? (
         <Text color={theme.textSecondary} wrap="truncate-end">
           No matching commands.
+        </Text>
+      ) : null}
+      {showDetail && focused ? (
+        <Text wrap="truncate-end" color={theme.textSecondary}>
+          <Text bold color={theme.accent}>
+            {focused.name}
+          </Text>
+          {focused.argsHint ? ` ${focused.argsHint}` : ''}
+          {focused.matchedAlias ? ` · alias /${focused.matchedAlias}` : ''}
+          {` — ${focused.description}`}
         </Text>
       ) : null}
       {!minimal ? (

@@ -507,6 +507,11 @@
       "fingerprint": "aa98e60796794e33"
     },
     {
+      "file": "packages/primitives/tests/win32-resolve.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "5c6523985456f219"
+    },
+    {
       "file": "packages/providers/tests/codex-websocket-live.test.ts",
       "kind": "skipIf",
       "fingerprint": "c2ed14c85c62574d"

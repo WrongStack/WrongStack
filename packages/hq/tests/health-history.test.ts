@@ -118,6 +118,20 @@ describe('HqHealthHistory', () => {
     expect(history.points('host:a', later + MIN)).toEqual([]);
   });
 
+  it('loads each sample once when a live reading has already reached disk', async () => {
+    const prior = new HqHealthHistory({ dataDir });
+    prior.observe(snapshotAt(T0, [{ hostname: 'A', health: host() }]), T0);
+    await prior.drain();
+
+    const history = new HqHealthHistory({ dataDir });
+    const later = T0 + 15 * MIN;
+    history.observe(snapshotAt(later, [{ hostname: 'A', health: host() }]), later);
+    await history.drain();
+    await history.load(later);
+
+    expect(history.points('host:a', T0).map((point) => Date.parse(point.at))).toEqual([T0, later]);
+  });
+
   it('persists, reloads, skips junk lines and forgets a machine', async () => {
     const first = new HqHealthHistory({ dataDir });
     first.observe(snapshotAt(T0, [{ hostname: 'A', health: host() }]), T0);

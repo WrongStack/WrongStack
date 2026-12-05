@@ -70,6 +70,7 @@ export type PanelState = {
     entryId: number;
     entryIds?: readonly number[] | undefined;
     scroll: number;
+    maxScroll?: number;
   } | null;
   /**
    * Transcript search bar (Alt+F / `/chat-search`). `selectedEntryId` is the
@@ -79,6 +80,8 @@ export type PanelState = {
   chatSearch: {
     query: string;
     selectedEntryId: number | null;
+    /** Absolute offset of the selected occurrence within this entry's searchable text. */
+    selectedOffset?: number;
     jumpSeq: number;
   } | null;
   /**

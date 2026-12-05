@@ -15,6 +15,10 @@ export const ADR_DOCS_INDEX = 'README.md';
 const MARKER = 'wrongstack-adr';
 const DECISION_MARKER = /^<!-- wrongstack-adr id=(\S+) -->/;
 const INDEX_MARKER = `<!-- ${MARKER} index -->`;
+
+function stripBom(text: string): string {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
 const NOTE =
   '> Generated from the WrongStack ADR register. Review and change decisions with `/adr` or ' +
   'the Architecture decisions panel: edits to this file are overwritten and never change a ' +
@@ -240,7 +244,9 @@ export async function planAdrDocs(
     const file = path.join(dir, name);
     const stat = await lstatOrNull(file);
     if (!stat?.isFile()) continue;
-    const text = await fs.readFile(file, 'utf8');
+    // An editor may save a generated file with a byte-order mark; it would hide
+    // the marker and block the file as foreign (F2970).
+    const text = stripBom(await fs.readFile(file, 'utf8'));
     const head = text.slice(0, 200);
     const id = DECISION_MARKER.exec(head)?.[1];
     if (id && !generated.has(id)) {
@@ -280,7 +286,7 @@ export async function planAdrDocs(
       entry.action = 'blocked';
       entry.reason = 'A file not generated from the register has this name; it is left alone.';
     } else if (stat) {
-      const onDisk = (await fs.readFile(absolute, 'utf8')).replace(/\r\n/g, '\n');
+      const onDisk = stripBom(await fs.readFile(absolute, 'utf8')).replace(/\r\n/g, '\n');
       entry.action = onDisk === content ? 'unchanged' : 'update';
     }
     taken.add(name.toLowerCase());

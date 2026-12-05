@@ -1108,7 +1108,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime pilot candidate after R2/R3",
       "sourceFiles": 112,
-      "sourceLines": 31605
+      "sourceLines": 31639
     },
     {
       "directory": "extension",
@@ -1206,7 +1206,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime security subsystem",
       "sourceFiles": 40,
-      "sourceLines": 10422
+      "sourceLines": 10435
     },
     {
       "directory": "session-catalog",
@@ -1234,7 +1234,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "repositories over dependency-free persistence",
       "sourceFiles": 130,
-      "sourceLines": 30600
+      "sourceLines": 30644
     },
     {
       "directory": "tasking",

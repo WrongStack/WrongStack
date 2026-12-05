@@ -48,10 +48,12 @@ export function resolveWin32Command(cmd: string): string {
     for (const ext of pathext) {
       const full = `${base}${ext}`;
       try {
+        // X_OK alone also accepts directories, which cannot be launched.
+        if (!fs.statSync(full).isFile()) continue;
         fs.accessSync(full, fs.constants.X_OK);
         return full;
       } catch {
-        // Not found with this extension — try next
+        // No accessible executable with this extension — try next.
       }
     }
   }

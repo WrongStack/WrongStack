@@ -104,6 +104,7 @@ describe('buildReviewRecallCorpus', () => {
     repo = await fs.mkdtemp(path.join(os.tmpdir(), 'review-recall-'));
     git('init', '-q');
     git('config', 'core.autocrlf', 'false');
+    git('config', 'core.quotePath', 'true');
     git('config', 'user.email', 'bench@example.test');
     git('config', 'user.name', 'bench');
     await write('src/math.ts', 'export const one = 1;\n');
@@ -112,6 +113,22 @@ describe('buildReviewRecallCorpus', () => {
   });
   afterEach(async () => {
     await fs.rm(repo, { recursive: true, force: true });
+  });
+
+  it('preserves a Unicode source path when Git is configured to quote paths', async () => {
+    const file = 'src/ölçü.ts';
+    await write(file, 'export const half = (n: number) => n / 3;\n');
+    git('add', '-A');
+    git('commit', '-qm', 'feat: half');
+    const introSha = git('rev-parse', 'HEAD');
+    await write(file, 'export const half = (n: number) => n / 2;\n');
+    await write('tests/math.test.ts', 'test("half", () => {});\n');
+    git('add', '-A');
+    git('commit', '-qm', 'fix: half divides by two');
+
+    const cases = await buildReviewRecallCorpus(repo);
+    expect(cases).toEqual([expect.objectContaining({ file, introSha, lines: [1] })]);
+    expect(git('config', 'core.quotePath')).toBe('true');
   });
 
   it('points a fix-with-test back at the commit that introduced the fixed line', async () => {

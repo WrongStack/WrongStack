@@ -10,9 +10,10 @@
 .chronicle-metrics > div {
   min-width: 0;
   padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border: 1px solid var(--ds-border-subtle, color-mix(in srgb, var(--border) 85%, transparent));
   border-radius: var(--corner-lg);
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs);
 }
 .chronicle-metrics span {
   display: block;
@@ -61,10 +62,22 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-sm);
   padding: 4px 12px;
-  background: var(--raised);
+  background: var(--ds-sunken, var(--raised));
+  transition:
+    border-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
+}
+.chronicle-filters > .chronicle-text-filter:hover {
+  border-color: var(--ds-border-strong);
+}
+.chronicle-filters > .chronicle-text-filter:focus-within {
+  border-color: var(--accent);
+  background: var(--base);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
 }
 .chronicle-text-filter > input {
   border: 0;

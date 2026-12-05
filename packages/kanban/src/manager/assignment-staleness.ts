@@ -22,10 +22,14 @@ export function isAssignmentStale(
   if (!assignment || (assignment.status !== 'queued' && assignment.status !== 'running'))
     return false;
   const lastSignalAt = assignment.heartbeatAt ?? assignment.claimedAt;
+  // Same unparseable-`now` fallback as isLeaseExpired: NaN never compared as
+  // stale, so a silent stampless worker was never recovered (F3000).
+  const parsedNow = Date.parse(now);
+  const nowMs = Number.isFinite(parsedNow) ? parsedNow : Date.now();
   const stamplessAndSilent =
     assignment.leaseExpiresAt === undefined &&
     (lastSignalAt === undefined ||
       !Number.isFinite(Date.parse(lastSignalAt)) ||
-      Date.parse(now) - Date.parse(lastSignalAt) >= STAMPLESS_ASSIGNMENT_STALE_MS);
+      nowMs - Date.parse(lastSignalAt) >= STAMPLESS_ASSIGNMENT_STALE_MS);
   return isLeaseExpired(assignment.leaseExpiresAt, now) || stamplessAndSilent;
 }

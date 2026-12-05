@@ -3,7 +3,7 @@ import { i18n } from '@/i18n';
 import { readLane } from './chat-lanes';
 import { useHistoryStore } from './history-store';
 import { useResumeProgressStore } from './resume-progress-store';
-import { describeSessionActivity, isTabBusy, notifyBusyTabLeftBehind } from './session-activity.js';
+import { describeSessionActivity, isTabBusy } from './session-activity.js';
 import { activate, focusOnServer, foregroundTabId } from './session-tab-activation';
 import { MAX_OPEN_TABS, writeStoredTabs } from './session-tab-persistence';
 import type { OpenTabResult, SessionTabState } from './session-tab-types';
@@ -56,13 +56,7 @@ export function openTabInStore(
   // sends no transcript. (A focus on a session the server is not holding —
   // a page that outlived its process — still falls through to a real resume
   // server-side, so a stale tab is not left blank.)
-  //
-  // The busy-tab toast is emitted ONLY on the three branches that actually
-  // move the foreground off `activeId` — a tabs_full refusal leaves the
-  // busy tab in front and must not claim it "keeps running in background".
-  // The recycle re-entry passes `recycleReentry`, so its hop stays silent.
   if (tabs.includes(sessionId)) {
-    if (activeId && !recycleReentry) notifyBusyTabLeftBehind(activeId);
     if (tabs.length !== get().openTabIds.length) {
       set({ openTabIds: tabs });
       writeStoredTabs(tabs);
@@ -85,7 +79,6 @@ export function openTabInStore(
   }
 
   if (tabs.length < MAX_OPEN_TABS) {
-    if (activeId && !recycleReentry) notifyBusyTabLeftBehind(activeId);
     const next = [...tabs, sessionId];
     set({ openTabIds: next });
     writeStoredTabs(next);
@@ -137,7 +130,6 @@ export function openTabInStore(
     );
   });
   if (recyclable) {
-    if (activeId && !recycleReentry) notifyBusyTabLeftBehind(activeId);
     get().closeTab(recyclable);
     return get().openTab(sessionId, { ...options, recycleReentry: true });
   }

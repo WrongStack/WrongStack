@@ -7,7 +7,12 @@ import {
 } from '../src/components/scrollable-history.js';
 import { Box, Text } from '../src/ink.js';
 import { displayWidth, splitDisplay } from '../src/terminal-width.js';
+import { glyphs } from '../src/ui-glyphs.js';
 import { cleanFrame, renderRealTty, settle } from './helpers/real-tty.js';
+
+// The managed rail draws a thumb and a dotted guide while history overflows,
+// and leaves its reserved column blank otherwise.
+const RAIL_CELLS = [glyphs.railMid, glyphs.dividerDot];
 
 const entries: HistoryEntry[] = Array.from({ length: 50 }, (_, index) => ({
   id: index + 1,
@@ -88,7 +93,8 @@ describe('<ScrollableHistory /> content navigation', () => {
   it('keeps the scrollbar rail at the viewport edge for compact exec output', async () => {
     // `exec` previews contain both an argument summary and a stdout preview;
     // even in a narrow terminal neither may displace the managed rail.
-    const execEntries: HistoryEntry[] = [1, 2, 3].flatMap((id) => [
+    // Enough entries to overflow the viewport, so the rail is drawn on every row.
+    const execEntries: HistoryEntry[] = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((id) => [
       {
         id: id * 2 - 1,
         kind: 'tool' as const,
@@ -114,7 +120,7 @@ describe('<ScrollableHistory /> content navigation', () => {
     expect(rows.every((row) => row.length <= 50)).toBe(true);
     // The final column belongs to the managed rail on every viewport row;
     // no exec preview may push it off the right edge.
-    expect(rows.every((row) => row.endsWith('│') || row.endsWith('█'))).toBe(true);
+    expect(rows.every((row) => RAIL_CELLS.some((cell) => row.endsWith(cell)))).toBe(true);
     tty.unmount();
   });
 
@@ -181,9 +187,13 @@ describe('<ScrollableHistory /> content navigation', () => {
     expect(rows.every((row) => displayWidth(row) <= columns)).toBe(true);
     for (let row = 0; row < rows.length; row++) {
       const [main, sidebar] = splitDisplay(rows[row] ?? '', mainColumnWidth);
-      expect(main.endsWith('│') || main.endsWith('█'), JSON.stringify({ row, main, sidebar })).toBe(
-        true,
-      );
+      // The last main column is the rail cell (blank when nothing overflows):
+      // exec output must never paint into it.
+      const railCell = main.at(-1) ?? '';
+      expect(
+        railCell === ' ' || RAIL_CELLS.includes(railCell),
+        JSON.stringify({ row, main, sidebar }),
+      ).toBe(true);
       expect(sidebar).toContain(`SIDE-${String(row).padStart(2, '0')}`);
     }
     tty.unmount();
@@ -307,7 +317,7 @@ describe('<ScrollableHistory /> content navigation', () => {
     );
 
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('read ×3');
+    expect(frame).toMatch(/read +3 calls/u);
     expect(frame.match(/\bread\b/g)).toHaveLength(1);
     for (let index = 1; index <= 3; index++) {
       expect(frame).toContain(`src/file-${index}.ts`);
@@ -331,8 +341,8 @@ describe('<ScrollableHistory /> content navigation', () => {
     const frame = view.lastFrame() ?? '';
     expect(frame).toContain('bounded-file-50.ts');
     expect(frame).not.toContain('bounded-file-01.ts');
-    expect(frame).not.toContain('×50');
-    expect(frame).toMatch(/read ×(?:2|12)/);
+    expect(frame).not.toContain('50 calls');
+    expect(frame).toMatch(/read +(?:2|12) calls/u);
     view.unmount();
   });
 

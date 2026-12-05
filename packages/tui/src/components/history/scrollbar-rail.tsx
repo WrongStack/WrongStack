@@ -17,6 +17,7 @@ import { memo, useSyncExternalStore } from 'react';
 import { useActiveTheme } from '../../hooks/use-active-theme.js';
 import { Box, Text } from '../../ink.js';
 import { theme } from '../../theme.js';
+import { glyphs } from '../../ui-glyphs.js';
 import type { CopyHit } from './copy-geometry.js';
 import { COPY_ICON, INSPECT_ICON } from './copy-icon.js';
 import { scrollbarThumb } from './scrollbar-geometry.js';
@@ -85,10 +86,12 @@ export const Scrollbar = memo(function Scrollbar({
   useActiveTheme();
   const band = useSyncExternalStore(selectionBandStore.subscribe, selectionBandStore.getSnapshot);
   const { top: thumbTop, size: thumbSize, scrollable } = scrollbarThumb(rows, offset, total);
-  const cells: string[] = [];
-  for (let i = 0; i < rows; i++) {
-    cells.push(i >= thumbTop && i < thumbTop + thumbSize ? '█' : '│');
-  }
+  // Draw a dotted guide instead of a continuous rule; keep the drag target
+  // and its reserved column unchanged even when overflow disappears.
+  const cells = Array.from({ length: rows }, (_, row) => {
+    if (!scrollable) return ' ';
+    return row >= thumbTop && row < thumbTop + thumbSize ? glyphs.railMid : glyphs.dividerDot;
+  });
   const copyByRow = new Map<number, CopyHit>();
   for (const hit of copyHits) copyByRow.set(hit.startRow, hit);
   let markedRow = -1;
@@ -108,25 +111,20 @@ export const Scrollbar = memo(function Scrollbar({
         const isHead = band !== null && row === band.headRow && row < rows;
         return (
           <Box key={row} flexDirection="row">
+            <Text>{'   '}</Text>
+            <Text color={copyHit?.inspectCol !== undefined ? theme.accent : undefined}>
+              {copyHit?.inspectCol !== undefined ? INSPECT_ICON : ' '}
+            </Text>
+            <Text> </Text>
             <Text
               color={copyHit && copiedEntryId === copyHit.entryId ? theme.success : theme.textMuted}
             >
               {copyHit ? COPY_ICON : ' '}
             </Text>
-            <Text> </Text>
-            <Text color={copyHit?.inspectCol !== undefined ? theme.accent : undefined}>
-              {copyHit?.inspectCol !== undefined ? INSPECT_ICON : ' '}
-            </Text>
-            <Text>{'   '}</Text>
             <Text {...(inBand || row === markedRow ? { color: theme.accent } : {})}>
               {isHead ? '█' : inBand ? '▌' : row === markedRow ? '◀' : ' '}
             </Text>
-            <Text
-              {...(scrollable ? { color: theme.accent } : {})}
-              dimColor={!scrollable || cell === '│'}
-            >
-              {cell}
-            </Text>
+            <Text color={cell === glyphs.railMid ? theme.accent : theme.borderSubtle}>{cell}</Text>
           </Box>
         );
       })}

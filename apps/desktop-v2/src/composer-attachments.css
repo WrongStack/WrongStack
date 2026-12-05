@@ -77,9 +77,11 @@
   margin: 15px auto;
 }
 .attachment-drop-hint {
-  color: var(--brand);
-  border: 1px dashed var(--brand);
-  padding: 10px;
+  color: var(--accent);
+  border: 1px dashed var(--accent-border, var(--accent));
+  border-radius: var(--corner-md);
+  background: color-mix(in oklab, var(--accent-soft) 55%, transparent);
+  padding: 10px 12px;
   display: flex;
   align-items: center;
   gap: 8px;

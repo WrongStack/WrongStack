@@ -48,13 +48,15 @@
   width: 100%;
   text-align: left;
   border: 0;
-  border-top: 1px solid var(--border);
-  padding: 12px 4px;
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
+  padding: 12px 6px;
+  border-radius: var(--corner-xs);
   background: transparent;
   color: inherit;
+  transition: background-color 120ms var(--ds-ease);
 }
 .history-search-results button:hover {
-  background: var(--surface-hover);
+  background: var(--ds-hover);
 }
 .history-search-results button p {
   white-space: pre-wrap;

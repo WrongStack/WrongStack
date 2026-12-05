@@ -1,5 +1,3 @@
-import { toast } from '@/components/Toaster';
-
 import { i18n } from '@/i18n';
 
 import { taskBriefPreview } from '@/lib/task-brief-preview';
@@ -7,8 +5,6 @@ import { taskBriefPreview } from '@/lib/task-brief-preview';
 import { readLane } from './chat-lanes';
 
 import { useFleetStore } from './fleet-store';
-
-import { readSessionLane } from './session-lanes';
 
 /** A tab is "busy" when its own run is live or it owns a running subagent. */
 export function isTabBusy(sessionId: string): boolean {
@@ -19,9 +15,7 @@ export function isTabBusy(sessionId: string): boolean {
   return false;
 }
 
-/** Everything a busy-tab warning needs to say about one session, gathered in
- *  one place. The close dialog and the switch-away toast render the same
- *  `lines`, so the two warnings cannot drift apart or go vague. */
+/** Session activity used by the close dialog and empty-slot recycling. */
 export interface SessionActivityReport {
   sessionId: string;
   isBusy: boolean;
@@ -107,23 +101,4 @@ export function describeSessionActivity(sessionId: string): SessionActivityRepor
     queuedMessages,
     lines,
   };
-}
-
-/** Thorough, non-blocking notice fired when the foreground moves OFF a busy
- *  tab: the tab keeps running in its slot, and the user sees exactly what
- *  stays behind. Switching back is always one click, so this must inform,
- *  not block. */
-export function notifyBusyTabLeftBehind(sessionId: string): void {
-  if (!isTabBusy(sessionId)) return;
-  const report = describeSessionActivity(sessionId);
-  if (report.lines.length === 0) return;
-  const title = readSessionLane(sessionId).session?.title ?? sessionId.slice(0, 8);
-  toast.warn(
-    i18n.t('activity:sessions.stillRunningToast', {
-      defaultValue: '"{{title}}" keeps running in background:\n{{lines}}',
-      title,
-      lines: report.lines.join('\n'),
-    }),
-    7000,
-  );
 }

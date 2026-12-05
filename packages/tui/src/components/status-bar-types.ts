@@ -167,6 +167,8 @@ export interface StatusBarProps {
   tokenCounter?: TokenCounter | undefined;
   hint?: string | undefined;
   queueCount?: number | undefined;
+  /** The tool approval prompt owns the keyboard while this is true. */
+  approvalPending?: boolean | undefined;
   yolo?: boolean | undefined;
   /** YOLO+ — everything allowed, nothing asks. Shown instead of YOLO. */
   yoloPlus?: boolean | undefined;

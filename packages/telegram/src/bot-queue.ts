@@ -66,6 +66,7 @@ export class TelegramBotOutbound {
   readonly #bot: TelegramBot;
   readonly #log: Logger;
   readonly #buckets = new Map<string, TokenBucket>();
+  readonly #waitingForToken = new Set<string>();
   readonly #getRateTokensPerSecond: () => number;
   readonly #getRateBurst: () => number;
   /**
@@ -95,15 +96,15 @@ export class TelegramBotOutbound {
     // whole process lifetime (a bot reachable by many chats leaks memory).
     // Only fully-refilled buckets are evicted: they carry no pacing state, so
     // the next send to that chat lazily recreates an identical full bucket.
-    // A depleted (actively rate-limited) bucket is never full, so its pacing
-    // state always survives the sweep.
+    // A bucket with a token waiter must stay registered even if it just
+    // refilled: the waiter is about to consume a token from that same bucket.
     this.#bucketSweepTimer = setInterval(() => this.#sweepIdleBuckets(), BUCKET_SWEEP_INTERVAL_MS);
     this.#bucketSweepTimer.unref?.();
   }
 
   #sweepIdleBuckets(): void {
     for (const [key, bucket] of this.#buckets) {
-      if (bucket.isFull()) this.#buckets.delete(key);
+      if (!this.#waitingForToken.has(key) && bucket.isFull()) this.#buckets.delete(key);
     }
   }
 
@@ -137,7 +138,12 @@ export class TelegramBotOutbound {
     const waitSignal = signal
       ? AbortSignal.any([signal, this.#stopController.signal])
       : this.#stopController.signal;
-    await bucket.waitForToken(5_000, waitSignal);
+    this.#waitingForToken.add(key);
+    try {
+      await bucket.waitForToken(5_000, waitSignal);
+    } finally {
+      this.#waitingForToken.delete(key);
+    }
     signal?.throwIfAborted();
     if (this.#stopped || this.#stopController.signal.aborted) {
       throw new Error('Telegram outbound queue stopped before send');

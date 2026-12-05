@@ -6,7 +6,11 @@ import { useActiveTheme } from '../hooks/use-active-theme.js';
 import { Box, Text } from '../ink.js';
 import { displayWidth, sanitizeTerminalText, truncateDisplay } from '../terminal-width.js';
 import { theme } from '../theme.js';
-import { findTranscriptMatches, transcriptMatchSnippet } from '../transcript-search.js';
+import {
+  findTranscriptMatches,
+  isSelectedTranscriptMatch,
+  transcriptMatchSnippet,
+} from '../transcript-search.js';
 
 const KEY_HINT = '↑/Enter older · ↓ newer · Ctrl+U clear · Esc close';
 
@@ -37,7 +41,7 @@ export const ChatSearchBar = memo(function ChatSearchBar({
     () => findTranscriptMatches(entries, search.query, { includeReasoning }),
     [entries, search.query, includeReasoning],
   );
-  const position = matches.findIndex((m) => m.entryId === search.selectedEntryId);
+  const position = matches.findIndex((m) => isSelectedTranscriptMatch(m, search));
   const selected = position >= 0 ? matches[position] : undefined;
   const inner = Math.max(8, width - 2);
 

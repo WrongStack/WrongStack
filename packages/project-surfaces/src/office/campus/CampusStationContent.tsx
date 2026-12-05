@@ -1,9 +1,14 @@
-import type { KanbanWorkbenchLane, KanbanWorkbenchSnapshot } from '@wrongstack/kanban';
-import { ArrowUpRight, FileCode2, RefreshCw, Search } from 'lucide-react';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import type {
+  KanbanTaskLocation,
+  KanbanWorkbenchLane,
+  KanbanWorkbenchSnapshot,
+} from '@wrongstack/kanban';
+import { ArrowUpRight, ChevronRight, FileCode2, RefreshCw, Search } from 'lucide-react';
+import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import { safeGitHubUrl } from '../../github/github-view-model';
 import { useGitHubRepository } from '../../github/use-github-repository';
 import { useSurfaceHost } from '../../host';
+import { enumLabel, TASK_PRIORITY_KEYS, TASK_STATUS_KEYS } from '../../kanban/kanban-labels';
 import { displayDecimal, useAppTranslation } from '../../lib/i18n';
 import { safeId } from '../../lib/utils';
 import { fetchRankedSagePage, type RankedSagePage } from '../../sage/rankedSearch';
@@ -346,14 +351,19 @@ interface QueueReply {
   error?: string;
 }
 const useNoSession = () => null;
+type CampusRequest = 'tools.list' | 'kanban.workbench' | 'kanban.task.locate';
+type TaskLocationRequest = { taskId: string; boardId?: string | undefined };
 
-function useCampusRequest<T extends { error?: string }>(type: 'tools.list' | 'kanban.workbench') {
+function useCampusRequest<T extends { error?: string }>(
+  type: CampusRequest,
+  location?: TaskLocationRequest,
+) {
   const { t } = useAppTranslation();
   const host = useSurfaceHost();
   const connected = host.useConnected();
   const sessionId = (host.kanban?.useSessionId ?? useNoSession)();
   const [attempt, setAttempt] = useState(0);
-  const scope = JSON.stringify([sessionId, connected, attempt]);
+  const scope = JSON.stringify([sessionId, connected, attempt, location]);
   const [state, setState] = useState<{ scope: string; reply?: T; unavailable?: boolean }>();
   useEffect(() => {
     if (!connected) return;
@@ -376,6 +386,7 @@ function useCampusRequest<T extends { error?: string }>(type: 'tools.list' | 'ka
           requestId,
           ...(sessionId ? { sessionId } : {}),
           ...(type === 'kanban.workbench' ? { limitPerLane: 3, alertLimit: 3 } : {}),
+          ...location,
         },
       },
       { echoToChat: false, queueIfDisconnected: false, requestId },
@@ -384,7 +395,7 @@ function useCampusRequest<T extends { error?: string }>(type: 'tools.list' | 'ka
       unsubscribe();
       window.clearTimeout(timer);
     };
-  }, [type, host, connected, scope, sessionId]);
+  }, [type, host, connected, scope, sessionId, location]);
   const current = state?.scope === scope ? state : undefined;
   return {
     reply: current?.reply,
@@ -461,6 +472,75 @@ function RequestStatus({
   );
 }
 
+export function CampusKanbanTask({
+  taskId,
+  title,
+  boardId,
+  subtitle,
+}: TaskLocationRequest & { title: string; subtitle?: string | undefined }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <details
+      className="campus-kanban-task"
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+    >
+      <summary>
+        <span>
+          <strong>{title}</strong>
+          {subtitle && <small>{subtitle}</small>}
+        </span>
+        <ChevronRight size={14} aria-hidden="true" />
+      </summary>
+      {expanded && (
+        <CampusKanbanTaskDetails taskId={taskId} boardId={boardId} summaryTitle={title} />
+      )}
+    </details>
+  );
+}
+
+function CampusKanbanTaskDetails({
+  taskId,
+  boardId,
+  summaryTitle,
+}: TaskLocationRequest & { summaryTitle: string }) {
+  const { t } = useAppTranslation();
+  const location = useMemo(() => ({ taskId, ...(boardId ? { boardId } : {}) }), [taskId, boardId]);
+  const { reply, loading, error, refresh } = useCampusRequest<{
+    success?: boolean;
+    data?: KanbanTaskLocation;
+    error?: string;
+  }>('kanban.task.locate', location);
+  const entry = reply?.success && reply.data;
+  if (!entry)
+    return (
+      <div className="campus-kanban-detail">
+        <RequestStatus loading={loading} error={error} onRetry={refresh} />
+      </div>
+    );
+  if (entry.kind !== 'found')
+    return (
+      <div className="campus-kanban-detail">
+        <Notice>{t(`activity:campus.control.card.${entry.kind}`)}</Notice>
+      </div>
+    );
+  const { task } = entry;
+  const owner = task.assignee ?? task.assignedAgent;
+  return (
+    <div className="campus-kanban-detail">
+      {task.title !== summaryTitle && <strong>{task.title}</strong>}
+      <div className="text-muted-foreground">{entry.boardTitle}</div>
+      <div className="campus-data-row flex-wrap">
+        <strong>{enumLabel(t, TASK_STATUS_KEYS, task.status)}</strong>
+        <span className="text-muted-foreground">
+          · {enumLabel(t, TASK_PRIORITY_KEYS, task.priority)}
+        </span>
+        {owner && <span className="text-muted-foreground">· {owner}</span>}
+      </div>
+      {task.description && <p className="whitespace-pre-wrap">{task.description}</p>}
+    </div>
+  );
+}
+
 function QueuePreview() {
   const { t } = useAppTranslation();
   const { reply, loading, error, refresh } = useCampusRequest<QueueReply>('kanban.workbench');
@@ -489,12 +569,15 @@ function QueuePreview() {
           </h4>
           <ul className="campus-data-list">
             {queue.lanes[id].items.map((task) => (
-              <li key={JSON.stringify([task.boardId, task.taskId])}>
-                <strong className="break-words">{task.title}</strong>
-                <div className="break-words text-muted-foreground">
-                  {task.boardTitle}
-                  {task.assignee ? ` · ${task.assignee}` : ''}
-                </div>
+              <li className="campus-kanban-item" key={JSON.stringify([task.boardId, task.taskId])}>
+                <CampusKanbanTask
+                  taskId={task.taskId}
+                  boardId={task.boardId}
+                  title={task.title}
+                  subtitle={
+                    task.assignee ? `${task.boardTitle} · ${task.assignee}` : task.boardTitle
+                  }
+                />
               </li>
             ))}
           </ul>

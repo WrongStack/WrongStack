@@ -74,6 +74,32 @@ describe('inspect overlay payload', () => {
 });
 
 describe('inspect overlay geometry', () => {
+  it('keeps mixed graphemes intact and fits the available pane', () => {
+    expect(wrapInspectLines('A界👩‍💻e\u0301\n\nB', 3)).toEqual(['A界', '👩‍💻e\u0301', '', 'B']);
+    expect(inspectOverlaySize(12, 3)).toEqual({ width: 12, height: 3 });
+  });
+
+  it('renders output and copy/close key hints in a 12-column, three-row pane', () => {
+    const view = render(
+      React.createElement(InspectOverlay, {
+        title: 'read',
+        body: '界👩‍💻',
+        scroll: 0,
+        termCols: 12,
+        viewportRows: 3,
+        onScroll: () => undefined,
+        onClose: () => undefined,
+      }),
+    );
+    try {
+      expect(view.lastFrame()).toContain('c · Esc');
+      expect(view.lastFrame()).toContain('界👩‍💻');
+      expect(view.lastFrame()?.split('\n').length).toBeLessThanOrEqual(3);
+    } finally {
+      view.unmount();
+    }
+  });
+
   it('wraps long lines and keeps a centered card at least 15 rows on a tall viewport', () => {
     expect(wrapInspectLines('abcdefghij', 4)).toEqual(['abcd', 'efgh', 'ij']);
     const size = inspectOverlaySize(100, 40);
@@ -92,7 +118,8 @@ describe('inspect overlay reducer', () => {
     });
     expect(opened.inspectOverlay).toEqual({ entryId: 7, entryIds: [7, 8], scroll: 0 });
 
-    const scrolled = reducer(opened, { type: 'inspectOverlayScroll', delta: 3 });
+    const measured = reducer(opened, { type: 'inspectOverlayScroll', delta: 0, maxScroll: 50 });
+    const scrolled = reducer(measured, { type: 'inspectOverlayScroll', delta: 3 });
     expect(scrolled.inspectOverlay?.scroll).toBe(3);
 
     const clamped = reducer(scrolled, { type: 'inspectOverlayScroll', delta: -100 });
@@ -104,6 +131,47 @@ describe('inspect overlay reducer', () => {
 });
 
 describe('inspect overlay render', () => {
+  it('moves up immediately after repeated End presses', async () => {
+    function Harness(): React.ReactElement {
+      const [state, dispatch] = React.useReducer(
+        reducer,
+        createTestState({ inspectOverlay: { entryId: 7, scroll: 0 } }),
+      );
+      const onScrollLimit = React.useCallback(
+        (maxScroll: number) => dispatch({ type: 'inspectOverlayScroll', delta: 0, maxScroll }),
+        [],
+      );
+      return React.createElement(InspectOverlay, {
+        title: 'read',
+        body: Array.from({ length: 60 }, (_, i) => `row-${i + 100}`).join('\n'),
+        scroll: state.inspectOverlay?.scroll ?? 0,
+        termCols: 80,
+        viewportRows: 24,
+        onScroll: (delta) => dispatch({ type: 'inspectOverlayScroll', delta }),
+        onScrollLimit,
+        onClose: () => dispatch({ type: 'inspectOverlayClose' }),
+      });
+    }
+
+    const view = render(React.createElement(Harness));
+    try {
+      expect(view.lastFrame()).toContain('row-100');
+      view.stdin.write('\x1b[F'); // End
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('row-159'));
+      view.stdin.write('\x1b[F');
+      view.stdin.write('\x1b[B'); // Down
+      view.stdin.write('\x1b[A'); // Up
+      await vi.waitFor(() => {
+        expect(view.lastFrame()).toContain('row-158');
+        expect(view.lastFrame()).not.toContain('row-159');
+      });
+      view.stdin.write('\x1b[H'); // Home
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('row-100'));
+    } finally {
+      view.unmount();
+    }
+  });
+
   it('shows the tool title, full body, and title-bar controls', () => {
     const headerRef = { current: null as DOMElement | null };
     const view = render(

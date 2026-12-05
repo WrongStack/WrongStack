@@ -179,6 +179,7 @@ const workspacePanelActionTypes = [
   'togglePlanPanel',
   'closeAllPanels',
   'toggleSidebarFocus',
+  'sidebarOverflowSelect',
   'sidebarScroll',
   'sidebarMeasureScroll',
   'sidebarScrollSet',
@@ -282,10 +283,18 @@ export function reduceWorkspacePanels(state: State, action: WorkspacePanelAction
     case 'closeAllPanels':
       return { ...state, ...closePanels(state), sidebarFocused: false };
     case 'toggleSidebarFocus':
-      // Reset scroll offset when unfocusing so re-focus starts at top.
+      // Returning to chat should not lose the place in the sidebar.
       return state.sidebarFocused
-        ? { ...state, sidebarFocused: false, sidebarScrollOffset: 0 }
+        ? { ...state, sidebarFocused: false, sidebarOverflowSelection: undefined }
         : { ...state, sidebarFocused: true };
+    case 'sidebarOverflowSelect':
+      if (!state.sidebarFocused) return state;
+      return {
+        ...state,
+        sidebarOverflowSelection: action.activate ? undefined : action.panel,
+        sidebarPromotedPanel: action.activate ? action.panel : state.sidebarPromotedPanel,
+        sidebarScrollOffset: action.activate ? 0 : state.sidebarScrollOffset,
+      };
     case 'sidebarMeasureScroll': {
       const maxScroll = action.maxScroll;
       if (!Number.isFinite(maxScroll) || maxScroll < 0 || state.sidebarMaxScroll === maxScroll) {

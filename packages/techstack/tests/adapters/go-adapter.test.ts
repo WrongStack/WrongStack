@@ -192,6 +192,38 @@ describe('GoAdapter', () => {
     },
   );
 
+  it.each([
+    [
+      'space',
+      ' ',
+      'example.com/fork v1.2.0',
+      { sourceType: 'registry', locked: '1.2.0', purl: 'pkg:golang/example.com/fork@1.2.0' },
+    ],
+    [
+      'tab',
+      '\t',
+      'example.com/fork v1.2.0',
+      { sourceType: 'registry', locked: '1.2.0', purl: 'pkg:golang/example.com/fork@1.2.0' },
+    ],
+    ['tab before local replacement', '\t', './local', { sourceType: 'path', status: 'local_path' }],
+  ] as const)('uses the Go replacement with %s', async (_label, separator, target, expected) => {
+    const { dir, ws } = mkWorkspace({
+      'go.mod': `module example.com/app\ngo 1.21\nrequire example.com/original v1.0.0\nreplace${separator}example.com/original => ${target}\n`,
+    });
+    try {
+      const deps = await new GoAdapter().inventory(ws, {});
+      expect(deps).toHaveLength(1);
+      expect(deps[0]).toMatchObject({
+        name: 'example.com/original',
+        requested: '1.0.0',
+        ...expected,
+      });
+      if (expected.sourceType === 'path') expect(deps[0]?.purl).toBeUndefined();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it.each(['"../local"', '"../local module"'])(
     'classifies a quoted local replacement as a path: %s',
     async (target) => {

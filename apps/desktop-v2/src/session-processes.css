@@ -28,7 +28,7 @@
   gap: 24px;
   margin: 24px 0;
   padding: 18px 0;
-  border-block: 1px solid var(--border);
+  border-block: 1px solid var(--ds-border-subtle, var(--border));
 }
 .process-summary small {
   margin-left: auto;
@@ -63,9 +63,10 @@
   gap: 12px;
 }
 .process-list article {
-  border: 1px solid var(--border);
-  background: var(--raised);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  background: var(--ds-raised, var(--raised));
+  border-radius: var(--corner-lg);
+  box-shadow: var(--ds-shadow-xs);
   padding: 18px;
   min-width: 0;
 }

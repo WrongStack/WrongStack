@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   computeSidebarContentWidth,
   computeSidebarWidth,
-  SIDEBAR_MIN_TERMINAL,
-  SIDEBAR_MIN_WIDTH,
-  SIDEBAR_MAX_WIDTH,
   SIDEBAR_FRACTION,
   SIDEBAR_HORIZONTAL_CHROME,
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MIN_TERMINAL,
+  SIDEBAR_MIN_WIDTH,
 } from '../src/components/sidebar.js';
 
 describe('computeSidebarWidth', () => {
@@ -19,7 +19,7 @@ describe('computeSidebarWidth', () => {
     });
 
     it('keeps the main column plus outer sidebar exactly within the terminal width', () => {
-      for (const cols of [64, 80, 100, 120, 192]) {
+      for (const cols of [80, 100, 120, 192]) {
         const sidebar = computeSidebarWidth(cols);
         const main = cols - sidebar;
         expect(main + sidebar).toBe(cols);
@@ -32,7 +32,8 @@ describe('computeSidebarWidth', () => {
     it('returns 0 below SIDEBAR_MIN_TERMINAL', () => {
       expect(computeSidebarWidth(0)).toBe(0);
       expect(computeSidebarWidth(32)).toBe(0);
-      expect(computeSidebarWidth(63)).toBe(0);
+      expect(computeSidebarWidth(79)).toBe(0);
+      expect(computeSidebarWidth(79, true)).toBe(0);
     });
 
     it('returns a non-zero width at exactly SIDEBAR_MIN_TERMINAL', () => {
@@ -99,7 +100,7 @@ describe('computeSidebarWidth', () => {
 
   describe('constants', () => {
     it('exports consistent constants', () => {
-      expect(SIDEBAR_MIN_TERMINAL).toBe(64);
+      expect(SIDEBAR_MIN_TERMINAL).toBe(80);
       expect(SIDEBAR_MIN_WIDTH).toBe(20);
       expect(SIDEBAR_MAX_WIDTH).toBe(48);
       expect(SIDEBAR_FRACTION).toBe(0.25);

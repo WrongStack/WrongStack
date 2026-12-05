@@ -6211,6 +6211,10 @@
       "task": "Tarea",
       "sampleOnly": "Cambia al campus en directo para abrir este espacio.",
       "noFiles": "No hay actividad reciente de archivos.",
+      "card": {
+        "missing": "No se encontró una tarjeta Kanban para esta tarea.",
+        "ambiguous": "Varias tarjetas coinciden con esta tarea. Abre la tarjeta desde su tablero."
+      },
       "noModels": "Los agentes activos no han informado rutas de modelo.",
       "noReceipts": "Aún no hay registros de herramientas.",
       "noMatches": "No hay coincidencias.",

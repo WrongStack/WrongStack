@@ -21,7 +21,7 @@ it('keeps the active draft row visible after shrinking a terminal with a long dr
   });
   view = tty;
   const draft = `DRAFT-START ${'wrapped text '.repeat(39)}${' '.repeat(20)}DRAFT-END`;
-  await vi.waitFor(() => expect(tty.lastFrame()).toContain('Enter send'));
+  await vi.waitFor(() => expect(tty.lastFrame()).toMatch(/^╰─ .*\? (?:help|shortcuts)/m));
   tty.stdin.write(draft);
   await vi.waitFor(() => expect(tty.lastFrame()).toContain('DRAFT-END'));
   tty.stdin.write('\x1b[H');

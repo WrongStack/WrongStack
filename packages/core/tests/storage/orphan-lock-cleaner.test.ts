@@ -69,4 +69,17 @@ describe('cleanOrphanLocks', () => {
     expect(res.cleanedWorktrees).toHaveLength(0);
     expect((await fsp.stat(lockFile)).isFile()).toBe(true);
   });
+
+  it('keeps a checkout .lock whose content only starts with digits (F2960)', async () => {
+    const wtDir = path.join(tmpDir, '.wrongstack', 'worktrees', 'phase-2');
+    await fsp.mkdir(wtDir, { recursive: true });
+    const lockFile = path.join(wtDir, '.lock');
+    // parseInt took "1.4.5" as pid 1; it is not a recorded pid.
+    await fsp.writeFile(lockFile, '1.4.5\n');
+
+    const res = await cleanOrphanLocks(tmpDir, { isPidAlive: () => false });
+
+    expect(res.cleanedWorktrees).toHaveLength(0);
+    expect((await fsp.stat(lockFile)).isFile()).toBe(true);
+  });
 });

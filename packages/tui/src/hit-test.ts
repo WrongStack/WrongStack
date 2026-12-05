@@ -35,7 +35,7 @@ type HitRegion =
 
 /**
  * Columns at the right edge of the history viewport reserved for the rail.
- * Layout: copy · gap · inspect · three-cell spacer · selection band · scrollbar track.
+ * Layout: three-cell spacer · inspect · gap · copy · selection band · scrollbar track.
  */
 export const SCROLLBAR_HIT_WIDTH = 8;
 

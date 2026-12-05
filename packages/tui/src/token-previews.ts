@@ -72,7 +72,17 @@ export function createTokenPreview(
 
   const suffix = `\n${TRUNCATION_MARKER}`;
   if (suffix.length >= charLimit) return suffix.slice(0, charLimit);
-  const head = visible.slice(0, charLimit - suffix.length);
+  // Never end the cut inside a surrogate pair: the half that survives renders
+  // as a replacement glyph (�) in the composer chip. Same rule as the other
+  // cut helpers in this package (cron-slash clipText, history-retention's
+  // slicePrefixUtf16Safe) — the line cap above is safe by construction because
+  // it cuts at a newline, but the character cap can land anywhere.
+  let headEnd = charLimit - suffix.length;
+  if (headEnd > 0) {
+    const last = visible.charCodeAt(headEnd - 1);
+    if (last >= 0xd800 && last <= 0xdbff) headEnd -= 1;
+  }
+  const head = visible.slice(0, headEnd);
   return Array.from(`${head}${suffix}`).join('');
 }
 

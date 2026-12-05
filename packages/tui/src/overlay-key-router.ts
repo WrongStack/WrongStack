@@ -260,7 +260,9 @@ export function routeModalOverlayKey(
     return true;
   }
   if (state.inspectOverlay != null) {
-    if (host.inspectPointerAction === 'copy') host.copyInspectOverlay?.();
+    if (host.inspectPointerAction === 'copy' || (input === 'c' && !key.ctrl && !key.meta)) {
+      host.copyInspectOverlay?.();
+    }
     if (host.inspectPointerAction === 'close') dispatch({ type: 'inspectOverlayClose' });
     if (key.mouse?.kind === 'wheel') {
       dispatch({
@@ -271,10 +273,7 @@ export function routeModalOverlayKey(
     if (key.escape || input === 'q') dispatch({ type: 'inspectOverlayClose' });
     return true;
   }
-  if (state.helpOpen) {
-    if (key.escape || input === '?' || input === 'q') dispatch({ type: 'toggleHelp' });
-    return true;
-  }
+  if (state.helpOpen) return true; // Help owns Escape while its local find is active.
   return false;
 }
 
@@ -282,6 +281,17 @@ interface SettingsOverlayKeyHost {
   readonly state: State;
   readonly getSettings: SettingsCapabilities['getSettings'];
   readonly saveSettings: SettingsCapabilities['saveSettings'];
+  /**
+   * Effort levels the ACTIVE model documents. This is a host-injected
+   * capability rather than a `Settings` field, so it cannot be read from
+   * `getSettings()`; the `/settings` boundary (`usePanelControllers`
+   * `openSettings`) supplies it from the same capability. Omitting it here
+   * made the same picker non-model-aware when opened with Ctrl+S: the
+   * reasoning-effort row offered the full canonical set and could persist an
+   * effort the runtime drops, while `/settings` correctly showed "not
+   * adjustable for this model" and stayed inert.
+   */
+  readonly getActiveModelReasoningEffortLevels?: (() => string[] | undefined) | undefined;
   readonly lastEnterAt: MutableCell<number>;
   dispatch(action: Action): void;
 }
@@ -377,6 +387,10 @@ export function routeSettingsOverlayKey(
     statuslineMode: config.statuslineMode ?? DEFAULT_STATUSLINE_MODE,
     reasoningMode: config.reasoningMode ?? 'auto',
     reasoningEffort: config.reasoningEffort ?? 'medium',
+    // Model-aware effort cycle (WebUI parity). Host-injected, so it cannot
+    // come from `config`; the `/settings` boundary supplies the same
+    // capability. Must not be dropped or the two open paths disagree.
+    reasoningEffortLevels: host.getActiveModelReasoningEffortLevels?.(),
     reasoningPreserve: config.reasoningPreserve ?? false,
     thinkingWord: config.thinkingWord ?? 'thinking',
     cacheTtl: config.cacheTtl ?? 'default',

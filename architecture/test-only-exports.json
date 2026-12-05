@@ -1709,6 +1709,7 @@
       "stopNextStepsAutoSubmitOnKey"
     ],
     "packages/tui/src/app-ui-state.ts": [
+      "buildSidebarOpenFlags",
       "effectiveShowSidebar",
       "resolveShowSidebarVisibility"
     ],

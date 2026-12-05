@@ -6,6 +6,8 @@
 
 ---
 
+At an empty, idle prompt, the composer points to `?` for shortcuts, `/` for command suggestions, and `/panels` for the panel launcher. The `?`, `/help`, and `/panels` views point to one another when there is room. Close the current view before opening another; `?` requires an empty draft.
+
 ## Table of Contents
 
 1. [Status-aware keys](#1-status-aware-keys)

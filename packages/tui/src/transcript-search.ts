@@ -12,10 +12,11 @@
 import { copyableTextForEntry } from './components/history/copy-icon.js';
 import type { HistoryEntry } from './history-entry.js';
 
-/** One match per entry: the first hit inside that entry's text. */
+/** One occurrence in an entry's searchable text. */
 export interface TranscriptMatch {
   entryId: number;
-  /** The line containing the first hit, untrimmed. */
+  offset: number;
+  /** The line containing the hit, untrimmed. */
   line: string;
   /** Code-unit offset of the hit inside {@link line}. */
   column: number;
@@ -77,14 +78,18 @@ function isCaseSensitive(query: string): boolean {
   return query !== query.toLowerCase();
 }
 
-function lineAround(text: string, index: number, length: number): Omit<TranscriptMatch, 'entryId'> {
+function lineAround(
+  text: string,
+  index: number,
+  length: number,
+): Omit<TranscriptMatch, 'entryId' | 'offset'> {
   const start = index <= 0 ? 0 : text.lastIndexOf('\n', index - 1) + 1;
   const newline = text.indexOf('\n', index + length);
   const end = newline === -1 ? text.length : newline;
   return { line: text.slice(start, end), column: index - start, length };
 }
 
-/** Matches in transcript order (oldest first), at most one per entry. */
+/** Non-overlapping occurrences in transcript and text order. */
 export function findTranscriptMatches(
   entries: readonly HistoryEntry[],
   query: string,
@@ -99,11 +104,30 @@ export function findTranscriptMatches(
     const searchable = searchableText(entry);
     if (!searchable) continue;
     const haystack = caseSensitive ? searchable.text : searchable.lower;
-    const index = haystack.indexOf(needle);
-    if (index === -1) continue;
-    // A multi-line query keeps its first line as the displayed hit.
+    // Share the line across hits rather than rescanning or copying it per hit.
     const firstLineLength = needle.includes('\n') ? needle.indexOf('\n') : needle.length;
-    matches.push({ entryId: entry.id, ...lineAround(searchable.text, index, firstLineLength) });
+    let line = '';
+    let lineStart = 0;
+    let lineEnd = -1;
+    for (
+      let offset = haystack.indexOf(needle);
+      offset !== -1;
+      offset = haystack.indexOf(needle, offset + needle.length)
+    ) {
+      if (offset >= lineEnd) {
+        const next = lineAround(searchable.text, offset, firstLineLength);
+        line = next.line;
+        lineStart = offset - next.column;
+        lineEnd = lineStart + line.length;
+      }
+      matches.push({
+        entryId: entry.id,
+        offset,
+        line,
+        column: offset - lineStart,
+        length: firstLineLength,
+      });
+    }
   }
   return matches;
 }
@@ -115,14 +139,24 @@ export function findTranscriptMatches(
  */
 export function stepTranscriptMatch(
   matches: readonly TranscriptMatch[],
-  selectedEntryId: number | null,
+  selection: { selectedEntryId: number | null; selectedOffset?: number },
   delta: -1 | 1,
-): number | null {
+): TranscriptMatch | null {
   if (matches.length === 0) return null;
-  const current = matches.findIndex((m) => m.entryId === selectedEntryId);
-  if (current === -1) return matches[matches.length - 1]?.entryId ?? null;
+  const current = matches.findIndex((m) => isSelectedTranscriptMatch(m, selection));
+  if (current === -1) return matches.at(-1) ?? null;
   const next = (current + delta + matches.length) % matches.length;
-  return matches[next]?.entryId ?? null;
+  return matches[next] ?? null;
+}
+
+export function isSelectedTranscriptMatch(
+  match: TranscriptMatch,
+  selection: { selectedEntryId: number | null; selectedOffset?: number },
+): boolean {
+  return (
+    match.entryId === selection.selectedEntryId &&
+    (selection.selectedOffset === undefined || match.offset === selection.selectedOffset)
+  );
 }
 
 /**

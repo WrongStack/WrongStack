@@ -30,8 +30,10 @@
   display: flex;
   gap: 10px;
   padding: 12px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs);
 }
 .worktree-list > li > div {
   display: grid;
@@ -71,13 +73,22 @@
   border: 0;
 }
 .worktree-layouts button {
-  padding: 3px 8px;
+  padding: 4px 9px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
   background: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-sm);
   cursor: pointer;
+  transition:
+    background-color 130ms var(--ds-ease),
+    border-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease);
+}
+.worktree-layouts button:hover {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-hover);
+  color: var(--text);
 }
 .worktree-layouts button[aria-pressed="true"] {
   color: var(--accent);
@@ -93,9 +104,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
+  padding: 9px 12px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs);
   font-size: 13px;
 }
 .worktree-lane code {

@@ -21,8 +21,10 @@ export interface ChronicleDispatchHost {
   metrics(): ChronicleMetricsStore;
 }
 
-const DAY_START_FROM_RE = /^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.0+)?Z)?$/;
-const DAY_END_TO_RE = /^\d{4}-\d{2}-\d{2}T23:59:59\.999\d*Z$/;
+// Event bounds are compared lexically, so alternate timestamp spellings
+// can exclude boundary events even when they represent the same instant.
+const DAY_START_FROM_RE = /^\d{4}-\d{2}-\d{2}(?:T00:00:00\.000Z)?$/;
+const DAY_END_TO_RE = /^\d{4}-\d{2}-\d{2}T23:59:59\.999Z$/;
 
 /** True when the only narrowing is a full-UTC-day window/page — no ad hoc
  *  filter (text/path/provider/model/session/etc.) or sub-day timestamp that

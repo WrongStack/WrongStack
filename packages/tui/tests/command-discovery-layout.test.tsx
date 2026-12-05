@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { commandListWindow } from '../src/components/command-list-window.js';
+import { FKeyPicker } from '../src/components/f-key-picker.js';
 import { FilePicker } from '../src/components/file-picker.js';
+import { HelpOverlay } from '../src/components/help-overlay.js';
 import { HelpPanel } from '../src/components/help-panel.js';
 import { SlashMenu } from '../src/components/slash-menu.js';
 import { displayWidth } from '../src/terminal-width.js';
@@ -25,6 +27,25 @@ function expectFits(frame: string, columns: number, rows: number): void {
   expect(lines.length).toBeLessThanOrEqual(rows);
   expect(Math.max(...lines.map(displayWidth))).toBeLessThanOrEqual(columns);
 }
+
+it.each([
+  [<HelpPanel entries={entries} filter="" selected={0} />, 'Esc, then ? shortcuts or /panels'],
+  [<HelpOverlay onClose={() => {}} />, 'then /help or /panels'],
+  [<FKeyPicker selected={0} />, 'Esc, then ? shortcuts or /help'],
+] as const)(
+  'shows other discovery entry points without adding a row (%#)',
+  async (element, hint) => {
+    const view = renderRealTty(element, { columns: 90, rows: 24 });
+    try {
+      await settle();
+      const frame = view.lastFrame();
+      expect(frame).toContain(hint);
+      expectFits(frame, 90, 24);
+    } finally {
+      view.unmount();
+    }
+  },
+);
 
 describe('command category windows', () => {
   it('keeps every focus visible within every row budget, including category boundaries', () => {

@@ -2,9 +2,11 @@ import type { Context } from '@wrongstack/core/agent';
 import {
   getKanbanWorkbench,
   getTask,
+  type KanbanTaskLocation,
   listTaskActivity,
   recordTaskActivity,
   removeTask,
+  searchKanban,
 } from '@wrongstack/kanban';
 import type { WebSocket } from 'ws';
 import {
@@ -49,6 +51,9 @@ export async function handleKanbanTaskRoute(
     case 'kanban.task.get':
       await handleTaskGet(ws, type, payload, ctx);
       return true;
+    case 'kanban.task.locate':
+      await handleTaskLocate(ws, type, payload, ctx);
+      return true;
     case 'kanban.task.activity':
       await handleTaskActivity(ws, type, payload, ctx);
       return true;
@@ -58,6 +63,38 @@ export async function handleKanbanTaskRoute(
     default:
       return false;
   }
+}
+
+async function handleTaskLocate(
+  ws: WebSocket,
+  type: string,
+  payload: Record<string, unknown> | undefined,
+  ctx: KanbanTaskRouteContext,
+): Promise<void> {
+  const taskRef = typeof payload?.taskId === 'string' ? payload.taskId.trim() : '';
+  if (!taskRef) {
+    fail(ws, type, 'taskId required');
+    return;
+  }
+  const boardId = typeof payload?.boardId === 'string' ? payload.boardId : undefined;
+  const matches = await searchKanban(ctx.projectRoot, {
+    taskRef,
+    boardId,
+    excludeBoardKinds: ['archive'],
+  });
+  const exact = matches.filter(({ task }) => task.id === taskRef);
+  const candidates = exact.length ? exact : matches;
+  const [match] = candidates;
+  if (!match || candidates.length !== 1) {
+    ok(ws, type, { kind: match ? 'ambiguous' : 'missing' } satisfies KanbanTaskLocation);
+    return;
+  }
+  const { title, description, status, priority, assignee, assignedAgent } = match.task;
+  ok(ws, type, {
+    kind: 'found',
+    boardTitle: match.board.title,
+    task: { title, description, status, priority, assignee, assignedAgent },
+  } satisfies KanbanTaskLocation);
 }
 
 async function handleTaskRemove(

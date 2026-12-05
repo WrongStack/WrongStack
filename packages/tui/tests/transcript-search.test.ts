@@ -53,7 +53,7 @@ describe('findTranscriptMatches case folding', () => {
 });
 
 describe('findTranscriptMatches', () => {
-  it('matches lowercase queries in any case, oldest first, one per entry', () => {
+  it('matches lowercase queries in any case, oldest first', () => {
     const matches = findTranscriptMatches(entries, 'parser', { includeReasoning: true });
     expect(matches.map((m) => m.entryId)).toEqual([1, 2, 3, 4]);
     expect(matches[2]).toMatchObject({
@@ -87,14 +87,14 @@ describe('stepTranscriptMatch', () => {
   const matches = findTranscriptMatches(entries, 'parser', { includeReasoning: false });
 
   it('moves older and newer with wrap-around', () => {
-    expect(stepTranscriptMatch(matches, 3, -1)).toBe(1);
-    expect(stepTranscriptMatch(matches, 1, -1)).toBe(4);
-    expect(stepTranscriptMatch(matches, 4, 1)).toBe(1);
+    expect(stepTranscriptMatch(matches, { selectedEntryId: 3 }, -1)?.entryId).toBe(1);
+    expect(stepTranscriptMatch(matches, { selectedEntryId: 1 }, -1)?.entryId).toBe(4);
+    expect(stepTranscriptMatch(matches, { selectedEntryId: 4 }, 1)?.entryId).toBe(1);
   });
 
   it('restarts from the newest match when the selection is gone', () => {
-    expect(stepTranscriptMatch(matches, 99, -1)).toBe(4);
-    expect(stepTranscriptMatch([], 1, -1)).toBeNull();
+    expect(stepTranscriptMatch(matches, { selectedEntryId: 99 }, -1)?.entryId).toBe(4);
+    expect(stepTranscriptMatch([], { selectedEntryId: 1 }, -1)).toBeNull();
   });
 });
 
@@ -134,13 +134,29 @@ describe('transcriptMatchSnippet', () => {
 });
 
 describe('chat search reducer', () => {
+  it('steps and wraps between occurrences in the same entry', () => {
+    const initial = stateWith([{ id: 8, kind: 'assistant', text: 'hit first\nhit second hit' }]);
+    const open = reducer(initial, { type: 'chatSearchOpen', query: 'hit', includeReasoning: true });
+    expect(open.chatSearch).toMatchObject({ selectedEntryId: 8, selectedOffset: 21, jumpSeq: 1 });
+    const step = { type: 'chatSearchStep', delta: -1, includeReasoning: true } as const;
+    const middle = reducer(open, step);
+    expect(middle.chatSearch).toMatchObject({ selectedEntryId: 8, selectedOffset: 10, jumpSeq: 2 });
+    const first = reducer(middle, step);
+    expect(first.chatSearch?.selectedOffset).toBe(0);
+    expect(reducer(first, step).chatSearch?.selectedOffset).toBe(21);
+  });
   it('opens on the newest match and bumps the jump sequence', () => {
     const next = reducer(stateWith(entries), {
       type: 'chatSearchOpen',
       query: 'parser',
       includeReasoning: true,
     });
-    expect(next.chatSearch).toEqual({ query: 'parser', selectedEntryId: 4, jumpSeq: 1 });
+    expect(next.chatSearch).toEqual({
+      query: 'parser',
+      selectedEntryId: 4,
+      selectedOffset: 9,
+      jumpSeq: 1,
+    });
   });
 
   it('steps older and re-requests a jump each time', () => {

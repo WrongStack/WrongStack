@@ -41,6 +41,8 @@ export interface SessionArchiveHost {
   ) => Promise<SessionSummary | null>;
   invalidateShardManifestBySessionId: (id: string) => Promise<void>;
   appendToIndex: (summary: SessionSummary) => Promise<void>;
+  /** Lift a prior index tombstone for `id` (file-mode stores; F2950). */
+  undeleteInIndex?: ((id: string) => Promise<void>) | undefined;
 }
 
 export async function executeArchive(

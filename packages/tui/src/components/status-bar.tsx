@@ -16,7 +16,7 @@ import { useElapsedMs } from '../second-clock.js';
 import { theme } from '../theme.js';
 import type { AnimationStyle } from './animation-style.js';
 import { layoutPluginStatusStrip, PluginStatusStrip } from './plugin-panel-overlay.js';
-import { layoutRail, StatusRail } from './powerline-rail.js';
+import { layoutRail, type RailSpanEntry, StatusRail } from './powerline-rail.js';
 import { ThinkingChip } from './status-bar-chips.js';
 import {
   hasTokenDisplay,
@@ -38,6 +38,23 @@ import type { StatuslineItem } from './statusline-picker.js';
 
 /** Unpainted breathing room between the statusline and adjacent UI chrome. */
 const STATUSLINE_SIDE_INSET = 1;
+
+function statusPriority(id: string): number {
+  switch (id) {
+    case 'approval':
+      return 0;
+    case 'breaker':
+      return 1;
+    case 'queue':
+      return 2;
+    default:
+      return 3;
+  }
+}
+
+function prioritizeStatus(entries: readonly RailSpanEntry[]): RailSpanEntry[] {
+  return [...entries].sort((a, b) => statusPriority(a.id) - statusPriority(b.id));
+}
 
 export {
   fmtElapsed,
@@ -89,6 +106,7 @@ export const StatusBar = memo(function StatusBar({
   tokenCounter,
   hint,
   queueCount = 0,
+  approvalPending = false,
   yolo = false,
   yoloPlus = false,
   autonomy,
@@ -231,7 +249,6 @@ export const StatusBar = memo(function StatusBar({
       tasks.failed > 0);
 
   const minimalWorkParts = [
-    queueCount > 0 && showChip('queue') ? `q${queueCount}` : '',
     todos && showChip('todos') && todos.inProgress + todos.pending > 0
       ? `todo ${todos.inProgress}/${todos.pending}`
       : '',
@@ -433,22 +450,61 @@ export const StatusBar = memo(function StatusBar({
             : [],
         );
 
-  // Rails 1–2 always render so a vanilla session keeps its two-line
-  // footprint; conditional rails render when they have content. The index
-  // chip alone opens its rail (reserved tail, no ordinary chips).
+  const approval: RailSpanEntry[] = approvalPending
+    ? [
+        {
+          id: 'approval',
+          node: (
+            <Text bold color={isNoColor ? undefined : theme.warn}>
+              Approval needed · y/n
+            </Text>
+          ),
+          alt: [
+            <Text bold color={isNoColor ? undefined : theme.warn}>
+              Approval · y/n
+            </Text>,
+          ],
+        },
+      ]
+    : [];
+  if (approval.length > 0) {
+    const vitals = detailedRails.find(({ logical }) => logical === 2);
+    if (vitals) vitals.entries = [...approval, ...vitals.entries];
+  }
+  // Keep the user's logical assignments. Prefer rows containing actionable
+  // status when there aren't enough rows, then fall back to the usual order.
+  const railPriority = [2, 3, 1, 4];
+  const priorityOf = (entries: readonly RailSpanEntry[]): number =>
+    Math.min(3, ...entries.map(({ id }) => statusPriority(id)));
+  const fittingRails =
+    detailedRails.length > maxRows
+      ? detailedRails
+          .filter(({ entries, rightAnchor }) => entries.length > 0 || rightAnchor != null)
+          .sort(
+            (a, b) =>
+              priorityOf(a.entries) - priorityOf(b.entries) ||
+              railPriority.indexOf(a.logical) - railPriority.indexOf(b.logical),
+          )
+          .slice(0, maxRows)
+          .sort((a, b) => a.logical - b.logical)
+      : detailedRails;
   const renderedRails =
-    detailedRails.length === 0 || detailedRails.length > maxRows
+    fittingRails.length === 0
       ? [
           {
             logical: undefined,
             layout: layoutRail(
-              [
+              prioritizeStatus([
+                ...approval,
                 ...buildMinimumChips(buildParams, mode === 'minimum'),
+                ...(queueCount > 0 && showChip('queue')
+                  ? [{ id: 'queue', node: <Text>{queueCount} queued</Text> }]
+                  : []),
                 ...(versionStatusChip &&
                 (mode !== 'minimum' || showUpdateNotice || updateReadyVersion)
                   ? [{ id: 'version', node: versionStatusChip }]
                   : []),
-              ],
+              ]),
               railBudget,
               undefined,
               'inline',
@@ -456,11 +512,16 @@ export const StatusBar = memo(function StatusBar({
             rightAnchor: undefined,
           },
         ]
-      : detailedRails.map(({ logical, entries, rightAnchor }) => ({
-          logical,
-          layout: layoutRail(entries, railBudget, rightAnchor),
-          rightAnchor,
-        }));
+      : fittingRails.map(({ logical, entries, rightAnchor }) => {
+          const layout = layoutRail(entries, railBudget, rightAnchor);
+          return {
+            logical,
+            layout: layout.droppedIds.some((id) => statusPriority(id) < 3)
+              ? layoutRail(prioritizeStatus(entries), railBudget, rightAnchor)
+              : layout,
+            rightAnchor,
+          };
+        });
 
   const visiblePluginChips = renderedRails.length < maxRows ? pluginChips : undefined;
   const pluginStripBudget = Math.min(railBudget, Math.max(12, Math.floor(railBudget * 0.3)));

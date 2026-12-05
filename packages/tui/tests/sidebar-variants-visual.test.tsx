@@ -367,7 +367,7 @@ describe('routed sidebar variants — real-TTY visual matrix', () => {
         for (const line of view.lines()) {
           expect(displayWidth(line), `${id}@${columns}: ${line}`).toBeLessThanOrEqual(columns);
         }
-        expect(frame).toMatchSnapshot();
+        expect(frame.trimEnd()).toMatchSnapshot();
         view.unmount();
       });
     }
@@ -402,42 +402,35 @@ describe('SidebarScrollbar persistent rail — real-TTY grow/shrink matrix', () 
       const sidebarWidth = computeSidebarWidth(columns);
       expect(sidebarWidth, `sidebar visible at ${columns} columns`).toBeGreaterThan(0);
 
-      // Idle: content fits — the reserved track column renders ░ cells, no thumb.
       const view = renderRealTty(railAt(columns, sidebarWidth, 0), { columns, rows: 32 });
-      await settle();
-      const idle = view.lastFrame();
-      const idleTrack = countGlyph(idle, glyphs.cellEmpty);
-      expect(idleTrack, `idle@${columns}: full-height thumb-less track`).toBe(VIEWPORT_ROWS);
-      expect(idle.includes(glyphs.meter7), `idle@${columns}: no thumb when maxScroll is 0`).toBe(
-        false,
-      );
+      const rightEdge = () =>
+        view
+          .lines()
+          .slice(0, VIEWPORT_ROWS)
+          .map((line) => line.padEnd(columns)[columns - 1])
+          .join('');
+      try {
+        await settle();
+        expect(rightEdge().trim()).toBe('');
+        const idle = view.lastFrame();
+        const probeColumn = view.lines()[0]?.indexOf('probe 1');
+        expect(probeColumn).toBe(columns - sidebarWidth + 1);
 
-      // Grow: content overflows — the thumb appears on the SAME live instance.
-      view.rerender(railAt(columns, sidebarWidth, 40));
-      await settle();
-      const grown = view.lastFrame();
-      const thumb = countGlyph(grown, glyphs.meter7);
-      expect(thumb, `overflow@${columns}: thumb appears`).toBeGreaterThan(0);
-      expect(thumb, `overflow@${columns}: thumb smaller than the viewport`).toBeLessThan(
-        VIEWPORT_ROWS,
-      );
-      const thumbLines = view
-        .lines()
-        .filter((line) => line.trimEnd().endsWith(glyphs.meter7)).length;
-      expect(thumbLines, `overflow@${columns}: thumb sits on the right edge`).toBe(thumb);
+        view.rerender(railAt(columns, sidebarWidth, 40));
+        await settle();
+        const edge = rightEdge();
+        const thumb = countGlyph(edge, glyphs.railMid);
+        expect(thumb).toBeGreaterThan(0);
+        expect(thumb).toBeLessThan(VIEWPORT_ROWS);
+        expect(edge.trimEnd().endsWith(glyphs.dividerDot)).toBe(true);
+        expect(view.lines()[0]?.indexOf('probe 1')).toBe(probeColumn);
 
-      // Shrink: thumb disappears, track persists unchanged.
-      view.rerender(railAt(columns, sidebarWidth, 0));
-      await settle();
-      const shrunk = view.lastFrame();
-      expect(shrunk.includes(glyphs.meter7), `shrunk@${columns}: thumb disappears again`).toBe(
-        false,
-      );
-      expect(
-        countGlyph(shrunk, glyphs.cellEmpty),
-        `shrunk@${columns}: rail persists after shrink`,
-      ).toBe(idleTrack);
-      view.unmount();
+        view.rerender(railAt(columns, sidebarWidth, 0));
+        await settle();
+        expect(view.lastFrame()).toBe(idle);
+      } finally {
+        view.unmount();
+      }
     });
   }
 });

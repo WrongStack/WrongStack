@@ -37,6 +37,13 @@ export interface AppKeyHandlerOptions {
   onSddLifecycle: AppProps['onSddLifecycle'];
   getSettings: AppProps['getSettings'];
   saveSettings: AppProps['saveSettings'];
+  /**
+   * Effort levels the ACTIVE model documents, for the model-aware
+   * /settings reasoning-effort cycle. Host-injected (not a `Settings` field),
+   * so the Ctrl+S `settingsOpen` boundary must read it here; the `/settings`
+   * boundary gets the same capability through `usePanelControllers`.
+   */
+  getActiveModelReasoningEffortLevels?: AppProps['getActiveModelReasoningEffortLevels'];
   lastEnterAtRef: MutableRefObject<number>;
   draftRef: MutableRefObject<{ buffer: string; cursor: number }>;
   setDraft: (buffer: string, cursor: number) => void;
@@ -57,7 +64,7 @@ export interface AppKeyHandlerOptions {
    * Passed in rather than derived. The old proxy —
    * `mainColumnWidth >= stdout.columns` — is true whenever the sidebar is
    * ZERO wide, and `computeSidebarWidth` returns 0 for any terminal under
-   * `SIDEBAR_MIN_TERMINAL` (64 columns). So on a narrow terminal the flag was
+   * `SIDEBAR_MIN_TERMINAL`. So on a narrow terminal the flag was
    * permanently true with nothing open, and the whole `if (!overlayOpen)`
    * block below — wheel scrolling, scrollbar drag, drag-select, copy icons,
    * every status-bar chip click, PageUp/PageDown — silently stopped working,

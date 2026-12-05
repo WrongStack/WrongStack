@@ -298,7 +298,7 @@ export function toolResultViewSettingRow(mode: ToolResultViewMode): {
   return {
     label: 'Tool result view',
     value: mode,
-    detail: 'minimal = one line · normal = preview · full = capped expanded result',
+    detail: 'minimal = grouped summaries · normal = compact previews · full = expanded results',
   };
 }
 

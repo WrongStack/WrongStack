@@ -1,6 +1,7 @@
 import type React from 'react';
 import { Box, Text } from '../ink.js';
 import { panelLauncherEntries } from '../panel-launcher.js';
+import { displayWidth } from '../terminal-width.js';
 import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 import { commandListWindow } from './command-list-window.js';
@@ -23,7 +24,12 @@ export function FKeyPicker({ selected, query = '' }: FKeyPickerProps): React.Rea
   const window = commandListWindow(entries, selected, Math.min(9, size.rows - 5));
   const selectedEntry = entries[window.focus];
   const position = selectedEntry ? `${window.focus + 1}/${entries.length}` : '';
-  const search = query ? `Search: ${query}` : 'Type a panel name or shortcut';
+  const discoveryHint = 'Type to find a panel · Esc, then ? shortcuts or /help';
+  const search = query
+    ? `Search: ${query}`
+    : displayWidth(discoveryHint) <= size.contentWidth
+      ? discoveryHint
+      : 'Type a panel name or shortcut';
   if (size.rows < 7 || size.columns < 26) {
     return (
       <CompactPicker
