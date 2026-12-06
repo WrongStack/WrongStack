@@ -352,89 +352,156 @@ export interface CoercionResult {
  * especially through OpenAI-compatible proxies — frequently deliver
  * arguments with the right *content* in the wrong *type*: numbers and
  * booleans encoded as strings ("5", "true"), scalars where a string is
- * expected, or a whole nested object serialized into a JSON string.
+ * expected, a single value where a one-element array is expected, or a whole
+ * nested object serialized into a JSON string.
  *
  * Only conversions that cannot lose information are applied:
  *   - string → number/integer when the whole trimmed string parses cleanly
  *   - string "true"/"false" → boolean
  *   - number/boolean → string when a string is expected
  *   - JSON-serialized string → object/array when the parse yields that shape
- * Recurses into `properties`/`items`. Returns the (possibly new) value and
- * whether anything changed — callers should re-validate before trusting it.
+ *   - single non-null value → one-element array when an array is expected and
+ *     the (optionally coerced) element satisfies `items`
+ * Supports multi-type schemas (`type: ['integer', 'null']`), `anyOf`/`oneOf`/
+ * `allOf` branches, and recurses into `properties`/`items` even when `type` is
+ * omitted. Returns the (possibly new) value and whether anything changed —
+ * callers should re-validate before trusting it.
  */
 export function coerceAgainstSchema(value: unknown, schema: JSONSchema): CoercionResult {
   return coerceWalk(value, schema, 0);
 }
 
+function coerceToSingleType(
+  value: unknown,
+  type: string,
+  schema: JSONSchema,
+  depth: number,
+): CoercionResult {
+  if (type === 'string' && (typeof value === 'number' || typeof value === 'boolean')) {
+    return { value: String(value), changed: true };
+  }
+  if ((type === 'number' || type === 'integer') && typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed !== '' && /^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(trimmed)) {
+      const num = Number(trimmed);
+      if (Number.isFinite(num) && (type === 'number' || Number.isSafeInteger(num))) {
+        return { value: num, changed: true };
+      }
+    }
+    return { value, changed: false };
+  }
+  if (type === 'boolean' && typeof value === 'string') {
+    const lowered = value.trim().toLowerCase();
+    if (lowered === 'true') return { value: true, changed: true };
+    if (lowered === 'false') return { value: false, changed: true };
+    return { value, changed: false };
+  }
+  if ((type === 'object' || type === 'array') && typeof value === 'string') {
+    // A nested structure serialized into a string (double-encoded args).
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (checkType(parsed, type)) {
+        // Recurse so leaves inside the revived structure also coerce.
+        return { value: coerceWalk(parsed, schema, depth + 1).value, changed: true };
+      }
+    } catch {
+      // fall through — for `array` we still try single-value wrapping below
+    }
+    if (type === 'object') {
+      return { value, changed: false };
+    }
+  }
+  if (type === 'array' && value !== null && value !== undefined && !Array.isArray(value)) {
+    if (schema.items) {
+      const itemResult = coerceWalk(value, schema.items, depth + 1);
+      if (validateAgainstSchema(itemResult.value, schema.items).ok) {
+        return { value: [itemResult.value], changed: true };
+      }
+      return { value, changed: false };
+    }
+    return { value: [value], changed: true };
+  }
+  return { value, changed: false };
+}
+
 function coerceWalk(value: unknown, schema: JSONSchema, depth: number): CoercionResult {
   if (depth > MAX_SCHEMA_DEPTH) return { value, changed: false };
 
-  const type = typeof schema.type === 'string' ? schema.type : undefined;
+  const types = declaredTypes(schema);
 
-  // Leaf conversions (only when the current type does NOT already match).
-  if (type && !checkType(value, type)) {
-    if (type === 'string' && (typeof value === 'number' || typeof value === 'boolean')) {
-      return { value: String(value), changed: true };
-    }
-    if ((type === 'number' || type === 'integer') && typeof value === 'string') {
-      const trimmed = value.trim();
-      if (trimmed !== '' && /^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(trimmed)) {
-        const num = Number(trimmed);
-        if (Number.isFinite(num) && (type === 'number' || Number.isSafeInteger(num))) {
-          return { value: num, changed: true };
-        }
-      }
-      return { value, changed: false };
-    }
-    if (type === 'boolean' && typeof value === 'string') {
-      const lowered = value.trim().toLowerCase();
-      if (lowered === 'true') return { value: true, changed: true };
-      if (lowered === 'false') return { value: false, changed: true };
-      return { value, changed: false };
-    }
-    if ((type === 'object' || type === 'array') && typeof value === 'string') {
-      // A nested structure serialized into a string (double-encoded args).
-      try {
-        const parsed: unknown = JSON.parse(value);
-        if (checkType(parsed, type)) {
-          // Recurse so leaves inside the revived structure also coerce.
-          return { value: coerceWalk(parsed, schema, depth + 1).value, changed: true };
-        }
-      } catch {
-        // fall through — leave as-is, validation will report it
-      }
-      return { value, changed: false };
+  // Leaf conversions (only when the current type does NOT already match any declared type).
+  if (types.length > 0 && !types.some((t) => checkType(value, t))) {
+    for (const candidate of types) {
+      if (candidate === 'null') continue;
+      const coerced = coerceToSingleType(value, candidate, schema, depth);
+      if (coerced.changed) return coerced;
     }
     return { value, changed: false };
   }
 
-  // Structural recursion.
-  if (type === 'object' && isPlainObject(value) && schema.properties) {
-    const obj = value as Record<string, unknown>;
-    let changed = false;
+  let current = value;
+  let changed = false;
+
+  // Structural recursion (works with explicit `type`, multi-type arrays, or untyped schemas).
+  if (isPlainObject(current) && schema.properties) {
+    const obj = current as Record<string, unknown>;
+    let objChanged = false;
     const out: Record<string, unknown> = { ...obj };
     for (const [key, subSchema] of Object.entries(schema.properties)) {
       if (!(key in obj)) continue;
       const r = coerceWalk(obj[key], subSchema, depth + 1);
       if (r.changed) {
         out[key] = r.value;
+        objChanged = true;
+      }
+    }
+    if (objChanged) {
+      current = out;
+      changed = true;
+    }
+  } else if (Array.isArray(current) && schema.items) {
+    let arrChanged = false;
+    const out = current.map((item) => {
+      const r = coerceWalk(item, schema.items as JSONSchema, depth + 1);
+      if (r.changed) arrChanged = true;
+      return r.value;
+    });
+    if (arrChanged) {
+      current = out;
+      changed = true;
+    }
+  }
+
+  // Combinator recursion (`allOf` applies every branch; `anyOf`/`oneOf` picks
+  // the first branch whose coerced output validates when the value does not
+  // already satisfy the combinator).
+  if (Array.isArray(schema.allOf)) {
+    for (const branch of schema.allOf) {
+      const r = coerceWalk(current, branch, depth + 1);
+      if (r.changed) {
+        current = r.value;
         changed = true;
       }
     }
-    return changed ? { value: out, changed } : { value, changed: false };
   }
 
-  if (type === 'array' && Array.isArray(value) && schema.items) {
-    let changed = false;
-    const out = value.map((item) => {
-      const r = coerceWalk(item, schema.items as JSONSchema, depth + 1);
-      if (r.changed) changed = true;
-      return r.value;
-    });
-    return changed ? { value: out, changed } : { value, changed: false };
+  const unionBranches = schema.anyOf ?? schema.oneOf;
+  if (
+    Array.isArray(unionBranches) &&
+    unionBranches.length > 0 &&
+    !validateAgainstSchema(current, schema).ok
+  ) {
+    for (const branch of unionBranches) {
+      const r = coerceWalk(current, branch, depth + 1);
+      if (r.changed && validateAgainstSchema(r.value, branch).ok) {
+        current = r.value;
+        changed = true;
+        break;
+      }
+    }
   }
 
-  return { value, changed: false };
+  return changed ? { value: current, changed: true } : { value, changed: false };
 }
 
 /** `type` as a list: a string, or the string members of an array form. */

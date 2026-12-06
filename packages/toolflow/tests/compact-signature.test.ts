@@ -135,5 +135,47 @@ describe('compact-signature', () => {
     expect(metrics.structuredToolCount).toBe(3);
     expect(metrics.compactSignatureBytes).toBeLessThan(metrics.jsonSchemaBytes);
     expect(metrics.signatureReductionPercent).toBeGreaterThan(40);
+    expect(dts).toContain('json(name: string, input?: Record<string, unknown>): Promise<unknown>;');
+    expect(dts).not.toContain('declare const models:');
+  });
+
+  it('emits declare const models when helper model tools are in the catalog', () => {
+    const dts = formatToolFlowDeclarations([
+      {
+        name: 'jev',
+        description: 'Decision specialist',
+        mutating: false,
+        inputSchema: {
+          type: 'object',
+          properties: { state: { type: 'string' } },
+          required: ['state'],
+        },
+      },
+      {
+        name: 'llm',
+        description: 'One-shot LLM',
+        mutating: false,
+        inputSchema: {
+          type: 'object',
+          properties: { userPrompt: { type: 'string' }, system: { type: 'string' } },
+        },
+      },
+      {
+        name: 'council',
+        description: 'Multi-persona council',
+        mutating: false,
+        inputSchema: {
+          type: 'object',
+          properties: { question: { type: 'string' } },
+          required: ['question'],
+        },
+      },
+    ]);
+    expect(dts).toContain('declare const models: {');
+    expect(dts).toContain('classify(input: { state: string }): Promise<unknown>;');
+    expect(dts).toContain(
+      'complete(input: string | { userPrompt?: string; system?: string }): Promise<unknown>;',
+    );
+    expect(dts).toContain('council(input: string | { question: string }): Promise<unknown>;');
   });
 });

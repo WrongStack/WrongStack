@@ -505,6 +505,55 @@ describe('compactSchemaDescriptions data keywords', () => {
     expect(properties['description']).toEqual({ type: 'string' });
   });
 
+  it('compacts a description on a property NAMED like a data keyword', () => {
+    // Inside `properties` / `$defs` the keys are names the schema author chose,
+    // so a property CALLED `default` is a schema: its `description` annotation
+    // must shrink like any sibling's, while a real `default` keyword value in
+    // the same schema stays byte-for-byte intact.
+    const long = 'd'.repeat(SCHEMA_DESCRIPTION_MAX_CHARS + 500);
+    const defaultValue = { description: long, retries: 3 };
+    const out = compactSchemaDescriptions({
+      type: 'object',
+      properties: {
+        default: { type: 'string', description: long },
+        const: { type: 'string', description: long },
+        enum: { type: 'string', description: long },
+        examples: { type: 'string', description: long },
+        example: { type: 'string', description: long },
+        options: {
+          type: 'object',
+          properties: { default: { type: 'string', description: long } },
+          default: defaultValue,
+        },
+      },
+      $defs: { default: { type: 'string', description: long } },
+    });
+
+    const properties = out['properties'] as Record<string, { description?: string }>;
+    for (const name of ['default', 'const', 'enum', 'examples', 'example']) {
+      const description = properties[name]?.description ?? '';
+      expect(description.length, `property "${name}" kept no description`).toBeGreaterThan(0);
+      expect(description.length, `property "${name}" escaped the ceiling`).toBeLessThanOrEqual(
+        SCHEMA_DESCRIPTION_MAX_CHARS,
+      );
+    }
+
+    const options = properties['options'] as unknown as {
+      properties: Record<string, { description?: string }>;
+      default?: unknown;
+    };
+    expect(options.properties['default']?.description?.length ?? 0).toBeLessThanOrEqual(
+      SCHEMA_DESCRIPTION_MAX_CHARS,
+    );
+    // A real `default` keyword value is still data and must survive untouched.
+    expect(options.default).toEqual(defaultValue);
+
+    const defs = out['$defs'] as Record<string, { description?: string }>;
+    expect(defs['default']?.description?.length ?? 0).toBeLessThanOrEqual(
+      SCHEMA_DESCRIPTION_MAX_CHARS,
+    );
+  });
+
   it('leaves the top-level combinator flattening untouched', () => {
     // normalizeTopLevelToolSchema is shared by every provider wire converter;
     // the data-keyword fix above must not change it.

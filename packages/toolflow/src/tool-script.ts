@@ -24,6 +24,11 @@ import { toolDiscoveryMetadata } from '@wrongstack/contracts/types/tool';
 import type { QuickJSContext, QuickJSHandle, QuickJSWASMModule } from 'quickjs-emscripten-core';
 import { formatToolCatalogSignatures, formatToolSignature } from './compact-signature.js';
 import { stripTypeScriptToJs } from './strip-typescript.js';
+import {
+  attachModelsGlobal,
+  attachToolShortcuts,
+  type ToolCallMode,
+} from './tool-script-bindings.js';
 
 export interface ToolScriptInput {
   script: string;
@@ -35,7 +40,7 @@ export interface ToolScriptInput {
 export const TOOL_SCRIPT_NAME = 'tool_script';
 /** Set on the context while a script runs. */
 const SCRIPT_RUNNING_META_KEY = 'toolScriptRunning';
-const RESERVED_TOOL_HELPERS = new Set(['call', 'data', 'names', 'describe', 'signatures']);
+const RESERVED_TOOL_HELPERS = new Set(['call', 'data', 'json', 'names', 'describe', 'signatures']);
 const RESERVED_FUNCTION_PROPS = new Set([
   'name',
   'length',
@@ -47,7 +52,6 @@ const RESERVED_FUNCTION_PROPS = new Set([
   'arguments',
   'caller',
 ]);
-const IDENTIFIER_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const INPUT_ERROR_HINT_RE =
   /\b(invalid|required|expected|validation|missing|schema|must be|unknown property|unexpected property)\b/i;
 
@@ -68,21 +72,6 @@ globalThis.mapConcurrent = async function mapConcurrent(items, concurrency, fn) 
   return results;
 };
 `;
-
-function toCamelCase(segment: string): string {
-  return segment.replace(/[-_]+([A-Za-z0-9])/g, (_, ch: string) => ch.toUpperCase());
-}
-
-function splitToolNamespace(name: string): { namespace: string; method: string } | undefined {
-  const sepIndex = name.search(/[-_]/);
-  if (sepIndex <= 0 || sepIndex >= name.length - 1) return undefined;
-  const namespace = name.slice(0, sepIndex);
-  const rest = name.slice(sepIndex + 1);
-  if (!IDENTIFIER_RE.test(namespace)) return undefined;
-  const method = toCamelCase(rest);
-  if (!IDENTIFIER_RE.test(method)) return undefined;
-  return { namespace, method };
-}
 
 function maybeAppendSignatureHint(message: string, tool: Tool | undefined): string {
   if (!tool?.inputSchema?.properties || Object.keys(tool.inputSchema.properties).length === 0) {
@@ -186,7 +175,8 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
     '- Call a tool as `await tools.read({ path: "src/a.ts" })`, via namespace `await tools.codebase.search({ query: "x" })`, or `await tools.call("codebase-search", { query: "x" })`. ' +
     'Each call returns the tool result as text (JSON.parse it when it is JSON) and throws when the tool fails.\n' +
     '- `Promise.all` runs calls side by side; `mapConcurrent(items, limit, fn)` bounds concurrency; `console.log` lines come back with the result.\n' +
-    '- `tools.names()` lists the enabled catalog, including deferred tools. `tools.signatures(filter?)` returns compact TypeScript signatures for discovery without a tool call. `tools.describe(name)` returns full input/output schemas and usage guidance. `tools.data(name, input)` (or `tools.data.read(input)` / `tools.data.codebase.search(input)`) returns validated structured JSON for tools declaring outputSchema; inspect that schema first. Existing tools.call/name calls still return text. Use exact names with tools.call for hyphens or reserved names (`call`, `data`, `names`, `describe`, `signatures`).\n' +
+    '- `tools.names()` lists the enabled catalog, including deferred tools. `tools.signatures(filter?)` returns compact TypeScript signatures for discovery without a tool call. `tools.describe(name)` returns full input/output schemas and usage guidance. `tools.data(name, input)` (or `tools.data.read(input)` / `tools.data.codebase.search(input)`) returns validated structured JSON for tools declaring outputSchema; inspect that schema first. `tools.json(name, input)` (or `tools.json.codebase.search(input)`) parses JSON tool output automatically. Existing tools.call/name calls still return text. Use exact names with tools.call for hyphens or reserved names (`call`, `data`, `json`, `names`, `describe`, `signatures`).\n' +
+    '- `models.available()` reports enabled helper models (`classify`, `complete`, `council`). When enabled, `await models.classify(input)` routes to `jev`, `await models.complete(promptOrInput)` routes to `llm`, and `await models.council(questionOrInput)` routes to `council` through the same tool gate and auto-parses JSON responses.\n' +
     '- The returned value, call summary, measured byte counts, and console output enter the conversation; intermediate tool results do not. Filter and summarize in the script.\n' +
     '- There is no filesystem, network or process access except through tools, and every call is checked and confirmed exactly like a direct call.\n' +
     `- The script stops after ${DEFAULT_TIMEOUT_MS / 1000}s unless you set \`timeout_ms\` (0 = no limit), and when it computes for ${MAX_UNPAUSED_MS / 1000}s without awaiting anything. \`max_calls\` caps its tool calls if you want a cap.`,
@@ -257,7 +247,6 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
       }
     }
     const toolNames = catalog.map((tool) => tool.name);
-    const callableNames = catalog.flatMap((tool) => [tool.name, ...(tool.aliases ?? [])]);
 
     const module = await loadQuickJs();
     // Another call may have acquired the context while WebAssembly was loading.
@@ -316,13 +305,7 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
     };
 
     let callIndex = 0;
-    const callTool = (
-      nameHandle: QuickJSHandle,
-      inputHandle: QuickJSHandle | undefined,
-      resultFormat?: 'data',
-    ) => {
-      const name = vm.getString(nameHandle);
-      const toolInput = inputHandle === undefined ? {} : vm.dump(inputHandle);
+    const callToolByName = (name: string, toolInput: unknown, mode: ToolCallMode = 'text') => {
       const deferred = vm.newPromise();
       const entry = {
         alive: true,
@@ -372,6 +355,7 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
         const record = { name, ok: false, done: false };
         state.calls.push(record);
         callIndex += 1;
+        const resultFormat = mode === 'data' ? 'data' : undefined;
         caller({
           name,
           input: toolInput,
@@ -383,22 +367,45 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
             record.done = true;
             state.toolResultBytes += new TextEncoder().encode(result.content).length;
             record.ok = !result.isError;
-            if (resultFormat && !result.isError && !Object.hasOwn(result, 'data')) {
-              record.ok = false;
-              settle(
-                false,
-                `Tool "${name}" did not supply structured output. The tool already ran; do not repeat mutations.`,
-              );
-            } else {
-              const message = result.isError
-                ? maybeAppendSignatureHint(result.content, catalogByName.get(name))
-                : result.content;
-              settle(
-                !result.isError,
-                message,
-                resultFormat && !result.isError ? { value: result.data } : undefined,
-              );
+            if (result.isError) {
+              settle(false, maybeAppendSignatureHint(result.content, catalogByName.get(name)));
+              return;
             }
+            if (mode === 'data') {
+              if (!Object.hasOwn(result, 'data')) {
+                record.ok = false;
+                settle(
+                  false,
+                  `Tool "${name}" did not supply structured output. The tool already ran; do not repeat mutations.`,
+                );
+              } else {
+                settle(true, result.content, { value: result.data });
+              }
+              return;
+            }
+            if (mode === 'json' || mode === 'json-or-text') {
+              if (Object.hasOwn(result, 'data')) {
+                settle(true, result.content, { value: result.data });
+                return;
+              }
+              try {
+                const parsed: unknown = JSON.parse(result.content);
+                settle(true, result.content, { value: parsed });
+              } catch {
+                if (mode === 'json-or-text') {
+                  settle(true, result.content);
+                } else {
+                  record.ok = false;
+                  const preview = result.content.slice(0, 120).replace(/\s+/g, ' ').trim();
+                  settle(
+                    false,
+                    `Tool "${name}" did not return valid JSON (preview: ${JSON.stringify(preview)}). Use tools.call("${name}", ...) for plain text output.`,
+                  );
+                }
+              }
+              return;
+            }
+            settle(true, result.content);
           },
           (err: unknown) => {
             record.done = true;
@@ -408,6 +415,16 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
         );
       }
       return deferred.handle;
+    };
+
+    const callTool = (
+      nameHandle: QuickJSHandle,
+      inputHandle: QuickJSHandle | undefined,
+      mode: ToolCallMode = 'text',
+    ) => {
+      const name = vm.getString(nameHandle);
+      const toolInput = inputHandle === undefined ? {} : vm.dump(inputHandle);
+      return callToolByName(name, toolInput, mode);
     };
 
     try {
@@ -421,107 +438,44 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
       const dataFn = vm.newFunction('data', (nameHandle, inputHandle) =>
         callTool(nameHandle, inputHandle, 'data'),
       );
-      // Attach structured-output shortcuts directly on `tools.data` (e.g. `tools.data.read(...)`,
-      // `tools.data.codebase.search(...)`) for tools declaring `outputSchema`.
+      // Attach structured-output shortcuts (`tools.data.<name>`, `tools.data.<ns>.<method>`)
+      // for tools declaring `outputSchema`.
       const structuredCatalog = catalog.filter((tool) => tool.outputSchema !== undefined);
-      const dataCallableNames = structuredCatalog.flatMap((tool) => [
-        tool.name,
-        ...(tool.aliases ?? []),
-      ]);
-      for (const name of dataCallableNames) {
-        if (RESERVED_FUNCTION_PROPS.has(name)) continue;
-        const fn = vm.newFunction(name, (inputHandle) => {
-          const nameHandle = vm.newString(name);
-          try {
-            return callTool(nameHandle, inputHandle, 'data');
-          } finally {
-            nameHandle.dispose();
-          }
-        });
-        vm.setProp(dataFn, name, fn);
-        fn.dispose();
-      }
-      const occupiedDataTopLevel = new Set<string>([
-        ...RESERVED_FUNCTION_PROPS,
-        ...dataCallableNames,
-      ]);
-      const dataNamespaces = new Map<string, Map<string, string>>();
-      for (const tool of structuredCatalog) {
-        const parsed = splitToolNamespace(tool.name);
-        if (!parsed || occupiedDataTopLevel.has(parsed.namespace)) continue;
-        let methods = dataNamespaces.get(parsed.namespace);
-        if (!methods) {
-          methods = new Map<string, string>();
-          dataNamespaces.set(parsed.namespace, methods);
-        }
-        if (!methods.has(parsed.method)) {
-          methods.set(parsed.method, tool.name);
-        }
-      }
-      for (const [namespace, methods] of dataNamespaces) {
-        const nsObject = vm.newObject();
-        for (const [method, fullName] of methods) {
-          const fn = vm.newFunction(method, (inputHandle) => {
-            const nameHandle = vm.newString(fullName);
-            try {
-              return callTool(nameHandle, inputHandle, 'data');
-            } finally {
-              nameHandle.dispose();
-            }
-          });
-          vm.setProp(nsObject, method, fn);
-          fn.dispose();
-        }
-        vm.setProp(dataFn, namespace, nsObject);
-        nsObject.dispose();
-      }
+      attachToolShortcuts({
+        vm,
+        target: dataFn,
+        catalog: structuredCatalog,
+        reservedTopLevel: RESERVED_FUNCTION_PROPS,
+        mode: 'data',
+        callToolByName,
+      });
       vm.setProp(toolsObject, 'data', dataFn);
       dataFn.dispose();
-      for (const name of callableNames) {
-        if (RESERVED_TOOL_HELPERS.has(name)) continue;
-        const fn = vm.newFunction(name, (inputHandle) => {
-          const nameHandle = vm.newString(name);
-          try {
-            return callTool(nameHandle, inputHandle);
-          } finally {
-            nameHandle.dispose();
-          }
-        });
-        vm.setProp(toolsObject, name, fn);
-        fn.dispose();
-      }
-      // Attach collision-safe grouped namespaces (e.g. `tools.codebase.search`, `tools.lsp.diagnostics`).
-      const occupiedTopLevel = new Set<string>([...RESERVED_TOOL_HELPERS, ...callableNames]);
-      const namespaces = new Map<string, Map<string, string>>();
-      for (const tool of catalog) {
-        const parsed = splitToolNamespace(tool.name);
-        if (!parsed || occupiedTopLevel.has(parsed.namespace)) continue;
-        let methods = namespaces.get(parsed.namespace);
-        if (!methods) {
-          methods = new Map<string, string>();
-          namespaces.set(parsed.namespace, methods);
-        }
-        if (!methods.has(parsed.method)) {
-          methods.set(parsed.method, tool.name);
-        }
-      }
-      for (const [namespace, methods] of namespaces) {
-        const nsObject = vm.newObject();
-        for (const [method, fullName] of methods) {
-          const fn = vm.newFunction(method, (inputHandle) => {
-            const nameHandle = vm.newString(fullName);
-            try {
-              return callTool(nameHandle, inputHandle);
-            } finally {
-              nameHandle.dispose();
-            }
-          });
-          vm.setProp(nsObject, method, fn);
-          fn.dispose();
-        }
-        vm.setProp(toolsObject, namespace, nsObject);
-        nsObject.dispose();
-      }
+
+      // Attach JSON-parsing shortcuts (`tools.json.<name>`, `tools.json.<ns>.<method>`).
+      const jsonFn = vm.newFunction('json', (nameHandle, inputHandle) =>
+        callTool(nameHandle, inputHandle, 'json'),
+      );
+      attachToolShortcuts({
+        vm,
+        target: jsonFn,
+        catalog,
+        reservedTopLevel: RESERVED_FUNCTION_PROPS,
+        mode: 'json',
+        callToolByName,
+      });
+      vm.setProp(toolsObject, 'json', jsonFn);
+      jsonFn.dispose();
+
+      // Attach direct & namespaced text-mode tool shortcuts (`tools.<name>`, `tools.<ns>.<method>`).
+      attachToolShortcuts({
+        vm,
+        target: toolsObject,
+        catalog,
+        reservedTopLevel: RESERVED_TOOL_HELPERS,
+        mode: 'text',
+        callToolByName,
+      });
       callFn.dispose();
       const namesFn = vm.newFunction('names', () => {
         const list = vm.newArray();
@@ -585,6 +539,20 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
       describeFn.dispose();
       vm.setProp(vm.global, 'tools', toolsObject);
       toolsObject.dispose();
+
+      attachModelsGlobal({
+        vm,
+        catalogByName,
+        callToolByName,
+        tracker: {
+          pending: state.pending,
+          isFinished: () => finished,
+          onSettledEmpty: () => {
+            delete ctx.meta[SCRIPT_RUNNING_META_KEY];
+          },
+          pump,
+        },
+      });
 
       const consoleObject = vm.newObject();
       const logFn = vm.newFunction('log', (...args) => {

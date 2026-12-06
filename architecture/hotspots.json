@@ -218,10 +218,6 @@
       "lines": 708,
       "relativeImports": 12
     },
-    "packages/toolflow/src/tool-script.ts": {
-      "lines": 713,
-      "relativeImports": 2
-    },
     "packages/tools/src/bash-kill-guard.ts": {
       "lines": 740,
       "relativeImports": 5

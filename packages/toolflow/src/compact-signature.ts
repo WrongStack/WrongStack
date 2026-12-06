@@ -24,7 +24,7 @@ const MAX_ENUM_ITEMS = 8;
 const MAX_DESCRIPTION_CHARS = 80;
 
 const IDENTIFIER_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-const RESERVED_HELPERS = new Set(['call', 'data', 'names', 'describe', 'signatures']);
+const RESERVED_HELPERS = new Set(['call', 'data', 'json', 'names', 'describe', 'signatures']);
 const RESERVED_FN_PROPS = new Set([
   'name',
   'length',
@@ -261,6 +261,7 @@ export function formatToolFlowDeclarations(
 
   const topLines: string[] = [
     '  call(name: string, input?: Record<string, unknown>): Promise<string>;',
+    '  json(name: string, input?: Record<string, unknown>): Promise<unknown>;',
     '  names(): string[];',
     '  signatures(filter?: string | string[]): string;',
     '  describe(name: string): unknown;',
@@ -342,12 +343,41 @@ export function formatToolFlowDeclarations(
     topLines.push('  data(name: string, input?: Record<string, unknown>): Promise<unknown>;');
   }
 
-  return [
-    'declare const tools: {',
-    ...topLines,
-    '};',
+  const declarations = ['declare const tools: {', ...topLines, '};'];
+
+  const byName = new Map(tools.map((t) => [t.name, t]));
+  const jevTool = byName.get('jev');
+  const llmTool = byName.get('llm');
+  const councilTool = byName.get('council');
+  if (jevTool || llmTool || councilTool) {
+    const modelLines: string[] = [
+      '  available(): { classify: boolean; complete: boolean; council: boolean; tools: string[] };',
+    ];
+    if (jevTool) {
+      modelLines.push(
+        `  classify(${formatParam(jevTool, maxDepth, maxProperties)}): Promise<unknown>;`,
+      );
+    }
+    if (llmTool) {
+      const llmInputType = schemaToCompactType(llmTool.inputSchema, 0, maxDepth, maxProperties);
+      modelLines.push(`  complete(input: string | ${llmInputType}): Promise<unknown>;`);
+    }
+    if (councilTool) {
+      const councilInputType = schemaToCompactType(
+        councilTool.inputSchema,
+        0,
+        maxDepth,
+        maxProperties,
+      );
+      modelLines.push(`  council(input: string | ${councilInputType}): Promise<unknown>;`);
+    }
+    declarations.push('declare const models: {', ...modelLines, '};');
+  }
+
+  declarations.push(
     'declare function mapConcurrent<T, R>(items: Iterable<T>, concurrency: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]>;',
-  ].join('\n');
+  );
+  return declarations.join('\n');
 }
 
 export interface CatalogCompressionMetrics {

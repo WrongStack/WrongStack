@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T16:58:20.178Z",
+  "generatedAt": "2026-12-06T17:03:13.374Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6933,
+    "sourceFiles": 6934,
     "testFiles": 6826,
-    "sourceLines": 1428176,
+    "sourceLines": 1428461,
     "workspaceEdges": 272,
-    "moduleEdges": 20530,
+    "moduleEdges": 20531,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1090,7 +1090,7 @@
     {
       "name": "@wrongstack/toolflow",
       "dir": "packages/toolflow",
-      "sourceFiles": 5,
+      "sourceFiles": 6,
       "testFiles": 3,
       "workspaceDependencies": [
         "@wrongstack/contracts"
@@ -43996,11 +43996,6 @@
       "file": "packages/sage/src/types.ts",
       "lines": 708,
       "relativeImports": 12
-    },
-    {
-      "file": "packages/toolflow/src/tool-script.ts",
-      "lines": 713,
-      "relativeImports": 2
     },
     {
       "file": "packages/tools/src/bash-kill-guard.ts",

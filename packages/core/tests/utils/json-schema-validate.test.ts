@@ -805,6 +805,79 @@ describe('json-schema-validate / coerceAgainstSchema', () => {
     const r = coerceAgainstSchema({ path: 'a.ts', limit: '10', force: 'false' }, objSchema);
     expect(validateAgainstSchema(r.value, objSchema).ok).toBe(true);
   });
+
+  it('wraps a single non-null value into an array when items validate or coerce cleanly', () => {
+    const schema: JSONSchema = {
+      type: 'object',
+      properties: {
+        paths: { type: 'array', items: { type: 'string' } },
+        ids: { type: 'array', items: { type: 'integer' } },
+        filters: {
+          type: 'array',
+          items: { type: 'object', properties: { min: { type: 'integer' } } },
+        },
+      },
+    };
+    const r = coerceAgainstSchema({ paths: 'src/a.ts', ids: '42', filters: { min: '3' } }, schema);
+    expect(r.changed).toBe(true);
+    expect(r.value).toEqual({ paths: ['src/a.ts'], ids: [42], filters: [{ min: 3 }] });
+    expect(validateAgainstSchema(r.value, schema).ok).toBe(true);
+  });
+
+  it('does NOT wrap null, undefined, or incompatible single values into arrays', () => {
+    const schema: JSONSchema = {
+      type: 'object',
+      properties: {
+        ids: { type: 'array', items: { type: 'integer' } },
+      },
+    };
+    expect(coerceAgainstSchema({ ids: null }, schema).changed).toBe(false);
+    expect(coerceAgainstSchema({ ids: undefined }, schema).changed).toBe(false);
+    expect(coerceAgainstSchema({ ids: 'not-a-number' }, schema).changed).toBe(false);
+  });
+
+  it('coerces multi-type nullable schemas without disturbing valid union members', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        count: { type: ['integer', 'null'] },
+        tags: { type: ['array', 'null'], items: { type: 'string' } },
+        target: { type: ['string', 'array'], items: { type: 'string' } },
+      },
+    } as unknown as JSONSchema;
+
+    const r = coerceAgainstSchema({ count: '7', tags: 'urgent', target: 'single.ts' }, schema);
+    expect(r.changed).toBe(true);
+    expect(r.value).toEqual({ count: 7, tags: ['urgent'], target: 'single.ts' });
+    expect(validateAgainstSchema(r.value, schema).ok).toBe(true);
+
+    const nulls = coerceAgainstSchema({ count: null, tags: null }, schema);
+    expect(nulls.changed).toBe(false);
+  });
+
+  it('coerces through anyOf, oneOf, allOf, and untyped properties/items', () => {
+    const schema: JSONSchema = {
+      properties: {
+        limit: { anyOf: [{ type: 'integer' }, { type: 'null' }] },
+        scope: {
+          oneOf: [{ type: 'array', items: { type: 'integer' } }, { type: 'boolean' }],
+        },
+        nested: {
+          allOf: [
+            { properties: { a: { type: 'integer' } } },
+            { properties: { b: { type: 'boolean' } } },
+          ],
+        },
+      },
+    };
+    const r = coerceAgainstSchema(
+      { limit: '12', scope: '5', nested: { a: '1', b: 'true' } },
+      schema,
+    );
+    expect(r.changed).toBe(true);
+    expect(r.value).toEqual({ limit: 12, scope: [5], nested: { a: 1, b: true } });
+    expect(validateAgainstSchema(r.value, schema).ok).toBe(true);
+  });
 });
 
 // `type` arrays (the standard nullable form) and `items` outside `type: 'array'` were not checked at all,

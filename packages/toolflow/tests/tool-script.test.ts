@@ -593,4 +593,100 @@ describe('tool_script', () => {
     expect(out).toContain('"called": "codebase-impact-analysis"');
     expect(out).toContain('"hasPlain": false');
   });
+
+  it('exposes tools.json shortcuts that auto-parse JSON output and reject non-JSON cleanly', async () => {
+    const h = harness(async (call) => {
+      if (call.name === 'plain') return { content: 'not json at all', isError: false };
+      return {
+        content: JSON.stringify({ ok: true, tool: call.name, input: call.input }),
+        isError: false,
+      };
+    });
+    h.ctx.catalogTools = [
+      { name: 'read' } as Tool,
+      { name: 'codebase-search' } as Tool,
+      { name: 'plain' } as Tool,
+    ];
+    const out = await h.run(`
+      const a = await tools.json('read', { path: 'a.ts' });
+      const b = await tools.json.read({ path: 'b.ts' });
+      const c = await tools.json.codebase.search({ query: 'auth' });
+      let errMsg = '';
+      try {
+        await tools.json.plain({});
+      } catch (err) {
+        errMsg = err.message;
+      }
+      return { a, b, c, errMsg };
+    `);
+    expect(out).toContain('"tool": "codebase-search"');
+    expect(out).toContain('"path": "b.ts"');
+    expect(out).toContain('did not return valid JSON');
+  });
+
+  it('exposes first-class models namespace routed through the same tool gate', async () => {
+    const h = harness(async (call) => {
+      if (call.name === 'jev') {
+        return { content: JSON.stringify({ answers: { relevant: { p: 0.91 } } }), isError: false };
+      }
+      if (call.name === 'llm') {
+        return { content: JSON.stringify({ text: 'summary ok' }), isError: false };
+      }
+      if (call.name === 'council') {
+        return { content: 'plain text verdict', isError: false };
+      }
+      return echo(call);
+    });
+    h.ctx.catalogTools = [
+      { name: 'jev' } as Tool,
+      { name: 'llm' } as Tool,
+      { name: 'council' } as Tool,
+    ];
+    const out = await h.run(`
+      const avail = models.available();
+      const verdict = await models.classify({ state: 'ctx', questions: [] });
+      const summary = await models.complete('summarize this');
+      const debate = await models.council('ship now?');
+      return { avail, p: verdict.answers.relevant.p, text: summary.text, debate };
+    `);
+    expect(h.calls).toEqual([
+      expect.objectContaining({ name: 'jev', input: { state: 'ctx', questions: [] } }),
+      expect.objectContaining({ name: 'llm', input: { userPrompt: 'summarize this' } }),
+      expect.objectContaining({ name: 'council', input: { question: 'ship now?' } }),
+    ]);
+    expect(out).toContain('"classify": true');
+    expect(out).toContain('"p": 0.91');
+    expect(out).toContain('"text": "summary ok"');
+    expect(out).toContain('"debate": "plain text verdict"');
+  });
+
+  it('reports unavailable helper models cleanly and enforces max_calls on models.*', async () => {
+    const h = harness(async () => ({ content: '{"ok":true}', isError: false }));
+    h.ctx.catalogTools = [{ name: 'llm' } as Tool];
+    const out = await h.run(
+      `
+      const avail = models.available();
+      let missingErr = '';
+      try {
+        await models.classify({ state: 'x', questions: [] });
+      } catch (err) {
+        missingErr = err.message;
+      }
+      const first = await models.complete('one');
+      let limitErr = '';
+      try {
+        await models.complete('two');
+      } catch (err) {
+        limitErr = err.message;
+      }
+      return { avail, missingErr, first, limitErr };
+    `,
+      { max_calls: 1 },
+    );
+    expect(out).toContain('"classify": false');
+    expect(out).toContain('"complete": true');
+    expect(out).toContain('is not enabled in this session');
+    expect(out).toContain('reached its limit of 1 tool calls');
+    expect(h.calls).toHaveLength(1);
+  });
 });

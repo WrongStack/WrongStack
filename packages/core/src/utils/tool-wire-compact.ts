@@ -154,17 +154,35 @@ const DATA_KEYWORDS: ReadonlySet<string> = new Set([
   'example',
 ]);
 
+/**
+ * Keywords whose value is a MAP OF SCHEMAS. Inside such a map every key is a
+ * name the schema author chose — `properties: { default: { type: 'string' } }`
+ * declares a property CALLED `default`, not the `default` keyword — so those
+ * keys must never be read as DATA_KEYWORDS, or the property's own `description`
+ * annotation escapes the wire ceiling while every sibling is compacted.
+ */
+const SCHEMA_MAP_KEYWORDS: ReadonlySet<string> = new Set([
+  'properties',
+  'patternProperties',
+  '$defs',
+  'definitions',
+  'dependentSchemas',
+]);
+
 function compactSchemaNode(
   node: unknown,
   maxDescriptionChars: number,
   seen = new WeakSet<object>(),
   inData = false,
+  inSchemaMap = false,
 ): unknown {
   if (Array.isArray(node)) {
     if (seen.has(node)) return [];
     seen.add(node);
     try {
-      return node.map((item) => compactSchemaNode(item, maxDescriptionChars, seen, inData));
+      // An array holds schemas (allOf/anyOf/items) or data values, never a map
+      // of names, so `inSchemaMap` never applies below an array.
+      return node.map((item) => compactSchemaNode(item, maxDescriptionChars, seen, inData, false));
     } finally {
       seen.delete(node);
     }
@@ -179,7 +197,15 @@ function compactSchemaNode(
         value:
           key === 'description' && typeof value === 'string' && !inData
             ? compactDescription(value, maxDescriptionChars)
-            : compactSchemaNode(value, maxDescriptionChars, seen, inData || DATA_KEYWORDS.has(key)),
+            : compactSchemaNode(
+                value,
+                maxDescriptionChars,
+                seen,
+                // A DATA keyword only counts as one in a schema position; inside
+                // a map of schemas the same spelling is a property name.
+                inData || (!inSchemaMap && DATA_KEYWORDS.has(key)),
+                !inSchemaMap && SCHEMA_MAP_KEYWORDS.has(key),
+              ),
         enumerable: true,
         configurable: true,
         writable: true,
