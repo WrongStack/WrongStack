@@ -18,7 +18,32 @@ export type ACPAgentVendor =
   | 'openai'
   | 'github'
   | 'moonshot'
+  | 'minimax'
   | 'community';
+
+/** Authentication/login state detected from local CLI markers (never reads secrets). */
+export type AcpAuthStatus = 'authenticated' | 'unauthenticated' | 'unknown';
+
+/** Overall readiness status for an ACP coding agent on this machine. */
+export type AcpAgentStatus =
+  | 'ready'
+  | 'needs-login'
+  | 'installed'
+  | 'not-installed'
+  | 'quarantined';
+
+/** Structured installation recipe for a missing ACP coding agent. */
+export interface AcpAgentInstallSpec {
+  readonly method: 'npm' | 'bun' | 'uv' | 'script' | 'manual';
+  /** Executable to invoke for automated install (when method !== 'manual'). */
+  readonly command?: string;
+  /** Arguments passed to `command` (never shell-interpolated). */
+  readonly args?: readonly string[];
+  /** Human-readable command or instruction shown to the user. */
+  readonly hint: string;
+  /** Optional package name (npm/uv) when applicable. */
+  readonly package?: string;
+}
 
 /** How the agent is integrated into ACP. */
 export type ACPIntegration =
@@ -58,10 +83,37 @@ export interface ACPAgentDescriptor {
   contextWindow?: number;
   /** Documentation URL — shown in `wstack acp list` and the ensemble UI. */
   docs: string;
+  /** Alternate CLI binary names that indicate this agent is installed locally. */
+  binaryNames?: readonly string[];
+  /** Documented CLI command to authenticate / log in (e.g. `claude login`). */
+  loginCommand?: string;
+  /** Structured install recipe when the CLI is not yet installed on this machine. */
+  install?: AcpAgentInstallSpec;
   /** Release metadata for the selected distribution in the official registry. */
   registry?: {
     version?: string;
     archive?: string;
     quarantineReason?: string;
   };
+}
+
+/** Full discovery + auth + install snapshot for one ACP coding agent. */
+export interface AcpAgentInventoryEntry {
+  readonly id: string;
+  readonly displayName: string;
+  readonly vendor: ACPAgentVendor;
+  readonly status: AcpAgentStatus;
+  readonly installed: boolean;
+  readonly configured: boolean;
+  readonly authStatus: AcpAuthStatus;
+  /** Non-secret description of how auth was detected (e.g. `local credentials`, `env var`). */
+  readonly authSource?: string;
+  /** Resolved executable path or local install marker, when installed. */
+  readonly binaryPath?: string;
+  readonly loginCommand?: string;
+  readonly install?: AcpAgentInstallSpec;
+  readonly docs: string;
+  readonly registryVersion?: string;
+  readonly quarantineReason?: string;
+  readonly contextWindow?: number;
 }

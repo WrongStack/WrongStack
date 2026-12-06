@@ -14,6 +14,7 @@ import type { SubcommandHandler } from '../contracts.js';
 import {
   benchACPAgents,
   doctorACPAgents,
+  installACPAgent,
   listACPAgents,
   listACPSessions,
   parallelACPAgents,
@@ -146,6 +147,10 @@ parallel:
 
   if (sub === 'sync') {
     return syncACPRegistry(deps);
+  }
+
+  if (sub === 'install') {
+    return installACPAgent(args.slice(1), deps);
   }
 
   if (sub === 'spawn') {

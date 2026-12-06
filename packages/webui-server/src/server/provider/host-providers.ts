@@ -13,6 +13,8 @@ export interface HostProviderModel {
   contextWindow?: number | undefined;
   reasoningEffortLevels?: string[] | undefined;
   effortSupported?: boolean | undefined;
+  authStatus?: 'authenticated' | 'unauthenticated' | 'unknown' | undefined;
+  loginCommand?: string | undefined;
 }
 
 export interface HostProvider {

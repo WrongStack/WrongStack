@@ -170,6 +170,10 @@
       "lines": 735,
       "relativeImports": 1
     },
+    "packages/project-surfaces/src/acp/AcpClientsPage.tsx": {
+      "lines": 807,
+      "relativeImports": 2
+    },
     "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx": {
       "lines": 741,
       "relativeImports": 6
@@ -211,7 +215,7 @@
       "relativeImports": 0
     },
     "packages/runtime/src/portable-commands/acp.ts": {
-      "lines": 764,
+      "lines": 800,
       "relativeImports": 8
     },
     "packages/sage/src/types.ts": {
@@ -289,6 +293,10 @@
     "packages/webui/src/components/DesignGalleryView.tsx": {
       "lines": 848,
       "relativeImports": 0
+    },
+    "packages/webui/src/components/SettingsPanel/index.tsx": {
+      "lines": 731,
+      "relativeImports": 25
     },
     "packages/webui/src/components/ToolResult.tsx": {
       "lines": 1133,
@@ -407,8 +415,8 @@
       "relativeImports": 19
     },
     "apps/desktop-v2/src/WrongStackSettings.tsx": {
-      "lines": 809,
-      "relativeImports": 50
+      "lines": 826,
+      "relativeImports": 52
     }
   }
 }

@@ -253,7 +253,9 @@
       "quota": "Plan-Kontingent",
       "model-tests": "Modelltests",
       "terminal-display": "Terminalanzeige",
-      "logging": "Protokolle & Diagnose"
+      "logging": "Protokolle & Diagnose",
+      "acp-clients": "ACP-Clients",
+      "acp-doctor": "ACP-Doktor"
     }
   },
   "composer": {

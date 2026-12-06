@@ -115,6 +115,26 @@ export type {
   RunOneAcpTaskResult,
 } from './integration/run-one-acp-task.js';
 export { runOneAcpTask } from './integration/run-one-acp-task.js';
+export {
+  type DiscoverAcpAgentsOptions,
+  discoverAcpAgents,
+} from './registry/acp-agent-discovery.js';
+export {
+  type InstallAcpAgentOptions,
+  type InstallAcpAgentResult,
+  installAcpAgent,
+} from './registry/acp-agent-installer.js';
+export {
+  type LaunchAcpLoginOptions,
+  type LaunchAcpLoginResult,
+  launchAcpAgentLogin,
+} from './registry/acp-agent-login.js';
+export {
+  type AcpAuthCheckResult,
+  type AcpAuthDetectOptions,
+  detectAcpAgentAuth,
+  findLocalInstallMarker,
+} from './registry/acp-auth-detect.js';
 export type {
   AcpClientProfile,
   AcpMcpInjectionMode,
@@ -128,6 +148,19 @@ export {
   defaultBridgeAgentIds,
   resolveAcpClientProfile,
 } from './registry/acp-client-profiles.js';
+export {
+  type AcpDoctorAgentReport,
+  type AcpDoctorCheck,
+  type AcpDoctorEnvironment,
+  type AcpDoctorHealth,
+  type AcpDoctorNextAction,
+  type AcpDoctorProbeSummary,
+  type AcpDoctorReport,
+  type AcpDoctorSeverity,
+  formatAcpDoctorReport,
+  type RunAcpDoctorOptions,
+  runAcpDoctor,
+} from './registry/acp-doctor.js';
 export {
   acpRegistryCachePath,
   type LoadedAcpRegistry,
@@ -145,11 +178,17 @@ export {
   fetchAcpRegistry,
   mapRegistryEntry,
 } from './registry/acp-registry-fetch.js';
-export { canonicalAcpAgentId } from './registry/agent-ids.js';
-export { acpCommandOnPath } from './registry/agent-on-path.js';
+export { canonicalAcpAgentId, isSelfAcpAgentId } from './registry/agent-ids.js';
+export { acpCommandOnPath, resolveAcpCommandPath } from './registry/agent-on-path.js';
 // Discovery — the catalog + registry (added in feat/acp-ensemble).
 export { AGENTS_CATALOG, findAgentDescriptor } from './registry/agents.catalog.js';
-export type { ACPAgentDescriptor } from './registry/contracts.js';
+export type {
+  ACPAgentDescriptor,
+  AcpAgentInstallSpec,
+  AcpAgentInventoryEntry,
+  AcpAgentStatus,
+  AcpAuthStatus,
+} from './registry/contracts.js';
 export type {
   ACPAgentVendor,
   ACPIntegration,

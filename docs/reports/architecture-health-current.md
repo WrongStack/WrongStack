@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-06T17:18:20.679Z
+**Generated:** 2026-12-06T17:21:14.095Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 6937 |
-| Production source lines | 1429618 |
-| Test files | 6828 |
+| Production source files | 6947 |
+| Production source lines | 1433370 |
+| Test files | 6833 |
 | Workspace dependency edges | 272 |
-| Relative module edges | 20536 |
+| Relative module edges | 20579 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
@@ -27,7 +27,7 @@ PASS — no blocking architecture-health errors.
 
 | Package | Sources | Tests | Workspace dependencies |
 |---|---:|---:|---|
-| @wrongstack/acp | 70 | 103 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/primitives |
+| @wrongstack/acp | 75 | 106 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/agent-catalog | 45 | 23 | @wrongstack/contracts, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/bench | 34 | 72 | @wrongstack/core |
 | @wrongstack/browser-tools | 14 | 28 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
@@ -56,7 +56,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/plugin-sdk | 14 | 19 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugins | 171 | 178 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/primitives | 27 | 57 | — |
-| @wrongstack/project-surfaces | 338 | 68 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/project-surfaces | 342 | 69 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/providers | 161 | 167 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/requirement-intake | 18 | 25 | @wrongstack/core |
 | @wrongstack/requirement-intake-mcp | 6 | 5 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |
@@ -74,7 +74,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/vibeui | 107 | 67 | @wrongstack/webui-protocol |
 | @wrongstack/webui | 830 | 629 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/webui-protocol | 34 | 25 | @wrongstack/contracts, @wrongstack/core, @wrongstack/hq |
-| @wrongstack/webui-server | 375 | 478 | @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/loom, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/techstack, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/worktree, @wrongstack/wrongtrace |
+| @wrongstack/webui-server | 376 | 479 | @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/loom, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/techstack, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/worktree, @wrongstack/wrongtrace |
 | @wrongstack/worktree | 10 | 13 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/wrongmemory-client | 6 | 5 | — |
 | @wrongstack/wrongtrace | 11 | 18 | — |
@@ -121,11 +121,13 @@ None.
 | 848 | `packages/webui/src/components/DesignGalleryView.tsx` |
 | 839 | `apps/desktop-v2/src/ProjectMailbox.tsx` |
 | 831 | `packages/core/src/execution/design-draw.ts` |
+| 826 | `apps/desktop-v2/src/WrongStackSettings.tsx` |
 | 816 | `packages/client/src/client.ts` |
-| 809 | `apps/desktop-v2/src/WrongStackSettings.tsx` |
+| 807 | `packages/project-surfaces/src/acp/AcpClientsPage.tsx` |
 | 805 | `packages/webui-server/src/server/provider-routes.ts` |
 | 803 | `packages/runtime/src/acp-leader/acp-leader-provider.ts` |
 | 800 | `apps/desktop-v2/src/RosterRuntimeEditor.tsx` |
+| 800 | `packages/runtime/src/portable-commands/acp.ts` |
 | 800 | `packages/vibeui/src/components/resource-hub.tsx` |
 | 797 | `apps/desktop-v2/src/EngineWorkspace.tsx` |
 | 790 | `packages/webui-server/src/server/memory-handlers.ts` |
@@ -135,7 +137,6 @@ None.
 | 781 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
 | 777 | `packages/mailbox-mcp/src/adapter.ts` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |
-| 764 | `packages/runtime/src/portable-commands/acp.ts` |
 | 763 | `packages/plugins/src/adversary-mode/index.ts` |
 | 763 | `packages/plugins/src/adversary-mode/policy.ts` |
 | 762 | `packages/tui/src/reducers/panel-pickers.ts` |
@@ -143,7 +144,6 @@ None.
 | 761 | `packages/coordination/src/multi-agent-coordinator.ts` |
 | 760 | `packages/tools/src/read.ts` |
 | 759 | `packages/coordination/src/sqlite-mailbox.ts` |
-| 758 | `apps/desktop-v2/src/ProjectSdd.tsx` |
 
 ## Exports only tests reference
 

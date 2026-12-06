@@ -1,4 +1,9 @@
 import {
+  AcpClientsPage,
+  AcpDoctorPage,
+  type AcpHttpTransport,
+} from '@wrongstack/project-surfaces/acp';
+import {
   Bot,
   Brain,
   Bug,
@@ -14,6 +19,7 @@ import {
   RotateCcw,
   Settings2,
   Shield,
+  Stethoscope,
   Type,
   X,
   Zap,
@@ -70,6 +76,20 @@ import { SettingsNavigation, type SettingsTab } from './SettingsNavigation';
 import { SubagentModelsSection } from './SubagentModelsSection';
 import { syncSettingsPreference } from './sync-settings-preference';
 
+const webuiAcpHttp: AcpHttpTransport = async (resource, method = 'GET', body) => {
+  const res = await fetch(resource, {
+    method,
+    credentials: 'include',
+    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) {
+    throw new Error(data?.error || `HTTP ${res.status}`);
+  }
+  return data;
+};
+
 const TABS: SettingsTab[] = [
   {
     id: 'general',
@@ -88,6 +108,18 @@ const TABS: SettingsTab[] = [
     icon: <Network className="h-3.5 w-3.5" />,
     labelKey: 'settings:tabs.provider',
     descKey: 'settings:tabs.providerDesc',
+  },
+  {
+    id: 'acp-clients',
+    icon: <Bot className="h-3.5 w-3.5" />,
+    labelKey: 'settings:tabs.acpClients',
+    descKey: 'settings:tabs.acpClientsDesc',
+  },
+  {
+    id: 'acp-doctor',
+    icon: <Stethoscope className="h-3.5 w-3.5" />,
+    labelKey: 'settings:tabs.acpDoctor',
+    descKey: 'settings:tabs.acpDoctorDesc',
   },
   {
     id: 'jev',
@@ -648,6 +680,14 @@ export function SettingsPanel() {
 
               <TabsContent value="context" className="mt-0 space-y-6">
                 <ContextSettingsTab syncPref={syncPref} />
+              </TabsContent>
+
+              <TabsContent value="acp-clients" className="mt-0">
+                <AcpClientsPage http={webuiAcpHttp} onNavigate={(page) => selectTab(page)} />
+              </TabsContent>
+
+              <TabsContent value="acp-doctor" className="mt-0">
+                <AcpDoctorPage http={webuiAcpHttp} onNavigate={(page) => selectTab(page)} />
               </TabsContent>
 
               <TabsContent value="jev" className="mt-0">

@@ -49,7 +49,11 @@
     "fonts": "Fuentes",
     "fontsDesc": "Fuentes de interfaz, chat, editor y terminal; tamaño, interlineado y ligaduras.",
     "jev": "Jev",
-    "jevDesc": "TypeSafe / Jev"
+    "jevDesc": "TypeSafe / Jev",
+    "acpClients": "Clientes ACP",
+    "acpClientsDesc": "Descubre, instala, verifica inicio de sesión, prueba y configura agentes ACP locales.",
+    "acpDoctor": "Doctor ACP",
+    "acpDoctorDesc": "Estado de lanzadores, sincronización del registro oficial ACP, verificación de sesión y handshakes JSON-RPC en vivo."
   },
   "model": {
     "heading": "Modelo",

@@ -82,7 +82,7 @@ function LiveSwitcher({
         results: { 'providers.saved': saved, 'provider.catalog': catalog },
       });
       // Quota and the ACP agents only add detail: a failed read leaves rows without it.
-      const [quota, agents] = await Promise.all([
+      const [quota, acpFound] = await Promise.all([
         profile
           .command('provider.quota.get', {}, ['provider.quota'])
           .then((reply) => entries(reply['snapshots']) as unknown as QuotaSnapshot[])
@@ -90,12 +90,23 @@ function LiveSwitcher({
         choices.some((choice) => choice.id === 'acp')
           ? profile
               .command('provider.models', { providerId: 'acp' }, ['provider.models'])
-              .then((reply) =>
-                selectableCatalogModels(entries(reply['models']).map(pickerModel), 'acp', prefs),
-              )
-              .then((found) => found.map((model) => model.id))
-              .catch(() => [])
-          : Promise.resolve([] as string[]),
+              .then((reply) => {
+                const raw = entries(reply['models']);
+                const subtitles: Record<string, string> = {};
+                for (const item of raw) {
+                  const id = typeof item['id'] === 'string' ? item['id'] : '';
+                  const authStatus = item['authStatus'];
+                  const loginCommand =
+                    typeof item['loginCommand'] === 'string' ? item['loginCommand'] : '';
+                  if (id && authStatus === 'unauthenticated') {
+                    subtitles[id] = loginCommand ? `Needs login · ${loginCommand}` : 'Needs login';
+                  }
+                }
+                const allowed = selectableCatalogModels(raw.map(pickerModel), 'acp', prefs);
+                return { ids: allowed.map((model) => model.id), subtitles };
+              })
+              .catch(() => ({ ids: [] as string[], subtitles: {} as Record<string, string> }))
+          : Promise.resolve({ ids: [] as string[], subtitles: {} as Record<string, string> }),
       ]);
       if (!mounted.current) return;
       setPolicy(prefs);
@@ -104,7 +115,8 @@ function LiveSwitcher({
           choices,
           session: { provider: session.provider, model: session.model },
           recents: recents(),
-          acpAgents: agents,
+          acpAgents: acpFound.ids,
+          acpAgentSubtitles: acpFound.subtitles,
           quota,
           policy: prefs,
         }),

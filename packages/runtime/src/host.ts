@@ -10,6 +10,13 @@ import type {
 import { toErrorMessage } from '@wrongstack/core/utils';
 import type { WrongStackPack } from './pack.js';
 
+export {
+  discoverAcpAgents,
+  formatAcpDoctorReport,
+  installAcpAgent,
+  launchAcpAgentLogin,
+  runAcpDoctor,
+} from '@wrongstack/acp';
 export { detectInstalledAcpClients } from './installed-acp-clients.js';
 
 export interface RuntimeHost {

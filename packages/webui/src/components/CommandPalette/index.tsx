@@ -307,6 +307,38 @@ export function CommandPalette() {
         run: () => openMainView('settings'),
       },
       {
+        id: 'acp-clients',
+        category: 'Command',
+        label: t('settings:tabs.acpClients'),
+        icon: Bot,
+        keywords: [
+          'acp',
+          'clients',
+          'agents',
+          'claude',
+          'codex',
+          'opencode',
+          'kimi',
+          'minimax',
+          'install',
+        ],
+        run: () => {
+          useUIStore.getState().setSettingsActiveTab('acp-clients');
+          openMainView('settings');
+        },
+      },
+      {
+        id: 'acp-doctor',
+        category: 'Command',
+        label: t('settings:tabs.acpDoctor'),
+        icon: Stethoscope,
+        keywords: ['acp', 'doctor', 'probe', 'handshake', 'health', 'diagnostics'],
+        run: () => {
+          useUIStore.getState().setSettingsActiveTab('acp-doctor');
+          openMainView('settings');
+        },
+      },
+      {
         id: 'provider-quota',
         category: 'Command',
         label: t('activity:nav.provider-quota'),

@@ -379,6 +379,212 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
         return;
       }
 
+      if (req.method === 'GET' && url.pathname === '/api/desktop/acp-agents') {
+        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+          res.writeHead(404, { 'Cache-Control': 'no-store' });
+          res.end();
+          return;
+        }
+        const [
+          { discoverAcpAgents },
+          { discoverAcpRegistry, refreshAcpRegistry },
+          { wstackGlobalRoot },
+          { readActiveAcpConfig },
+        ] = await Promise.all([
+          import('@wrongstack/runtime/host'),
+          import('@wrongstack/runtime/commands'),
+          import('@wrongstack/core/utils'),
+          import('./acp-config-http.js'),
+        ]);
+        const cacheDir = path.join(wstackGlobalRoot(), 'cache');
+        const forceSync = url.searchParams.get('sync') === '1';
+        if (forceSync) {
+          await refreshAcpRegistry({ cacheDir } as never).catch(() => undefined);
+        } else {
+          await discoverAcpRegistry({ cacheDir } as never).catch(() => undefined);
+        }
+        const { acp } = await readActiveAcpConfig();
+        const agents = discoverAcpAgents({ overrides: acp.agents, includeNotInstalled: true });
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify({ agents }));
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/desktop/acp-doctor') {
+        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+          res.writeHead(404, { 'Cache-Control': 'no-store' });
+          res.end();
+          return;
+        }
+        const [
+          { runAcpDoctor },
+          { discoverAcpRegistry, refreshAcpRegistry },
+          { wstackGlobalRoot },
+          { readActiveAcpConfig },
+        ] = await Promise.all([
+          import('@wrongstack/runtime/host'),
+          import('@wrongstack/runtime/commands'),
+          import('@wrongstack/core/utils'),
+          import('./acp-config-http.js'),
+        ]);
+        const cacheDir = path.join(wstackGlobalRoot(), 'cache');
+        if (url.searchParams.get('sync') === '1') {
+          await refreshAcpRegistry({ cacheDir } as never).catch(() => undefined);
+        } else {
+          await discoverAcpRegistry({ cacheDir } as never).catch(() => undefined);
+        }
+        const agentsParam = url.searchParams.get('agents') ?? '';
+        const agentIds = agentsParam
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean);
+        const { acp } = await readActiveAcpConfig();
+        const report = await runAcpDoctor({
+          overrides: acp.agents,
+          probe: url.searchParams.get('probe') === '1',
+          agentIds,
+          cacheDir,
+        });
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify(report));
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/desktop/acp-config') {
+        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+          res.writeHead(404, { 'Cache-Control': 'no-store' });
+          res.end();
+          return;
+        }
+        const { readActiveAcpConfig } = await import('./acp-config-http.js');
+        const result = await readActiveAcpConfig();
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify(result));
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/desktop/acp-config') {
+        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+          res.writeHead(404, { 'Cache-Control': 'no-store' });
+          res.end();
+          return;
+        }
+        let body = '';
+        for await (const chunk of req) {
+          body += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
+          if (body.length > 65_536) {
+            res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ ok: false, error: 'Request body too large' }));
+            return;
+          }
+        }
+        let parsed: { acp?: unknown };
+        try {
+          parsed = JSON.parse(body || '{}') as { acp?: unknown };
+        } catch {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Invalid JSON body' }));
+          return;
+        }
+        const { saveActiveAcpConfig } = await import('./acp-config-http.js');
+        const result = await saveActiveAcpConfig(parsed.acp ?? parsed);
+        res.writeHead(result.ok ? 200 : 400, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify(result));
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/desktop/acp-agents/install') {
+        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+          res.writeHead(404, { 'Cache-Control': 'no-store' });
+          res.end();
+          return;
+        }
+        let body = '';
+        for await (const chunk of req) {
+          body += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
+          if (body.length > 16_384) {
+            res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ ok: false, error: 'Request body too large' }));
+            return;
+          }
+        }
+        let parsed: { id?: unknown };
+        try {
+          parsed = JSON.parse(body || '{}') as { id?: unknown };
+        } catch {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Invalid JSON body' }));
+          return;
+        }
+        if (typeof parsed.id !== 'string' || !parsed.id.trim()) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Missing agent id' }));
+          return;
+        }
+        const { installAcpAgent } = await import('@wrongstack/runtime/host');
+        const result = await installAcpAgent(parsed.id);
+        res.writeHead(result.ok ? 200 : 422, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify(result));
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/desktop/acp-agents/login') {
+        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+          res.writeHead(404, { 'Cache-Control': 'no-store' });
+          res.end();
+          return;
+        }
+        let body = '';
+        for await (const chunk of req) {
+          body += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
+          if (body.length > 16_384) {
+            res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ ok: false, error: 'Request body too large' }));
+            return;
+          }
+        }
+        let parsed: { id?: unknown };
+        try {
+          parsed = JSON.parse(body || '{}') as { id?: unknown };
+        } catch {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Invalid JSON body' }));
+          return;
+        }
+        if (typeof parsed.id !== 'string' || !parsed.id.trim()) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Missing agent id' }));
+          return;
+        }
+        const [{ launchAcpAgentLogin }, { readActiveAcpConfig }] = await Promise.all([
+          import('@wrongstack/runtime/host'),
+          import('./acp-config-http.js'),
+        ]);
+        const { acp } = await readActiveAcpConfig();
+        const result = launchAcpAgentLogin(parsed.id, { overrides: acp.agents });
+        res.writeHead(result.ok ? 200 : 422, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify(result));
+        return;
+      }
+
       const integrationMatch = /^\/api\/integrations\/(hq|wrong-proxy)\/status$/.exec(url.pathname);
       if (req.method === 'GET' && integrationMatch) {
         await handleIntegrationStatus(

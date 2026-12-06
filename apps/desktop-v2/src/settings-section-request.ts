@@ -1,7 +1,14 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 /** The WrongStack settings sections a command or the main rail can open directly. */
-export type SettingsTarget = 'integrations' | 'health' | 'tool-access' | 'brain' | 'quota';
+export type SettingsTarget =
+  | 'integrations'
+  | 'health'
+  | 'tool-access'
+  | 'brain'
+  | 'quota'
+  | 'acp-clients'
+  | 'acp-doctor';
 
 let pending: SettingsTarget | null = null;
 let mounted: ((section: SettingsTarget) => void) | null = null;

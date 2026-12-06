@@ -6,6 +6,9 @@ import {
   acpCommandOnPath,
   canonicalAcpAgentId,
   type DetectedAgent,
+  detectAcpAgentAuth,
+  findAgentDescriptor,
+  findLocalInstallMarker,
   resolveAcpAgentCommand,
 } from '@wrongstack/acp';
 import { sanitizeTerminalText } from '@wrongstack/core/utils';
@@ -18,9 +21,21 @@ function distKind(command: string): 'npx' | 'uvx' | 'local' {
 }
 
 function isLocallyDetected(agent: DetectedAgent | undefined): boolean {
-  return Boolean(
-    agent?.installed || (agent?.probe?.command && acpCommandOnPath(agent.probe.command)),
-  );
+  if (!agent) return false;
+  if (agent.installed) return true;
+  if (agent.probe?.command && acpCommandOnPath(agent.probe.command)) return true;
+  if (agent.binaryNames?.some((bin) => acpCommandOnPath(bin))) return true;
+  return findLocalInstallMarker(agent.id) !== null;
+}
+
+function authTag(agentId: string): string {
+  const auth = detectAcpAgentAuth(agentId);
+  if (auth.status === 'authenticated') return ' · logged in';
+  if (auth.status === 'unauthenticated') {
+    const login = findAgentDescriptor(canonicalAcpAgentId(agentId))?.loginCommand;
+    return login ? ` · needs login (${login})` : ' · needs login';
+  }
+  return '';
 }
 
 /** Include locally available registry-only agents in default probe and bench runs. */
@@ -91,7 +106,10 @@ function formatRegistryRow(
   if (kind === 'local') {
     if (isLocallyDetected(local) || acpCommandOnPath(command)) {
       const ver = local?.version?.split('\n')[0]?.trim();
-      return { rank: 0, text: `  ✓ ${label}  local CLI${ver ? ` ${ver}` : ''}` };
+      return {
+        rank: 0,
+        text: `  ✓ ${label}  local CLI${ver ? ` ${ver}` : ''}${authTag(agent.id)}`,
+      };
     }
     const archive = agent.registry?.archive;
     const install = archive ? `install binary from ${archive}` : `missing ${command}`;
@@ -104,7 +122,7 @@ function formatRegistryRow(
   const installed = isLocallyDetected(local);
   return {
     rank: installed ? 0 : 1,
-    text: `  ▸ ${label}  ${installed ? 'local CLI detected · ' : ''}on demand via ${kind}${pkg ? ` ${pkg}` : ''}`,
+    text: `  ${installed ? '✓' : '▸'} ${label}  ${installed ? `local CLI detected${authTag(agent.id)} · ` : ''}on demand via ${kind}${pkg ? ` ${pkg}` : ''}`,
   };
 }
 

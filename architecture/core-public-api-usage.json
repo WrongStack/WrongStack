@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1066,
-      "typeOnly": 79,
-      "runtimeOrMixed": 1022
+      "files": 1069,
+      "typeOnly": 80,
+      "runtimeOrMixed": 1025
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -209,9 +209,9 @@
       "runtimeOrMixed": 4
     },
     "@wrongstack/core/utils/tree-kill": {
-      "files": 36,
+      "files": 37,
       "typeOnly": 2,
-      "runtimeOrMixed": 34
+      "runtimeOrMixed": 35
     },
     "@wrongstack/core/vcs": {
       "files": 3,
@@ -17855,6 +17855,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/src/server/acp-config-http.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/webui-server/src/server/autonomy-switch.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -18134,6 +18140,12 @@
       "file": "packages/webui-server/src/server/handlers/worklist-handlers.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/src/server/http-server.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 2
     },
     {
       "specifier": "@wrongstack/core/utils",
@@ -18614,6 +18626,12 @@
       "file": "packages/webui-server/tests/context-editor.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/tests/desktop-acp-config-http.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
     },
     {
       "specifier": "@wrongstack/core/utils",
@@ -19188,6 +19206,12 @@
     {
       "specifier": "@wrongstack/core/utils/tree-kill",
       "file": "packages/acp/src/client/terminal-server.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils/tree-kill",
+      "file": "packages/acp/src/registry/acp-agent-installer.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

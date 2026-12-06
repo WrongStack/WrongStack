@@ -1,3 +1,4 @@
+import { AcpClientsPage, AcpDoctorPage } from '@wrongstack/project-surfaces/acp';
 import {
   ArrowLeft,
   BookOpen,
@@ -38,6 +39,7 @@ import { availabilityIssue } from './availability-model';
 import { availabilityWords } from './availability-words';
 import { BrainPolicySettings } from './BrainPolicySettings';
 import { ExecutionPolicySettings } from './ExecutionPolicySettings';
+import { profileHttp } from './engine-http';
 import { prepareExecutionPolicyPatch } from './execution-policy-model';
 import { FleetPolicySettings } from './FleetPolicySettings';
 import { fleetPolicyIssue } from './fleet-policy-model';
@@ -45,6 +47,7 @@ import { IntegrationSettings } from './IntegrationSettings';
 import { KanbanCompanionSettings } from './KanbanCompanionSettings';
 import { PluginInstaller } from './PluginInstaller';
 import { PluginToggles } from './PluginToggles';
+import { openExternal } from './platform';
 import { RefinementPolicySettings } from './RefinementPolicySettings';
 import { prepareRefinementPolicyPatch } from './refinement-policy-model';
 import { SettingsSectionSelect } from './SettingsSectionSelect';
@@ -148,6 +151,7 @@ const settingsNavigation = [
     Icon: ClipboardCheck,
     group: 'Conversations',
   },
+  { id: 'acp-clients', title: 'ACP Clients', Icon: Bot, group: 'Agents & tools' },
   { id: 'capabilities', title: 'Capabilities', Icon: Puzzle, group: 'Agents & tools' },
   {
     id: 'tool-access',
@@ -165,6 +169,7 @@ const settingsNavigation = [
     Icon: Send,
     group: 'Agents & tools',
   },
+  { id: 'acp-doctor', title: 'ACP Doctor', Icon: Stethoscope, group: 'Diagnostics' },
   {
     id: 'health',
     title: 'Provider diagnostics',
@@ -654,6 +659,18 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
                   vm.reportError,
                 )
               }
+            />
+          ) : section === 'acp-clients' ? (
+            <AcpClientsPage
+              http={profileHttp()}
+              onOpenExternal={openExternal}
+              onNavigate={(page) => openSection(page, true)}
+            />
+          ) : section === 'acp-doctor' ? (
+            <AcpDoctorPage
+              http={profileHttp()}
+              onOpenExternal={openExternal}
+              onNavigate={(page) => openSection(page, true)}
             />
           ) : section === 'health' ? (
             <>

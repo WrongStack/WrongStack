@@ -477,12 +477,20 @@ export function QuickModelSwitcher() {
                   )}
                   {c.provider === 'acp' &&
                     (() => {
-                      const summary = peekClientAcpRuntimeSummary(c.model);
-                      return summary ? (
-                        <div className="text-[10px] text-muted-foreground font-mono truncate">
+                      const summary = peekClientAcpRuntimeSummary(c.model) ?? c.description;
+                      if (!summary) return null;
+                      const needsLogin = summary.startsWith('Needs login');
+                      return (
+                        <div
+                          className={
+                            needsLogin
+                              ? 'text-[10px] text-amber-500 font-mono truncate'
+                              : 'text-[10px] text-muted-foreground font-mono truncate'
+                          }
+                        >
                           {summary}
                         </div>
-                      ) : null;
+                      );
                     })()}
                 </div>
                 {c.isCurrent ? (

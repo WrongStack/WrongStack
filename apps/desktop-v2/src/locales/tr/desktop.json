@@ -252,6 +252,8 @@
       "health": "Sağlayıcı tanılama",
       "quota": "Plan kotası",
       "model-tests": "Model testleri",
+      "acp-clients": "ACP İstemcileri",
+      "acp-doctor": "ACP Doktoru",
       "terminal-display": "Terminal görünümü",
       "logging": "Günlükler ve tanılama"
     }

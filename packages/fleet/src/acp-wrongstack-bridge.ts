@@ -24,6 +24,8 @@ import {
   canonicalAcpAgentId,
   defaultBridgeAgentIds,
   findAgentDescriptor,
+  findLocalInstallMarker,
+  isSelfAcpAgentId,
   readCachedAcpRegistry,
   resolveAcpAgentCommand,
   resolveAcpClientProfile,
@@ -438,27 +440,44 @@ function detectAcpCommands(
   live: AcpLiveCatalog | undefined,
 ): string[] {
   const out = new Set<string>();
+  const checkLocalMarkers = isOnPath === acpCommandOnPath;
   for (const listed of candidates) {
     const id = canonicalAcpAgentId(listed);
+    if (isSelfAcpAgentId(id) || isSelfAcpAgentId(listed)) continue;
     const command = resolveAcpAgentCommand(listed, overrides, live)?.command;
     const configured = overrides && [id, listed].some((key) => Object.hasOwn(overrides, key));
     if (configured) {
       out.add(id);
     } else if (command === 'npx' || command === 'uvx') {
+      if (!isOnPath(command)) continue;
       const descriptor = findAgentDescriptor(id);
-      if (descriptor) {
-        if (isOnPath(descriptor.probe.command) && isOnPath(command)) out.add(id);
-      } else if (
-        live &&
-        (Object.hasOwn(live, id) || Object.hasOwn(live, listed)) &&
-        isOnPath(command)
-      ) {
-        // Live-synced registry entries without a bundled probe run directly via npx/uvx.
+      const probes = new Set<string>([
+        ...(descriptor?.probe?.command ? [descriptor.probe.command] : []),
+        ...(descriptor?.binaryNames ?? []),
+      ]);
+      const hasBinary = [...probes].some((bin) => bin !== 'npx' && bin !== 'uvx' && isOnPath(bin));
+      const hasMarker = checkLocalMarkers && findLocalInstallMarker(id) !== null;
+      if (hasBinary || hasMarker) {
         out.add(id);
       }
-    } else if (command && isOnPath(command)) {
-      out.add(id);
+    } else if (command) {
+      const descriptor = findAgentDescriptor(id);
+      const probes = new Set<string>([
+        command,
+        ...(descriptor?.probe?.command ? [descriptor.probe.command] : []),
+        ...(descriptor?.binaryNames ?? []),
+      ]);
+      const hasBinary = [...probes].some((bin) => bin !== 'npx' && bin !== 'uvx' && isOnPath(bin));
+      const hasMarker = checkLocalMarkers && findLocalInstallMarker(id) !== null;
+      if (hasBinary || hasMarker) {
+        out.add(id);
+      }
     }
+  }
+  // Avoid showing duplicate legacy `kimi` when `kimi-code` is already detected
+  // unless `kimi` was explicitly configured in overrides.
+  if (out.has('kimi-code') && out.has('kimi') && !overrides?.['kimi']) {
+    out.delete('kimi');
   }
   return [...out];
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T17:18:20.679Z",
+  "generatedAt": "2026-12-06T17:21:14.095Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6937,
-    "testFiles": 6828,
-    "sourceLines": 1429618,
+    "sourceFiles": 6947,
+    "testFiles": 6833,
+    "sourceLines": 1433370,
     "workspaceEdges": 272,
-    "moduleEdges": 20536,
+    "moduleEdges": 20579,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -92,8 +92,8 @@
     {
       "name": "@wrongstack/acp",
       "dir": "packages/acp",
-      "sourceFiles": 70,
-      "testFiles": 103,
+      "sourceFiles": 75,
+      "testFiles": 106,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -109,7 +109,7 @@
         {
           "path": "packages/acp/tsconfig.test.json",
           "error": null,
-          "testFiles": 103
+          "testFiles": 106
         }
       ]
     },
@@ -807,8 +807,8 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 338,
-      "testFiles": 68,
+      "sourceFiles": 342,
+      "testFiles": 69,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -827,7 +827,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 68
+          "testFiles": 69
         }
       ]
     },
@@ -1280,8 +1280,8 @@
     {
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
-      "sourceFiles": 375,
-      "testFiles": 478,
+      "sourceFiles": 376,
+      "testFiles": 479,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1317,7 +1317,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 478
+          "testFiles": 479
         }
       ]
     },
@@ -4046,6 +4046,12 @@
         ]
       },
       {
+        "file": "packages/acp/tests/acp-agent-discovery.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/acp/tests/acp-agent-failure-nan.test.ts",
         "projects": [
           "root-node"
@@ -4053,6 +4059,12 @@
       },
       {
         "file": "packages/acp/tests/acp-agent-failure.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/acp/tests/acp-agent-login.test.ts",
         "projects": [
           "root-node"
         ]
@@ -4095,6 +4107,12 @@
       },
       {
         "file": "packages/acp/tests/acp-concurrent-prompt.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/acp/tests/acp-doctor.test.ts",
         "projects": [
           "root-node"
         ]
@@ -24080,6 +24098,12 @@
         ]
       },
       {
+        "file": "packages/project-surfaces/tests/acp-pages.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/project-surfaces/tests/adr-model.test.ts",
         "projects": [
           "root-node"
@@ -36158,6 +36182,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/desktop-acp-config-http.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/desktop-prompt-pin.test.ts",
         "projects": [
           "root-node"
@@ -42631,6 +42661,16 @@
       "syntax": "import"
     },
     {
+      "from": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
+      "specifier": "./acp-pages.css",
+      "syntax": "import"
+    },
+    {
+      "from": "packages/project-surfaces/src/acp/AcpDoctorPage.tsx",
+      "specifier": "./acp-pages.css",
+      "syntax": "import"
+    },
+    {
       "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
       "specifier": "../../../kanban/dist/types.js",
       "syntax": "dynamic-import"
@@ -43950,6 +43990,11 @@
       "relativeImports": 1
     },
     {
+      "file": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
+      "lines": 807,
+      "relativeImports": 2
+    },
+    {
       "file": "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx",
       "lines": 741,
       "relativeImports": 6
@@ -44001,7 +44046,7 @@
     },
     {
       "file": "packages/runtime/src/portable-commands/acp.ts",
-      "lines": 764,
+      "lines": 800,
       "relativeImports": 8
     },
     {
@@ -44098,6 +44143,11 @@
       "file": "packages/webui/src/components/DesignGalleryView.tsx",
       "lines": 848,
       "relativeImports": 0
+    },
+    {
+      "file": "packages/webui/src/components/SettingsPanel/index.tsx",
+      "lines": 731,
+      "relativeImports": 25
     },
     {
       "file": "packages/webui/src/components/ToolResult.tsx",
@@ -44246,8 +44296,8 @@
     },
     {
       "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
-      "lines": 809,
-      "relativeImports": 50
+      "lines": 826,
+      "relativeImports": 52
     }
   ],
   "hotspots": [
@@ -44387,14 +44437,19 @@
       "relativeImports": 1
     },
     {
+      "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
+      "lines": 826,
+      "relativeImports": 52
+    },
+    {
       "file": "packages/client/src/client.ts",
       "lines": 816,
       "relativeImports": 4
     },
     {
-      "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
-      "lines": 809,
-      "relativeImports": 50
+      "file": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
+      "lines": 807,
+      "relativeImports": 2
     },
     {
       "file": "packages/webui-server/src/server/provider-routes.ts",
@@ -44410,6 +44465,11 @@
       "file": "apps/desktop-v2/src/RosterRuntimeEditor.tsx",
       "lines": 800,
       "relativeImports": 11
+    },
+    {
+      "file": "packages/runtime/src/portable-commands/acp.ts",
+      "lines": 800,
+      "relativeImports": 8
     },
     {
       "file": "packages/vibeui/src/components/resource-hub.tsx",
@@ -44457,11 +44517,6 @@
       "relativeImports": 19
     },
     {
-      "file": "packages/runtime/src/portable-commands/acp.ts",
-      "lines": 764,
-      "relativeImports": 8
-    },
-    {
       "file": "packages/plugins/src/adversary-mode/index.ts",
       "lines": 763,
       "relativeImports": 5
@@ -44495,11 +44550,6 @@
       "file": "packages/coordination/src/sqlite-mailbox.ts",
       "lines": 759,
       "relativeImports": 14
-    },
-    {
-      "file": "apps/desktop-v2/src/ProjectSdd.tsx",
-      "lines": 758,
-      "relativeImports": 15
     }
   ],
   "testOnlyExports": [

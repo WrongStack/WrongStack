@@ -26,6 +26,7 @@ export const REGISTRY_ID_ALIASES: Readonly<Record<string, string>> = {
   'grok-build': 'grok-build',
   junie: 'junie',
   kilo: 'kilo',
+  'minimax-code': 'minimax-code',
 };
 
 const CANONICAL_AGENT_IDS = new Map([
@@ -34,8 +35,16 @@ const CANONICAL_AGENT_IDS = new Map([
   ['opencode2', 'opencode'],
   ['antigravity', 'antigravity-acp'],
   ['pi', 'pi-acp'],
+  ['minimax', 'minimax-code'],
 ]);
+
+const SELF_AGENT_IDS = new Set(['wrongstack', 'wstack', 'wrongstack-acp', 'wstack-acp']);
 
 export function canonicalAcpAgentId(id: string): string {
   return CANONICAL_AGENT_IDS.get(id) ?? id;
+}
+
+/** True when `id` refers to WrongStack itself (never listed as an external ACP client). */
+export function isSelfAcpAgentId(id: string): boolean {
+  return SELF_AGENT_IDS.has(id.trim().toLowerCase());
 }

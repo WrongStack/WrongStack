@@ -49,7 +49,11 @@
     "fonts": "Polices",
     "fontsDesc": "Polices de l’interface, du chat, de l’éditeur et du terminal ; taille, interligne et ligatures.",
     "jev": "Jev",
-    "jevDesc": "TypeSafe / Jev"
+    "jevDesc": "TypeSafe / Jev",
+    "acpClients": "Clients ACP",
+    "acpClientsDesc": "Détecter, installer, vérifier la connexion, tester et configurer les agents ACP locaux.",
+    "acpDoctor": "Docteur ACP",
+    "acpDoctorDesc": "Santé des lanceurs, synchronisation du registre ACP officiel, vérifications de connexion et handshakes JSON-RPC."
   },
   "model": {
     "heading": "Modèle",

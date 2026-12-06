@@ -253,7 +253,9 @@
       "quota": "Cuota del plan",
       "model-tests": "Pruebas de modelos",
       "terminal-display": "Pantalla del terminal",
-      "logging": "Registros y diagnóstico"
+      "logging": "Registros y diagnóstico",
+      "acp-clients": "Clientes ACP",
+      "acp-doctor": "Doctor ACP"
     }
   },
   "composer": {

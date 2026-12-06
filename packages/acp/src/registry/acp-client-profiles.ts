@@ -177,6 +177,7 @@ const ACP_CLIENT_PROFILES: Readonly<Record<string, AcpClientProfile>> = {
   'grok-build': { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'grok-build' },
   junie: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'junie' },
   kilo: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'kilo' },
+  'minimax-code': { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'minimax-code' },
   // OpenHands has no official ACP registry entry yet; keep opt-in for bridge.
   openhands: { ...DEFAULT_GENERIC_ACP_PROFILE, id: 'openhands', bridgeByDefault: false },
 };

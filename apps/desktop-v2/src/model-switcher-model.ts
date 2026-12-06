@@ -30,6 +30,8 @@ export interface SwitcherInput {
   recents: readonly RecentModel[];
   /** The ACP agents the engine offers (the `acp` provider's model ids). */
   acpAgents: readonly string[];
+  /** Optional per-agent subtitle/auth note (e.g. "Needs login · run: copilot login"). */
+  acpAgentSubtitles?: Readonly<Record<string, string>>;
   quota: readonly QuotaSnapshot[];
   policy: Record<string, unknown>;
 }
@@ -46,7 +48,7 @@ export function needsKey(choice: ProviderChoice): boolean {
  * row of its own. Providers the profile hides are left out unless the session is on them.
  */
 export function switcherRows(input: SwitcherInput): SwitcherRow[] {
-  const { choices, session, recents, acpAgents, quota, policy } = input;
+  const { choices, session, recents, acpAgents, acpAgentSubtitles, quota, policy } = input;
   const lastPicked = (provider: string) => recents.find((item) => item.provider === provider);
   const rows: SwitcherRow[] = [];
   const offered = (choice: ProviderChoice) =>
@@ -79,6 +81,7 @@ export function switcherRows(input: SwitcherInput): SwitcherRow[] {
         provider: ACP,
         model: agent,
         name: acpAgentName(agent),
+        subtitle: acpAgentSubtitles?.[agent],
         agent: true,
         current: session.provider === ACP && session.model === agent,
         status: quotaStatus(`${ACP}/${agent}`, quota),

@@ -5,11 +5,14 @@ import {
   type AcpSessionTarget,
   defaultPermissionPolicy,
   EnsembleRegistry,
+  formatAcpDoctorReport,
+  installAcpAgent,
   probeAcpAgents,
   renderAcpBenchText,
   renderEnsembleText,
   resolveAcpAgentCommand,
   runAcpBench,
+  runAcpDoctor,
   runEnsemble,
   runOneAcpTask,
 } from '@wrongstack/acp';
@@ -155,6 +158,39 @@ export function buildAcpCommand(opts: AcpCommandHost): SlashCommand {
         } catch (error) {
           return { message: `ACP session listing failed: ${toErrorMessage(error)}` };
         }
+      }
+      if (head === 'doctor') {
+        const tokens = rest.trim().split(/\s+/).filter(Boolean);
+        const probe = tokens.includes('--probe');
+        const includeNotInstalled = tokens.includes('--all');
+        const agentIds = tokens
+          .filter((arg) => !arg.startsWith('-'))
+          .flatMap((arg) => arg.split(','))
+          .map((arg) => arg.trim())
+          .filter(Boolean);
+        const report = await runAcpDoctor({
+          overrides,
+          live,
+          probe: probe || agentIds.length === 1,
+          agentIds,
+          projectRoot: opts.projectRoot,
+        });
+        return { message: formatAcpDoctorReport(report, { includeNotInstalled }) };
+      }
+      if (head === 'install') {
+        const targetId = rest.trim().split(/\s+/)[0]?.trim();
+        if (!targetId) return { message: 'Usage: /acp install <agent-id>' };
+        const result = await installAcpAgent(targetId, { overrides, live });
+        if (!result.ok) {
+          return { message: `ACP install failed: ${result.error ?? 'unknown error'}` };
+        }
+        const next =
+          result.entry?.authStatus === 'unauthenticated' && result.entry.loginCommand
+            ? `\nNext step — sign in: ${result.entry.loginCommand}`
+            : '';
+        return {
+          message: `Installed ${result.entry?.displayName ?? result.id}.${next}`,
+        };
       }
       if (head === 'probe') return probeAgents(rest, overrides, live, opts);
       if (head === 'bench') return benchAgents(rest, overrides, live, opts);

@@ -4,15 +4,15 @@ import {
   type ACPProgressEvent,
   type AcpAgentCommandOverrides,
   type AcpSessionTarget,
-  acpCommandOnPath,
-  canonicalAcpAgentId,
   defaultPermissionPolicy,
   EnsembleRegistry,
+  formatAcpDoctorReport,
+  installAcpAgent,
   probeAcpAgents,
   renderAcpBenchText,
   resolveAcpAgentCommand,
-  resolveAcpClientProfile,
   runAcpBench,
+  runAcpDoctor,
   runEnsemble,
   runOneAcpTask,
 } from '@wrongstack/acp';
@@ -90,6 +90,29 @@ export async function syncACPRegistry(deps: SubcommandDeps): Promise<number> {
     deps.renderer.write('The bundled offline catalog is still available via `wstack acp list`.\n');
     return 1;
   }
+}
+
+export async function installACPAgent(args: string[], deps: SubcommandDeps): Promise<number> {
+  const id = args[0]?.trim();
+  if (!id) {
+    deps.renderer.writeError('Usage: wstack acp install <agent-id>\n');
+    return 1;
+  }
+  const live = await loadLive(deps);
+  deps.renderer.writeInfo(`Installing ACP agent "${id}"…\n`);
+  const result = await installAcpAgent(id, { overrides: acpOverrides(deps), live });
+  if (result.command) deps.renderer.writeInfo(`Command: ${result.command}\n`);
+  if (result.output) deps.renderer.write(`${result.output}\n`);
+  if (!result.ok) {
+    deps.renderer.writeError(`${result.error ?? 'Installation failed.'}\n`);
+    return 1;
+  }
+  const entry = result.entry;
+  deps.renderer.write(`Installed ${entry?.displayName ?? result.id}.\n`);
+  if (entry?.authStatus === 'unauthenticated' && entry.loginCommand) {
+    deps.renderer.writeInfo(`Next step — sign in: ${entry.loginCommand}\n`);
+  }
+  return 0;
 }
 
 export async function spawnACPAgent(
@@ -486,108 +509,41 @@ export async function benchACPAgents(args: string[], deps: SubcommandDeps): Prom
 }
 
 /**
- * `wstack acp doctor [agentId] [--probe]` — inspect ACP client readiness,
- * adapter profile, WrongStack MCP bridge eligibility, and optional live handshake.
+ * `wstack acp doctor [agentId] [--probe] [--all] [--json]` — inspect ACP
+ * launchers, official registry freshness, installed clients, login status,
+ * and optional live JSON-RPC handshakes.
  */
 export async function doctorACPAgents(args: string[], deps: SubcommandDeps): Promise<number> {
   const runProbe =
     deps.flags?.['probe'] === true || deps.flags?.['probe'] === 'true' || args.includes('--probe');
+  const includeNotInstalled =
+    deps.flags?.['all'] === true || deps.flags?.['all'] === 'true' || args.includes('--all');
+  const asJson =
+    deps.flags?.['json'] === true || deps.flags?.['json'] === 'true' || args.includes('--json');
   const requested = args
     .filter((a) => !a.startsWith('-'))
     .flatMap((a) => a.split(','))
     .map((a) => a.trim())
     .filter(Boolean);
 
-  const detected = await new EnsembleRegistry().list();
   const overrides = acpOverrides(deps);
-  const live = await loadLive(deps);
-  const installed = new Set(installedAcpAgentIds(detected, live));
-  const configured = new Set(Object.keys(overrides ?? {}).map(canonicalAcpAgentId));
-  const quarantined = new Set(
-    (live?.agents ?? [])
-      .filter((agent) => agent.registry?.quarantineReason)
-      .map((agent) => canonicalAcpAgentId(agent.id)),
-  );
-  const knownIds = [
-    ...new Set([
-      ...detected.map((agent) => agent.id),
-      ...Object.keys(live?.byId ?? {}).map(canonicalAcpAgentId),
-      ...configured,
-    ]),
-  ];
-  const targetIds = requested.length > 0 ? [...new Set(requested)] : knownIds;
-
-  const rows: Array<{
-    id: string;
-    status: string;
-    mcpInjection: string;
-    promptChannel: string;
-    bridge: string;
-    handshake: string;
-  }> = [];
-
-  const probeResults = new Map<string, string>();
-  if (runProbe || requested.length === 1) {
-    const probeIds = targetIds.filter((id) => {
-      const cmd = resolveAcpAgentCommand(id, overrides, live?.byId);
-      return Boolean(cmd) && (requested.length > 0 || installed.has(id) || configured.has(id));
-    });
-    if (probeIds.length > 0) {
-      deps.renderer.writeInfo(`Probing ${probeIds.length} ACP agent(s)…\n`);
-      const results = await probeAcpAgents({
-        agentIds: probeIds,
-        resolveCmd: (id) => resolveAcpAgentCommand(id, overrides, live?.byId),
-        projectRoot: deps.projectRoot,
-      });
-      for (const r of results) {
-        if (r.ok) {
-          probeResults.set(r.id, `ok (${r.ms}ms)${formatAcpProbeCapabilities(r)}`);
-        } else {
-          probeResults.set(r.id, `fail: ${r.error ?? 'unknown'}`);
-        }
-      }
-    }
+  const live = deps.paths ? await discoverAcpRegistry(deps.paths) : await loadLive(deps);
+  const probe = runProbe || requested.length === 1;
+  if (probe && !asJson) {
+    deps.renderer.writeInfo('Running ACP Doctor with live handshake probes…\n');
   }
+  const report = await runAcpDoctor({
+    overrides,
+    live,
+    probe,
+    agentIds: requested,
+    projectRoot: deps.projectRoot,
+  });
 
-  for (const id of targetIds) {
-    const canonical = canonicalAcpAgentId(id);
-    const cmd = resolveAcpAgentCommand(id, overrides, live?.byId);
-    const profile = resolveAcpClientProfile(id);
-    const bridgeSetup = wrongstackBridgeSetup(id, deps.projectRoot, deps.config.acp?.bridge);
-    const isPkgLauncher = cmd?.command === 'npx' || cmd?.command === 'uvx';
-    const status = !cmd
-      ? quarantined.has(canonical)
-        ? 'quarantined'
-        : 'unknown'
-      : configured.has(canonical)
-        ? 'configured'
-        : installed.has(canonical)
-          ? 'installed'
-          : isPkgLauncher && acpCommandOnPath(cmd.command)
-            ? `on-demand (${cmd.command})`
-            : 'missing';
-    rows.push({
-      id,
-      status,
-      mcpInjection: profile.mcpInjection,
-      promptChannel: profile.systemPromptChannel,
-      bridge: bridgeSetup ? 'enabled' : 'disabled',
-      handshake: probeResults.get(id) ?? '-',
-    });
+  if (asJson) {
+    deps.renderer.write(`${JSON.stringify(report, null, 2)}\n`);
+  } else {
+    deps.renderer.write(`${formatAcpDoctorReport(report, { includeNotInstalled })}\n`);
   }
-
-  const pad = (s: string, w: number) => (s.length >= w ? s : s + ' '.repeat(w - s.length));
-  const lines = [
-    'WrongStack ACP Doctor',
-    '─────────────────────',
-    `${pad('AGENT', 18)} ${pad('STATUS', 18)} ${pad('BRIDGE', 10)} ${pad('MCP INJECTION', 18)} ${pad('PROMPT CHANNEL', 26)} HANDSHAKE`,
-    ...rows.map(
-      (r) =>
-        `${pad(r.id, 18)} ${pad(r.status, 18)} ${pad(r.bridge, 10)} ${pad(r.mcpInjection, 18)} ${pad(r.promptChannel, 26)} ${r.handshake}`,
-    ),
-    '',
-    `Summary: ${rows.filter((r) => r.status === 'installed').length} installed, ${rows.filter((r) => r.bridge === 'enabled').length}/${rows.length} MCP-bridged.`,
-  ];
-  deps.renderer.write(`${lines.join('\n')}\n`);
-  return 0;
+  return report.summary.errors > 0 ? 1 : 0;
 }

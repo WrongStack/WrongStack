@@ -14,6 +14,7 @@
     "*.css"
   ],
   "exports": {
+    "./acp": "./src/acp/index.ts",
     "./host": "./src/host.tsx",
     "./plugin-ui": "./src/plugin-ui/index.ts",
     "./sage": "./src/sage/index.ts",

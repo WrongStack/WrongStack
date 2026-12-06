@@ -12,7 +12,10 @@ export interface SettingsTab {
 
 const GROUPS = [
   { key: 'workspace', tabs: ['general', 'fonts', 'display'] },
-  { key: 'models', tabs: ['provider', 'jev', 'connection', 'fallbacks', 'routing'] },
+  {
+    key: 'models',
+    tabs: ['provider', 'acp-clients', 'acp-doctor', 'jev', 'connection', 'fallbacks', 'routing'],
+  },
   { key: 'behavior', tabs: ['agent', 'execution', 'fleet', 'chimera', 'context'] },
   { key: 'system', tabs: ['integrations', 'logs', 'security'] },
 ] as const;
@@ -22,6 +25,8 @@ const SEARCH_SECTIONS: Record<string, string[]> = {
   fonts: ['fonts'],
   display: ['display'],
   provider: ['provider', 'providerModels', 'model', 'oauth', 'modelSchema'],
+  'acp-clients': ['tabs'],
+  'acp-doctor': ['tabs'],
   jev: ['jev'],
   connection: ['connection'],
   fallbacks: ['fallbacks'],

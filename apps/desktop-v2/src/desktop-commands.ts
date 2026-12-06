@@ -525,6 +525,18 @@ export const desktopCommands: readonly DesktopCommand[] = [
     action: 'settings',
   },
   {
+    name: '/acp-clients',
+    category: 'App',
+    description: 'Discover, install, login-check, test, and configure ACP coding agents',
+    opens: settings('acp-clients'),
+  },
+  {
+    name: '/acp-doctor',
+    category: 'App',
+    description: 'Run ACP Doctor diagnostics and live JSON-RPC handshake probes',
+    opens: settings('acp-doctor'),
+  },
+  {
     name: '/enhance',
     category: 'App',
     description: 'Toggle prompt refinement before sending',

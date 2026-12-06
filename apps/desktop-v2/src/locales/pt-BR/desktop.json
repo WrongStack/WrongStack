@@ -253,7 +253,9 @@
       "quota": "Cota do plano",
       "model-tests": "Testes de modelos",
       "terminal-display": "Exibição do terminal",
-      "logging": "Logs e diagnóstico"
+      "logging": "Logs e diagnóstico",
+      "acp-clients": "Clientes ACP",
+      "acp-doctor": "Doutor ACP"
     }
   },
   "composer": {

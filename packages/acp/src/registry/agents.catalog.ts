@@ -62,6 +62,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     },
     integration: 'adapter',
     contextWindow: 1_000_000,
+    loginCommand: 'claude login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@anthropic-ai/claude-code'],
+      package: '@anthropic-ai/claude-code',
+      hint: 'npm install -g @anthropic-ai/claude-code',
+    },
     docs: 'https://docs.anthropic.com/en/docs/claude-code',
   },
 
@@ -82,6 +90,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: true,
     },
     integration: 'native',
+    loginCommand: 'gemini',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@google/gemini-cli'],
+      package: '@google/gemini-cli',
+      hint: 'npm install -g @google/gemini-cli',
+    },
     docs: 'https://github.com/google-gemini/gemini-cli',
   },
 
@@ -102,6 +118,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: true,
     },
     integration: 'adapter',
+    loginCommand: 'codex login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@openai/codex'],
+      package: '@openai/codex',
+      hint: 'npm install -g @openai/codex',
+    },
     docs: 'https://github.com/openai/codex',
   },
 
@@ -121,6 +145,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: false,
     },
     integration: 'native',
+    loginCommand: 'copilot login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@github/copilot'],
+      package: '@github/copilot',
+      hint: 'npm install -g @github/copilot',
+    },
     docs: 'https://github.com/features/copilot/cli',
   },
 
@@ -142,6 +174,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: true,
     },
     integration: 'community',
+    loginCommand: 'cline auth',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', 'cline'],
+      package: 'cline',
+      hint: 'npm install -g cline',
+    },
     docs: 'https://github.com/cline/cline',
   },
   {
@@ -157,6 +197,11 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: true,
     },
     integration: 'native',
+    loginCommand: 'goose configure',
+    install: {
+      method: 'manual',
+      hint: 'https://block.github.io/goose/docs/getting-started/installation',
+    },
     docs: 'https://github.com/block/goose',
   },
   {
@@ -172,6 +217,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: true,
     },
     integration: 'community',
+    loginCommand: 'pi login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@mariozechner/pi-coding-agent', 'pi-acp'],
+      package: '@mariozechner/pi-coding-agent',
+      hint: 'npm install -g @mariozechner/pi-coding-agent pi-acp',
+    },
     docs: 'https://github.com/svkozak/pi-acp',
   },
   {
@@ -207,6 +260,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: false,
     },
     integration: 'native',
+    loginCommand: 'qwen',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@qwen-code/qwen-code'],
+      package: '@qwen-code/qwen-code',
+      hint: 'npm install -g @qwen-code/qwen-code',
+    },
     docs: 'https://github.com/QwenLM/Qwen3-Coder',
   },
   {
@@ -223,6 +284,11 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: true,
     },
     integration: 'native',
+    loginCommand: 'kiro-cli login',
+    install: {
+      method: 'manual',
+      hint: 'https://kiro.dev/docs/cli/installation/',
+    },
     docs: 'https://kiro.dev',
   },
   {
@@ -239,6 +305,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: true,
     },
     integration: 'native',
+    loginCommand: 'opencode auth login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', 'opencode-ai'],
+      package: 'opencode-ai',
+      hint: 'npm install -g opencode-ai',
+    },
     docs: 'https://github.com/anomalyco/opencode',
   },
   {
@@ -249,6 +323,15 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     acp: { command: process.platform === 'win32' ? 'cmdc' : 'cmd', args: ['acp'] },
     supports: { loadSession: false, promptImages: false, terminal: false, fs: false },
     integration: 'native',
+    binaryNames: process.platform === 'win32' ? ['cmdc', 'command-code'] : ['cmd', 'command-code'],
+    loginCommand: process.platform === 'win32' ? 'cmdc login' : 'cmd login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', 'command-code'],
+      package: 'command-code',
+      hint: 'npm install -g command-code',
+    },
     docs: 'https://commandcode.ai/docs/acp',
   },
   {
@@ -265,6 +348,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: false,
     },
     integration: 'native',
+    loginCommand: 'vibe',
+    install: {
+      method: 'uv',
+      command: 'uv',
+      args: ['tool', 'install', 'mistral-vibe'],
+      package: 'mistral-vibe',
+      hint: 'uv tool install mistral-vibe',
+    },
     docs: 'https://github.com/mistralai/mistral-vibe',
   },
   {
@@ -281,6 +372,11 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: true,
     },
     integration: 'native',
+    loginCommand: 'cursor-agent login',
+    install: {
+      method: 'manual',
+      hint: 'https://cursor.com/cli',
+    },
     docs: 'https://cursor.com',
   },
   // ── Moonshot AI (Kimi) ─────────────────────────────────────────────
@@ -298,6 +394,15 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: true,
     },
     integration: 'native',
+    binaryNames: ['kimi-code', 'kimi'],
+    loginCommand: 'kimi login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@moonshot-ai/kimi-code'],
+      package: '@moonshot-ai/kimi-code',
+      hint: 'npm install -g @moonshot-ai/kimi-code',
+    },
     docs: 'https://www.kimi.com/code/docs/en/kimi-code-cli/guides/ides.html',
   },
   {
@@ -315,7 +420,35 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: true,
     },
     integration: 'native',
+    loginCommand: 'kimi login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@moonshot-ai/kimi-code'],
+      package: '@moonshot-ai/kimi-code',
+      hint: 'npm install -g @moonshot-ai/kimi-code',
+    },
     docs: 'https://www.kimi.com/code/docs/en/kimi-code-cli/guides/ides.html',
+  },
+  // ── MiniMax ────────────────────────────────────────────────────────
+  {
+    id: 'minimax-code',
+    displayName: 'MiniMax Code',
+    vendor: 'minimax',
+    probe: { command: 'minimax', args: ['--version'] },
+    acp: { command: 'npx', args: ['-y', '@minimax-ai/code-acp', 'acp'] },
+    supports: { loadSession: true, promptImages: true, terminal: true, fs: true },
+    integration: 'native',
+    binaryNames: ['minimax', 'minimax-code'],
+    loginCommand: 'minimax login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@minimax-ai/code-acp'],
+      package: '@minimax-ai/code-acp',
+      hint: 'npm install -g @minimax-ai/code-acp',
+    },
+    docs: 'https://github.com/MiniMax-AI/minimax-code',
   },
   // ── Additional Official ACP Registry Agents ────────────────────────
   {
@@ -326,6 +459,12 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     acp: { command: 'agy', args: ['acp'] },
     supports: { loadSession: true, promptImages: true, terminal: true, fs: true },
     integration: 'native',
+    binaryNames: ['agy', 'agy_acp_server'],
+    loginCommand: 'agy login',
+    install: {
+      method: 'manual',
+      hint: 'https://antigravity.google/docs/cli/acp/',
+    },
     docs: 'https://antigravity.google/docs/cli/acp/',
   },
   {
@@ -336,6 +475,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     acp: { command: 'amp-acp', args: [] },
     supports: { loadSession: true, promptImages: true, terminal: true, fs: true },
     integration: 'native',
+    loginCommand: 'amp login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@sourcegraph/amp'],
+      package: '@sourcegraph/amp',
+      hint: 'npm install -g @sourcegraph/amp',
+    },
     docs: 'https://ampcode.com',
   },
   {
@@ -346,6 +493,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     acp: { command: 'npx', args: ['-y', '@augmentcode/auggie', '--acp'] },
     supports: { loadSession: true, promptImages: true, terminal: true, fs: true },
     integration: 'native',
+    loginCommand: 'auggie login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@augmentcode/auggie'],
+      package: '@augmentcode/auggie',
+      hint: 'npm install -g @augmentcode/auggie',
+    },
     docs: 'https://www.augmentcode.com',
   },
   {
@@ -356,6 +511,11 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     acp: { command: 'devin', args: ['acp'] },
     supports: { loadSession: true, promptImages: true, terminal: true, fs: true },
     integration: 'native',
+    loginCommand: 'devin login',
+    install: {
+      method: 'manual',
+      hint: 'https://devin.ai',
+    },
     docs: 'https://devin.ai',
   },
   {
@@ -366,6 +526,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     acp: { command: 'npx', args: ['-y', 'droid', 'exec', '--output-format', 'acp-daemon'] },
     supports: { loadSession: true, promptImages: true, terminal: true, fs: true },
     integration: 'native',
+    loginCommand: 'droid login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', 'droid'],
+      package: 'droid',
+      hint: 'npm install -g droid',
+    },
     docs: 'https://factory.ai',
   },
   {
@@ -377,6 +545,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     acp: { command: 'grok', args: ['agent', 'stdio'] },
     supports: { loadSession: true, promptImages: true, terminal: true, fs: true },
     integration: 'native',
+    loginCommand: 'grok login',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@xai-official/grok'],
+      package: '@xai-official/grok',
+      hint: 'npm install -g @xai-official/grok',
+    },
     docs: 'https://x.ai',
   },
   {
@@ -387,6 +563,11 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     acp: { command: 'junie', args: ['--acp=true'] },
     supports: { loadSession: true, promptImages: true, terminal: true, fs: true },
     integration: 'native',
+    loginCommand: 'junie login',
+    install: {
+      method: 'manual',
+      hint: 'https://www.jetbrains.com/junie/',
+    },
     docs: 'https://www.jetbrains.com/junie/',
   },
   {
@@ -397,6 +578,14 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     acp: { command: 'npx', args: ['-y', '@kilocode/cli', 'acp'] },
     supports: { loadSession: true, promptImages: true, terminal: true, fs: true },
     integration: 'native',
+    loginCommand: 'kilo auth',
+    install: {
+      method: 'npm',
+      command: 'npm',
+      args: ['install', '-g', '@kilocode/cli'],
+      package: '@kilocode/cli',
+      hint: 'npm install -g @kilocode/cli',
+    },
     docs: 'https://kilocode.ai',
   },
 ] as const;

@@ -20,6 +20,8 @@
   "tabs": {
     "general": "General",
     "provider": "Provider",
+    "acpClients": "ACP Clients",
+    "acpDoctor": "ACP Doctor",
     "connection": "Connections",
     "agent": "Agent",
     "execution": "Execution",
@@ -35,6 +37,8 @@
     "displayDesc": "Workbench chrome, status chip, refine timers, and tool/memory injection toggles — mirrors the TUI SettingsPicker.",
     "generalDesc": "Appearance, language, and display preferences — mirrors the TUI SettingsPicker.",
     "providerDesc": "API keys, saved providers, and the provider catalog.",
+    "acpClientsDesc": "Discover, install, login-check, test, and configure local ACP coding agents.",
+    "acpDoctorDesc": "Launcher health, official ACP registry sync, login checks, and live JSON-RPC handshake diagnostics.",
     "connectionDesc": "WebSocket server URL and connection health.",
     "agentDesc": "Autonomy, prompt refinement, reasoning, and model routing.",
     "executionDesc": "Iteration caps, exit behavior, and process circuit breaker.",

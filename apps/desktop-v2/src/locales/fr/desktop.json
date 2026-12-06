@@ -253,7 +253,9 @@
       "quota": "Quota du forfait",
       "model-tests": "Tests de modèles",
       "terminal-display": "Affichage du terminal",
-      "logging": "Journaux et diagnostic"
+      "logging": "Journaux et diagnostic",
+      "acp-clients": "Clients ACP",
+      "acp-doctor": "Docteur ACP"
     }
   },
   "composer": {
