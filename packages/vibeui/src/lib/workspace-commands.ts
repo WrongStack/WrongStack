@@ -21,6 +21,7 @@ export interface WorkspaceCommandActions {
   openPanel: (tab: WorkspacePanelTab) => void;
   openResources: (tab: ResourceTab) => void;
   openProviders: () => void;
+  openPipelines: () => void;
   openContext: () => void;
   openInstructions: () => void;
   openSettings: () => void;
@@ -93,6 +94,12 @@ export function buildWorkspaceCommands(input: {
       detail: 'Open workspace resources',
       run: () => actions.openResources(tab),
     })),
+    {
+      id: 'pipelines',
+      title: 'Pipelines',
+      detail: 'Run Loom pipelines and answer their approvals',
+      run: actions.openPipelines,
+    },
     {
       id: 'providers',
       title: 'Providers & accounts',

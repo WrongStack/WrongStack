@@ -249,6 +249,8 @@ async function authLocal(args: string[], deps: SubcommandDeps): Promise<number> 
 
 The `auth-local-help.ts` module was a pre-existing artifact — the `customBody` delegation was a one-line addition that brought an existing module into the per-subcommand-help system. New help modules should follow the `models:add` / `bench:run` pattern (data-driven from the start).
 
+The top-level `loom` entry uses `customBody` for a different reason: its help is a long hand-written command list that `wstack loom help` prints too. Both read `LOOM_USAGE` from `loom-usage.ts`, a module with no imports, so the two never drift and rendering help loads nothing else.
+
 ---
 
 ## The `PerSubcommandHelp` shape

@@ -15,6 +15,7 @@ import {
   Settings2,
   Sun,
   Users,
+  Workflow,
 } from 'lucide-react';
 import type { Dispatch, SetStateAction } from 'react';
 import { uiVersion } from '../lib/build-info';
@@ -45,6 +46,8 @@ export function WorkspaceSidebar({
   setCommandOpen,
   setFilesOpen,
   setProvidersOpen,
+  pipelinesOpen,
+  setPipelinesOpen,
   setResources,
   setSessionsOpen,
   setSettings,
@@ -69,6 +72,8 @@ export function WorkspaceSidebar({
   setCommandOpen: Dispatch<SetStateAction<boolean>>;
   setFilesOpen: Dispatch<SetStateAction<boolean>>;
   setProvidersOpen: Dispatch<SetStateAction<boolean>>;
+  pipelinesOpen: boolean;
+  setPipelinesOpen: Dispatch<SetStateAction<boolean>>;
   setResources: Dispatch<SetStateAction<ResourceTab | null>>;
   setSessionsOpen: Dispatch<SetStateAction<boolean>>;
   setSettings: Dispatch<SetStateAction<boolean>>;
@@ -199,6 +204,17 @@ export function WorkspaceSidebar({
         >
           <Plug size={16} />
           Tools & MCP
+        </button>
+        <button
+          type="button"
+          aria-expanded={pipelinesOpen}
+          onClick={() => {
+            setSidebar(false);
+            setPipelinesOpen(true);
+          }}
+        >
+          <Workflow size={16} />
+          Pipelines
         </button>
       </nav>
       <div className="sidebar-section-title">

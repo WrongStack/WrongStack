@@ -232,7 +232,7 @@ budget: { maxIterations: 40, maxCostUsd: 1 }
 - Agents cannot spawn subagents unless the profile sets
   `allowSubagents: true`.
 
-## In the WebUI and desktop
+## In the WebUI, desktop and VibeUI
 
 Open **Tools → Loom** in the WebUI, the **Loom** page of a project in the
 desktop app, or type `/loom`. The view has five tabs:
@@ -259,6 +259,17 @@ desktop app, or type `/loom`. The view has five tabs:
 - **Triggers**: every declared trigger, whether it is armed, when an armed
   cron trigger fires next, *Arm*/*Disarm*, and *Start serve*/*Stop serve*.
 - **Approvals**: every run waiting for an answer.
+
+### In VibeUI
+
+VibeUI has a **Pipelines** dialog (sidebar → Pipelines, or the command
+palette): pending approvals with their choices, recent runs, and the library
+as cards. Pick a pipeline to fill in its inputs and start it; the run opens
+as a list of its steps with their state, attempt and time, and a step's
+output opens on a click. *Resume*, *Pause*, *Retry from the failed step* and
+*Cancel* show when they apply. Building and editing pipelines, trusting a
+project pipeline, triggers and skipping a step stay in the WebUI and the
+desktop app.
 
 ### The editor
 

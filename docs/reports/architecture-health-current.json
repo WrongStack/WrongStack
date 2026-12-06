@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T00:29:59.226Z",
+  "generatedAt": "2026-12-06T00:46:05.233Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6928,
-    "testFiles": 6814,
-    "sourceLines": 1425934,
+    "sourceFiles": 6931,
+    "testFiles": 6815,
+    "sourceLines": 1426634,
     "workspaceEdges": 272,
-    "moduleEdges": 20521,
+    "moduleEdges": 20527,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -231,7 +231,7 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 667,
+      "sourceFiles": 668,
       "testFiles": 771,
       "workspaceDependencies": [
         "@wrongstack/acp",
@@ -1202,8 +1202,8 @@
     {
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
-      "sourceFiles": 105,
-      "testFiles": 66,
+      "sourceFiles": 107,
+      "testFiles": 67,
       "workspaceDependencies": [
         "@wrongstack/webui-protocol"
       ],
@@ -1216,7 +1216,7 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 66
+          "testFiles": 67
         }
       ]
     },
@@ -35084,6 +35084,12 @@
         ]
       },
       {
+        "file": "packages/vibeui/tests/loom-pipelines.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/vibeui/tests/mascot.test.ts",
         "projects": [
           "root-node"
@@ -42634,6 +42640,11 @@
     {
       "from": "packages/vibeui/src/components/agent-watches.tsx",
       "specifier": "./agent-watches.css",
+      "syntax": "import"
+    },
+    {
+      "from": "packages/vibeui/src/components/loom-pipelines.tsx",
+      "specifier": "./loom-pipelines.css",
       "syntax": "import"
     },
     {

@@ -1,0 +1,263 @@
+/* Loom pipelines dialog: library, runs, the start form and a run's steps. */
+.loom-shell {
+  display: grid;
+  gap: 16px;
+  font-size: var(--type-sm);
+}
+.loom-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.loom-back:hover {
+  color: var(--accent);
+}
+.loom-section {
+  display: grid;
+  gap: 6px;
+}
+.loom-section > h2,
+.loom-run > header h2,
+.loom-start > header h2 {
+  margin: 0;
+  font-size: var(--type-md);
+}
+.loom-approval {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--corner-md);
+  background: var(--raised);
+}
+.loom-approval p {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+}
+.loom-choices,
+.loom-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.loom-actions button,
+.loom-start button[type="submit"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.loom-start button[type="submit"] {
+  justify-self: start;
+}
+.loom-run-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-md);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.loom-run-row:hover {
+  background: var(--hover);
+}
+.loom-run-row small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.loom-run-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.loom-status {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-pill);
+  font-size: var(--type-2xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.loom-status-running,
+.loom-status-waiting {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.loom-status-failure,
+.loom-status-interrupted {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.loom-status-cancelled {
+  color: var(--muted);
+}
+.loom-library {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 8px;
+}
+.loom-card {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-lg);
+  background: var(--raised);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.loom-card:hover {
+  border-color: var(--accent);
+}
+.loom-card-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+.loom-card-title small {
+  color: var(--faint);
+  font-weight: 400;
+}
+.loom-card-detail {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--type-xs);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.loom-start {
+  display: grid;
+  gap: 12px;
+}
+.loom-start > header p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.loom-field {
+  display: grid;
+  gap: 4px;
+}
+.loom-field > span small {
+  color: var(--faint);
+}
+.loom-field input,
+.loom-field textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-sm);
+  background: var(--base);
+  color: var(--text);
+  font: inherit;
+}
+.loom-run {
+  display: grid;
+  gap: 10px;
+}
+.loom-run > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.loom-run > header small {
+  color: var(--faint);
+  font-family: var(--font-mono);
+}
+.loom-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.loom-step > button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-md);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.loom-step > button:disabled {
+  cursor: default;
+}
+.loom-step > button small {
+  color: var(--muted);
+}
+.loom-step-name {
+  font-family: var(--font-mono);
+}
+.loom-step-dot {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--faint);
+  border-radius: 50%;
+}
+.loom-step-running .loom-step-dot,
+.loom-step-waiting .loom-step-dot {
+  border-color: var(--accent);
+  background: var(--accent);
+  animation: loom-pulse 1.2s ease-in-out infinite;
+}
+.loom-step-ok .loom-step-dot {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.loom-step-failed .loom-step-dot {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+.loom-step-skipped .loom-step-dot {
+  border-style: dashed;
+}
+.loom-step-error {
+  margin: 4px 8px 0;
+  color: var(--danger);
+  font-size: var(--type-xs);
+}
+.loom-step-output {
+  max-height: 18rem;
+  margin: 4px 0 0;
+  padding: 8px;
+  overflow: auto;
+  border-radius: var(--corner-sm);
+  background: var(--code-surface);
+  font-family: var(--font-mono);
+  font-size: var(--type-xs);
+  white-space: pre-wrap;
+}
+@keyframes loom-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loom-step-running .loom-step-dot,
+  .loom-step-waiting .loom-step-dot {
+    animation: none;
+  }
+}

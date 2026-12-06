@@ -63,4 +63,25 @@ describe('bundled Loom profiles', () => {
     }
     expect(missing).toEqual([]);
   });
+
+  it('are all named in `wstack loom --help`, building blocks aside', async () => {
+    const { LOOM_USAGE } = await import('../src/subcommands/handlers/loom-usage.js');
+    const { renderFocusedHelpToString } = await import(
+      '../src/subcommands/handlers/per-subcommand-help.js'
+    );
+    expect(renderFocusedHelpToString('loom')).toBe(LOOM_USAGE);
+    const library = new LoomLibrary({
+      userRoot: path.join(root, 'home', 'loom'),
+      projectRoot: path.join(root, 'project', '.wrongstack', 'loom'),
+      revisionsRoot: { user: path.join(root, 'rev-user'), project: path.join(root, 'rev-project') },
+    });
+    const unnamed: string[] = [];
+    for (const item of await library.list('pipeline')) {
+      if (item.ref.tier !== 'bundled') continue;
+      const { pipeline } = await library.loadPipeline(`bundled:${item.ref.id}`);
+      if (pipeline.tags.includes('building-block')) continue;
+      if (!new RegExp(`\\b${item.ref.id}\\b`).test(LOOM_USAGE)) unnamed.push(item.ref.id);
+    }
+    expect(unnamed).toEqual([]);
+  });
 });

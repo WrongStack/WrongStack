@@ -1,3 +1,4 @@
+import { LOOM_USAGE } from './loom-usage.js';
 import { OPERATIONS_HELP_ENTRIES } from './per-subcommand-help-operations.js';
 import type { PerSubcommandHelp } from './per-subcommand-help-types.js';
 
@@ -26,8 +27,9 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
     description:
       'Run library pipelines: headless agent steps, checks and routing with feedback loops, a durable run journal and resume.',
     usage:
-      'wstack loom <list|show|validate|run|resume|cancel|runs|logs|duplicate|history|restore|where> [args]',
+      'wstack loom <list|show|validate|run|resume|retry|skip|pending|approve|cancel|pause|runs|logs|duplicate|history|restore|save|delete|export|import|trust|arm|serve|where> [args]',
     seeAlso: 'docs/loom.md',
+    customBody: () => LOOM_USAGE,
   },
   init: {
     name: 'init',

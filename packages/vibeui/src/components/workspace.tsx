@@ -20,6 +20,7 @@ import { ArtifactNavigation } from './artifact-navigation';
 import { Composer } from './composer';
 import { Modal } from './dialogs';
 import { FileBrowser } from './file-browser';
+import { LoomPipelines } from './loom-pipelines';
 import { DetailSwitch, usePresentation } from './presentation-mode';
 import { ConversationPromptRail } from './prompt-rail';
 import type { ResourceTab } from './resource-hub';
@@ -72,6 +73,7 @@ export function Workspace() {
   const [contextOpen, setContextOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
   const [providersOpen, setProvidersOpen] = useState(false);
+  const [pipelinesOpen, setPipelinesOpen] = useState(false);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [stopConfirm, setStopConfirm] = useState(false);
   const [resources, setResources] = useState<ResourceTab | null>(null);
@@ -125,6 +127,7 @@ export function Workspace() {
       openPanel: (tab: WorkspacePanelTab) => openPanel(tab),
       openResources: setResources,
       openProviders: () => setProvidersOpen(true),
+      openPipelines: () => setPipelinesOpen(true),
       openContext: () => setContextOpen(true),
       openInstructions: () => setInstructionsOpen(true),
       openSettings: () => setSettings(true),
@@ -197,6 +200,8 @@ export function Workspace() {
           setCommandOpen={setCommandOpen}
           setFilesOpen={setFilesOpen}
           setProvidersOpen={setProvidersOpen}
+          pipelinesOpen={pipelinesOpen}
+          setPipelinesOpen={setPipelinesOpen}
           setResources={setResources}
           setSessionsOpen={setSessionsOpen}
           setSettings={setSettings}
@@ -437,6 +442,9 @@ export function Workspace() {
               />
             )}
           </Modal>
+          {pipelinesOpen && (
+            <LoomPipelines controller={controller} onClose={() => setPipelinesOpen(false)} />
+          )}
         </WorkspaceDialogs>
       </div>
     </ArtifactNavigation.Provider>
