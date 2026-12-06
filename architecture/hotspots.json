@@ -171,7 +171,7 @@
       "relativeImports": 1
     },
     "packages/project-surfaces/src/acp/AcpClientsPage.tsx": {
-      "lines": 807,
+      "lines": 1061,
       "relativeImports": 2
     },
     "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx": {
@@ -295,7 +295,7 @@
       "relativeImports": 0
     },
     "packages/webui/src/components/SettingsPanel/index.tsx": {
-      "lines": 731,
+      "lines": 734,
       "relativeImports": 25
     },
     "packages/webui/src/components/ToolResult.tsx": {

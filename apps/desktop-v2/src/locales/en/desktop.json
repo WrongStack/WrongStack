@@ -252,7 +252,7 @@
       "health": "Provider diagnostics",
       "quota": "Plan quota",
       "model-tests": "Model tests",
-      "acp-clients": "ACP Clients",
+      "acp-clients": "ACP Agents & Clients",
       "acp-doctor": "ACP Doctor",
       "terminal-display": "Terminal display",
       "logging": "Logs & diagnostics"

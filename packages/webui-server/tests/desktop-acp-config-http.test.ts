@@ -116,4 +116,22 @@ describe('ACP doctor & config HTTP endpoints', () => {
     expect(Array.isArray(body.agents)).toBe(true);
     expect((body.summary?.total ?? 0) > 0).toBe(true);
   });
+
+  it('allows local loopback WebUI on /api/acp/* while keeping /api/desktop/* fail-closed without token', async () => {
+    fakeRoot = mkdtempSync(join(tmpdir(), 'ws-acp-http-notok-'));
+    tempRoots.push(fakeRoot);
+    server = createHttpServer({
+      host: '127.0.0.1',
+      distDir: '/unused',
+      requireToken: false,
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Expected a TCP listener');
+    expect((await fetch(`http://127.0.0.1:${address.port}/api/desktop/acp-doctor`)).status).toBe(
+      404,
+    );
+    expect((await fetch(`http://127.0.0.1:${address.port}/api/acp/doctor`)).status).toBe(200);
+  });
 });

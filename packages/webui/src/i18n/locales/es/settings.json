@@ -50,8 +50,8 @@
     "fontsDesc": "Fuentes de interfaz, chat, editor y terminal; tamaño, interlineado y ligaduras.",
     "jev": "Jev",
     "jevDesc": "TypeSafe / Jev",
-    "acpClients": "Clientes ACP",
-    "acpClientsDesc": "Descubre, instala, verifica inicio de sesión, prueba y configura agentes ACP locales.",
+    "acpClients": "Agentes y Clientes ACP",
+    "acpClientsDesc": "Gestiona agentes ACP locales y conecta WrongStack en clientes externos (Zed, VS Code, JetBrains, Neovim, acpx).",
     "acpDoctor": "Doctor ACP",
     "acpDoctorDesc": "Estado de lanzadores, sincronización del registro oficial ACP, verificación de sesión y handshakes JSON-RPC en vivo."
   },

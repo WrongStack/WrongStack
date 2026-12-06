@@ -124,6 +124,20 @@ export interface AcpInstallResponse {
   entry?: AcpDoctorAgentEntry;
 }
 
+export interface AcpExternalClientItem {
+  id: string;
+  name: string;
+  status: string;
+  setup: string;
+  guide: string;
+  config?: string;
+}
+
+export interface AcpExternalClientsInventory {
+  command: string | null;
+  clients: AcpExternalClientItem[];
+}
+
 export interface AcpPageProps {
   /** Transport to call `/api/desktop/acp-*` endpoints. */
   http: AcpHttpTransport;

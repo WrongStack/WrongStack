@@ -1,10 +1,18 @@
 /* Shared styling for ACP Clients and ACP Doctor pages (Desktop v2 + WebUI). */
 
 .ws-acp-page {
+  --acp-fg: hsl(var(--ws-foreground, var(--foreground)));
+  --acp-bg: hsl(var(--ws-card, var(--card)));
+  --acp-bg-subtle: hsl(var(--ws-secondary, var(--secondary)));
+  --acp-cmd-bg: hsl(var(--ws-muted, var(--muted)));
+  --acp-border: hsl(var(--ws-border, var(--border)));
+  --acp-primary: hsl(var(--ws-primary, var(--primary)));
+  --acp-on-primary: hsl(var(--ws-primary-foreground, var(--primary-foreground)));
+
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  color: var(--text, var(--foreground, inherit));
+  color: var(--acp-fg);
   max-width: 1120px;
 }
 
@@ -16,8 +24,8 @@
   gap: 1rem;
   padding: 1.15rem 1.25rem;
   border-radius: 12px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.24));
-  background: var(--surface, var(--card, rgba(148, 163, 184, 0.06)));
+  border: 1px solid var(--acp-border);
+  background: var(--acp-bg);
 }
 
 .ws-acp-hero-copy {
@@ -58,9 +66,9 @@
   gap: 0.4rem;
   padding: 0.42rem 0.78rem;
   border-radius: 8px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
-  background: var(--surface-elevated, var(--secondary, rgba(148, 163, 184, 0.1)));
-  color: inherit;
+  border: 1px solid var(--acp-border);
+  background: var(--acp-bg-subtle);
+  color: var(--acp-fg);
   font-size: 0.8rem;
   font-weight: 550;
   cursor: pointer;
@@ -68,8 +76,8 @@
 }
 
 .ws-acp-btn:hover:not(:disabled) {
-  border-color: var(--accent, #3b82f6);
-  background: rgba(59, 130, 246, 0.12);
+  border-color: var(--acp-primary);
+  opacity: 0.9;
 }
 
 .ws-acp-btn:disabled {
@@ -78,14 +86,14 @@
 }
 
 .ws-acp-btn.primary {
-  background: var(--accent, #2563eb);
-  border-color: var(--accent, #2563eb);
-  color: #ffffff;
+  background: var(--acp-primary);
+  border-color: var(--acp-primary);
+  color: var(--acp-on-primary);
 }
 
 .ws-acp-btn.primary:hover:not(:disabled) {
-  opacity: 0.92;
-  background: var(--accent, #2563eb);
+  opacity: 0.9;
+  background: var(--acp-primary);
 }
 
 .ws-acp-btn.danger {
@@ -105,8 +113,8 @@
   gap: 0.25rem;
   padding: 0.85rem 1rem;
   border-radius: 10px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.22));
-  background: var(--surface, var(--card, rgba(148, 163, 184, 0.05)));
+  border: 1px solid var(--acp-border);
+  background: var(--acp-bg);
 }
 
 .ws-acp-kpi-label {
@@ -171,20 +179,25 @@
 }
 
 .ws-acp-tab {
-  padding: 0.36rem 0.75rem;
+  padding: 0.36rem 0.78rem;
   border-radius: 999px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
-  background: transparent;
-  color: inherit;
+  border: 1px solid var(--acp-border);
+  background: var(--acp-bg-subtle);
+  color: var(--acp-fg);
   font-size: 0.78rem;
-  font-weight: 550;
+  font-weight: 600;
   cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.ws-acp-tab:hover {
+  border-color: var(--acp-primary);
 }
 
 .ws-acp-tab.active {
-  background: var(--accent, #2563eb);
-  border-color: var(--accent, #2563eb);
-  color: #ffffff;
+  background: var(--acp-primary);
+  border-color: var(--acp-primary);
+  color: var(--acp-on-primary);
 }
 
 .ws-acp-search {
@@ -219,8 +232,8 @@
   gap: 0.7rem;
   padding: 1rem;
   border-radius: 12px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.24));
-  background: var(--surface, var(--card, rgba(148, 163, 184, 0.04)));
+  border: 1px solid var(--acp-border);
+  background: var(--acp-bg);
 }
 
 .ws-acp-card.ready {
@@ -337,8 +350,9 @@
   gap: 0.5rem;
   padding: 0.42rem 0.6rem;
   border-radius: 8px;
-  background: rgba(15, 23, 42, 0.18);
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.24));
+  background: var(--acp-cmd-bg);
+  color: var(--acp-fg);
+  border: 1px solid var(--acp-border);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.76rem;
   overflow-x: auto;
@@ -350,8 +364,8 @@
   gap: 0.9rem;
   padding: 1.15rem 1.25rem;
   border-radius: 12px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.24));
-  background: var(--surface, var(--card, rgba(148, 163, 184, 0.04)));
+  border: 1px solid var(--acp-border);
+  background: var(--acp-bg);
 }
 
 .ws-acp-section h3 {
@@ -385,9 +399,9 @@
 .ws-acp-field select {
   padding: 0.46rem 0.65rem;
   border-radius: 8px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.32));
-  background: var(--background, transparent);
-  color: inherit;
+  border: 1px solid var(--acp-border);
+  background: var(--acp-cmd-bg);
+  color: var(--acp-fg);
   font-size: 0.82rem;
 }
 

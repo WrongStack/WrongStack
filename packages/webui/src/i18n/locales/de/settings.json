@@ -50,8 +50,8 @@
     "fontsDesc": "Schriften für Oberfläche, Chat, Editor und Terminal; Größe, Zeilenhöhe und Ligaturen.",
     "jev": "Jev",
     "jevDesc": "TypeSafe / Jev",
-    "acpClients": "ACP-Clients",
-    "acpClientsDesc": "Lokale ACP-Coding-Agenten erkennen, installieren, Anmeldestatus prüfen, testen und konfigurieren.",
+    "acpClients": "ACP-Agenten & Clients",
+    "acpClientsDesc": "Lokale ACP-Coding-Agenten verwalten und WrongStack in externen ACP-Clients (Zed, VS Code, JetBrains, Neovim, acpx) nutzen.",
     "acpDoctor": "ACP-Doktor",
     "acpDoctorDesc": "Launcher-Status, offizielle ACP-Registry-Synchronisierung, Login-Prüfungen und Live-JSON-RPC-Handshakes."
   },

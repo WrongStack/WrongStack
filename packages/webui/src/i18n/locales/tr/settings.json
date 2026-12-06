@@ -20,7 +20,7 @@
   "tabs": {
     "general": "Genel",
     "provider": "Sağlayıcı",
-    "acpClients": "ACP İstemcileri",
+    "acpClients": "ACP Ajanları & İstemciler",
     "acpDoctor": "ACP Doktoru",
     "connection": "Bağlantılar",
     "agent": "Vekil",
@@ -37,7 +37,7 @@
     "displayDesc": "Çalışma alanı görünümü, durum çipi, refine zamanlayıcıları ve araç/bellek enjeksiyonu anahtarları — TUI SettingsPicker ile aynı.",
     "generalDesc": "Görünüm, dil ve görüntü tercihleri — TUI Ayarlar seçicisini yansıtır.",
     "providerDesc": "API anahtarları, kayıtlı sağlayıcılar ve sağlayıcı kataloğu.",
-    "acpClientsDesc": "Yerel ACP kodlama ajanlarını keşfedin, kurun, giriş durumunu görün, test edin ve yapılandırın.",
+    "acpClientsDesc": "Yerel ACP kodlama ajanlarını yönetin (keşfet, kur, giriş yap, test et, yapılandır) ve WrongStack'i Zed, VS Code, JetBrains, Neovim, acpx gibi harici istemcilere bağlayın.",
     "acpDoctorDesc": "Launcher sağlığı, resmi ACP registry senkronizasyonu, giriş kontrolleri ve canlı JSON-RPC handshake tanılama.",
     "connectionDesc": "WebSocket sunucu adresi ve bağlantı durumu.",
     "agentDesc": "Otonomi, istem iyileştirme, akıl yürütme ve model yönlendirme.",

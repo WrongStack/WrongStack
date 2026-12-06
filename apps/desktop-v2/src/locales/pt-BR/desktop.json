@@ -254,7 +254,7 @@
       "model-tests": "Testes de modelos",
       "terminal-display": "Exibição do terminal",
       "logging": "Logs e diagnóstico",
-      "acp-clients": "Clientes ACP",
+      "acp-clients": "Agentes e Clientes ACP",
       "acp-doctor": "Doutor ACP"
     }
   },

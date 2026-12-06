@@ -77,7 +77,10 @@ import { SubagentModelsSection } from './SubagentModelsSection';
 import { syncSettingsPreference } from './sync-settings-preference';
 
 const webuiAcpHttp: AcpHttpTransport = async (resource, method = 'GET', body) => {
-  const res = await fetch(resource, {
+  const endpoint = resource.startsWith('/api/desktop/acp-')
+    ? `/api/acp/${resource.slice('/api/desktop/acp-'.length)}`
+    : resource;
+  const res = await fetch(endpoint, {
     method,
     credentials: 'include',
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,

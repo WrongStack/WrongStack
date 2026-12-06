@@ -114,6 +114,8 @@ export const SETTINGS_TABS = [
   'general',
   'fonts',
   'provider',
+  'acp-clients',
+  'acp-doctor',
   'jev',
   'connection',
   'agent',

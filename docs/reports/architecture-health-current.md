@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-06T18:14:58.643Z
+**Generated:** 2026-12-06T18:17:28.407Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,7 +9,7 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 6950 |
-| Production source lines | 1434053 |
+| Production source lines | 1434358 |
 | Test files | 6838 |
 | Workspace dependency edges | 272 |
 | Relative module edges | 20586 |
@@ -101,6 +101,7 @@ None.
 | 1133 | `packages/webui/src/components/ToolResult.tsx` |
 | 1118 | `packages/project-surfaces/src/atlas/codemap-model.ts` |
 | 1102 | `apps/desktop-v2/src/ProjectGoals.tsx` |
+| 1061 | `packages/project-surfaces/src/acp/AcpClientsPage.tsx` |
 | 1060 | `apps/desktop-v2/src/SessionComposer.tsx` |
 | 1042 | `packages/webui/src/components/ChimeraReviewsView.tsx` |
 | 966 | `packages/project-surfaces/src/office/campus/three/campus-scene.ts` |
@@ -123,7 +124,6 @@ None.
 | 831 | `packages/core/src/execution/design-draw.ts` |
 | 826 | `apps/desktop-v2/src/WrongStackSettings.tsx` |
 | 816 | `packages/client/src/client.ts` |
-| 807 | `packages/project-surfaces/src/acp/AcpClientsPage.tsx` |
 | 805 | `packages/webui-server/src/server/provider-routes.ts` |
 | 803 | `packages/runtime/src/acp-leader/acp-leader-provider.ts` |
 | 800 | `apps/desktop-v2/src/RosterRuntimeEditor.tsx` |

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T18:14:58.643Z",
+  "generatedAt": "2026-12-06T18:17:28.407Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 52,
     "sourceFiles": 6950,
     "testFiles": 6838,
-    "sourceLines": 1434053,
+    "sourceLines": 1434358,
     "workspaceEdges": 272,
     "moduleEdges": 20586,
     "nonCommandSlashImports": 0,
@@ -44021,7 +44021,7 @@
     },
     {
       "file": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
-      "lines": 807,
+      "lines": 1061,
       "relativeImports": 2
     },
     {
@@ -44176,7 +44176,7 @@
     },
     {
       "file": "packages/webui/src/components/SettingsPanel/index.tsx",
-      "lines": 731,
+      "lines": 734,
       "relativeImports": 25
     },
     {
@@ -44367,6 +44367,11 @@
       "relativeImports": 12
     },
     {
+      "file": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
+      "lines": 1061,
+      "relativeImports": 2
+    },
+    {
       "file": "apps/desktop-v2/src/SessionComposer.tsx",
       "lines": 1060,
       "relativeImports": 39
@@ -44475,11 +44480,6 @@
       "file": "packages/client/src/client.ts",
       "lines": 816,
       "relativeImports": 4
-    },
-    {
-      "file": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
-      "lines": 807,
-      "relativeImports": 2
     },
     {
       "file": "packages/webui-server/src/server/provider-routes.ts",

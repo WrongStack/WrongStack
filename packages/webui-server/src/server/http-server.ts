@@ -379,8 +379,40 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
         return;
       }
 
-      if (req.method === 'GET' && url.pathname === '/api/desktop/acp-agents') {
-        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+      // `/api/desktop/acp-*` is strictly token-gated (Desktop v2 + fail-closed contract).
+      // `/api/acp/*` is the WebUI route family, guarded by loopback + Origin/CSRF +
+      // `requireAccessToken` (matching `/api/automation/*`, `/api/github/*`, etc.).
+      const isDesktopAcpPath = url.pathname.startsWith('/api/desktop/acp-');
+      const isWebuiAcpPath = url.pathname.startsWith('/api/acp/');
+      const acpSubpath = isDesktopAcpPath
+        ? url.pathname.slice('/api/desktop/acp-'.length)
+        : isWebuiAcpPath
+          ? url.pathname.slice('/api/acp/'.length)
+          : null;
+      const acpRouteOk = isDesktopAcpPath
+        ? isLoopbackBind(opts.host) && accessTokenOk
+        : isWebuiAcpPath
+          ? isLoopbackBind(opts.host) && (!requireAccessToken || accessTokenOk)
+          : false;
+
+      if (req.method === 'GET' && url.pathname === '/api/acp/clients') {
+        if (!isLoopbackBind(opts.host) || (requireAccessToken && !accessTokenOk)) {
+          res.writeHead(404, { 'Cache-Control': 'no-store' });
+          res.end();
+          return;
+        }
+        const { detectInstalledAcpClients } = await import('@wrongstack/runtime/host');
+        const inventory = await detectInstalledAcpClients();
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify(inventory));
+        return;
+      }
+
+      if (req.method === 'GET' && acpSubpath === 'agents') {
+        if (!acpRouteOk) {
           res.writeHead(404, { 'Cache-Control': 'no-store' });
           res.end();
           return;
@@ -413,8 +445,8 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
         return;
       }
 
-      if (req.method === 'GET' && url.pathname === '/api/desktop/acp-doctor') {
-        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+      if (req.method === 'GET' && acpSubpath === 'doctor') {
+        if (!acpRouteOk) {
           res.writeHead(404, { 'Cache-Control': 'no-store' });
           res.end();
           return;
@@ -456,8 +488,8 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
         return;
       }
 
-      if (req.method === 'GET' && url.pathname === '/api/desktop/acp-config') {
-        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+      if (req.method === 'GET' && acpSubpath === 'config') {
+        if (!acpRouteOk) {
           res.writeHead(404, { 'Cache-Control': 'no-store' });
           res.end();
           return;
@@ -472,8 +504,8 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
         return;
       }
 
-      if (req.method === 'POST' && url.pathname === '/api/desktop/acp-config') {
-        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+      if (req.method === 'POST' && acpSubpath === 'config') {
+        if (!acpRouteOk) {
           res.writeHead(404, { 'Cache-Control': 'no-store' });
           res.end();
           return;
@@ -505,8 +537,8 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
         return;
       }
 
-      if (req.method === 'POST' && url.pathname === '/api/desktop/acp-agents/install') {
-        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+      if (req.method === 'POST' && acpSubpath === 'agents/install') {
+        if (!acpRouteOk) {
           res.writeHead(404, { 'Cache-Control': 'no-store' });
           res.end();
           return;
@@ -543,8 +575,8 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
         return;
       }
 
-      if (req.method === 'POST' && url.pathname === '/api/desktop/acp-agents/login') {
-        if (!isLoopbackBind(opts.host) || !accessTokenOk) {
+      if (req.method === 'POST' && acpSubpath === 'agents/login') {
+        if (!acpRouteOk) {
           res.writeHead(404, { 'Cache-Control': 'no-store' });
           res.end();
           return;
