@@ -5,6 +5,11 @@ export {
   type WstackCommand,
 } from './agent/argv.js';
 export { ChildAgentRunner } from './agent/child-runner.js';
+export {
+  type ProgressKind,
+  type ProgressSummary,
+  summarizeProgress,
+} from './agent/progress.js';
 export { parseLines, resultFrom, sessionIdOf } from './agent/stream-json.js';
 export {
   type EngineOptions,

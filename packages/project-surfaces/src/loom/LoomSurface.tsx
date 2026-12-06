@@ -48,6 +48,8 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
   const [tab, setTab] = useState<Tab>('runs');
   const [selection, setSelection] = useState<Selection>(null);
   const [newId, setNewId] = useState('');
+  const [runQuery, setRunQuery] = useState('');
+  const [runStatus, setRunStatus] = useState('all');
 
   useEffect(() => {
     if (connected) sendLoom('loom.state.get');
@@ -78,7 +80,19 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
     if (selectedRef && connected) sendLoom('loom.pipeline.get', { ref: selectedRef });
   }, [selectedRef, connected]);
 
-  const topRuns = useMemo(() => (state?.runs ?? []).filter((r) => !r.parentRunId), [state]);
+  const topRuns = useMemo(() => {
+    const q = runQuery.trim().toLowerCase();
+    return (state?.runs ?? []).filter(
+      (r) =>
+        !r.parentRunId &&
+        (runStatus === 'all' || r.status === runStatus) &&
+        (!q ||
+          [r.runId, r.pipelineId, r.trigger.kind, r.trigger.detail]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q))),
+    );
+  }, [state, runQuery, runStatus]);
+  const hasRuns = (state?.runs ?? []).some((r) => !r.parentRunId);
   const approvals = state?.approvals ?? [];
   const available = state?.available ?? false;
   const openRun = selectedRunId ? runs[selectedRunId] : undefined;
@@ -143,11 +157,45 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
         </div>
         <div className="min-h-0 flex-1 overflow-auto">
           {tab === 'runs' ? (
-            topRuns.length ? (
-              topRuns.map(runRow)
-            ) : (
-              <p className="px-2 text-muted-foreground text-xs">{t('loom.empty.runs')}</p>
-            )
+            <>
+              <div className="mb-1 flex flex-col gap-1 px-1">
+                <input
+                  className="h-7 rounded-md border border-input bg-background px-2 text-xs"
+                  placeholder={t('loom.runs.filter')}
+                  value={runQuery}
+                  onChange={(e) => setRunQuery(e.target.value)}
+                />
+                <select
+                  className="h-7 rounded-md border border-input bg-background px-1 text-[11px]"
+                  value={runStatus}
+                  aria-label={t('loom.runs.status')}
+                  onChange={(e) => setRunStatus(e.target.value)}
+                >
+                  <option value="all">{t('loom.runs.allStatuses')}</option>
+                  {(
+                    [
+                      'running',
+                      'waiting',
+                      'success',
+                      'failure',
+                      'cancelled',
+                      'interrupted',
+                    ] as const
+                  ).map((status) => (
+                    <option key={status} value={status}>
+                      {t(`loom.status.${status}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {topRuns.length ? (
+                topRuns.map(runRow)
+              ) : (
+                <p className="px-2 text-muted-foreground text-xs">
+                  {hasRuns ? t('loom.empty.filtered') : t('loom.empty.runs')}
+                </p>
+              )}
+            </>
           ) : null}
           {tab === 'pipelines' ? (
             <form
@@ -230,6 +278,11 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
                   <span className="text-muted-foreground text-[11px]">
                     {a.pipelineId} / {a.node}
                   </span>
+                  {a.expiresAt ? (
+                    <span className="text-muted-foreground text-[11px]">
+                      {t('loom.run.expiresAt', { at: when(a.expiresAt) })}
+                    </span>
+                  ) : null}
                   <div className="flex flex-wrap gap-1">
                     {a.options.map((choice) => (
                       <button
@@ -304,6 +357,10 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
               view={openRun.view}
               live={summary?.live ?? openRun.snapshot.run.live}
               available={available}
+              onOpenRun={(runId) => {
+                setTab('runs');
+                setSelection({ kind: 'run', id: runId });
+              }}
             />
           ) : openPipeline ? (
             <LoomPipelinePane

@@ -9,6 +9,7 @@ import {
   parseLoomPipeline,
   parseLoomRunAction,
   parseLoomRunEvent,
+  parseLoomRunProgress,
   parseLoomRunSnapshot,
   parseLoomState,
   SERVER_LOOM_MESSAGE_TYPES,
@@ -283,6 +284,32 @@ describe('loom parsers keep only well-formed parts', () => {
     expect(parseLoomRunSnapshot({ run })?.graph).toEqual({ entry: '', nodes: [], edges: [] });
   });
 
+  it('parses live progress lines and frames', () => {
+    const line = {
+      at: '2026-12-06T12:00:00.000Z',
+      seq: 42,
+      order: 7,
+      node: 'build',
+      attempt: 1,
+      kind: 'tool',
+      text: '{"path":"src/a.ts"}',
+      name: 'read',
+      ok: true,
+    };
+    const snapshot = parseLoomRunSnapshot({ run, progress: [line, { ...line, seq: 'x' }] });
+    expect(snapshot?.progress).toEqual([line]);
+    expect(parseLoomRunSnapshot({ run, progress: [{ ...line, kind: 'nope' }] })?.progress).toBe(
+      undefined,
+    );
+
+    expect(parseLoomRunProgress({ runId: 'r', lines: [line] })).toEqual({
+      runId: 'r',
+      lines: [line],
+    });
+    expect(parseLoomRunProgress({ runId: 'r', lines: [{ ...line, node: 3 }] })).toBeNull();
+    expect(parseLoomRunProgress({ lines: [line] })).toBeNull();
+  });
+
   it('parses run events', () => {
     expect(parseLoomRunEvent(null)).toBeNull();
     expect(parseLoomRunEvent({ event: { seq: 1, type: 't' } })).toBeNull();
@@ -397,6 +424,71 @@ describe('loom run view folding', () => {
     view = applyLoomEvent(view, { seq: 3, at, type: 'node.finished', node: 'ask' });
     expect(view.nodes['ask']?.state).toBe('failed');
     expect(view.costUsd).toBe(0.25);
+  });
+
+  it('carries sessions, token usage and child runs into the node view', () => {
+    let view = emptyLoomRunView(graph);
+    view = applyLoomEvent(view, {
+      seq: 1,
+      at,
+      type: 'node.session',
+      node: 'build',
+      attempt: 1,
+      sessionId: 'sess-1',
+    });
+    expect(view.nodes['build']?.sessionId).toBe('sess-1');
+
+    view = applyLoomEvent(view, {
+      seq: 2,
+      at,
+      type: 'node.child',
+      node: 'ask',
+      attempt: 1,
+      index: 0,
+      childRunId: 'lr_20261205120000_child0',
+    });
+    expect(view.nodes['ask']?.children).toEqual({ 0: 'lr_20261205120000_child0' });
+
+    view = applyLoomEvent(view, {
+      seq: 3,
+      at,
+      type: 'node.finished',
+      node: 'build',
+      result: {
+        ok: true,
+        sessionId: 'sess-2',
+        usage: { inputTokens: 120, outputTokens: 30, iterations: 4 },
+      },
+    });
+    expect(view.nodes['build']).toMatchObject({
+      sessionId: 'sess-2',
+      inputTokens: 120,
+      outputTokens: 30,
+      iterations: 4,
+    });
+
+    view = applyLoomEvent(view, {
+      seq: 4,
+      at,
+      type: 'approval.requested',
+      request: {
+        node: 'ask',
+        message: 'Go?',
+        options: ['go'],
+        expiresAt: '2026-12-05T12:00:00.000Z',
+      },
+    });
+    expect(view.waiting?.expiresAt).toBe('2026-12-05T12:00:00.000Z');
+    // A malformed child link is ignored rather than inventing a run.
+    view = applyLoomEvent(view, {
+      seq: 5,
+      at,
+      type: 'node.child',
+      node: 'ask',
+      index: 'x',
+      childRunId: 7,
+    });
+    expect(view.nodes['ask']?.children).toEqual({ 0: 'lr_20261205120000_child0' });
   });
 
   it('folds approvals, resumes, skips and edges', () => {

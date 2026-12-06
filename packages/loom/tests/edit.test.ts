@@ -264,3 +264,40 @@ describe('printing edits keeps meaning', () => {
     roundTrips(doc);
   });
 });
+
+describe('renameNode keeps data values (F3026)', () => {
+  it('renames edge, entry and loop references but not from/to/when data elsewhere', () => {
+    const doc = PipelineEditDoc.parse(`loom: 1
+id: p
+entry: deploy
+nodes:
+  deploy: { type: check, run: "echo deploy" }
+  mail:
+    type: set
+    vars:
+      subject: "{{ deploy.output.exitCode }}"
+      to: deploy
+      from: deploy
+      steps: [deploy -> later]
+edges:
+  - from: deploy
+    to: mail
+    loop: { max: 2, onExhausted: deploy }
+  - mail -> deploy -> end.success
+`);
+    doc.renameNode('deploy', 'ship');
+    const m = doc.model();
+    const vars = m.nodes['mail']?.['vars'] as Record<string, unknown>;
+    expect(m.entry).toBe('ship');
+    expect(m.edges.map((e) => `${e.from}>${e.to}`)).toEqual([
+      'ship>mail',
+      'mail>ship',
+      'ship>end.success',
+    ]);
+    expect(m.edges[0]?.loop?.onExhausted).toBe('ship');
+    expect(vars['subject']).toBe('{{ ship.output.exitCode }}');
+    expect(vars['to']).toBe('deploy');
+    expect(vars['from']).toBe('deploy');
+    expect(vars['steps']).toEqual(['deploy -> later']);
+  });
+});

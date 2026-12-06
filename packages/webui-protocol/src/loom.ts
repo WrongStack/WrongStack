@@ -40,6 +40,7 @@ export const SERVER_LOOM_MESSAGE_TYPES = [
   'loom.pipeline',
   'loom.run.snapshot',
   'loom.run.event',
+  'loom.run.progress',
   'loom.run.action',
   'loom.error',
 ] as const;
@@ -141,12 +142,38 @@ export interface LoomEventView {
   [key: string]: unknown;
 }
 
+export type LoomProgressKind = 'text' | 'tool' | 'tool_result' | 'result' | 'system';
+
+/** One short line of live child progress, summarised from stream-json. */
+export interface LoomProgressLine {
+  at: string;
+  /** Absolute byte offset of the source stream-json line; orders lines in one attempt. */
+  seq: number;
+  /** Journal seq of `node.spawned`; orders attempts across the run. */
+  order: number;
+  node: string;
+  attempt: number;
+  kind: LoomProgressKind;
+  text: string;
+  /** The tool name for `tool`/`tool_result` lines. */
+  name?: string | undefined;
+  /** False when a tool result reported an error. */
+  ok?: boolean | undefined;
+}
+
 export interface LoomRunSnapshot {
   run: LoomRunSummary;
   graph: LoomGraph;
   events: LoomEventView[];
   /** True when older journal lines were left out. */
   truncated: boolean;
+  /** Live progress of the node that is running now, newest last. */
+  progress?: LoomProgressLine[] | undefined;
+}
+
+export interface LoomRunProgressFrame {
+  runId: string;
+  lines: LoomProgressLine[];
 }
 
 export interface LoomRunEventFrame {
@@ -165,6 +192,8 @@ export interface LoomRunActionResult {
 
 /** Most journal lines a snapshot carries; the newest are kept. */
 export const LOOM_SNAPSHOT_MAX_EVENTS = 2_000;
+/** Most live progress lines a snapshot or one frame carries; the newest are kept. */
+export const LOOM_SNAPSHOT_MAX_PROGRESS = 200;
 /** Longest string a journal value keeps in a frame. */
 export const LOOM_FRAME_MAX_STRING = 4_000;
 
@@ -303,6 +332,45 @@ export function parseLoomState(payload: unknown): LoomState {
   };
 }
 
+const PROGRESS_KINDS: ReadonlySet<string> = new Set([
+  'text',
+  'tool',
+  'tool_result',
+  'result',
+  'system',
+]);
+
+function parseProgressLine(raw: unknown): LoomProgressLine | null {
+  if (!isRecord(raw)) return null;
+  const node = str(raw['node']);
+  const kind = str(raw['kind']);
+  const attempt = raw['attempt'];
+  const seq = raw['seq'];
+  const order = raw['order'];
+  if (!node || !kind || !PROGRESS_KINDS.has(kind)) return null;
+  if (typeof attempt !== 'number' || !Number.isInteger(attempt)) return null;
+  if (typeof seq !== 'number' || !Number.isFinite(seq)) return null;
+  if (typeof order !== 'number' || !Number.isFinite(order)) return null;
+  return {
+    at: str(raw['at']) ?? '',
+    seq,
+    order,
+    node,
+    attempt,
+    kind: kind as LoomProgressKind,
+    text: str(raw['text']) ?? '',
+    name: str(raw['name']),
+    ok: typeof raw['ok'] === 'boolean' ? raw['ok'] : undefined,
+  };
+}
+
+function parseProgress(raw: unknown): LoomProgressLine[] {
+  return (Array.isArray(raw) ? raw : [])
+    .map(parseProgressLine)
+    .filter((line): line is LoomProgressLine => line !== null)
+    .slice(-LOOM_SNAPSHOT_MAX_PROGRESS);
+}
+
 export function parseLoomRunSnapshot(payload: unknown): LoomRunSnapshot | null {
   if (!isRecord(payload)) return null;
   const run = parseRun(payload['run']);
@@ -310,11 +378,13 @@ export function parseLoomRunSnapshot(payload: unknown): LoomRunSnapshot | null {
   const events = (Array.isArray(payload['events']) ? payload['events'] : [])
     .map(parseEvent)
     .filter((e): e is LoomEventView => e !== null);
+  const progress = parseProgress(payload['progress']);
   return {
     run,
     graph: parseGraph(payload['graph']),
     events,
     truncated: payload['truncated'] === true,
+    ...(progress.length ? { progress } : {}),
   };
 }
 
@@ -323,6 +393,13 @@ export function parseLoomRunEvent(payload: unknown): LoomRunEventFrame | null {
   const runId = str(payload['runId']);
   const event = parseEvent(payload['event']);
   return runId && event ? { runId, event } : null;
+}
+
+export function parseLoomRunProgress(payload: unknown): LoomRunProgressFrame | null {
+  if (!isRecord(payload)) return null;
+  const runId = str(payload['runId']);
+  const lines = parseProgress(payload['lines']);
+  return runId && lines.length ? { runId, lines } : null;
 }
 
 export function parseLoomPipeline(payload: unknown): LoomPipelineView | null {
@@ -374,6 +451,13 @@ export interface LoomNodeView {
   error?: { kind: string; message: string } | undefined;
   costUsd?: number | undefined;
   elapsedMs?: number | undefined;
+  /** The agent session this attempt ran in (`node.session`), when the node is an agent. */
+  sessionId?: string | undefined;
+  inputTokens?: number | undefined;
+  outputTokens?: number | undefined;
+  iterations?: number | undefined;
+  /** Child runs started by a `pipeline`/`map` node, by item index. */
+  children?: Record<number, string> | undefined;
 }
 
 export interface LoomRunView {
@@ -384,7 +468,9 @@ export interface LoomRunView {
   /** Highest journal seq folded in (later frames with a lower seq are ignored). */
   seq: number;
   costUsd: number;
-  waiting?: { node: string; message: string; options: string[] } | undefined;
+  waiting?:
+    | { node: string; message: string; options: string[]; expiresAt?: string | undefined }
+    | undefined;
   error?: { kind: string; message: string } | undefined;
 }
 
@@ -419,6 +505,21 @@ export function applyLoomEvent(previous: LoomRunView, event: LoomEventView): Loo
         n.error = undefined;
       }
       break;
+    case 'node.session':
+      if (node) {
+        const sessionId = str(event['sessionId']);
+        if (sessionId) nodeOf(view, node).sessionId = sessionId;
+      }
+      break;
+    case 'node.child': {
+      if (!node) break;
+      const index = typeof event['index'] === 'number' ? event['index'] : undefined;
+      const childRunId = str(event['childRunId']);
+      if (index === undefined || !childRunId) break;
+      const n = nodeOf(view, node);
+      n.children = { ...(n.children ?? {}), [index]: childRunId };
+      break;
+    }
     case 'node.finished': {
       if (!node) break;
       const n = nodeOf(view, node);
@@ -429,9 +530,15 @@ export function applyLoomEvent(previous: LoomRunView, event: LoomEventView): Loo
       n.error = error
         ? { kind: str(error['kind']) ?? 'error', message: str(error['message']) ?? '' }
         : undefined;
+      const sessionId = str(result['sessionId']);
+      if (sessionId) n.sessionId = sessionId;
       const usage = isRecord(result['usage']) ? result['usage'] : {};
       n.costUsd = typeof usage['costUsd'] === 'number' ? usage['costUsd'] : undefined;
       n.elapsedMs = typeof usage['elapsedMs'] === 'number' ? usage['elapsedMs'] : undefined;
+      n.inputTokens = typeof usage['inputTokens'] === 'number' ? usage['inputTokens'] : undefined;
+      n.outputTokens =
+        typeof usage['outputTokens'] === 'number' ? usage['outputTokens'] : undefined;
+      n.iterations = typeof usage['iterations'] === 'number' ? usage['iterations'] : undefined;
       view.costUsd += n.costUsd ?? 0;
       break;
     }
@@ -440,12 +547,14 @@ export function applyLoomEvent(previous: LoomRunView, event: LoomEventView): Loo
       const at = str(request['node']);
       if (at) {
         view.nodes[at] = { ...nodeOf(view, at), state: 'waiting' };
+        const expiresAt = str(request['expiresAt']);
         view.waiting = {
           node: at,
           message: str(request['message']) ?? '',
           options: Array.isArray(request['options'])
             ? request['options'].filter((o): o is string => typeof o === 'string')
             : [],
+          ...(expiresAt ? { expiresAt } : {}),
         };
       }
       view.status = 'waiting';

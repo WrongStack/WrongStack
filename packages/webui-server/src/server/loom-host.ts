@@ -21,6 +21,7 @@ import {
   type LoomRunSummary,
   type LoomState,
 } from '@wrongstack/webui-protocol';
+import { LoomProgressTailer } from './loom-progress.js';
 
 /**
  * The WebUI side of Loom (design §8): a reader of the library and the run
@@ -173,6 +174,7 @@ export class LoomHost {
   private tailer: ReturnType<typeof setInterval> | null = null;
   private ticking = false;
   private readonly offsets = new Map<string, number>();
+  private readonly progress: LoomProgressTailer;
   private lastStateKey = '';
   /** The first tick has run (offsets of runs already in progress are set). */
   private primed = false;
@@ -183,6 +185,7 @@ export class LoomHost {
   constructor(projectRoot: string, broadcast: LoomBroadcast) {
     this.projectRoot = projectRoot;
     this.broadcast = broadcast;
+    this.progress = new LoomProgressTailer((message) => this.broadcast(message));
     const paths = resolveWstackPaths({ projectRoot });
     this.globalRoot = paths.globalRoot;
     this.stateRoot = path.join(paths.projectDir, 'loom');
@@ -317,13 +320,27 @@ export class LoomHost {
     if (!RUN_ID.test(runId)) throw new Error(`Invalid run id '${runId}'`);
     const { runs } = await this.parts();
     const meta = await runs.readMeta(runId);
-    const { pipeline, events } = await this.journal(meta);
+    const { pipeline, events, state } = await this.journal(meta);
+    const dir = runs.runDir(runId);
+    const open = state.open;
+    const openOrder = open
+      ? (events.findLast(
+          (event) =>
+            event.type === 'node.spawned' &&
+            event.node === open.node &&
+            event.attempt === open.attempt,
+        )?.seq ?? 0)
+      : 0;
+    // A host that started after `node.spawned` has no cursor for this run;
+    // opening it seeds one at byte zero, so no already-visible line is skipped.
+    const progress = await this.progress.snapshot(runId, dir, open, openOrder);
     const kept = events.slice(-LOOM_SNAPSHOT_MAX_EVENTS);
     return {
       run: await this.summary(meta),
       graph: graphOf(pipeline),
       events: kept.map((e) => capValue(e) as LoomEventView),
       truncated: kept.length < events.length,
+      ...(progress.length ? { progress } : {}),
     };
   }
 
@@ -339,6 +356,7 @@ export class LoomHost {
   stop(): void {
     if (this.tailer) clearInterval(this.tailer);
     this.tailer = null;
+    this.progress.stop();
   }
 
   private async tick(): Promise<void> {
@@ -349,16 +367,16 @@ export class LoomHost {
       const metas = (await runs.list()).slice(0, RUNS_SHOWN);
       const summaries = await Promise.all(metas.map((m) => this.summary(m)));
       for (const s of summaries) {
-        if (
-          s.live ||
-          s.status === 'running' ||
-          s.status === 'waiting' ||
-          this.offsets.has(s.runId)
-        ) {
+        const settled = !s.live && s.status !== 'running' && s.status !== 'waiting';
+        if (!settled || this.offsets.has(s.runId)) {
           await this.tail(s.runId, runs.runDir(s.runId));
+        } else if (this.progress.has(s.runId)) {
+          // The journal is fully read; only a bounded node-output backlog is left.
+          await this.progress.tail(s.runId);
         }
-        if (!s.live && s.status !== 'running' && s.status !== 'waiting')
-          this.offsets.delete(s.runId);
+        // Deleting the journal offset while lines are still pending would replay
+        // the whole journal on the next tick.
+        if (settled && !this.progress.has(s.runId)) this.offsets.delete(s.runId);
       }
       const key = summaries.map((s) => `${s.runId}:${s.status}:${s.live}:${s.updatedAt}`).join('|');
       if (key !== this.lastStateKey) {
@@ -385,28 +403,35 @@ export class LoomHost {
       if (!this.primed) return;
     }
     const start = this.offsets.get(runId) ?? 0;
-    if (stat.size <= start) return;
-    const handle = await fsp.open(file, 'r');
-    try {
-      const length = stat.size - start;
-      const buffer = Buffer.alloc(length);
-      await handle.read(buffer, 0, length, start);
-      const text = buffer.toString('utf8');
-      const end = text.lastIndexOf('\n');
-      if (end < 0) return;
-      this.offsets.set(runId, start + Buffer.byteLength(text.slice(0, end + 1), 'utf8'));
-      for (const line of text.slice(0, end).split('\n')) {
-        if (!line.trim()) continue;
-        try {
-          const event = JSON.parse(line) as LoomEvent;
-          this.broadcast({ type: 'loom.run.event', payload: { runId, event: capValue(event) } });
-        } catch {
-          // Only complete lines are read; a bad one is skipped, never fatal.
+    if (stat.size > start) {
+      const handle = await fsp.open(file, 'r');
+      try {
+        const length = stat.size - start;
+        const buffer = Buffer.alloc(length);
+        await handle.read(buffer, 0, length, start);
+        const text = buffer.toString('utf8');
+        const end = text.lastIndexOf('\n');
+        if (end >= 0) {
+          this.offsets.set(runId, start + Buffer.byteLength(text.slice(0, end + 1), 'utf8'));
+          for (const line of text.slice(0, end).split('\n')) {
+            if (!line.trim()) continue;
+            try {
+              const event = JSON.parse(line) as LoomEvent;
+              await this.progress.observe(runId, dir, event);
+              this.broadcast({
+                type: 'loom.run.event',
+                payload: { runId, event: capValue(event) },
+              });
+            } catch {
+              // Only complete lines are read; a bad one is skipped, never fatal.
+            }
+          }
         }
+      } finally {
+        await handle.close();
       }
-    } finally {
-      await handle.close();
     }
+    await this.progress.tail(runId);
   }
 
   // ---- acting (through the CLI) -------------------------------------------

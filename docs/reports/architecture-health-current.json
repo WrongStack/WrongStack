@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T14:09:40.954Z",
+  "generatedAt": "2026-12-06T14:16:33.014Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6931,
-    "testFiles": 6816,
-    "sourceLines": 1426775,
+    "sourceFiles": 6933,
+    "testFiles": 6819,
+    "sourceLines": 1427804,
     "workspaceEdges": 272,
-    "moduleEdges": 20526,
+    "moduleEdges": 20529,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -631,8 +631,8 @@
     {
       "name": "@wrongstack/loom",
       "dir": "packages/loom",
-      "sourceFiles": 56,
-      "testFiles": 18,
+      "sourceFiles": 57,
+      "testFiles": 20,
       "workspaceDependencies": [
         "@wrongstack/primitives"
       ],
@@ -645,7 +645,7 @@
         {
           "path": "packages/loom/tsconfig.test.json",
           "error": null,
-          "testFiles": 18
+          "testFiles": 20
         }
       ]
     },
@@ -1280,8 +1280,8 @@
     {
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
-      "sourceFiles": 374,
-      "testFiles": 476,
+      "sourceFiles": 375,
+      "testFiles": 477,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1317,7 +1317,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 476
+          "testFiles": 477
         }
       ]
     },
@@ -21014,6 +21014,18 @@
         ]
       },
       {
+        "file": "packages/loom/tests/progress.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/loom/tests/prune.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/loom/tests/retry.test.ts",
         "projects": [
           "root-node"
@@ -36687,6 +36699,12 @@
       },
       {
         "file": "packages/webui-server/tests/loom-library-routes.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/loom-progress.test.ts",
         "projects": [
           "root-node"
         ]

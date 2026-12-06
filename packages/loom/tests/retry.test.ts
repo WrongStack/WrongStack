@@ -113,3 +113,40 @@ describe('skip', () => {
     );
   });
 });
+
+describe('stale cancel requests (F3027)', () => {
+  it('a cancel requested for a run that then ended does not cancel its retry', async () => {
+    await box.library.save('pipeline', 'user', 'flaky', FLAKY);
+    let failBuild = true;
+    const agent = new FakeAgent(() =>
+      failBuild ? { status: 'error', finalText: '', error: 'provider down' } : done('built'),
+    );
+    const shell = fakeShell(() => exit(0));
+    const engine = engineFor(box, agent, shell.runner);
+    const other = engineFor(box, agent, shell.runner);
+    let requested: Promise<string> | null = null;
+    const opts = (engine as unknown as { opts: { onEvent?: (id: string, e: LoomEvent) => void } })
+      .opts;
+    opts.onEvent = (id, e) => {
+      // Another process asks to cancel while this one still drives the run.
+      if (e.type === 'node.finished' && e.node === 'build' && !requested)
+        requested = other.cancel(id);
+    };
+    const first = await engine.start({ pipeline: { ref: 'flaky' }, inputs: {} }, signal());
+    expect(await requested).toBe('requested');
+    expect(first.status).toBe('failure');
+    failBuild = false;
+    await engine.retry(first.runId, undefined, 'me');
+    expect((await engine.drive(first.runId, signal())).status).toBe('success');
+  });
+
+  it('a cancel requested after the retry still cancels', async () => {
+    await box.library.save('pipeline', 'user', 'flaky', FLAKY);
+    const agent = new FakeAgent(() => ({ status: 'error', finalText: '', error: 'provider down' }));
+    const engine = engineFor(box, agent, fakeShell(() => exit(0)).runner);
+    const first = await engine.start({ pipeline: { ref: 'flaky' }, inputs: {} }, signal());
+    await engine.retry(first.runId, undefined, 'me');
+    await box.runs.requestControl(first.runId, 'cancel');
+    expect((await engine.drive(first.runId, signal())).status).toBe('cancelled');
+  });
+});

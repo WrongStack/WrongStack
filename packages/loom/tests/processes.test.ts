@@ -1,13 +1,13 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildAgentArgs, resolveWstackCommand, STDIN_PROMPT } from '../src/agent/argv.js';
 import { ChildAgentRunner } from '../src/agent/child-runner.js';
+import { checkEnv } from '../src/engine/nodes/basic.js';
 import { acquireLease, isProcessAlive, waitForLease } from '../src/locks/pid-lease.js';
 import type { AgentRequest } from '../src/ports.js';
-import { checkEnv } from '../src/engine/nodes/basic.js';
 import { isKillablePid, killTree } from '../src/shell/process-control.js';
 import { FileShellRunner, shellPlan } from '../src/shell/shell-runner.js';
 import { gitTreeFingerprint } from '../src/shell/tree-fingerprint.js';
@@ -212,6 +212,30 @@ describe('leases', () => {
     expect(isProcessAlive(-1)).toBe(false);
   });
 
+  it('never clears a live reclaimer’s mutex by age alone, only a dead owner’s', async () => {
+    const file = path.join(dir, '.reclaim.lock');
+    const mutex = `${file}.reclaim`;
+    const old = new Date(Date.now() - 60_000);
+    await acquireLease(file, 'dead', { pid: 999_999_9, isAlive: () => false });
+    // A live reclaimer stalled in its critical section for longer than the grace window.
+    writeFileSync(mutex, JSON.stringify({ pid: process.pid, token: 'live' }));
+    utimesSync(mutex, old, old);
+    await expect(acquireLease(file, 'c', { isAlive: () => false })).rejects.toThrow(
+      /being reclaimed/,
+    );
+    expect(existsSync(mutex)).toBe(true);
+    expect(JSON.parse(readFileSync(mutex, 'utf8')).token).toBe('live');
+    // Its owner has died: the next acquirer clears the mutex and can then reclaim the lease.
+    writeFileSync(mutex, JSON.stringify({ pid: 999_999_9, token: 'dead' }));
+    await expect(acquireLease(file, 'c', { isAlive: () => false })).rejects.toThrow(
+      /being reclaimed/,
+    );
+    expect(existsSync(mutex)).toBe(false);
+    const mine = await acquireLease(file, 'c', { isAlive: () => false });
+    expect(existsSync(mutex)).toBe(false);
+    await mine();
+  });
+
   it('waits for a lease and gives up when cancelled', async () => {
     const file = path.join(dir, '.wait.lock');
     const held = await acquireLease(file, 'holder');
@@ -287,3 +311,68 @@ const BASE_ENV_NAMES = new Set([
   'APPDATA',
   'LOCALAPPDATA',
 ]);
+
+describe('lease reclaim (F3022)', () => {
+  it('lets only one of two acquirers reclaim the same dead lease', async () => {
+    const { promises: fsp } = await import('node:fs');
+    const file = path.join(dir, '.race.lock');
+    await fsp.writeFile(file, JSON.stringify({ ownerId: 'crashed', pid: 999_999, acquiredAt: 1 }));
+    const isAlive = (pid: number) => pid !== 999_999;
+    const realUnlink = fsp.unlink;
+    let openGate!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      openGate = resolve;
+    });
+    let calls = 0;
+    // Hold the first reclaimer just before it deletes the stale lease.
+    fsp.unlink = (async (p: Parameters<typeof realUnlink>[0]) => {
+      calls += 1;
+      if (calls === 1) await gate;
+      return realUnlink(p);
+    }) as typeof realUnlink;
+    try {
+      const results: string[] = [];
+      const first = acquireLease(file, 'B', { pid: 20, isAlive }).then(
+        () => results.push('B'),
+        () => results.push('B-busy'),
+      );
+      while (calls < 1) await new Promise((resolve) => setImmediate(resolve));
+      await acquireLease(file, 'A', { pid: 10, isAlive }).then(
+        () => results.push('A'),
+        () => results.push('A-busy'),
+      );
+      openGate();
+      await first;
+      expect(results.filter((r) => r === 'A' || r === 'B')).toHaveLength(1);
+    } finally {
+      fsp.unlink = realUnlink;
+    }
+  });
+});
+
+describe('shell abort before spawn (F3023)', () => {
+  it('does not start the command when the run was cancelled while preparing', async () => {
+    const { writeFileSync } = await import('node:fs');
+    const script = path.join(dir, 'exit7.js');
+    writeFileSync(script, 'process.exit(7)');
+    const ac = new AbortController();
+    let spawned = 0;
+    const runner = new FileShellRunner(() => {
+      ac.abort();
+      return { bin: process.execPath, args: [script] };
+    });
+    const result = await runner.run({
+      command: 'x',
+      cwd: dir,
+      env: process.env,
+      outputFile: path.join(dir, 'abort', 'check.log'),
+      signal: ac.signal,
+      onSpawn: async () => {
+        spawned += 1;
+      },
+    });
+    expect(spawned).toBe(0);
+    expect(result.cancelled).toBe(true);
+    expect(result.exitCode).toBeNull();
+  });
+});

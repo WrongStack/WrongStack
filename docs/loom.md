@@ -39,6 +39,7 @@ re-run, continuing the same agent session.
 | `skip <run-id> [--node id] [--value json]` | Continue a failed or cancelled run past its failed node (or the node given), as if it returned the value; the value must match the node's `output` schema |
 | `pending`, `approve <run-id> <choice> [--by name]` | Runs waiting at an `approval` node, and the answer that continues one |
 | `runs`, `logs <run-id>` | Run history and one run's journal |
+| `prune [--days n] [--keep n] [--yes]` | Show (or, with `--yes`, delete) settled runs older than `--days` (30) while keeping the newest `--keep` (20); running and leased runs are never touched |
 | `duplicate <ref> <new-id> [--tier project]` | Copy into your library, or the project's |
 | `history <id>`, `restore <id> <hash>` | Saved revisions of your own items |
 | `save <id> --file f [--kind k] [--tier project] [--base hash\|new]` | Write an item from a file; `--base` refuses when it changed since you read it |
@@ -239,12 +240,17 @@ desktop app, or type `/loom`. The view has five tabs:
 
 - **Runs**: run history. Opening a run shows its graph live: node states,
   the edges taken, how many times a node ran (`gate ×2`), and a drawer with each
-  node's output, log, tokens and cost. Buttons resume, pause, retry or
+  node's output, errors, tokens and cost. Buttons resume, pause, retry or
   cancel it; a run waiting at an `approval` node shows the question with a
-  button per choice.
+  button per choice and, when it has one, its deadline.
   The timeline under the header replays the journal line by line. A failed
   node offers *Continue past this node*: give its result as JSON and the
-  run goes on from it (`wstack loom skip`).
+  run goes on from it (`wstack loom skip`). An agent node also shows the
+  session it ran in and its token use, and a `pipeline` or `map` node links
+  to the child runs it started. While an agent runs, its step feed (assistant
+  text, tool calls and results) streams into the drawer; replaying the timeline
+  hides live steps. The run list can be filtered by run or pipeline text and
+  by status.
 - **Pipelines**: pick one to see its graph and fill in its inputs, then
   start it. Tool grants for script nodes go in the *Tool grants* field, the
   same as `--allow`. *Edit* opens it in the editor; *New* starts an empty

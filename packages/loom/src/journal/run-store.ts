@@ -3,6 +3,7 @@ import { promises as fsp } from 'node:fs';
 import * as path from 'node:path';
 import { LoomError } from '../errors.js';
 import { readTextOrNull, writeFileAtomic } from '../fs-util.js';
+import { acquireLease, isProcessAlive, readLeaseOwner } from '../locks/pid-lease.js';
 import type { LibraryRef } from '../types.js';
 import type { LoomEvent, RunMeta } from './events.js';
 
@@ -149,6 +150,106 @@ export class RunStore {
     }
     return out;
   }
+
+  private active(meta: RunMeta): boolean {
+    return meta.status === 'running' || meta.status === 'waiting';
+  }
+
+  /** A live driver holds the run's lease; stop it first, never prune underneath it. */
+  private async live(meta: RunMeta): Promise<boolean> {
+    const owner = await readLeaseOwner(this.lockFile(meta.runId)).catch(() => null);
+    return owner !== null && isProcessAlive(owner.pid);
+  }
+
+  /**
+   * Which settled runs a prune would remove. `before` is an epoch-ms cutoff on
+   * `updatedAt`; `keep` preserves the newest otherwise-eligible runs. Active or
+   * leased runs are always kept.
+   */
+  async prunePlan(options: RunPruneOptions): Promise<RunPrunePlan> {
+    const metas = await this.list();
+    const eligible: RunMeta[] = [];
+    const kept: RunMeta[] = [];
+    for (const meta of metas) {
+      const at = Date.parse(meta.updatedAt);
+      if (this.active(meta) || !Number.isFinite(at) || at > options.before) {
+        kept.push(meta);
+        continue;
+      }
+      if (await this.live(meta)) {
+        kept.push(meta);
+        continue;
+      }
+      eligible.push(meta);
+    }
+    const remove = eligible.slice(Math.max(0, Math.trunc(options.keep)));
+    return { remove, kept: [...kept, ...eligible.slice(0, Math.max(0, options.keep))] };
+  }
+
+  /**
+   * Remove the runs {@link prunePlan} names, or exactly `planned` when a caller
+   * already showed that plan to a person. Each candidate is fenced with the same
+   * exclusive lease a driver takes: a busy lease keeps the run, and holding it
+   * while the journal is re-read and removed means a retry cannot start between
+   * the liveness check and the delete.
+   */
+  async prune(options: RunPruneOptions, planned?: readonly string[]): Promise<RunPruneResult> {
+    const runIds = planned ?? (await this.prunePlan(options)).remove.map((meta) => meta.runId);
+    const removed: RunMeta[] = [];
+    const failed: { runId: string; reason: string }[] = [];
+    for (const runId of runIds) {
+      let release: (() => Promise<void>) | undefined;
+      try {
+        release = await acquireLease(this.lockFile(runId), `loom-prune:${process.pid}`);
+      } catch {
+        failed.push({ runId, reason: 'a process holds the run lease' });
+        continue;
+      }
+      try {
+        const meta = await this.readMeta(runId).catch(() => null);
+        if (!meta) {
+          // A concurrent prune got there first; do not leave the lease's empty dir behind.
+          await fsp.rm(this.runDir(runId), { recursive: true, force: true }).catch(() => undefined);
+          continue;
+        }
+        if (this.active(meta)) {
+          failed.push({ runId, reason: 'became active' });
+          continue;
+        }
+        const at = Date.parse(meta.updatedAt);
+        if (!Number.isFinite(at) || at > options.before) {
+          failed.push({ runId, reason: 'updated after the cutoff' });
+          continue;
+        }
+        await fsp.rm(this.runDir(runId), { recursive: true, force: true });
+        removed.push(meta);
+      } catch (err) {
+        failed.push({ runId, reason: (err as Error).message });
+      } finally {
+        // The directory is gone after a successful remove; a failed unlink is harmless.
+        await release?.().catch(() => undefined);
+      }
+    }
+    return { removed, failed };
+  }
+}
+
+export interface RunPruneOptions {
+  /** Only runs last updated at or before this epoch-ms instant are eligible. */
+  before: number;
+  /** Keep the newest N otherwise-eligible runs (default in the CLI: 20). */
+  keep: number;
+}
+
+export interface RunPrunePlan {
+  remove: RunMeta[];
+  /** Runs the plan protects: still active, leased, recent, or within `keep`. */
+  kept: RunMeta[];
+}
+
+export interface RunPruneResult {
+  removed: RunMeta[];
+  failed: { runId: string; reason: string }[];
 }
 
 export function pipelineLabel(ref: LibraryRef | null, id: string): string {

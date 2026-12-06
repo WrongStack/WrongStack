@@ -67,6 +67,9 @@ export interface QueueTickResult {
  * finished by `wstack loom approve` in another process is still settled.
  */
 export class KanbanQueue {
+  /** Runs whose settle already failed once: warn once, retry quietly. */
+  private readonly settleWarned = new Set<string>();
+
   constructor(
     private readonly opts: {
       engine: LoomEngine;
@@ -97,13 +100,19 @@ export class KanbanQueue {
         status === 'cancelled' ||
         status === 'missing'
       ) {
-        await this.finish(
+        const reported = await this.finish(
           record.claim,
           record.runId,
           status,
           meta?.error?.message,
           meta?.totals?.costUsd,
         );
+        // The board was unreachable: keep the claim and settle on a later tick
+        // while the lease is still ours (after it, the task was recovered).
+        if (!reported && Date.parse(record.claim.leaseExpiresAt) > this.now()) {
+          keep.push(record);
+          continue;
+        }
         settled.push({ runId: record.runId, status });
         continue;
       }
@@ -153,7 +162,7 @@ export class KanbanQueue {
     status: string,
     error: string | undefined,
     costUsd: number | undefined,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const { kanban, sessionId } = this.opts;
     try {
       if (status === 'success') {
@@ -169,8 +178,14 @@ export class KanbanQueue {
           error: `Loom run ${runId} ended ${status}${error ? `: ${error}` : ''}`,
         });
       }
+      this.settleWarned.delete(runId);
+      return true;
     } catch (err) {
-      this.opts.onNotice?.(`Could not settle Kanban task ${claim.taskId}: ${errorMessage(err)}`);
+      if (!this.settleWarned.has(runId)) {
+        this.settleWarned.add(runId);
+        this.opts.onNotice?.(`Could not settle Kanban task ${claim.taskId}: ${errorMessage(err)}`);
+      }
+      return false;
     }
   }
 

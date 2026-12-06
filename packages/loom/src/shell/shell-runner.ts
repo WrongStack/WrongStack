@@ -44,6 +44,12 @@ export class FileShellRunner implements ShellRunner {
     await fsp.mkdir(path.dirname(request.outputFile), { recursive: true });
     const fd = openSync(request.outputFile, 'w');
     const { bin, args } = this.plan(request.command);
+    // The abort listener is attached only after spawn: an abort that landed
+    // while preparing would be missed and the command would run to the end.
+    if (request.signal.aborted) {
+      closeSync(fd);
+      return { exitCode: null, timedOut: false, cancelled: true, log: '' };
+    }
     let child: ReturnType<typeof spawn>;
     try {
       child = spawn(bin, args, {

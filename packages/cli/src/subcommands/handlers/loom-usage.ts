@@ -22,6 +22,9 @@ loops that feed results back until the work passes.
   pause <run-id>                      Ask the process driving a run to pause it
   runs                                Recent runs in this project
   logs <run-id>                       The journal of one run
+  prune [--days <n>] [--keep <n>] [--yes]
+                                      Remove settled runs older than n days (default 30),
+                                      keeping the newest n (default 20); --yes deletes
   duplicate <ref> <new-id> [--tier project]  Copy an item into your (or the project) library
   history <id> [--tier project] [--kind profile|prompt]  Saved revisions
   restore <id> <hash> [--tier project] [--kind ...]      Bring a revision back

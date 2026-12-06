@@ -1,7 +1,7 @@
 # Loom — agent pipelines as a managed library
 
-Status: **Proposal (2026-12-05).** Name and scope approved by the owner; nothing
-is implemented yet.
+Status: **Implemented (2026-12-06).** Name and scope approved by the owner;
+stages S1–S5 are built. The user guide is [../loom.md](../loom.md).
 
 Loom lets a user build reusable pipelines in which each step is an agent run, a
 deterministic script, a check, a decision or a human approval. Work flows

@@ -72,6 +72,78 @@ describe('loom store', () => {
     expect(Object.keys(useLoomStore.getState().runs)).toEqual([runId]);
   });
 
+  it('merges live progress, deduplicates the snapshot overlap and keeps a new attempt', () => {
+    const oldLines = Array.from({ length: 200 }, (_, i) => ({
+      at: '',
+      seq: i,
+      order: 1,
+      node: 'a',
+      attempt: 1,
+      kind: 'text' as const,
+      text: `old-${i}`,
+    }));
+    applyLoomFrame({
+      type: 'loom.run.snapshot',
+      payload: { run, graph, events: [], progress: oldLines },
+    });
+    const next = {
+      at: '',
+      seq: 0,
+      order: 2,
+      node: 'b',
+      attempt: 2,
+      kind: 'tool' as const,
+      text: 'new attempt',
+      name: 'read',
+    };
+    applyLoomFrame({
+      type: 'loom.run.progress',
+      payload: { runId, lines: [oldLines[150], next] },
+    });
+    const progress = useLoomStore.getState().runs[runId]?.snapshot.progress;
+    expect(progress).toHaveLength(200);
+    expect(progress?.at(-1)).toMatchObject({ attempt: 2, text: 'new attempt' });
+    // The overlap is deduplicated; the two oldest lines are evicted by the cap.
+    expect(progress?.filter((line) => line.text === 'old-150')).toHaveLength(1);
+    expect(progress?.some((line) => line.text === 'old-0')).toBe(false);
+  });
+
+  it('orders a delayed earlier attempt before a later snapshot attempt', () => {
+    const later = Array.from({ length: 5 }, (_, i) => ({
+      at: '',
+      seq: i,
+      order: 20,
+      node: 'b',
+      attempt: 2,
+      kind: 'text' as const,
+      text: `later-${i}`,
+    }));
+    applyLoomFrame({
+      type: 'loom.run.snapshot',
+      payload: { run, graph, events: [], progress: later },
+    });
+    applyLoomFrame({
+      type: 'loom.run.progress',
+      payload: {
+        runId,
+        lines: [
+          {
+            at: '',
+            seq: 0,
+            order: 10,
+            node: 'a',
+            attempt: 1,
+            kind: 'text' as const,
+            text: 'earlier',
+          },
+        ],
+      },
+    });
+    const texts = useLoomStore.getState().runs[runId]?.snapshot.progress?.map((line) => line.text);
+    expect(texts?.[0]).toBe('earlier');
+    expect(texts?.at(-1)).toBe('later-4');
+  });
+
   it('remembers a started run and keeps failures as notices', () => {
     applyLoomFrame({
       type: 'loom.run.action',

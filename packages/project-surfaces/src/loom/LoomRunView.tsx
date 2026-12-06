@@ -1,6 +1,7 @@
 import {
   applyLoomEvent,
   emptyLoomRunView,
+  type LoomProgressLine,
   type LoomRunSnapshot,
   type LoomRunStatus,
   type LoomRunView as View,
@@ -8,7 +9,7 @@ import {
 import { Ban, FastForward, Pause, Play, RotateCcw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { surfaceClient } from '../host';
-import { displayDecimal, useAppTranslation } from '../lib/i18n';
+import { displayDecimal, displayLocale, useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { Button } from '../ui/button';
 import { LoomGraph } from './LoomGraph';
@@ -36,15 +37,52 @@ function pretty(value: unknown): string {
   }
 }
 
+function ProgressLines({ lines }: { lines: LoomProgressLine[] }) {
+  return (
+    <ul
+      className="flex max-h-64 flex-col gap-0.5 overflow-auto rounded bg-muted/40 p-2 font-mono text-[11px]"
+      data-testid="loom-progress"
+    >
+      {lines.map((line, index) => (
+        <li key={`${line.seq}:${index}`} className="flex gap-1.5">
+          <span
+            className={cn(
+              'shrink-0',
+              line.kind === 'tool'
+                ? 'text-info'
+                : line.kind === 'tool_result' && line.ok === false
+                  ? 'text-destructive'
+                  : 'text-muted-foreground',
+            )}
+          >
+            {line.kind === 'tool'
+              ? (line.name ?? 'tool')
+              : line.kind === 'tool_result'
+                ? line.ok === false
+                  ? '✕'
+                  : '✓'
+                : line.kind === 'result'
+                  ? '■'
+                  : '·'}
+          </span>
+          <span className="whitespace-pre-wrap break-words">{line.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 interface Props {
   snapshot: LoomRunSnapshot;
   view: View;
   /** Whether a process holds the run (from the latest state frame). */
   live: boolean;
   available: boolean;
+  /** Open a child run (pipeline/map nodes) in the same view. */
+  onOpenRun?: ((runId: string) => void) | undefined;
 }
 
-export function LoomRunView({ snapshot, view: liveView, live, available }: Props) {
+export function LoomRunView({ snapshot, view: liveView, live, available, onOpenRun }: Props) {
   const { t } = useAppTranslation('activity');
   const [selected, setSelected] = useState<string | null>(null);
   // The timeline: null follows the run; a seq replays the journal up to that line.
@@ -53,6 +91,8 @@ export function LoomRunView({ snapshot, view: liveView, live, available }: Props
   const [skipError, setSkipError] = useState<string | null>(null);
   const runId = snapshot.run.runId;
   const events = snapshot.events;
+  const progress = snapshot.progress ?? [];
+  const nodeProgress = selected ? progress.filter((line) => line.node === selected) : [];
   const first = events[0]?.seq ?? 0;
   const last = events.at(-1)?.seq ?? 0;
   const replaying = at !== null && at < last;
@@ -184,6 +224,13 @@ export function LoomRunView({ snapshot, view: liveView, live, available }: Props
         >
           <span className="font-medium text-sm">{view.waiting.message}</span>
           <span className="text-muted-foreground text-xs">({view.waiting.node})</span>
+          {view.waiting.expiresAt ? (
+            <span className="text-muted-foreground text-xs">
+              {t('loom.run.expiresAt', {
+                at: new Date(view.waiting.expiresAt).toLocaleString(displayLocale()),
+              })}
+            </span>
+          ) : null}
           <div className="ml-auto flex gap-1.5">
             {view.waiting.options.map((choice) => (
               <Button
@@ -231,6 +278,47 @@ export function LoomRunView({ snapshot, view: liveView, live, available }: Props
                     : ''}
                 </div>
               ) : null}
+              {node.inputTokens !== undefined ||
+              node.outputTokens !== undefined ||
+              node.iterations !== undefined ? (
+                <div className="text-muted-foreground text-xs">
+                  {node.inputTokens !== undefined || node.outputTokens !== undefined
+                    ? t('loom.run.tokens', {
+                        input: node.inputTokens ?? 0,
+                        output: node.outputTokens ?? 0,
+                      })
+                    : ''}
+                  {node.iterations !== undefined
+                    ? ` · ${t('loom.run.iterations', { count: node.iterations })}`
+                    : ''}
+                </div>
+              ) : null}
+              {node.sessionId ? (
+                <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
+                  <span>{t('loom.run.session')}</span>
+                  <code className="truncate rounded bg-muted/60 px-1 font-mono text-[10px]">
+                    {node.sessionId}
+                  </code>
+                </div>
+              ) : null}
+              {node.children && Object.keys(node.children).length > 0 ? (
+                <div className="flex flex-col gap-1 text-xs" data-testid="loom-child-runs">
+                  <span className="font-medium">{t('loom.run.children')}</span>
+                  <div className="flex flex-wrap gap-1">
+                    {Object.entries(node.children).map(([index, childRunId]) => (
+                      <button
+                        key={childRunId}
+                        type="button"
+                        className="rounded border border-border px-2 py-0.5 text-left font-mono text-[10px] hover:bg-accent"
+                        onClick={() => onOpenRun?.(childRunId)}
+                        title={t('loom.run.openChild', { id: childRunId })}
+                      >
+                        {t('loom.run.childIndex', { index })} · {childRunId.slice(-6)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {node.error ? (
                 <div className="text-destructive text-xs">
                   {node.error.kind}: {node.error.message}
@@ -256,6 +344,12 @@ export function LoomRunView({ snapshot, view: liveView, live, available }: Props
                   </Button>
                 </details>
               ) : null}
+              {!replaying && nodeProgress.length ? (
+                <div className="flex flex-col gap-1" aria-live="polite">
+                  <span className="font-medium text-xs">{t('loom.run.progress')}</span>
+                  <ProgressLines lines={nodeProgress.slice(-80)} />
+                </div>
+              ) : null}
               {node.output !== undefined ? (
                 <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap rounded bg-muted/60 p-2 font-mono text-[11px]">
                   {pretty(node.output)}
@@ -267,6 +361,12 @@ export function LoomRunView({ snapshot, view: liveView, live, available }: Props
           ) : (
             <>
               <p className="text-muted-foreground text-xs">{t('loom.node.pick')}</p>
+              {!replaying && progress.length ? (
+                <div className="flex flex-col gap-1" aria-live="polite">
+                  <span className="font-medium text-xs">{t('loom.run.progress')}</span>
+                  <ProgressLines lines={progress.slice(-8)} />
+                </div>
+              ) : null}
               <ul className="flex flex-col gap-1 font-mono text-[11px]">
                 {recent.map((event) => (
                   <li key={event.seq} className="truncate">

@@ -71,6 +71,32 @@ describe('wstack loom', () => {
     expect(text()).toContain('✓ review');
   }, 60_000);
 
+  it('shows a prune plan, then deletes only with --yes', async () => {
+    expect(
+      await loomCmd(['run', 'implement-review', 'task=x', 'checks=echo checks-ran'], deps),
+    ).toBe(0);
+    const runId = /(lr_[0-9]{14}_[0-9a-f]{6})/.exec(text())?.[1] as string;
+    expect(runId).toBeTruthy();
+
+    out = [];
+    expect(await loomCmd(['prune'], { ...deps, flags: { days: '0', keep: '0' } })).toBe(0);
+    expect(text()).toContain(runId);
+    expect(text()).toContain('would be removed');
+    out = [];
+    expect(await loomCmd(['runs'], deps)).toBe(0);
+    expect(text()).toContain(runId);
+
+    out = [];
+    expect(await loomCmd(['prune'], { ...deps, flags: { days: '0', keep: '0', yes: true } })).toBe(
+      0,
+    );
+    expect(text()).toContain(`removed ${runId}`);
+    expect(text()).toContain('Pruned 1 run');
+    out = [];
+    expect(await loomCmd(['runs'], deps)).toBe(0);
+    expect(text()).not.toContain(runId);
+  }, 60_000);
+
   it('reports a failing run with exit 1 and JSON output', async () => {
     process.env['FAKE_WSTACK_STRUCTURED'] = JSON.stringify({ verdict: 'nope' });
     const code = await loomCmd(['run', 'implement-review', 'task=x'], {

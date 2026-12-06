@@ -6365,6 +6365,7 @@
     },
     "empty": {
       "runs": "No runs yet. Start one from Pipelines.",
+      "filtered": "No runs match these filters.",
       "approvals": "Nothing is waiting for you.",
       "pick": "Pick a run or a pipeline."
     },
@@ -6378,11 +6379,24 @@
     },
     "run": {
       "live": "live",
+      "progress": "Live steps",
       "resume": "Resume",
       "pause": "Pause",
       "retry": "Retry",
       "retryFrom": "Retry from {{node}}",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "session": "Session",
+      "tokens": "{{input}} in / {{output}} out tokens",
+      "iterations": "{{count}} iterations",
+      "children": "Child runs",
+      "openChild": "Open child run {{id}}",
+      "childIndex": "Item {{index}}",
+      "expiresAt": "Decides itself at {{at}}"
+    },
+    "runs": {
+      "filter": "Filter runs",
+      "status": "Status filter",
+      "allStatuses": "All statuses"
     },
     "node": {
       "pending": "Not run",

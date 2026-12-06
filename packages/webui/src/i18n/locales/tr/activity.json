@@ -6365,6 +6365,7 @@
     },
     "empty": {
       "runs": "Henüz koşu yok. Pipeline’lar sekmesinden başlatın.",
+      "filtered": "Bu filtrelerle eşleşen koşu yok.",
       "approvals": "Sizi bekleyen bir şey yok.",
       "pick": "Bir koşu ya da pipeline seçin."
     },
@@ -6378,11 +6379,24 @@
     },
     "run": {
       "live": "canlı",
+      "progress": "Canlı adımlar",
       "resume": "Devam et",
       "pause": "Duraklat",
       "retry": "Yeniden dene",
       "retryFrom": "{{node}} düğümünden yeniden dene",
-      "cancel": "İptal et"
+      "cancel": "İptal et",
+      "session": "Oturum",
+      "tokens": "{{input}} giriş / {{output}} çıkış token",
+      "iterations": "{{count}} yineleme",
+      "children": "Alt çalışmalar",
+      "openChild": "{{id}} alt çalışmasını aç",
+      "childIndex": "Öğe {{index}}",
+      "expiresAt": "{{at}} itibarıyla kendiliğinden karar verir"
+    },
+    "runs": {
+      "filter": "Çalışmaları filtrele",
+      "status": "Durum filtresi",
+      "allStatuses": "Tüm durumlar"
     },
     "node": {
       "pending": "Çalışmadı",

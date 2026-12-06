@@ -262,6 +262,71 @@ async function main(args: string[], deps: SubcommandDeps): Promise<number> {
       );
       return asked ? 0 : 1;
     }
+    case 'prune': {
+      const daysRaw = flags['days'];
+      const days = daysRaw === undefined ? 30 : Number(daysRaw);
+      if (!Number.isInteger(days) || days < 0) {
+        throw new UsageError('--days must be a non-negative integer');
+      }
+      const keepRaw = flags['keep'];
+      const keep = keepRaw === undefined ? 20 : Number(keepRaw);
+      if (!Number.isInteger(keep) || keep < 0) {
+        throw new UsageError('--keep must be a non-negative integer');
+      }
+      const before = Date.now() - days * 86_400_000;
+      const plan = await runs.prunePlan({ before, keep });
+      const planned = plan.remove.map((meta) => meta.runId);
+      if (flags['yes'] !== true) {
+        if (json) {
+          write(
+            JSON.stringify({
+              dryRun: true,
+              before: new Date(before).toISOString(),
+              keep,
+              remove: planned,
+              kept: plan.kept.map((meta) => meta.runId),
+            }),
+          );
+          return 0;
+        }
+        for (const meta of plan.remove) {
+          write(
+            `remove  ${meta.runId}  ${meta.status.padEnd(11)} ${meta.pipelineId}  ${meta.updatedAt}`,
+          );
+        }
+        if (!plan.remove.length) {
+          write(`Nothing to prune (${plan.kept.length} run(s) kept).`);
+        } else {
+          write(
+            `${plan.remove.length} run(s) would be removed; pass --yes to delete them ` +
+              `(kept: ${plan.kept.length}, newest kept: ${keep}).`,
+          );
+        }
+        return 0;
+      }
+      // Delete exactly the plan that was printed; `prune` revalidates each run.
+      const result = await runs.prune({ before, keep }, planned);
+      if (json) {
+        write(
+          JSON.stringify({
+            dryRun: false,
+            before: new Date(before).toISOString(),
+            keep,
+            removed: result.removed.map((meta) => meta.runId),
+            failed: result.failed,
+          }),
+        );
+      } else {
+        for (const meta of result.removed) write(`removed ${meta.runId}`);
+        for (const failure of result.failed) {
+          write(`kept    ${failure.runId}: ${failure.reason}`);
+        }
+        write(
+          `Pruned ${result.removed.length} run(s); ${result.failed.length} kept after a liveness check.`,
+        );
+      }
+      return result.failed.length ? 1 : 0;
+    }
     case 'runs': {
       const list = await runs.list();
       for (const meta of list.slice(0, 30)) {

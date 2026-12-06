@@ -365,14 +365,15 @@ export class LoomScheduler {
     const armed = this.armedNow.find((a) => a.key === delivery.route.key);
     if (!armed) return { status: 404, body: { error: 'trigger is no longer armed' } };
     const deliveryKey = `${armed.key}\n${delivery.deliveryId}`;
-    if (
-      this.deliveriesInFlight.has(deliveryKey) ||
-      (await this.state.hasDelivery(armed.key, delivery.deliveryId))
-    ) {
+    if (this.deliveriesInFlight.has(deliveryKey)) {
       return { status: 200, body: { duplicate: delivery.deliveryId } };
     }
+    // Claimed before any await, so a concurrent copy of this delivery sees it.
     this.deliveriesInFlight.add(deliveryKey);
     try {
+      if (await this.state.hasDelivery(armed.key, delivery.deliveryId)) {
+        return { status: 200, body: { duplicate: delivery.deliveryId } };
+      }
       return await this.startFromWebhook(armed, delivery);
     } finally {
       this.deliveriesInFlight.delete(deliveryKey);

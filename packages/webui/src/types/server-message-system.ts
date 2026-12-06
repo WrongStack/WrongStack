@@ -326,6 +326,7 @@ export type WSSystemMiscServerMessage =
   | { type: 'loom.pipeline'; payload: unknown }
   | { type: 'loom.run.snapshot'; payload: unknown }
   | { type: 'loom.run.event'; payload: unknown }
+  | { type: 'loom.run.progress'; payload: unknown }
   | { type: 'loom.run.action'; payload: unknown }
   | { type: 'loom.error'; payload: unknown }
   | { type: 'loom.item'; payload: unknown }

@@ -546,6 +546,7 @@ export const WS_HANDLERS: Partial<Record<WSServerMessage['type'], (msg: WSServer
     'loom.pipeline': applyLoomFrame,
     'loom.run.snapshot': applyLoomFrame,
     'loom.run.event': applyLoomFrame,
+    'loom.run.progress': applyLoomFrame,
     'loom.run.action': applyLoomFrame,
     'loom.error': applyLoomFrame,
     'loom.item': applyLoomFrame,

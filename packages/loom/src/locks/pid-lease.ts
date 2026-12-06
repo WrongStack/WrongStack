@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { promises as fsp } from 'node:fs';
 import * as path from 'node:path';
 import { LoomError } from '../errors.js';
@@ -36,6 +37,94 @@ async function readLease(file: string): Promise<LeaseBody | null> {
     return { ownerId: body.ownerId, pid: body.pid, acquiredAt: Number(body.acquiredAt) || 0 };
   } catch {
     return null;
+  }
+}
+
+function sameLease(a: LeaseBody, b: LeaseBody): boolean {
+  return a.ownerId === b.ownerId && a.pid === b.pid && a.acquiredAt === b.acquiredAt;
+}
+
+interface MutexBody {
+  pid: number;
+  token: string;
+}
+
+async function readMutex(file: string): Promise<MutexBody | null> {
+  try {
+    const body = JSON.parse(await fsp.readFile(file, 'utf8')) as Partial<MutexBody>;
+    if (typeof body.pid !== 'number' || typeof body.token !== 'string') return null;
+    return { pid: body.pid, token: body.token };
+  } catch {
+    return null;
+  }
+}
+
+async function isOld(file: string): Promise<boolean> {
+  const stat = await fsp.stat(file).catch(() => null);
+  return stat !== null && Date.now() - stat.mtimeMs >= UNPARSEABLE_GRACE_MS;
+}
+
+/**
+ * Clear a reclaim mutex whose owner has died. Age alone never proves the
+ * critical section ended: a live owner stalled past the grace window (suspend,
+ * debugger, load) still holds it. Only a dead owner's mutex, or an empty one
+ * past the grace window (a crash between create and write), is cleared. It is
+ * moved aside first and checked to be the one judged dead, so a mutex another
+ * process just took is put back rather than deleted.
+ */
+async function clearDeadMutex(mutex: string): Promise<void> {
+  const judged = await readMutex(mutex);
+  if (judged ? isProcessAlive(judged.pid) : !(await isOld(mutex))) return;
+  const aside = `${mutex}.${randomUUID()}.stale`;
+  try {
+    await fsp.rename(mutex, aside);
+  } catch {
+    return;
+  }
+  const moved = await readMutex(aside);
+  const same = judged ? moved?.token === judged.token : moved === null && (await isOld(aside));
+  // Not the one judged dead: restore it unless a newer mutex already took its place.
+  if (!same) await fsp.link(aside, mutex).catch(() => undefined);
+  await fsp.unlink(aside).catch(() => undefined);
+}
+
+/**
+ * Delete a lease judged stale, under a `wx` reclaim mutex: two acquirers that
+ * both judged the same dead lease must not both delete, or the second deletes
+ * the lease the first just created. Under the mutex the lease is read again and
+ * deleted only if it is still the one judged stale. A busy mutex is
+ * `lease-busy`; the mutex records its owner, is cleared only once that owner
+ * is dead, and is released only by the owner whose token it still holds.
+ */
+async function reclaimStale(file: string, judged: LeaseBody | null): Promise<void> {
+  const mutex = `${file}.reclaim`;
+  const token = randomUUID();
+  try {
+    const handle = await fsp.open(mutex, 'wx', 0o600);
+    try {
+      await handle.writeFile(JSON.stringify({ pid: process.pid, token } satisfies MutexBody));
+    } finally {
+      await handle.close();
+    }
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+    await clearDeadMutex(mutex);
+    throw new LoomError(
+      'lease-busy',
+      `${path.basename(file)} is being reclaimed by another process`,
+    );
+  }
+  try {
+    const current = await readLease(file);
+    let stale: boolean;
+    if (judged) stale = current !== null && sameLease(current, judged);
+    else {
+      const stat = current ? null : await fsp.stat(file).catch(() => null);
+      stale = stat !== null && Date.now() - stat.mtimeMs >= UNPARSEABLE_GRACE_MS;
+    }
+    if (stale) await fsp.unlink(file).catch(() => undefined);
+  } finally {
+    if ((await readMutex(mutex))?.token === token) await fsp.unlink(mutex).catch(() => undefined);
   }
 }
 
@@ -91,7 +180,7 @@ export async function acquireLease(
           );
         }
       }
-      await fsp.unlink(file).catch(() => undefined);
+      await reclaimStale(file, current);
     }
   }
   throw new LoomError('lease-busy', `Could not acquire ${path.basename(file)}`);

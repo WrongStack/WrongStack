@@ -644,3 +644,57 @@ nodes:
     }
   });
 });
+
+describe('webhook delivery dedupe (F3024)', () => {
+  it('starts one run when the same delivery arrives twice at once', async () => {
+    let n = 0;
+    const engine = {
+      create: async () => ({ runId: `run-${++n}` }),
+      drive: async () => ({ status: 'success' }),
+    };
+    const scheduler = new LoomScheduler({
+      engine: engine as never,
+      library: {} as never,
+      runs: {} as never,
+      armed: {} as never,
+      projectRoot: box.projectRoot,
+      stateRoot: box.stateRoot,
+      ownerId: 'test',
+    });
+    const route = {
+      key: 'project:p#0',
+      path: '/hooks/project/p/0',
+      secret: 's',
+      github: false,
+      events: [],
+    };
+    const internals = scheduler as unknown as {
+      armedNow: unknown[];
+      onWebhook(d: WebhookDelivery): Promise<{ status: number; body: unknown }>;
+    };
+    internals.armedNow = [
+      {
+        entry: { ref: 'project:p', trigger: 0 },
+        key: route.key,
+        pipeline: { inputs: {} },
+        trigger: { kind: 'webhook', config: {} },
+      },
+    ];
+    const delivery: WebhookDelivery = {
+      route,
+      deliveryId: 'd-1',
+      event: null,
+      payload: {},
+      headers: {},
+    };
+    const results = await Promise.allSettled([
+      internals.onWebhook(delivery),
+      internals.onWebhook(delivery),
+    ]);
+    await scheduler.whenIdle();
+    expect(n).toBe(1);
+    expect(
+      results.map((r) => (r.status === 'fulfilled' ? r.value.status : 'rejected')).sort(),
+    ).toEqual([200, 202]);
+  });
+});

@@ -47,7 +47,6 @@ export interface EditModel {
 
 export type MetaKey = 'id' | 'title' | 'description' | 'tags' | 'entry';
 
-const EDGE_REF_KEYS = new Set(['from', 'to', 'entry', 'onExhausted', 'onStall']);
 const TEMPLATE = /\{\{[\s\S]*?\}\}/g;
 
 function plain(value: unknown): unknown {
@@ -266,15 +265,32 @@ export class PipelineEditDoc {
     for (const pair of nodes.items) {
       if (isScalar(pair.key) && pair.key.value === from) pair.key.value = to;
     }
+    // Node ids are referenced by `entry`, edge items and their loop targets only;
+    // the same keys or `a -> b` text elsewhere (node vars, `with`) are data.
+    const renameIn = (map: unknown, keys: readonly string[]): void => {
+      if (!isMap(map)) return;
+      for (const key of keys) {
+        const value = map.get(key, true);
+        if (isScalar(value) && value.value === from) value.value = to;
+      }
+    };
+    renameIn(this.doc.contents, ['entry']);
+    for (const item of this.edgeSeq()?.items ?? []) {
+      if (isScalar(item) && typeof item.value === 'string') {
+        const parts = splitChain(item.value);
+        if (parts) item.value = parts.map((p) => (p === from ? to : p)).join(' -> ');
+      } else if (isMap(item)) {
+        renameIn(item, ['from', 'to']);
+        renameIn(item.get('loop', true), ['onExhausted', 'onStall']);
+      }
+    }
     visit(this.doc, {
       Pair: (_key, pair) => {
         if (!isScalar(pair.key) || !isScalar(pair.value)) return;
         const name = String(pair.key.value);
         const value = pair.value.value;
         if (typeof value !== 'string') return;
-        if (EDGE_REF_KEYS.has(name) && value === from) {
-          pair.value.value = to;
-        } else if (name === 'when') {
+        if (name === 'when') {
           pair.value.value = renameRefs(value, from, to);
         } else if (value.includes('{{')) {
           pair.value.value = value.replace(TEMPLATE, (t) => renameRefs(t, from, to));
@@ -283,10 +299,7 @@ export class PipelineEditDoc {
       Seq: (_key, seq) => {
         for (const item of seq.items) {
           if (!isScalar(item) || typeof item.value !== 'string') continue;
-          const parts = splitChain(item.value);
-          if (parts) {
-            item.value = parts.map((p) => (p === from ? to : p)).join(' -> ');
-          } else if (item.value.includes('{{')) {
+          if (item.value.includes('{{')) {
             item.value = item.value.replace(TEMPLATE, (t) => renameRefs(t, from, to));
           }
         }

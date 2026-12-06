@@ -2,12 +2,14 @@ import type { LoomGraph as Graph, LoomNodeState, LoomRunView } from '@wrongstack
 import {
   Background,
   BackgroundVariant,
+  Controls,
   type Edge,
+  MiniMap,
   type Node,
   Position,
   ReactFlow,
 } from '@xyflow/react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import '@xyflow/react/dist/style.css';
 import { useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
@@ -34,6 +36,20 @@ interface Props {
 /** A pipeline graph; with a run view, nodes take their state and taken edges light up. */
 export function LoomGraph({ graph, view, selected, onSelect, className }: Props) {
   const { t } = useAppTranslation('activity');
+  const wrap = useRef<HTMLDivElement>(null);
+  // A MiniMap at its default 200×150 would cover the center of a compact graph
+  // and swallow the click that should select the node under it.
+  const [roomy, setRoomy] = useState(false);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const rect = entry?.contentRect;
+      setRoomy(rect !== undefined && rect.width >= 640 && rect.height >= 360);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const { nodes, edges } = useMemo(() => {
     const laid = layoutLoomGraph(graph);
     const types = new Map(graph.nodes.map((n) => [n.id, n.type]));
@@ -109,7 +125,11 @@ export function LoomGraph({ graph, view, selected, onSelect, className }: Props)
   }, [graph, view, selected, t]);
 
   return (
-    <div className={cn('h-full min-h-[280px] w-full', className)} data-testid="loom-graph">
+    <div
+      ref={wrap}
+      className={cn('h-full min-h-[280px] w-full', className)}
+      data-testid="loom-graph"
+    >
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -124,6 +144,8 @@ export function LoomGraph({ graph, view, selected, onSelect, className }: Props)
         }}
       >
         <Background variant={BackgroundVariant.Dots} gap={16} size={1} />
+        <Controls showInteractive={false} />
+        {roomy ? <MiniMap pannable zoomable nodeStrokeWidth={2} className="!bg-card/90" /> : null}
       </ReactFlow>
     </div>
   );

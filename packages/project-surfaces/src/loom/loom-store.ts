@@ -1,5 +1,6 @@
 import {
   applyLoomEvent,
+  LOOM_SNAPSHOT_MAX_PROGRESS,
   type LoomCatalogView,
   type LoomPipelineView,
   type LoomRunActionResult,
@@ -17,6 +18,7 @@ import {
   parseLoomResult,
   parseLoomRunAction,
   parseLoomRunEvent,
+  parseLoomRunProgress,
   parseLoomRunSnapshot,
   parseLoomState,
   parseLoomTriggers,
@@ -32,6 +34,7 @@ export const LOOM_FRAME_TYPES = [
   'loom.pipeline',
   'loom.run.snapshot',
   'loom.run.event',
+  'loom.run.progress',
   'loom.run.action',
   'loom.error',
   'loom.item',
@@ -190,6 +193,51 @@ export function applyLoomFrame(frame: { type: string; payload?: unknown }): void
         const events = [...open.snapshot.events, line.event].slice(-2_000);
         return {
           runs: { ...s.runs, [line.runId]: { snapshot: { ...open.snapshot, events }, view } },
+        };
+      });
+      return;
+    }
+    case 'loom.run.progress': {
+      const line = parseLoomRunProgress(frame.payload);
+      if (!line) return;
+      useLoomStore.setState((s) => {
+        const open = s.runs[line.runId];
+        if (!open) return s;
+        // A snapshot can overlap the first live frame (both start at byte zero).
+        // `seq` orders lines inside one attempt; the journal seq carried as
+        // `order` orders attempts, so a delayed earlier attempt cannot land
+        // after a newer one.
+        const merged = [...(open.snapshot.progress ?? []), ...line.lines];
+        const groups = new Map<string, typeof merged>();
+        const attemptOrder = new Map<string, number>();
+        for (const entry of merged) {
+          const key = `${entry.node}:${entry.attempt}`;
+          const group = groups.get(key);
+          if (group) group.push(entry);
+          else {
+            groups.set(key, [entry]);
+            attemptOrder.set(key, entry.order);
+          }
+        }
+        const progress = [...groups.keys()]
+          .sort((a, b) => (attemptOrder.get(a) ?? 0) - (attemptOrder.get(b) ?? 0))
+          .flatMap((key) => {
+            const seen = new Set<string>();
+            return [...(groups.get(key) ?? [])]
+              .sort((a, b) => a.seq - b.seq)
+              .filter((entry) => {
+                const dedupe = `${entry.seq}:${entry.kind}:${entry.name ?? ''}:${entry.text}`;
+                if (seen.has(dedupe)) return false;
+                seen.add(dedupe);
+                return true;
+              });
+          })
+          .slice(-LOOM_SNAPSHOT_MAX_PROGRESS);
+        return {
+          runs: {
+            ...s.runs,
+            [line.runId]: { ...open, snapshot: { ...open.snapshot, progress } },
+          },
         };
       });
       return;

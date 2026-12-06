@@ -107,6 +107,8 @@ export class LoomEngine extends LoomEngineCore {
         emitting: Promise.resolve(),
       };
       await this.emit(run, { type: 'run.retried', node: target, by });
+      // A cancel or pause requested for the run that ended is not for this reopened one.
+      await this.opts.runs.clearControl(runId);
       await this.opts.runs.updateMeta(runId, { status: 'running', error: undefined });
       return target;
     } finally {
@@ -182,6 +184,7 @@ export class LoomEngine extends LoomEngineCore {
         },
         by,
       });
+      await this.opts.runs.clearControl(runId);
       await this.opts.runs.updateMeta(runId, { status: 'running', error: undefined });
       return target;
     } finally {

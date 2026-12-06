@@ -6365,6 +6365,7 @@
     },
     "empty": {
       "runs": "Noch keine Läufe. Starte einen unter „Pipelines“.",
+      "filtered": "Keine Läufe passen zu diesen Filtern.",
       "approvals": "Nichts wartet auf dich.",
       "pick": "Wähle einen Lauf oder eine Pipeline."
     },
@@ -6378,11 +6379,24 @@
     },
     "run": {
       "live": "live",
+      "progress": "Live-Schritte",
       "resume": "Fortsetzen",
       "pause": "Pausieren",
       "retry": "Erneut versuchen",
       "retryFrom": "Ab {{node}} erneut versuchen",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "session": "Sitzung",
+      "tokens": "{{input}} ein / {{output}} aus Tokens",
+      "iterations": "{{count}} Durchläufe",
+      "children": "Unterläufe",
+      "openChild": "Unterlauf {{id}} öffnen",
+      "childIndex": "Element {{index}}",
+      "expiresAt": "Entscheidet sich um {{at}}"
+    },
+    "runs": {
+      "filter": "Läufe filtern",
+      "status": "Statusfilter",
+      "allStatuses": "Alle Status"
     },
     "node": {
       "pending": "Nicht gelaufen",

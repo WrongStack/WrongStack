@@ -6365,6 +6365,7 @@
     },
     "empty": {
       "runs": "Aucune exécution pour l’instant. Lancez-en une depuis Pipelines.",
+      "filtered": "Aucune exécution ne correspond à ces filtres.",
       "approvals": "Rien ne vous attend.",
       "pick": "Choisissez une exécution ou un pipeline."
     },
@@ -6378,11 +6379,24 @@
     },
     "run": {
       "live": "en direct",
+      "progress": "Étapes en direct",
       "resume": "Reprendre",
       "pause": "Mettre en pause",
       "retry": "Réessayer",
       "retryFrom": "Réessayer depuis {{node}}",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "session": "Session",
+      "tokens": "{{input}} entrée / {{output}} sortie de tokens",
+      "iterations": "{{count}} itérations",
+      "children": "Exécutions enfants",
+      "openChild": "Ouvrir l’exécution enfant {{id}}",
+      "childIndex": "Élément {{index}}",
+      "expiresAt": "Se décide à {{at}}"
+    },
+    "runs": {
+      "filter": "Filtrer les exécutions",
+      "status": "Filtrer par état",
+      "allStatuses": "Tous les états"
     },
     "node": {
       "pending": "Non exécuté",
