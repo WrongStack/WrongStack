@@ -77,7 +77,9 @@ export function evaluate(expr: Expr, scope: Scope): unknown {
     case 'array':
       return expr.items.map((item) => evaluate(item, scope));
     case 'call': {
-      const fn = FUNCTIONS[expr.fn];
+      // Own keys only: FUNCTIONS is a plain object, so `toString`, `constructor`
+      // and the rest of Object.prototype would otherwise resolve and run.
+      const fn = Object.hasOwn(FUNCTIONS, expr.fn) ? FUNCTIONS[expr.fn] : undefined;
       if (!fn) throw new LoomError('expression', `Unknown function '${expr.fn}'`);
       return fn(...expr.args.map((arg) => evaluate(arg, scope)));
     }

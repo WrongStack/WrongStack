@@ -97,6 +97,16 @@ describe('functions', () => {
     expect(FUNCTIONS['last']?.([1, 2])).toBe(2);
     expect(FUNCTIONS['slice']?.('abcd', 1, 3)).toBe('bc');
   });
+  it('Object.prototype members are unknown functions, not callable', () => {
+    // Trigger config inputs are rendered without validation, so the evaluator
+    // itself must refuse inherited names the validator already rejects.
+    for (const name of ['toString', 'constructor', 'hasOwnProperty', 'valueOf']) {
+      expect(() => evaluateSource(`${name}('x')`, {})).toThrow(`Unknown function '${name}'`);
+    }
+    expect(() => renderDeep({ v: '{{ toString(firedAt) }}' }, { firedAt: 'now' })).toThrow(
+      "Unknown function 'toString'",
+    );
+  });
 });
 
 describe('templates', () => {
