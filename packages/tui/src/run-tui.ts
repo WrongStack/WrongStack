@@ -24,6 +24,7 @@ import {
   CURSOR_HIDE,
   KITTY_DELETE_ALL_IMAGES,
 } from './terminal-modes.js';
+import { createProgramResumeReporter, startProgramStatusReporter } from './terminal-protocols.js';
 
 // Re-export autonomy stage types from core for backward compatibility
 export type { AutonomyStage } from '@wrongstack/contracts/types';
@@ -150,6 +151,29 @@ export async function runTui(opts: RunTuiOptions): Promise<number> {
   });
   if (titleAnimationAllowed(opts.titleAnimation)) startTitle();
 
+  // Out-of-band OSC 7501 (Program Status) and OSC 7577 (Program Resume):
+  // always strips OSC7577_TOKEN from process.env before any child process spawns.
+  const programStatus = startProgramStatusReporter({
+    stdout,
+    events: opts.events,
+    appName: 'wrongstack',
+  });
+  const programResume = createProgramResumeReporter({
+    stdout,
+    cwd: opts.projectRoot,
+  });
+  const initialSessionId = opts.getSessionId?.();
+  if (initialSessionId) {
+    programResume.reportSession(initialSessionId, opts.projectRoot);
+  }
+  const wrappedOnResumeSession = opts.onResumeSession
+    ? async (sessionId: string) => {
+        const res = await opts.onResumeSession!(sessionId);
+        programResume.reportSession(opts.getSessionId?.() ?? sessionId, opts.projectRoot);
+        return res;
+      }
+    : undefined;
+
   // Coalesce burst writes within the same microtask into atomic DECSET 2026
   // synchronized output frames (`\x1b[?2026h ... \x1b[?2026l`). Layered above
   // the trace tee so `WRONGSTACK_TUI_TRACE=1` records exact wire bytes.
@@ -168,6 +192,8 @@ export async function runTui(opts: RunTuiOptions): Promise<number> {
     inkStdin,
     lifecycle,
     stopTitle,
+    stopProgramStatus: () => programStatus.stop(),
+    clearProgramResume: () => programResume.clear(),
     restoreTrace: () => {
       restoreTrace?.();
     },
@@ -380,7 +406,7 @@ export async function runTui(opts: RunTuiOptions): Promise<number> {
         restoredEvents: opts.restoredEvents,
         listSessions: opts.listSessions,
         forkSession: opts.forkSession,
-        onResumeSession: opts.onResumeSession,
+        onResumeSession: wrappedOnResumeSession,
         treeCoordinator: opts.treeCoordinator,
         pluginUiRegistry: opts.pluginUiRegistry,
         getProjectPickerItems: opts.getProjectPickerItems,

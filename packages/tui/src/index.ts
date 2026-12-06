@@ -106,6 +106,24 @@ export {
   type SynchronizedStdoutOptions,
   stripTerminalGraphicsResponses,
 } from './sync-stdout.js';
+export {
+  consumeOsc7577Token,
+  createProgramResumeReporter,
+  encodeOsc7501Status,
+  encodeOsc7577Clear,
+  encodeOsc7577Resume,
+  OSC7577_TOKEN_ENV,
+  type Osc7501StatusOptions,
+  type Osc7577ClearPayload,
+  type Osc7577ResumePayload,
+  type ProgramBlockedKind,
+  type ProgramResumeHandle,
+  type ProgramResumeOptions,
+  type ProgramStatusHandle,
+  type ProgramStatusOptions,
+  type ProgramStatusState,
+  startProgramStatusReporter,
+} from './terminal-protocols.js';
 export type {
   ResourceMenuAction,
   ResourceMenuDetail,

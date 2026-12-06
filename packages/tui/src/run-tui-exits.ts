@@ -48,6 +48,10 @@ export interface ExitOrchestratorDeps {
   inkStdin: NodeJS.ReadStream;
   lifecycle: TerminalLifecycle;
   stopTitle: () => void;
+  /** Reset OSC 7501 Program Status and unsubscribe EventBus listeners. */
+  stopProgramStatus?: (() => void) | undefined;
+  /** Emit OSC 7577 clear=1 on intentional clean exit (code 0). */
+  clearProgramResume?: (() => void) | undefined;
   /** No-op-when-null wrapper over runTui's trace-tee restore handle. */
   restoreTrace: () => void;
   /** Flush and detach DECSET 2026 synchronized output wrapper before restoring modes. */
@@ -75,6 +79,8 @@ export function createExitOrchestrator(deps: ExitOrchestratorDeps): ExitOrchestr
     inkStdin,
     lifecycle,
     stopTitle,
+    stopProgramStatus,
+    clearProgramResume,
     restoreTrace,
     disposeSyncStdout,
     deleteKittyImagesOnExit,
@@ -117,6 +123,18 @@ export function createExitOrchestrator(deps: ExitOrchestratorDeps): ExitOrchestr
       stopTitle();
     } catch {
       // title controller already torn down — ignore.
+    }
+    try {
+      stopProgramStatus?.();
+    } catch {
+      // status reporter already torn down — ignore.
+    }
+    if (runExitCode === 0) {
+      try {
+        clearProgramResume?.();
+      } catch {
+        // resume reporter already torn down — ignore.
+      }
     }
     try {
       disposeSyncStdout?.();

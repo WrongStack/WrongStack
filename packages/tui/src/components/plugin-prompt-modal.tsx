@@ -1,8 +1,9 @@
 import type { PluginPromptOptions } from '@wrongstack/contracts/types/plugin';
 import type React from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Box, Text, useInput } from '../ink.js';
 import { isLeakedMouseInput } from '../mouse.js';
+import { encodeOsc7501Status, type ProgramBlockedKind } from '../terminal-protocols.js';
 import { sanitizeTerminalText } from '../terminal-width.js';
 import { panelWindow } from './monitor-shell.js';
 
@@ -21,6 +22,31 @@ export function PluginPromptModal({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [confirmChoice, setConfirmChoice] = useState(true);
   const [textValue, setTextValue] = useState('');
+
+  useEffect(() => {
+    if (!process.stdout.isTTY || process.env['WRONGSTACK_NO_OSC_STATUS'] === '1') return;
+    const blockedKind: ProgramBlockedKind =
+      opts.blockedKind ?? (opts.kind === 'confirm' ? 'permission' : 'question');
+    try {
+      process.stdout.write(
+        encodeOsc7501Status({
+          state: 'blocked',
+          kind: blockedKind,
+          app: 'wrongstack',
+          msg: opts.title,
+        }),
+      );
+    } catch {
+      // stdout closed — ignore.
+    }
+    return () => {
+      try {
+        process.stdout.write(encodeOsc7501Status({ state: 'idle', app: 'wrongstack' }));
+      } catch {
+        // stdout closed — ignore.
+      }
+    };
+  }, [opts.blockedKind, opts.kind, opts.title]);
 
   useInput(
     (input, key) => {
