@@ -511,8 +511,11 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
           return;
         }
         let body = '';
+        // StringDecoder-backed: a multi-byte UTF-8 character split across TCP
+        // chunks must be buffered, not decoded to U+FFFD per chunk.
+        req.setEncoding('utf8');
         for await (const chunk of req) {
-          body += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
+          body += chunk;
           if (body.length > 65_536) {
             res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
             res.end(JSON.stringify({ ok: false, error: 'Request body too large' }));
@@ -544,8 +547,11 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
           return;
         }
         let body = '';
+        // StringDecoder-backed: a multi-byte UTF-8 character split across TCP
+        // chunks must be buffered, not decoded to U+FFFD per chunk.
+        req.setEncoding('utf8');
         for await (const chunk of req) {
-          body += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
+          body += chunk;
           if (body.length > 16_384) {
             res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
             res.end(JSON.stringify({ ok: false, error: 'Request body too large' }));
@@ -582,8 +588,11 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
           return;
         }
         let body = '';
+        // StringDecoder-backed: a multi-byte UTF-8 character split across TCP
+        // chunks must be buffered, not decoded to U+FFFD per chunk.
+        req.setEncoding('utf8');
         for await (const chunk of req) {
-          body += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
+          body += chunk;
           if (body.length > 16_384) {
             res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
             res.end(JSON.stringify({ ok: false, error: 'Request body too large' }));

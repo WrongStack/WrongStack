@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T18:17:28.407Z",
+  "generatedAt": "2026-12-06T18:46:50.546Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6950,
-    "testFiles": 6838,
-    "sourceLines": 1434358,
+    "testFiles": 6839,
+    "sourceLines": 1434367,
     "workspaceEdges": 272,
     "moduleEdges": 20586,
     "nonCommandSlashImports": 0,
@@ -1281,7 +1281,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 376,
-      "testFiles": 479,
+      "testFiles": 480,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1317,7 +1317,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 479
+          "testFiles": 480
         }
       ]
     },
@@ -35589,6 +35589,12 @@
       },
       {
         "file": "packages/webui-protocol/tests/workflow-tags.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/acp-config-http-utf8.test.ts",
         "projects": [
           "root-node"
         ]
