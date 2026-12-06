@@ -39,6 +39,7 @@ interface SettingsAdapterContext {
   vault: SecretVault;
   fleetStreamController: { setMode?: ((mode: FleetChatVerbosity) => void) | undefined } | undefined;
   applyLiveSettings: ((s: LiveSettingsInput) => void) | undefined;
+  onPromptCacheWarmingChange?: ((enabled: boolean) => void) | undefined;
 }
 
 interface SettingsAdapter {
@@ -174,7 +175,9 @@ export function createSettingsAdapter(ctx: SettingsAdapterContext): SettingsAdap
         // picker toggle round-trip would silently no-op the persistence
         // layer (the runtime probe would never read the change).
         s.wrongProxyEnabled !== undefined ||
-        s.wrongProxyUrl !== undefined
+        s.wrongProxyUrl !== undefined ||
+        s.promptCacheWarming !== undefined ||
+        s.notices !== undefined
       ) {
         const cfg = configStore.get();
         // Delegate path resolution to the canonical resolver. This keeps
@@ -200,6 +203,19 @@ export function createSettingsAdapter(ctx: SettingsAdapterContext): SettingsAdap
           if (s.mode !== undefined) autonomy.defaultMode = s.mode;
           if (s.delayMs !== undefined) autonomy.autoProceedDelayMs = s.delayMs;
           if (s.titleAnimation !== undefined) autonomy.terminalTitleAnimation = s.titleAnimation;
+          if (s.promptCacheWarming !== undefined) {
+            const existingWarming =
+              (autonomy.promptCacheWarming as Record<string, unknown> | undefined) ?? {};
+            autonomy.promptCacheWarming = {
+              ...existingWarming,
+              enabled: s.promptCacheWarming,
+            };
+            ctx.onPromptCacheWarmingChange?.(s.promptCacheWarming);
+          }
+          if (s.notices !== undefined) {
+            const existingNotices = (autonomy.notices as Record<string, unknown> | undefined) ?? {};
+            autonomy.notices = { ...existingNotices, ...s.notices };
+          }
           if (s.yolo !== undefined) autonomy.yolo = s.yolo;
           if (s.fleetChatVerbosity !== undefined) {
             autonomy.fleetChatVerbosity = s.fleetChatVerbosity;

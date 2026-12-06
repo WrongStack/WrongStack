@@ -2,11 +2,19 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--border);
-  padding: 7px 9px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  padding: 7px 10px;
   border-radius: var(--corner-sm);
+  background: var(--ds-sunken, transparent);
   margin-bottom: 12px;
   color: var(--muted);
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
+}
+.settings-search:focus-within {
+  border-color: var(--accent-border);
+  background: var(--ds-raised, var(--base));
 }
 
 .settings-form-fields {
@@ -53,9 +61,12 @@
 }
 .policy-profile {
   padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
-  background: var(--raised);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   min-width: 0;
 }
 .policy-profile > header,
@@ -125,9 +136,10 @@
 .settings-save-bar {
   position: sticky;
   bottom: 0;
-  background: var(--base);
+  background: color-mix(in oklab, var(--ds-base, var(--base)) 86%, transparent);
+  backdrop-filter: blur(8px);
   z-index: 2;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
 }
 @media (max-width: 1050px) {
   .policy-field-grid {

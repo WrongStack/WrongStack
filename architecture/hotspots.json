@@ -147,7 +147,7 @@
       "relativeImports": 3
     },
     "packages/plugins/src/adversary-mode/evaluator.ts": {
-      "lines": 855,
+      "lines": 859,
       "relativeImports": 2
     },
     "packages/plugins/src/adversary-mode/index.ts": {
@@ -171,7 +171,7 @@
       "relativeImports": 1
     },
     "packages/project-surfaces/src/acp/AcpClientsPage.tsx": {
-      "lines": 1061,
+      "lines": 1062,
       "relativeImports": 2
     },
     "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx": {
@@ -199,7 +199,7 @@
       "relativeImports": 17
     },
     "packages/runtime/src/acp-leader/acp-leader-provider.ts": {
-      "lines": 803,
+      "lines": 836,
       "relativeImports": 12
     },
     "packages/runtime/src/chimera/execution-chimera-review.ts": {

@@ -14,8 +14,10 @@
   gap: 16px;
 }
 .session-processes h2 {
-  margin: 8px 0 12px;
-  font-size: 26px;
+  margin: 6px 0 10px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 .session-processes > header p {
   max-width: 650px;
@@ -66,8 +68,10 @@
   border: 1px solid var(--ds-border-subtle, var(--border));
   background: var(--ds-raised, var(--raised));
   border-radius: var(--corner-lg);
-  box-shadow: var(--ds-shadow-xs);
-  padding: 18px;
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs);
+  padding: 16px 18px;
   min-width: 0;
 }
 .process-list header {
@@ -99,29 +103,33 @@
   font-size: 13px;
 }
 .process-output {
-  margin-top: 22px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  padding: 20px;
-  background: var(--raised);
+  margin-top: 20px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  padding: 16px 18px;
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs);
 }
 .process-output > pre {
   max-height: 380px;
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  padding: 16px;
-  background: var(--base);
-  font-size: 13px;
-  line-height: 1.7;
+  padding: 14px 16px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-sm);
+  background: var(--ds-sunken, var(--base));
+  font-size: 12.5px;
+  line-height: 1.65;
 }
 .process-empty {
   display: grid;
   justify-items: center;
   text-align: center;
-  padding: 56px 20px;
-  border: 1px dashed var(--border);
-  border-radius: var(--corner-md);
+  padding: 48px 20px;
+  border: 1px dashed var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: color-mix(in oklab, var(--ds-raised, var(--raised)) 52%, transparent);
   color: var(--muted);
 }
 .process-review {

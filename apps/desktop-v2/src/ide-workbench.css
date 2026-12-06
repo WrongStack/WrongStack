@@ -28,6 +28,13 @@
   justify-content: flex-start;
 }
 
+.app-shell .topbar-divider {
+  width: 1px;
+  height: 14px;
+  flex: none;
+  background: var(--ds-border-subtle, var(--border));
+}
+
 .app-shell .topbar-right {
   margin-left: auto;
 }
@@ -38,9 +45,9 @@
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0;
+  letter-spacing: -0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -63,8 +70,9 @@
 /* The separator leads the trail, so it reads "project / thing". */
 .app-shell .topbar-context::before {
   content: "/";
-  margin-right: 10px;
-  color: var(--muted);
+  margin-inline: 2px 8px;
+  color: var(--subtle);
+  opacity: 0.7;
   font-weight: 400;
 }
 
@@ -124,33 +132,79 @@
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 
-/* An active rail item is the current position: an edge rule, not a fill. */
-.app-shell .rail-button {
-  border-radius: 0;
+/* Activity rail: centered rounded icon targets with a crisp edge pill indicator. */
+.app-shell .rail {
+  gap: 2px;
+  padding: 6px 0 8px;
 }
 
-.app-shell .rail-button.active {
-  background: transparent;
+.app-shell .rail > .rail-button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--corner-md);
+}
+
+.app-shell .rail > .rail-button::after {
+  content: "";
+  position: absolute;
+  inset-block: 9px;
+  inset-inline-start: -8px;
+  width: 3px;
+  border-radius: 0 var(--corner-pill) var(--corner-pill) 0;
+  background: var(--accent);
+  opacity: 0;
+  transform: scaleY(0.5);
+  transition:
+    opacity 150ms var(--ds-ease),
+    transform 150ms var(--ds-ease);
+}
+
+.app-shell .rail > .rail-button.active {
+  background: color-mix(in oklab, var(--accent) 13%, transparent);
   color: var(--text);
 }
 
-.app-shell .rail-button.active svg {
+.app-shell .rail > .rail-button.active::after {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+:where(.app-shell .rail) > .rail-button.active svg {
   color: var(--accent);
 }
 
-.app-shell .rail-button:hover {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+.app-shell .rail > .rail-button:hover:not(.active) {
+  background: var(--ds-hover, color-mix(in srgb, var(--text) 7%, transparent));
   color: var(--text);
 }
 
-/* The navigation group and the utility group are told apart by a rule. */
+.app-shell .rail .rail-count {
+  top: 2px;
+  right: 2px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: var(--corner-pill);
+  font-size: 9.5px;
+  font-weight: 650;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--canvas);
+}
+
+/* The navigation group and the utility group are told apart by a subtle hairline. */
+.app-shell .rail-spacer + .rail-button {
+  margin-top: 8px;
+}
+
 .app-shell .rail-spacer + .rail-button::before {
   content: "";
   position: absolute;
-  inset-block-start: 0;
-  inset-inline: 9px;
+  inset-block-start: -6px;
+  inset-inline: 6px;
   height: 1px;
-  background: var(--border);
+  background: var(--ds-border-subtle, var(--border));
 }
 
 /* ------------------------------------------------------------------ *
@@ -166,6 +220,23 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.app-shell .explorer-caption button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--corner-xs);
+  color: var(--muted);
+  transition:
+    background-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease);
+}
+
+.app-shell .explorer-caption button:hover:not(:disabled) {
+  background: var(--ds-hover);
+  color: var(--text);
 }
 
 /* The first caption sits directly under the search field. */
@@ -186,18 +257,183 @@
 }
 
 .app-shell .explorer .project-views {
-  gap: 1px;
-  margin-bottom: 6px;
-  padding-bottom: 6px;
+  flex: 0 1 52%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 2px;
+  margin-bottom: 8px;
+  padding-bottom: 10px;
+  border-bottom-color: var(--ds-border-subtle, var(--border));
 }
 
-.app-shell .explorer .project-views > button {
+.sidebar-tools-section {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
+}
+
+.sidebar-tools-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 29px;
+  padding: 4px 9px;
+  border-radius: var(--corner-sm);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease);
+}
+
+.sidebar-tools-toggle:hover {
+  background: var(--ds-hover, color-mix(in srgb, var(--text) 7%, transparent));
+  color: var(--text);
+}
+
+.sidebar-tools-toggle.active {
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  color: var(--text);
+}
+
+.sidebar-tools-count {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: var(--corner-pill);
+  background: color-mix(in oklab, var(--text) 8%, transparent);
+  color: var(--subtle);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar-tools-chevron {
+  color: var(--subtle);
+  transition: transform 140ms var(--ds-ease);
+}
+
+.sidebar-tools-section[data-open="false"] .sidebar-tools-chevron {
+  transform: rotate(-90deg);
+}
+
+.sidebar-tools-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.sidebar-tools-group {
+  --tool-tone: var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sidebar-tools-group[data-group="knowledge"] {
+  --tool-tone: oklch(0.68 0.16 300);
+}
+
+.sidebar-tools-group[data-group="agents"] {
+  --tool-tone: hsl(var(--ws-info));
+}
+
+.sidebar-tools-group[data-group="quality"] {
+  --tool-tone: hsl(var(--ws-success));
+}
+
+.sidebar-tools-group[data-group="system"] {
+  --tool-tone: hsl(var(--ws-warning));
+}
+
+.sidebar-tools-group-label {
+  padding: 2px 9px 3px;
+  color: var(--subtle);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.sidebar-tool-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 27px;
+  padding: 4px 9px;
+  border-radius: var(--corner-sm);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 450;
+  text-align: left;
+  transition:
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
+}
+
+.sidebar-tools-group .sidebar-tool-item > svg {
+  color: var(--tool-tone);
+  opacity: 0.85;
+  flex: none;
+}
+
+.sidebar-tool-item > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-tool-item:hover {
+  background: var(--ds-hover, color-mix(in srgb, var(--text) 7%, transparent));
+  color: var(--text);
+}
+
+.sidebar-tool-item:hover > svg {
+  opacity: 1;
+}
+
+.sidebar-tool-item[aria-current="page"] {
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  color: var(--text);
+  font-weight: 550;
+}
+
+.sidebar-tool-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 5px;
+  inset-inline-start: 0;
+  width: 2.5px;
+  border-radius: var(--corner-pill);
+  background: var(--accent);
+}
+
+.sidebar-tool-item[aria-current="page"] > svg {
+  opacity: 1;
+}
+
+.app-shell .explorer .project-views > button,
+.app-shell .explorer .project-views .rail-tools > .rail-button {
+  position: relative;
   gap: 9px;
-  min-height: 30px;
+  min-height: 31px;
   padding: 5px 9px;
-  border-radius: 0;
+  border: 0;
+  border-radius: var(--corner-sm);
   color: var(--muted);
   font-size: 13px;
+  font-weight: 450;
+  transition:
+    background-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease);
 }
 
 /* A long single word (German "Projektwerkzeuge") breaks inside a narrow explorer, never past it. */
@@ -207,20 +443,52 @@
   hyphens: auto;
 }
 
-.app-shell .explorer .project-views > button:hover {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+.app-shell .explorer .project-views > button:hover,
+.app-shell .explorer .project-views .rail-tools > .rail-button:hover {
+  background: var(--ds-hover, color-mix(in srgb, var(--text) 7%, transparent));
   color: var(--text);
 }
 
-/* The open page is the current position: an edge rule, not a tint. */
-.app-shell .explorer .project-views > button[aria-current="page"] {
-  background: transparent;
+/* The open page is marked by a subtle accent tint and a crisp rounded edge pill. */
+.app-shell .explorer .project-views > button[aria-current="page"],
+.app-shell .explorer .project-views .rail-tools > .rail-button.active {
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
   color: var(--text);
-  box-shadow: inset 2px 0 0 var(--accent);
+  font-weight: 550;
 }
 
-.app-shell .explorer .project-views > button[aria-current="page"] svg {
+.app-shell .explorer .project-views > button[aria-current="page"]::before,
+.app-shell .explorer .project-views .rail-tools > .rail-button.active::before {
+  content: "";
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: 0;
+  width: 2.5px;
+  border-radius: var(--corner-pill);
+  background: var(--accent);
+}
+
+.project-views > button[aria-current="page"] svg,
+.rail-tools > .rail-button.active svg {
   color: var(--accent);
+}
+
+.app-shell .explorer .add-project {
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 9px;
+  border-radius: var(--corner-sm);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 450;
+  transition:
+    background-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease);
+}
+
+.app-shell .explorer .add-project:hover:not(:disabled) {
+  background: var(--ds-hover);
+  color: var(--text);
 }
 
 /* ------------------------------------------------------------------ *
@@ -231,7 +499,8 @@
    below it, the way an open editor tab joins the editor. */
 .app-shell .workspace-shell .session-tabs {
   gap: 0;
-  min-height: 40px;
+  min-height: 38px;
+  border-bottom-color: var(--ds-border-subtle, var(--border));
 }
 
 /* The open session's bar under its tab: the open tab and the bar share the work surface, so the
@@ -242,8 +511,8 @@
   align-items: center;
   gap: 10px;
   min-height: 36px;
-  padding: 0 10px 0 6px;
-  border-bottom: 1px solid var(--border);
+  padding: 0 10px 0 8px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   background: var(--base);
 }
 .app-shell .workspace-shell .session-bar-end {
@@ -255,12 +524,16 @@
 }
 
 .app-shell .workspace-shell .session-tab {
+  position: relative;
   border-top: 2px solid transparent;
+  border-inline-end-color: var(--ds-border-subtle, var(--border));
   color: var(--muted);
+  padding-inline-end: 6px;
 }
 
 .app-shell .workspace-shell .session-tab:hover {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  background: var(--ds-hover, color-mix(in srgb, var(--text) 6%, transparent));
+  color: var(--text);
 }
 
 /* The open tab joins the panel below it: it covers the strip's rule and
@@ -274,6 +547,44 @@
   color: var(--text);
 }
 
+.app-shell .workspace-shell .session-tab.active-session-tab .session-tab-label > svg {
+  color: var(--accent);
+}
+
+.app-shell .workspace-shell .session-tab-live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--corner-pill);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 24%, transparent);
+  flex: none;
+}
+
+.app-shell .workspace-shell .session-tab-close {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--subtle);
+  opacity: 0.45;
+  transition:
+    opacity 120ms var(--ds-ease),
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
+}
+
+.app-shell
+  .workspace-shell
+  .session-tab:is(:hover, :focus-within, .active-session-tab)
+  .session-tab-close {
+  opacity: 0.85;
+}
+
+.app-shell .workspace-shell .session-tab-close:hover {
+  opacity: 1;
+}
+
 /* The panel below the strip carries no rule of its own: the strip's rule
    is the divider, and the open tab interrupts it. */
 .app-shell .workspace-shell .session-workspace.focused-session {
@@ -281,12 +592,14 @@
 }
 
 .app-shell .workspace-shell .session-tab-label {
-  padding: 9px 8px 9px 12px;
+  padding: 8px 6px 8px 12px;
   font-size: 12.5px;
+  font-weight: 450;
 }
 
 .app-shell .workspace-shell .session-tab.active-session-tab .session-tab-label {
   color: var(--text);
+  font-weight: 550;
 }
 
 .app-shell .workspace-shell .session-view-slot .workspace-tabs {
@@ -294,26 +607,56 @@
   min-width: 0;
   gap: 2px;
   padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.app-shell .workspace-shell .session-view-slot .workspace-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.workspace-tabs-divider {
+  width: 1px;
+  height: 15px;
+  margin-inline: 4px;
+  flex: none;
+  background: var(--ds-border-subtle, var(--border));
 }
 
 .app-shell .workspace-shell .session-view-slot .workspace-tabs button {
-  min-height: 26px;
-  padding: 4px 10px;
-  border-radius: 0;
+  position: relative;
+  flex: none;
+  min-height: 28px;
+  padding: 4px 9px;
+  border-radius: var(--corner-sm);
   color: var(--muted);
   font-size: 12.5px;
+  font-weight: 450;
+  white-space: nowrap;
 }
 
 .app-shell .workspace-shell .session-view-slot .workspace-tabs button:hover {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background: var(--ds-hover, color-mix(in srgb, var(--text) 7%, transparent));
   color: var(--text);
 }
 
-/* The open view is the current position: an edge rule, not a filled chip. */
+/* The open view is marked by a subtle pill indicator on the bottom edge. */
 .app-shell .workspace-shell .session-view-slot .workspace-tabs button.chosen-tab {
   background: transparent;
   color: var(--text);
-  box-shadow: inset 0 -2px 0 var(--accent);
+  font-weight: 550;
+  box-shadow: none;
+}
+
+.app-shell .workspace-shell .session-view-slot .workspace-tabs button.chosen-tab::after {
+  content: "";
+  position: absolute;
+  inset-inline: 8px;
+  bottom: -4px;
+  height: 2px;
+  border-radius: var(--corner-pill);
+  background: var(--accent);
 }
 
 .app-shell .workspace-shell .session-view-slot .workspace-tabs button.chosen-tab svg {
@@ -463,20 +806,35 @@
  * ------------------------------------------------------------------ */
 
 /* The tree is an editor's file tree: one row per entry, the open file
-   marked by an edge rule rather than a filled row. */
+   marked by a subtle accent tint and rounded left edge indicator. */
 .app-shell .file-tree-row {
+  position: relative;
+  margin-inline: 6px;
+  width: calc(100% - 12px);
+  border-radius: var(--corner-sm);
   color: var(--muted);
 }
 
 .app-shell .file-tree-row:hover {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background: var(--ds-hover, color-mix(in srgb, var(--text) 7%, transparent));
   color: var(--text);
 }
 
 .app-shell .file-tree-row.selected {
-  background: transparent;
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
   color: var(--text);
-  box-shadow: inset 2px 0 0 var(--accent);
+  font-weight: 550;
+  box-shadow: none;
+}
+
+.app-shell .file-tree-row.selected::before {
+  content: "";
+  position: absolute;
+  inset-block: 5px;
+  inset-inline-start: 0;
+  width: 2.5px;
+  border-radius: var(--corner-pill);
+  background: var(--accent);
 }
 
 .app-shell .file-tree-row.selected > :where(svg) {

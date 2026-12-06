@@ -1,6 +1,7 @@
 import type { InputReader, SlashCommand, ThemePresetId } from '@wrongstack/contracts/types';
 import { THEME_PRESET_IDS, THEME_PRESET_META } from '@wrongstack/contracts/types';
 import { color, writeOut } from '@wrongstack/core/utils';
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type { SlashCommandContext } from './command-context.js';
 
 interface ThemeOption {
@@ -107,7 +108,7 @@ export function truncateDesc(desc: string, columns: number, active: boolean): st
   const budget = Math.max(0, columns - 26 - markWidth);
   if (desc.length <= budget) return desc;
   if (budget <= 1) return '…';
-  return `${desc.slice(0, budget - 1)}…`;
+  return truncateSafe(desc, budget);
 }
 
 /** Interactive terminal picker using arrow keys (↑↓) and Enter to select a theme. */

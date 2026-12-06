@@ -7,10 +7,10 @@
   display: flex;
   width: 100%;
   min-width: 56px;
-  height: 6px;
+  height: 7px;
   overflow: hidden;
   border-radius: var(--corner-pill);
-  background: color-mix(in srgb, var(--border) 70%, transparent);
+  background: var(--ds-sunken, color-mix(in srgb, var(--border) 70%, transparent));
 }
 .tool-stats-ratio .ok {
   background: hsl(var(--ws-success));
@@ -44,8 +44,13 @@
   grid-template-columns: minmax(0, 1.4fr) minmax(56px, 1fr) auto;
   align-items: center;
   gap: 10px;
-  padding: 5px 0;
+  padding: 5px 8px;
+  border-radius: var(--corner-sm);
   font-size: 11px;
+  transition: background-color 120ms var(--ds-ease);
+}
+.tool-stats-rows li:hover {
+  background: var(--ds-hover, transparent);
 }
 .tool-stats-rows li > :first-child {
   min-width: 0;

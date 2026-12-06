@@ -60,29 +60,40 @@
   margin-bottom: 24px;
 }
 .recovery-metrics article {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  padding: 15px;
-  background: var(--raised);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  padding: 15px 16px;
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
 }
 .recovery-metrics span {
   display: block;
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--subtle);
+  margin-bottom: 6px;
 }
 .recovery-metrics strong {
   font-size: 22px;
-  font-weight: 500;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 .recovery-checkpoints,
 .recovery-events,
 .recovery-tools,
 .recovery-files,
 .recovery-outcome {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  background: var(--raised);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   padding: 20px;
   margin-bottom: 20px;
   min-width: 0;
@@ -101,7 +112,7 @@
   align-items: center;
   gap: 14px;
   padding: 16px 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
 }
 .recovery-checkpoints > :where(article) > div {
   flex: 1;
@@ -126,10 +137,13 @@
   height: 30px;
   display: grid;
   place-items: center;
-  background: var(--base);
+  background: color-mix(in oklab, var(--accent-soft) 55%, var(--ds-sunken, var(--base)));
+  border: 1px solid var(--accent-border);
   color: var(--accent);
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .recovery-detail-grid {
   display: grid;

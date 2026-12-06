@@ -165,4 +165,13 @@ describe('truncateDesc (narrow-terminal wrap guard)', () => {
   it('clamps the budget to 0 on an impossibly narrow terminal and returns the ellipsis', () => {
     expect(truncateDesc('x'.repeat(50), 20, false)).toBe('…');
   });
+
+  it('never cuts an emoji in half when the budget lands between its surrogates', () => {
+    // columns 60 → budget 34 → slice(0, 33): the emoji's high half sits at index 32.
+    const out = truncateDesc(`${'x'.repeat(32)}😀 tail text`, 60, false);
+    expect(out).not.toMatch(
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/,
+    );
+    expect(out).toBe(`${'x'.repeat(32)}…`);
+  });
 });

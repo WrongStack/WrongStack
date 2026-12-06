@@ -458,6 +458,10 @@
     "packages/cli/src/config-history.ts": [
       "MAX_CONFIG_HISTORY_ENTRIES"
     ],
+    "packages/cli/src/desktop/desktop-system.ts": [
+      "diskImageTarget",
+      "linuxInstallArgv"
+    ],
     "packages/cli/src/fleet-statusline.ts": [
       "renderFleetLine"
     ],
@@ -620,6 +624,13 @@
     "packages/cli/src/subcommands/handlers/sage.ts": [
       "findExecutableOnPath"
     ],
+    "packages/cli/src/subcommands/handlers/up.ts": [
+      "DEFAULT_UP_HOST",
+      "DEFAULT_UP_HQ_PORT",
+      "DEFAULT_UP_WEBUI_PORT",
+      "parseUpArgs",
+      "runUpCommand"
+    ],
     "packages/cli/src/terminal-format.ts": [
       "terminalFormattingEnabled"
     ],
@@ -754,6 +765,9 @@
     ],
     "packages/core/src/execution/autonomy-brain.ts": [
       "quickDecide"
+    ],
+    "packages/core/src/execution/compaction-reporting-support.ts": [
+      "MAX_DIGEST_LOG_CHARS"
     ],
     "packages/core/src/execution/compaction-token-estimation.ts": [
       "tokensFromAnchor"
@@ -1476,6 +1490,9 @@
       "adrDocsFileName",
       "adrDocsIndexEntry",
       "renderAdrDocument"
+    ],
+    "packages/runtime/src/portable-commands/git.ts": [
+      "truncateGitSummary"
     ],
     "packages/runtime/src/portable-commands/tuneup-report.ts": [
       "checkConfigDoctor",

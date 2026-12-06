@@ -6,7 +6,7 @@
   gap: 12px;
   padding-bottom: 17px;
   margin-bottom: 14px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
 }
 .memory-systems > button {
   display: flex;
@@ -15,13 +15,26 @@
   text-align: left;
   padding: 13px 17px;
   min-width: 270px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
   color: var(--subtle);
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease);
+}
+.memory-systems > button:hover {
+  border-color: var(--ds-border-strong, var(--border));
+  color: var(--text);
 }
 .memory-systems > button[aria-current] {
   border-color: var(--accent);
-  background: var(--accent-soft);
+  background: color-mix(in oklab, var(--accent-soft) 60%, var(--ds-raised, var(--raised)));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent),
+    var(--ds-shadow-xs, none);
   color: var(--accent);
 }
 .memory-systems strong {
@@ -37,7 +50,7 @@
 }
 .sage-workspace-nav {
   display: flex;
-  gap: 5px;
+  gap: 6px;
   align-items: center;
   flex-wrap: wrap;
   margin-bottom: 24px;
@@ -46,14 +59,22 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 11px;
+  padding: 6px 12px;
   color: var(--muted);
   font-size: 12px;
-  border-radius: var(--corner-xs);
+  font-weight: 500;
+  border-radius: 999px;
+  transition:
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
+}
+.sage-workspace-nav > button:hover {
+  background: var(--ds-hover, transparent);
+  color: var(--text);
 }
 .sage-workspace-nav > button[aria-current] {
   color: var(--accent);
-  background: var(--accent-soft);
+  background: color-mix(in oklab, var(--accent-soft) 65%, var(--ds-raised, transparent));
 }
 .project-knowledge :where(.memory-studio > .studio-heading) h1 {
   font-size: 31px;

@@ -1,23 +1,43 @@
 .conversation-appearance-toggles {
-  display: grid;
-  gap: 14px;
-  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 660px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
+  overflow: hidden;
 }
 .conversation-appearance-toggles label {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   cursor: pointer;
+  transition: background-color 140ms var(--ds-ease);
+}
+.conversation-appearance-toggles label:last-child {
+  border-bottom: 0;
+}
+.conversation-appearance-toggles label:hover {
+  background: var(--ds-hover, transparent);
 }
 .conversation-appearance-toggles label input {
-  margin-top: 4px;
+  margin-top: 2px;
 }
 .conversation-appearance-toggles label span {
   display: grid;
   gap: 3px;
 }
+.conversation-appearance-toggles label strong {
+  font-size: 13px;
+  font-weight: 560;
+}
 .conversation-appearance-toggles small {
-  color: var(--subtle);
+  color: var(--muted);
+  font-size: 12px;
   line-height: 1.5;
 }
 .composer-fold-controls {

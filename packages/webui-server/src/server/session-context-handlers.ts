@@ -27,6 +27,7 @@ import {
   type RequestResidency,
   repairToolUseAdjacency,
 } from '@wrongstack/core/utils';
+import { resetAcpLeaderSession } from '@wrongstack/runtime/acp-leader-host';
 import {
   applyContextEditorProposal,
   buildContextEditorSnapshot,
@@ -108,6 +109,12 @@ export function createSessionContextHandlers(
       target.clearMemoryEvidence?.();
       target.readFiles.clear();
       target.fileMtimes.clear();
+      await Promise.allSettled([
+        resetAcpLeaderSession(targetId),
+        ...(target.session?.id && target.session.id !== targetId
+          ? [resetAcpLeaderSession(target.session.id)]
+          : []),
+      ]);
       result(ws, true, 'Context cleared');
       // The reset must describe AND name the session that was CLEARED. Built
       // without a sessionId override the payload describes the FOREGROUND

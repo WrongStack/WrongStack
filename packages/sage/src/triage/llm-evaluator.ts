@@ -382,7 +382,11 @@ function parseEvaluation(raw: string): LlmEvaluation {
 
 function truncate(text: string, maxLen: number): string {
   if (text.length <= maxLen) return text;
-  return text.slice(0, maxLen - 3) + '...';
+  // The prompt goes to a model as JSON: never end on the high half of a surrogate pair.
+  let end = maxLen - 3;
+  const last = text.charCodeAt(end - 1);
+  if (end > 0 && last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${text.slice(0, end)}...`;
 }
 
 function daysSince(iso: string): number {

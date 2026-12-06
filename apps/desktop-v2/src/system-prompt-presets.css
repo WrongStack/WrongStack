@@ -10,9 +10,13 @@
 .prompt-preset-variant {
   display: grid;
   gap: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  padding: 12px 14px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
+  padding: 14px 16px;
 }
 .prompt-preset-variant label,
 .prompt-preset-new label,
@@ -49,6 +53,10 @@
   max-height: 320px;
   overflow: auto;
   white-space: pre-wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  background: var(--ds-sunken, var(--base));
   font-size: 12px;
 }
 .prompt-preset-issues {

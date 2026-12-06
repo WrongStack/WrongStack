@@ -56,12 +56,12 @@ export function ProjectViews({ vm }: { vm: DesktopController }) {
                 </Button>
                 <TooltipHint label={t('explorer.newSession')}>
                   <Button
-                    variant="icon"
-                    size="icon-md"
+                    variant="outline"
+                    size="icon-sm"
                     aria-label={t('explorer.newSession')}
                     onClick={() => newSession(p.id)}
                   >
-                    <Plus size={16} />
+                    <Plus size={15} />
                   </Button>
                 </TooltipHint>
               </footer>

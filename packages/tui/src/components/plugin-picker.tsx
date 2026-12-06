@@ -1,3 +1,4 @@
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type React from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
@@ -319,7 +320,7 @@ function wrapText(text: string, columns: number, maxLines: number): string[] {
     const consumed = lines.join(' ').length;
     if (consumed < joined.length) {
       const last = lines[maxLines - 1] ?? '';
-      const truncated = last.length > columns - 1 ? last.slice(0, columns - 1) + '…' : `${last}…`;
+      const truncated = last.length > columns - 1 ? truncateSafe(last, columns) : `${last}…`;
       lines[maxLines - 1] = truncated;
     }
   }

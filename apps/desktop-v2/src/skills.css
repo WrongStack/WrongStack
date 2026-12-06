@@ -28,10 +28,13 @@
   display: grid;
   gap: 2px;
   min-width: 112px;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  padding: 11px 14px;
+  border: 1px solid var(--ds-border-subtle, color-mix(in srgb, var(--border) 85%, transparent));
   border-radius: var(--corner-lg);
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
 }
 .skill-library-summary > div:first-child {
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
@@ -63,9 +66,11 @@
   align-items: start;
 }
 .skill-catalog {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
-  background: var(--raised);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
+  overflow: hidden;
   min-width: 0;
 }
 .skill-library-search {
@@ -73,8 +78,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 13px;
-  border-bottom: 1px solid var(--border);
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   color: var(--subtle);
 }
 .skill-library-search > input {

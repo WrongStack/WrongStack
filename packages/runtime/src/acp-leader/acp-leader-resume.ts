@@ -75,3 +75,17 @@ export function writeLeaderSession(
     });
   return writing.catch(() => undefined);
 }
+
+/** Forget any saved ACP agent session mapping for `sessionId` (used on `/clear`, reset, delete). */
+export function deleteLeaderSession(stateDir: string, sessionId: string): Promise<void> {
+  writing = writing
+    .catch(() => undefined)
+    .then(async () => {
+      const records = await readRecords(stateDir);
+      if (!Object.hasOwn(records, sessionId)) return;
+      delete records[sessionId];
+      await mkdir(stateDir, { recursive: true });
+      await atomicWrite(path.join(stateDir, FILE), `${JSON.stringify(records, null, 2)}\n`);
+    });
+  return writing.catch(() => undefined);
+}

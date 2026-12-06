@@ -27,12 +27,14 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  padding: 18px;
+  padding: 16px 18px;
   border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
   text-align: left;
   background: var(--ds-raised, var(--raised));
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs);
   color: var(--text);
   transition:
     border-color 150ms var(--ds-ease),
@@ -69,7 +71,7 @@
 .automation-config-section {
   margin: 24px 0;
   padding: 22px 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
 }
 .automation-config-section > header,
 .automation-environment-editor :where(header) {

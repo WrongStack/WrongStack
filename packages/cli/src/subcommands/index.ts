@@ -62,6 +62,7 @@ const loaders: Record<string, SubcommandLoader> = {
   bench: async () => (await import('./handlers/bench.js')).benchCmd,
   chronicle: async () => (await import('./handlers/chronicle.js')).chronicleCmd,
   hq: async () => (await import('./handlers/hq.js')).hqCmd,
+  up: async () => (await import('./handlers/up.js')).upCmd,
   mailbox: async () => (await import('./handlers/mailbox-serve.js')).mailboxServeCmd,
   permissions: async () => (await import('./handlers/permissions.js')).permissionsCmd,
   project: async () => (await import('./handlers/project.js')).projectCmd,

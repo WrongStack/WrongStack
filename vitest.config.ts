@@ -9,7 +9,7 @@ import { getVitestMaxWorkers } from './vitest.workers.ts';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 class BunGateSequencer extends BaseSequencer {
-  async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+  override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
     return deferSubprocessIntegration(await super.sort(files));
   }
 }

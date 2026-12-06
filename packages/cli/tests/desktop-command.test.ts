@@ -24,8 +24,10 @@ const INSTALL: DesktopInstall = {
 
 function fakeSystem(overrides: Partial<DesktopSystem> = {}): DesktopSystem & {
   calls: string[];
+  discarded: string[];
 } {
   const calls: string[] = [];
+  const discarded: string[] = [];
   const system: DesktopSystem = {
     platform: 'linux',
     arch: 'x64',
@@ -49,6 +51,16 @@ function fakeSystem(overrides: Partial<DesktopSystem> = {}): DesktopSystem & {
       calls.push(`open ${dmg}`);
       return 0;
     },
+    installLinuxPackage: async () => undefined,
+    installDiskImage: async (dmg, existing) => {
+      calls.push(`ditto ${dmg} -> ${existing ?? '(Applications)'}`);
+      return { bundle: existing ?? '/Applications/WrongStack Desktop.app' };
+    },
+    discardInstaller: (file) => {
+      discarded.push(file);
+      return true;
+    },
+    desktopOpen: () => false,
     runningEngines: () => [],
     fileDigest: () => undefined,
     stopProcess: (pid) => {
@@ -61,7 +73,7 @@ function fakeSystem(overrides: Partial<DesktopSystem> = {}): DesktopSystem & {
     },
     ...overrides,
   };
-  return Object.assign(system, { calls });
+  return Object.assign(system, { calls, discarded });
 }
 
 async function run(args: string[], system: DesktopSystem): Promise<{ code: number; out: string }> {
@@ -168,7 +180,7 @@ describe('wstack desktop — open and path', () => {
 });
 
 describe('wstack desktop install', () => {
-  it('Linux: downloads the verified package and prints the sudo command instead of running it', async () => {
+  it('Linux: downloads the verified package and prints the sudo command when no terminal can answer sudo', async () => {
     const system = fakeSystem();
     const { code, out } = await run(['install'], system);
     expect(code).toBe(0);
@@ -176,6 +188,93 @@ describe('wstack desktop install', () => {
     expect(out).toContain(
       'sudo apt install /home/ada/.wrongstack/downloads/desktop/wrongstack-desktop-1.5.0-linux-x64.deb',
     );
+  });
+
+  it('Linux on a terminal: hands the verified package to sudo apt itself', async () => {
+    const system = fakeSystem();
+    system.installLinuxPackage = async (file, format) => {
+      system.calls.push(`sudo ${format} ${file}`);
+      return 0;
+    };
+    const { code, out } = await run(['install'], system);
+    expect(code).toBe(0);
+    expect(system.calls).toEqual([
+      'download v1.5.0 wrongstack-desktop-1.5.0-linux-x64.deb',
+      'sudo deb /home/ada/.wrongstack/downloads/desktop/wrongstack-desktop-1.5.0-linux-x64.deb',
+    ]);
+    expect(out).toContain('WrongStack Desktop is installed');
+    expect(out).not.toContain('Run:');
+    expect(system.discarded).toHaveLength(1);
+  });
+
+  it('Linux: a failed sudo install exits 1 and prints the command to retry by hand', async () => {
+    const system = fakeSystem({ linuxFormat: () => 'rpm', installLinuxPackage: async () => 1 });
+    const { code, out } = await run(['install'], system);
+    expect(code).toBe(1);
+    expect(out).toContain('dnf exited with code 1.');
+    expect(system.discarded).toEqual([]);
+    expect(out).toContain(
+      'sudo dnf install /home/ada/.wrongstack/downloads/desktop/wrongstack-desktop-1.5.0-linux-x64.rpm',
+    );
+  });
+
+  it('Linux --silent never runs sudo; it prints the command', async () => {
+    const system = fakeSystem();
+    system.installLinuxPackage = async () => {
+      system.calls.push('sudo');
+      return 0;
+    };
+    const { code, out } = await run(['install', '--silent'], system);
+    expect(code).toBe(0);
+    expect(system.calls).not.toContain('sudo');
+    expect(out).toContain('sudo apt install ');
+  });
+
+  it('from `wstack update`: an unreadable or broken copy is not reinstalled, a missing one ignored', async () => {
+    const unknown = fakeSystem();
+    const first = await run(['update', '--from-update'], unknown);
+    expect(first.code).toBe(0);
+    expect(unknown.calls).toEqual([]);
+    expect(first.out).toContain('Could not read the version');
+    expect(first.out).toContain('wstack desktop update');
+
+    const broken = fakeSystem({
+      locate: () => ({ status: 'engine-missing', install: INSTALL }),
+    });
+    expect((await run(['update', '--from-update'], broken)).out).toContain('no engine beside it');
+    expect(broken.calls).toEqual([]);
+
+    const absent = fakeSystem({
+      locate: () => ({ status: 'not-installed', searched: [] }),
+    });
+    const none = await run(['update', '--from-update'], absent);
+    expect(none.code).toBe(0);
+    expect(none.out).toBe('');
+    expect(absent.calls).toEqual([]);
+  });
+
+  it('--from-update applies to update only', async () => {
+    expect((await run(['install', '--from-update'], fakeSystem())).code).toBe(2);
+  });
+
+  it('Windows from `wstack update`: quiet when Desktop is closed, the wizard when open or unknown', async () => {
+    for (const [open, flag] of [
+      [false, ' /S'],
+      [true, ''],
+      [undefined, ''],
+    ] as const) {
+      const system = fakeSystem({
+        platform: 'win32',
+        downloadDir: 'C:\\dl',
+        installedVersion: () => '1.4.0',
+        desktopOpen: () => open,
+      });
+      const { out } = await run(['update', '--from-update'], system);
+      expect(system.calls.at(-1)).toBe(
+        `setup C:\\dl/wrongstack-desktop-1.5.0-windows-x64-setup.exe${flag}`,
+      );
+      if (open !== false) expect(out).toContain('asks before closing it');
+    }
   });
 
   it('Linux rpm systems get dnf, and a path with spaces is quoted', async () => {
@@ -334,12 +433,54 @@ describe('wstack desktop install', () => {
     expect(out).toContain('exited with code 2');
   });
 
-  it('macOS: opens the disk image and explains the drag to Applications', async () => {
-    const system = fakeSystem({ platform: 'darwin', arch: 'arm64' });
+  it('macOS: copies the app over the installed bundle without a drag, then drops the .dmg', async () => {
+    const bundle = '/Applications/WrongStack Desktop.app';
+    const system = fakeSystem({
+      platform: 'darwin',
+      arch: 'arm64',
+      locate: () => ({ status: 'found', install: { ...INSTALL, bundle } }),
+    });
+    const { code, out } = await run(['install'], system);
+    expect(code).toBe(0);
+    expect(system.calls[1]).toMatch(
+      /^ditto .*wrongstack-desktop-1\.5\.0-macos-arm64\.dmg -> \/Applications\/WrongStack Desktop\.app$/,
+    );
+    expect(system.calls.some((call) => call.startsWith('open '))).toBe(false);
+    expect(out).toContain(`installed in ${bundle}`);
+    expect(system.discarded).toEqual([
+      '/home/ada/.wrongstack/downloads/desktop/wrongstack-desktop-1.5.0-macos-arm64.dmg',
+    ]);
+  });
+
+  it('macOS: a portable copy is never overwritten; a fresh install goes to Applications', async () => {
+    const system = fakeSystem({
+      platform: 'darwin',
+      arch: 'arm64',
+      locate: () => ({
+        status: 'found',
+        install: {
+          ...INSTALL,
+          source: 'portable',
+          bundle: '/repo/dist-native/x/WrongStack Desktop.app',
+        },
+      }),
+    });
+    await run(['install'], system);
+    expect(system.calls[1]).toMatch(/-> \(Applications\)$/);
+  });
+
+  it('macOS: when the automatic copy fails, it opens the disk image and explains the drag', async () => {
+    const system = fakeSystem({
+      platform: 'darwin',
+      arch: 'arm64',
+      installDiskImage: async () => ({ error: 'hdiutil attach exited with code 1' }),
+    });
     const { code, out } = await run(['install'], system);
     expect(code).toBe(0);
     expect(system.calls[1]).toMatch(/^open .*wrongstack-desktop-1\.5\.0-macos-arm64\.dmg$/);
-    expect(out).toContain('Applications');
+    expect(out).toContain('hdiutil attach exited with code 1');
+    expect(out).toContain('Drag WrongStack Desktop into Applications');
+    expect(system.discarded).toEqual([]);
   });
 
   it('a refused download (checksum) installs nothing', async () => {

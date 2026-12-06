@@ -51,11 +51,11 @@
 .mcp-task-filters :where(input, select) {
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-sm);
   font: inherit;
   font-size: 13px;
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
   color: var(--text);
 }
 .mcp-task-filters :where(input) {
@@ -69,8 +69,14 @@
   border: 1px solid var(--ds-border-subtle, var(--border));
   background: var(--ds-raised, var(--raised));
   border-radius: var(--corner-lg);
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   padding: 20px;
+  transition: border-color 140ms var(--ds-ease);
+}
+.mcp-task-list > article:hover {
+  border-color: var(--ds-border-strong, var(--border));
 }
 .mcp-task-list h3 {
   margin-bottom: 8px;
@@ -99,14 +105,17 @@
   gap: 8px;
 }
 .mcp-task-status {
-  padding: 6px 10px;
-  border-radius: var(--corner-sm);
-  font-size: 12px;
+  padding: 3px 10px;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 550;
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
 .mcp-task-status.status-failed {
   color: var(--danger);
+  border-color: color-mix(in oklab, var(--danger) 35%, transparent);
   background: var(--danger-soft);
 }
 .mcp-task-empty {

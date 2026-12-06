@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   detectAcpAgentAuth,
   discoverAcpAgents,
@@ -146,5 +147,104 @@ describe('installAcpAgent', () => {
     const result = await installAcpAgent('wrongstack');
     expect(result.ok).toBe(false);
     expect(result.error).toContain('WrongStack');
+  });
+
+  it('executes an installer resolved outside PATH in userBinDirs', async () => {
+    const home = makeTempHome();
+    const isWin = process.platform === 'win32';
+    let binDir: string;
+    let baseEnv: NodeJS.ProcessEnv;
+
+    if (isWin) {
+      const appData = join(home, 'AppData', 'Roaming');
+      binDir = join(appData, 'npm');
+      mkdirSync(binDir, { recursive: true });
+      writeFileSync(join(binDir, 'npm.cmd'), '@echo off\r\necho INSTALLED_OK\r\nexit /b 0\r\n');
+      const systemRoot = process.env['SystemRoot'] ?? 'C:\\Windows';
+      baseEnv = {
+        PATHEXT: '.COM;.EXE;.BAT;.CMD',
+        SystemRoot: systemRoot,
+        COMSPEC: process.env['COMSPEC'] ?? join(systemRoot, 'System32', 'cmd.exe'),
+        USERPROFILE: home,
+        APPDATA: appData,
+      };
+    } else {
+      binDir = join(home, '.npm-global', 'bin');
+      mkdirSync(binDir, { recursive: true });
+      const npmBin = join(binDir, 'npm');
+      writeFileSync(npmBin, '#!/bin/sh\necho INSTALLED_OK\nexit 0\n');
+      chmodSync(npmBin, 0o755);
+      baseEnv = { HOME: home };
+    }
+
+    const control = await installAcpAgent('claude-code', {
+      env: { ...baseEnv, PATH: binDir },
+      home,
+      platform: process.platform,
+      live: null,
+    });
+    expect(control.ok).toBe(true);
+    expect(control.output).toContain('INSTALLED_OK');
+
+    const offPath = await installAcpAgent('claude-code', {
+      env: { ...baseEnv, PATH: '' },
+      home,
+      platform: process.platform,
+      live: null,
+    });
+    expect(offPath.ok).toBe(true);
+    expect(offPath.output).toContain('INSTALLED_OK');
+  });
+
+  it('uses resolvedInstaller directly for .exe on Windows and via cmd shim for .cmd', async () => {
+    const createChild = () => {
+      const child = new EventEmitter() as EventEmitter & {
+        stdout: EventEmitter & { setEncoding: (enc: string) => void };
+        stderr: EventEmitter & { setEncoding: (enc: string) => void };
+        exitCode: number | null;
+        signalCode: string | null;
+      };
+      child.stdout = Object.assign(new EventEmitter(), { setEncoding: vi.fn() });
+      child.stderr = Object.assign(new EventEmitter(), { setEncoding: vi.fn() });
+      child.exitCode = null;
+      child.signalCode = null;
+      queueMicrotask(() => {
+        child.exitCode = 0;
+        child.emit('close', 0);
+      });
+      return child;
+    };
+
+    const spawnCmd = vi.fn(() => createChild());
+    const cmdPath = 'C:\\Users\\test\\AppData\\Roaming\\npm\\npm.cmd';
+    const cmdResult = await installAcpAgent('claude-code', {
+      platform: 'win32',
+      env: {},
+      live: null,
+      resolveCommandPath: (cmd) => (cmd === 'npm' ? cmdPath : null),
+      spawnProcess: spawnCmd as never,
+    });
+    expect(cmdResult.ok).toBe(true);
+    expect(spawnCmd).toHaveBeenCalledWith(
+      expect.stringMatching(/cmd\.exe$/i),
+      ['/d', '/c', `call "${cmdPath}" "install" "-g" "@anthropic-ai/claude-code"`],
+      expect.objectContaining({ windowsVerbatimArguments: true }),
+    );
+
+    const spawnExe = vi.fn(() => createChild());
+    const exePath = 'C:\\Users\\test\\.local\\bin\\uv.exe';
+    const exeResult = await installAcpAgent('mistral-vibe', {
+      platform: 'win32',
+      env: {},
+      live: null,
+      resolveCommandPath: (cmd) => (cmd === 'uv' ? exePath : null),
+      spawnProcess: spawnExe as never,
+    });
+    expect(exeResult.ok).toBe(true);
+    expect(spawnExe).toHaveBeenCalledWith(
+      exePath,
+      ['tool', 'install', 'mistral-vibe'],
+      expect.not.objectContaining({ windowsVerbatimArguments: true }),
+    );
   });
 });

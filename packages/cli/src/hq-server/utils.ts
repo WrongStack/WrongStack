@@ -362,7 +362,11 @@ export function truncateHqSummary(value: unknown, maxLength: number): string | u
   // ellipsis rather than overflow.
   const suffix = `…[truncated:${value.length - maxLength}]`;
   if (maxLength <= suffix.length) return '…';
-  const prefixLen = maxLength - suffix.length;
+  let prefixLen = maxLength - suffix.length;
+  // Never end the prefix on the high half of a surrogate pair: the summary goes out over the
+  // HQ websocket as JSON, where a lone `\udXXX` escape is ill-formed.
+  const last = value.charCodeAt(prefixLen - 1);
+  if (prefixLen > 0 && last >= 0xd800 && last <= 0xdbff) prefixLen -= 1;
   return `${value.slice(0, prefixLen)}${suffix}`;
 }
 

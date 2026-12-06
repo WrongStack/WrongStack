@@ -17,7 +17,21 @@ wstack update
   → Set up PATH, then uninstall old global wrongstack / @wrongstack/cli packages
   → If uninstall fails: report incomplete migration and the commands to retry
   → If error: "Update check failed — check your internet connection"
+  → Standalone, on a terminal: an installed WrongStack Desktop is brought to the
+    same release (`wstack desktop update`, run by the new binary)
 ```
+
+When WrongStack Desktop is installed (not a portable checkout build and not a
+`WRONGSTACK_DESKTOP_APP` override), `wstack update` updates it as well, both after
+a CLI update and when the CLI is already current. The new binary runs
+`wstack desktop update --from-update`, so "up to date" means the new release. Windows
+runs the per-user setup without its wizard when Desktop is closed, and with the wizard
+(which asks before closing the app) when it is open; Linux hands the package to
+`sudo apt-get`/`dnf` (sudo asks for the password); macOS copies the app into place.
+A copy whose version or engine cannot be read is not reinstalled on every update; it
+gets a `wstack desktop update` hint instead. A Desktop failure is reported but does
+not fail the CLI update. Pass `--no-desktop` to skip it. Without a terminal (scripts,
+HQ) Desktop is left alone.
 
 Use `wstack update --check-only` (or `-c`) to report versions and migration
 guidance without installing or uninstalling anything.
@@ -29,6 +43,7 @@ cannot enable a package-manager update.
 ```text
 wstack update
 wstack update --check-only
+wstack update --no-desktop
 ```
 
 Open a new terminal after migration so it picks up the binary's PATH. On Windows,

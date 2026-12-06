@@ -64,11 +64,12 @@ dialog.modal:has(.profile-model-picker) {
   max-height: min(720px, calc(100dvh - 32px));
   min-height: min(520px, calc(100dvh - 32px));
 }
-.profile-model-picker > .model-picker-header {
+.composer-dialog.profile-model-picker > .model-picker-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin: 0;
   padding: 16px 16px 8px 20px;
 }
 .profile-model-picker > .model-picker-header h2 {

@@ -9,6 +9,7 @@
  */
 
 import { spawn } from 'node:child_process';
+import { toErrorMessage } from '@wrongstack/core/utils';
 import { type DiscoverAcpAgentsOptions, discoverAcpAgents } from './acp-agent-discovery.js';
 import { canonicalAcpAgentId, isSelfAcpAgentId } from './agent-ids.js';
 import { resolveAcpCommandPath } from './agent-on-path.js';
@@ -141,7 +142,7 @@ export function launchAcpAgentLogin(
       id,
       displayName: entry.displayName,
       command: entry.loginCommand,
-      error: err instanceof Error ? err.message : String(err),
+      error: toErrorMessage(err),
     };
   }
 }

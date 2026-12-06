@@ -77,22 +77,27 @@ that implements it is `scripts/binary/entry.mjs`. Two rules for new code:
 
 ## Desktop updater signatures
 
-Windows NSIS installers and macOS application archives carry Tauri updater
-signatures. The application embeds `plugins.updater.pubkey` and sets
+Windows NSIS installers, macOS application archives and Linux `.deb`/`.rpm`
+packages carry Tauri updater signatures. The application embeds `plugins.updater.pubkey` and sets
 `requireSignedVersion: true`, so both package bytes and the announced version
 must match the signature. These signatures do not provide Windows Authenticode
-certificates or macOS notarization. Linux `.deb` and `.rpm` updates use the
-release page and the system package manager.
+certificates or macOS notarization. On Linux the updater plugin installs the
+signed `.deb`/`.rpm` itself (`pkexec dpkg -i` / `pkexec rpm -U`, so the system
+password dialog asks); `latest.json` lists them as `linux-<arch>-deb` and
+`linux-<arch>-rpm`, so a deb install is never offered the rpm.
 
 The repository secret `TAURI_SIGNING_PRIVATE_KEY` holds the updater signing key.
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` is optional for password-protected keys.
-The reusable desktop workflow accepts these secrets explicitly; only the
-Windows/macOS installer-build step receives them. Local installer builds without
+The reusable desktop workflow accepts these secrets explicitly; the
+installer-build step receives them on every OS, and requires them on Windows and
+macOS. Local installer builds without
 the key still work, but do not emit updater payloads.
 
 `scripts/desktop-updater.mjs` collects the signed artifacts without changing
 their bytes. The release job checks every payload and its authenticated version
-against the embedded public key, requires all four Windows/macOS targets, and
+against the embedded public key, requires all four Windows/macOS targets, adds
+each Linux package that was signed (a Linux build without signatures keeps the
+release page link; a signature present must verify), and
 includes payloads, signatures and `latest.json` in `DESKTOP-SHA256SUMS`. It uploads
 the discovery manifest last, after the artifacts it names. Artifact URLs name
 the immutable release tag rather than `latest`.

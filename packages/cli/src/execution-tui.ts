@@ -12,6 +12,7 @@ import {
 } from '@wrongstack/core/storage';
 import { sessionScopedPath } from '@wrongstack/core/utils';
 import { warmInstalledAcpRuntimes } from '@wrongstack/fleet';
+import { createPromptCacheWarmer } from '@wrongstack/providers';
 import { createHostTreeFoldHooks } from '@wrongstack/runtime/commands';
 import type { createToolVisionAdapters } from '@wrongstack/runtime/vision';
 import { clearImagePreviewCache } from '@wrongstack/tui';
@@ -194,6 +195,26 @@ export async function runExecutionTui(
     askFlag,
     autoUpdate,
   } = local;
+  // Optional idle prompt-cache keep-alive pings on cache-capable providers.
+  const promptCacheWarmer = createPromptCacheWarmer({
+    enabled: config.autonomy?.promptCacheWarming?.enabled === true,
+    intervalMs: config.autonomy?.promptCacheWarming?.intervalMs,
+    maxPingsPerIdle: config.autonomy?.promptCacheWarming?.maxPingsPerIdle,
+    isEligible: () =>
+      Boolean(
+        context.provider?.capabilities?.promptCache && typeof context.provider?.warm === 'function',
+      ),
+    warm: async () => {
+      await context.provider?.warm?.(context.model);
+    },
+  });
+  const offWarmStart = events.on('agent.run.started', () => promptCacheWarmer.setBusy(true));
+  const offWarmDone = events.on('agent.run.completed', () => {
+    promptCacheWarmer.setBusy(false);
+    promptCacheWarmer.noteActivity();
+  });
+  const offWarmErr = events.on('agent.run.error', () => promptCacheWarmer.setBusy(false));
+
   let code = 0;
   agent.disableInteractiveConfirmation();
   confirmAcpLeaderThroughEvents();
@@ -394,6 +415,7 @@ export async function runExecutionTui(
         vault: vault ?? noOpVault,
         fleetStreamController,
         applyLiveSettings,
+        onPromptCacheWarmingChange: (enabled) => promptCacheWarmer.setEnabled(enabled),
       }),
       ...createThemeAdapter({ configStore, wpaths }),
       getLeaderEffort: () =>
@@ -633,6 +655,10 @@ export async function runExecutionTui(
     });
     if (spawnResult !== null) return { code, exitWith: spawnResult };
   } finally {
+    promptCacheWarmer.stop();
+    offWarmStart();
+    offWarmDone();
+    offWarmErr();
     renderer.setTuiActive(false);
     leaderAutoWake.dispose();
     offDirectorSpawned();

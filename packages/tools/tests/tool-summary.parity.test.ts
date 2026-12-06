@@ -262,4 +262,16 @@ describe('tool-summary parity (TS vs embedded browser source)', () => {
     expect(summarizeToolInput('x', 'not json at all')).toBe('not json at all');
     expect(browserSummarize('x', 'not json at all')).toBe('not json at all');
   });
+
+  it('never cuts an emoji in half when the clip lands between its surrogates (TS and browser)', () => {
+    // Non-JSON input is clipped to 120 -> slice(0, 119): the emoji's high half sits at 118.
+    const text = `${'a'.repeat(118)}😀 and more text after it`;
+    const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    const ts = summarizeToolInput('x', text);
+    const browser = browserSummarize('x', text);
+    expect(ts).not.toMatch(lone);
+    expect(browser).not.toMatch(lone);
+    expect(ts).toBe(`${'a'.repeat(118)}…`);
+    expect(browser).toBe(ts);
+  });
 });

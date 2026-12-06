@@ -1,3 +1,4 @@
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type React from 'react';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
 import { Box, Text } from '../ink.js';
@@ -205,6 +206,5 @@ function statusColor(status: ResourceMenuItem['status']): string {
 }
 
 function truncate(value: string, max: number): string {
-  if (value.length <= max) return value;
-  return `${value.slice(0, Math.max(0, max - 1))}…`;
+  return truncateSafe(value, max);
 }

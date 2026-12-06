@@ -77,4 +77,32 @@ describe('Desktop ACP client inventory', () => {
     }
     expect(detect).not.toHaveBeenCalled();
   });
+
+  // The WebUI family (`/api/acp/*`) follows the server's `requireAccessToken` policy, so a
+  // tokenless loopback server reaches it. The desktop family stays token-only on that same
+  // server; both families share the one `acpRouteOk` gate.
+  it('serves /api/acp/clients on a tokenless loopback server while /api/desktop/acp-clients stays 404', async () => {
+    const base = await serve(true, true);
+    const webui = await fetch(`${base}/api/acp/clients`);
+    expect(webui.status).toBe(200);
+    expect(webui.headers.get('Cache-Control')).toBe('no-store');
+    expect(await webui.json()).toMatchObject({ clients: [{ id: 'zed' }] });
+    expect(detect).toHaveBeenCalledOnce();
+
+    detect.mockClear();
+    const desktop = await fetch(`${base}/api/desktop/acp-clients`);
+    expect(desktop.status).toBe(404);
+    expect(detect).not.toHaveBeenCalled();
+  });
+
+  it('keeps /api/acp/clients behind the token when the server requires one', async () => {
+    const base = await serve(true);
+    expect((await fetch(`${base}/api/acp/clients`)).status).toBe(401);
+    expect(detect).not.toHaveBeenCalled();
+    const ok = await fetch(`${base}/api/acp/clients`, {
+      headers: { 'X-WS-Token': 'fixture-token' },
+    });
+    expect(ok.status).toBe(200);
+    expect(detect).toHaveBeenCalledOnce();
+  });
 });

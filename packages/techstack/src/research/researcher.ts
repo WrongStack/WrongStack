@@ -201,7 +201,12 @@ function renderSources(results: readonly ResearchSearchResult[]): string {
 
 function truncate(value: string, max: number): string {
   const clean = value.replace(/\s+/g, ' ').trim();
-  return clean.length <= max ? clean : `${clean.slice(0, max)}…`;
+  if (clean.length <= max) return clean;
+  // The prompt goes to a model as JSON: never end on the high half of a surrogate pair.
+  let end = max;
+  const last = clean.charCodeAt(end - 1);
+  if (end > 0 && last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${clean.slice(0, end)}…`;
 }
 
 function buildPrompt(

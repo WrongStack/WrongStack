@@ -1,3 +1,4 @@
+import { toErrorMessage } from '@wrongstack/core/utils/error';
 import {
   Activity,
   AlertTriangle,
@@ -197,7 +198,7 @@ export function AcpClientsPage({ http, onOpenExternal, onNavigate }: AcpPageProp
         setBridgeServers(acp.bridge?.servers ?? ['codebase-index', 'sage', 'mailbox', 'kanban']);
         setIndexSurface(acp.bridge?.indexSurface ?? 'mcp');
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(toErrorMessage(err));
       } finally {
         setLoading(false);
       }
@@ -244,7 +245,7 @@ export function AcpClientsPage({ http, onOpenExternal, onNavigate }: AcpPageProp
         });
       }
     } catch (err) {
-      setBanner({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      setBanner({ ok: false, text: toErrorMessage(err) });
     } finally {
       setLoggingInId(null);
     }
@@ -281,7 +282,7 @@ export function AcpClientsPage({ http, onOpenExternal, onNavigate }: AcpPageProp
         });
       }
     } catch (err) {
-      setBanner({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      setBanner({ ok: false, text: toErrorMessage(err) });
     } finally {
       setProbingId(null);
     }
@@ -307,7 +308,7 @@ export function AcpClientsPage({ http, onOpenExternal, onNavigate }: AcpPageProp
         setBanner({ ok: false, text: res.error || `Failed to install ${agent.displayName}` });
       }
     } catch (err) {
-      setBanner({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      setBanner({ ok: false, text: toErrorMessage(err) });
     } finally {
       setInstallingId(null);
     }
@@ -331,7 +332,7 @@ export function AcpClientsPage({ http, onOpenExternal, onNavigate }: AcpPageProp
       await load();
       return true;
     } catch (err) {
-      setBanner({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      setBanner({ ok: false, text: toErrorMessage(err) });
       return false;
     } finally {
       setSavingConfig(false);

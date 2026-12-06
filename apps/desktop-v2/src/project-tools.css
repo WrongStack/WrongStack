@@ -4,8 +4,10 @@
 
 .project-tools-group h3 {
   margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 11px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
+  color: var(--subtle);
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -16,7 +18,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: 16px 18px;
+  gap: 16px 20px;
 }
 @media (max-width: 619px) {
   .project-tools-menu.launcher {
@@ -26,25 +28,29 @@
 .project-tools-menu.launcher .project-tools-items {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 .project-tools-menu.launcher .project-tool {
   display: flex;
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 7px 9px;
+  padding: 6px 8px;
   border-radius: var(--corner-sm);
   color: var(--text);
-  font-size: 13px;
+  font-size: 12.5px;
   text-align: left;
+  transition:
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
 }
 .project-tools-menu.launcher .project-tool:hover {
-  background: var(--accent-soft);
+  background: var(--ds-hover, var(--accent-soft));
 }
 .project-tools-menu.launcher .project-tool[aria-current="page"] {
   background: var(--accent-soft);
   color: var(--accent-ink);
+  font-weight: 550;
 }
 .project-tools-menu.launcher .project-tool > svg {
   flex-shrink: 0;

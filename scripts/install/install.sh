@@ -7,10 +7,12 @@
 #   WSTACK_VERSION      release to install, e.g. 1.0.21 (default: latest)
 #   WSTACK_INSTALL_DIR  target directory (default: ~/.wrongstack/bin)
 #   WSTACK_DOWNLOAD_BASE  mirror serving the release assets (overrides the version URL)
+#   WSTACK_NO_MODIFY_PATH=1  leave shell rc files untouched (print the PATH line instead)
 #
 # Downloads the single self-contained executable for this platform, verifies
 # it against the release's SHA256SUMS and installs it as `wstack` with a
-# `wrongstack` alias. No Node.js or npm is required.
+# `wrongstack` alias, and adds its directory to PATH in your shell's rc file.
+# No Node.js or npm is required.
 set -eu
 
 REPO="WrongStack/WrongStack"
@@ -115,44 +117,56 @@ version=$("$INSTALL_DIR/wstack" version 2>/dev/null) || fail 'the installed bina
 [ -n "$version" ] || fail 'the installed binary returned no version; legacy packages have not been removed'
 printf '\nInstalled %s → %s/wstack\n' "${version:-wstack}" "$INSTALL_DIR"
 
+# Put the install directory on the next shell's PATH (the installer cannot change its parent
+# shell). WSTACK_NO_MODIFY_PATH=1 leaves the rc files alone and prints the line instead.
 case ":$PATH:" in
-  *":$INSTALL_DIR:"*) ;;
-  *)
-    shell_name=$(basename "${SHELL:-sh}")
-    case "$shell_name" in
-      zsh) rc="$HOME/.zshrc" ;;
-      bash) rc="$HOME/.bashrc" ;;
-      fish) rc="$HOME/.config/fish/config.fish" ;;
-      *) rc="$HOME/.profile" ;;
-    esac
-    printf '\n%s is not on your PATH. Add it with:\n' "$INSTALL_DIR"
-    if [ "$shell_name" = fish ]; then
-      printf '  fish_add_path %s\n' "$INSTALL_DIR"
-    else
-      printf '  echo '\''export PATH="%s:$PATH"'\'' >> %s\n' "$INSTALL_DIR" "$rc"
+  *":$INSTALL_DIR:"*) path_known=1 ;;
+  *) path_known=0 ;;
+esac
+shell_name=$(basename "${SHELL:-sh}")
+case "$shell_name" in
+  zsh) rc="$HOME/.zshrc" ;;
+  bash)
+    rc="$HOME/.bashrc"
+    if [ "$os" = darwin ]; then
+      # macOS Terminal opens login shells, which read only the first of these that exists.
+      # Creating ~/.bash_profile beside an existing ~/.profile would stop ~/.profile loading.
+      rc="$HOME/.bash_profile"
+      for candidate in "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"; do
+        if [ -f "$candidate" ]; then
+          rc="$candidate"
+          break
+        fi
+      done
     fi
     ;;
+  fish) rc="$HOME/.config/fish/config.fish" ;;
+  *) rc="$HOME/.profile" ;;
 esac
-
-# A migration must leave the command reachable after removing the old shims.
-# The child installer cannot change its parent shell; persist the next shell's PATH.
-if [ -n "${WSTACK_MIGRATION:-}" ]; then
-  shell_name=$(basename "${SHELL:-sh}")
-  case "$shell_name" in
-    zsh) rc="$HOME/.zshrc" ;;
-    bash) rc="$HOME/.bashrc" ;;
-    fish) rc="$HOME/.config/fish/config.fish"; mkdir -p "$(dirname "$rc")" ;;
-    *) rc="$HOME/.profile" ;;
-  esac
-  quoted_dir=$(printf '%s' "$INSTALL_DIR" | sed "s/'/'\\\\''/g")
-  if [ "$shell_name" = fish ]; then
-    path_line="fish_add_path --prepend '$quoted_dir'"
+quoted_dir=$(printf '%s' "$INSTALL_DIR" | sed "s/'/'\\\\''/g")
+if [ "$shell_name" = fish ]; then
+  path_line="fish_add_path --prepend '$quoted_dir'"
+else
+  path_line="export PATH='$quoted_dir':\$PATH"
+fi
+if [ -n "${WSTACK_NO_MODIFY_PATH:-}" ] && [ -z "${WSTACK_MIGRATION:-}" ]; then
+  if [ "$path_known" = 0 ]; then
+    printf '\n%s is not on your PATH. Add this line to %s:\n  %s\n' "$INSTALL_DIR" "$rc" "$path_line"
+  fi
+elif grep -Fqx "$path_line" "$rc" 2>/dev/null; then
+  [ "$path_known" = 1 ] || printf '\n%s already puts %s on PATH; open a new terminal to use wstack.\n' "$rc" "$INSTALL_DIR"
+elif [ "$path_known" = 0 ] || [ -n "${WSTACK_MIGRATION:-}" ]; then
+  mkdir -p "$(dirname "$rc")"
+  if printf '\n%s\n' "$path_line" >> "$rc" 2>/dev/null; then
+    reload=". $rc"
+    [ "$shell_name" != fish ] || reload="source $rc"
+    printf '\nAdded %s to PATH in %s. Open a new terminal, or run: %s\n' "$INSTALL_DIR" "$rc" "$reload"
   else
-    path_line="export PATH='$quoted_dir':\$PATH"
+    printf '\nCould not write %s. Add this line to it:\n  %s\n' "$rc" "$path_line" >&2
   fi
-  if ! grep -Fqx "$path_line" "$rc" 2>/dev/null; then
-    printf '\n%s\n' "$path_line" >> "$rc"
-  fi
+fi
+# A migration must leave the command reachable in this run too (it removes the old shims next).
+if [ -n "${WSTACK_MIGRATION:-}" ]; then
   PATH="$INSTALL_DIR:$PATH"
   export PATH
 fi

@@ -122,8 +122,15 @@ export function extractJsonWithArray(text: string, key: string): Record<string, 
   return null;
 }
 
-const str = (value: unknown, max = MAX_TEXT_CHARS): string | undefined =>
-  typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined;
+/** Trimmed string capped at `max` UTF-16 units, never ending on the high half of a pair. */
+const str = (value: unknown, max = MAX_TEXT_CHARS): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.length <= max) return trimmed;
+  const last = trimmed.charCodeAt(max - 1);
+  return trimmed.slice(0, last >= 0xd800 && last <= 0xdbff ? max - 1 : max);
+};
 
 function pick(item: Record<string, unknown>, ...keys: string[]): unknown {
   for (const key of keys) if (item[key] !== undefined) return item[key];

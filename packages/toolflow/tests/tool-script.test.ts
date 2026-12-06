@@ -305,10 +305,13 @@ describe('tool_script', () => {
 
   it('holds a script to its memory limit', async () => {
     const h = harness(echo);
+    // The script has to fill the whole 64 MiB guard before QuickJS throws, which takes about 5.6 s
+    // on an idle machine and longer when the suite runs in parallel. Its allocation is the thing
+    // under test, so the budget is raised here instead of shrinking it.
     await expect(h.run(`const a = []; while (true) a.push('x'.repeat(1 << 20));`)).rejects.toThrow(
       /out of memory/,
     );
-  });
+  }, 60_000);
 
   it('refuses calls past max_calls and a script inside a script', async () => {
     const h = harness(echo);

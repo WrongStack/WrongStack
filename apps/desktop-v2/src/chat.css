@@ -7,14 +7,24 @@
 .copy-button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 7px;
-  border: 1px solid var(--border);
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-xs);
+  background: transparent;
   color: var(--muted);
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: 0;
+  transition:
+    background-color 130ms var(--ds-ease),
+    border-color 130ms var(--ds-ease),
+    color 130ms var(--ds-ease);
+}
+.copy-button:hover:not(:disabled) {
+  border-color: var(--ds-border-strong, var(--border));
+  background: var(--ds-hover, var(--raised));
+  color: var(--text);
 }
 .markdown-content {
   white-space: normal;
@@ -57,8 +67,10 @@
   margin: 5px 0;
 }
 .markdown-content blockquote {
-  border-left: 2px solid var(--accent);
-  padding: 1px 16px;
+  border-left: 2.5px solid var(--accent);
+  border-radius: 0 var(--corner-sm) var(--corner-sm) 0;
+  background: color-mix(in oklab, var(--accent) 5%, transparent);
+  padding: 6px 14px;
   color: var(--muted);
 }
 .markdown-content a,
@@ -93,7 +105,9 @@ button.text-link:has(> svg) {
   border-radius: var(--corner-md);
   overflow: hidden;
   margin: 16px 0;
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs);
 }
 .code-block-toolbar {
   display: flex;
@@ -147,9 +161,17 @@ button.text-link:has(> svg) {
 }
 .markdown-table th {
   background: var(--ds-raised, var(--raised));
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--subtle);
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.markdown-table tbody tr {
+  transition: background-color 120ms var(--ds-ease);
+}
+.markdown-table tbody tr:hover {
+  background: var(--ds-hover, transparent);
 }
 .markdown-image {
   display: inline-flex;

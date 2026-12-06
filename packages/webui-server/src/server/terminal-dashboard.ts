@@ -186,7 +186,12 @@ function formatElapsed(ms: number): string {
 
 function truncate(plain: string, maxWidth: number): string {
   if (maxWidth <= 0 || plain.length <= maxWidth) return plain;
-  return maxWidth <= 1 ? plain.slice(0, Math.max(0, maxWidth)) : `${plain.slice(0, maxWidth - 1)}…`;
+  if (maxWidth <= 1) return plain.slice(0, Math.max(0, maxWidth));
+  // Never end on the high half of a surrogate pair: a lone half prints as U+FFFD.
+  let end = maxWidth - 1;
+  const last = plain.charCodeAt(end - 1);
+  if (last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${plain.slice(0, end)}…`;
 }
 
 function compactStatus(status: string): string {

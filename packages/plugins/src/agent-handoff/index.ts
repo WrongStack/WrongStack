@@ -103,7 +103,12 @@ function readConfig(raw: unknown): AgentHandoffConfig {
 // ---------------------------------------------------------------------------
 
 function truncate(s: string, max: number): string {
-  return s.length > max ? s.slice(0, max) + `\n\n[truncated ${s.length - max} chars]` : s;
+  if (s.length <= max) return s;
+  // The note is a mailbox message (JSON on the wire): never end on the high half of a pair.
+  let end = max;
+  const last = s.charCodeAt(end - 1);
+  if (end > 0 && last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${s.slice(0, end)}\n\n[truncated ${s.length - end} chars]`;
 }
 
 function hashString(s: string): string {

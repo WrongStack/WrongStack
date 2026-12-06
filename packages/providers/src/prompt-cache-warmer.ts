@@ -2,6 +2,7 @@ import {
   DEFAULT_CACHE_WARMING_INTERVAL_MS,
   DEFAULT_CACHE_WARMING_MAX_PINGS,
 } from '@wrongstack/contracts/types';
+import { toErrorMessage } from '@wrongstack/core/utils';
 
 /**
  * Idle prompt-cache keep-alive controller for eligible LLM sessions.
@@ -109,7 +110,7 @@ export function createPromptCacheWarmer(opts: PromptCacheWarmerOptions): PromptC
           pingCount,
           maxPings,
           ok: false,
-          error: err instanceof Error ? err.message : String(err),
+          error: toErrorMessage(err),
         });
       }
     } finally {

@@ -60,7 +60,7 @@ import {
   untrackAcpLeader,
 } from './acp-leader-host.js';
 import { nativeCommandText, promptBlocks } from './acp-leader-prompt.js';
-import { readLeaderSession, writeLeaderSession } from './acp-leader-resume.js';
+import { deleteLeaderSession, readLeaderSession, writeLeaderSession } from './acp-leader-resume.js';
 import type { AcpModule, LeaderSession } from './acp-leader-session.js';
 import { prepareLeaderSession } from './acp-leader-session-setup.js';
 import { explicitLeaderSideModel, isLeaderTurn, leaderSideModel } from './acp-leader-side-model.js';
@@ -609,6 +609,39 @@ export class AcpLeaderProvider implements Provider {
     void leader.session.close().catch(() => {});
     void leader.fleet?.close().catch(() => {});
     void Promise.resolve(leader.projectMcp?.revoke()).catch(() => {});
+  }
+
+  /**
+   * Drop and close any live ACP agent session bound to `sessionId` and erase
+   * its resume mapping so the next prompt starts a fresh ACP session.
+   */
+  async resetSession(sessionId: string): Promise<void> {
+    const keys = [...new Set([sessionId, 'default'])];
+    const closers: Array<Promise<unknown>> = [];
+    for (const key of keys) {
+      if (key === 'default' && sessionId !== 'default' && !this.sessions.has('default')) continue;
+      const pending = this.sessions.get(key);
+      this.sessions.delete(key);
+      this.approvals.dropSession(key);
+      if (pending) {
+        closers.push(
+          pending
+            .then(async (leader) => {
+              await Promise.allSettled([
+                leader.session.close(),
+                leader.fleet?.close(),
+                Promise.resolve(leader.projectMcp?.revoke()),
+              ]);
+            })
+            .catch(() => undefined),
+        );
+      }
+    }
+    const stateDir = acpLeaderHost()?.stateDir;
+    if (stateDir) {
+      closers.push(deleteLeaderSession(stateDir, sessionId).catch(() => undefined));
+    }
+    await Promise.allSettled(closers);
   }
 
   /** The persistent agent session for this conversation, started on first use. */

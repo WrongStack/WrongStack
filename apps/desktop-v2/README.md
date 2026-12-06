@@ -42,8 +42,9 @@ With the WrongStack CLI installed, `wstack desktop` does the same from a termina
 
 - `wstack desktop install` downloads this platform's installer for the CLI's release (or
   `--version <x>`), verifies it against `DESKTOP-SHA256SUMS`, then runs it on Windows (`--silent`
-  for no wizard), opens the disk image on macOS, or prints the `sudo apt install` /
-  `sudo dnf install` command on Linux.
+  for no wizard), copies the app out of the disk image on macOS, or runs `sudo apt-get install` /
+  `sudo dnf install` on Linux (sudo asks for the password). `wstack update` also brings an
+  installed Desktop to the new release.
 - `wstack desktop` opens the installed application (or, inside a checkout, the newest portable
   build below) and refuses a copy whose engine is not beside it.
 - `wstack desktop update` installs only when the installed copy is older; `wstack desktop path`
@@ -58,18 +59,20 @@ Appearance settings let you turn checks off or choose **Check now**. **Later**
 dismisses that version; a newer version can still be offered. Development builds
 skip release checks, and network failures do not interrupt your work.
 
-Windows and macOS offer **Install & restart** for signed updater packages.
+Windows, macOS and Linux `.deb`/`.rpm` installs offer **Install & restart** for signed updater
+packages (on Linux the system password dialog asks before the package is installed).
 The application embeds the release public key and requires the package signature
-to authenticate the announced version. Desktop CI signs Windows NSIS installers
-and macOS `.app.tar.gz` archives; release publication verifies all four targets
-before uploading `latest.json`. These updater signatures are separate from
+to authenticate the announced version. Desktop CI signs Windows NSIS installers,
+macOS `.app.tar.gz` archives and Linux `.deb`/`.rpm` packages; release publication
+verifies the four Windows/macOS targets and every signed Linux package before
+uploading `latest.json`. These updater signatures are separate from
 Windows Authenticode signing and macOS notarization.
 
 Version 1.7.1 is the first release containing the updater and its public key.
 Published 1.7.0 installers predate this implementation and need a manual upgrade:
 run `wstack update`, then `wstack desktop update`. Until signed metadata is available, the notice falls back to
-the release download page. Linux `.deb` and `.rpm` builds continue to use that
-page. Restarting the application keeps the separate session host and its
+the release download page, as do Linux releases published before Linux packages
+were signed. Restarting the application keeps the separate session host and its
 conversations running. See [release signing](../../docs/release-process.md#desktop-updater-signatures).
 
 ## Projects in the left menu

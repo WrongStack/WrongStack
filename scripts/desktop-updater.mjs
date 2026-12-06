@@ -10,6 +10,17 @@ const targets = {
   'macos-arm64': ['darwin-aarch64', '.app.tar.gz', 'macos', /\.app\.tar\.gz$/],
 };
 
+/**
+ * Linux: the signed payload is the .deb / .rpm itself, installed by the updater plugin
+ * (`pkexec dpkg -i` / `rpm -U`). The plugin looks up `{os}-{arch}-{deb|rpm}`, so a deb install is
+ * never offered the rpm. Optional: a Linux build without signatures keeps the release page link.
+ */
+const linuxTargets = { 'linux-x64': 'linux-x86_64', 'linux-arm64': 'linux-aarch64' };
+const linuxPackages = [
+  ['deb', '.deb', /\.deb$/],
+  ['rpm', '.rpm', /\.rpm$/],
+];
+
 function stableVersion(version) {
   if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
     throw new Error('Expected a stable major.minor.patch version');
@@ -20,7 +31,7 @@ function stableVersion(version) {
 /** Copy Tauri's signed updater payload without changing the bytes it signed. */
 export function collectUpdaterArtifacts(bundle, output, label, version) {
   stableVersion(version);
-  if (label === 'linux-x64' || label === 'linux-arm64') return [];
+  if (linuxTargets[label]) return collectLinuxArtifacts(bundle, output, label, version);
   const target = targets[label];
   if (!target) throw new Error(`Unsupported desktop target: ${label}`);
   const [, suffix, format, pattern] = target;
@@ -34,6 +45,35 @@ export function collectUpdaterArtifacts(bundle, output, label, version) {
   copyFileSync(join(directory, name), join(output, destination));
   copyFileSync(join(directory, `${name}.sig`), join(output, `${destination}.sig`));
   return [destination, `${destination}.sig`];
+}
+
+function collectLinuxArtifacts(bundle, output, label, version) {
+  const copied = [];
+  for (const [format, suffix, pattern] of linuxPackages) {
+    const directory = join(bundle, format);
+    let names;
+    try {
+      names = readdirSync(directory).filter((name) => pattern.test(name));
+    } catch {
+      continue;
+    }
+    if (names.length !== 1) throw new Error(`Expected one ${format} package for ${label}`);
+    const name = names[0];
+    let signature;
+    try {
+      signature = readFileSync(join(directory, `${name}.sig`));
+    } catch {
+      console.warn(
+        `No updater signature for the ${label} ${format}; Linux Desktop keeps the release page link.`,
+      );
+      continue;
+    }
+    const destination = `wrongstack-desktop-${version}-${label}${suffix}`;
+    copyFileSync(join(directory, name), join(output, destination));
+    writeFileSync(join(output, `${destination}.sig`), signature);
+    copied.push(destination, `${destination}.sig`);
+  }
+  return copied;
 }
 
 /** Verify Tauri's Minisign envelope, including its authenticated version comment. */
@@ -79,7 +119,10 @@ export function verifyUpdaterSignature(payload, encodedSignature, encodedPublicK
     throw new Error('Updater signature verification failed');
 }
 
-/** Publish only a complete four-platform update whose exact payloads verify. */
+/**
+ * Publish only a complete four-platform update (Windows, macOS) whose exact payloads verify.
+ * Linux packages join when they were signed; a signature present must verify too.
+ */
 export function createUpdaterManifest(directory, version, repository, publicKey, date) {
   stableVersion(version);
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) throw new Error('Invalid repository');
@@ -92,6 +135,22 @@ export function createUpdaterManifest(directory, version, repository, publicKey,
       url: `https://github.com/${repository}/releases/download/v${version}/${name}`,
       signature,
     };
+  }
+  for (const [label, platform] of Object.entries(linuxTargets)) {
+    for (const [format, suffix] of linuxPackages) {
+      const name = `wrongstack-desktop-${version}-${label}${suffix}`;
+      let signature;
+      try {
+        signature = readFileSync(join(directory, `${name}.sig`), 'utf8').trim();
+      } catch {
+        continue;
+      }
+      verifyUpdaterSignature(readFileSync(join(directory, name)), signature, publicKey, version);
+      platforms[`${platform}-${format}`] = {
+        url: `https://github.com/${repository}/releases/download/v${version}/${name}`,
+        signature,
+      };
+    }
   }
   return {
     version,
@@ -119,7 +178,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       config.plugins.updater.pubkey,
     );
     writeFileSync(join(directory, 'latest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-    console.log('Verified four signed desktop updater payloads; wrote latest.json.');
+    const count = Object.keys(manifest.platforms).length;
+    console.log(`Verified ${count} signed desktop updater payloads; wrote latest.json.`);
   } else {
     throw new Error(
       'Usage: desktop-updater.mjs collect <bundle> <output> <label> <version> | manifest <directory> <version> <owner/repo>',

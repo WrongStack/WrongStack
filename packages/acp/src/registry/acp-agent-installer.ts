@@ -82,7 +82,9 @@ export async function installAcpAgent(
 
   const env = opts.env ?? process.env;
   const platform = opts.platform ?? process.platform;
-  const resolvedInstaller = resolveAcpCommandPath(spec.command, env, platform);
+  const resolvePath =
+    opts.resolveCommandPath ?? ((command: string) => resolveAcpCommandPath(command, env, platform));
+  const resolvedInstaller = resolvePath(spec.command);
   if (!resolvedInstaller) {
     return {
       ok: false,
@@ -106,8 +108,11 @@ export async function installAcpAgent(
         resolve(res);
       };
 
-      const shim = platform === 'win32' ? buildWin32CmdShimInvocation(spec.command!, args) : null;
-      const child = spawnProcess(shim?.command ?? spec.command!, shim?.args ?? args, {
+      const shim =
+        platform === 'win32' && !/\.(?:exe|com)$/i.test(resolvedInstaller)
+          ? buildWin32CmdShimInvocation(resolvedInstaller, args)
+          : null;
+      const child = spawnProcess(shim?.command ?? resolvedInstaller, shim?.args ?? args, {
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
         env,

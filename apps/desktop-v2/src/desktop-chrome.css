@@ -74,16 +74,25 @@
 }
 .desktop-status-meta {
   flex: none;
-  gap: 10px;
+  gap: 8px;
   white-space: nowrap;
 }
+.desktop-status-sep {
+  width: 1px;
+  height: 11px;
+  background: var(--ds-border-subtle, var(--border));
+  flex: none;
+}
 .desktop-status-live {
-  min-height: 22px;
-  padding-inline: 7px;
+  min-height: 20px;
+  padding-inline: 8px;
   border-radius: var(--corner-pill);
   color: var(--text);
   font-variant-numeric: tabular-nums;
   transition: background-color 140ms var(--ds-ease);
+}
+.desktop-status-live-dot {
+  box-shadow: 0 0 0 2.5px color-mix(in oklab, var(--accent) 26%, transparent);
 }
 .desktop-status-live:hover {
   background: var(--accent-soft);
@@ -96,9 +105,11 @@
 }
 .desktop-status-connection[data-connected="true"] > i {
   background: hsl(var(--ws-success));
+  box-shadow: 0 0 0 2.5px color-mix(in oklab, hsl(var(--ws-success)) 22%, transparent);
 }
 @media (max-width: 619px) {
-  .desktop-status-version {
+  .desktop-status-version,
+  .desktop-status-version + .desktop-status-sep {
     display: none;
   }
 }

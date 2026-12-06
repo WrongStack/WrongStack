@@ -1,4 +1,8 @@
-import type { FleetChatVerbosity, TokenSavingTier } from '@wrongstack/contracts/types';
+import type {
+  FleetChatVerbosity,
+  TokenSavingTier,
+  TranscriptNoticesConfig,
+} from '@wrongstack/contracts/types';
 
 /**
  * Settings payload shared by `saveSettings` (persist) and `applyLiveSettings`
@@ -9,6 +13,8 @@ export interface LiveSettingsInput {
   mode?: 'off' | 'suggest' | 'auto' | undefined;
   delayMs?: number | undefined;
   titleAnimation?: boolean | undefined;
+  promptCacheWarming?: boolean | undefined;
+  notices?: TranscriptNoticesConfig | undefined;
   yolo?: boolean | undefined;
   /** Fleet-chat verbosity (off | full). */
   fleetChatVerbosity?: FleetChatVerbosity | undefined;

@@ -48,9 +48,19 @@ and refuses a file that is not listed or does not match. Verified installers are
   the newly installed engine and asks whether to stop them (`[y/N]`; their running
   conversations end). A `--silent` install, or one without a terminal, only lists them; Desktop
   still offers **Restart engine** for conversations on the old build.
-- macOS: opens the `.dmg`; drag WrongStack Desktop into Applications.
-- Linux: never runs `sudo`. It prints the command to install the downloaded package:
-  `sudo apt install <file>.deb` on dpkg systems, `sudo dnf install <file>.rpm` on rpm systems.
+- macOS: mounts the `.dmg` out of sight (`hdiutil attach -nobrowse`), copies the app with
+  `ditto` over the installed bundle (or into `/Applications`, or `~/Applications` when
+  `/Applications` is not writable), clears the quarantine flag and detaches. A portable or
+  override copy is never overwritten. If any step fails it opens the `.dmg` and asks for the
+  usual drag into Applications.
+- Linux: on a terminal it runs `sudo apt-get install -y` (dpkg systems) or `sudo dnf install -y`
+  (rpm systems) on a world-readable temp copy of the verified package, so apt's `_apt` user can
+  read it. `sudo` asks for the password itself; wstack never sees it. With `--silent`, or without
+  a terminal, it prints the `sudo apt|dnf install <file>` command instead. A failed install
+  exits 1 and prints the same command. Already root, it runs the package manager directly.
+
+After a successful install the downloaded installer is deleted, so repeated updates do not pile
+up ~80 MB files under `~/.wrongstack/downloads/desktop/`.
 
 `update` installs only when the installed version (the Windows uninstall entry, the bundle's
 `Info.plist`, or the dpkg/rpm package) is older than the release. When the version cannot be read,

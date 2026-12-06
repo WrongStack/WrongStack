@@ -44,6 +44,7 @@ export {
   leaderSideModel,
 } from './acp-leader/acp-leader-provider.js';
 export {
+  deleteLeaderSession,
   type LeaderSessionRecord,
   readLeaderSession,
   writeLeaderSession,

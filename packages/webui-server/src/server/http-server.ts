@@ -396,7 +396,7 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
           : false;
 
       if (req.method === 'GET' && url.pathname === '/api/acp/clients') {
-        if (!isLoopbackBind(opts.host) || (requireAccessToken && !accessTokenOk)) {
+        if (!acpRouteOk) {
           res.writeHead(404, { 'Cache-Control': 'no-store' });
           res.end();
           return;

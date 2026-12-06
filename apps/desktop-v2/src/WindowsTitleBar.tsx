@@ -120,7 +120,15 @@ export function WindowsTitleBar({ onActiveChange }: { onActiveChange: (active: b
       aria-label="Window controls"
     >
       <div className="desktop-titlebar-title" data-tauri-drag-region>
-        {document.title}
+        <img
+          src="/wrongstack-mark.svg"
+          alt=""
+          width="18"
+          height="9"
+          className="desktop-titlebar-mark"
+          aria-hidden="true"
+        />
+        <span>{document.title}</span>
       </div>
       <div className="desktop-titlebar-drag" data-tauri-drag-region aria-hidden="true" />
       <div className="desktop-titlebar-controls">

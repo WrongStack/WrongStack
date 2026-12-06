@@ -44,18 +44,27 @@ export function DesktopStatusBar({
             v{version}
           </span>
         )}
+        {version && (liveCount > 0 || true) && (
+          <span className="desktop-status-sep" aria-hidden="true" />
+        )}
         {liveCount > 0 && (
-          <TooltipHint label={t('topbar.liveTitle')} side="top">
-            <button
-              type="button"
-              data-ds="true"
-              className="desktop-status-live inline-flex h-5 items-center gap-1.5 rounded-ds-pill bg-ds-accent-soft px-2 text-[11px] font-medium text-ds-accent-ink tabular-nums transition-colors hover:bg-[color-mix(in_oklab,var(--accent)_22%,var(--base))]"
-              onClick={onShowLive}
-            >
-              <span aria-hidden="true" className="size-1.5 rounded-ds-pill bg-ds-accent" />
-              {t('topbar.live', { count: liveCount })}
-            </button>
-          </TooltipHint>
+          <>
+            <TooltipHint label={t('topbar.liveTitle')} side="top">
+              <button
+                type="button"
+                data-ds="true"
+                className="desktop-status-live inline-flex h-5 items-center gap-1.5 rounded-ds-pill bg-ds-accent-soft px-2 text-[11px] font-medium text-ds-accent-ink tabular-nums transition-colors hover:bg-[color-mix(in_oklab,var(--accent)_22%,var(--base))]"
+                onClick={onShowLive}
+              >
+                <span
+                  aria-hidden="true"
+                  className="desktop-status-live-dot size-1.5 rounded-ds-pill bg-ds-accent"
+                />
+                {t('topbar.live', { count: liveCount })}
+              </button>
+            </TooltipHint>
+            <span className="desktop-status-sep" aria-hidden="true" />
+          </>
         )}
         <TooltipHint label={connection} side="top" align="end">
           <span

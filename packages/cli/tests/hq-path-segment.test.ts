@@ -165,6 +165,19 @@ describe('truncateHqSummary (length cap)', () => {
     expect(truncateHqSummary('', 10)).toBeUndefined();
   });
 
+  it('never cuts an emoji in half when the prefix cap lands between its surrogates', () => {
+    // maxLength 40 with a "…[truncated:N]" suffix: build the input so the prefix cut falls
+    // exactly between the emoji's halves.
+    const probe = truncateHqSummary('a'.repeat(60), 40)!;
+    const prefixLen = probe.indexOf('…');
+    const value = `${'a'.repeat(prefixLen - 1)}😀${'b'.repeat(30)}`;
+    const out = truncateHqSummary(value, 40)!;
+    expect(out).not.toMatch(
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/,
+    );
+    expect(out.length).toBeLessThanOrEqual(40);
+  });
+
   it('falls back to a bare ellipsis when the cap cannot fit the suffix', () => {
     // 10 chars capped at 4: the "…[truncated:6]" suffix (15 chars) doesn't
     // fit, so a minimal ellipsis is returned rather than an oversized label.

@@ -1,3 +1,4 @@
+import { toErrorMessage } from '@wrongstack/core/utils/error';
 import {
   Activity,
   AlertTriangle,
@@ -75,7 +76,7 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
           });
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(toErrorMessage(err));
       } finally {
         setLoading(false);
         setProbingAll(false);
@@ -123,7 +124,7 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
         });
       }
     } catch (err) {
-      setBanner({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      setBanner({ ok: false, text: toErrorMessage(err) });
     } finally {
       setLoggingInId(null);
     }
@@ -160,7 +161,7 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
         });
       }
     } catch (err) {
-      setBanner({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      setBanner({ ok: false, text: toErrorMessage(err) });
     } finally {
       setProbingId(null);
     }
@@ -181,7 +182,7 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
         setBanner({ ok: false, text: res.error || `Install failed for ${agent.displayName}` });
       }
     } catch (err) {
-      setBanner({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      setBanner({ ok: false, text: toErrorMessage(err) });
     } finally {
       setInstallingId(null);
     }

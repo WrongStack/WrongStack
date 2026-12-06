@@ -1,6 +1,7 @@
 import {
   Activity,
   Brain,
+  ChevronDown,
   Columns3,
   FileCode2,
   Folder,
@@ -19,20 +20,18 @@ import { useEffect, useRef, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { isTypingTarget } from './desktop-shortcuts';
 import { PaneSplitter } from './PaneSplitter';
-import { ProjectToolsMenu } from './ProjectToolsMenu';
 import { paneBounds } from './pane-layout';
 import { addProject, native } from './platform';
-import { owningTool, projectTools } from './project-tools';
+import { owningTool, projectToolGroups, projectTools } from './project-tools';
 import { SidebarProjects } from './SidebarProjects';
 import { requestSettingsSection, useShownSettingsSection } from './settings-section-request';
-import { Popover, PopoverContent, PopoverTrigger, TooltipHint } from './ui';
+import { TooltipHint } from './ui';
 import type { DesktopController, ProjectPage } from './useDesktop';
 import type { WorkbenchExplorer } from './useWorkbenchExplorer';
 
 /**
- * WebUI's calm layout: a narrow icon rail with a few pinned views and a Tools launcher for the
- * rest, beside one list of projects and their sessions. Every view stays one click away; none of
- * them competes for space with the conversation.
+ * WebUI's calm layout: a narrow icon rail beside the project explorer. The pinned views
+ * and categorized project tools stay directly visible and one click away inside the explorer.
  */
 const PINNED: Array<{ id: ProjectPage; Icon: typeof Brain }> = [
   { id: 'files', Icon: FileCode2 },
@@ -43,6 +42,16 @@ const PINNED: Array<{ id: ProjectPage; Icon: typeof Brain }> = [
 /** Views an open agent conversation already offers in its own tab bar. */
 const IN_CONVERSATION: ReadonlySet<ProjectPage> = new Set(['files', 'changes']);
 
+const TOOLS_OPEN_KEY = 'wrongstack.desktop.sidebarToolsOpen';
+
+function readToolsOpen(): boolean {
+  try {
+    return localStorage.getItem(TOOLS_OPEN_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 /**
  * The pinned project views to list. An agent conversation shows Files and Changes in its own
  * tab bar, so the sidebar listing them too put the same two places side by side; on project
@@ -52,49 +61,70 @@ function pinnedViews(conversationOpen: boolean): typeof PINNED {
   return conversationOpen ? PINNED.filter(({ id }) => !IN_CONVERSATION.has(id)) : PINNED;
 }
 
-function ToolsLauncher({
+function InlineProjectTools({
   page,
-  compact,
   onOpen,
 }: {
   page: ProjectPage | undefined;
-  compact: boolean;
   onOpen: (page: ProjectPage) => void;
 }) {
   const { t } = useDesktopText();
-  const [open, setOpen] = useState(false);
-  const active = projectTools.some((tool) => tool.id === owningTool(page));
+  const [open, setOpen] = useState(readToolsOpen);
+  const owned = owningTool(page);
+  const active = projectTools.some((tool) => tool.id === owned);
+  const toggle = () => {
+    setOpen((previous) => {
+      const next = !previous;
+      try {
+        localStorage.setItem(TOOLS_OPEN_KEY, String(next));
+      } catch {
+        // Ignore storage errors in restricted contexts.
+      }
+      return next;
+    });
+  };
   return (
-    <div className="rail-tools">
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            data-ds="true"
-            className={`rail-button ${active ? 'active' : ''}`}
-            title={t('rail.projectTools')}
-          >
-            <Shapes size={17} />
-            <span>{t('rail.projectTools')}</span>
-          </button>
-        </PopoverTrigger>
-        <PopoverContent
-          side={compact ? 'bottom' : 'right'}
-          align="start"
-          sideOffset={8}
-          collisionPadding={{ top: 8, right: 8, bottom: 36, left: 8 }}
-          className="rail-popover"
-        >
-          <ProjectToolsMenu
-            page={owningTool(page)}
-            onOpen={(id) => {
-              setOpen(false);
-              onOpen(id);
-            }}
-            variant="launcher"
-          />
-        </PopoverContent>
-      </Popover>
+    <div className="sidebar-tools-section" data-open={open}>
+      <button
+        type="button"
+        data-ds="true"
+        className={`sidebar-tools-toggle ${active && !open ? 'active' : ''}`}
+        aria-expanded={open}
+        title={t('rail.projectTools')}
+        onClick={toggle}
+      >
+        <Shapes size={15} />
+        <span>{t('rail.projectTools')}</span>
+        <span className="sidebar-tools-count">{projectTools.length}</span>
+        <ChevronDown size={13} className="sidebar-tools-chevron" aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="sidebar-tools-groups">
+          {projectToolGroups.map((group) => (
+            <div key={group.id} className="sidebar-tools-group" data-group={group.id}>
+              <span className="sidebar-tools-group-label">
+                {t(`projectTools.groups.${group.id}`)}
+              </span>
+              {group.tools.map(({ id, Icon }) => {
+                const isCurrent = owned === id;
+                return (
+                  <button
+                    type="button"
+                    data-ds="true"
+                    key={id}
+                    className="sidebar-tool-item"
+                    aria-current={isCurrent ? 'page' : undefined}
+                    onClick={() => onOpen(id)}
+                  >
+                    <Icon size={14} aria-hidden="true" />
+                    <span>{t(`pages.${id}`)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -309,9 +339,8 @@ export function Sidebar({ vm, explorer }: { vm: DesktopController; explorer: Wor
                   </button>
                 ),
               )}
-              <ToolsLauncher
+              <InlineProjectTools
                 page={page}
-                compact={compact}
                 onOpen={(id) => vm.openProjectPage(currentProject.id, id)}
               />
             </nav>

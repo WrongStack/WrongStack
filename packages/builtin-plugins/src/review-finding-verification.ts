@@ -471,5 +471,10 @@ export async function verifyFindingsAgainstDisk(
 
 function trimEvidence(line: string): string {
   const trimmed = line.trim();
-  return trimmed.length > 200 ? `${trimmed.slice(0, 197)}...` : trimmed;
+  if (trimmed.length <= 200) return trimmed;
+  // The evidence is persisted on the finding (JSON): never end on the high half of a pair.
+  let end = 197;
+  const last = trimmed.charCodeAt(end - 1);
+  if (last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${trimmed.slice(0, end)}...`;
 }

@@ -14,8 +14,9 @@
 .project-worktrees > p.field-help {
   margin: 0;
   padding: 14px 16px;
-  border: 1px dashed var(--border);
-  border-radius: var(--corner-md);
+  border: 1px dashed var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: color-mix(in oklab, var(--ds-raised, var(--raised)) 52%, transparent);
   font-size: 13px;
   color: var(--muted);
 }
@@ -29,11 +30,13 @@
 .worktree-list > li {
   display: flex;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 13px 15px;
   border: 1px solid var(--ds-border-subtle, var(--border));
-  border-radius: var(--corner-md);
+  border-radius: var(--corner-lg);
   background: var(--ds-raised, var(--raised));
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs);
 }
 .worktree-list > li > div {
   display: grid;

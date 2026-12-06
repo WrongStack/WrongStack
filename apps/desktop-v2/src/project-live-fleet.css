@@ -11,8 +11,10 @@
   flex-wrap: wrap;
 }
 .project-live-fleet .live-fleet-review h2 {
-  margin: 8px 0;
-  font-size: 28px;
+  margin: 6px 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 .project-live-fleet p {
   color: var(--muted);

@@ -3,6 +3,7 @@ import type {
   UserInputQuestion,
   UserInputRequest,
 } from '@wrongstack/contracts/types';
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import { type DOMElement, measureElement } from '../ink.js';
 
 export type AnswerDraft = {
@@ -115,9 +116,9 @@ export function pointInsideElement(element: DOMElement | null, x: number, y: num
   );
 }
 
+/** Cap at `width` UTF-16 units with an ellipsis, never cutting an emoji's surrogate pair. */
 export function truncate(value: string, width: number): string {
-  if (value.length <= width) return value;
-  return `${value.slice(0, Math.max(1, width - 1))}…`;
+  return truncateSafe(value, width);
 }
 
 export function visibleWindow<T>(

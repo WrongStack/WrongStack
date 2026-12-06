@@ -13,12 +13,16 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
 }
 .session-permissions h2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 18px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 .session-permissions-row {
@@ -43,9 +47,10 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  padding: 8px 12px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  background: var(--ds-raised, var(--raised));
 }
 .session-permissions-rules li[data-effect="deny"] strong {
   color: var(--danger, #c0392b);
@@ -63,7 +68,8 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  background: var(--ds-sunken, var(--base));
   font-size: 12px;
 }

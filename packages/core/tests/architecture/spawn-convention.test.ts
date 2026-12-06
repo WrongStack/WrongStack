@@ -35,7 +35,10 @@ const PROXIMITY_LINES = 15;
  * Spawns that legitimately omit `windowsHide`, with the reason.
  * Adding an entry is a decision; anything else is drift.
  */
-const WINDOWS_HIDE_EXEMPT: Record<string, string> = {};
+const WINDOWS_HIDE_EXEMPT: Record<string, string> = {
+  'acp/src/registry/acp-agent-login.ts':
+    'Opens a visible terminal window on purpose so the user can complete an interactive ACP agent login; the win32 branch sets windowsHide: false and the other branches launch a terminal emulator.',
+};
 
 /**
  * Child-process call sites that do not route their environment through

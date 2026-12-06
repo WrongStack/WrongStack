@@ -16,10 +16,11 @@
 .approval-arguments,
 .approval-diff,
 .approval-pattern {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  background: var(--ds-sunken, var(--base));
   margin: 12px 0;
-  padding: 10px;
+  padding: 10px 12px;
   min-width: 0;
 }
 .approval-command > strong,
@@ -119,10 +120,14 @@
   --approval-tone: hsl(var(--ws-warning));
   max-width: 850px;
   margin: 12px 0;
-  padding: 12px 14px;
-  border: 1px solid color-mix(in oklch, var(--approval-tone) 55%, var(--border));
+  padding: 13px 15px;
+  border: 1px solid
+    color-mix(in oklch, var(--approval-tone) 46%, var(--ds-border-subtle, var(--border)));
   border-radius: var(--corner-lg);
-  background: color-mix(in oklch, var(--approval-tone) 7%, var(--raised));
+  background: color-mix(in oklch, var(--approval-tone) 7%, var(--ds-raised, var(--raised)));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-sm, none);
 }
 .approval-card.tool-approval.approval-banner.approval-destructive {
   --approval-tone: var(--danger);

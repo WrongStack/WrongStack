@@ -8,7 +8,7 @@
   flex-wrap: wrap;
   gap: 12px 20px;
   padding-block: 8px 18px;
-  border-block-end: 1px solid var(--border);
+  border-block-end: 1px solid var(--ds-border-subtle, var(--border));
 }
 .overview-identity > div {
   flex: 1 1 240px;
@@ -54,21 +54,44 @@
   margin-bottom: 10px;
 }
 .project-overview .project-session-rows {
-  display: grid;
-  gap: 6px;
-  border-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: color-mix(in oklab, var(--ds-raised, var(--raised)) 56%, transparent);
+  box-shadow: var(--ds-shadow-xs, none);
+  overflow: hidden;
 }
 .project-overview .project-session-rows > button {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) minmax(64px, max-content) 14px;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 10px 14px;
   min-height: 42px;
-  border: 1px solid var(--ds-border-subtle);
+  border: 0;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color 140ms var(--ds-ease);
+}
+.project-overview .project-session-rows > button:last-child {
+  border-bottom: 0;
 }
 .project-overview .project-session-rows > button:hover {
-  background: var(--raised);
+  background: var(--ds-hover, var(--raised));
+}
+.project-overview .project-session-rows > button > svg:last-child {
+  color: var(--subtle);
+  transition:
+    transform 150ms var(--ds-ease),
+    color 150ms var(--ds-ease);
+}
+.project-overview .project-session-rows > button:hover > svg:last-child {
+  color: var(--text);
+  transform: translateX(2px);
 }
 .project-overview .project-session-rows strong {
   min-width: 0;

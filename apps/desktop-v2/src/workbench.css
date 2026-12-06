@@ -124,17 +124,17 @@
   margin-left: auto;
 }
 .project-session-group {
-  margin: 0 0 30px;
+  margin: 0 0 24px;
 }
 .project-session-group > header,
 .project-session-group > header > div {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
 }
 .project-session-group > header {
   justify-content: space-between;
-  margin-bottom: 15px;
+  margin-bottom: 10px;
 }
 .project-session-group .project-symbol {
   color: var(--text);
@@ -159,7 +159,11 @@
   margin-bottom: 18px;
 }
 .section-toolbar {
-  align-items: flex-start;
+  align-items: center;
+  min-height: 0;
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+  border-bottom-color: var(--ds-border-subtle, var(--border));
 }
 .section-toolbar .inline-search {
   color: var(--subtle);
@@ -296,28 +300,30 @@
 .tools-dialog {
   width: min(900px, calc(100vw - 64px));
   max-height: min(800px, calc(100dvh - 64px));
-  padding: 28px;
+  padding: 20px 22px;
   border: 1px solid var(--border);
   border-radius: var(--corner-lg);
-  background: var(--base);
+  background: var(--ds-overlay, var(--base));
   color: var(--text);
-  box-shadow: 0 28px 100px oklch(0.05 0 0 / 0.35);
+  box-shadow: var(--ds-shadow-dialog, 0 28px 100px oklch(0.05 0 0 / 0.35));
 }
 .tools-dialog::backdrop {
-  background: oklch(0.05 0 0 / 0.6);
+  background: var(--ds-scrim, oklch(0.05 0 0 / 0.6));
   backdrop-filter: blur(5px);
 }
 .tools-dialog > header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 20px;
+  margin: -20px -22px 16px;
+  padding: 14px 22px;
 }
 .tools-dialog h2 {
-  margin: 9px 0 22px;
-  font-size: 25px;
-  font-weight: 500;
-  letter-spacing: -0.6px;
+  margin: 3px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .tools-search {
   display: flex;
@@ -570,7 +576,11 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  border-top: 1px solid var(--ds-border-subtle, var(--border));
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: color-mix(in oklab, var(--ds-raised, var(--raised)) 56%, transparent);
+  box-shadow: var(--ds-shadow-xs, none);
+  overflow: hidden;
 }
 .sessions-region .session-card {
   display: grid;
@@ -584,6 +594,9 @@
   box-shadow: none;
   transition: background-color 140ms var(--ds-ease);
 }
+.sessions-region .session-card:last-child {
+  border-bottom: 0;
+}
 .sessions-region .session-card:hover,
 .sessions-region .session-card.selected {
   background: var(--ds-hover, var(--raised));
@@ -591,7 +604,7 @@
 }
 .sessions-region .session-card-main {
   min-width: 0;
-  padding: 10px 8px;
+  padding: 10px 12px;
 }
 .sessions-region .session-card-title {
   display: grid;
@@ -623,6 +636,15 @@
   padding-inline: 0;
   overflow-wrap: anywhere;
   white-space: normal;
+}
+.sessions-region .session-card .status-pill.running {
+  color: var(--accent-ink, var(--accent));
+  font-weight: 500;
+}
+.sessions-region .session-card .status-pill.error,
+.sessions-region .session-card .status-pill.interrupted {
+  color: hsl(var(--ws-warning));
+  font-weight: 500;
 }
 .session-card-open {
   flex: none;

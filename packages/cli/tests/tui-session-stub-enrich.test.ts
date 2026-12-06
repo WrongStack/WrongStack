@@ -116,6 +116,20 @@ describe('enrichStubSummaries', () => {
     expect(out.lastUserMessage).toBe('follow-up text');
   });
 
+  it('never cuts an emoji in half when the 80-char title cap lands between its surrogates', async () => {
+    // MAX_TITLE_CHARS is 80 -> slice(0, 79): the emoji's high half sits at index 78.
+    const text = `${'a'.repeat(78)}😀 and some more text`;
+    await writeJsonl('2026-08-21/sess_EMOJI', [
+      writeUserInput('2026-08-21T17:00:45Z', text),
+      writeUserInput('2026-08-21T17:00:50Z', text),
+    ]);
+    const out = (await enrichStubSummaries([stubSummary('2026-08-21/sess_EMOJI')], dir))[0]!;
+    const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    expect(out.title).not.toMatch(lone);
+    expect(out.lastUserMessage).not.toMatch(lone);
+    expect(out.title).toBe(`${'a'.repeat(78)}…`);
+  });
+
   it('selectPickerSessions enriches a pool then re-sorts most-recent-first', async () => {
     // Stale-order stub (old startedAt) but real mtime is today → must rank #1.
     await writeJsonl(

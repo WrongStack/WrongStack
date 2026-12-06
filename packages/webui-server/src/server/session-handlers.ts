@@ -10,6 +10,7 @@ import {
 } from '@wrongstack/coordination';
 import { restoreSessionPermissionOverrides } from '@wrongstack/core/security';
 import { clearLeaderEffortOverride } from '@wrongstack/core/utils';
+import { resetAcpLeaderSession } from '@wrongstack/runtime/acp-leader-host';
 import { searchProjectHistory } from './project-history-search.js';
 import { createSessionCheckpointHandlers } from './session-checkpoint-handlers.js';
 import { createSessionContextHandlers } from './session-context-handlers.js';
@@ -112,6 +113,7 @@ export function createSessionHandlers(ctx: SessionHandlersContext): SessionRoute
           } catch {
             // best-effort
           }
+          await resetAcpLeaderSession(explicitTarget);
         }
         const clearedSessionId = explicitTarget;
         if (ctx.canSwapSessions?.() !== false) {
@@ -190,6 +192,10 @@ export function createSessionHandlers(ctx: SessionHandlersContext): SessionRoute
           ctx.context.readFiles.clear();
           ctx.context.fileMtimes.clear();
           ctx.tokenCounter.reset?.();
+          await Promise.allSettled([
+            resetAcpLeaderSession(clearedSessionId ?? currentSessionId()),
+            resetAcpLeaderSession(ctx.context.session?.id),
+          ]);
         }
         const nextId = ctx.getSession().id;
         const client = ctx.clients?.get(ws);
@@ -406,6 +412,7 @@ export function createSessionHandlers(ctx: SessionHandlersContext): SessionRoute
               await finalizeSession(doomedWriter);
             }
           }
+          await resetAcpLeaderSession(id);
           await deleteWebUISession(
             {
               getActiveSessionId: () => ctx.getSession().id,

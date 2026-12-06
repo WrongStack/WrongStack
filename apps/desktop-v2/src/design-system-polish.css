@@ -74,7 +74,9 @@
  * ------------------------------------------------------------------ */
 
 .metric {
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight),
+    var(--ds-shadow-xs);
   transition:
     border-color 160ms var(--ds-ease),
     box-shadow 160ms var(--ds-ease),
@@ -163,10 +165,12 @@
 }
 
 .native-composer {
-  border-color: var(--border);
+  border-color: var(--ds-border-subtle);
   border-radius: var(--corner-lg);
   background: var(--ds-raised);
-  box-shadow: var(--ds-shadow-sm);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight),
+    var(--ds-shadow-sm);
   transition:
     border-color 160ms var(--ds-ease),
     box-shadow 160ms var(--ds-ease);
@@ -244,7 +248,7 @@
 .modal.new-session-dialog > header,
 .modal.workspace-palette > header,
 .modal.session-tools-dialog > header,
-.modal .composer-dialog > header {
+.modal .composer-dialog:not(.shortcuts-dialog) > header {
   border-bottom: 1px solid var(--ds-border-subtle);
   background: color-mix(in oklab, var(--ds-raised) 68%, transparent);
 }
@@ -321,7 +325,9 @@
   border-color: var(--ds-border-subtle);
   border-radius: var(--corner-lg);
   background: var(--ds-raised);
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight),
+    var(--ds-shadow-xs);
   transition:
     border-color 160ms var(--ds-ease),
     background-color 160ms var(--ds-ease),
@@ -332,14 +338,17 @@
 .project-card:hover {
   border-color: var(--ds-border-strong);
   background: var(--ds-overlay);
-  box-shadow: var(--ds-shadow-sm);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight),
+    var(--ds-shadow-sm);
   transform: translateY(-1px);
 }
 
 .project-card.add-card {
   border-style: dashed;
   border-color: var(--border);
-  background: color-mix(in oklab, var(--ds-raised) 62%, transparent);
+  background: color-mix(in oklab, var(--ds-raised) 52%, transparent);
+  box-shadow: none;
 }
 
 .project-card.add-card:hover:not(:disabled) {
@@ -347,33 +356,56 @@
   background: color-mix(in oklab, var(--accent-soft) 32%, var(--ds-raised));
 }
 
-.workspace-card .timeline > :where(button),
-.workspace-card .project-session-rows > :where(button) {
-  border-color: var(--ds-border-subtle);
-  border-radius: var(--corner-md);
-  background: var(--ds-raised);
+.workspace-card .timeline:not(:has(> .empty-state)) {
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--corner-lg);
+  background: color-mix(in oklab, var(--ds-raised) 56%, transparent);
   box-shadow: var(--ds-shadow-xs);
-  transition:
-    border-color 150ms var(--ds-ease),
-    background-color 150ms var(--ds-ease),
-    box-shadow 150ms var(--ds-ease);
+  overflow: hidden;
 }
 
-.workspace-card .timeline > :where(button):hover,
-.workspace-card .project-session-rows > :where(button):hover {
-  border-color: var(--accent-border);
-  background: var(--ds-overlay);
-  box-shadow: var(--ds-shadow-sm);
+.workspace-card .timeline > :where(button) {
+  border: 0;
+  border-bottom: 1px solid var(--ds-border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding: 12px 16px;
+  box-shadow: none;
+  transition: background-color 140ms var(--ds-ease);
+}
+
+.workspace-card .timeline > :where(button):last-child {
+  border-bottom: 0;
+}
+
+.workspace-card .timeline > :where(button):hover {
+  background: var(--ds-hover);
+}
+
+.workspace-card .timeline > :where(button) > svg:last-child {
+  color: var(--subtle);
+  transition:
+    transform 150ms var(--ds-ease),
+    color 150ms var(--ds-ease);
+}
+
+.workspace-card .timeline > :where(button):hover > svg:last-child {
+  color: var(--text);
+  transform: translateX(2px);
 }
 
 .project-tools-menu.overview .project-tool {
   border-color: var(--ds-border-subtle);
   background: var(--ds-raised);
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight),
+    var(--ds-shadow-xs);
 }
 
 .project-tools-menu.overview .project-tool:hover {
-  box-shadow: var(--ds-shadow-sm);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight),
+    var(--ds-shadow-sm);
 }
 
 /* ------------------------------------------------------------------ *
@@ -480,11 +512,15 @@
   .roster-improve,
   .skill-reader,
   .requirements-detail,
-  .prompt-preset-variant
+  .prompt-preset-variant,
+  .dead-code-stats > div,
+  .live-fleet-metrics > span
 ) {
   border-color: var(--ds-border-subtle);
   border-radius: var(--corner-lg);
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight),
+    var(--ds-shadow-xs);
 }
 
 :where(
@@ -493,11 +529,15 @@
   .goal-catalog > button,
   .requirements-list > button,
   .sdd-list > button,
-  .model-catalog-list > button
+  .model-catalog-list > button,
+  .review-report-list > button,
+  .mailbox-thread
 ) {
   border-color: var(--ds-border-subtle);
   border-radius: var(--corner-md);
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight),
+    var(--ds-shadow-xs);
   transition:
     border-color 150ms var(--ds-ease),
     background-color 150ms var(--ds-ease),

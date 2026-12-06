@@ -103,6 +103,8 @@ export const BOOLEAN_FLAGS = new Set([
   // `wstack update` booleans. Keeping these here prevents parseArgs from
   // consuming a following positional token as an accidental flag value.
   'check-only',
+  // `wstack update --no-desktop`: leave an installed WrongStack Desktop alone.
+  'no-desktop',
   'allow-scripts',
   'lifecycle-scripts',
   'npm',

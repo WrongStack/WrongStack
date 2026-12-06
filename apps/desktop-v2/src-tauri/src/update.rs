@@ -1,7 +1,9 @@
-//! Desktop updates. Windows (NSIS) and macOS (.app) install a signed release in place through
-//! the Tauri updater once a public key is configured (`plugins.updater.pubkey`); until then,
-//! and on Linux, whose deb/rpm packages cannot replace themselves, the check reads the latest
-//! GitHub release and the interface links to its page.
+//! Desktop updates. Windows (NSIS), macOS (.app) and a Linux copy installed from the .deb or
+//! .rpm install a signed release in place through the Tauri updater once a public key is
+//! configured (`plugins.updater.pubkey`). On Linux the plugin runs `pkexec dpkg -i` /
+//! `pkexec rpm -U`, so the system's own password dialog asks; the manifest carries
+//! `linux-<arch>-deb|rpm` only for packages the release signed. Otherwise the check reads the
+//! latest GitHub release and the interface links to its page.
 //!
 //! Installing restarts only the application: the session host and its conversations outlive
 //! the window and keep running through the update.
@@ -58,17 +60,32 @@ pub fn is_newer(candidate: &str, current: &str) -> bool {
     }
 }
 
-/// Whether this build installs updates itself: a released build on Windows or macOS with a
-/// configured public key.
+/// Whether this platform can replace the running copy: Windows and macOS always; Linux only
+/// when the bundler stamped the binary as coming from a .deb or .rpm (a portable or
+/// development build is not the package manager's to replace).
+fn platform_installs_itself(
+    windows_or_macos: bool,
+    linux: bool,
+    bundle: Option<tauri::utils::config::BundleType>,
+) -> bool {
+    use tauri::utils::config::BundleType;
+    windows_or_macos || (linux && matches!(bundle, Some(BundleType::Deb | BundleType::Rpm)))
+}
+
+/// Whether this build installs updates itself: a released build on Windows, macOS or a Linux
+/// package install, with a configured public key.
 fn installs_itself(app: &AppHandle) -> bool {
-    cfg!(any(windows, target_os = "macos"))
-        && app
-            .config()
-            .plugins
-            .0
-            .get("updater")
-            .and_then(|u| u["pubkey"].as_str())
-            .is_some_and(|key| !key.trim().is_empty())
+    platform_installs_itself(
+        cfg!(any(windows, target_os = "macos")),
+        cfg!(target_os = "linux"),
+        tauri::utils::platform::bundle_type(),
+    ) && app
+        .config()
+        .plugins
+        .0
+        .get("updater")
+        .and_then(|u| u["pubkey"].as_str())
+        .is_some_and(|key| !key.trim().is_empty())
 }
 
 /// The HTTPS client for the release check. The updater installs a TLS crypto provider only when
@@ -191,10 +208,16 @@ pub async fn update_install(window: WebviewWindow, app: AppHandle) -> Result<()>
         // Windows hands over to the installer and exits from inside this call: save what the
         // window would save on close first.
         crate::desktop::persist_geometry(&app);
-        update
+        let outcome = update
             .download_and_install(|_, _| {}, || {})
             .await
-            .map_err(err)
+            .map_err(err);
+        if outcome.is_err() {
+            // A dismissed password prompt (Linux pkexec) or a failed download keeps the update
+            // on offer: the next click tries again instead of answering "check again".
+            *state.pending.lock().await = Some(update);
+        }
+        outcome
     }
     .await;
     state.installing.store(false, Ordering::SeqCst);
@@ -217,6 +240,25 @@ mod tests {
         assert!(!is_newer("1.8", "1.7.0"));
         assert!(!is_newer("latest", "1.7.0"));
         assert!(!is_newer("v1.8.0", "dev"));
+    }
+
+    #[test]
+    fn linux_installs_itself_only_from_its_deb_or_rpm() {
+        use tauri::utils::config::BundleType;
+        assert!(platform_installs_itself(true, false, None));
+        assert!(platform_installs_itself(false, true, Some(BundleType::Deb)));
+        assert!(platform_installs_itself(false, true, Some(BundleType::Rpm)));
+        assert!(!platform_installs_itself(
+            false,
+            true,
+            Some(BundleType::AppImage)
+        ));
+        assert!(!platform_installs_itself(false, true, None));
+        assert!(!platform_installs_itself(
+            false,
+            false,
+            Some(BundleType::Deb)
+        ));
     }
 
     /// Without a TLS provider the fallback check could never reach GitHub, and would say so

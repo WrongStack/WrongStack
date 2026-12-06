@@ -7,6 +7,36 @@
   align-items: center;
   gap: 4px;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.session-status > [data-chip="memory"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in oklab, oklch(0.68 0.16 300) 34%, transparent);
+  border-radius: var(--corner-pill);
+  background: color-mix(in oklab, oklch(0.68 0.16 300) 12%, transparent);
+  color: oklch(0.76 0.14 300);
+  font-size: 11px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color 130ms var(--ds-ease),
+    border-color 130ms var(--ds-ease);
+}
+:root:not([data-mode="dark"]) .session-status > [data-chip="memory"] {
+  color: oklch(0.46 0.16 300);
+}
+.session-status > [data-chip="memory"]:hover {
+  border-color: color-mix(in oklab, oklch(0.68 0.16 300) 55%, transparent);
+  background: color-mix(in oklab, oklch(0.68 0.16 300) 18%, transparent);
+}
+.session-status > :is([data-chip="cache"], [data-chip="iteration"], [data-chip="cost"]) {
+  padding: 1px 6px;
+  border-radius: var(--corner-xs);
+  background: color-mix(in oklab, var(--text) 5%, transparent);
 }
 /* A narrow window keeps the status on one line: the meter's bar goes, its words stay. */
 @media (max-width: 900px) {
@@ -324,10 +354,13 @@ strong.context-critical {
   align-content: start;
   gap: 6px;
   min-inline-size: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
+  padding: 11px 13px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   overflow-wrap: anywhere;
 }
 .context-live-tile.context-warn {

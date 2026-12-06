@@ -14,7 +14,7 @@ export function OfficeShortcut({ vm }: { vm: DesktopController }) {
     projects.find(({ id }) => id === vm.currentSession?.projectId) ??
     (projects.length === 1 ? projects[0] : undefined);
   const title = t('overview.links.office');
-  const icon = <Building2 size={16} aria-hidden="true" />;
+  const icon = <Building2 size={15} aria-hidden="true" />;
   const active = vm.section === 'project' && vm.projectPage === 'office';
   if (!projects.length) return null;
   if (project) {
@@ -22,7 +22,7 @@ export function OfficeShortcut({ vm }: { vm: DesktopController }) {
       <TooltipHint label={title}>
         <Button
           variant="icon"
-          size="icon-md"
+          size="icon-sm"
           className={`office-shortcut ${active ? 'bg-ds-accent-soft text-ds-accent-ink' : ''}`}
           aria-label={title}
           aria-current={active ? 'page' : undefined}
@@ -37,7 +37,7 @@ export function OfficeShortcut({ vm }: { vm: DesktopController }) {
     <Popover open={open} onOpenChange={setOpen}>
       <TooltipHint label={title}>
         <PopoverTrigger asChild>
-          <Button variant="icon" size="icon-md" className="office-shortcut" aria-label={title}>
+          <Button variant="icon" size="icon-sm" className="office-shortcut" aria-label={title}>
             {icon}
           </Button>
         </PopoverTrigger>

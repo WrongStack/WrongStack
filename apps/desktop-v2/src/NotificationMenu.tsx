@@ -67,16 +67,16 @@ export function NotificationMenu({
       <PopoverTrigger asChild>
         <Button
           variant="icon"
-          size="icon-md"
+          size="icon-sm"
           className="relative"
           data-testid="notification-menu-trigger"
           title={unread ? t('notificationCenter.unreadTitle', { count: unread }) : title}
           aria-label={title}
         >
-          {unread ? <BellRing size={16} /> : <Bell size={16} />}
+          {unread ? <BellRing size={15} /> : <Bell size={15} />}
           {unread > 0 ? (
             <span
-              className="pointer-events-none absolute -right-1 -top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-ds-pill bg-ds-danger px-1 text-[9.5px] font-semibold leading-none text-white tabular-nums shadow-ds-xs"
+              className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-[14px] min-w-[14px] items-center justify-center rounded-ds-pill bg-ds-danger px-1 text-[9px] font-semibold leading-none text-white tabular-nums ring-2 ring-ds-canvas"
               data-testid="notification-badge"
             >
               {unread > 99 ? '99+' : unread}
@@ -96,30 +96,34 @@ export function NotificationMenu({
         sideOffset={8}
         className="notification-panel flex max-h-[min(560px,calc(100dvh-76px))] w-[min(392px,calc(100vw-24px))] flex-col overflow-hidden p-0 text-[12px]"
       >
-        <header className="flex flex-wrap items-center gap-2 border-b border-ds-border-subtle bg-ds-raised/80 px-3.5 py-2.5">
-          <strong className="text-[13px] font-semibold text-ds-ink">{title}</strong>
-          {unread > 0 && (
-            <Badge tone="accent">{t('notificationCenter.unread', { count: unread })}</Badge>
-          )}
-          <div className="ml-auto flex items-center gap-1">
+        <header className="flex items-center justify-between gap-2 border-b border-ds-border-subtle bg-ds-raised/80 px-3 py-2.5">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <strong className="truncate text-[13px] font-semibold text-ds-ink">{title}</strong>
+            {unread > 0 && (
+              <Badge tone="accent" className="shrink-0">
+                {t('notificationCenter.unread', { count: unread })}
+              </Badge>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-0.5">
             <Button
               variant="ghost"
               size="xs"
-              className="h-6 px-2 text-[11px]"
+              className="h-6 gap-1 px-1.5 text-[11px]"
               disabled={!state.notifications.some((n) => !n.read)}
               onClick={() => notificationStore.markAllRead()}
             >
-              <CheckCheck size={13} />
+              <CheckCheck size={12.5} />
               {t('notificationCenter.markAllRead')}
             </Button>
             <Button
               variant="ghost"
               size="xs"
-              className="h-6 px-2 text-[11px]"
+              className="h-6 gap-1 px-1.5 text-[11px]"
               disabled={!state.notifications.length}
               onClick={() => notificationStore.clear()}
             >
-              <Trash2 size={13} />
+              <Trash2 size={12.5} />
               {t('notificationCenter.clearAll')}
             </Button>
           </div>

@@ -72,7 +72,11 @@ async function withTimeout<T>(
 function truncateText(text: string, max: number): string {
   const clean = text.trim();
   if (clean.length <= max) return clean;
-  return `${clean.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
+  // The block is sent to an ACP agent as JSON: never end on the high half of a surrogate pair.
+  let end = Math.max(0, max - 1);
+  const last = clean.charCodeAt(end - 1);
+  if (end > 0 && last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${clean.slice(0, end).trimEnd()}…`;
 }
 
 /**

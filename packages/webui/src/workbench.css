@@ -160,8 +160,9 @@
   }
 
   .ws-welcome {
+    container: welcome / inline-size;
     gap: 20px;
-    padding: clamp(16px, 3vw, 40px);
+    padding: clamp(12px, 4%, 40px);
     max-width: 1040px;
   }
 
@@ -445,17 +446,17 @@
     }
   }
 
-  @media (max-width: 1100px) {
+  @container welcome (max-width: 680px) {
+    .ws-welcome-shortcuts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
     .ws-welcome-launchers {
       grid-template-columns: minmax(0, 1fr);
     }
   }
 
-  @media (max-width: 639px) {
-    .ws-welcome {
-      padding: 12px;
-      gap: 12px;
-    }
+  @container welcome (max-width: 480px) {
     .ws-welcome-hero {
       grid-template-columns: minmax(0, 1fr);
       padding: 20px;
@@ -471,23 +472,12 @@
       position: relative;
       z-index: 1;
     }
-    .ws-welcome-shortcuts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
-    }
     .ws-welcome-shortcut {
-      flex-direction: column;
-      justify-content: center;
-      gap: 6px;
-      min-height: 64px;
-      padding: 10px 6px;
-      font-size: 11px;
-      text-align: center;
-    }
-    .ws-welcome-shortcut > span {
-      flex: initial;
-      overflow-wrap: normal;
-      white-space: nowrap;
+      gap: 8px;
+      min-height: 48px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.35;
     }
     .ws-welcome-shortcut > svg:last-child {
       display: none;
@@ -498,8 +488,11 @@
     .ws-welcome-title {
       font-size: 26px;
     }
-    .ws-chat-surface {
-      border-radius: 0;
+  }
+
+  @media (max-width: 639px) {
+    .ws-welcome {
+      gap: 12px;
     }
     .ws-composer-options > :where(button, label),
     .ws-composer-options > span > :where(button, label),

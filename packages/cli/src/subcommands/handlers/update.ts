@@ -1,14 +1,52 @@
+import { spawn } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
-import { isStandaloneBinary } from '@wrongstack/core/utils';
+import { buildChildEnv, isStandaloneBinary, toErrorMessage } from '@wrongstack/core/utils';
 import type { TerminalRenderer } from '../../renderer.js';
 import { checkForUpdate, type UpdatePackageName } from '../../update-check.js';
 import type { SubcommandDeps, SubcommandHandler } from '../contracts.js';
+
+/**
+ * After the CLI step, `wstack update` brings an installed WrongStack Desktop to the same release.
+ * Injected so tests (and callers that must stay quiet) never reach a real installer.
+ */
+export interface DesktopFollowUp {
+  /** True when an installed (not portable, not override) Desktop exists and a terminal can answer. */
+  applies(): boolean | Promise<boolean>;
+  /**
+   * Run `desktop update`. `executable` is the freshly installed CLI: the running process still
+   * carries the old version, so the new binary must decide what "up to date" means.
+   */
+  run(executable: string | undefined): Promise<number>;
+}
 
 interface UpdateCommandDeps {
   cwd: string;
   userHome: string;
   renderer: Pick<TerminalRenderer, 'write'>;
   flags?: SubcommandDeps['flags'] | undefined;
+  /** Omitted: Desktop is left alone. */
+  desktop?: DesktopFollowUp | undefined;
+}
+
+async function followWithDesktop(
+  deps: UpdateCommandDeps,
+  skip: boolean,
+  executable: string | undefined,
+): Promise<void> {
+  if (skip || !deps.desktop) return;
+  let applies = false;
+  try {
+    applies = await deps.desktop.applies();
+  } catch {}
+  if (!applies) return;
+  deps.renderer.write('\nChecking WrongStack Desktop\n');
+  // A Desktop failure is reported by the desktop step itself; the CLI update still succeeded.
+  await deps.desktop.run(executable).catch((err: unknown) => {
+    deps.renderer.write(
+      `Could not update WrongStack Desktop: ${toErrorMessage(err)}\n` +
+        'Update it with: wstack desktop update\n',
+    );
+  });
 }
 
 type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
@@ -24,7 +62,7 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
   const flags = deps.flags ?? {};
   if (args.includes('--help') || flags['help'] === true || flags['help'] === 'true') {
     deps.renderer.write(
-      'Usage: wstack update [--check-only]\nUpdates from GitHub Releases; legacy package installs migrate to the standalone binary.\n',
+      'Usage: wstack update [--check-only] [--no-desktop]\nUpdates from GitHub Releases; legacy package installs migrate to the standalone binary.\nAn installed WrongStack Desktop is updated to the same release unless --no-desktop is given.\n',
     );
     return 0;
   }
@@ -41,6 +79,7 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
     'yarn',
     'bun',
     'no-banner',
+    'no-desktop',
     'verbose',
     'trace',
   ];
@@ -64,9 +103,11 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
   let checkOnly = ['check-only', 'c', 'continue'].some(
     (flag) => flags[flag] === true || flags[flag] === 'true',
   );
+  let skipDesktop = flags['no-desktop'] === true || flags['no-desktop'] === 'true';
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
     if (arg === '--check-only' || arg === '-c') checkOnly = true;
+    else if (arg === '--no-desktop') skipDesktop = true;
     else if (arg === '--pm' || arg === '--package-manager') {
       if (!['npm', 'pnpm', 'yarn', 'bun'].includes(args[++i] ?? '')) {
         deps.renderer.write(
@@ -128,6 +169,7 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
   }
   if (!info.outdated) {
     deps.renderer.write(`You are already on the latest version: v${info.current}\n`);
+    await followWithDesktop(deps, skipDesktop, undefined);
     return 0;
   }
   const [{ updateStandaloneBinary }, { standaloneUpdater }, { STANDALONE_TARGET }] =
@@ -146,11 +188,45 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
     renderer: deps.renderer,
     staged: updater.pending(),
   });
-  if (code === 0) updater.clear();
+  if (code === 0) {
+    updater.clear();
+    await followWithDesktop(deps, skipDesktop, realpathSync(process.execPath));
+  }
   return code;
 }
 
+// Desktop follows only from the top-level `wstack update` in boot.ts, never from here.
 export const updateCmd: SubcommandHandler = async (args, deps) => runUpdateCommand(args, deps);
+
+/**
+ * The real follow-up: the installed Desktop on this machine, on an interactive terminal only.
+ * `desktop.js` loads lazily so nothing on the Desktop side can block the CLI self-update.
+ */
+export function systemDesktopFollowUp(renderer: Pick<TerminalRenderer, 'write'>): DesktopFollowUp {
+  const args = ['update', '--from-update'];
+  return {
+    applies: async () => {
+      if (!process.stdin.isTTY || !process.stdout.isTTY) return false;
+      const { installedDesktopNeedsCheck } = await import('./desktop.js');
+      return installedDesktopNeedsCheck();
+    },
+    run: async (executable) => {
+      if (!executable) {
+        const { runDesktopCommand } = await import('./desktop.js');
+        return runDesktopCommand(args, { renderer });
+      }
+      return new Promise<number>((resolve, reject) => {
+        const child = spawn(executable, ['desktop', ...args], {
+          env: buildChildEnv(),
+          stdio: 'inherit',
+          windowsHide: true,
+        });
+        child.once('error', reject);
+        child.once('close', (code) => resolve(code ?? 1));
+      });
+    },
+  };
+}
 
 export function detectUpdatePackageManager(
   env: NodeJS.ProcessEnv = process.env,

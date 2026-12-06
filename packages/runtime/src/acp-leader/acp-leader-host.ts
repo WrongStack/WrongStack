@@ -15,6 +15,8 @@ import type { EventBus } from '@wrongstack/contracts/kernel';
 import type { Config, ConfirmAwaiter, PermissionPolicy, Tool } from '@wrongstack/contracts/types';
 import type { Agent } from '@wrongstack/core/agent';
 
+import { deleteLeaderSession } from './acp-leader-resume.js';
+
 /** The provider id an ACP agent leads under (`--provider acp --model claude-code`). */
 export const ACP_LEADER_PROVIDER_ID = 'acp';
 
@@ -87,6 +89,7 @@ export type AcpLeaderSessionAgent = Pick<
 /** Something holding live agent sessions: an ACP leader provider. */
 interface LeaderSessions {
   closeAll(): Promise<void>;
+  resetSession?(sessionId: string): Promise<void>;
 }
 
 interface AcpLeaderHostState {
@@ -160,6 +163,40 @@ export async function closeAcpLeaderSessions(timeoutMs = 1_500): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
     Promise.all(all.map((leader) => leader.closeAll().catch(() => undefined))),
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, timeoutMs);
+      timer.unref?.();
+    }),
+  ]);
+  if (timer) clearTimeout(timer);
+}
+
+/**
+ * Tear down any live ACP agent session bound to `sessionId` and erase its
+ * persisted resume mapping (`acp-leader-sessions.json`). Called whenever a
+ * conversation is cleared (`/clear`, `context.clear`), replaced, or deleted so
+ * the next turn starts a brand-new ACP session instead of continuing the old one.
+ */
+export async function resetAcpLeaderSession(
+  sessionId: string | undefined,
+  timeoutMs = 1_500,
+): Promise<void> {
+  const key = sessionId?.trim();
+  if (!key) return;
+  const tasks: Array<Promise<unknown>> = [];
+  for (const leader of state.liveLeaders) {
+    if (leader.resetSession) {
+      tasks.push(leader.resetSession(key).catch(() => undefined));
+    }
+  }
+  const stateDir = state.bound?.stateDir;
+  if (stateDir) {
+    tasks.push(deleteLeaderSession(stateDir, key).catch(() => undefined));
+  }
+  if (tasks.length === 0) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.all(tasks),
     new Promise<void>((resolve) => {
       timer = setTimeout(resolve, timeoutMs);
       timer.unref?.();

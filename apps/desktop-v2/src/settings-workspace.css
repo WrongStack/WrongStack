@@ -42,11 +42,11 @@
 .wrongstack-settings .settings-navigation > [aria-current="page"]::before {
   content: "";
   position: absolute;
-  inset-block: 9px;
-  inset-inline-start: 0;
-  width: 3px;
+  inset-block: 7px;
+  inset-inline-start: 2px;
+  width: 2.5px;
   border-radius: var(--corner-pill);
-  background: currentColor;
+  background: var(--accent);
 }
 
 .wrongstack-settings .settings-search {

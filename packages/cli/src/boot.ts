@@ -41,7 +41,7 @@ import { ReadlineInputReader } from './input-reader.js';
 import { runProjectCheck } from './pre-launch.js';
 import { activeProfileConfigPath } from './profile-config-path.js';
 import { TerminalRenderer } from './renderer.js';
-import { runUpdateCommand } from './subcommands/handlers/update.js';
+import { runUpdateCommand, systemDesktopFollowUp } from './subcommands/handlers/update.js';
 import { subcommands } from './subcommands/index.js';
 import type { UpdateInfo } from './update-check.js';
 import { installProviderPersisters } from './wiring/provider-persisters.js';
@@ -106,6 +106,7 @@ export async function boot(argv: string[]): Promise<BootContext | number> {
       userHome: os.homedir(),
       renderer,
       flags,
+      desktop: systemDesktopFollowUp(renderer),
     });
   }
 

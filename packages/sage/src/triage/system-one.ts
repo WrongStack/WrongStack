@@ -61,7 +61,12 @@ const MERGE_LEVELS = [
 const MERGE_VERDICTS: MergeVerdict[] = ['NO', 'OVERLAP', 'YES'];
 
 function truncate(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max - 3)}...` : text;
+  if (text.length <= max) return text;
+  // The state goes to the TypeSafe model as JSON: never end on the high half of a surrogate pair.
+  let end = max - 3;
+  const last = text.charCodeAt(end - 1);
+  if (end > 0 && last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${text.slice(0, end)}...`;
 }
 
 /** The winning level index of a Score answer, or `undefined` when not concentrated. */

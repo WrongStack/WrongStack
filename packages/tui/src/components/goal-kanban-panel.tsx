@@ -1,4 +1,5 @@
 import { getBoard, type KanbanBoard, type KanbanTask, listBoards } from '@wrongstack/kanban';
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import type { GoalSummary } from '../app-state.js';
@@ -306,8 +307,7 @@ function renderBoardSummary(board: KanbanBoard, _goal: GoalSummary): React.React
 // ── Helpers ───────────────────────────────────────────────────────────────
 
 function truncateText(text: string, max: number): string {
-  if (text.length <= max) return text;
-  return text.slice(0, Math.max(0, max - 1)) + '…';
+  return truncateSafe(text, max);
 }
 
 function columnColor(title: string): string {

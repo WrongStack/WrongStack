@@ -4,6 +4,7 @@ import type { ProviderModelStatusTracker } from '@wrongstack/coordination';
 import { leaderTierPolicy, resolveTier } from '@wrongstack/coordination';
 import type { WstackPaths } from '@wrongstack/core/utils';
 import { readJsonObjectFile } from '@wrongstack/core/utils';
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type { ResourceMenuId, ResourceMenuItem, ResourceMenuSnapshot } from '@wrongstack/tui';
 import { runGit } from './services/run-git.js';
 import { providerQuotaMenu } from './tui-provider-quota-menu.js';
@@ -551,5 +552,5 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function truncate(value: string, max: number): string {
-  return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
+  return truncateSafe(value, max);
 }

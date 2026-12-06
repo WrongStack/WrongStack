@@ -32,6 +32,7 @@ import {
 import { resolveSendType } from './mailbox-message-codec.js';
 import {
   applyMailboxSendPolicy,
+  capMailBody,
   defaultResolveProjectDir,
   type MailboxResolver,
   queryMailboxTargets,
@@ -401,7 +402,7 @@ export function makeMailInboxTool(opts: MailToolsOptions = {}) {
           type: m.type,
           audience: m.audience ?? 'all',
           subject: m.subject,
-          body: m.body.length > 2000 ? `${m.body.slice(0, 2000)}… [truncated]` : m.body,
+          body: capMailBody(m.body, 2000),
           timestamp: m.timestamp,
           replyTo: m.replyTo,
         })),

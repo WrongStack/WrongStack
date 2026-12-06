@@ -859,3 +859,41 @@ describe('toolResultViewMode persistence (SettingsPicker field 62)', () => {
     expect(adapter.getSettings().toolResultViewMode).toBe('full');
   });
 });
+
+describe('promptCacheWarming and notices persistence', () => {
+  it('defaults promptCacheWarming to false and notices to canonical defaults, and round-trips updates', async () => {
+    const { adapter, globalConfig } = makeAdapter();
+    expect(adapter.getSettings().promptCacheWarming).toBe(false);
+    expect(adapter.getSettings().notices).toEqual({
+      cacheMisses: true,
+      cacheWarming: false,
+      compactionCosts: true,
+      reasoningDrops: true,
+    });
+
+    const err = await adapter.saveSettings({
+      promptCacheWarming: true,
+      notices: { cacheWarming: true, cacheMisses: false },
+    });
+    expect(err).toBeNull();
+
+    const written = JSON.parse(readFileSync(globalConfig, 'utf8')) as {
+      autonomy?: {
+        promptCacheWarming?: { enabled?: boolean };
+        notices?: Record<string, boolean>;
+      };
+    };
+    expect(written.autonomy?.promptCacheWarming?.enabled).toBe(true);
+    expect(written.autonomy?.notices).toMatchObject({
+      cacheWarming: true,
+      cacheMisses: false,
+    });
+    expect(adapter.getSettings().promptCacheWarming).toBe(true);
+    expect(adapter.getSettings().notices).toEqual({
+      cacheMisses: false,
+      cacheWarming: true,
+      compactionCosts: true,
+      reasoningDrops: true,
+    });
+  });
+});

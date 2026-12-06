@@ -5,7 +5,19 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import {
+  accessSync,
+  chmodSync,
+  copyFileSync,
+  constants as fsConstants,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+} from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { buildChildEnv } from '@wrongstack/core/utils';
 import { windowsStartCommand } from './desktop-launch.js';
@@ -173,6 +185,25 @@ export function listWindowsEngines(
   return output === undefined ? undefined : parseRunningEngines(output);
 }
 
+/**
+ * Windows: whether the Desktop window process is running. Undefined when the process list cannot
+ * be read. The NSIS setup closes a running app without asking under /S, so a quiet install is
+ * only chosen when this is false.
+ */
+export function windowsDesktopIsOpen(
+  run: (command: string, args: string[]) => string | undefined = quietText,
+): boolean | undefined {
+  const output = run('tasklist', [
+    '/FI',
+    'IMAGENAME eq wrongstack-desktop-native.exe',
+    '/NH',
+    '/FO',
+    'CSV',
+  ]);
+  if (output === undefined) return undefined;
+  return /"wrongstack-desktop-native\.exe"/i.test(output);
+}
+
 /** SHA-256 of a file, or undefined when it cannot be read. */
 export function fileDigest(file: string): string | undefined {
   try {
@@ -223,4 +254,147 @@ export function runWindowsInstaller(setup: string, silent: boolean): Promise<num
 /** Mount a disk image in Finder. Resolves to `open`'s exit code. */
 export function openDiskImage(dmg: string): Promise<number> {
   return exitCode('open', [dmg], { verbatim: false });
+}
+
+/** The argv that installs a local package: apt-get (stable for scripts, unlike apt) or dnf. */
+export function linuxInstallArgv(
+  copy: string,
+  format: LinuxPackageFormat,
+  root: boolean,
+): string[] {
+  const manager =
+    format === 'rpm' ? ['dnf', 'install', '-y', copy] : ['apt-get', 'install', '-y', copy];
+  return root ? manager : ['sudo', ...manager];
+}
+
+/**
+ * Install a verified .deb/.rpm through `sudo apt-get|dnf install -y` (directly when already
+ * root). sudo asks for the password on the terminal itself; wstack never sees it. Undefined when
+ * sudo would need a terminal and there is none.
+ *
+ * The package is copied to a world-readable temp directory first: apt reads local packages as
+ * its unprivileged `_apt` user, which cannot enter the private `~/.wrongstack` tree (otherwise
+ * apt falls back to an unsandboxed root read and prints a permission notice).
+ */
+export async function installLinuxPackage(
+  file: string,
+  format: LinuxPackageFormat,
+): Promise<number | undefined> {
+  const root = process.getuid?.() === 0;
+  if (!root && (!process.stdin.isTTY || !process.stdout.isTTY)) return undefined;
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'wrongstack-desktop-'));
+  try {
+    chmodSync(dir, 0o755);
+    const copy = path.join(dir, path.basename(file));
+    copyFileSync(file, copy);
+    chmodSync(copy, 0o644);
+    const [command = 'sudo', ...args] = linuxInstallArgv(copy, format, root);
+    return await new Promise<number>((resolve, reject) => {
+      const child = spawn(command, args, {
+        env: buildChildEnv(),
+        stdio: 'inherit',
+      });
+      child.once('error', reject);
+      child.once('close', (code) => resolve(code ?? 1));
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export type DiskImageInstall = { bundle: string } | { error: string };
+
+/** Where the bundle goes: over the copy already installed, else /Applications, else ~/Applications. */
+export function diskImageTarget(
+  existingBundle: string | undefined,
+  applicationsWritable: boolean,
+  homeDir: string,
+): string {
+  if (existingBundle) return existingBundle;
+  const bundleName = `${DESKTOP_PRODUCT_NAME}.app`;
+  return applicationsWritable
+    ? path.posix.join('/Applications', bundleName)
+    : path.posix.join(homeDir, 'Applications', bundleName);
+}
+
+/**
+ * macOS: what dragging the app into Applications does, without the drag. Mounts the verified
+ * `.dmg` out of sight, copies its `.app` beside the target with `ditto`, swaps it in, clears the
+ * quarantine flag and detaches. The old bundle is replaced only once the new copy is complete.
+ */
+export async function installDiskImage(
+  dmg: string,
+  existingBundle: string | undefined,
+): Promise<DiskImageInstall> {
+  const mount = mkdtempSync(path.join(os.tmpdir(), 'wrongstack-dmg-'));
+  let attached = false;
+  try {
+    const attach = await exitCode(
+      'hdiutil',
+      ['attach', '-nobrowse', '-readonly', '-noautoopen', '-mountpoint', mount, dmg],
+      { verbatim: false },
+    );
+    if (attach !== 0) return { error: `hdiutil attach exited with code ${attach}` };
+    attached = true;
+    const app = readdirSync(mount).find((name) => name.endsWith('.app'));
+    if (!app) return { error: 'the disk image holds no .app' };
+    let writable = false;
+    try {
+      accessSync('/Applications', fsConstants.W_OK);
+      writable = true;
+    } catch {}
+    const target = diskImageTarget(existingBundle, writable, os.homedir());
+    mkdirSync(path.dirname(target), { recursive: true });
+    const staging = `${target}.wstack-new`;
+    rmSync(staging, { recursive: true, force: true });
+    const copied = await exitCode('ditto', [path.join(mount, app), staging], { verbatim: false });
+    if (copied !== 0) {
+      rmSync(staging, { recursive: true, force: true });
+      return { error: `ditto exited with code ${copied} copying into ${path.dirname(target)}` };
+    }
+    // Swap like swapIntoPlace: the old bundle steps aside first and comes back if the new one
+    // cannot take its place, so a failure never leaves the user without an app.
+    const aside = `${target}.wstack-old`;
+    rmSync(aside, { recursive: true, force: true });
+    let movedAside = false;
+    try {
+      try {
+        renameSync(target, aside);
+        movedAside = true;
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+      }
+      renameSync(staging, target);
+    } catch (err) {
+      if (movedAside) {
+        try {
+          renameSync(aside, target);
+        } catch {}
+      }
+      rmSync(staging, { recursive: true, force: true });
+      return { error: `could not replace ${target}: ${(err as Error).message}` };
+    }
+    rmSync(aside, { recursive: true, force: true });
+    await exitCode('xattr', ['-dr', 'com.apple.quarantine', target], { verbatim: false }).catch(
+      () => 1,
+    );
+    return { bundle: target };
+  } catch (err) {
+    return { error: (err as Error).message };
+  } finally {
+    if (attached) {
+      await exitCode('hdiutil', ['detach', mount, '-quiet'], { verbatim: false }).catch(() => 1);
+    }
+    rmSync(mount, { recursive: true, force: true });
+  }
+}
+
+/** Remove a downloaded installer once it is installed; true when it is gone. */
+export function discardInstaller(file: string): boolean {
+  try {
+    rmSync(file, { force: true });
+    return true;
+  } catch {
+    return false;
+  }
 }

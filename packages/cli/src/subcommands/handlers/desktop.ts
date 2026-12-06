@@ -29,8 +29,12 @@ import {
   normalizeDesktopVersion,
 } from '../../desktop/desktop-release.js';
 import {
+  type DiskImageInstall,
   detectLinuxPackageFormat,
+  discardInstaller,
   fileDigest,
+  installDiskImage,
+  installLinuxPackage,
   listWindowsEngines,
   openDiskImage,
   type RunningEngine,
@@ -38,6 +42,7 @@ import {
   readWindowsInstallRecord,
   runWindowsInstaller,
   stopProcess,
+  windowsDesktopIsOpen,
 } from '../../desktop/desktop-system.js';
 import type { TerminalRenderer } from '../../renderer.js';
 import { isNewer } from '../../update-check.js';
@@ -52,6 +57,12 @@ export interface DesktopArgs {
   /** Release to install instead of the CLI's own version. */
   version?: string | undefined;
   silent: boolean;
+  /**
+   * Internal: `wstack update` is asking. A copy that cannot be read is not reinstalled (that
+   * would download and prompt on every update), and Windows installs quietly when Desktop is not
+   * open.
+   */
+  fromUpdate?: boolean | undefined;
 }
 
 /** Everything `wstack desktop` touches outside this module; tests replace it whole. */
@@ -68,6 +79,17 @@ export interface DesktopSystem {
   download(request: DesktopDownloadRequest): Promise<string>;
   runWindowsInstaller(setup: string, silent: boolean): Promise<number>;
   openDiskImage(dmg: string): Promise<number>;
+  /**
+   * Run `sudo apt|dnf install -y` on a verified package (sudo asks for the password itself).
+   * Undefined when there is no terminal for sudo to ask on.
+   */
+  installLinuxPackage(file: string, format: LinuxPackageFormat): Promise<number | undefined>;
+  /** macOS: copy the image's `.app` over `existingBundle` (or into Applications) without a drag. */
+  installDiskImage(dmg: string, existingBundle: string | undefined): Promise<DiskImageInstall>;
+  /** Delete a downloaded installer after it installed; false when it could not be removed. */
+  discardInstaller(file: string): boolean;
+  /** Windows: whether the Desktop window is open; undefined when unknown. False elsewhere. */
+  desktopOpen(): boolean | undefined;
   /** Running Desktop engines (Windows); undefined when the process list cannot be read. */
   runningEngines(): RunningEngine[] | undefined;
   fileDigest(file: string): string | undefined;
@@ -86,7 +108,8 @@ const DESKTOP_USAGE = [
   '',
   'Options (install, update):',
   "  --version <x>   Release to install (default: this CLI's version)",
-  '  --silent        Windows: run the installer without its wizard (/S)',
+  '  --silent        Windows: run the installer without its wizard (/S);',
+  '                  Linux: print the sudo command instead of running it',
   '',
   `${DESKTOP_APP_OVERRIDE_ENV}=<executable | directory | .app> selects a specific copy.`,
   '',
@@ -105,11 +128,16 @@ function parseDesktopArgs(args: readonly string[]): DesktopArgs | string {
   let action: DesktopAction | undefined;
   let version: string | undefined;
   let silent = false;
+  let fromUpdate = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] ?? '';
     if (arg === '--help' || arg === '-h') return { action: 'help', silent };
     if (arg === '--silent') {
       silent = true;
+      continue;
+    }
+    if (arg === '--from-update') {
+      fromUpdate = true;
       continue;
     }
     const versionFlag = arg.match(/^--(version|release)(?:=(.*))?$/);
@@ -130,7 +158,8 @@ function parseDesktopArgs(args: readonly string[]): DesktopArgs | string {
   if ((version || silent) && resolved !== 'install' && resolved !== 'update') {
     return '--version and --silent apply to `wstack desktop install` and `update` only';
   }
-  return { action: resolved, version, silent };
+  if (fromUpdate && resolved !== 'update') return '--from-update applies to `update` only';
+  return { action: resolved, version, silent, fromUpdate };
 }
 
 /** Quote `value` for a POSIX shell when it needs it. */
@@ -193,18 +222,33 @@ function printPaths(system: DesktopSystem, out: Output): number {
 }
 
 /** For `update`: undefined to go ahead, or the exit code when nothing needs installing. */
-function updateDecision(system: DesktopSystem, version: string, out: Output): number | undefined {
+function updateDecision(
+  system: DesktopSystem,
+  version: string,
+  out: Output,
+  fromUpdate = false,
+): number | undefined {
   const location = system.locate();
+  const reinstallHint = 'Reinstall it with: wstack desktop update\n';
   if (location.status === 'not-installed') {
+    if (fromUpdate) return 0;
     out.write(`WrongStack Desktop is not installed; installing v${version}.\n`);
     return undefined;
   }
   if (location.status === 'engine-missing') {
+    if (fromUpdate) {
+      out.write(`The installed WrongStack Desktop has no engine beside it. ${reinstallHint}`);
+      return 0;
+    }
     out.write(`The installed copy has no engine beside it; reinstalling v${version}.\n`);
     return undefined;
   }
   const installed = system.installedVersion(location.install);
   if (installed === undefined) {
+    if (fromUpdate) {
+      out.write(`Could not read the version of ${location.install.app}. ${reinstallHint}`);
+      return 0;
+    }
     out.write(`Could not read the version of ${location.install.app}; reinstalling v${version}.\n`);
     return undefined;
   }
@@ -229,7 +273,7 @@ async function installDesktop(
     return 2;
   }
   if (parsed.action === 'update') {
-    const done = updateDecision(system, version, out);
+    const done = updateDecision(system, version, out, parsed.fromUpdate);
     if (done !== undefined) return done;
   }
   const format = system.platform === 'linux' ? system.linuxFormat() : undefined;
@@ -332,8 +376,15 @@ async function handOver(
   out: Output,
 ): Promise<number> {
   if (system.platform === 'win32') {
-    out.write(parsed.silent ? 'Installing silently\n' : 'Opening the installer\n');
-    const code = await system.runWindowsInstaller(file, parsed.silent).catch((err: unknown) => {
+    // From `wstack update`: quiet unless the Desktop window is open (or might be), where the
+    // wizard asks before closing it instead of /S closing it under live conversations.
+    let quiet = parsed.silent;
+    if (!quiet && parsed.fromUpdate) {
+      quiet = system.desktopOpen() === false;
+      if (!quiet) out.write('WrongStack Desktop is open; the installer asks before closing it.\n');
+    }
+    out.write(quiet ? 'Installing silently\n' : 'Opening the installer\n');
+    const code = await system.runWindowsInstaller(file, quiet).catch((err: unknown) => {
       out.write(`Could not run ${file}: ${toErrorMessage(err)}\n`);
       return -1;
     });
@@ -342,11 +393,30 @@ async function handOver(
       return 1;
     }
     out.write('WrongStack Desktop is installed. Open it with: wstack desktop\n');
+    system.discardInstaller(file);
     await offerToStopOldEngines(system, parsed, out);
     return 0;
   }
   if (system.platform === 'darwin') {
-    if (parsed.silent) out.write('--silent applies to the Windows installer only.\n');
+    // Replace the copy the user already runs; a portable or override copy is not ours to replace.
+    const location = system.locate();
+    const existing =
+      location.status !== 'not-installed' && location.install.source === 'installed'
+        ? location.install.bundle
+        : undefined;
+    const result = await system
+      .installDiskImage(file, existing)
+      .catch((err: unknown): DiskImageInstall => ({ error: toErrorMessage(err) }));
+    if ('bundle' in result) {
+      out.write(
+        `WrongStack Desktop is installed in ${result.bundle}. Open it with: wstack desktop\n` +
+          '(If it is already open, quit and reopen it to use the new version.)\n',
+      );
+      system.discardInstaller(file);
+      return 0;
+    }
+    // Fall back to the manual drag.
+    out.write(`Could not install it automatically (${result.error}).\n`);
     const code = await system.openDiskImage(file).catch(() => -1);
     if (code !== 0) {
       out.write(`Could not open ${file}; open it from Finder.\n`);
@@ -357,14 +427,37 @@ async function handOver(
     );
     return 0;
   }
-  // Installing a system package needs root. Print the command; never run sudo.
+  // Installing a system package needs root. On a terminal, hand it to sudo, which asks for the
+  // password itself (wstack never sees it); unattended (--silent, no terminal), print the command.
   const manager = format === 'rpm' ? 'dnf' : 'apt';
-  out.write(
-    'Installing it needs root, which wstack does not take. Run:\n' +
-      `  sudo ${manager} install ${shellQuote(file)}\n` +
-      'Then open it with: wstack desktop\n',
-  );
+  const command = `sudo ${manager} install ${shellQuote(file)}`;
+  const code = parsed.silent
+    ? undefined
+    : await system.installLinuxPackage(file, format ?? 'deb').catch((err: unknown) => {
+        out.write(`Could not run sudo: ${toErrorMessage(err)}\n`);
+        return -1;
+      });
+  if (code === undefined) {
+    out.write(`Installing it needs root. Run:\n  ${command}\nThen open it with: wstack desktop\n`);
+    return 0;
+  }
+  if (code !== 0) {
+    if (code > 0) out.write(`${format === 'rpm' ? 'dnf' : 'apt-get'} exited with code ${code}.\n`);
+    out.write(`Install it by hand with:\n  ${command}\n`);
+    return 1;
+  }
+  out.write('WrongStack Desktop is installed. Open it with: wstack desktop\n');
+  system.discardInstaller(file);
   return 0;
+}
+
+/**
+ * For `wstack update`: true when an installed copy of Desktop exists. A portable checkout build
+ * or a `WRONGSTACK_DESKTOP_APP` override is the user's own copy and is never updated from here.
+ */
+export function installedDesktopNeedsCheck(system: DesktopSystem = systemDesktop()): boolean {
+  const location = system.locate();
+  return location.status !== 'not-installed' && location.install.source === 'installed';
 }
 
 /** Run `wstack desktop <args>`. */
@@ -410,6 +503,10 @@ function systemDesktop(): DesktopSystem {
     download: downloadDesktopInstaller,
     runWindowsInstaller,
     openDiskImage,
+    installLinuxPackage,
+    installDiskImage,
+    discardInstaller,
+    desktopOpen: () => (process.platform === 'win32' ? windowsDesktopIsOpen() : false),
     runningEngines: () => (process.platform === 'win32' ? listWindowsEngines() : []),
     fileDigest,
     stopProcess,

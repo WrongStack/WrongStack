@@ -1,8 +1,13 @@
-import type { ConfigStore } from '@wrongstack/contracts/types';
+import type {
+  ConfigStore,
+  PromptCacheWarmingConfig,
+  TranscriptNoticesConfig,
+} from '@wrongstack/contracts/types';
 import {
   normalizeTokenSavingTier,
   resolveFleetChatVerbosity,
   resolveNextStepsMode,
+  resolveTranscriptNotices,
 } from '@wrongstack/contracts/types';
 import type { Settings } from '@wrongstack/tui';
 import { normalizeTuiThinkingWord } from '../tui-thinking-word.js';
@@ -133,6 +138,9 @@ export function readTuiSettings(configStore: ConfigStore): Omit<
     mode,
     delayMs: (autonomy?.autoProceedDelayMs as number) ?? 15_000,
     titleAnimation: autonomy?.terminalTitleAnimation !== false,
+    promptCacheWarming:
+      (autonomy?.promptCacheWarming as PromptCacheWarmingConfig | undefined)?.enabled === true,
+    notices: resolveTranscriptNotices(autonomy?.notices as TranscriptNoticesConfig | undefined),
     yolo: cfg.yolo ?? (autonomy?.yolo as boolean | undefined) ?? true,
     fleetChatVerbosity: resolveFleetChatVerbosity(cfg.autonomy),
     chime: (autonomy?.chime as boolean) ?? true,

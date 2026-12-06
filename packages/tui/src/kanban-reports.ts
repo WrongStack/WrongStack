@@ -1,5 +1,6 @@
 import type { KanbanBoardSummary, KanbanQueueHealth } from '@wrongstack/kanban';
 import { getBoard, listBoards } from '@wrongstack/kanban';
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import { auditKanbanBoard, type KanbanAuditSummary } from './kanban-audit.js';
 import type { KanbanSlashDeps } from './kanban-command-types.js';
 
@@ -309,5 +310,5 @@ export function renderBoardsList(boards: readonly KanbanBoardSummary[], width = 
 function truncate(text: string, max: number): string {
   if (text.length <= max) return text;
   if (max <= 1) return text.slice(0, max);
-  return text.slice(0, max - 1) + '…';
+  return truncateSafe(text, max);
 }

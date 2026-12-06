@@ -137,7 +137,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding-block: 10px;
-  padding: 10px;
+  padding: 14px 16px;
 }
 
 .explorer-caption {
@@ -483,10 +483,12 @@
 }
 .settings-nav-group {
   display: block;
-  padding: 14px 10px 4px;
-  color: var(--muted);
-  font-size: 12px;
+  padding: 14px 10px 5px;
+  color: var(--subtle);
+  font-size: 10.5px;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .workspace-shell .settings-section-heading h2 {
   margin: 0 0 6px;

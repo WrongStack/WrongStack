@@ -18,6 +18,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { SessionSummary } from '@wrongstack/contracts/types';
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 
 /** Head/tail slice size for JSONL scans. Large transcripts are common; 256 KiB
  * covers thousands of lines without reading multi-hundred-MB files. */
@@ -73,7 +74,7 @@ function stripControlChars(text: string): string {
 
 function truncate(text: string): string {
   const oneLine = stripControlChars(text).replaceAll(/\s+/g, ' ').trim();
-  return oneLine.length > MAX_TITLE_CHARS ? `${oneLine.slice(0, MAX_TITLE_CHARS - 1)}…` : oneLine;
+  return truncateSafe(oneLine, MAX_TITLE_CHARS);
 }
 
 /** Extract displayable text from a user_input event's content. */

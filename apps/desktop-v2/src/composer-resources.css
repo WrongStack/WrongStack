@@ -368,18 +368,20 @@
 .context-inspector > header,
 .context-inspector > footer {
   flex: none;
-  padding: 12px var(--context-gutter);
+  margin: 0;
+  padding: 14px var(--context-gutter);
 }
 .context-inspector > header {
   align-items: center;
-  border-block-end: 1px solid var(--border);
+  border-block-end: 1px solid var(--ds-border-subtle, var(--border));
 }
 .composer-dialog.context-inspector > header h2 {
   margin-top: 3px;
 }
 .context-inspector-body {
+  flex: 1 1 auto;
   min-height: 0;
-  padding: 4px var(--context-gutter) 18px;
+  padding: 6px var(--context-gutter) 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -387,8 +389,8 @@
 .context-inspector > footer {
   justify-content: flex-start;
   gap: 6px;
-  margin: 0;
-  border-block-start: 1px solid var(--border);
+  padding: 12px var(--context-gutter);
+  border-block-start: 1px solid var(--ds-border-subtle, var(--border));
 }
 .context-clear-action {
   margin-inline-start: auto;
@@ -400,11 +402,20 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 22px;
-  margin: 16px 0 14px;
+  margin: 14px 0;
   padding: 14px 16px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
-  background: var(--raised);
+  background:
+    radial-gradient(
+      90% 120% at 0% 50%,
+      color-mix(in oklab, var(--zone) 8%, transparent),
+      transparent 55%
+    ),
+    var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
 }
 .context-summary.zone-warn {
   --zone: hsl(var(--ws-warning));
@@ -734,12 +745,17 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  padding: 9px 12px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  background: var(--ds-raised, var(--raised));
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
 }
 .context-modes li.active {
   border-color: var(--accent, var(--border));
+  background: color-mix(in oklab, var(--accent-soft) 52%, var(--ds-raised, var(--raised)));
 }
 .context-modes li > div {
   display: grid;
@@ -772,46 +788,261 @@
   white-space: pre-wrap;
 }
 .memory-injections {
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
-  display: grid;
-  gap: 6px;
-  font-size: 13px;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  margin-top: 16px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
+  overflow: hidden;
+  font-size: 13px;
 }
 /* Beats `.composer-dialog header` (space-between), which split the icon from its title. */
-section.memory-injections > header {
+section.memory-injections > header.memory-injections-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 11px;
+  margin: 0;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
+  background: color-mix(in oklab, var(--ds-raised, var(--raised)) 82%, var(--base));
+}
+.memory-injections-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--corner-md);
+  background: color-mix(in oklab, oklch(0.68 0.16 300) 16%, transparent);
+  color: oklch(0.74 0.16 300);
+}
+.memory-injections-heading {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.memory-injections-heading > strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+.memory-injections-heading > .settings-defaults-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.memory-injections-pills {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  gap: 6px;
+  flex: none;
+}
+.memory-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-pill);
+  background: var(--ds-sunken, var(--base));
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.memory-stat-pill.tone-accent {
+  border-color: color-mix(in oklab, var(--accent) 34%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.memory-injections-empty {
+  padding: 18px 16px;
+  text-align: center;
+}
+.memory-injections-empty > .quiet-state {
+  margin: 0;
+  color: var(--subtle);
+  font-size: 12.5px;
+}
+.memory-injections-runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.memory-run-item {
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
+}
+.memory-run-item:last-child {
+  border-bottom: 0;
+}
+.memory-run-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms var(--ds-ease);
+}
+.memory-run-summary::-webkit-details-marker {
+  display: none;
+}
+.memory-run-summary:hover {
+  background: var(--ds-hover, transparent);
+}
+.memory-run-chevron {
+  flex: none;
+  color: var(--subtle);
+  transition: transform 140ms var(--ds-ease);
+}
+.memory-run-card[open] > .memory-run-summary > .memory-run-chevron {
+  transform: rotate(90deg);
+  color: var(--text);
+}
+.memory-outcome-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: var(--corner-pill);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  background: color-mix(in oklab, var(--text) 6%, transparent);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1;
+}
+.memory-outcome-pill > strong {
+  font-weight: 600;
+}
+.memory-outcome-pill.outcome-injected {
+  border-color: color-mix(in oklab, hsl(var(--ws-success)) 36%, transparent);
+  background: color-mix(in oklab, hsl(var(--ws-success)) 13%, transparent);
+  color: hsl(var(--ws-success));
+}
+.memory-outcome-pill.outcome-error {
+  border-color: color-mix(in oklab, var(--danger) 38%, transparent);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.memory-run-count {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.memory-run-trigger {
+  padding: 1px 6px;
+  border-radius: var(--corner-xs);
+  background: var(--ds-sunken, var(--base));
+  color: var(--muted);
+  font-family: var(--font-ds-mono, monospace);
+  font-size: 11px;
+}
+.memory-run-time {
+  margin-left: auto;
+  color: var(--subtle);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.memory-run-body {
+  display: grid;
+  gap: 10px;
+  padding: 2px 16px 14px 37px;
+}
+.memory-injection-query {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-sm);
+  background: var(--ds-sunken, var(--base));
+  color: var(--text);
+  font-family: var(--font-ds-mono, monospace);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.memory-run-metrics {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
-.memory-injections ol,
-.memory-injections ul {
+.memory-metric-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-xs);
+  background: color-mix(in oklab, var(--base) 70%, transparent);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.memory-run-rejected {
+  margin: 0;
+  color: var(--subtle);
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.memory-injected-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
+  gap: 8px;
+}
+.memory-injected-card {
+  display: grid;
+  gap: 5px;
+  padding: 9px 11px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-inline-start: 2.5px solid var(--accent);
+  border-radius: var(--corner-sm);
+  background: var(--base);
+  overflow-wrap: anywhere;
+}
+.memory-injected-meta {
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
-.memory-injections summary {
-  cursor: pointer;
-  overflow-wrap: anywhere;
+.memory-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--corner-xs);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
-.memory-injections p {
-  margin: 4px 0;
-  overflow-wrap: anywhere;
+.memory-score-badge {
+  color: var(--subtle);
+  font-family: var(--font-ds-mono, monospace);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
-.memory-injections ul li {
-  display: grid;
-  gap: 2px;
-  border-left: 2px solid var(--border);
-  padding-left: 8px;
-  overflow-wrap: anywhere;
-}
-.memory-injection-query {
-  color: var(--muted);
-  font-style: italic;
+.memory-injected-text {
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 /* Each entry: swatch and name, then the tokens and their share under the name. */
 ul.context-legend > li {

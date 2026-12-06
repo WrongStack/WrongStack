@@ -1,4 +1,5 @@
 import type { SkillEntry } from '@wrongstack/contracts/types';
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type React from 'react';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
 import { Box, Text } from '../ink.js';
@@ -164,7 +165,7 @@ function SkillDetail({
 }
 
 function truncate(value: string, max: number): string {
-  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
+  return truncateSafe(value, max);
 }
 
 /** Border/padding + selection cursor around the longest list-row name. */

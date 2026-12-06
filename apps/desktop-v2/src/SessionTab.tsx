@@ -1,7 +1,7 @@
 import { Terminal, Workflow, X } from 'lucide-react';
 import { useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
-import { type Session, sessionTitle } from './model';
+import { isLive, type Session, sessionTitle } from './model';
 import { TooltipHint } from './ui';
 
 /**
@@ -105,6 +105,7 @@ export function SessionTab({
           }}
         >
           {session.kind === 'terminal' ? <Terminal size={13} /> : <Workflow size={13} />}
+          {isLive(session) && <span className="session-tab-live-dot" aria-hidden="true" />}
           <span>
             {projectName && <small>{projectName}</small>}
             <span className={`session-tab-title ${session.untitled ? 'untitled' : ''}`.trim()}>

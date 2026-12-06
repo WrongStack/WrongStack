@@ -174,6 +174,7 @@ function DesktopShell() {
       >
         <header className="topbar">
           <WorkbenchMenu vm={vm} explorer={explorer} />
+          <span className="topbar-divider" aria-hidden="true" />
           <h1 className="topbar-title">
             {focused
               ? (currentProject?.name ?? t('rail.missionControl'))
@@ -196,12 +197,12 @@ function DesktopShell() {
               {sessionTitle(currentSession, t('workbench.untitled'))}
             </span>
           )}
-          <div className="topbar-right flex items-center gap-1.5">
+          <div className="topbar-right flex items-center gap-1">
             {currentProject && !focused && section !== 'wrongstack' && (
               <TooltipHint label={t('topbar.openInWindow')}>
                 <Button
                   variant="icon"
-                  size="icon-md"
+                  size="icon-sm"
                   aria-label={t('topbar.projectWindow')}
                   onClick={() => void run(() => openProjectWindow(currentProject.id))}
                 >
@@ -213,12 +214,12 @@ function DesktopShell() {
               <TooltipHint label={t('topbar.newSession')} shortcut="Ctrl N">
                 <Button
                   variant="secondary"
-                  size="sm"
+                  size="xs"
                   aria-label={t('topbar.newSession')}
                   disabled={!native || !snapshot.projects.length || pending}
                   onClick={() => newSession()}
                 >
-                  <Plus size={14} />
+                  <Plus size={13.5} />
                   {t('topbar.newSession')}
                 </Button>
               </TooltipHint>
@@ -226,11 +227,11 @@ function DesktopShell() {
             <TooltipHint label={t(vm.mode === 'dark' ? 'topbar.toLight' : 'topbar.toDark')}>
               <Button
                 variant="icon"
-                size="icon-md"
+                size="icon-sm"
                 aria-label={t(vm.mode === 'dark' ? 'topbar.toLight' : 'topbar.toDark')}
                 onClick={() => vm.changeAppearance({ mode: vm.mode === 'dark' ? 'light' : 'dark' })}
               >
-                {vm.mode === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                {vm.mode === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
               </Button>
             </TooltipHint>
             <OfficeShortcut vm={vm} />

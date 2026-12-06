@@ -38,7 +38,11 @@ it('probe: in-process tools daemon lifecycle', { timeout: 60_000 }, async () => 
       '--index-dir',
       indexDir,
     ];
-    const daemonModule = '../../codebase/src/project-server.js?probe=1';
+    // Anchor to this file's real location. A bare relative specifier computed at
+    // runtime resolves against the root-relative module id, so with
+    // `--root packages/tools` `../../codebase` climbed above the root.
+    const daemonModule = new URL('../../codebase/src/project-server.js?probe=1', import.meta.url)
+      .href;
     await import(daemonModule);
   } finally {
     process.argv = realArgv;

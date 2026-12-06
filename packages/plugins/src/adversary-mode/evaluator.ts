@@ -87,7 +87,11 @@ export function hasPromptInjectionSignal(content: string): boolean {
 function truncateText(text: string, maxChars: number): string {
   const trimmed = text.trim();
   if (trimmed.length <= maxChars) return trimmed;
-  return `${trimmed.slice(0, maxChars)}… [truncated]`;
+  // This text is sent to the adversary reviewer model: never end on the high half of a pair.
+  let end = maxChars;
+  const last = trimmed.charCodeAt(end - 1);
+  if (end > 0 && last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${trimmed.slice(0, end)}… [truncated]`;
 }
 
 export class SessionIntentTracker {

@@ -105,6 +105,22 @@ describe('agent-handoff plugin', () => {
     expect(note.body).not.toContain('[object Object]');
   });
 
+  it('never cuts a handoff body in half through an emoji when maxBodyChars is hit', async () => {
+    // truncate(body, maxBodyChars) used a raw `slice(0, max)`: sweep the cap across the emoji so
+    // one value lands between its surrogate halves.
+    const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    for (let max = 500; max < 520; max++) {
+      const api = makeApi({ extensions: { 'agent-handoff': { maxBodyChars: max } } });
+      agentHandoffPlugin.setup(api as never);
+      const handler = getEventHandler(api, 'subagent.done');
+      handler({ agentName: 'w', status: 'done', task: 't', summary: '😀'.repeat(400) });
+      const send = api.mailbox?.send as ReturnType<typeof vi.fn>;
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+      const note = send.mock.calls[0]?.[0] as { body: string };
+      expect(note.body).not.toMatch(lone);
+    }
+  });
+
   it('handoff_note tool sends a manual note', async () => {
     const api = makeApi();
     agentHandoffPlugin.setup(api as never);

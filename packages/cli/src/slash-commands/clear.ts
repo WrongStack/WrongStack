@@ -11,6 +11,7 @@ import {
   createContextEvidenceState,
   sessionScopedPath,
 } from '@wrongstack/core/utils';
+import { resetAcpLeaderSession } from '@wrongstack/runtime/acp-leader-host';
 import type { SlashCommandContext } from './command-context.js';
 import { interruptAll } from './interrupt.js';
 
@@ -116,6 +117,7 @@ export function buildClearCommand(opts: SlashCommandContext): SlashCommand {
       if (opts.sessionStore && oldSessionId && !nextSession) {
         await opts.sessionStore.clearHistory(oldSessionId);
       }
+      await resetAcpLeaderSession(oldSessionId);
 
       if (ctx) {
         resetSessionSubagentPolicy(ctx);

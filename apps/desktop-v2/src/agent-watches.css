@@ -21,16 +21,21 @@
   align-items: center;
   gap: 6px;
   max-width: 18rem;
-  padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  background: transparent;
+  padding: 3px 10px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: 999px;
+  background: var(--ds-raised, transparent);
   color: inherit;
   cursor: pointer;
+  transition:
+    border-color 120ms var(--ds-ease),
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
 }
 .agent-watch-chip:hover,
 .agent-watch-chip.active {
-  border-color: var(--accent);
+  border-color: var(--accent-border, var(--accent));
+  background: color-mix(in oklab, var(--accent-soft) 55%, var(--ds-raised, transparent));
   color: var(--accent);
 }
 .agent-watch-chip-label {
@@ -44,16 +49,20 @@
   font-variant-numeric: tabular-nums;
 }
 .agent-watch-panel {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
+  overflow: hidden;
 }
 .agent-watch-panel-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
+  background: color-mix(in oklab, var(--ds-overlay, var(--raised)) 55%, transparent);
 }
 .agent-watch-panel-head > div {
   display: grid;
@@ -111,9 +120,10 @@
 }
 .agent-watch-notice {
   margin: 4px 0;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
+  padding: 8px 12px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
+  background: var(--ds-raised, var(--raised));
   font-size: 12px;
 }
 .agent-watch-notice-head {

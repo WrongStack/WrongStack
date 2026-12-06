@@ -46,16 +46,21 @@
 }
 .dead-code-stats > div {
   display: grid;
-  gap: 10px;
-  padding: 18px;
+  gap: 8px;
+  padding: 16px 18px;
   background: var(--ds-raised, var(--raised));
   border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
 }
 .dead-code-stats small {
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--subtle);
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .dead-code-stats strong {
   font-size: 25px;
@@ -108,8 +113,14 @@
   border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
   background: var(--ds-raised, var(--raised));
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   min-width: 0;
+  transition: border-color 140ms var(--ds-ease);
+}
+.dead-code-findings article:hover {
+  border-color: var(--ds-border-strong, var(--border));
 }
 .dead-code-findings article > label {
   display: flex;

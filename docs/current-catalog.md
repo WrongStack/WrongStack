@@ -71,7 +71,7 @@ tools in an individual session or verified external-service availability.
 
 ## Shell subcommands
 
-44 registered keys, 43 distinct handlers. Source: [packages/cli/src/subcommands/index.ts](../packages/cli/src/subcommands/index.ts).
+45 registered keys, 44 distinct handlers. Source: [packages/cli/src/subcommands/index.ts](../packages/cli/src/subcommands/index.ts).
 
 Launch aliases such as `webui`, `vibeui` and `resume` are normalized before
 this registry. Bench experiment actions are nested actions of `bench`.
@@ -119,6 +119,7 @@ this registry. Bench experiment actions are nested actions of `bench`.
 | `skills` | [packages/cli/src/subcommands/handlers/tools-skills.ts](../packages/cli/src/subcommands/handlers/tools-skills.ts) (`skillsCmd`) | [Usage](subcommands/tools-skills.md) |
 | `tools` | [packages/cli/src/subcommands/handlers/tools-skills.ts](../packages/cli/src/subcommands/handlers/tools-skills.ts) (`toolsCmd`) | [Usage](subcommands/tools-skills.md) |
 | `typesafe` | [packages/cli/src/subcommands/handlers/typesafe.ts](../packages/cli/src/subcommands/handlers/typesafe.ts) (`typesafeCmd`) | [Usage](subcommands/typesafe.md) |
+| `up` | [packages/cli/src/subcommands/handlers/up.ts](../packages/cli/src/subcommands/handlers/up.ts) (`upCmd`) | [Usage](subcommands/up.md) |
 | `update` | [packages/cli/src/subcommands/handlers/update.ts](../packages/cli/src/subcommands/handlers/update.ts) (`updateCmd`) | [Usage](subcommands/update.md) |
 | `usage` | [packages/cli/src/subcommands/handlers/plugin-usage.ts](../packages/cli/src/subcommands/handlers/plugin-usage.ts) (`usageCmd`) | [Usage](subcommands/usage.md) |
 | `version` | [packages/cli/src/subcommands/handlers/version-help.ts](../packages/cli/src/subcommands/handlers/version-help.ts) (`versionCmd`) | [Usage](subcommands/version-help.md) |

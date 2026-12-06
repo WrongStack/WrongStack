@@ -604,9 +604,18 @@ async function executeUnread(
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
+/** Cap a mail body for the agent's context; never ends on the high half of a surrogate pair. */
+export function capMailBody(body: string, max: number): string {
+  if (body.length <= max) return body;
+  let end = max;
+  const last = body.charCodeAt(end - 1);
+  if (end > 0 && last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${body.slice(0, end)}… [truncated]`;
+}
+
 function formatMessage(m: MailboxMessage, readerId: string) {
   const maxBody = 2000;
-  const truncated = m.body.length > maxBody ? `${m.body.slice(0, maxBody)}… [truncated]` : m.body;
+  const truncated = capMailBody(m.body, maxBody);
   return {
     id: m.id,
     from: m.from,

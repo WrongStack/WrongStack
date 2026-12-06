@@ -30,7 +30,8 @@ function useUpdatePrefs(): [UpdatePrefs, (prefs: UpdatePrefs) => void] {
 
 /**
  * Offers a newer WrongStack Desktop: Install & restart where this build installs it itself
- * (Windows, macOS), a download link otherwise. Checks at launch and every six hours unless the
+ * (Windows, macOS, a Linux .deb/.rpm install whose release signed it), a download link
+ * otherwise. Checks at launch and every six hours unless the
  * user turned checks off in Appearance. Conversations keep running in the session host while
  * the application restarts.
  */

@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 562,
-      "typeOnly": 403,
+      "files": 563,
+      "typeOnly": 404,
       "runtimeOrMixed": 191
     },
     "@wrongstack/core/boot": {
@@ -139,8 +139,8 @@
       "runtimeOrMixed": 6
     },
     "@wrongstack/core/skills": {
-      "files": 45,
-      "typeOnly": 6,
+      "files": 46,
+      "typeOnly": 7,
       "runtimeOrMixed": 41
     },
     "@wrongstack/core/statusline": {
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1070,
+      "files": 1073,
       "typeOnly": 80,
-      "runtimeOrMixed": 1026
+      "runtimeOrMixed": 1029
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -174,9 +174,9 @@
       "runtimeOrMixed": 1
     },
     "@wrongstack/core/utils/error": {
-      "files": 30,
+      "files": 32,
       "typeOnly": 0,
-      "runtimeOrMixed": 30
+      "runtimeOrMixed": 32
     },
     "@wrongstack/core/utils/expect-defined": {
       "files": 16,
@@ -366,6 +366,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/builtin-plugins/src/sync-plugin.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/builtin-plugins/tests/builtin-surrogate-truncation.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },
@@ -10025,6 +10031,12 @@
     },
     {
       "specifier": "@wrongstack/core/skills",
+      "file": "packages/builtin-plugins/tests/builtin-surrogate-truncation.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/skills",
       "file": "packages/builtin-plugins/tests/skills-plugin.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -12437,6 +12449,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/acp/src/registry/acp-agent-login.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/acp/src/registry/acp-registry-cache.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -14393,6 +14411,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/subcommands/handlers/up.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/subcommands/handlers/update.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -16098,6 +16122,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/providers/src/prompt-cache-probe.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/providers/src/prompt-cache-warmer.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -18816,6 +18846,18 @@
     {
       "specifier": "@wrongstack/core/utils/error",
       "file": "packages/plug-lsp/src/server/lsp-server.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils/error",
+      "file": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils/error",
+      "file": "packages/project-surfaces/src/acp/AcpDoctorPage.tsx",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

@@ -1,3 +1,4 @@
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type { SddBoardSnapshot, SddBoardTask, SddTaskDisplayStatus } from '@wrongstack/sdd';
 import type React from 'react';
 import { Box, Text } from '../ink.js';
@@ -45,7 +46,7 @@ const FEED_KIND: Record<string, { icon: string; color: string }> = {
 };
 
 function clip(s: string, n: number): string {
-  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
+  return truncateSafe(s, n);
 }
 
 function TaskCard({ task }: { task: SddBoardTask }): React.ReactElement {

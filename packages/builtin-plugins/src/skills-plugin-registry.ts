@@ -437,7 +437,12 @@ function formatCount(n: number): string {
 }
 
 function truncate(s: string, max: number): string {
-  return s.length > max ? s.slice(0, max - 1) + '…' : s;
+  if (s.length <= max) return s;
+  // Never end on the high half of a surrogate pair: a lone half prints as U+FFFD.
+  let end = max - 1;
+  const last = s.charCodeAt(end - 1);
+  if (end > 0 && last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${s.slice(0, end)}…`;
 }
 
 interface ParsedRegistryToken {

@@ -1,3 +1,4 @@
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type React from 'react';
 import { useActiveTheme } from '../../hooks/use-active-theme.js';
 import { Box, Text } from '../../ink.js';
@@ -200,8 +201,7 @@ function BannerIdentity({
 
 function trunc(value: string, width: number): string {
   if (width <= 0 || !value) return '';
-  if (value.length <= width) return value;
-  return width === 1 ? '…' : `${value.slice(0, width - 1)}…`;
+  return truncateSafe(value, width);
 }
 
 function InfoRow({

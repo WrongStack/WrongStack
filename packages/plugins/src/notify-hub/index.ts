@@ -294,7 +294,12 @@ async function deliverViaChannel(
 }
 
 function truncateText(s: string, max: number): string {
-  return s.length > max ? `${s.slice(0, max)}…` : s;
+  if (s.length <= max) return s;
+  // Delivered over webhook/Telegram/desktop as JSON: never end on the high half of a pair.
+  let end = max;
+  const last = s.charCodeAt(end - 1);
+  if (end > 0 && last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${s.slice(0, end)}…`;
 }
 
 // ---------------------------------------------------------------------------

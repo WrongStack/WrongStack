@@ -231,4 +231,74 @@ describe('binary-only update policy', () => {
     expect(mocks.clear).toHaveBeenCalled();
     expect(mocks.spawn).not.toHaveBeenCalled();
   });
+  describe('Desktop follow-up', () => {
+    function desktop(applies = true, code = 0) {
+      const runs: Array<string | undefined> = [];
+      return {
+        runs,
+        follow: {
+          applies: () => applies,
+          run: async (executable: string | undefined) => {
+            runs.push(executable);
+            if (code < 0) throw new Error('spawn ENOENT');
+            return code;
+          },
+        },
+      };
+    }
+
+    it('after a CLI update, runs the new executable to update an installed Desktop', async () => {
+      mocks.standalone = true;
+      const d = desktop();
+      expect(await runUpdateCommand([], { ...deps, desktop: d.follow })).toBe(0);
+      expect(d.runs).toHaveLength(1);
+      expect(d.runs[0]).toEqual(expect.any(String));
+      expect(output).toContain('Checking WrongStack Desktop');
+    });
+
+    it('when the CLI is already current, still checks Desktop in process', async () => {
+      mocks.standalone = true;
+      mocks.check.mockResolvedValue({
+        current: '1.2.3',
+        latest: '1.2.3',
+        outdated: false,
+        checkFailed: false,
+      });
+      const d = desktop();
+      expect(await runUpdateCommand([], { ...deps, desktop: d.follow })).toBe(0);
+      expect(d.runs).toEqual([undefined]);
+    });
+
+    it('--no-desktop, no installed Desktop, check-only or a failed CLI update skip it', async () => {
+      mocks.standalone = true;
+      const skipped = desktop();
+      await runUpdateCommand(['--no-desktop'], { ...deps, desktop: skipped.follow });
+      await runUpdateCommand([], {
+        ...deps,
+        flags: { 'no-desktop': true },
+        desktop: skipped.follow,
+      });
+      await runUpdateCommand(['--check-only'], { ...deps, desktop: skipped.follow });
+      mocks.updateBinary.mockResolvedValueOnce(1);
+      expect(await runUpdateCommand([], { ...deps, desktop: skipped.follow })).toBe(1);
+      expect(skipped.runs).toEqual([]);
+      const absent = desktop(false);
+      await runUpdateCommand([], { ...deps, desktop: absent.follow });
+      expect(absent.runs).toEqual([]);
+    });
+
+    it('a failing Desktop step never turns a successful CLI update into a failure', async () => {
+      mocks.standalone = true;
+      expect(await runUpdateCommand([], { ...deps, desktop: desktop(true, 1).follow })).toBe(0);
+      expect(await runUpdateCommand([], { ...deps, desktop: desktop(true, -1).follow })).toBe(0);
+      expect(output).toContain('Could not update WrongStack Desktop: spawn ENOENT');
+      expect(output).toContain('wstack desktop update');
+    });
+
+    it('a legacy package migration leaves Desktop alone', async () => {
+      const d = desktop();
+      expect(await runUpdateCommand([], { ...deps, desktop: d.follow })).toBe(0);
+      expect(d.runs).toEqual([]);
+    });
+  });
 });

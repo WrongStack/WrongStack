@@ -42,6 +42,7 @@ WrongStack exposes standalone CLI entry points as `wstack <subcommand>` (the `wr
 | `wstack quick` | intercepted by `boot()` before its registered fallback handler | [quick launch](quick.md) |
 | `wstack bench` | `run`, `compare`, `mine`, `report`, `list` | [benchmarks](bench.md) |
 | `wstack hq` | bare and `serve` normalize to `--hq`; `token` remains a real subcommand | [HQ](hq.md) |
+| `wstack up` | bare or `start` launches HQ + WebUI; `status` probes local health | [personal server](up.md) |
 | `wstack mailbox` | bare and `serve` start the bridge; `help`/`--help`/`-h` show usage | [mailbox bridge](mailbox.md) |
 
 The [source-derived catalog](../current-catalog.md#shell-subcommands) lists every registered key and distinct handler: `plugin` and `plugins` share one handler. `hq` is still in the registry for token management even though `wstack hq` and `wstack hq serve` are normalized to the `--hq` launch flag by `parseArgs()`.

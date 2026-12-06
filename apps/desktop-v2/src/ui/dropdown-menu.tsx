@@ -70,13 +70,14 @@ export function DropdownMenuCheckboxItem({
         'data-[state=checked]:font-medium',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
         '[&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-ds-muted data-[highlighted]:[&_svg]:text-ds-accent-ink',
+        'has-[kbd]:[&>kbd]:order-last',
         className,
       )}
       checked={checked}
       {...props}
     >
       {children}
-      <DropdownMenuPrimitive.ItemIndicator className="ml-auto inline-flex items-center text-ds-accent">
+      <DropdownMenuPrimitive.ItemIndicator className="ml-auto inline-flex shrink-0 items-center text-ds-accent [[data-state=checked]:has(kbd)_&]:ml-0">
         <Check className="size-3.5" aria-hidden="true" />
       </DropdownMenuPrimitive.ItemIndicator>
     </DropdownMenuPrimitive.CheckboxItem>

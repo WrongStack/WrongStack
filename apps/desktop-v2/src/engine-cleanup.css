@@ -1,33 +1,55 @@
 .engine-cleanup {
   padding: 14px 16px;
-  margin-bottom: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
-  background: var(--base);
+  margin-bottom: 18px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--base));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
 }
 .engine-cleanup header,
 .engine-cleanup li {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
+}
+.engine-cleanup h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .engine-cleanup h2,
 .engine-cleanup li > div {
   flex: 1 1 auto;
   min-width: 0;
 }
+.engine-cleanup p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
 .engine-cleanup p,
 .engine-cleanup code {
+  color: var(--muted);
+}
+.engine-cleanup [role="status"]:empty {
+  display: none;
+}
+.engine-cleanup [role="status"] {
+  margin-top: 8px;
+  font-size: 12px;
   color: var(--muted);
 }
 .engine-cleanup ul {
   list-style: none;
   padding: 0;
-  margin: 8px 0 0;
+  margin: 10px 0 0;
 }
 .engine-cleanup li {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   padding: 8px 0;
 }
 .engine-cleanup code {

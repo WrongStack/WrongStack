@@ -93,7 +93,7 @@
 .file-navigation {
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--ds-border-subtle, var(--border));
   background: var(--sidebar);
   min-height: 0;
   overflow: hidden;
@@ -102,11 +102,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 37px;
-  padding: 0 13px;
-  border-bottom: 1px solid var(--border);
-  font-size: 11px;
-  letter-spacing: 1.1px;
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
   color: var(--subtle);
   flex-shrink: 0;
 }
@@ -114,8 +114,8 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  padding: 11px 12px;
-  border-top: 1px solid var(--border);
+  padding: 9px 12px;
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   font-size: 11px;
   color: var(--muted);
   margin-top: auto;

@@ -49,6 +49,24 @@ describe('compact-signature', () => {
     );
   });
 
+  it('never cuts a long description through an emoji at the 80-char cap', () => {
+    // The cap was `slice(0, 79)`: the emoji's high half sits at index 78.
+    const description = `${'d'.repeat(78)}😀 and a long tail of description text`;
+    const signature = formatToolSignature(
+      {
+        name: 'demo',
+        description,
+        mutating: false,
+        inputSchema: { type: 'object', properties: {} },
+      },
+      { includeDescription: true },
+    );
+    expect(signature).not.toMatch(
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/,
+    );
+    expect(signature.endsWith(`${'d'.repeat(78)}…`)).toBe(true);
+  });
+
   it('truncates wide object schemas cleanly without dropping required keys', () => {
     const properties: Record<string, { type: string }> = {};
     for (let i = 0; i < 15; i++) properties[`opt_${i}`] = { type: 'string' };

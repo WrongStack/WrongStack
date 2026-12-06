@@ -1,4 +1,5 @@
 import { sanitizeTerminalText, unifiedDiff, writeOut } from '@wrongstack/core/utils';
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import React from 'react';
 import { langFromPath } from '../highlight.js';
 import { useTerminalMouse } from '../hooks/use-terminal-mouse.js';
@@ -107,7 +108,7 @@ function stringifyInput(input: unknown): string {
 }
 
 function truncate(s: string, max: number): string {
-  return s.length <= max ? s : `${s.slice(0, max - 1)}…`;
+  return truncateSafe(s, max);
 }
 
 /**

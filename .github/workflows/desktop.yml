@@ -129,8 +129,10 @@ jobs:
         working-directory: apps/desktop-v2
         shell: bash
         env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ runner.os != 'Linux' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ runner.os != 'Linux' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+          # Linux signs too: the updater plugin installs a signed .deb/.rpm in place
+          # (`pkexec dpkg -i` / `rpm -U`). Only Windows and macOS require the key.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set -uo pipefail
           if [ "$RUNNER_OS" != Linux ] && [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then

@@ -19,6 +19,7 @@
 // sync when changing the layout.
 
 import type { ContextBreakdown, TodoItem } from '@wrongstack/core/agent';
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type React from 'react';
 import type { ResumeSessionEntry } from '../app-state.js';
 import type { FleetEntry } from '../app-state-fleet.js';
@@ -30,8 +31,7 @@ import { contextBarColor, dialGlyph, sparkline } from './status-bar-format.js';
 
 /** Truncate a string to fit within `max` display columns, adding an ellipsis. */
 export function trunc(s: string, max: number): string {
-  if (s.length <= max) return s;
-  return `${s.slice(0, Math.max(1, max - 1))}…`;
+  return truncateSafe(s, max);
 }
 
 /**

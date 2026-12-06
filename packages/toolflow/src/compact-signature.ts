@@ -174,7 +174,11 @@ function truncateDescription(text: string | undefined): string {
   if (!text) return '';
   const singleLine = text.replace(/\s+/g, ' ').trim();
   if (singleLine.length <= MAX_DESCRIPTION_CHARS) return singleLine;
-  return `${singleLine.slice(0, MAX_DESCRIPTION_CHARS - 1).trimEnd()}…`;
+  // The signature block goes to the model: never end on the high half of a surrogate pair.
+  let end = MAX_DESCRIPTION_CHARS - 1;
+  const last = singleLine.charCodeAt(end - 1);
+  if (last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${singleLine.slice(0, end).trimEnd()}…`;
 }
 
 /**

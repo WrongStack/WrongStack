@@ -31,6 +31,7 @@ import {
 } from '@wrongstack/core/skills';
 import { estimateTypeSafeCostUsd } from '@wrongstack/core/typesafe';
 import { color } from '@wrongstack/core/utils';
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type { SubcommandHandler } from '../contracts.js';
 
 /** Threshold values the sweep table walks. */
@@ -402,5 +403,5 @@ function verdictWord(passed: boolean, threshold: number): string {
 
 function truncate(text: string, max: number): string {
   const flat = text.replace(/\s+/g, ' ').trim();
-  return flat.length <= max ? flat : `${flat.slice(0, max - 1)}…`;
+  return truncateSafe(flat, max);
 }

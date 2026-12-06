@@ -96,10 +96,18 @@ export function buildDelegateSummary(role: string | undefined, result: TaskResul
         : `${(ms / 3_600_000).toFixed(1)}h`;
 
   if (result.status === 'success') {
+    // The one-line summary is journaled and shown to the leader: never end on the high half of a
+    // surrogate pair.
+    const head = (text: string): string => {
+      const t = text.trim();
+      if (t.length <= 120) return t.replace(/\n+/g, ' ');
+      const last = t.charCodeAt(119);
+      return t.slice(0, last >= 0xd800 && last <= 0xdbff ? 119 : 120).replace(/\n+/g, ' ');
+    };
     const preview = result.report?.summary
-      ? result.report.summary.trim().slice(0, 120).replace(/\n+/g, ' ')
+      ? head(result.report.summary)
       : typeof result.result === 'string'
-        ? result.result.trim().slice(0, 120).replace(/\n+/g, ' ')
+        ? head(result.result)
         : null;
     const tail = preview ? ` — ${preview}` : '';
     return `[${roleLabel}] done in ${duration} (${result.iterations} iter, ${result.toolCalls} tools)${tail}`;

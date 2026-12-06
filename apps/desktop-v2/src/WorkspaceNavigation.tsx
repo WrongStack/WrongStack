@@ -1,7 +1,12 @@
 import {
+  BookOpenText,
   ChevronDown,
+  ClipboardList,
+  Coins,
   FolderCode,
+  Gauge,
   GitCompareArrows,
+  ListChecks,
   MessageSquare,
   PanelsTopLeft,
   Settings2,
@@ -11,6 +16,14 @@ import type { EngineCommand } from './engine-operations';
 import type { EngineTab } from './engine-workspace-tabs';
 import { GitChip } from './GitChip';
 import { Button, TooltipHint } from './ui';
+
+const OVERFLOW_TOOL_TABS: ReadonlySet<EngineTab> = new Set([
+  'skills',
+  'history',
+  'mcp-tasks',
+  'processes',
+  'side-effects',
+]);
 
 /** Navigation stays outside the independently scrolling leader and agent transcripts. */
 export function WorkspaceNavigation({
@@ -30,15 +43,21 @@ export function WorkspaceNavigation({
   git?: { command: EngineCommand; connected: boolean } | undefined;
 }) {
   const { t } = useDesktopText();
+  const primaryTabs = [
+    { name: 'chat', label: t('workspace.chat'), Icon: MessageSquare },
+    { name: 'files', label: t('workspace.files'), Icon: FolderCode },
+    { name: 'changes', label: t('workspace.changes'), Icon: GitCompareArrows },
+  ] as const;
+  const sessionTabs = [
+    { name: 'plan', label: t('sessionTools.plan.title'), Icon: ClipboardList },
+    { name: 'context', label: t('sessionTools.context.title'), Icon: Gauge },
+    { name: 'activity', label: t('sessionTools.activity.title'), Icon: ListChecks },
+    { name: 'usage', label: t('sessionTools.usage.title'), Icon: Coins },
+    { name: 'story', label: t('sessionTools.story.title'), Icon: BookOpenText },
+  ] as const;
   return (
     <nav className="workspace-tabs session-chat-navigation" aria-label={t('workspace.views')}>
-      {(
-        [
-          { name: 'chat', label: t('workspace.chat'), Icon: MessageSquare },
-          { name: 'files', label: t('workspace.files'), Icon: FolderCode },
-          { name: 'changes', label: t('workspace.changes'), Icon: GitCompareArrows },
-        ] as const
-      ).map(({ name, label, Icon }) => (
+      {primaryTabs.map(({ name, label, Icon }) => (
         <button
           type="button"
           data-ds="true"
@@ -53,29 +72,31 @@ export function WorkspaceNavigation({
           {name === 'chat' && pending > 0 && <span>{pending}</span>}
         </button>
       ))}
+      <span className="workspace-tabs-divider" aria-hidden="true" />
+      {sessionTabs.map(({ name, label, Icon }) => (
+        <button
+          type="button"
+          data-ds="true"
+          key={name}
+          className={`session-promoted-tab ${tab === name ? 'chosen-tab' : ''}`.trim()}
+          title={label}
+          aria-current={tab === name ? 'page' : undefined}
+          onClick={() => onSelect(name)}
+        >
+          <Icon size={13.5} />
+          {label}
+        </button>
+      ))}
       <button
         type="button"
         data-ds="true"
         className={
-          [
-            'activity',
-            'skills',
-            'history',
-            'mcp-tasks',
-            'processes',
-            'side-effects',
-            'usage',
-            'story',
-            'context',
-            'plan',
-          ].includes(tab)
-            ? 'chosen-tab project-tools-button'
-            : 'project-tools-button'
+          OVERFLOW_TOOL_TABS.has(tab) ? 'chosen-tab project-tools-button' : 'project-tools-button'
         }
         title={t('workspace.tools')}
         onClick={onTools}
       >
-        <PanelsTopLeft size={14} />
+        <PanelsTopLeft size={13.5} />
         {t('workspace.tools')}
         <ChevronDown size={11} />
       </button>

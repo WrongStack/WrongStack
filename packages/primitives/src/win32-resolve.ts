@@ -52,7 +52,13 @@ export function resolveWin32Command(cmd: string): string {
         if (!fs.statSync(full).isFile()) continue;
         fs.accessSync(full, fs.constants.X_OK);
         return full;
-      } catch {
+      } catch (error) {
+        // A Microsoft Store app-execution alias (`pwsh.exe`, `python.exe`, ...)
+        // is a zero-byte reparse point whose `stat` fails with EACCES even
+        // though the app it names is installed and runnable. Follow it to the
+        // real executable instead of reporting the command as missing.
+        const target = isAccessDenied(error) ? followExecutionAlias(full) : undefined;
+        if (target) return target;
         // No accessible executable with this extension — try next.
       }
     }
@@ -61,4 +67,28 @@ export function resolveWin32Command(cmd: string): string {
   // Not found — return original; let spawn report ENOENT with the
   // expected error message so tools can surface it properly.
   return cmd;
+}
+
+function isAccessDenied(error: unknown): boolean {
+  return (error as NodeJS.ErrnoException | null)?.code === 'EACCES';
+}
+
+/**
+ * Resolve a Windows reparse-point alias to the executable it names.
+ *
+ * Only called after `statSync` threw EACCES on a PATH candidate. The link is
+ * read directly (`realpathSync` rejects these reparse points) and accepted only
+ * when it is an actual link whose target is a regular, executable file; any
+ * other outcome returns `undefined` so the caller keeps searching.
+ */
+function followExecutionAlias(candidate: string): string | undefined {
+  try {
+    if (!fs.lstatSync(candidate).isSymbolicLink()) return undefined;
+    const target = path.resolve(path.dirname(candidate), fs.readlinkSync(candidate));
+    if (!fs.statSync(target).isFile()) return undefined;
+    fs.accessSync(target, fs.constants.X_OK);
+    return target;
+  } catch {
+    return undefined;
+  }
 }

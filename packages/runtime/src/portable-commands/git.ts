@@ -32,10 +32,18 @@ interface GitOverview {
   stagedSummary: string;
 }
 
-function truncateGitSummary(value: string): string {
+/**
+ * Cap a `git diff --stat` summary. File names can hold emoji, and the summary is emitted as JSON
+ * (`--json`, slash-command metadata), so the cut must not end on the high half of a surrogate
+ * pair. Exported for direct unit testing; the command treats it as private.
+ */
+export function truncateGitSummary(value: string): string {
   const trimmed = value.trim();
   if (trimmed.length <= GIT_SUMMARY_CHAR_LIMIT) return trimmed;
-  return `${trimmed.slice(0, GIT_SUMMARY_CHAR_LIMIT)}\n… (summary truncated)`;
+  let end = GIT_SUMMARY_CHAR_LIMIT;
+  const last = trimmed.charCodeAt(end - 1);
+  if (last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${trimmed.slice(0, end)}\n… (summary truncated)`;
 }
 
 async function readGitOverview(cwd: string): Promise<GitOverview> {

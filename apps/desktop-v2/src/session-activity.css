@@ -26,26 +26,41 @@
   flex-wrap: wrap;
 }
 .session-activity-header nav button {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-xs);
+  padding: 5px 12px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: 999px;
+  background: var(--ds-raised, transparent);
   color: var(--muted);
   font-size: 12px;
+  font-weight: 500;
+  transition:
+    border-color 120ms var(--ds-ease),
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
+}
+.session-activity-header nav button:hover {
+  border-color: var(--ds-border-strong, var(--border));
+  color: var(--text);
 }
 .session-activity-header nav button[aria-pressed="true"] {
-  background: var(--accent-soft);
+  background: color-mix(in oklab, var(--accent-soft) 65%, var(--ds-raised, transparent));
   color: var(--accent);
-  border-color: var(--accent);
+  border-color: var(--accent-border, var(--accent));
 }
 .activity-list {
   display: grid;
-  gap: 7px;
+  gap: 8px;
 }
 .activity-entry {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
-  background: var(--raised);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
   overflow: hidden;
+  transition: border-color 140ms var(--ds-ease);
+}
+.activity-entry:hover {
+  border-color: var(--ds-border-strong, var(--border));
 }
 /* Split panes can be narrow even on a wide screen: wrap metrics before squeezing tool names. */
 .activity-entry > summary {
@@ -53,10 +68,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 10px 14px;
   cursor: pointer;
   list-style: none;
   min-width: 0;
+  transition: background-color 120ms var(--ds-ease);
+}
+.activity-entry > summary:hover {
+  background: var(--ds-hover, transparent);
 }
 .activity-entry > summary::-webkit-details-marker {
   display: none;
@@ -87,21 +106,23 @@
   align-items: center;
   gap: 3px;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .activity-failed > summary > svg {
   color: var(--danger);
 }
 .activity-entry-body {
-  border-top: 1px solid var(--border);
-  padding: 10px 12px;
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
+  padding: 12px 14px;
   font-size: 12px;
 }
 .activity-entry-body h4 {
   margin: 10px 0 6px;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--subtle);
+  font-size: 10.5px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
 }
 .activity-entry-body pre {
   margin: 0;
@@ -109,6 +130,10 @@
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  padding: 10px 12px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-sm);
+  background: var(--ds-sunken, var(--base));
   font: 11px / 1.6 var(--user-font-code, monospace);
 }
 .activity-files {
@@ -120,12 +145,20 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-xs);
-  padding: 6px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-sm);
+  background: var(--ds-sunken, transparent);
+  padding: 5px 10px;
   text-align: left;
   min-width: 0;
   max-width: 100%;
+  transition:
+    border-color 120ms var(--ds-ease),
+    background-color 120ms var(--ds-ease);
+}
+.session-activity .activity-files button:hover {
+  border-color: var(--ds-border-strong, var(--border));
+  background: var(--ds-hover, var(--raised));
 }
 .activity-files span {
   overflow-wrap: anywhere;

@@ -52,7 +52,13 @@ export {
 } from './toolflow-presentation.js';
 
 function clip(s: string, n: number): string {
-  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
+  if (s.length <= n) return s;
+  // Never end on the high half of a surrogate pair: a lone half renders as U+FFFD. Keep this in
+  // lockstep with `__clip` in SUMMARIZE_TOOL_INPUT_BROWSER_SRC (the parity test enforces it).
+  let end = n - 1;
+  const last = s.charCodeAt(end - 1);
+  if (end > 0 && last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${s.slice(0, end)}…`;
 }
 
 function pickPath(obj: Record<string, unknown>): string {
@@ -344,7 +350,7 @@ export function summarizeToolInput(toolName: string | undefined, input: unknown)
  * A parity test asserts this produces identical output to the TS function above.
  */
 export const SUMMARIZE_TOOL_INPUT_BROWSER_SRC: string = [
-  'function __clip(s,n){ s=String(s==null?"":s); return s.length>n ? s.slice(0,n-1)+"\\u2026" : s; }',
+  'function __clip(s,n){ s=String(s==null?"":s); if(s.length<=n) return s; var e=n-1; var c=s.charCodeAt(e-1); if(e>0 && c>=0xD800 && c<=0xDBFF) e--; return s.slice(0,e)+"\\u2026"; }',
   'function toolInputSummary(name, rawInput){',
   '  if(rawInput==null || rawInput==="") return "";',
   '  var obj=null, raw=rawInput;',

@@ -1,6 +1,7 @@
-import { Box, Text, useInput } from '../ink.js';
 import { writeOut } from '@wrongstack/core/utils';
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import React from 'react';
+import { Box, Text, useInput } from '../ink.js';
 
 export type ShellCommandWarningDecision = 'yes' | 'no' | 'dont-show-again';
 
@@ -10,7 +11,7 @@ interface ShellCommandWarningProps {
 }
 
 export function truncateShellCommandWarningCommand(text: string, max = 80): string {
-  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
+  return truncateSafe(text, max);
 }
 
 export function ShellCommandWarning({

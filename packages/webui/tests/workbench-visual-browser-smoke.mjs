@@ -23,6 +23,7 @@ import { checkWorkbenchInteractions } from './fixtures/workbench-interaction-che
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.resolve(root, '../../.temp_files/webui-workbench-visual');
 const requestedViews = process.env.WEBUI_VISUAL_VIEWS?.split(',').filter(Boolean);
+const welcomeOnly = process.env.WEBUI_VISUAL_WELCOME_ONLY === '1';
 const interactionsOnly = process.env.WEBUI_VISUAL_INTERACTIONS_ONLY === '1';
 const providersOnly = process.env.WEBUI_VISUAL_PROVIDERS_ONLY === '1';
 const composerOnly = process.env.WEBUI_VISUAL_COMPOSER_ONLY === '1';
@@ -34,6 +35,7 @@ const promptsOnly = process.env.WEBUI_VISUAL_PROMPTS_ONLY === '1';
 const historyOnly = process.env.WEBUI_VISUAL_HISTORY_ONLY === '1';
 const inspectionOnly = process.env.WEBUI_VISUAL_INSPECTION_ONLY === '1';
 const skipGeneral =
+  welcomeOnly ||
   interactionsOnly ||
   providersOnly ||
   composerOnly ||
@@ -167,8 +169,8 @@ try {
   const address = server.httpServer.address();
   assert(address && typeof address !== 'string');
   browser = await chromium.launch({ headless: true });
-  for (const theme of skipGeneral ? [] : ['light', 'dark']) {
-    for (const width of [1440, 768, 390]) {
+  for (const theme of skipGeneral && !welcomeOnly ? [] : ['light', 'dark']) {
+    for (const width of [1440, 768, 390, 320]) {
       const page = await browser.newPage({ viewport: { width, height: 980 }, colorScheme: theme });
       page.on('pageerror', (error) => {
         errors.push(error.message);
@@ -184,16 +186,61 @@ try {
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         'Page overflows horizontally',
       );
-      const shortcuts = page.locator('.ws-welcome-shortcuts button');
-      await shortcuts.nth(0).click();
+      const shortcutGrid = page.locator('.ws-welcome-shortcuts');
+      const filesShortcut = shortcutGrid.getByRole('button', { name: 'Files', exact: true });
+      const skillsShortcut = shortcutGrid.getByRole('button', { name: 'Skills', exact: true });
+      const designShortcut = shortcutGrid.getByRole('button', {
+        name: 'Design Studio',
+        exact: true,
+      });
+      await filesShortcut.click();
       assert.equal(await page.evaluate(() => window.fixture.ui.getState().currentView), 'files');
-      await shortcuts.nth(1).click();
+      await skillsShortcut.click();
       assert.equal(
         await page.evaluate(() => window.fixture.ui.getState().activeActivity),
         'skills',
       );
-      await shortcuts.nth(2).click();
+      await page.keyboard.press('Tab');
+      await expect(designShortcut).toBeFocused();
+      await expect(designShortcut).toHaveCSS('outline-style', 'solid');
+      await page.keyboard.press('Enter');
+      assert.equal(
+        await page.evaluate(() => window.fixture.ui.getState().currentView),
+        'design-gallery',
+      );
+      await shortcutGrid.getByRole('button', { name: 'Settings', exact: true }).click();
       assert.equal(await page.evaluate(() => window.fixture.ui.getState().currentView), 'settings');
+      if (width === 1440) {
+        const surface = page.locator('.ws-chat-surface');
+        const wideFiles = await filesShortcut.boundingBox();
+        const wideDesign = await designShortcut.boundingBox();
+        assert.equal(wideDesign.y, wideFiles.y, 'Shortcuts fit on one row in the wide pane');
+        await surface.evaluate((el) => {
+          el.style.maxWidth = '340px';
+        });
+        try {
+          const files = await filesShortcut.boundingBox();
+          const design = await designShortcut.boundingBox();
+          assert(design.y > files.y, 'Shortcuts must reflow inside a narrow chat pane');
+          await shortcutGrid.screenshot({
+            animations: 'disabled',
+            path: path.join(output, `welcome-narrow-pane-${theme}.png`),
+          });
+        } finally {
+          await surface.evaluate((el) => {
+            el.style.removeProperty('max-width');
+          });
+        }
+      }
+      for (const shortcut of await shortcutGrid.getByRole('button').all()) {
+        assert(
+          await shortcut.evaluate((el) => {
+            const label = el.querySelector('span');
+            return label.scrollWidth <= label.clientWidth && el.scrollWidth <= el.clientWidth;
+          }),
+          'Shortcut labels must fit without clipping',
+        );
+      }
       await page.getByTestId('welcome-launcher-bug').click();
       await expect(page.locator('#bug-hunt-mode')).toBeVisible();
       await expect(page.locator('#bug-hunt-scope')).toBeVisible();
@@ -382,6 +429,7 @@ try {
     }
   }
   const interactions =
+    welcomeOnly ||
     providersOnly ||
     composerOnly ||
     nextStepsOnly ||
@@ -399,6 +447,7 @@ try {
           errors,
         );
   const providers =
+    welcomeOnly ||
     interactionsOnly ||
     composerOnly ||
     nextStepsOnly ||
@@ -416,6 +465,7 @@ try {
           errors,
         );
   const composer =
+    welcomeOnly ||
     interactionsOnly ||
     providersOnly ||
     nextStepsOnly ||
@@ -441,6 +491,7 @@ try {
           )),
         ];
   const nextSteps =
+    welcomeOnly ||
     interactionsOnly ||
     providersOnly ||
     composerOnly ||

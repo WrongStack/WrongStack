@@ -1,3 +1,4 @@
+import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type React from 'react';
 import { Box } from '../../ink.js';
 import type { HistoryEntry } from './types.js';
@@ -149,7 +150,7 @@ export function councilSeatLine(
 function truncateVerdict(text: string | undefined): string | undefined {
   const trimmed = text?.trim();
   if (!trimmed) return undefined;
-  return trimmed.length > SEAT_VERDICT_MAX ? `${trimmed.slice(0, SEAT_VERDICT_MAX - 1)}…` : trimmed;
+  return truncateSafe(trimmed, SEAT_VERDICT_MAX);
 }
 
 /**

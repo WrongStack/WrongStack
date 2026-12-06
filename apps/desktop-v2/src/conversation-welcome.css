@@ -23,7 +23,9 @@
     color-mix(in oklab, var(--accent) 7%, var(--ds-raised, var(--raised))),
     var(--ds-raised, var(--raised)) 58%
   );
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs);
 }
 .conversation-welcome-eyebrow {
   color: var(--muted);

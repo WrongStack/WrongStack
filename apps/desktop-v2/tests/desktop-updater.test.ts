@@ -67,6 +67,23 @@ describe('signed desktop updater publication', () => {
     expect(readFileSync(join(directory, copied[0]!))).toEqual(payload);
     expect(collectUpdaterArtifacts(bundle, directory, 'linux-x64', version)).toEqual([]);
   });
+  it('copies a signed Linux deb with its signature and skips an unsigned rpm', () => {
+    const bundle = join(directory, 'linux-bundle');
+    const output = join(directory, 'linux-out');
+    mkdirSync(join(bundle, 'deb'), { recursive: true });
+    mkdirSync(join(bundle, 'rpm'), { recursive: true });
+    mkdirSync(output);
+    writeFileSync(join(bundle, 'deb', 'WrongStack Desktop_9.8.7_amd64.deb'), payload);
+    writeFileSync(join(bundle, 'deb', 'WrongStack Desktop_9.8.7_amd64.deb.sig'), signature);
+    writeFileSync(join(bundle, 'rpm', 'WrongStack Desktop-9.8.7-1.x86_64.rpm'), payload);
+    const copied = collectUpdaterArtifacts(bundle, output, 'linux-x64', version);
+    expect(copied).toEqual([
+      'wrongstack-desktop-9.8.7-linux-x64.deb',
+      'wrongstack-desktop-9.8.7-linux-x64.deb.sig',
+    ]);
+    expect(readFileSync(join(output, copied[0]!))).toEqual(payload);
+    expect(readFileSync(join(output, copied[1]!), 'utf8').trim()).toBe(signature);
+  });
   it('requires all four signed platforms and uses tag-specific payload URLs', () => {
     const output = join(directory, 'publication');
     mkdirSync(output);
@@ -90,6 +107,23 @@ describe('signed desktop updater publication', () => {
       'windows-aarch64',
       'windows-x86_64',
     ]);
+    // Linux joins only with a signature, keyed by package format so deb never gets an rpm.
+    const deb = `wrongstack-desktop-${version}-linux-x64.deb`;
+    writeFileSync(join(output, deb), payload);
+    writeFileSync(join(output, `wrongstack-desktop-${version}-linux-x64.rpm`), payload);
+    writeFileSync(join(output, `${deb}.sig`), signature);
+    const withLinux = createUpdaterManifest(output, version, 'WrongStack/WrongStack', publicKey);
+    expect(Object.keys(withLinux.platforms)).toContain('linux-x86_64-deb');
+    expect(Object.keys(withLinux.platforms)).not.toContain('linux-x86_64-rpm');
+    expect(Object.keys(withLinux.platforms)).not.toContain('linux-x86_64');
+    expect(withLinux.platforms['linux-x86_64-deb']?.url).toBe(
+      'https://github.com/WrongStack/WrongStack/releases/download/v9.8.7/wrongstack-desktop-9.8.7-linux-x64.deb',
+    );
+    writeFileSync(join(output, deb), 'tampered');
+    expect(() =>
+      createUpdaterManifest(output, version, 'WrongStack/WrongStack', publicKey),
+    ).toThrow(/verification/);
+    writeFileSync(join(output, deb), payload);
     expect(manifest.platforms['windows-x86_64']?.url).toBe(
       'https://github.com/WrongStack/WrongStack/releases/download/v9.8.7/wrongstack-desktop-9.8.7-windows-x64-setup.exe',
     );
