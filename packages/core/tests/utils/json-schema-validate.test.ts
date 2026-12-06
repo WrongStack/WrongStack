@@ -924,7 +924,11 @@ describe('json-schema-validate / coerceAgainstSchema', () => {
     // string-array branch yields `["1"]`, the only value that satisfies the
     // enclosing schema.
     const schema = {
-      oneOf: [{ type: 'integer' }, { type: 'number' }, { type: 'array', items: { type: 'string' } }],
+      oneOf: [
+        { type: 'integer' },
+        { type: 'number' },
+        { type: 'array', items: { type: 'string' } },
+      ],
     } as unknown as JSONSchema;
     const r = coerceAgainstSchema('1', schema);
     expect(r.changed).toBe(true);
