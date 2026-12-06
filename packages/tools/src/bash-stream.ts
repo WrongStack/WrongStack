@@ -24,7 +24,7 @@ import {
 import { closeBackgroundLogFd, openBackgroundLog } from './background-log.js';
 import { hermeticEnv } from './bash-hermetic.js';
 import { checkAndBlockKillCommand } from './bash-kill-guard.js';
-import { resolveBashShellPlan } from './bash-shell-plan.js';
+import { applyShellPlanEnv, buildShellSpawnArgs, resolveBashShellPlan } from './bash-shell-plan.js';
 import type { BashInput, BashOutput } from './bash-types.js';
 import { getProcessRegistry, redactCommand } from './process-registry.js';
 
@@ -111,7 +111,7 @@ export async function* executeBashStream(
   const isWin = os.platform() === 'win32';
   const { plan, winShellKind } = resolveBashShellPlan(input.command, { isWin, hermetic });
   const shell = plan.bin;
-  const args = [...plan.argv, plan.commandArg];
+  const args = buildShellSpawnArgs(plan);
 
   const env = buildChildEnv(ctx.session?.id);
   if (hermetic) {
@@ -119,6 +119,7 @@ export async function* executeBashStream(
     for (const k of Object.keys(env)) delete env[k];
     Object.assign(env, filtered);
   }
+  applyShellPlanEnv(env, plan);
 
   // Spawn in the SESSION working dir (set via `set_working_dir`; containment
   // against projectRoot is enforced by Context.setWorkingDir), falling back

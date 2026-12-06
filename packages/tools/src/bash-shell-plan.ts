@@ -1,17 +1,46 @@
 import { type BashShell, pickShell, shellArgs, wrapPowerShellScript } from './_shell-pick.js';
-import { resolvePowerShell } from './_win32-resolve.js';
+import { resolveGitBash, resolvePowerShell } from './_win32-resolve.js';
 import { hermeticPosixArgv } from './bash-hermetic.js';
+
+/**
+ * Environment variable used by `commandTransport: 'env'` (Windows Git Bash /
+ * MSYS2 `bash.exe`) so commands bypass Windows CreateProcess 32KB argv limits
+ * and MSYS2 quote/POSIX-path mangling.
+ */
+export const SHELL_COMMAND_ENV_VAR = 'WRONGSTACK_SHELL_COMMAND';
+
+export type ShellCommandTransport = 'arg' | 'env';
 
 export type ShellPlan = {
   /** Binary path passed to spawn(). */
   bin: string;
-  /** argv prefix (everything except the inline command). */
+  /** argv prefix (everything except the inline command when `commandTransport` is `'arg'`). */
   argv: readonly string[];
-  /** Command payload appended to argv. PowerShell requires UTF-16LE Base64. */
+  /** Command payload appended to argv (when `commandTransport !== 'env'`). PowerShell uses UTF-16LE Base64. */
   commandArg: string;
+  /**
+   * Delivery mechanism for the command string:
+   * - `'arg'` (default): append `commandArg` after `argv`.
+   * - `'env'`: pass via `env[SHELL_COMMAND_ENV_VAR]` and evaluate with `eval "$WRONGSTACK_SHELL_COMMAND"`.
+   */
+  commandTransport?: ShellCommandTransport | undefined;
+  /** Extra environment variables required by this plan (e.g. `WRONGSTACK_SHELL_COMMAND`). */
+  env?: Readonly<Record<string, string>> | undefined;
   /** Pass argv to CreateProcess untouched (cmd.exe does not read `\"`). */
   verbatim?: boolean;
 };
+
+/** Build the final `argv` array passed to `spawn(plan.bin, args, ...)`. */
+export function buildShellSpawnArgs(plan: ShellPlan): string[] {
+  return plan.commandTransport === 'env' ? [...plan.argv] : [...plan.argv, plan.commandArg];
+}
+
+/** Apply any plan-specific environment variables (e.g. `WRONGSTACK_SHELL_COMMAND`) onto `env`. */
+export function applyShellPlanEnv(env: NodeJS.ProcessEnv, plan: ShellPlan): NodeJS.ProcessEnv {
+  if (!plan.env) return env;
+  Object.assign(env, plan.env);
+  return env;
+}
 
 /**
  * Shell selection:
@@ -62,7 +91,26 @@ export function resolveBashShellPlan(
         ? resolvePowerShell('powershell.exe')
         : shell === 'pwsh'
           ? resolvePowerShell('pwsh.exe')
-          : (process.env['COMSPEC'] ?? 'cmd.exe');
+          : shell === 'bash'
+            ? resolveGitBash()
+            : (process.env['COMSPEC'] ?? 'cmd.exe');
+    // Git Bash / MSYS2 bash.exe on Windows uses `commandTransport: 'env'` so
+    // commands pass via WRONGSTACK_SHELL_COMMAND instead of CreateProcess argv
+    // (avoiding the 32KB command-line cap and MSYS2 quote/path mangling).
+    if (shell === 'bash') {
+      const plan: ShellPlan = {
+        bin,
+        argv: [
+          ...(hermetic ? ['--noprofile', '--norc'] : []),
+          '-c',
+          `eval "$${SHELL_COMMAND_ENV_VAR}"`,
+        ],
+        commandArg: '',
+        commandTransport: 'env',
+        env: { [SHELL_COMMAND_ENV_VAR]: command },
+      };
+      return { plan, winShellKind: shell };
+    }
     // cmd.exe runs as `cmd /s /c "<command>"`, verbatim — the way Node's
     // own `shell: true` does it. Node's default argv quoting escapes an
     // inner `"` as `\"`, which cmd.exe does not understand, so any command
@@ -74,6 +122,7 @@ export function resolveBashShellPlan(
           // `cmd /d` skips the AutoRun registry commands.
           argv: [...(hermetic ? ['/d'] : []), '/s', ...shellArgs(shell)],
           commandArg: `"${command}"`,
+          commandTransport: 'arg',
           verbatim: true,
         }
       : {
@@ -81,6 +130,7 @@ export function resolveBashShellPlan(
           // PowerShell already runs with -NoProfile.
           argv: shellArgs(shell),
           commandArg: Buffer.from(wrapPowerShellScript(command), 'utf16le').toString('base64'),
+          commandTransport: 'arg',
         };
     return { plan, winShellKind: shell };
   } else {

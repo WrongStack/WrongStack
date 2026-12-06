@@ -23,6 +23,40 @@ export function isWinCmdShim(filePath: string): boolean {
   return /\.(?:cmd|bat)$/i.test(filePath);
 }
 
+const WSL_BASH_RE = /[\\/]system32[\\/]bash\.exe$/i;
+
+/**
+ * Resolve Git Bash (`bash.exe`) on Windows without accidentally selecting
+ * WSL's `System32\bash.exe` launcher. Checks PATH first (filtering out WSL),
+ * then standard Git for Windows install directories.
+ */
+export function resolveGitBash(env: NodeJS.ProcessEnv = process.env): string {
+  if (process.platform !== 'win32') return 'bash';
+  const fromPath = resolveWin32Command('bash.exe');
+  if (fromPath !== 'bash.exe' && !WSL_BASH_RE.test(fromPath)) {
+    return fromPath;
+  }
+  const roots = [
+    env['ProgramFiles'],
+    env['ProgramFiles(x86)'],
+    env['LOCALAPPDATA'] ? path.join(env['LOCALAPPDATA'], 'Programs') : undefined,
+  ].filter((v): v is string => Boolean(v));
+  for (const root of roots) {
+    for (const rel of [
+      path.join('Git', 'bin', 'bash.exe'),
+      path.join('Git', 'usr', 'bin', 'bash.exe'),
+    ]) {
+      const candidate = path.join(root, rel);
+      try {
+        if (fs.existsSync(candidate)) return candidate;
+      } catch {
+        // ignore inaccessible paths
+      }
+    }
+  }
+  return 'bash.exe';
+}
+
 /**
  * Resolve a PowerShell binary by name. `pickShell` in `_shell-pick.ts`
  * already decides whether the user wants `'pwsh'` (PowerShell 7+) or

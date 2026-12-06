@@ -33,7 +33,7 @@
  * user-facing documentation of the env var and auto-detection behaviour.
  */
 
-export type BashShell = 'cmd' | 'powershell' | 'pwsh';
+export type BashShell = 'cmd' | 'powershell' | 'pwsh' | 'bash';
 
 /** Sentinel returned on POSIX — bash.ts maps this to `/bin/bash -c`. */
 export const POSIX_DEFAULT: BashShell = 'cmd';
@@ -61,6 +61,7 @@ export function pickShell(
   if (override === 'cmd' || override === 'cmd.exe') return 'cmd';
   if (override === 'powershell' || override === 'powershell.exe') return 'powershell';
   if (override === 'pwsh' || override === 'pwsh.exe') return 'pwsh';
+  if (override === 'bash' || override === 'bash.exe' || override === 'git-bash') return 'bash';
 
   // 2. Auto-detect: command looks like PowerShell.
   if (looksLikePowerShell(command)) return 'pwsh';
@@ -352,6 +353,9 @@ export function shellArgs(shell: BashShell): string[] {
   if (shell === 'powershell' || shell === 'pwsh') {
     return ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand'];
   }
+  if (shell === 'bash') {
+    return ['-c'];
+  }
   return ['/c'];
 }
 
@@ -371,7 +375,7 @@ export function shellArgs(shell: BashShell): string[] {
  * call — bash idioms are correct there).
  */
 export function diagnoseBashism(command: string, shell: BashShell): string | undefined {
-  if (!command) return undefined;
+  if (!command || shell === 'bash') return undefined;
   const isCmd = shell === 'cmd';
   const hints: string[] = [];
   const add = (h: string) => {

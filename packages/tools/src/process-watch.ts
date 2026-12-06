@@ -31,7 +31,7 @@ import { buildChildEnv } from './_env.js';
 import { compileUserRegex } from './_regex.js';
 import { formatNoticeDuration } from './background-exit-notice.js';
 import { checkAndBlockKillCommand } from './bash-kill-guard.js';
-import { resolveBashShellPlan } from './bash-shell-plan.js';
+import { applyShellPlanEnv, buildShellSpawnArgs, resolveBashShellPlan } from './bash-shell-plan.js';
 import { getProcessRegistry, redactCommand } from './process-registry.js';
 
 export const WATCH_DEFAULT_TIMEOUT_S = 300;
@@ -461,9 +461,9 @@ async function startWatch(input: ProcessWatchInput, ctx: unknown): Promise<Proce
   const cwd = c.workingDir ?? c.projectRoot;
   let child: ChildProcess;
   try {
-    child = spawn(plan.bin, [...plan.argv, plan.commandArg], {
+    child = spawn(plan.bin, buildShellSpawnArgs(plan), {
       cwd,
-      env: buildChildEnv(c.session?.id),
+      env: applyShellPlanEnv(buildChildEnv(c.session?.id), plan),
       stdio: ['ignore', 'pipe', 'pipe'],
       // Own process group on POSIX so a stop kills the whole tree.
       detached: !isWin,
