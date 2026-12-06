@@ -850,14 +850,23 @@
   width: 100%;
 }
 .diff-split .diff-code-line {
-  grid-template-columns: 36px minmax(0, 1fr) 36px minmax(0, 1fr) 27px;
+  grid-template-columns: 36px minmax(0, 1fr) 36px minmax(0, 1fr);
 }
 .diff-split .diff-code-line > code {
   /* Both halves share one width, so long lines wrap instead of scrolling row by row. */
+  position: relative;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  padding: 0 10px 0 18px;
+  padding: 0 30px 0 18px;
   text-indent: -14px;
+}
+.diff-cell-comment {
+  position: absolute;
+  inset-inline-end: 2px;
+  top: 0;
+  height: 100%;
+  width: 24px;
+  text-indent: 0;
 }
 .diff-old-cell {
   border-right: 1px solid var(--border);

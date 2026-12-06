@@ -45,7 +45,18 @@ export function splitDiffRows(lines: readonly DiffLine[]): SplitDiffRow[] {
   return rows;
 }
 
-function SplitCell({ line, side }: { line: DiffLine | null; side: 'old' | 'new' }) {
+function SplitCell({
+  line,
+  side,
+  onComment,
+  showComment,
+}: {
+  line: DiffLine | null;
+  side: 'old' | 'new';
+  onComment?: ((line: number) => void) | undefined;
+  showComment: boolean;
+}) {
+  const { t } = useDesktopText();
   const number = line ? (side === 'old' ? line.oldLine : line.newLine) : null;
   const kind = line ? line.kind : 'empty';
   return (
@@ -62,6 +73,16 @@ function SplitCell({ line, side }: { line: DiffLine | null; side: 'old' | 'new' 
         ) : (
           ' '
         )}
+        {onComment && showComment && number !== null ? (
+          <button
+            type="button"
+            className="diff-line-comment diff-cell-comment"
+            aria-label={t('diff.review', { line: number })}
+            onClick={() => onComment(number)}
+          >
+            <MessageSquarePlus size={13} />
+          </button>
+        ) : null}
       </code>
     </>
   );
@@ -171,21 +192,22 @@ export function DiffPreview({
                   {t('diff.unchanged')}
                 </button>
               ) : null;
-            const target = row.right?.newLine ?? row.left?.oldLine ?? null;
             return (
               <div className="diff-code-line diff-split-row" key={index}>
-                <SplitCell line={row.left} side="old" />
-                <SplitCell line={row.right} side="new" />
-                {onComment && (
-                  <button
-                    type="button"
-                    className="diff-line-comment"
-                    aria-label={t('diff.review', { line: target })}
-                    onClick={() => onComment(target ?? 1)}
-                  >
-                    <MessageSquarePlus size={13} />
-                  </button>
-                )}
+                <SplitCell
+                  line={row.left}
+                  side="old"
+                  onComment={onComment}
+                  // A paired change gets a target per side; an unchanged row targets
+                  // only the working-tree line, so there is one action, not two.
+                  showComment={row.left !== null && row.left.kind !== 'same'}
+                />
+                <SplitCell
+                  line={row.right}
+                  side="new"
+                  onComment={onComment}
+                  showComment={row.right !== null}
+                />
               </div>
             );
           })}

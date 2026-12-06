@@ -61,6 +61,35 @@ describe('side-by-side diff rows', () => {
     });
   });
 
+  it('offers a comment action for each side of a paired change', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const seen: number[] = [];
+    await act(async () =>
+      root.render(
+        createElement(DiffPreview, {
+          before: 'a\nold\nz',
+          after: 'intro\na\nnew\nz',
+          path: 'x.ts',
+          onComment: (line: number) => seen.push(line),
+        }),
+      ),
+    );
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('button[aria-label="Side by side diff"]')!.click(),
+    );
+    const paired = [...host.querySelectorAll('.diff-split-row')].find(
+      (row) => row.textContent?.includes('old') && row.textContent?.includes('new'),
+    )!;
+    const buttons = [...paired.querySelectorAll<HTMLButtonElement>('button.diff-line-comment')];
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) await act(async () => button.click());
+    expect(seen).toEqual([2, 3]);
+    await act(async () => root.unmount());
+    host.remove();
+  });
+
   it('renders both halves in the same row once side by side is chosen', async () => {
     const host = document.createElement('div');
     document.body.append(host);
