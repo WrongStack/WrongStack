@@ -1,11 +1,33 @@
 import { appendFile, readFile } from 'node:fs/promises';
+import { registerHooks } from 'node:module';
 import {
   DefaultSecretVault,
   decryptConfigSecrets,
   encryptConfigSecrets,
 } from '@wrongstack/core/security';
 import { atomicWrite, withFileLock } from '@wrongstack/core/utils';
-import { createSubscriptionRefreshTransaction } from '../../src/subscription-refresh-store.ts';
+
+// `src` follows the repo convention of importing siblings as `./x.js` (the emitted
+// name). Under `node --experimental-strip-types` there is no `.js` file next to the
+// `.ts` source, so retry a missing relative `.js` specifier as `.ts`. Registered
+// before the store is imported (hence the dynamic import below), since static
+// imports are resolved before any module code runs.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    try {
+      return nextResolve(specifier, context);
+    } catch (error) {
+      if (error?.code === 'ERR_MODULE_NOT_FOUND' && /^\.\.?\/.+\.js$/.test(specifier)) {
+        return nextResolve(`${specifier.slice(0, -3)}.ts`, context);
+      }
+      throw error;
+    }
+  },
+});
+
+const { createSubscriptionRefreshTransaction } = await import(
+  '../../src/subscription-refresh-store.ts'
+);
 
 const [configPath, keyPath, exchangeLog, sourceJson] = process.argv.slice(2);
 const source = JSON.parse(sourceJson);

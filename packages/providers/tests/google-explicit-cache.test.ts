@@ -1,6 +1,7 @@
 import type { Request } from '@wrongstack/contracts/types';
 import { describe, expect, it } from 'vitest';
 import { GoogleProvider } from '../src/google.js';
+import { stubTool } from './helpers/wire-fixtures.js';
 
 function gemSSE(): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
@@ -112,16 +113,14 @@ describe('GoogleProvider explicit cached-content', () => {
 
   it('creates a new resource when a same-named tool changes schema', async () => {
     const { provider, calls } = makeProvider();
-    const firstTool = {
-      name: 'lookup',
-      description: 'lookup by string',
-      inputSchema: { type: 'object', properties: { q: { type: 'string' } } },
-    };
-    const secondTool = {
-      name: 'lookup',
-      description: 'lookup by numeric id',
-      inputSchema: { type: 'object', properties: { id: { type: 'number' } } },
-    };
+    const firstTool = stubTool('lookup', 'lookup by string', {
+      type: 'object',
+      properties: { q: { type: 'string' } },
+    });
+    const secondTool = stubTool('lookup', 'lookup by numeric id', {
+      type: 'object',
+      properties: { id: { type: 'number' } },
+    });
 
     await provider.complete(req({ tools: [firstTool] }), { signal: signal() });
     await provider.complete(req({ tools: [secondTool] }), { signal: signal() });

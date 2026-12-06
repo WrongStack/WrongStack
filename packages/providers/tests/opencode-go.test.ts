@@ -3,6 +3,7 @@ import { bindRequestConversation } from '@wrongstack/core/request-conversation';
 import { describe, expect, it, vi } from 'vitest';
 import { makeProviderFromConfig } from '../src/index.js';
 import { OpenCodeGoProvider, openCodeGoWireForModel } from '../src/opencode-go.js';
+import { stubTool } from './helpers/wire-fixtures.js';
 
 function request(model: string, reasoning?: Request['reasoning']): Request {
   return {
@@ -10,7 +11,7 @@ function request(model: string, reasoning?: Request['reasoning']): Request {
     messages: [{ role: 'user', content: 'hi' }],
     maxTokens: 8192,
     reasoning,
-    tools: [{ name: 'read', description: 'Read a file', inputSchema: { type: 'object' } }],
+    tools: [stubTool('read', 'Read a file')],
   };
 }
 

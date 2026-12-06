@@ -4,6 +4,7 @@ import type {
   CustomModelDefinition,
   ModelsDevPayload,
   ModelsRegistry,
+  ResolvedProvider,
 } from '@wrongstack/contracts/types';
 import { DefaultModelsRegistry } from '@wrongstack/core/models';
 import { describe, expect, it, vi } from 'vitest';
@@ -89,12 +90,14 @@ function countingRegistry(): ModelsRegistry & {
   getModel: ReturnType<typeof vi.fn>;
   refresh: ReturnType<typeof vi.fn>;
 } {
-  const provider = {
+  const sampleModel = SAMPLE.anthropic?.models['anthropic-test-model'];
+  if (!sampleModel) throw new Error('SAMPLE is missing the anthropic test model');
+  const provider: ResolvedProvider = {
     id: 'anthropic',
     name: 'Anthropic',
     family: 'anthropic',
     envVars: ['ANTHROPIC_API_KEY'],
-    models: [SAMPLE.anthropic.models['anthropic-test-model']],
+    models: [sampleModel],
   };
   const model = {
     providerId: 'anthropic',

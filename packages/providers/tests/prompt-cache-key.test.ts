@@ -62,9 +62,11 @@ describe('OpenAI preset buildBody — prompt_cache_key', () => {
   });
 
   it('does not throw when called without a ctx (one-arg test convention)', () => {
-    const body = openaiWireFormat.buildBody({ ...baseReq({ key: 'ws-x' }) } as Parameters<
-      typeof openaiWireFormat.buildBody
-    >[0]);
+    // `ctx` is required by the type, but older hand-written callers omit it and
+    // the preset must tolerate that at runtime. Widen the signature (a function
+    // taking fewer params is a valid supertype) to exercise exactly that path.
+    const buildWithoutCtx = openaiWireFormat.buildBody as (req: Request) => Record<string, unknown>;
+    const body = buildWithoutCtx(baseReq({ key: 'ws-x' }));
     expect(body).not.toHaveProperty('prompt_cache_key'); // no caps → skipped
   });
 });

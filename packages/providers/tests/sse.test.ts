@@ -387,6 +387,9 @@ describe('aggregateStream', () => {
       {
         type: 'tool_use_stop',
         id: 'u1',
+        // `input` is required-but-unknown on the event; `undefined` is the
+        // "no upstream input, parse the delta buffer" signal aggregateStream handles.
+        input: undefined,
         providerMeta: { latency: 12.5 },
       },
       { type: 'message_stop', stopReason: 'tool_use', usage: { input: 0, output: 0 } },

@@ -1,21 +1,15 @@
-import { ProviderError, type Request, type StreamEvent } from '@wrongstack/contracts/types';
+import { ProviderError, type StreamEvent } from '@wrongstack/contracts/types';
 import { describe, expect, it } from 'vitest';
 import { anthropicWireFormat } from '../src/presets/anthropic.js';
 import { googleWireFormat } from '../src/presets/google.js';
 import { openaiWireFormat } from '../src/presets/openai.js';
 import { WireFormatProvider } from '../src/wire-format.js';
-
-/**
- * `buildUrl`/`buildHeaders` take (value, req) — none of the presets exercised
- * below read the request, so one shared stub keeps these direct calls honest
- * against the WireFormatConfig signature.
- */
-const WIRE_REQ: Request = { model: 'wire-stub-model', messages: [] };
+import { stubTool, WIRE_REQ, wireCtx } from './helpers/wire-fixtures.js';
 
 /**
  * Parity tests: the L0-C presets must produce the same canonical
  * StreamEvent[] as the existing class-based providers. We don't re-run the
- * full provider test suite per preset — instead we feed each preset a
+ * full provider test suite per preset â€” instead we feed each preset a
  * representative SSE stream and assert the event shape.
  */
 
@@ -94,17 +88,20 @@ describe('Anthropic preset - buildHeaders', () => {
 
 describe('Anthropic preset - buildBody variants', () => {
   it('includes system, tools, temperature, topP, stopSequences, tool_choice', () => {
-    const body = anthropicWireFormat.buildBody({
-      model: 'anthropic-preset-test-model',
-      maxTokens: 1024,
-      messages: [{ role: 'user', content: 'hello' }],
-      system: [{ text: 'you are helpful' }],
-      tools: [{ name: 'lookup', description: 'look up stuff', inputSchema: { type: 'object' } }],
-      temperature: 0.7,
-      topP: 0.9,
-      stopSequences: ['STOP'],
-      toolChoice: 'auto',
-    } as Parameters<typeof anthropicWireFormat.buildBody>[0]);
+    const body = anthropicWireFormat.buildBody(
+      {
+        model: 'anthropic-preset-test-model',
+        maxTokens: 1024,
+        messages: [{ role: 'user', content: 'hello' }],
+        system: [{ text: 'you are helpful' }],
+        tools: [{ name: 'lookup', description: 'look up stuff', inputSchema: { type: 'object' } }],
+        temperature: 0.7,
+        topP: 0.9,
+        stopSequences: ['STOP'],
+        toolChoice: 'auto',
+      } as Parameters<typeof anthropicWireFormat.buildBody>[0],
+      wireCtx(anthropicWireFormat),
+    );
     expect(body).toMatchObject({
       model: 'anthropic-preset-test-model',
       max_tokens: 1024,
@@ -119,15 +116,18 @@ describe('Anthropic preset - buildBody variants', () => {
   });
 
   it('strips temperature, top_p, and top_k when thinking is enabled', () => {
-    const body = anthropicWireFormat.buildBody({
-      model: 'claude-3-7-sonnet-20250219',
-      maxTokens: 4096,
-      messages: [{ role: 'user', content: 'think through this problem' }],
-      temperature: 0.2,
-      topP: 0.95,
-      topK: 40,
-      reasoning: { enabled: true, effort: 'medium' },
-    } as Parameters<typeof anthropicWireFormat.buildBody>[0]);
+    const body = anthropicWireFormat.buildBody(
+      {
+        model: 'claude-3-7-sonnet-20250219',
+        maxTokens: 4096,
+        messages: [{ role: 'user', content: 'think through this problem' }],
+        temperature: 0.2,
+        topP: 0.95,
+        topK: 40,
+        reasoning: { enabled: true, effort: 'medium' },
+      } as Parameters<typeof anthropicWireFormat.buildBody>[0],
+      wireCtx(anthropicWireFormat),
+    );
     expect(body['thinking']).toEqual({ type: 'enabled', budget_tokens: 2048 });
     expect(body).not.toHaveProperty('temperature');
     expect(body).not.toHaveProperty('top_p');
@@ -135,20 +135,26 @@ describe('Anthropic preset - buildBody variants', () => {
   });
 
   it('maps system role to user in messages', () => {
-    const body = anthropicWireFormat.buildBody({
-      model: 'anthropic-preset-test-model',
-      maxTokens: 100,
-      messages: [{ role: 'system', content: 'be brief' }],
-    } as Parameters<typeof anthropicWireFormat.buildBody>[0]);
+    const body = anthropicWireFormat.buildBody(
+      {
+        model: 'anthropic-preset-test-model',
+        maxTokens: 100,
+        messages: [{ role: 'system', content: 'be brief' }],
+      } as Parameters<typeof anthropicWireFormat.buildBody>[0],
+      wireCtx(anthropicWireFormat),
+    );
     expect((body.messages as unknown[])[0]).toMatchObject({ role: 'user', content: 'be brief' });
   });
 
   it('omits optional fields when not provided', () => {
-    const body = anthropicWireFormat.buildBody({
-      model: 'anthropic-preset-test-model',
-      maxTokens: 100,
-      messages: [{ role: 'user', content: 'hi' }],
-    } as Parameters<typeof anthropicWireFormat.buildBody>[0]);
+    const body = anthropicWireFormat.buildBody(
+      {
+        model: 'anthropic-preset-test-model',
+        maxTokens: 100,
+        messages: [{ role: 'user', content: 'hi' }],
+      } as Parameters<typeof anthropicWireFormat.buildBody>[0],
+      wireCtx(anthropicWireFormat),
+    );
     expect(body).not.toHaveProperty('system');
     expect(body).not.toHaveProperty('tools');
     expect(body).not.toHaveProperty('temperature');
@@ -160,28 +166,31 @@ describe('Anthropic preset - buildBody variants', () => {
   it('sends a tool-result turn with its results first', () => {
     // A leading text block (directory instructions journaled before the
     // producer was fixed) made Kimi For Coding reject every call as unanswered.
-    const body = anthropicWireFormat.buildBody({
-      model: 'anthropic-preset-test-model',
-      maxTokens: 100,
-      messages: [
-        { role: 'user', content: 'go' },
-        {
-          role: 'assistant',
-          content: [
-            { type: 'tool_use', id: 'a', name: 'read', input: {} },
-            { type: 'tool_use', id: 'b', name: 'grep', input: {} },
-          ],
-        },
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: 'directory instructions' },
-            { type: 'tool_result', tool_use_id: 'a', content: 'A' },
-            { type: 'tool_result', tool_use_id: 'b', content: 'B' },
-          ],
-        },
-      ],
-    } as Parameters<typeof anthropicWireFormat.buildBody>[0]);
+    const body = anthropicWireFormat.buildBody(
+      {
+        model: 'anthropic-preset-test-model',
+        maxTokens: 100,
+        messages: [
+          { role: 'user', content: 'go' },
+          {
+            role: 'assistant',
+            content: [
+              { type: 'tool_use', id: 'a', name: 'read', input: {} },
+              { type: 'tool_use', id: 'b', name: 'grep', input: {} },
+            ],
+          },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'directory instructions' },
+              { type: 'tool_result', tool_use_id: 'a', content: 'A' },
+              { type: 'tool_result', tool_use_id: 'b', content: 'B' },
+            ],
+          },
+        ],
+      } as Parameters<typeof anthropicWireFormat.buildBody>[0],
+      wireCtx(anthropicWireFormat),
+    );
     const turn = (body.messages as Array<{ content: Array<Record<string, unknown>> }>)[2]!;
     expect(turn.content.map((b) => b['tool_use_id'] ?? b['type'])).toEqual(['a', 'b', 'text']);
   });
@@ -256,7 +265,7 @@ describe('Anthropic preset - parseStreamEvent error handling', () => {
   it('returns empty array for empty data', async () => {
     const events = await collectFromPreset(anthropicWireFormat, sseBody(['']), 'c');
     expect(Array.isArray(events)).toBe(true);
-    // Empty string → safeParse fails → returns [], no events emitted yet
+    // Empty string â†’ safeParse fails â†’ returns [], no events emitted yet
     expect(events.some((e) => e.type === 'message_start')).toBe(false);
   });
 
@@ -558,7 +567,7 @@ describe('Anthropic preset - finalizeStream edge case', () => {
           index: 0,
           delta: { type: 'text_delta', text: 'hi' },
         }),
-        // no message_stop sent — finalizeStream should synthesize one
+        // no message_stop sent â€” finalizeStream should synthesize one
         JSON.stringify({
           type: 'message_delta',
           delta: { stop_reason: 'end_turn' },
@@ -693,7 +702,7 @@ describe('Anthropic preset - cache metadata', () => {
 
   // Pins the partial-TTL derivation in mergeAnthropicUsage: gateways may send
   // only one of ephemeral_5m_input_tokens / ephemeral_1h_input_tokens. The
-  // absent bucket must stay undefined (never a fabricated 0 — cacheStats()
+  // absent bucket must stay undefined (never a fabricated 0 â€” cacheStats()
   // uses the split's presence to decide whether to expose the TTL row at
   // all), and cacheWrite is derived as the defined bucket + 0. An explicit
   // cache_creation_input_tokens aggregate, when present, takes precedence
@@ -731,7 +740,7 @@ describe('Anthropic preset - cache metadata', () => {
     ).find((e) => e.type === 'message_stop') as StopUsage | undefined;
     expect(oneHourOnly?.usage.cacheWrite).toBe(80); // derived: (5m ?? 0) + 1h
     expect(oneHourOnly?.usage.cacheWrite1h).toBe(80);
-    // The absent bucket must stay absent — never a fabricated 0. Downstream,
+    // The absent bucket must stay absent â€” never a fabricated 0. Downstream,
     // cacheStats() treats "both TTL fields present" as the signal to expose
     // the 5m/1h row, so a 0 here would fabricate a TTL split the wire never
     // reported.
@@ -792,7 +801,7 @@ describe('Anthropic preset - cache metadata', () => {
     expect(aggregateWithPartialSplit?.usage).not.toHaveProperty('cacheWrite5m');
   });
 
-  // Regression: a gateway may split the TTL buckets across events — the 5m
+  // Regression: a gateway may split the TTL buckets across events â€” the 5m
   // bucket on message_start, the 1h bucket on message_delta. The derived
   // aggregate must be computed from the RETAINED state (150 + 80 = 230), not
   // recomputed from only the latest event's bucket (which yielded 80 and
@@ -873,14 +882,17 @@ describe('OpenAI preset - buildHeaders', () => {
 
 describe('OpenAI preset - buildBody variants', () => {
   it('sets temperature, topP, stop when provided', () => {
-    const body = openaiWireFormat.buildBody({
-      model: 'gpt-4o',
-      maxTokens: 256,
-      messages: [],
-      temperature: 0.5,
-      topP: 0.8,
-      stopSequences: ['END'],
-    } as Parameters<typeof openaiWireFormat.buildBody>[0]);
+    const body = openaiWireFormat.buildBody(
+      {
+        model: 'gpt-4o',
+        maxTokens: 256,
+        messages: [],
+        temperature: 0.5,
+        topP: 0.8,
+        stopSequences: ['END'],
+      } as Parameters<typeof openaiWireFormat.buildBody>[0],
+      wireCtx(openaiWireFormat),
+    );
     expect(body).toMatchObject({
       model: 'gpt-4o',
       max_completion_tokens: 256,
@@ -892,35 +904,44 @@ describe('OpenAI preset - buildBody variants', () => {
   });
 
   it('sets tool_choice as string "required"', () => {
-    const body = openaiWireFormat.buildBody({
-      model: 'gpt-4o',
-      maxTokens: 256,
-      messages: [],
-      tools: [{ name: 'f', description: 'd', inputSchema: {} }],
-      toolChoice: 'required',
-    } as Parameters<typeof openaiWireFormat.buildBody>[0]);
+    const body = openaiWireFormat.buildBody(
+      {
+        model: 'gpt-4o',
+        maxTokens: 256,
+        messages: [],
+        tools: [stubTool('f', 'd', {})],
+        toolChoice: 'required',
+      } as Parameters<typeof openaiWireFormat.buildBody>[0],
+      wireCtx(openaiWireFormat),
+    );
     expect(body).toMatchObject({ tool_choice: 'required' });
   });
 
   it('sets tool_choice as type/function object', () => {
-    const body = openaiWireFormat.buildBody({
-      model: 'gpt-4o',
-      maxTokens: 256,
-      messages: [],
-      tools: [{ name: 'f', description: 'd', inputSchema: {} }],
-      toolChoice: { name: 'lookup' },
-    } as Parameters<typeof openaiWireFormat.buildBody>[0]);
+    const body = openaiWireFormat.buildBody(
+      {
+        model: 'gpt-4o',
+        maxTokens: 256,
+        messages: [],
+        tools: [stubTool('f', 'd', {})],
+        toolChoice: { type: 'tool', name: 'lookup' },
+      } as Parameters<typeof openaiWireFormat.buildBody>[0],
+      wireCtx(openaiWireFormat),
+    );
     expect(body).toMatchObject({
       tool_choice: { type: 'function', function: { name: 'lookup' } },
     });
   });
 
   it('omits optional fields when not provided', () => {
-    const body = openaiWireFormat.buildBody({
-      model: 'gpt-4o',
-      maxTokens: 256,
-      messages: [],
-    } as Parameters<typeof openaiWireFormat.buildBody>[0]);
+    const body = openaiWireFormat.buildBody(
+      {
+        model: 'gpt-4o',
+        maxTokens: 256,
+        messages: [],
+      } as Parameters<typeof openaiWireFormat.buildBody>[0],
+      wireCtx(openaiWireFormat),
+    );
     expect(body).not.toHaveProperty('tools');
     expect(body).not.toHaveProperty('tool_choice');
     expect(body).not.toHaveProperty('temperature');
@@ -1146,7 +1167,7 @@ describe('OpenAI preset - cached token usage', () => {
   it('derives input from total_tokens when prompt_tokens is absent (MiniMax)', async () => {
     // MiniMax's OpenAI-compatible API guarantees only `total_tokens` in its
     // streamed usage; without a `prompt_tokens` field the input count used to
-    // collapse to 0 (zeroing the context meter and the ↑ sent-token counter).
+    // collapse to 0 (zeroing the context meter and the â†‘ sent-token counter).
     const events = await collectFromPreset(
       openaiWireFormat,
       sseBody([
@@ -1161,7 +1182,7 @@ describe('OpenAI preset - cached token usage', () => {
     );
     const stop = events.find((e) => e.type === 'message_stop');
     expect((stop as { usage: { input: number; output: number } }).usage).toMatchObject({
-      input: 5000, // 5200 total − 200 completion
+      input: 5000, // 5200 total âˆ’ 200 completion
       output: 200,
     });
   });
@@ -1355,62 +1376,76 @@ describe('Google preset - buildHeaders', () => {
 
 describe('Google preset - buildBody variants', () => {
   it('includes systemInstruction when system is provided', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini-2.0-flash',
-      maxTokens: 100,
-      messages: [],
-      system: [{ text: 'you are helpful' }],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini-2.0-flash',
+        maxTokens: 100,
+        messages: [],
+        system: [{ type: 'text', text: 'you are helpful' }],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     expect(body).toMatchObject({
       systemInstruction: { parts: [{ text: 'you are helpful' }] },
     });
   });
 
   it('omits systemInstruction when not provided', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini-2.0-flash',
-      maxTokens: 100,
-      messages: [],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini-2.0-flash',
+        maxTokens: 100,
+        messages: [],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     expect(body).not.toHaveProperty('systemInstruction');
   });
 
   it('includes tools with functionDeclarations', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini-2.0-flash',
-      maxTokens: 100,
-      messages: [],
-      tools: [
-        {
-          name: 'lookup',
-          description: 'look up info',
-          inputSchema: { type: 'object', properties: { q: { type: 'string' } } },
-        },
-      ],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini-2.0-flash',
+        maxTokens: 100,
+        messages: [],
+        tools: [
+          stubTool('lookup', 'look up info', {
+            type: 'object',
+            properties: { q: { type: 'string' } },
+          }),
+        ],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     expect(body).toMatchObject({
       tools: [{ functionDeclarations: expect.any(Array) }],
     });
   });
 
   it('omits tools when not provided', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini-2.0-flash',
-      maxTokens: 100,
-      messages: [],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini-2.0-flash',
+        maxTokens: 100,
+        messages: [],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     expect(body).not.toHaveProperty('tools');
   });
 
   it('sets generationConfig with maxOutputTokens, temperature, topP, stopSequences', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini-2.0-flash',
-      maxTokens: 256,
-      messages: [],
-      temperature: 0.7,
-      topP: 0.9,
-      stopSequences: ['STOP'],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini-2.0-flash',
+        maxTokens: 256,
+        messages: [],
+        temperature: 0.7,
+        topP: 0.9,
+        stopSequences: ['STOP'],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     expect(body).toMatchObject({
       generationConfig: {
         maxOutputTokens: 256,
@@ -1539,7 +1574,7 @@ describe('Google preset - parseStreamEvent edge cases', () => {
   // Gemini streams `usageMetadata` on more than one chunk, and a later chunk
   // may repeat `promptTokenCount` while omitting `cachedContentTokenCount`.
   // `cacheRead` is retained from the earlier chunk, so `input` has to stay the
-  // fresh remainder — deducting the chunk-local (zero) cache count re-counted
+  // fresh remainder â€” deducting the chunk-local (zero) cache count re-counted
   // the whole cached prefix as fresh, full-rate input.
   it('keeps usage disjoint when a later chunk repeats promptTokenCount without the cache count', async () => {
     const events = await collectFromPreset(
@@ -1618,19 +1653,26 @@ describe('Google preset - parseStreamEvent edge cases', () => {
   });
 });
 
+/** `finalizeStream` is optional on the config type; the Google preset always defines it. */
+function finalizeGoogleStream(state: ReturnType<typeof googleWireFormat.createStreamState>) {
+  const finalize = googleWireFormat.finalizeStream;
+  if (!finalize) throw new Error('googleWireFormat must define finalizeStream');
+  return finalize(state);
+}
+
 describe('Google preset - finalizeStream edge cases', () => {
   it('returns empty array when not started', () => {
     const state = googleWireFormat.createStreamState('gemini-flash');
-    const events = googleWireFormat.finalizeStream(state);
+    const events = finalizeGoogleStream(state);
     expect(events).toEqual([]);
   });
 
   it('returns empty array when finalizeStream called twice', () => {
     const state = googleWireFormat.createStreamState('gemini-flash');
     state.started = true;
-    const first = googleWireFormat.finalizeStream(state);
+    const first = finalizeGoogleStream(state);
     expect(first).toHaveLength(1);
-    const second = googleWireFormat.finalizeStream(state);
+    const second = finalizeGoogleStream(state);
     expect(second).toEqual([]);
   });
 
@@ -1639,7 +1681,7 @@ describe('Google preset - finalizeStream edge cases', () => {
     state.started = true;
     state.sawFunctionCall = true;
     state.stopReason = 'end_turn';
-    const events = googleWireFormat.finalizeStream(state);
+    const events = finalizeGoogleStream(state);
     const stop = events.find((e) => e.type === 'message_stop');
     expect((stop as { stopReason: string }).stopReason).toBe('tool_use');
   });
@@ -1649,7 +1691,7 @@ describe('Google preset - finalizeStream edge cases', () => {
     state.started = true;
     state.sawFunctionCall = false;
     state.stopReason = 'end_turn';
-    const events = googleWireFormat.finalizeStream(state);
+    const events = finalizeGoogleStream(state);
     const stop = events.find((e) => e.type === 'message_stop');
     expect((stop as { stopReason: string }).stopReason).toBe('end_turn');
   });
@@ -1659,12 +1701,15 @@ describe('Google preset - messagesToGemini coverage via buildBody', () => {
   it('folds in-conversation system messages into a user turn (not dropped)', () => {
     // Compaction digests + the evidence floor are carried as role:'system'
     // messages. Gemini has no system turn, so they must be folded into a user
-    // turn — dropping them would silently lose the collapsed history.
-    const body = googleWireFormat.buildBody({
-      model: 'gemini',
-      maxTokens: 100,
-      messages: [{ role: 'system', content: '[prior_turns_digest: keep me]' }],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    // turn â€” dropping them would silently lose the collapsed history.
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini',
+        maxTokens: 100,
+        messages: [{ role: 'system', content: '[prior_turns_digest: keep me]' }],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     const contents = body.contents as { role: string; parts: { text?: string }[] }[];
     expect(contents).toHaveLength(1);
     expect(contents[0]?.role).toBe('user');
@@ -1672,14 +1717,17 @@ describe('Google preset - messagesToGemini coverage via buildBody', () => {
   });
 
   it('coalesces a folded system digest with the following user turn', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini',
-      maxTokens: 100,
-      messages: [
-        { role: 'system', content: '[digest]' },
-        { role: 'user', content: 'real question' },
-      ],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini',
+        maxTokens: 100,
+        messages: [
+          { role: 'system', content: '[digest]' },
+          { role: 'user', content: 'real question' },
+        ],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     const contents = body.contents as { role: string; parts: { text?: string }[] }[];
     // Two consecutive user turns are merged into one so alternation stays valid.
     expect(contents).toHaveLength(1);
@@ -1688,201 +1736,218 @@ describe('Google preset - messagesToGemini coverage via buildBody', () => {
   });
 
   it('converts assistant tool_use to functionCall part with thoughtSignature', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini',
-      maxTokens: 100,
-      messages: [
-        {
-          role: 'assistant',
-          content: [
-            {
-              type: 'tool_use',
-              name: 'doit',
-              input: { x: 1 },
-              providerMeta: { 'google.thoughtSignature': 'sig123' },
-            },
-          ],
-        },
-      ],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini',
+        maxTokens: 100,
+        messages: [
+          {
+            role: 'assistant',
+            content: [
+              {
+                type: 'tool_use',
+                id: 'call_doit',
+                name: 'doit',
+                input: { x: 1 },
+                providerMeta: { 'google.thoughtSignature': 'sig123' },
+              },
+            ],
+          },
+        ],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     const contents = body.contents as Array<{ role: string; parts: unknown[] }>;
-    expect(contents[0].role).toBe('model');
-    expect((contents[0].parts[0] as { thoughtSignature?: string }).thoughtSignature).toBe('sig123');
+    expect(contents[0]?.role).toBe('model');
+    expect((contents[0]!.parts[0] as { thoughtSignature?: string }).thoughtSignature).toBe(
+      'sig123',
+    );
   });
 
   it('converts user/tool_result to functionResponse part', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini',
-      maxTokens: 100,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'tool_result',
-              tool_use_id: 'call_1',
-              name: 'lookup',
-              content: '{"result":"ok"}',
-            },
-          ],
-        },
-      ],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini',
+        maxTokens: 100,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'tool_result',
+                tool_use_id: 'call_1',
+                name: 'lookup',
+                content: '{"result":"ok"}',
+              },
+            ],
+          },
+        ],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     const contents = body.contents as Array<{ role: string; parts: unknown[] }>;
-    expect(contents[0].role).toBe('user');
+    expect(contents[0]?.role).toBe('user');
     expect(
-      (contents[0].parts[0] as { functionResponse?: { name: string } }).functionResponse?.name,
+      (contents[0]!.parts[0] as { functionResponse?: { name: string } }).functionResponse?.name,
     ).toBe('lookup');
   });
 
   it('handles tool_result where name is absent (uses tool_use_id)', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini',
-      maxTokens: 100,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'tool_result',
-              tool_use_id: 'call_abc',
-              content: 'done',
-            },
-          ],
-        },
-      ],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini',
+        maxTokens: 100,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'tool_result',
+                tool_use_id: 'call_abc',
+                content: 'done',
+              },
+            ],
+          },
+        ],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     const contents = body.contents as Array<{ role: string; parts: unknown[] }>;
     expect(
-      (contents[0].parts[0] as { functionResponse?: { name: string } }).functionResponse?.name,
+      (contents[0]!.parts[0] as { functionResponse?: { name: string } }).functionResponse?.name,
     ).toBe('call_abc');
   });
 
   it('handles image block with base64 source', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini',
-      maxTokens: 100,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'image',
-              source: { type: 'base64', media_type: 'image/jpeg', data: 'abc123' },
-            },
-          ],
-        },
-      ],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini',
+        maxTokens: 100,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: { type: 'base64', media_type: 'image/jpeg', data: 'abc123' },
+              },
+            ],
+          },
+        ],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     const contents = body.contents as Array<{ role: string; parts: unknown[] }>;
-    const part = (contents[0].parts[0] as { inlineData?: { mimeType: string; data: string } })
+    const part = (contents[0]!.parts[0] as { inlineData?: { mimeType: string; data: string } })
       .inlineData;
     expect(part?.mimeType).toBe('image/jpeg');
     expect(part?.data).toBe('abc123');
   });
 
   it('uses image/png as default media type', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini',
-      maxTokens: 100,
-      messages: [
-        {
-          role: 'user',
-          content: [{ type: 'image', source: { type: 'base64', data: 'xyz' } }],
-        },
-      ],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini',
+        maxTokens: 100,
+        messages: [
+          {
+            role: 'user',
+            content: [{ type: 'image', source: { type: 'base64', data: 'xyz' } }],
+          },
+        ],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     const contents = body.contents as Array<{ role: string; parts: unknown[] }>;
-    const part = (contents[0].parts[0] as { inlineData?: { mimeType: string } }).inlineData;
+    const part = (contents[0]!.parts[0] as { inlineData?: { mimeType: string } }).inlineData;
     expect(part?.mimeType).toBe('image/png');
   });
 });
 
 describe('Google preset - sanitizeSchemaForGemini coverage via toolsToGemini', () => {
   it('filters out disallowed keys from tool inputSchema', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini',
-      maxTokens: 100,
-      messages: [],
-      tools: [
-        {
-          name: 'complex',
-          description: 'has disallowed keys',
-          inputSchema: {
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini',
+        maxTokens: 100,
+        messages: [],
+        tools: [
+          stubTool('complex', 'has disallowed keys', {
             type: 'object',
             properties: { q: { type: 'string', deprecated: true, customField: 'drop' } },
             required: ['q'],
             anyOf: [{ type: 'string' }, { type: 'number' }],
-          },
-        },
-      ],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+          }),
+        ],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     const decls = (body.tools as Array<{ functionDeclarations: Array<{ parameters: unknown }> }>)[0]
-      .functionDeclarations[0].parameters as Record<string, unknown>;
+      ?.functionDeclarations[0]?.parameters as Record<string, unknown>;
     expect(decls).not.toHaveProperty('customField');
     expect((decls.properties as Record<string, unknown>)?.q).not.toHaveProperty('deprecated');
   });
 
   it('sanitizes disallowed keys but preserves allowed ones', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini',
-      maxTokens: 100,
-      messages: [],
-      tools: [
-        {
-          name: 'complex',
-          description: 'has disallowed keys',
-          inputSchema: {
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini',
+        maxTokens: 100,
+        messages: [],
+        tools: [
+          stubTool('complex', 'has disallowed keys', {
             type: 'object',
             properties: { q: { type: 'string', deprecated: true, customField: 'drop' } },
             required: ['q'],
             anyOf: [{ type: 'string' }, { type: 'number' }],
-          },
-        },
-      ],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+          }),
+        ],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     const decls = (body.tools as Array<{ functionDeclarations: Array<{ parameters: unknown }> }>)[0]
-      .functionDeclarations[0].parameters as Record<string, unknown>;
+      ?.functionDeclarations[0]?.parameters as Record<string, unknown>;
     expect(decls).not.toHaveProperty('customField');
     expect((decls.properties as Record<string, unknown>)?.q).not.toHaveProperty('deprecated');
   });
 
   it('returns schema as-is when only allowed keys present', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini',
-      maxTokens: 100,
-      messages: [],
-      tools: [
-        {
-          name: 'simple',
-          description: 'single key',
-          inputSchema: { type: 'string' } as Record<string, unknown>,
-        },
-      ],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini',
+        maxTokens: 100,
+        messages: [],
+        tools: [stubTool('simple', 'single key', { type: 'string' })],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     const decls = (body.tools as Array<{ functionDeclarations: Array<{ parameters: unknown }> }>)[0]
-      .functionDeclarations[0].parameters as Record<string, unknown>;
+      ?.functionDeclarations[0]?.parameters as Record<string, unknown>;
     // 'type' is an allowed key, so it is preserved (not filtered out)
     expect(decls).toEqual({ type: 'string' });
   });
 
   it('returns undefined for null/undefined inputSchema (falls back to empty object)', () => {
-    const body = googleWireFormat.buildBody({
-      model: 'gemini',
-      maxTokens: 100,
-      messages: [],
-      tools: [
-        { name: 'noparams', description: 'no schema', inputSchema: undefined },
-        { name: 'nullparams', description: 'null schema', inputSchema: null as unknown },
-      ],
-    } as Parameters<typeof googleWireFormat.buildBody>[0]);
+    const body = googleWireFormat.buildBody(
+      {
+        model: 'gemini',
+        maxTokens: 100,
+        messages: [],
+        tools: [
+          // Malformed tools a caller could still hand us at runtime: no schema at all.
+          Object.assign(stubTool('noparams', 'no schema'), { inputSchema: undefined }),
+          Object.assign(stubTool('nullparams', 'null schema'), { inputSchema: null }),
+        ],
+      } as Parameters<typeof googleWireFormat.buildBody>[0],
+      wireCtx(googleWireFormat),
+    );
     const decls = (body.tools as Array<{ functionDeclarations: Array<{ parameters: unknown }> }>)[0]
-      .functionDeclarations;
-    expect(decls[0].parameters as Record<string, unknown>).toEqual({
+      ?.functionDeclarations as Array<{ parameters: unknown }>;
+    expect(decls[0]?.parameters as Record<string, unknown>).toEqual({
       type: 'object',
       properties: {},
     });
-    expect(decls[1].parameters as Record<string, unknown>).toEqual({
+    expect(decls[1]?.parameters as Record<string, unknown>).toEqual({
       type: 'object',
       properties: {},
     });

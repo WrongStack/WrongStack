@@ -98,7 +98,8 @@ describe('withCatalogCapabilities', () => {
       cacheControl: 'none',
     };
     const provider = fakeProvider(baseline);
-    const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never;
+    const debug = vi.fn();
+    const log = { debug, info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never;
 
     // Force a failure: a registry whose getProvider throws.
     const broken = {
@@ -120,7 +121,7 @@ describe('withCatalogCapabilities', () => {
     expect(out.capabilities).toBe(baseline);
     expect(out.capabilities.maxContext).toBe(8_192);
     expect(out.capabilities.cacheControl).toBe('none');
-    expect(log.debug).toHaveBeenCalledWith(expect.stringContaining('catalog offline'));
+    expect(debug).toHaveBeenCalledWith(expect.stringContaining('catalog offline'));
   });
 
   it('returns the same provider reference it was given', async () => {

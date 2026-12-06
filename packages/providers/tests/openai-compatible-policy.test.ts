@@ -1,6 +1,7 @@
 import type { Request } from '@wrongstack/contracts/types';
 import { describe, expect, it } from 'vitest';
 import { applyOpenAICompatiblePolicy } from '../src/openai-compatible-policy.js';
+import { stubTool } from './helpers/wire-fixtures.js';
 
 function request(model: string, extra: Partial<Request> = {}): Request {
   return { model, messages: [{ role: 'user', content: 'hi' }], maxTokens: 10_000, ...extra };
@@ -13,7 +14,7 @@ describe('OpenAI-compatible provider policy', () => {
       body,
       request('anthropic/claude-sonnet-5', {
         reasoning: { effort: 'xhigh', display: 'summarized' },
-        tools: [{ name: 'read', description: 'Read', inputSchema: {} }],
+        tools: [stubTool('read', 'Read', {})],
       }),
       'openrouter',
     );
@@ -30,7 +31,7 @@ describe('OpenAI-compatible provider policy', () => {
     };
     const req = request('deepseek-v4-pro', {
       reasoning: { enabled: true, effort: 'max' },
-      tools: [{ name: 'read', description: 'Read', inputSchema: {} }],
+      tools: [stubTool('read', 'Read', {})],
       toolChoice: 'required',
     });
     applyOpenAICompatiblePolicy(body, req, 'deepseek');
@@ -139,7 +140,7 @@ describe('OpenAI-compatible provider policy', () => {
     const body: Record<string, unknown> = { reasoning_effort: 'high', tool_choice: 'required' };
     const req = request('qwen3.7-plus', {
       reasoning: { enabled: true, effort: 'high' },
-      tools: [{ name: 'read', description: 'Read', inputSchema: {} }],
+      tools: [stubTool('read', 'Read', {})],
       toolChoice: 'required',
     });
     applyOpenAICompatiblePolicy(body, req, 'alibaba-token-plan');
@@ -206,7 +207,7 @@ describe('OpenAI-compatible provider policy', () => {
       body,
       request('qwen/qwen3.6-27b', {
         reasoning: { enabled: true },
-        tools: [{ name: 'read', description: 'Read', inputSchema: {} }],
+        tools: [stubTool('read', 'Read', {})],
       }),
       'groq',
     );

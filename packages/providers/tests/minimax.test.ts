@@ -1,6 +1,7 @@
 import { ProviderError, type Request } from '@wrongstack/contracts/types';
 import { describe, expect, it, vi } from 'vitest';
 import { MiniMaxProvider } from '../src/minimax.js';
+import { stubTool } from './helpers/wire-fixtures.js';
 
 function request(model: string): Request {
   return {
@@ -8,7 +9,7 @@ function request(model: string): Request {
     messages: [{ role: 'user', content: 'hi' }],
     maxTokens: 8192,
     reasoning: { enabled: true, effort: 'high' },
-    tools: [{ name: 'read', description: 'Read', inputSchema: {} }],
+    tools: [stubTool('read', 'Read', {})],
   };
 }
 

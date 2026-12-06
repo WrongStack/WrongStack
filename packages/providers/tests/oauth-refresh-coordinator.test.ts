@@ -14,9 +14,12 @@ interface TestTokens {
   expires: number;
 }
 
+// Every option accepts an explicit `undefined` (the tests pass it on purpose to
+// model "no refresh key" / "no recorded expiry"), which `exactOptionalPropertyTypes`
+// only allows when the property type says so.
 function makeCoordinator(opts: {
-  initialRefresh?: string;
-  initialExpiresAt?: number;
+  initialRefresh?: string | undefined;
+  initialExpiresAt?: number | undefined;
   onRefresh?: (p: { accessToken: string; refreshToken: string; expiresAt: number }) => void;
   refreshFn?: (key: string, signal?: AbortSignal) => Promise<TestTokens>;
   // The host provides these to project the upstream tokens shape into the
@@ -51,7 +54,7 @@ function makeCoordinator(opts: {
     initialRefreshKey: opts.initialRefresh,
     initialExpiresAt: opts.initialExpiresAt,
     label: opts.label ?? 'Test OAuth',
-    refreshSkewMs: opts.skew,
+    ...(opts.skew !== undefined ? { refreshSkewMs: opts.skew } : {}),
     hooks: {
       refreshFn,
       onRefresh: opts.onRefresh,

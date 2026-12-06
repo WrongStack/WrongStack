@@ -169,24 +169,23 @@ describe('tool-format conversions', () => {
     expect(block.id).toMatch(/^call_/);
   });
 
-  it('contentFromOpenAI handles malformed args with jsonArgumentsBuggy', () => {
-    const content = contentFromOpenAI(
-      {
-        message: {
-          role: 'assistant',
-          content: null,
-          tool_calls: [
-            {
-              id: 'tc1',
-              type: 'function',
-              function: { name: 'read', arguments: '{"path":"a",}' },
-            },
-          ],
-        },
-        finish_reason: 'tool_calls',
+  it('contentFromOpenAI repairs trailing-comma args through the sanitizer', () => {
+    // `FromOpenAIOptions` has no `jsonArgumentsBuggy` switch (only `onParseFailure`):
+    // the sanitizer pass always runs, so no option is needed to salvage this.
+    const content = contentFromOpenAI({
+      message: {
+        role: 'assistant',
+        content: null,
+        tool_calls: [
+          {
+            id: 'tc1',
+            type: 'function',
+            function: { name: 'read', arguments: '{"path":"a",}' },
+          },
+        ],
       },
-      { jsonArgumentsBuggy: true },
-    );
+      finish_reason: 'tool_calls',
+    });
     expect(content[0]).toMatchObject({
       type: 'tool_use',
       input: { path: 'a' },

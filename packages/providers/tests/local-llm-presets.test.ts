@@ -7,6 +7,7 @@ import {
   vllmWireFormat,
 } from '../src/presets/local-llm.js';
 import { type WireFormatConfig, WireFormatProvider } from '../src/wire-format.js';
+import { stubTool, WIRE_REQ, wireCtx } from './helpers/wire-fixtures.js';
 
 /**
  * The local-LLM presets (Ollama, vLLM, LM Studio) all share an
@@ -70,11 +71,14 @@ describe('createLocalLlmPreset', () => {
 
   it('uses max_tokens (legacy field) in the request body', () => {
     const p = createLocalLlmPreset({ id: 'x', defaultBaseUrl: 'http://x' });
-    const body = p.buildBody({
-      model: 'm',
-      maxTokens: 256,
-      messages: [{ role: 'user', content: 'hi' }],
-    } as Parameters<typeof p.buildBody>[0]);
+    const body = p.buildBody(
+      {
+        model: 'm',
+        maxTokens: 256,
+        messages: [{ role: 'user', content: 'hi' }],
+      } as Parameters<typeof p.buildBody>[0],
+      wireCtx(p),
+    );
     expect(body).toMatchObject({ max_tokens: 256 });
     expect(body).not.toHaveProperty('max_completion_tokens');
   });
@@ -85,12 +89,12 @@ describe('createLocalLlmPreset', () => {
       defaultBaseUrl: 'http://x',
       noAuth: true,
     });
-    expect(p.buildHeaders('irrelevant-key')).toEqual({});
+    expect(p.buildHeaders('irrelevant-key', WIRE_REQ)).toEqual({});
   });
 
   it('sends a Bearer header with the supplied key when noAuth is false', () => {
     const p = createLocalLlmPreset({ id: 'bearer', defaultBaseUrl: 'http://x' });
-    expect(p.buildHeaders('sk-local')).toEqual({ authorization: 'Bearer sk-local' });
+    expect(p.buildHeaders('sk-local', WIRE_REQ)).toEqual({ authorization: 'Bearer sk-local' });
   });
 
   it('falls back to a placeholder Bearer when key is empty and auth is enabled', () => {
@@ -98,7 +102,7 @@ describe('createLocalLlmPreset', () => {
     // header. The preset must still emit one so we never ship malformed
     // headers when callers pass an empty key.
     const p = createLocalLlmPreset({ id: 'bearer', defaultBaseUrl: 'http://x' });
-    expect(p.buildHeaders('')).toEqual({ authorization: 'Bearer no-key' });
+    expect(p.buildHeaders('', WIRE_REQ)).toEqual({ authorization: 'Bearer no-key' });
   });
 
   it('merges bodyExtras but never lets them shadow canonical fields', () => {
@@ -113,11 +117,14 @@ describe('createLocalLlmPreset', () => {
         max_tokens: 999_999,
       },
     });
-    const body = p.buildBody({
-      model: 'real-model',
-      maxTokens: 100,
-      messages: [{ role: 'user', content: 'hi' }],
-    } as Parameters<typeof p.buildBody>[0]);
+    const body = p.buildBody(
+      {
+        model: 'real-model',
+        maxTokens: 100,
+        messages: [{ role: 'user', content: 'hi' }],
+      } as Parameters<typeof p.buildBody>[0],
+      wireCtx(p),
+    );
     expect(body).toMatchObject({
       model: 'real-model',
       max_tokens: 100,
@@ -128,27 +135,32 @@ describe('createLocalLlmPreset', () => {
 
   it('builds the OpenAI-compatible chat completions URL with sensible variants', () => {
     const p = createLocalLlmPreset({ id: 'x', defaultBaseUrl: 'http://x' });
-    expect(p.buildUrl('http://localhost:11434')).toBe('http://localhost:11434/v1/chat/completions');
-    expect(p.buildUrl('http://localhost:11434/v1')).toBe(
+    expect(p.buildUrl('http://localhost:11434', WIRE_REQ)).toBe(
       'http://localhost:11434/v1/chat/completions',
     );
-    expect(p.buildUrl('http://localhost:11434/v1/chat/completions')).toBe(
+    expect(p.buildUrl('http://localhost:11434/v1', WIRE_REQ)).toBe(
       'http://localhost:11434/v1/chat/completions',
     );
-    expect(p.buildUrl('http://localhost:11434/v1///')).toBe(
+    expect(p.buildUrl('http://localhost:11434/v1/chat/completions', WIRE_REQ)).toBe(
+      'http://localhost:11434/v1/chat/completions',
+    );
+    expect(p.buildUrl('http://localhost:11434/v1///', WIRE_REQ)).toBe(
       'http://localhost:11434/v1/chat/completions',
     );
   });
 
   it('passes tool definitions through to the body in OpenAI shape', () => {
     const p = createLocalLlmPreset({ id: 'x', defaultBaseUrl: 'http://x' });
-    const body = p.buildBody({
-      model: 'm',
-      maxTokens: 100,
-      messages: [],
-      tools: [{ name: 'lookup', description: 'look up', inputSchema: { type: 'object' } }],
-      toolChoice: { name: 'lookup' },
-    } as Parameters<typeof p.buildBody>[0]);
+    const body = p.buildBody(
+      {
+        model: 'm',
+        maxTokens: 100,
+        messages: [],
+        tools: [stubTool('lookup', 'look up')],
+        toolChoice: { type: 'tool', name: 'lookup' },
+      } as Parameters<typeof p.buildBody>[0],
+      wireCtx(p),
+    );
     expect(body).toMatchObject({
       tools: [
         {
@@ -171,7 +183,7 @@ describe('Ollama preset', () => {
   });
 
   it('sends no Authorization header (Ollama rejects auth by default)', () => {
-    expect(ollamaWireFormat.buildHeaders('anything')).toEqual({});
+    expect(ollamaWireFormat.buildHeaders('anything', WIRE_REQ)).toEqual({});
   });
 
   it('keeps parallel tool calls apart when the delta omits index (F401)', async () => {
@@ -206,11 +218,14 @@ describe('Ollama preset', () => {
   });
 
   it('injects keep_alive by default', () => {
-    const body = ollamaWireFormat.buildBody({
-      model: 'llama3.1:8b',
-      maxTokens: 256,
-      messages: [{ role: 'user', content: 'hi' }],
-    } as Parameters<typeof ollamaWireFormat.buildBody>[0]);
+    const body = ollamaWireFormat.buildBody(
+      {
+        model: 'llama3.1:8b',
+        maxTokens: 256,
+        messages: [{ role: 'user', content: 'hi' }],
+      } as Parameters<typeof ollamaWireFormat.buildBody>[0],
+      wireCtx(ollamaWireFormat),
+    );
     expect(body).toMatchObject({ keep_alive: '5m' });
   });
 
@@ -315,7 +330,7 @@ describe('vLLM preset', () => {
   });
 
   it('sends a Bearer header (vLLM may have auth enabled)', () => {
-    expect(vllmWireFormat.buildHeaders('any-key')).toEqual({
+    expect(vllmWireFormat.buildHeaders('any-key', WIRE_REQ)).toEqual({
       authorization: 'Bearer any-key',
     });
   });
@@ -361,7 +376,7 @@ describe('LM Studio preset', () => {
   });
 
   it('sends a Bearer header', () => {
-    expect(lmstudioWireFormat.buildHeaders('lmstudio-key')).toEqual({
+    expect(lmstudioWireFormat.buildHeaders('lmstudio-key', WIRE_REQ)).toEqual({
       authorization: 'Bearer lmstudio-key',
     });
   });
@@ -465,11 +480,14 @@ describe('Local-LLM presets - common edge cases', () => {
       });
 
       it('omits temperature/top_p/stop from body when not provided', () => {
-        const body = format.buildBody({
-          model: 'm',
-          maxTokens: 100,
-          messages: [],
-        } as Parameters<typeof format.buildBody>[0]);
+        const body = format.buildBody(
+          {
+            model: 'm',
+            maxTokens: 100,
+            messages: [],
+          } as Parameters<typeof format.buildBody>[0],
+          wireCtx(format),
+        );
         expect(body).not.toHaveProperty('temperature');
         expect(body).not.toHaveProperty('top_p');
         expect(body).not.toHaveProperty('stop');

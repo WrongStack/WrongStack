@@ -25,6 +25,7 @@ const miniConfig = defineWireFormat<MiniState>({
     promptCache: false,
     systemPrompt: true,
     jsonMode: false,
+    reasoning: false,
     maxContext: 8_000,
     cacheControl: 'none',
   },
@@ -148,9 +149,11 @@ describe('WireFormatProvider — declarative wire format', () => {
   });
 
   it('builds the URL and headers from the config', async () => {
-    let captured: { url: string; headers: HeadersInit } | null = null;
+    // The provider hands fetch a plain header record; the test tsconfig has no
+    // DOM lib, so the global `HeadersInit` alias isn't available here.
+    let captured: { url: string; headers: Record<string, string> } | null = null;
     const customFetch = (async (url: unknown, init: unknown) => {
-      const i = init as { headers: HeadersInit };
+      const i = init as { headers: Record<string, string> };
       captured = { url: String(url), headers: i.headers };
       return {
         ok: true,
@@ -175,7 +178,7 @@ describe('WireFormatProvider — declarative wire format', () => {
 
     expect(captured).not.toBeNull();
     expect(captured!.url).toBe('https://override.test/v9/chat/completions');
-    expect((captured!.headers as Record<string, string>)['authorization']).toBe('Bearer sk-test');
+    expect(captured!.headers['authorization']).toBe('Bearer sk-test');
   });
 
   it('per-stream state is isolated across multiple stream() calls', async () => {

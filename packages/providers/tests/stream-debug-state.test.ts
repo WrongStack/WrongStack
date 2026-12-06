@@ -6,7 +6,7 @@ import {
   pushDebugChunkStats,
   setDebugStreamCallback,
   setDebugStreamEnabled,
-} from '../src/stream-debug-state';
+} from '../src/stream-debug-state.js';
 
 describe('stream-debug-state', () => {
   // Reset module state between tests
