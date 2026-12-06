@@ -172,6 +172,40 @@ nodes:
     expect(formatIssues(issues)).toMatch(/inputs\.n\.default/);
     expect(formatIssues(issues)).toMatch(/inputs\.s\.default/);
   });
+
+  it('checks trigger config.inputs templates against the scope each kind renders with', () => {
+    const good = load(`
+loom: 1
+id: triggers-ok
+triggers:
+  - cron: { schedule: "0 * * * *", inputs: { at: "{{ firedAt }}" } }
+  - watch: { paths: ["src/**"], inputs: { at: "{{ changedAt }}" } }
+  - webhook: { inputs: { body: "{{ label }} {{ json(payload) }}", kind: "{{ event }}" } }
+  - kanban: { inputs: { task: "{{ task.brief }}" } }
+  - manual
+nodes:
+  a: { type: check, run: x }
+`);
+    expect(formatIssues(good.issues)).toBe('');
+
+    const bad = load(`
+loom: 1
+id: triggers-bad
+triggers:
+  - cron: { schedule: "0 * * * *", inputs: { a: "{{ changedAt }}", b: ["{{ toString(firedAt) }}"] } }
+  - kanban: { inputs: { t: "{{ inputs.task }}" } }
+  - webhook: { inputs: { p: "{{ payload.x ", q: "{{ nope(payload) }}" } }
+nodes:
+  a: { type: check, run: x }
+`);
+    const text = formatIssues(bad.issues);
+    expect(text).toContain("triggers[0].config.inputs.a: Unknown name 'changedAt'");
+    expect(text).toContain("triggers[0].config.inputs.b[0]: Unknown function 'toString()'");
+    expect(text).toContain("triggers[1].config.inputs.t: Unknown name 'inputs'");
+    expect(text).toContain('triggers[2].config.inputs.p: Unbalanced {{ }}');
+    expect(text).toContain("triggers[2].config.inputs.q: Unknown function 'nope()'");
+    expect(hasErrors(bad.issues)).toBe(true);
+  });
 });
 
 describe('profiles', () => {

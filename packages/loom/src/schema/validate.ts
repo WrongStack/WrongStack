@@ -15,6 +15,18 @@ import { lintJsonSchema } from './json-schema.js';
 /** Scope roots every expression may read, besides node ids. */
 const BASE_ROOTS = new Set(['inputs', 'vars', 'queue', 'run', 'env', 'with']);
 
+/**
+ * Names a trigger's `config.inputs` templates may read, per kind. These are
+ * rendered by the scheduler (cron/watch/webhook) and the Kanban queue with
+ * exactly this scope, before any run exists, so pipeline roots are not visible.
+ */
+const TRIGGER_INPUT_ROOTS: Readonly<Record<string, readonly string[]>> = {
+  cron: ['firedAt'],
+  watch: ['changedAt'],
+  webhook: ['payload', 'event', 'headers', 'label'],
+  kanban: ['task'],
+};
+
 export interface ValidateOptions {
   /** Tool names that exist on this host; when given, profile/agent tools are checked against it. */
   knownTools?: ReadonlySet<string> | undefined;
@@ -315,6 +327,14 @@ export function validatePipeline(
   }
   checkTemplates(pipeline.vars, 'vars', roots, out);
   if (pipeline.output) checkTemplates(pipeline.output, 'output', roots, out);
+
+  pipeline.triggers.forEach((trigger, i) => {
+    const inputRoots = TRIGGER_INPUT_ROOTS[trigger.kind];
+    const inputs = trigger.config['inputs'];
+    if (inputRoots && inputs !== undefined) {
+      checkTemplates(inputs, `triggers[${i}].config.inputs`, new Set(inputRoots), out);
+    }
+  });
 
   for (const [id, node] of Object.entries(pipeline.nodes)) checkNode(id, node, roots, out, opts);
 
