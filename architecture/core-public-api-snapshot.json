@@ -1130,7 +1130,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or focused infrastructure package",
       "sourceFiles": 7,
-      "sourceLines": 2199
+      "sourceLines": 2211
     },
     {
       "directory": "models",
@@ -1165,7 +1165,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core plugin API",
       "sourceFiles": 13,
-      "sourceLines": 3795
+      "sourceLines": 3818
     },
     {
       "directory": "prompts",

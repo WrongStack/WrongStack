@@ -1,6 +1,7 @@
 import type { Container } from '@wrongstack/contracts/kernel/container';
 import type { EventBus, EventName, Listener } from '@wrongstack/contracts/kernel/events';
 import type { Pipeline } from '@wrongstack/contracts/kernel/pipeline';
+import { TOKENS } from '@wrongstack/contracts/kernel/tokens';
 import type { Config } from '@wrongstack/contracts/types/config';
 import type { HookEvent, HookMatcher, InProcessHook } from '@wrongstack/contracts/types/hooks';
 import type { Logger } from '@wrongstack/contracts/types/logger';
@@ -15,6 +16,7 @@ import type {
   PluginLLM,
   PluginPipelines,
   PluginUiAPI,
+  PluginUsageRecord,
   ProviderAuthRegistryView,
   ProviderFactory,
   ProviderRegistryView,
@@ -533,6 +535,27 @@ export class DefaultPluginAPI implements PluginAPI {
     const off = this.hookRegistry.registerInProcess(event, matcher, hook, this.ownerName, options);
     this.pluginCleanupFns.push(off);
     return off;
+  }
+
+  appendUsage(record: PluginUsageRecord): void {
+    this.assertActive();
+    if (this.container.has(TOKENS.TokenCounter)) {
+      const tokenCounter = this.container.resolve(TOKENS.TokenCounter);
+      tokenCounter.account(record.usage, record.model, record.provider, {
+        preserveContextSnapshot: true,
+      });
+    }
+    void this.session
+      .append({
+        type: 'plugin_usage',
+        ts: new Date().toISOString(),
+        plugin: this.ownerName,
+        ...(record.source ? { source: record.source } : {}),
+        ...(record.model ? { model: record.model } : {}),
+        ...(record.provider ? { provider: record.provider } : {}),
+        usage: record.usage,
+      })
+      .catch(() => undefined);
   }
 }
 

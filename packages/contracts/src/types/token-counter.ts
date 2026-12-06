@@ -65,8 +65,25 @@ export interface CacheStats {
   providers?: ProviderCacheStats[] | undefined;
 }
 
+export interface TokenAccountOptions {
+  /**
+   * When true, record cumulative token totals, pricing, and `token.accounted`
+   * telemetry WITHOUT overwriting the leader's `currentRequestTokens()` or
+   * `cacheStats().last` snapshot. Used by out-of-band spend such as
+   * `api.appendUsage()` (subagents, classifiers, external plugin LLM calls)
+   * so the context-window fullness bar and auto-compaction threshold stay
+   * anchored to the leader's actual prompt size.
+   */
+  preserveContextSnapshot?: boolean | undefined;
+}
+
 export interface TokenCounter {
-  account(usage: Usage, model?: string, providerId?: string): void | undefined;
+  account(
+    usage: Usage,
+    model?: string,
+    providerId?: string,
+    opts?: TokenAccountOptions,
+  ): void | undefined;
   /** Optional live session binding used by token.accounted events. */
   setSessionId?(sessionId: string | (() => string | undefined) | undefined): void;
   /**

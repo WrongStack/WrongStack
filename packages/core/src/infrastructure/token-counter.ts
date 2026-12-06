@@ -1,7 +1,11 @@
 import type { EventBus } from '@wrongstack/contracts/kernel/events';
 import type { ModelsRegistry, ResolvedModel } from '@wrongstack/contracts/types/models-registry';
 import { promptCacheHitRatio, type Usage } from '@wrongstack/contracts/types/provider';
-import type { CacheStats, TokenCounter } from '@wrongstack/contracts/types/token-counter';
+import type {
+  CacheStats,
+  TokenAccountOptions,
+  TokenCounter,
+} from '@wrongstack/contracts/types/token-counter';
 
 interface PriceEntry {
   input?: number | undefined;
@@ -109,7 +113,12 @@ export class DefaultTokenCounter implements TokenCounter {
     this.sessionId = sessionId;
   }
 
-  account(rawUsage: Usage, model?: string, providerId = this.currentProviderId()): void {
+  account(
+    rawUsage: Usage,
+    model?: string,
+    providerId = this.currentProviderId(),
+    opts?: TokenAccountOptions,
+  ): void {
     const usage = DefaultTokenCounter.finiteUsage(rawUsage);
     const eventSessionId = this.currentSessionId();
     this.input += usage.input;
@@ -138,16 +147,19 @@ export class DefaultTokenCounter implements TokenCounter {
     this.cacheWrite5m += usage.cacheWrite5m ?? 0;
     this.cacheWrite1h += usage.cacheWrite1h ?? 0;
     this.recordProviderCache(usage, providerId, cacheWriteTotal);
-    // Snapshot per-request tokens for context pressure tracking.
-    this.lastInput = usage.input;
-    this.lastCacheRead = usage.cacheRead ?? 0;
-    this.lastCacheWrite = cacheWriteTotal;
-    this.lastReported = {
-      input: usage.input,
-      output: usage.output,
-      cacheRead: usage.cacheRead ?? 0,
-      cacheWrite: cacheWriteTotal,
-    };
+    // Snapshot per-request tokens for context pressure tracking unless the
+    // caller reported out-of-band spend (e.g. `api.appendUsage()`).
+    if (!opts?.preserveContextSnapshot) {
+      this.lastInput = usage.input;
+      this.lastCacheRead = usage.cacheRead ?? 0;
+      this.lastCacheWrite = cacheWriteTotal;
+      this.lastReported = {
+        input: usage.input,
+        output: usage.output,
+        cacheRead: usage.cacheRead ?? 0,
+        cacheWrite: cacheWriteTotal,
+      };
+    }
 
     const priceKey = providerId && model ? `${providerId}\0${model}` : undefined;
     const price = priceKey ? this.priceCache.get(priceKey) : undefined;

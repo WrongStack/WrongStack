@@ -53,6 +53,10 @@
       "types": "./dist/runtime/sandbox.d.ts",
       "import": "./dist/runtime/sandbox.js"
     },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

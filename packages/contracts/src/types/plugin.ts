@@ -14,7 +14,7 @@ import type { HookEvent, HookMatcher, HookRegistrationOptions, InProcessHook } f
 import type { Logger } from './logger.js';
 import type { ModelsRegistry, WireFamily } from './models-registry.js';
 import type { ToolCallPipelinePayload } from './pipeline-payloads.js';
-import type { Provider, Request, Response } from './provider.js';
+import type { Provider, Request, Response, Usage } from './provider.js';
 import type { ProviderAuthStrategy, ProviderAuthStrategyMetadata } from './provider-auth.js';
 import type { SlashCommand } from './slash-command.js';
 import type { SystemPromptContributor } from './system-prompt-contributor.js';
@@ -298,8 +298,31 @@ export interface PluginPromptOptions<T extends string = string> {
   title: string;
   message?: string | undefined;
   kind: 'select' | 'confirm' | 'input';
+  /**
+   * Optional OSC 7501 Program Status blocked kind reported to compatible
+   * terminals while this prompt awaits user input. Defaults to `'permission'`
+   * for `confirm` and `'question'` for `select`/`input`.
+   */
+  blockedKind?: 'permission' | 'question' | 'auth' | undefined;
   options?: Array<{ value: T; label: string; hint?: string | undefined }> | undefined;
   timeoutMs?: number | undefined;
+}
+
+/**
+ * Out-of-band model token usage reported by a plugin (e.g. a subagent,
+ * classifier, or external LLM call whose messages are not in the main
+ * session transcript). Counted into the session's cumulative totals, cost
+ * estimate, and `token.accounted` telemetry without clobbering the leader's
+ * current context-window snapshot.
+ */
+export interface PluginUsageRecord {
+  usage: Usage;
+  /** Model identifier used for pricing lookup (e.g. `'claude-haiku-4-5'`). */
+  model?: string | undefined;
+  /** Provider identifier used for pricing lookup (e.g. `'anthropic'`). */
+  provider?: string | undefined;
+  /** Optional short source tag persisted to the session log (e.g. `'subagent'`). */
+  source?: string | undefined;
 }
 
 /**
@@ -442,6 +465,12 @@ export interface PluginAPI {
    * processes for zero-boilerplate teardown.
    */
   signal?: AbortSignal | undefined;
+  /**
+   * Record out-of-band model usage (e.g. from a subagent or external LLM call)
+   * into the session's cumulative token/cost totals and `token.accounted`
+   * telemetry without overwriting the leader's context-window snapshot.
+   */
+  appendUsage?(record: PluginUsageRecord): void;
 }
 
 /**

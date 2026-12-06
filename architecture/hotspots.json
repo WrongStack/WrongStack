@@ -63,7 +63,7 @@
       "relativeImports": 2
     },
     "packages/contracts/src/types/index.ts": {
-      "lines": 727,
+      "lines": 729,
       "relativeImports": 78
     },
     "packages/coordination/src/agent-monitor.ts": {

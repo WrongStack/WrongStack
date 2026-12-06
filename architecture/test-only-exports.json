@@ -1234,6 +1234,9 @@
     "packages/plugin-sdk/src/runtime/index.ts": [
       "locateRunnerEntry"
     ],
+    "packages/plugin-sdk/src/testing/index.ts": [
+      "createPluginTestHarness"
+    ],
     "packages/plugins/src/catalog.ts": [
       "PLUGIN_CATALOG_ENTRIES"
     ],

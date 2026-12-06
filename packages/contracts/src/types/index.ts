@@ -453,6 +453,7 @@ export type {
   PluginStatusChipSpec,
   PluginUiAPI,
   PluginUiTone,
+  PluginUsageRecord,
   PluginViewNode,
   ProviderAuthRegistryView,
   ProviderFactory,
@@ -672,6 +673,7 @@ export type {
   CacheStats,
   LastRequestCacheStats,
   ProviderCacheStats,
+  TokenAccountOptions,
   TokenCounter,
 } from './token-counter.js';
 export type {

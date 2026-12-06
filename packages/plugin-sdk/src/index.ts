@@ -53,6 +53,7 @@ export type {
   PluginStatusChipSpec,
   PluginUiAPI,
   PluginUiTone,
+  PluginUsageRecord,
   PluginViewNode,
   PreToolUseOutcome,
   SystemPromptContributor,
