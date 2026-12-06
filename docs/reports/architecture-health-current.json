@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T02:48:46.909Z",
+  "generatedAt": "2026-12-06T13:54:14.145Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 52,
     "sourceFiles": 6931,
     "testFiles": 6816,
-    "sourceLines": 1426670,
+    "sourceLines": 1426753,
     "workspaceEdges": 272,
     "moduleEdges": 20526,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 28,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1106
+    "testOnlyExports": 1107
   },
   "errors": [],
   "packageCycles": [],
@@ -44511,6 +44511,10 @@
     {
       "file": "apps/desktop-v2/src/desktop-command-text.ts",
       "name": "commandTextKey"
+    },
+    {
+      "file": "apps/desktop-v2/src/DiffPreview.tsx",
+      "name": "splitDiffRows"
     },
     {
       "file": "apps/desktop-v2/src/editor-language.ts",

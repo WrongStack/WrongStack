@@ -3,7 +3,69 @@ import { useMemo, useState } from 'react';
 import { DiffEditorSlot } from './CodeEditorSlot';
 import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand } from './engine-operations';
-import { lineDiff } from './file-model';
+import { type DiffLine, lineDiff } from './file-model';
+
+/** One row of the side-by-side diff: HEAD on the left, the working tree on the right. */
+export interface SplitDiffRow {
+  left: DiffLine | null;
+  right: DiffLine | null;
+  /** Indexes into the unified line list this row shows, for the changes-only context window. */
+  sources: number[];
+}
+
+/**
+ * Pairs the unified diff into side-by-side rows: an unchanged line fills both sides, and a run
+ * of removed lines is laid against the run of added lines that follows it, so a changed line
+ * reads across one row instead of as two rows with an empty half each.
+ */
+export function splitDiffRows(lines: readonly DiffLine[]): SplitDiffRow[] {
+  const rows: SplitDiffRow[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index]!;
+    if (line.kind === 'same') {
+      rows.push({ left: line, right: line, sources: [index] });
+      index++;
+      continue;
+    }
+    const removed: number[] = [],
+      added: number[] = [];
+    while (index < lines.length && lines[index]!.kind === 'remove') removed.push(index++);
+    while (index < lines.length && lines[index]!.kind === 'add') added.push(index++);
+    for (let k = 0; k < Math.max(removed.length, added.length); k++) {
+      const l = removed[k],
+        r = added[k];
+      rows.push({
+        left: l === undefined ? null : lines[l]!,
+        right: r === undefined ? null : lines[r]!,
+        sources: [l, r].filter((n): n is number => n !== undefined),
+      });
+    }
+  }
+  return rows;
+}
+
+function SplitCell({ line, side }: { line: DiffLine | null; side: 'old' | 'new' }) {
+  const number = line ? (side === 'old' ? line.oldLine : line.newLine) : null;
+  const kind = line ? line.kind : 'empty';
+  return (
+    <>
+      <span className={`diff-line-number diff-split-number diff-cell-${kind}`}>{number ?? ''}</span>
+      <code className={`diff-${side}-cell diff-cell-${kind}`}>
+        {line ? (
+          <>
+            <span className="diff-sign">
+              {line.kind === 'add' ? '+' : line.kind === 'remove' ? '−' : ' '}
+            </span>
+            {line.text || ' '}
+          </>
+        ) : (
+          ' '
+        )}
+      </code>
+    </>
+  );
+}
 
 export function DiffPreview({
   before,
@@ -33,6 +95,7 @@ export function DiffPreview({
     });
     return indexes;
   }, [lines]);
+  const rows = useMemo(() => (split ? splitDiffRows(lines) : []), [split, lines]);
   const added = lines.filter((l) => l.kind === 'add').length,
     removed = lines.filter((l) => l.kind === 'remove').length;
   return (
@@ -92,8 +155,43 @@ export function DiffPreview({
         />
       ) : !added && !removed ? (
         <div className="file-quiet-state">{t('diff.matchesHead')}</div>
+      ) : split ? (
+        <div className="diff-code-lines diff-split">
+          {rows.map((row, index) => {
+            const shown = (r: SplitDiffRow | undefined) =>
+              !!r && r.sources.some((s) => keep.has(s));
+            if (!all && !shown(row))
+              return index === 0 || shown(rows[index - 1]) ? (
+                <button
+                  type="button"
+                  key={`gap-${index}`}
+                  className="diff-gap"
+                  onClick={() => setAll(true)}
+                >
+                  {t('diff.unchanged')}
+                </button>
+              ) : null;
+            const target = row.right?.newLine ?? row.left?.oldLine ?? null;
+            return (
+              <div className="diff-code-line diff-split-row" key={index}>
+                <SplitCell line={row.left} side="old" />
+                <SplitCell line={row.right} side="new" />
+                {onComment && (
+                  <button
+                    type="button"
+                    className="diff-line-comment"
+                    aria-label={t('diff.review', { line: target })}
+                    onClick={() => onComment(target ?? 1)}
+                  >
+                    <MessageSquarePlus size={13} />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
       ) : (
-        <div className={`diff-code-lines ${split ? 'diff-split' : ''}`}>
+        <div className="diff-code-lines">
           {lines.map((line, index) => {
             if (!all && !keep.has(index))
               return index === 0 || keep.has(index - 1) ? (
@@ -113,22 +211,7 @@ export function DiffPreview({
                 <span className="diff-sign">
                   {line.kind === 'add' ? '+' : line.kind === 'remove' ? '−' : ' '}
                 </span>
-                {split ? (
-                  <>
-                    <code
-                      className={`diff-old-cell ${line.kind === 'add' ? 'diff-empty-cell' : ''}`}
-                    >
-                      {line.kind === 'add' ? '' : line.text || ' '}
-                    </code>
-                    <code
-                      className={`diff-new-cell ${line.kind === 'remove' ? 'diff-empty-cell' : ''}`}
-                    >
-                      {line.kind === 'remove' ? '' : line.text || ' '}
-                    </code>
-                  </>
-                ) : (
-                  <code>{line.text || ' '}</code>
-                )}
+                <code>{line.text || ' '}</code>
                 {onComment && (
                   <button
                     type="button"

@@ -50,6 +50,9 @@
     "apps/desktop-v2/src/desktop-command-text.ts": [
       "commandTextKey"
     ],
+    "apps/desktop-v2/src/DiffPreview.tsx": [
+      "splitDiffRows"
+    ],
     "apps/desktop-v2/src/editor-language.ts": [
       "deleteLines",
       "languageNewline",

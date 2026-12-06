@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-06T02:48:46.909Z
+**Generated:** 2026-12-06T13:54:14.145Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,7 +9,7 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 6931 |
-| Production source lines | 1426670 |
+| Production source lines | 1426753 |
 | Test files | 6816 |
 | Workspace dependency edges | 272 |
 | Relative module edges | 20526 |
@@ -147,7 +147,7 @@ None.
 
 ## Exports only tests reference
 
-- 1106 runtime exports are referenced by tests and by no other production file.
+- 1107 runtime exports are referenced by tests and by no other production file.
 - Green coverage on one of these proves the function works, not that anything calls it.
 - The set is frozen in `architecture/test-only-exports.json`; the check fires on additions.
 
