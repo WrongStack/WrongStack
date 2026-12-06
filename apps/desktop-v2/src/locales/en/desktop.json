@@ -86,7 +86,8 @@
     "office": "Agent office",
     "automations": "Automations",
     "analytics": "Analytics",
-    "github": "GitHub"
+    "github": "GitHub",
+    "loom": "Loom pipelines"
   },
   "rail": {
     "navigation": "Main navigation",
@@ -744,7 +745,8 @@
       "design": "Design kits, the gallery and this project’s own theme.",
       "deadcode": "Unused code, what still reaches it and what removing it breaks.",
       "analytics": "Sessions, agents, tool calls, tokens and cost over time.",
-      "github": "Pull requests and issues: review, comment, merge or hand them to an agent."
+      "github": "Pull requests and issues: review, comment, merge or hand them to an agent.",
+      "loom": "Agent pipelines: runs, approvals and retries."
     },
     "sessions": {
       "title": "Sessions",
@@ -7251,7 +7253,8 @@
       "doctor": "Check the profile configuration against the defaults; fix repairs it",
       "browser": "Private and localhost origins the browser and fetch tools may reach",
       "help": "Show every desktop command",
-      "analytics": "Analytics: sessions, agents, tool calls, tokens and cost"
+      "analytics": "Analytics: sessions, agents, tool calls, tokens and cost",
+      "loom": "Open project Loom pipelines"
     }
   },
   "paletteActions": {

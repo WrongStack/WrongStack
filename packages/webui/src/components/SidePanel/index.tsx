@@ -6,8 +6,8 @@
  * what you see — no shared accordion.
  */
 
-import { PanelLeftClose } from 'lucide-react';
-import { useEffect } from 'react';
+import { PanelLeftClose, RotateCcw } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useViewport } from '@/hooks/useViewport';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAppTranslation } from '@/i18n';
@@ -20,6 +20,7 @@ import {
   useSessionStore,
   useUIStore,
 } from '@/stores';
+import { useSessionPanelLayout } from '@/stores/session-panel-layout';
 import { FileExplorer } from '../FileExplorer';
 import { MailboxPanel } from '../MailboxPanel';
 import { Button } from '../ui/button';
@@ -41,6 +42,7 @@ export function SidePanel() {
   const { width } = useViewport();
   const isOverlay = width > 0 && width < 768;
   const panelWidth = `min(${sidebarWidth}px, calc(100vw - 3rem))`;
+  const panelRef = useRef<HTMLElement>(null);
 
   // Load the file tree when the Files panel is shown.
   useEffect(() => {
@@ -49,6 +51,47 @@ export function SidePanel() {
     const cwd = useSessionStore.getState().cwd;
     client?.send({ type: 'files.tree', payload: client.withSession(cwd ? { path: cwd } : {}) });
   }, [activeActivity, wsConnected, client]);
+
+  // The mobile panel is declared as a modal dialog, so it must own the
+  // keyboard while it is open: move focus in, keep Tab inside, close on
+  // Escape, and hand focus back to the control that opened it.
+  useEffect(() => {
+    if (!isOverlay) return;
+    const panel = panelRef.current;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    panel?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSidebarOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !panel) return;
+      const focusables = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter(
+        (element) => element.getAttribute('aria-hidden') !== 'true' && !element.closest('[hidden]'),
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0] as HTMLElement;
+      const last = focusables[focusables.length - 1] as HTMLElement;
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === panel)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      previouslyFocused?.focus?.();
+    };
+  }, [isOverlay, setSidebarOpen]);
 
   // Drag-to-resize. The store owns the clamp — no local bounds here.
   const startDrag = (e: React.MouseEvent) => {
@@ -76,6 +119,8 @@ export function SidePanel() {
         aria-hidden="true"
       />
       <aside
+        ref={panelRef}
+        tabIndex={-1}
         style={{
           width: panelWidth,
         }}
@@ -125,15 +170,30 @@ export function SidePanel() {
               {t(`activity:sidePanel.${activeActivity}`)}
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 shrink-0"
-            onClick={() => setSidebarOpen(false)}
-            title={t('activity:sidePanel.collapse')}
-          >
-            <PanelLeftClose className="h-3.5 w-3.5" />
-          </Button>
+          <div className="flex items-center gap-1">
+            {activeActivity === 'chat' && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0"
+                onClick={() => useSessionPanelLayout.getState().reset()}
+                title={t('activity:sidePanel.resetLayout')}
+                aria-label={t('activity:sidePanel.resetLayout')}
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 shrink-0"
+              onClick={() => setSidebarOpen(false)}
+              title={t('activity:sidePanel.collapse')}
+              aria-label={t('activity:sidePanel.collapse')}
+            >
+              <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          </div>
         </div>
 
         {/* Panel body — routed by activity */}

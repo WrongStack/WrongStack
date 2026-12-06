@@ -402,9 +402,6 @@
     "packages/cli/src/acp-server-runtime.ts": [
       "ACP_LOGIN_HINT"
     ],
-    "packages/cli/src/arg-parser.ts": [
-      "BOOLEAN_FLAGS"
-    ],
     "packages/cli/src/auth-menu/auth-menu-audit.ts": [
       "fileAuditSink",
       "memAuthAuditSink"
@@ -534,6 +531,9 @@
     "packages/cli/src/slash-commands/goal-refiner.ts": [
       "refineGoal"
     ],
+    "packages/cli/src/slash-commands/loom.ts": [
+      "parseSlashArgs"
+    ],
     "packages/cli/src/slash-commands/memory-triage.ts": [
       "fileProposals"
     ],
@@ -621,9 +621,7 @@
       "terminalFormattingEnabled"
     ],
     "packages/cli/src/tool-gateway.ts": [
-      "makeServeContext",
       "readsCodebaseIndex",
-      "resolveServeFsRestriction",
       "selectExposedTools",
       "yoloServePolicy"
     ],
@@ -901,6 +899,9 @@
     ],
     "packages/fleet/src/acp-project-mcp-gateway.ts": [
       "closeSharedAcpProjectMcpGateway"
+    ],
+    "packages/fleet/src/acp-runtime-config.ts": [
+      "clearAcpRuntimeInspectCache"
     ],
     "packages/fleet/src/acp-wrongstack-bridge.ts": [
       "bridgeNote",
@@ -2093,6 +2094,9 @@
     "packages/webui-server/src/server/http-server/api-handlers.ts": [
       "fleetBroadcastTargets"
     ],
+    "packages/webui-server/src/server/loom-host.ts": [
+      "locateCli"
+    ],
     "packages/webui-server/src/server/mcp-tool-handlers.ts": [
       "conversationNote"
     ],
@@ -2176,6 +2180,9 @@
     "packages/webui/src/components/SettingsPanel/YoloConfirmList.tsx": [
       "LOCKED_YOLO_CONFIRM_KINDS",
       "YOLO_CONFIRM_KINDS"
+    ],
+    "packages/webui/src/components/SidePanel/SessionPanel.tsx": [
+      "ElapsedValue"
     ],
     "packages/webui/src/components/SystemHealthChip.tsx": [
       "summarizeSystemHealth"
@@ -2267,6 +2274,9 @@
       "handleTechStackResearchPartial",
       "handleTechStackSnapshotUpdated",
       "handleTechStackWorkspaceCompleted"
+    ],
+    "packages/webui/src/lib/acp-runtime.ts": [
+      "clearClientAcpRuntimeCache"
     ],
     "packages/webui/src/lib/agent-status.ts": [
       "AGENT_STATUS_LABEL",

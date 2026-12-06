@@ -39,6 +39,7 @@ import {
 } from './acp-request-state.js';
 import {
   acpLegacyModelOption,
+  acpLegacyModes,
   acpRuntimeOptions,
   acpSessionModeOptions,
 } from './acp-runtime-options.js';
@@ -153,6 +154,7 @@ export class ACPSession {
   private disposeLaunch: (() => Promise<void>) | undefined;
   private configOptions: AcpRuntimeOption[] = [];
   private modeOptions: AcpRuntimeOption[] = [];
+  private configRevision = 0;
   private legacyModelOption: AcpRuntimeOption | undefined;
   private availableModes: SessionMode[] = [];
   private currentModeId: string | null = null;
@@ -208,6 +210,7 @@ export class ACPSession {
   }
 
   private updateConfigOptions(options: unknown[]): void {
+    this.configRevision++;
     this.configOptions = this.mergeLegacyModelOption(acpRuntimeOptions(options));
     this.modeOptions = acpSessionModeOptions(options);
   }
@@ -246,6 +249,22 @@ export class ACPSession {
   private publishPlans(): void {
     try {
       this.opts.onPlansChanged?.(this.getSessionPlans());
+    } catch {
+      // Keep a failing observer from interrupting the transport.
+    }
+  }
+
+  private publishModes(): void {
+    try {
+      this.opts.onModesChanged?.(this.getSessionModeOptions());
+    } catch {
+      // Keep a failing observer from interrupting the transport.
+    }
+  }
+
+  private publishCommands(): void {
+    try {
+      this.opts.onCommandsChanged?.(this.getAvailableCommands());
     } catch {
       // Keep a failing observer from interrupting the transport.
     }
@@ -613,6 +632,27 @@ export class ACPSession {
     }
   }
 
+  private isMethodNotFound(err: unknown): boolean {
+    return (
+      err instanceof ACPSessionError &&
+      typeof err.cause === 'object' &&
+      err.cause !== null &&
+      (err.cause as { code?: unknown }).code === -32601
+    );
+  }
+
+  private applyOptimisticOptionValue(configId: string, value: string): void {
+    this.configOptions = this.configOptions.map((opt) =>
+      opt.id === configId ? { ...opt, currentValue: value } : opt,
+    );
+    this.modeOptions = this.modeOptions.map((opt) =>
+      opt.id === configId ? { ...opt, currentValue: value } : opt,
+    );
+    if (this.modeOptions.some((opt) => opt.id === configId && opt.category === 'mode')) {
+      this.currentModeId = value;
+    }
+  }
+
   async setConfigOption(sessionId: SessionId, configId: string, value: string): Promise<void> {
     const legacy = this.legacyModelOption;
     // Agents can advertise both models and configOptions. Only use the legacy
@@ -626,18 +666,48 @@ export class ACPSession {
       }
       return;
     }
-    const isBoolean = this.configOptions.some(
-      (opt) => opt.id === configId && opt.type === 'boolean',
-    );
+    const matchingConfig = this.configOptions.find((opt) => opt.id === configId);
+    const matchingMode = this.modeOptions.find((opt) => opt.id === configId);
+    const isBoolean = matchingConfig?.type === 'boolean';
     if (isBoolean && value !== 'true' && value !== 'false') {
       throw new ACPSessionError('protocol_error', 'ACP boolean setting requires true or false');
     }
-    await executeSetConfigOption(
-      this.opContext(),
-      sessionId,
-      configId,
-      isBoolean ? value === 'true' : value,
-    );
+    const revisionBefore = this.configRevision;
+    let result: unknown;
+    try {
+      result = await executeSetConfigOption(
+        this.opContext(),
+        sessionId,
+        configId,
+        isBoolean ? value === 'true' : value,
+      );
+    } catch (err) {
+      // Non-compliant ACP servers sometimes advertise `configOptions` in `session/new`
+      // but only implement the legacy `session/set_model` / `session/set_mode` RPCs.
+      if (this.isMethodNotFound(err)) {
+        if (matchingConfig?.category === 'model' || configId === 'model') {
+          await executeSetModel(this.opContext(), sessionId, value);
+          this.applyOptimisticOptionValue(configId, value);
+          return;
+        }
+        if (matchingMode && matchingMode.category === 'mode') {
+          await this.setMode(sessionId, value);
+          return;
+        }
+      }
+      throw err;
+    }
+    // Non-compliant ACP servers sometimes accept `session/set_config_option` with a bare
+    // `{}` / `null` ack (no `configOptions` array and no `config_option_update` notification).
+    // Only apply optimistically when the server sent no authoritative `configOptions` snapshot;
+    // if it DID send `configOptions` with the old value, leave it untouched so rejections surface.
+    const replyHasOptions =
+      typeof result === 'object' &&
+      result !== null &&
+      Array.isArray((result as { configOptions?: unknown }).configOptions);
+    if (!replyHasOptions && this.configRevision === revisionBefore) {
+      this.applyOptimisticOptionValue(configId, value);
+    }
   }
 
   async listProviders(): Promise<{ providers: unknown[]; currentProviderId: string | null }> {
@@ -884,26 +954,16 @@ export class ACPSession {
             value &&
             typeof value === 'object'
           ) {
-            const response = value as {
+            const response = value as Record<string, unknown> & {
               configOptions?: unknown;
               models?: unknown;
-              modes?: { currentModeId?: unknown; availableModes?: unknown } | null;
-              initialMode?: { currentModeId?: unknown; availableModes?: unknown } | null;
             };
-            const modeState = response.modes ?? response.initialMode;
-            if (modeState && typeof modeState === 'object') {
-              if (Array.isArray(modeState.availableModes)) {
-                this.availableModes = modeState.availableModes.filter(
-                  (m): m is SessionMode =>
-                    !!m &&
-                    typeof m === 'object' &&
-                    typeof (m as { id?: unknown }).id === 'string' &&
-                    typeof (m as { name?: unknown }).name === 'string',
-                );
-              }
-              if (typeof modeState.currentModeId === 'string') {
-                this.currentModeId = modeState.currentModeId;
-              }
+            const parsedModes = acpLegacyModes(response);
+            if (parsedModes.availableModes.length > 0) {
+              this.availableModes = parsedModes.availableModes as SessionMode[];
+            }
+            if (parsedModes.currentModeId) {
+              this.currentModeId = parsedModes.currentModeId;
             }
             if (response.models !== undefined) {
               this.legacyModelOption = acpLegacyModelOption(response.models);
@@ -1039,13 +1099,16 @@ export class ACPSession {
       ) {
         if (params.sessionId === this.sessionId) {
           this.availableCommands = normalizeCommands(params.update.availableCommands);
+          this.publishCommands();
         } else if (opening) {
           opening.commands = normalizeCommands(params.update.availableCommands);
         }
       } else if (params?.sessionId === this.sessionId && params.update) {
         if (params.update.sessionUpdate === 'config_option_update') {
-          if (Array.isArray(params.update.configOptions))
+          if (Array.isArray(params.update.configOptions)) {
             this.updateConfigOptions(params.update.configOptions);
+            this.publishModes();
+          }
         } else if (params.update.sessionUpdate === 'current_mode_update') {
           const nextMode =
             typeof params.update.currentModeId === 'string'
@@ -1053,7 +1116,10 @@ export class ACPSession {
               : typeof params.update.modeId === 'string'
                 ? params.update.modeId
                 : null;
-          if (nextMode) this.updateCurrentMode(nextMode);
+          if (nextMode) {
+            this.updateCurrentMode(nextMode);
+            this.publishModes();
+          }
         } else if (params.update.sessionUpdate === 'session_info_update') {
           if (params.update.title !== undefined) this.sessionInfo.title = params.update.title;
           if (params.update.updatedAt !== undefined)

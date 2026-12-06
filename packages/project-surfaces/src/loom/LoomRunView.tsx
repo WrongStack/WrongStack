@@ -1,0 +1,286 @@
+import {
+  applyLoomEvent,
+  emptyLoomRunView,
+  type LoomRunSnapshot,
+  type LoomRunStatus,
+  type LoomRunView as View,
+} from '@wrongstack/webui-protocol';
+import { Ban, FastForward, Pause, Play, RotateCcw } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { surfaceClient } from '../host';
+import { displayDecimal, useAppTranslation } from '../lib/i18n';
+import { cn } from '../lib/utils';
+import { Button } from '../ui/button';
+import { LoomGraph } from './LoomGraph';
+
+export const STATUS_CLASS: Record<LoomRunStatus, string> = {
+  running: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+  waiting: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+  success: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+  failure: 'bg-red-500/15 text-red-700 dark:text-red-300',
+  cancelled: 'bg-muted text-muted-foreground',
+  interrupted: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
+};
+
+export function sendLoom(type: string, payload: Record<string, unknown> = {}): void {
+  surfaceClient().send?.({ type, payload });
+}
+
+function pretty(value: unknown): string {
+  if (value === undefined) return '';
+  if (typeof value === 'string') return value;
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return String(value);
+  }
+}
+
+interface Props {
+  snapshot: LoomRunSnapshot;
+  view: View;
+  /** Whether a process holds the run (from the latest state frame). */
+  live: boolean;
+  available: boolean;
+}
+
+export function LoomRunView({ snapshot, view: liveView, live, available }: Props) {
+  const { t } = useAppTranslation('activity');
+  const [selected, setSelected] = useState<string | null>(null);
+  // The timeline: null follows the run; a seq replays the journal up to that line.
+  const [at, setAt] = useState<number | null>(null);
+  const [skipValue, setSkipValue] = useState('');
+  const [skipError, setSkipError] = useState<string | null>(null);
+  const runId = snapshot.run.runId;
+  const events = snapshot.events;
+  const first = events[0]?.seq ?? 0;
+  const last = events.at(-1)?.seq ?? 0;
+  const replaying = at !== null && at < last;
+  const view = useMemo(() => {
+    if (!replaying) return liveView;
+    let folded = emptyLoomRunView(snapshot.graph);
+    for (const event of events) {
+      if (event.seq > (at as number)) break;
+      folded = applyLoomEvent(folded, event);
+    }
+    return folded;
+  }, [replaying, liveView, snapshot.graph, events, at]);
+  const status = liveView.status;
+  const node = selected ? view.nodes[selected] : undefined;
+  const canResume = available && !live && (status === 'interrupted' || status === 'running');
+  const canPause = live && (status === 'running' || status === 'waiting');
+  const canCancel = status === 'running' || status === 'waiting' || status === 'interrupted';
+  const canRetry = available && (status === 'failure' || status === 'cancelled');
+  const recent = (replaying ? events.filter((e) => e.seq <= (at as number)) : events)
+    .slice(-12)
+    .reverse();
+  const skip = () => {
+    let value: unknown = null;
+    if (skipValue.trim()) {
+      try {
+        value = JSON.parse(skipValue);
+      } catch {
+        setSkipError(t('loom.editor.badJson'));
+        return;
+      }
+    }
+    setSkipError(null);
+    sendLoom('loom.run.skip', { runId, node: selected, value });
+  };
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-3" data-testid="loom-run-view">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-semibold text-base">{snapshot.run.pipelineId}</h2>
+        <span className="font-mono text-muted-foreground text-xs">{runId}</span>
+        <span className={cn('rounded px-2 py-0.5 font-medium text-xs', STATUS_CLASS[status])}>
+          {t(`loom.status.${status}`)}
+        </span>
+        {live ? <span className="text-muted-foreground text-xs">{t('loom.run.live')}</span> : null}
+        <span className="text-muted-foreground text-xs">${displayDecimal(view.costUsd, 4)}</span>
+        <div className="ml-auto flex gap-1.5">
+          {canResume ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => sendLoom('loom.run.resume', { runId })}
+            >
+              <Play className="h-3.5 w-3.5" />
+              {t('loom.run.resume')}
+            </Button>
+          ) : null}
+          {canPause ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => sendLoom('loom.run.pause', { runId })}
+            >
+              <Pause className="h-3.5 w-3.5" />
+              {t('loom.run.pause')}
+            </Button>
+          ) : null}
+          {canRetry ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                sendLoom('loom.run.retry', selected ? { runId, node: selected } : { runId })
+              }
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              {selected ? t('loom.run.retryFrom', { node: selected }) : t('loom.run.retry')}
+            </Button>
+          ) : null}
+          {canCancel ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => sendLoom('loom.run.cancel', { runId })}
+            >
+              <Ban className="h-3.5 w-3.5" />
+              {t('loom.run.cancel')}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {events.length > 1 ? (
+        <div className="flex items-center gap-2 text-xs" data-testid="loom-timeline">
+          <span className="shrink-0 text-muted-foreground">{t('loom.timeline.label')}</span>
+          <input
+            type="range"
+            className="min-w-0 flex-1"
+            min={first}
+            max={last}
+            value={at ?? last}
+            aria-label={t('loom.timeline.label')}
+            onChange={(e) => {
+              const seq = Number(e.target.value);
+              setAt(seq >= last ? null : seq);
+            }}
+          />
+          <span className="w-24 shrink-0 font-mono text-muted-foreground">
+            {replaying ? t('loom.timeline.at', { seq: at, last }) : t('loom.timeline.live')}
+          </span>
+          {replaying ? (
+            <button
+              type="button"
+              className="text-primary hover:underline"
+              onClick={() => setAt(null)}
+            >
+              {t('loom.timeline.follow')}
+            </button>
+          ) : null}
+          {snapshot.truncated ? (
+            <span className="text-amber-700 dark:text-amber-300">
+              {t('loom.timeline.truncated')}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {!replaying && view.waiting ? (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2"
+          data-testid="loom-approval"
+        >
+          <span className="font-medium text-sm">{view.waiting.message}</span>
+          <span className="text-muted-foreground text-xs">({view.waiting.node})</span>
+          <div className="ml-auto flex gap-1.5">
+            {view.waiting.options.map((choice) => (
+              <Button
+                key={choice}
+                size="sm"
+                disabled={!available}
+                onClick={() => sendLoom('loom.run.approve', { runId, choice })}
+              >
+                {choice}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {!replaying && view.error ? (
+        <div className="rounded-lg border border-red-500/40 bg-red-500/5 px-3 py-2 text-red-700 text-sm dark:text-red-300">
+          {view.error.kind}: {view.error.message}
+        </div>
+      ) : null}
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-h-[320px] overflow-hidden rounded-lg border border-border/60">
+          <LoomGraph
+            graph={snapshot.graph}
+            view={view}
+            selected={selected}
+            onSelect={(id) => setSelected((current) => (current === id ? null : id))}
+          />
+        </div>
+        <aside className="flex min-h-0 flex-col gap-2 overflow-auto rounded-lg border border-border/60 p-3 text-sm">
+          {selected && node ? (
+            <>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold">{selected}</span>
+                <span className="text-muted-foreground text-xs">
+                  {t(`loom.node.${node.state}`)} · {t('loom.node.attempt', { n: node.attempt })}
+                </span>
+              </div>
+              {node.costUsd !== undefined || node.elapsedMs !== undefined ? (
+                <div className="text-muted-foreground text-xs">
+                  {node.costUsd !== undefined ? `$${displayDecimal(node.costUsd, 4)} ` : ''}
+                  {node.elapsedMs !== undefined
+                    ? `${displayDecimal(node.elapsedMs / 1000, 1)} s`
+                    : ''}
+                </div>
+              ) : null}
+              {node.error ? (
+                <div className="text-red-600 text-xs">
+                  {node.error.kind}: {node.error.message}
+                </div>
+              ) : null}
+              {canRetry && !replaying && (node.state === 'failed' || node.state === 'pending') ? (
+                <details
+                  className="rounded-md border border-border/60 p-2 text-xs"
+                  data-testid="loom-skip"
+                >
+                  <summary className="cursor-pointer">{t('loom.skip.title')}</summary>
+                  <p className="mt-1 text-muted-foreground">{t('loom.skip.hint')}</p>
+                  <textarea
+                    className="mt-1 min-h-[60px] w-full rounded-md border border-input bg-background p-1 font-mono text-[11px]"
+                    placeholder='{"verdict": "pass"}'
+                    value={skipValue}
+                    onChange={(e) => setSkipValue(e.target.value)}
+                  />
+                  {skipError ? <p className="text-red-600">{skipError}</p> : null}
+                  <Button size="sm" variant="outline" className="mt-1" onClick={skip}>
+                    <FastForward className="h-3.5 w-3.5" />
+                    {t('loom.skip.run')}
+                  </Button>
+                </details>
+              ) : null}
+              {node.output !== undefined ? (
+                <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap rounded bg-muted/60 p-2 font-mono text-[11px]">
+                  {pretty(node.output)}
+                </pre>
+              ) : (
+                <p className="text-muted-foreground text-xs">{t('loom.node.noOutput')}</p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="text-muted-foreground text-xs">{t('loom.node.pick')}</p>
+              <ul className="flex flex-col gap-1 font-mono text-[11px]">
+                {recent.map((event) => (
+                  <li key={event.seq} className="truncate">
+                    <span className="text-muted-foreground">{event.seq}</span> {event.type}
+                    {typeof event['node'] === 'string' ? ` ${event['node']}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

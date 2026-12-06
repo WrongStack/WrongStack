@@ -96,7 +96,12 @@ export function classifyCtxPct(pct: number): { clamped: number; severity: CtxSev
 export function fmtTok(n: number | undefined | null): string {
   if (n == null || !Number.isFinite(n) || n < 0) return '0';
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  if (n >= 1000) {
+    const k = (n / 1000).toFixed(1);
+    // Promote on the rounded value: 999_950 tokens is "1.0M", not "1000.0K".
+    if (Number(k) >= 1000) return `${(n / 1_000_000).toFixed(1)}M`;
+    return `${k}K`;
+  }
   return String(Math.round(n));
 }
 

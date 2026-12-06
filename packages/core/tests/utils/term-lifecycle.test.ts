@@ -394,6 +394,33 @@ describe('detectTerminal', () => {
     });
     expect(rxvt.mouseProtocol).toBe('urxvt');
   });
+
+  it('maps a mixed-case legacy TERM name after lowercasing it', () => {
+    // parseMouseProtocol lowercases TERM before matching, so every literal must
+    // be lowercase too. A mixed-case `Eterm` cannot contain `Eterm` once folded
+    // to `eterm`; it fell through to 'sgr', which enables a decoding path this
+    // legacy terminal does not speak.
+    const eterm = detectTerminal({
+      stdin: mockReadStream(),
+      stdout: mockWriteStream(),
+      env: { TERM: 'Eterm' },
+    });
+    expect(eterm.mouseProtocol).toBe('urxvt');
+
+    // Control: the surrounding branches still classify as before.
+    const etermLower = detectTerminal({
+      stdin: mockReadStream(),
+      stdout: mockWriteStream(),
+      env: { TERM: 'eterm' },
+    });
+    expect(etermLower.mouseProtocol).toBe('urxvt');
+    const xterm = detectTerminal({
+      stdin: mockReadStream(),
+      stdout: mockWriteStream(),
+      env: { TERM: 'xterm-256color' },
+    });
+    expect(xterm.mouseProtocol).toBe('sgr');
+  });
 });
 
 // ── getTermSize ──────────────────────────────────────────────────────────────

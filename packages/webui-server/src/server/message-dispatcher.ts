@@ -618,6 +618,12 @@ export function createMessageDispatcher(
       send,
       allowSessionMessage: (socket, message) => ensureCurrentSession(socket, message, message.type),
     },
+    loom: {
+      getProjectRoot: state.getProjectRoot,
+      broadcast: (message) => broadcastAll(state.getClients(), message),
+      trustBoundary: deps.trustBoundary,
+      logger: deps.logger,
+    },
     commands: portableCommandRoute({
       getSessionStore: state.getSessionStore,
       getProjectRoot: state.getProjectRoot,

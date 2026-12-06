@@ -385,15 +385,20 @@ const coordinatorMonitorState: StateCreator<CoordinatorMonitorState, [], []> = (
       const votes = new Map(s.consensusVotes);
       const vote = votes.get(changeId);
       if (!vote) return {};
+      // A re-vote REPLACES the agent's ballot (the filter dedups it), so the
+      // tally must be recomputed from the ballots. Incrementing on every frame
+      // left approveCount/rejectCount drifted when a voter changed sides or
+      // re-sent the same value, contradicting the deduped vote list.
+      const ballots = [
+        ...vote.votes.filter((v) => v.agentId !== voterId),
+        { agentId: voterId, agentName, value, votedAt: Date.now() },
+      ];
       const updatedVote: ConsensusVote = {
         ...vote,
-        votes: [
-          ...vote.votes.filter((v) => v.agentId !== voterId),
-          { agentId: voterId, agentName, value, votedAt: Date.now() },
-        ],
-        approveCount: value === 'approve' ? vote.approveCount + 1 : vote.approveCount,
-        rejectCount: value === 'reject' ? vote.rejectCount + 1 : vote.rejectCount,
-        abstainCount: value === 'abstain' ? vote.abstainCount + 1 : vote.abstainCount,
+        votes: ballots,
+        approveCount: ballots.filter((v) => v.value === 'approve').length,
+        rejectCount: ballots.filter((v) => v.value === 'reject').length,
+        abstainCount: ballots.filter((v) => v.value === 'abstain').length,
       };
       votes.set(changeId, updatedVote);
       return { consensusVotes: votes, lastUpdated: Date.now() };

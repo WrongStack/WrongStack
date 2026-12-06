@@ -86,6 +86,14 @@ export const desktopFeatures: DesktopFeature[] = [
     tab: 'kanban',
   },
   {
+    id: 'loom',
+    label: 'Loom pipelines',
+    group: 'Execution',
+    description: 'Agent pipelines: runs with their live graph, approvals, retries and the library.',
+    views: ['loom'],
+    queries: [{ label: 'Pipelines and runs', type: 'loom.state.get', response: 'loom.state' }],
+  },
+  {
     id: 'sdd',
     label: 'SDD',
     group: 'Execution',

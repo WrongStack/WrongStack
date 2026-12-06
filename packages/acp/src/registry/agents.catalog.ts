@@ -373,7 +373,8 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     displayName: 'Grok Build',
     vendor: 'community',
     probe: { command: 'grok', args: ['--version'] },
-    acp: { command: 'npx', args: ['-y', '@xai-official/grok', 'agent', 'stdio'] },
+    // Grok CLI speaks ACP directly via `grok agent stdio` when installed locally.
+    acp: { command: 'grok', args: ['agent', 'stdio'] },
     supports: { loadSession: true, promptImages: true, terminal: true, fs: true },
     integration: 'native',
     docs: 'https://x.ai',

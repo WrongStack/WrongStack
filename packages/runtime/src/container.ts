@@ -31,6 +31,7 @@ import {
 import { DefaultTokenCounter } from '@wrongstack/core/infrastructure';
 import { DefaultModeStore } from '@wrongstack/core/models';
 import { DefaultSecretScrubber } from '@wrongstack/core/security';
+import { withLaunchSkillDirs } from '@wrongstack/core/skills';
 import {
   DefaultConfigStore,
   DefaultSessionStore,
@@ -233,7 +234,7 @@ export function createDefaultContainer(opts: CreateContainerOptions): Container 
     bundledDir: opts.bundledSkillsDir,
     readClaudeSkills: config.skills?.readClaudeSkills,
     foreignSources: config.skills?.foreignSources,
-    extraDirs: config.skills?.extraDirs,
+    extraDirs: withLaunchSkillDirs(config.skills?.extraDirs),
   });
   container.bind(TOKENS.SkillLoader, () => skillLoader);
 

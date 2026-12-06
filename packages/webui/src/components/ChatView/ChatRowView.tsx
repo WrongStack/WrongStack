@@ -103,27 +103,17 @@ export const ChatRowView = memo(function ChatRowView({
               />,
             ];
           }
-          if (groupToolCalls) {
-            const defaultOpen = row.isLastTurn && it.isLastGroup && isLoading && it.hasRunningTool;
-            return [
-              <ToolGroup
-                key={it.key}
-                tools={it.tools}
-                defaultOpen={defaultOpen}
-                isContinuation={it.isContinuation}
-                readOnly={readOnly}
-              />,
-            ];
-          }
-          return it.tools.map((tool) => (
-            <MessageBubble
-              key={tool.id}
-              message={tool}
-              isFirst={false}
+          const defaultOpen = row.isLastTurn && it.isLastGroup && isLoading && it.hasRunningTool;
+          return [
+            <ToolGroup
+              key={it.key}
+              tools={it.tools}
+              defaultOpen={defaultOpen}
+              grouped={groupToolCalls}
               isContinuation={it.isContinuation}
               readOnly={readOnly}
-            />
-          ));
+            />,
+          ];
         })}
       </div>
       {!readOnly && branchAfterTurn && onBranchAfterTurn && !(row.isLastTurn && isLoading) ? (

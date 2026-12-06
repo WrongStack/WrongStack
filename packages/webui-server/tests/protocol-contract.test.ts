@@ -59,7 +59,11 @@ describe('surface protocol contract', () => {
     // +1: acp.mode (switch an active ACP session's native mode).
     // +1: acp.commands (the session's ACP agent's own slash commands, for autocomplete).
     // +2: agent_watch.list / agent_watch.stop (the agent's watches and timers).
-    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(331);
+    // +9: loom.state.get / loom.pipeline.get / loom.run.get / loom.run.start|resume|pause|cancel|retry|approve (Loom pipelines).
+    // +19: loom.item.get|history|save|delete|duplicate|restore, loom.validate, loom.catalog.get,
+    //      loom.bundle.export|preview|import, loom.trust.review|approve, loom.triggers.get,
+    //      loom.trigger.arm|disarm, loom.serve.start|stop, loom.run.skip (Loom editor and library).
+    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(359);
     expect(CLIENT_MESSAGE_TYPES).toEqual(
       expect.arrayContaining(['agent_watch.list', 'agent_watch.stop']),
     );
@@ -108,7 +112,10 @@ describe('surface protocol contract', () => {
     // +1: terminal.ready (reconnect handshake).
     // +1: acp.commands (its reply).
     // +2: agent_watch.snapshot / agent_watch.notice (the agent's watches and their notices).
-    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(339);
+    // +6: loom.state / loom.pipeline / loom.run.snapshot / loom.run.event / loom.run.action / loom.error (Loom pipelines).
+    // +9: loom.item / loom.history / loom.validation / loom.catalog / loom.result / loom.bundle /
+    //     loom.bundle.plan / loom.trust / loom.triggers (Loom editor and library).
+    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(354);
     expect(SERVER_MESSAGE_TYPES).toEqual(
       expect.arrayContaining(['agent_watch.snapshot', 'agent_watch.notice']),
     );
@@ -357,6 +364,7 @@ describe('protocol registry ↔ route-family dispatcher parity', () => {
       } as unknown as IntrospectionRouteContext,
       getKanbanContext: () => ({ projectRoot: root }),
       commands: { getCommands: () => [], send: vi.fn() },
+      loom: { getProjectRoot: () => root, broadcast: vi.fn(), trustBoundary: {} as never },
       onUnknown: (_socket, message) => {
         unhandled.push(message.type);
       },

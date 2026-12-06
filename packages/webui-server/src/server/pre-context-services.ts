@@ -55,7 +55,7 @@ import { DefaultTokenCounter, resolveMcpServerConfig } from '@wrongstack/core/in
 import { DefaultModelsRegistry, DefaultModeStore, startCatalog } from '@wrongstack/core/models';
 import { ProviderRegistry, ToolRegistry } from '@wrongstack/core/registry';
 import { configureSandboxPolicy } from '@wrongstack/core/sandbox';
-import { SkillInstaller } from '@wrongstack/core/skills';
+import { SkillInstaller, withLaunchSkillDirs } from '@wrongstack/core/skills';
 import {
   AnnotationsStore,
   attachScoutToolLearning,
@@ -336,7 +336,7 @@ export async function createPreContextServices(
         bundledDir: bundledSkillsDir,
         readClaudeSkills: config.skills?.readClaudeSkills,
         foreignSources: config.skills?.foreignSources,
-        extraDirs: config.skills?.extraDirs,
+        extraDirs: withLaunchSkillDirs(config.skills?.extraDirs),
       })
     : undefined;
 

@@ -11,7 +11,7 @@
       "relativeImports": 7
     },
     "packages/acp/src/client/acp-session.ts": {
-      "lines": 1169,
+      "lines": 1235,
       "relativeImports": 27
     },
     "packages/browser-tools/src/manager.ts": {
@@ -195,7 +195,7 @@
       "relativeImports": 17
     },
     "packages/runtime/src/acp-leader/acp-leader-provider.ts": {
-      "lines": 740,
+      "lines": 803,
       "relativeImports": 12
     },
     "packages/runtime/src/chimera/execution-chimera-review.ts": {
@@ -211,7 +211,7 @@
       "relativeImports": 0
     },
     "packages/runtime/src/portable-commands/acp.ts": {
-      "lines": 734,
+      "lines": 764,
       "relativeImports": 8
     },
     "packages/sage/src/types.ts": {
@@ -294,6 +294,10 @@
       "lines": 848,
       "relativeImports": 0
     },
+    "packages/webui/src/components/ToolResult.tsx": {
+      "lines": 1133,
+      "relativeImports": 3
+    },
     "packages/webui/src/lib/ws-client.ts": {
       "lines": 736,
       "relativeImports": 14
@@ -331,7 +335,7 @@
       "relativeImports": 7
     },
     "packages/webui-server/src/server/provider-routes.ts": {
-      "lines": 803,
+      "lines": 805,
       "relativeImports": 6
     },
     "apps/desktop-v2/src/AutomationWorkspace.tsx": {
@@ -399,7 +403,7 @@
       "relativeImports": 12
     },
     "apps/desktop-v2/src/useDesktop.ts": {
-      "lines": 746,
+      "lines": 747,
       "relativeImports": 16
     },
     "apps/desktop-v2/src/useFileWorkspace.ts": {

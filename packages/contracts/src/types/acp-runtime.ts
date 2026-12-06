@@ -94,6 +94,8 @@ export interface AcpRuntimeOptionsResult {
   unavailableValues?: AcpRuntimeValues | undefined;
   commands?: AcpRuntimeCommand[] | undefined;
   modes?: AcpRuntimeMode[] | undefined;
+  /** Full multi-selector mode options (e.g. Codex `mode` + `collaboration_mode`). */
+  modeOptions?: AcpRuntimeOption[] | undefined;
   currentModeId?: string | null | undefined;
   capabilities?: AcpRuntimeCapabilitiesSummary | undefined;
 }

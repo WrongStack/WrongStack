@@ -176,6 +176,11 @@ export function runChatSlashCommand(options: RunChatSlashCommandOptions): boolea
     case '/roster':
       openMainView('roster');
       return true;
+    // Pipelines run from the Loom view (or `wstack loom`), never from chat text:
+    // tool grants come only from that view's explicit form.
+    case '/loom':
+      openMainView('loom');
+      return true;
     case '/autonomy': {
       // Mirrors the CLI's /autonomy: off | suggest | auto | eternal | eternal-parallel.
       const mode = args.trim().toLowerCase();

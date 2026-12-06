@@ -82,9 +82,20 @@ function fmtElapsed(ms: number): string {
   return `${hours}h ${minutes % 60}m`;
 }
 
-function _shortSessionId(sessionId: string): string {
-  const leaf = sessionId.split('/').pop() ?? sessionId;
-  return leaf.length > 18 ? leaf.slice(0, 18) : leaf;
+/**
+ * Owns the 1s clock for the elapsed reading. Keeping the interval here means a
+ * tick re-renders one span instead of the whole section stack (the panel keeps
+ * ten sections mounted, including collapsed ones).
+ */
+export function ElapsedValue({ startedAt }: { startedAt: number | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!startedAt) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [startedAt]);
+  return <>{startedAt ? fmtElapsed(now - startedAt) : '--'}</>;
 }
 
 // ── Panel ─────────────────────────────────────────────────────────────
@@ -127,15 +138,7 @@ export function SessionPanel() {
     [localPrefs, updatePrefs],
   );
 
-  // Elapsed time ticks every second while a session exists — the old
-  // sidebar computed Date.now() in render and showed a frozen value.
   const startedAt = session?.startedAt ?? null;
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!startedAt) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [startedAt]);
 
   const currentSessionId = useActiveSessionId() ?? session?.id;
   const bugHuntRun = useBugHuntRunStore((state) =>
@@ -160,9 +163,13 @@ export function SessionPanel() {
     lastAutonomyRef.current = localPrefs.autonomy === 'off' ? 'auto' : localPrefs.autonomy;
   }, [currentSessionId]);
 
-  const pinnedRows = pinnedIds
-    .map((id) => messages.find((m) => m.id === id))
-    .filter((m): m is NonNullable<typeof m> => !!m && m.content.length > 0);
+  const pinnedRows = useMemo(
+    () =>
+      pinnedIds
+        .map((id) => messages.find((m) => m.id === id))
+        .filter((m): m is NonNullable<typeof m> => !!m && m.content.length > 0),
+    [pinnedIds, messages],
+  );
   const todoPage = usePagination(todos, 12, session?.id);
   const pinnedPage = usePagination(pinnedRows, 8, session?.id);
 
@@ -314,7 +321,7 @@ export function SessionPanel() {
           <StatBox label={t('activity:sessionPanel.stats.messages')} value={messages.length} />
           <StatBox
             label={t('activity:sessionPanel.stats.elapsed')}
-            value={startedAt ? fmtElapsed(now - startedAt) : '--'}
+            value={<ElapsedValue startedAt={startedAt} />}
           />
           <StatBox
             label={t('activity:sessionPanel.stats.tokens')}

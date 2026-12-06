@@ -11,6 +11,11 @@ export default defineConfig({
   resolve: {
     alias: [
       {
+        // The Loom editor helpers: browser-safe (yaml only), compiled from source.
+        find: /^@wrongstack\/loom\/edit$/,
+        replacement: path.resolve(here, '../../packages/loom/src/edit/index.ts'),
+      },
+      {
         // Project surfaces shared with the WebUI, compiled from source.
         find: /^@wrongstack\/project-surfaces\/(.*)$/,
         replacement: path.resolve(here, '../../packages/project-surfaces/src/$1'),

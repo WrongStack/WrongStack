@@ -19,6 +19,7 @@ import {
   ShieldAlert,
   Sparkles,
   Wand2,
+  Workflow,
 } from 'lucide-react';
 import { type ReactElement, useEffect, useState } from 'react';
 import type { MainView } from '@/lib/view-navigation';
@@ -71,6 +72,7 @@ export const VIEWS: ViewDef[] = [
   { id: 'sddhub', icon: <Wand2 size={16} />, label: 'SDD' },
   { id: 'project-kit', icon: <PackageOpen size={16} />, label: 'Project Kit' },
   { id: 'automation', icon: <Rocket size={16} />, label: 'Automations' },
+  { id: 'loom', icon: <Workflow size={16} />, label: 'Loom' },
   { id: 'codemap', icon: <Network size={16} />, label: 'CodeMap' },
   { id: 'history', icon: <GitFork size={16} />, label: 'Repository History' },
   { id: 'github', icon: <GitPullRequest size={16} />, label: 'GitHub' },

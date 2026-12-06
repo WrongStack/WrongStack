@@ -86,7 +86,8 @@
     "office": "Ajan ofisi",
     "automations": "Otomasyonlar",
     "analytics": "Analitik",
-    "github": "GitHub"
+    "github": "GitHub",
+    "loom": "Loom pipeline’ları"
   },
   "rail": {
     "navigation": "Ana gezinme",
@@ -744,7 +745,8 @@
       "design": "Tasarım kitleri, galeri ve bu projenin kendi teması.",
       "deadcode": "Kullanılmayan kod, ona hâlâ ulaşanlar ve kaldırmanın bozacağı şeyler.",
       "analytics": "Zaman içinde oturumlar, ajanlar, araç çağrıları, jetonlar ve maliyet.",
-      "github": "Pull request'ler ve issue'lar: incele, yorum yap, birleştir ya da ajana devret."
+      "github": "Pull request'ler ve issue'lar: incele, yorum yap, birleştir ya da ajana devret.",
+      "loom": "Ajan pipeline’ları: koşular, onaylar ve yeniden denemeler."
     },
     "sessions": {
       "title": "Oturumlar",
@@ -7251,7 +7253,8 @@
       "doctor": "Profil yapılandırmasını varsayılanlara göre denetle; fix onarır",
       "browser": "Tarayıcı ve fetch araçlarının erişebileceği özel ve localhost kaynakları",
       "help": "Tüm masaüstü komutlarını göster",
-      "analytics": "Analitik: oturumlar, ajanlar, araç çağrıları, token ve maliyet"
+      "analytics": "Analitik: oturumlar, ajanlar, araç çağrıları, token ve maliyet",
+      "loom": "Projenin Loom pipeline’larını aç"
     }
   },
   "paletteActions": {

@@ -106,6 +106,7 @@ export function SessionModelControls({
           running={state.running}
           disabled={busy}
           command={command}
+          liveAcpMode={state.results['acp.mode']}
         />
       )}
       {settingsTarget === undefined && state.provider === 'acp' && (

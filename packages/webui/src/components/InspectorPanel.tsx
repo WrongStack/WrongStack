@@ -54,7 +54,11 @@ function fmtCost(v: number): string {
 
 function fmtTok(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  if (n >= 1_000) {
+    const k = (n / 1_000).toFixed(1);
+    // Promote on the rounded value: 999_950 tokens is "1.0M", not "1000.0K".
+    return Number(k) >= 1_000 ? `${(n / 1_000_000).toFixed(1)}M` : `${k}K`;
+  }
   return String(n);
 }
 

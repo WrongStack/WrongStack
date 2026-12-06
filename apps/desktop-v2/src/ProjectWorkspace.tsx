@@ -81,6 +81,9 @@ const ProjectAgentWorkspace = lazy(() =>
 const ProjectAnalytics = lazy(() =>
   import('./ProjectAnalytics').then((module) => ({ default: module.ProjectAnalytics })),
 );
+const ProjectLoom = lazy(() =>
+  import('./ProjectLoom').then((module) => ({ default: module.ProjectLoom })),
+);
 const ProjectAtlas = lazy(() =>
   import('./ProjectAtlas').then((module) => ({ default: module.ProjectAtlas })),
 );
@@ -445,6 +448,8 @@ function ProjectContent({
               vm.setProjectPage('kanban');
             }}
           />
+        ) : vm.projectPage === 'loom' ? (
+          <ProjectLoom projectId={project.id} http={http} />
         ) : vm.projectPage === 'atlas' ? (
           <ProjectAtlas
             projectId={project.id}

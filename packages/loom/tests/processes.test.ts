@@ -1,0 +1,236 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { buildAgentArgs, resolveWstackCommand, STDIN_PROMPT } from '../src/agent/argv.js';
+import { ChildAgentRunner } from '../src/agent/child-runner.js';
+import { acquireLease, isProcessAlive, waitForLease } from '../src/locks/pid-lease.js';
+import type { AgentRequest } from '../src/ports.js';
+import { FileShellRunner, shellPlan } from '../src/shell/shell-runner.js';
+import { gitTreeFingerprint } from '../src/shell/tree-fingerprint.js';
+
+const FIXTURE = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'fixtures',
+  'fake-wstack.mjs',
+);
+let dir: string;
+beforeEach(() => {
+  dir = mkdtempSync(path.join(os.tmpdir(), 'loom-proc-'));
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+function request(overrides: Partial<AgentRequest> = {}): AgentRequest {
+  return {
+    runId: 'lr_20261205000000_abcdef',
+    node: 'n',
+    attempt: 1,
+    cwd: dir,
+    prompt: 'Do the thing.\nWith "quotes" and a long tail.',
+    systemAppend: 'Be brief.',
+    tools: ['read', 'grep'],
+    allowSubagents: false,
+    files: {
+      output: path.join(dir, 'n.1.out.jsonl'),
+      system: path.join(dir, 'n.1.system.md'),
+      schema: path.join(dir, 'n.1.schema.json'),
+    },
+    signal: new AbortController().signal,
+    ...overrides,
+  };
+}
+
+const runner = (mode: string) =>
+  new ChildAgentRunner(
+    { command: process.execPath, prefix: [FIXTURE] },
+    { ...process.env, FAKE_WSTACK_MODE: mode },
+  );
+
+describe('argv', () => {
+  it('builds headless flags', () => {
+    const args = buildAgentArgs(
+      request({
+        provider: 'p',
+        model: 'm',
+        allowedTools: ['bash'],
+        maxCostUsd: 0.5,
+        maxIterations: 9,
+        resumeSessionId: 's',
+      }),
+      true,
+      true,
+    );
+    expect(args.slice(0, 2)).toEqual(['--prompt', STDIN_PROMPT]);
+    for (const pair of [
+      ['--provider', 'p'],
+      ['--model', 'm'],
+      ['--only-tools', 'read,grep'],
+      ['--allowed-tools', 'bash'],
+      ['--max-budget-usd', '0.5'],
+      ['--max-iterations', '9'],
+      ['--max-spawns', '0'],
+      ['--resume', 's'],
+      ['--output-format', 'stream-json'],
+    ]) {
+      const i = args.indexOf(pair[0] as string);
+      expect(args[i + 1], pair[0]).toBe(pair[1]);
+    }
+    expect(args).toContain('--append-system-prompt-file');
+    expect(args).toContain('--json-schema');
+    const bare = buildAgentArgs(request({ tools: [], allowSubagents: true }), false, false);
+    expect(bare[bare.indexOf('--only-tools') + 1]).toBe('none');
+    expect(bare).not.toContain('--max-spawns');
+    expect(bare).not.toContain('--json-schema');
+  });
+
+  it('locates wstack', () => {
+    expect(resolveWstackCommand({ WRONGSTACK_LOOM_WSTACK: '/x/cli.js' }, '/bin/bun', [])).toEqual({
+      command: '/bin/bun',
+      prefix: ['/x/cli.js'],
+    });
+    expect(
+      resolveWstackCommand({ WRONGSTACK_LOOM_WSTACK: 'C:/w/wstack.exe' }, '/bin/bun', []),
+    ).toEqual({ command: 'C:/w/wstack.exe', prefix: [] });
+    expect(resolveWstackCommand({}, 'C:/bin/wstack.exe', [])).toEqual({
+      command: 'C:/bin/wstack.exe',
+      prefix: [],
+    });
+    expect(
+      resolveWstackCommand({}, '/bin/node', ['/bin/node', '/repo/packages/cli/dist/index.js']),
+    ).toEqual({
+      command: '/bin/node',
+      prefix: ['/repo/packages/cli/dist/index.js'],
+    });
+    expect(resolveWstackCommand({}, '/bin/node', ['/bin/node', '/x/vitest.mjs'])).toEqual({
+      command: 'wstack',
+      prefix: [],
+    });
+  });
+});
+
+describe('child agent runner', () => {
+  it('runs a child, pipes the prompt on stdin and parses the result', async () => {
+    const pids: number[] = [];
+    const sessions: string[] = [];
+    const events: Record<string, unknown>[] = [];
+    const result = await runner('ok').run(
+      request({
+        outputSchema: { type: 'object' },
+        onSpawn: (pid) => void pids.push(pid),
+        onSession: (id) => void sessions.push(id),
+        onEvent: (e) => void events.push(e),
+      }),
+    );
+    expect(result.status).toBe('done');
+    expect(result.structuredOutput).toEqual({ verdict: 'pass' });
+    expect(result.usage).toEqual({
+      costUsd: 0.002,
+      inputTokens: 10,
+      outputTokens: 5,
+      iterations: 1,
+      elapsedMs: 12,
+    });
+    const echoed = JSON.parse(result.finalText) as { argv: string[]; stdin: string };
+    expect(echoed.stdin).toBe('Do the thing.\nWith "quotes" and a long tail.');
+    expect(echoed.argv).toContain('--append-system-prompt-file');
+    expect(pids).toHaveLength(1);
+    expect(sessions).toEqual(['2026-12-05/sess_FAKE']);
+    expect(events.map((e) => e['type'])).toEqual(['init', 'assistant', 'result']);
+    expect(await runner('ok').collect(path.join(dir, 'n.1.out.jsonl'))).toMatchObject({
+      status: 'done',
+    });
+    expect(await runner('ok').sessionIdFrom(path.join(dir, 'n.1.out.jsonl'))).toBe(
+      '2026-12-05/sess_FAKE',
+    );
+  });
+
+  it('reports failures, crashes, timeouts and cancellation', async () => {
+    expect(await runner('fail').run(request())).toMatchObject({
+      status: 'error',
+      error: 'model refused',
+    });
+    const crash = await runner('crash').run(request());
+    expect(crash.status).toBe('error');
+    expect(crash.error).toMatch(/exited with code 3 without a result:\nboom/);
+    expect(crash.sessionId).toBe('2026-12-05/sess_FAKE');
+    expect(await runner('hang').run(request({ timeoutMs: 1500 }))).toMatchObject({
+      status: 'timeout',
+    });
+    const ac = new AbortController();
+    setTimeout(() => ac.abort(), 1500);
+    expect(await runner('hang').run(request({ signal: ac.signal }))).toMatchObject({
+      status: 'cancelled',
+    });
+    const missing = new ChildAgentRunner({ command: path.join(dir, 'no-such-wstack'), prefix: [] });
+    expect(await missing.run(request())).toMatchObject({ status: 'error' });
+    expect(await missing.collect(path.join(dir, 'none.jsonl'))).toBeNull();
+  }, 30_000);
+});
+
+describe('shell runner', () => {
+  it('runs a command in the platform shell and captures output and exit code', async () => {
+    const shell = new FileShellRunner();
+    const ok = await shell.run({
+      command: 'echo loom-ok',
+      cwd: dir,
+      env: { ...process.env } as Record<string, string>,
+      outputFile: path.join(dir, 'a.log'),
+      signal: new AbortController().signal,
+    });
+    expect(ok.exitCode).toBe(0);
+    expect(ok.log).toContain('loom-ok');
+    const bad = await shell.run({
+      command: 'exit 3',
+      cwd: dir,
+      env: { ...process.env } as Record<string, string>,
+      outputFile: path.join(dir, 'b.log'),
+      signal: new AbortController().signal,
+    });
+    expect(bad.exitCode).toBe(3);
+  }, 30_000);
+
+  it('plans per platform', () => {
+    const plan = shellPlan('echo x', { WRONGSTACK_SHELL: 'cmd' });
+    if (process.platform === 'win32') expect(plan.args).toEqual(['/d', '/s', '/c', 'echo x']);
+    else expect(plan).toEqual({ bin: '/bin/bash', args: ['-c', 'echo x'] });
+  });
+});
+
+describe('leases', () => {
+  it('excludes a second live owner and reclaims a dead one', async () => {
+    const file = path.join(dir, '.lock');
+    const release = await acquireLease(file, 'a');
+    await expect(acquireLease(file, 'b')).rejects.toThrow(/held by a/);
+    await release();
+    await acquireLease(file, 'dead', { pid: 999_999_9, isAlive: () => false });
+    const mine = await acquireLease(file, 'c', { isAlive: () => false });
+    await mine();
+    expect(isProcessAlive(process.pid)).toBe(true);
+    expect(isProcessAlive(-1)).toBe(false);
+  });
+
+  it('waits for a lease and gives up when cancelled', async () => {
+    const file = path.join(dir, '.wait.lock');
+    const held = await acquireLease(file, 'holder');
+    const notices: string[] = [];
+    setTimeout(() => void held(), 50);
+    const got = await waitForLease(file, 'waiter', undefined, {
+      pollMs: 10,
+      onWait: (h) => notices.push(h),
+    });
+    expect(notices[0]).toMatch(/holder/);
+    const ac = new AbortController();
+    ac.abort();
+    await expect(waitForLease(file, 'late', ac.signal, { pollMs: 10 })).rejects.toThrow(
+      /Cancelled/,
+    );
+    await got();
+  });
+});
+
+describe('tree fingerprint', () => {
+  it('is stable outside a git repository', async () => {
+    expect(await gitTreeFingerprint(dir)).toBe(await gitTreeFingerprint(dir));
+  });
+});

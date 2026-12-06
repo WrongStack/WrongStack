@@ -110,8 +110,12 @@ export const helpCmd: SubcommandHandler = async (_args, deps) => {
       ['--only-tools <a,b,...>', 'Expose only these tools (trailing * = prefix: mcp__gh__*)'],
       ['--disallowed-tools <a,b,...>', 'Hide these tools, subagents included'],
       ['--allowed-tools <a,b,...>', 'Run these without a prompt (destructive calls still ask)'],
-      ['--mcp-config <file|json>', 'Extra MCP servers for this run (.mcp.json accepted)'],
+      [
+        '--mcp-config <file|json>',
+        'Extra MCP servers for this run (.mcp.json; repeatable, merged)',
+      ],
       ['--strict-mcp-config', 'Start only the --mcp-config servers'],
+      ['--skills-dir <path>', 'Extra skills folder for this run, read-only (repeatable)'],
       ['--no-hooks', 'Skip user and plugin hooks (policy hooks still run)'],
     ]),
     ...section('Scripting (with a task)', [

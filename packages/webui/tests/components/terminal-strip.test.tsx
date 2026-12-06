@@ -69,6 +69,26 @@ describe('the output a terminal reports', () => {
     expect(tailAfterFrames('ok\x1b')).toEqual(['ok']);
   });
 
+  it('strips charset designation escapes (ESC ( B, as less/man/vim emit)', () => {
+    expect(tailAfter('\x1b(BPS> dir\r\n')).toEqual(['PS> dir', '']);
+  });
+
+  it('strips colon-subparameter truecolor SGR (as Neovim/tmux emit)', () => {
+    expect(tailAfter('x\x1b[38:2::255:0:0mred\x1b[0m\r\n')).toEqual(['xred', '']);
+  });
+
+  it('strips private-parameter CSI without leaking its parameter bytes', () => {
+    expect(tailAfter('\x1b[>4;2mPS>\r\n')).toEqual(['PS>', '']);
+  });
+
+  it('holds a charset designation split across frames instead of leaking it', () => {
+    expect(tailAfterFrames('a\x1b(', 'Bb\n')).toEqual(['ab', '']);
+  });
+
+  it('holds a colon-subparameter SGR split across frames', () => {
+    expect(tailAfterFrames('a\x1b[38:2::255', ':0:0mb\n')).toEqual(['ab', '']);
+  });
+
   it('keeps only the last lines for the peek', () => {
     const tail = tailAfter(Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'));
     expect(tail).toHaveLength(12);

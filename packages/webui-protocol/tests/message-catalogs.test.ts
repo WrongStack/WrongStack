@@ -23,6 +23,7 @@ import {
   CLIENT_WORKSPACE_MESSAGE_TYPES,
 } from '../src/client-workspace.js';
 import { decodeProtocolMessage } from '../src/decoder.js';
+import { CLIENT_LOOM_MESSAGE_TYPES, SERVER_LOOM_MESSAGE_TYPES } from '../src/loom.js';
 import { CLIENT_MESSAGE_TYPES, SERVER_MESSAGE_TYPES } from '../src/registry.js';
 import {
   SERVER_COLLABORATION_MESSAGE_TYPES,
@@ -51,6 +52,7 @@ const CLIENT_CATALOGS = {
   sdd: CLIENT_SDD_MESSAGE_TYPES,
   knowledge: CLIENT_KNOWLEDGE_MESSAGE_TYPES,
   extension: CLIENT_EXTENSION_MESSAGE_TYPES,
+  loom: CLIENT_LOOM_MESSAGE_TYPES,
 } as const;
 
 const SERVER_CATALOGS = {
@@ -63,6 +65,7 @@ const SERVER_CATALOGS = {
   automation: SERVER_AUTOMATION_MESSAGE_TYPES,
   knowledge: SERVER_KNOWLEDGE_MESSAGE_TYPES,
   extension: SERVER_EXTENSION_MESSAGE_TYPES,
+  loom: SERVER_LOOM_MESSAGE_TYPES,
 } as const;
 
 function assertCatalogShape(types: readonly string[]): void {

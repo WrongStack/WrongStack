@@ -11,10 +11,12 @@ import {
   SessionTreeCoordinator,
 } from '@wrongstack/core/storage';
 import { sessionScopedPath } from '@wrongstack/core/utils';
+import { warmInstalledAcpRuntimes } from '@wrongstack/fleet';
 import { createHostTreeFoldHooks } from '@wrongstack/runtime/commands';
 import type { createToolVisionAdapters } from '@wrongstack/runtime/vision';
 import { clearImagePreviewCache } from '@wrongstack/tui';
 import { confirmAcpLeaderThroughEvents } from './acp-leader/acp-leader-host.js';
+import { createAcpPickerHost } from './acp-picker-host.js';
 import { runTuiDispatch } from './boot/dispatch-tui.js';
 import { createTuiCoordinatorCallbacks } from './boot/tui-coordinator-callbacks.js';
 import { setupAutonomousCoordinator } from './boot/tui-coordinator-setup.js';
@@ -195,6 +197,9 @@ export async function runExecutionTui(
   let code = 0;
   agent.disableInteractiveConfirmation();
   confirmAcpLeaderThroughEvents();
+  if (!process.env['VITEST']) {
+    void warmInstalledAcpRuntimes(config, projectRoot).catch(() => undefined);
+  }
 
   const state: TuiRuntimeState = {
     projectRoot,
@@ -496,6 +501,11 @@ export async function runExecutionTui(
       onShadowStart,
       onShadowStop,
       authHost,
+      acpPickerHost: createAcpPickerHost({
+        getConfig: () => config,
+        projectRoot,
+        getContext: () => agent.ctx,
+      }),
       agentsMonitorController,
       agentTranscripts,
       getLiveSessions: () => getLiveSessions({ state }),

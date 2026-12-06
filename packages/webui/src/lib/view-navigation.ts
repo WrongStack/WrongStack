@@ -15,6 +15,7 @@ export type PanelMainView = 'chat' | 'files' | 'skill' | 'changes' | 'mailbox' |
 export type MainView =
   | 'goal'
   | 'kanban'
+  | 'loom'
   | 'sddhub'
   | 'settings'
   | 'provider-test'

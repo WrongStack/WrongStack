@@ -120,7 +120,15 @@ describe('fmtTok', () => {
   it('formats thousands as K', () => {
     expect(fmtTok(1_000)).toBe('1.0K');
     expect(fmtTok(1_500)).toBe('1.5K');
-    expect(fmtTok(999_999)).toBe('1000.0K');
+    expect(fmtTok(999_400)).toBe('999.4K');
+  });
+
+  it('carries rounded thousands into millions', () => {
+    // The rounded K value would be "1000.0" here: the unit must promote,
+    // or a FleetSummaryBar token count reads as "1000.0K".
+    expect(fmtTok(999_950)).toBe('1.0M');
+    expect(fmtTok(999_999)).toBe('1.0M');
+    expect(fmtTok(1_000_000)).toBe('1.0M');
   });
 
   it('formats millions as M', () => {

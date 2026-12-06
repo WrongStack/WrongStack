@@ -1,6 +1,6 @@
 {
   "name": "@wrongstack/cli",
-  "version": "1.7.39",
+  "version": "1.8.0",
   "private": true,
   "license": "MIT",
   "description": "WrongStack CLI — terminal AI coding agent with provider catalog from models.dev. Provides `wrongstack` and `wstack` binaries.",
@@ -63,6 +63,7 @@
     "@wrongstack/hq": "workspace:*",
     "@wrongstack/kanban": "workspace:*",
     "@wrongstack/kanban-mcp": "workspace:*",
+    "@wrongstack/loom": "workspace:*",
     "@wrongstack/mailbox-mcp": "workspace:*",
     "@wrongstack/mcp": "workspace:*",
     "@wrongstack/persistence": "workspace:*",

@@ -20,6 +20,21 @@ export function nextQueueItemId(): number {
   return enqueueSequence;
 }
 
+type QueuedImage = NonNullable<QueuedItem['images']>[number];
+
+function isQueuedImage(value: unknown): value is QueuedImage {
+  if (typeof value !== 'object' || value === null) return false;
+  const image = value as Partial<QueuedImage>;
+  return (
+    typeof image.id === 'string' &&
+    typeof image.dataUrl === 'string' &&
+    typeof image.mediaType === 'string' &&
+    typeof image.bytes === 'number' &&
+    Number.isFinite(image.bytes) &&
+    (image.name === undefined || typeof image.name === 'string')
+  );
+}
+
 export function normalizeQueuedItem(value: unknown): QueuedItem | null {
   if (typeof value !== 'object' || value === null) return null;
   const item = value as Partial<QueuedItem>;
@@ -36,12 +51,15 @@ export function normalizeQueuedItem(value: unknown): QueuedItem | null {
       ? item.itemId
       : nextQueueItemId();
   enqueueSequence = Math.max(enqueueSequence, itemId);
+  // localStorage is untrusted: a malformed images value survived here and
+  // crashed dequeueDrainable's `.map`. Keep valid records, drop bad ones.
+  const images = Array.isArray(item.images) ? item.images.filter(isQueuedImage) : undefined;
   return {
     text: item.text,
     mode: item.mode,
     addedAt: item.addedAt,
     itemId,
-    ...(item.images ? { images: item.images } : {}),
+    ...(images ? { images } : {}),
   };
 }
 

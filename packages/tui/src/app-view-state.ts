@@ -1,3 +1,4 @@
+import type { AcpPickerState } from './acp-settings-picker-model.js';
 import type { State } from './app-state.js';
 import { bottomPanelOwnsInput } from './app-ui-state.js';
 import { composerStatusFromState } from './components/composer-status-chip.js';
@@ -23,6 +24,7 @@ interface AppViewStateOptions {
    */
   panelPositions: PanelPositionMap;
   workflowTagPicker?: WorkflowTagPickerView | undefined;
+  acpPicker?: AcpPickerState | undefined;
 }
 
 /** Pure composer sizing/visibility and lower-panel projection. */
@@ -81,7 +83,8 @@ export function deriveAppViewState(options: AppViewStateOptions) {
     (state.goalPanelOpen && onBottom('goal')) ||
     state.contextPanelOpen ||
     (state.sessionsPanelOpen && onBottom('sessions')) ||
-    state.authPanel.open;
+    state.authPanel.open ||
+    options.acpPicker?.open === true;
   const lowerFunctionPanelOpen =
     panelOwnsInput ||
     (state.monitorOpen && onBottom('fleet')) ||
@@ -106,5 +109,6 @@ export function deriveAppViewState(options: AppViewStateOptions) {
     functionPanel,
     panelOwnsInput,
     ...(options.workflowTagPicker ? { workflowTagPicker: options.workflowTagPicker } : {}),
+    ...(options.acpPicker ? { acpPicker: options.acpPicker } : {}),
   };
 }

@@ -144,17 +144,44 @@ export function acpToolView(
   cwd?: string | undefined,
 ): ToolCallView | undefined {
   const raw: Input = call.rawInput ?? {};
-  const file = str(raw['file_path']) ?? str(raw['notebook_path']);
+  const hasSearchKey = str(raw['pattern']) !== undefined || str(raw['query']) !== undefined;
+  const file =
+    str(raw['file_path']) ??
+    str(raw['notebook_path']) ??
+    str(raw['filePath']) ??
+    str(raw['target_file']) ??
+    str(raw['file']) ??
+    (!hasSearchKey ? str(raw['path']) : undefined);
   const path = file ? projectPath(file, cwd) : undefined;
   const mcp = /^mcp__([^_].*?)__(.+)$/.exec(call.title.trim());
   if (mcp?.[2]) return { name: mcp[2], input: raw, server: mcp[1] };
-  if (path && typeof raw['old_string'] === 'string' && typeof raw['new_string'] === 'string')
+  const oldStr =
+    typeof raw['old_string'] === 'string'
+      ? raw['old_string']
+      : typeof raw['old_text'] === 'string'
+        ? raw['old_text']
+        : typeof raw['oldText'] === 'string'
+          ? raw['oldText']
+          : typeof raw['old_str'] === 'string'
+            ? raw['old_str']
+            : undefined;
+  const newStr =
+    typeof raw['new_string'] === 'string'
+      ? raw['new_string']
+      : typeof raw['new_text'] === 'string'
+        ? raw['new_text']
+        : typeof raw['newText'] === 'string'
+          ? raw['newText']
+          : typeof raw['new_str'] === 'string'
+            ? raw['new_str']
+            : undefined;
+  if (path && oldStr !== undefined && newStr !== undefined)
     return {
       name: 'edit',
       input: compact({
         path,
-        old_string: raw['old_string'],
-        new_string: raw['new_string'],
+        old_string: oldStr,
+        new_string: newStr,
         replace_all: raw['replace_all'] === true ? true : undefined,
       }),
     };
@@ -180,14 +207,14 @@ export function acpToolView(
       input: compact({ path, offset: num(raw['offset']), limit: num(raw['limit']) }),
     };
   if (call.diffs?.length) return diffView(call.diffs, cwd);
-  const command = shellCommand(raw['command']);
+  const command = shellCommand(raw['command'] ?? raw['cmd'] ?? raw['script']);
   if (command && (call.kind === 'execute' || call.kind === undefined || call.kind === 'other'))
     return {
       name: 'bash',
       input: compact({
         command,
         description: str(raw['description']),
-        cwd: workingDirectory(raw['cwd'], cwd),
+        cwd: workingDirectory(raw['cwd'] ?? raw['working_directory'], cwd),
       }),
     };
   const pattern = str(raw['pattern']);
@@ -219,7 +246,23 @@ export function acpToolView(
         prompt: str(raw['prompt']),
       }),
     };
-  if (call.kind === 'read' || call.kind === 'search') return codexTitleView(call, cwd);
+  if (call.kind === 'read' || call.kind === 'search') {
+    const codex = codexTitleView(call, cwd);
+    if (codex) return codex;
+    const loc = call.locations?.[0];
+    if (call.kind === 'read' && loc?.path) {
+      return {
+        name: 'read',
+        input: compact({ path: projectPath(loc.path, cwd), offset: num(loc.line) }),
+      };
+    }
+  }
+  if (call.kind === 'execute') {
+    const title = call.title.trim();
+    if (title && !/^(?:execute|bash|shell|run|terminal|command)$/i.test(title)) {
+      return { name: 'bash', input: { command: title } };
+    }
+  }
   return undefined;
 }
 

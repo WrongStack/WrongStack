@@ -1,5 +1,5 @@
 import type { AcpRuntimeValues } from '@wrongstack/contracts/types/acp-runtime';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useAppTranslation } from '../lib/i18n';
 import {
   type AcpModeRequest,
@@ -28,6 +28,7 @@ export function AcpRuntimeControls({
 }) {
   const { t } = useAppTranslation();
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [optionFilters, setOptionFilters] = useState<Record<string, string>>({});
   const {
     result,
     modeSelectors,
@@ -101,10 +102,39 @@ export function AcpRuntimeControls({
             option.currentValue;
           const showEffortPills =
             isEffortOption(option) && option.options.length >= 2 && option.options.length <= 6;
+          const searchable = option.options.length > 15;
+          const rawFilter = searchable ? (optionFilters[option.id] ?? '') : '';
+          const q = rawFilter.trim().toLowerCase();
+          const filteredOptions = q
+            ? option.options.filter(
+                (x) => x.name.toLowerCase().includes(q) || x.value.toLowerCase().includes(q),
+              )
+            : option.options;
+          const visibleHasValue = filteredOptions.some((x) => x.value === selectedValue);
+          const currentChoice = option.options.find((x) => x.value === selectedValue);
           return (
             <div key={option.id} className="grid min-w-0 gap-1">
               <label className="grid min-w-0 gap-1" title={option.description}>
                 <span className="font-medium text-foreground/90">{option.name}</span>
+                {searchable && (
+                  <div className="flex items-center gap-1.5 rounded border border-border/60 bg-background/80 px-2 py-0.5 text-[11px] focus-within:border-primary">
+                    <input
+                      type="search"
+                      value={rawFilter}
+                      onChange={(event) =>
+                        setOptionFilters((prev) => ({ ...prev, [option.id]: event.target.value }))
+                      }
+                      placeholder={`Filter ${option.options.length} ${option.name.toLowerCase()}…`}
+                      aria-label={`Filter ACP ${option.name}`}
+                      className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+                    />
+                    {q && (
+                      <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                        {filteredOptions.length}/{option.options.length}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <select
                   className="w-full min-w-0 max-w-full rounded border border-border bg-background px-2 py-1 text-xs text-foreground outline-none focus:border-primary"
                   aria-label={`ACP ${option.name}`}
@@ -112,16 +142,16 @@ export function AcpRuntimeControls({
                   value={selectedValue}
                   onChange={(event) => applySelection(option, event.target.value)}
                 >
-                  {!option.options.some((x) => x.value === selectedValue) && (
+                  {!visibleHasValue && (
                     <option
                       className="bg-background text-foreground"
                       value={selectedValue}
-                      disabled
+                      disabled={!currentChoice}
                     >
-                      {selectedValue}
+                      {currentChoice?.name ?? selectedValue}
                     </option>
                   )}
-                  {option.options.map((x) => (
+                  {filteredOptions.map((x) => (
                     <option key={x.value} className="bg-background text-foreground" value={x.value}>
                       {x.name}
                     </option>
@@ -282,7 +312,7 @@ export function AcpRuntimeControls({
             type="button"
             className="rounded border border-border/60 px-2 py-1 text-xs hover:bg-accent/50 disabled:opacity-50"
             disabled={busy || disabled}
-            onClick={() => void load(values, false)}
+            onClick={() => void load(values, false, true)}
           >
             {t('activity:acp.runtimeRefresh', { defaultValue: 'Refresh' })}
           </button>

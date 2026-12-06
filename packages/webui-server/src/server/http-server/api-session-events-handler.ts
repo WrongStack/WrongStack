@@ -1,10 +1,7 @@
 import type * as http from 'node:http';
 import { sanitizeApiError } from '@wrongstack/core/security';
 import type { ApiSessionEvents } from '@wrongstack/webui-protocol';
-import {
-  registryFailureSink,
-  sessionNotFound,
-} from './session-registry-failures.js';
+import { registryFailureSink, sessionNotFound } from './session-registry-failures.js';
 
 /** One line in the session "watch" stream sent to the browser.
  *  Rich enough for the frontend to render full tool call details,
@@ -71,8 +68,21 @@ function mapWatchEntry(ev: Record<string, unknown>): WatchEntry | null {
     }
     case 'tool_use':
     case 'tool_call_start': {
-      const toolName = String(ev['name'] ?? 'tool');
-      const input = ev['input'] ?? ev['args'];
+      const view =
+        ev['view'] && typeof ev['view'] === 'object'
+          ? (ev['view'] as Record<string, unknown>)
+          : undefined;
+      const viewName =
+        typeof view?.['name'] === 'string' && view['name'] ? view['name'] : undefined;
+      const viewServer =
+        typeof view?.['server'] === 'string' && view['server'] ? view['server'] : undefined;
+      const toolName = viewName
+        ? viewServer
+          ? `mcp__${viewServer}__${viewName}`
+          : viewName
+        : String(ev['name'] ?? 'tool');
+      const input =
+        viewName && view?.['input'] !== undefined ? view['input'] : (ev['input'] ?? ev['args']);
       const text = input !== undefined && input !== null ? asString(input) : '';
       const toolUseId = typeof ev['id'] === 'string' ? ev['id'] : undefined;
       return {
@@ -91,13 +101,29 @@ function mapWatchEntry(ev: Record<string, unknown>): WatchEntry | null {
       const outStr = content !== undefined && content !== null ? asString(content) : '';
       const durationMs = typeof ev['durationMs'] === 'number' ? ev['durationMs'] : undefined;
       const toolUseId = typeof ev['id'] === 'string' ? ev['id'] : undefined;
-      const toolName = typeof ev['name'] === 'string' ? String(ev['name']) : '↳ result';
-      if (!outStr.trim() && !isError) return null;
+      const view =
+        ev['view'] && typeof ev['view'] === 'object'
+          ? (ev['view'] as Record<string, unknown>)
+          : undefined;
+      const viewName =
+        typeof view?.['name'] === 'string' && view['name'] ? view['name'] : undefined;
+      const viewServer =
+        typeof view?.['server'] === 'string' && view['server'] ? view['server'] : undefined;
+      const toolName = viewName
+        ? viewServer
+          ? `mcp__${viewServer}__${viewName}`
+          : viewName
+        : typeof ev['name'] === 'string'
+          ? String(ev['name'])
+          : '↳ result';
+      const viewInput = viewName && view?.['input'] !== undefined ? view['input'] : undefined;
+      if (!outStr.trim() && !isError && viewInput === undefined) return null;
       return {
         ts,
         role: isError ? 'error' : 'tool',
         tool: toolName,
         text: outStr,
+        ...(viewInput !== undefined ? { input: viewInput } : {}),
         output: content,
         isError,
         ...(durationMs !== undefined ? { durationMs } : {}),
@@ -133,14 +159,16 @@ function correlateToolEvents(entries: WatchEntry[]): WatchEntry[] {
     if (e.toolUseId && pending.has(e.toolUseId)) {
       const start = pending.get(e.toolUseId)!;
       pending.delete(e.toolUseId);
-      // Merge: keep the start's ts, tool name, and input; add the end's output/duration/error
+      // Merge: prefer late-resolved ACP view input/tool from end event when present.
+      const resolvedTool = e.input !== undefined && e.tool ? e.tool : start.tool;
+      const resolvedInput = e.input !== undefined ? e.input : start.input;
       result.push({
         ts: start.ts,
         role: e.isError ? 'error' : 'tool',
         text: e.text || start.text,
         ...(e.isError !== undefined ? { isError: e.isError } : {}),
-        ...(start.tool !== undefined ? { tool: start.tool } : {}),
-        ...(start.input !== undefined ? { input: start.input } : {}),
+        ...(resolvedTool !== undefined ? { tool: resolvedTool } : {}),
+        ...(resolvedInput !== undefined ? { input: resolvedInput } : {}),
         ...(e.output !== undefined ? { output: e.output } : {}),
         ...(e.durationMs !== undefined ? { durationMs: e.durationMs } : {}),
         ...(e.toolUseId !== undefined ? { toolUseId: e.toolUseId } : {}),

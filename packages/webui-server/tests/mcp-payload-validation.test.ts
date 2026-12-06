@@ -151,4 +151,21 @@ describe('validateMcpServerPayload', () => {
     // forward-compatible config for no safety gain.
     expect(ok({ name: 'x', health: { thresholds: { futureThing: 'soon' } } }).ok).toBe(true);
   });
+
+  // `buildConfig` copies these into the persisted MCPServerConfig, but the
+  // transports only honor finite positive numbers. A string/object was written
+  // to disk and then silently ignored, so the operator's timeout never applied.
+  it('rejects non-numeric, non-finite, and non-positive timeout fields', () => {
+    for (const key of ['startupTimeoutMs', 'requestTimeoutMs'] as const) {
+      for (const bad of ['1000', { ms: 1000 }, null, Number.NaN, Infinity, 0, -1]) {
+        const result = ok({ name: 'x', [key]: bad });
+        expect(result.ok).toBe(false);
+        expect(result.ok === false && result.message).toContain(key);
+      }
+    }
+  });
+
+  it('CONTROL: accepts positive finite timeout fields', () => {
+    expect(ok({ name: 'x', startupTimeoutMs: 1500, requestTimeoutMs: 30_000 }).ok).toBe(true);
+  });
 });

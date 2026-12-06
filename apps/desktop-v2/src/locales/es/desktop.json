@@ -86,7 +86,8 @@
     "office": "Oficina de agentes",
     "automations": "Automatizaciones",
     "analytics": "Analítica",
-    "github": "GitHub"
+    "github": "GitHub",
+    "loom": "Pipelines de Loom"
   },
   "rail": {
     "navigation": "Navegación principal",
@@ -744,7 +745,8 @@
       "design": "Kits de diseño, la galería y el tema propio del proyecto.",
       "deadcode": "Código sin usar, qué lo alcanza aún y qué rompe su eliminación.",
       "analytics": "Sesiones, agentes, llamadas a herramientas, tokens y coste a lo largo del tiempo.",
-      "github": "Pull requests e issues: revisa, comenta, fusiona o pásalos a un agente."
+      "github": "Pull requests e issues: revisa, comenta, fusiona o pásalos a un agente.",
+      "loom": "Pipelines de agentes: ejecuciones, aprobaciones y reintentos."
     },
     "sessions": {
       "title": "Sesiones",
@@ -7251,7 +7253,8 @@
       "doctor": "Comprobar la configuración del perfil frente a los valores predeterminados; fix la repara",
       "browser": "Orígenes privados y localhost a los que pueden llegar las herramientas de navegador y fetch",
       "help": "Mostrar todos los comandos de escritorio",
-      "analytics": "Analítica: sesiones, agentes, llamadas a herramientas, tokens y coste"
+      "analytics": "Analítica: sesiones, agentes, llamadas a herramientas, tokens y coste",
+      "loom": "Abrir los pipelines de Loom del proyecto"
     }
   },
   "paletteActions": {

@@ -1,6 +1,12 @@
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { acpRuntimeOptions, applyAcpRuntimeValues } from '../src/client/acp-runtime-options.js';
+import {
+  acpLegacyModelOption,
+  acpLegacyModes,
+  acpRuntimeOptions,
+  acpSessionModeOptions,
+  applyAcpRuntimeValues,
+} from '../src/client/acp-runtime-options.js';
 import { ACPSession } from '../src/client/acp-session.js';
 import { runOneAcpTask } from '../src/integration/run-one-acp-task.js';
 
@@ -154,5 +160,137 @@ describe('ACP runtime configuration over real stdio', () => {
     const updated = await applyAcpRuntimeValues(session, { model: 'deep' });
     expect(updated[0]?.currentValue).toBe('deep');
     expect(session.getConfigOptions()[0]?.currentValue).toBe('deep');
+  });
+
+  it('tolerates non-compliant option shapes (missing type, id/string choices, missing currentValue, custom mode ids)', () => {
+    const runtime = acpRuntimeOptions([
+      {
+        id: 'model',
+        // omitted type: 'select', omitted currentValue, id-based choices
+        options: [{ id: 'gpt-5', name: 'GPT-5' }, { id: 'gpt-5-mini' }],
+      },
+      {
+        id: 'reasoning_effort',
+        // omitted type, bare string choices, `current` alias instead of `currentValue`
+        current: 'high',
+        options: ['low', 'medium', 'high'],
+      },
+      {
+        id: 'thinking',
+        // omitted type: 'boolean'
+        currentValue: true,
+      },
+    ]);
+    expect(runtime).toMatchObject([
+      {
+        id: 'model',
+        category: 'model',
+        currentValue: 'gpt-5',
+        options: [
+          { value: 'gpt-5', name: 'GPT-5' },
+          { value: 'gpt-5-mini', name: 'gpt-5-mini' },
+        ],
+      },
+      {
+        id: 'reasoning_effort',
+        category: 'thought_level',
+        currentValue: 'high',
+        options: [
+          { value: 'low', name: 'low' },
+          { value: 'medium', name: 'medium' },
+          { value: 'high', name: 'high' },
+        ],
+      },
+      {
+        id: 'thinking',
+        type: 'boolean',
+        currentValue: 'true',
+      },
+    ]);
+
+    const modes = acpSessionModeOptions([
+      {
+        id: 'permission_mode',
+        options: ['ask', 'auto-edit', 'yolo'],
+      },
+      {
+        id: 'autonomy_level',
+        type: 'select',
+        currentValue: 'normal',
+        options: [
+          { value: 'normal', name: 'Normal' },
+          { value: 'auto-high', name: 'Auto High' },
+        ],
+      },
+    ]);
+    expect(modes).toMatchObject([
+      {
+        id: 'permission_mode',
+        category: 'mode',
+        currentValue: 'ask',
+        options: [
+          { value: 'ask', name: 'ask' },
+          { value: 'auto-edit', name: 'auto-edit' },
+          { value: 'yolo', name: 'yolo' },
+        ],
+      },
+      {
+        id: 'autonomy_level',
+        category: 'mode',
+        currentValue: 'normal',
+      },
+    ]);
+  });
+
+  it('tolerates non-standard legacy models and modes blocks from flaky ACP servers', () => {
+    expect(acpLegacyModelOption(['gemini-2.5-pro', 'gemini-2.5-flash'])).toEqual({
+      id: 'model',
+      name: 'Model',
+      category: 'model',
+      currentValue: 'gemini-2.5-pro',
+      options: [
+        { value: 'gemini-2.5-pro', name: 'gemini-2.5-pro' },
+        { value: 'gemini-2.5-flash', name: 'gemini-2.5-flash' },
+      ],
+    });
+    expect(
+      acpLegacyModelOption({
+        currentModel: 'sonnet-4',
+        models: [{ value: 'sonnet-4', label: 'Sonnet 4' }, { id: 'opus-4' }],
+      }),
+    ).toEqual({
+      id: 'model',
+      name: 'Model',
+      category: 'model',
+      currentValue: 'sonnet-4',
+      options: [
+        { value: 'sonnet-4', name: 'Sonnet 4' },
+        { value: 'opus-4', name: 'opus-4' },
+      ],
+    });
+
+    expect(
+      acpLegacyModes({
+        modes: ['default', { id: 'yolo' }, { value: 'plan', label: 'Plan Mode' }],
+        currentMode: 'yolo',
+      }),
+    ).toEqual({
+      availableModes: [
+        { id: 'default', name: 'default' },
+        { id: 'yolo', name: 'yolo' },
+        { id: 'plan', name: 'Plan Mode' },
+      ],
+      currentModeId: 'yolo',
+    });
+
+    expect(
+      acpLegacyModes({
+        availableModes: [{ id: 'ask', name: 'Ask' }],
+        modeId: 'ask',
+      }),
+    ).toEqual({
+      availableModes: [{ id: 'ask', name: 'Ask' }],
+      currentModeId: 'ask',
+    });
   });
 });

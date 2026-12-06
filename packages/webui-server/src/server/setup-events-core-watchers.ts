@@ -64,6 +64,40 @@ export function registerSetupEventsCoreWatchers(
       );
     }),
   );
+  disposers.push(
+    deps.events.on('provider.acp_mode_updated', (event) => {
+      broadcast(
+        clients,
+        {
+          type: 'acp.mode',
+          payload: {
+            ok: true,
+            agentId: event.agentId,
+            sessionId: event.sessionId,
+            modes: event.modes,
+          },
+        },
+        event.sessionId,
+      );
+    }),
+  );
+  disposers.push(
+    deps.events.on('provider.acp_commands_updated', (event) => {
+      broadcast(
+        clients,
+        {
+          type: 'acp.commands',
+          payload: {
+            ok: true,
+            agentId: event.agentId,
+            sessionId: event.sessionId,
+            commands: event.commands,
+          },
+        },
+        event.sessionId,
+      );
+    }),
+  );
 
   const projectRoot = context.projectRoot;
   if (projectRoot) {

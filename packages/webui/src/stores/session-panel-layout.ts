@@ -30,6 +30,7 @@ interface SessionPanelLayout {
   collapsed: Partial<Record<SessionPanelSectionId, boolean>>;
   setOrder: (order: SessionPanelSectionId[]) => void;
   setCollapsed: (id: SessionPanelSectionId, collapsed: boolean) => void;
+  reset: () => void;
 }
 
 /** Browser layout only; never sent as session/runtime preferences. */
@@ -41,6 +42,7 @@ export const useSessionPanelLayout = create<SessionPanelLayout>()(
       setOrder: (order) => set({ order: normalizeSessionPanelOrder(order) }),
       setCollapsed: (id, collapsed) =>
         set((state) => ({ collapsed: { ...state.collapsed, [id]: collapsed } })),
+      reset: () => set({ order: [], collapsed: {} }),
     }),
     {
       name: 'wrongstack-session-panel-layout',

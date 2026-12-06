@@ -321,6 +321,22 @@ export type WSSystemMiscServerMessage =
     }
   | { type: 'agent_watch.snapshot'; payload: AgentWatchSnapshot }
   | { type: 'agent_watch.notice'; payload: AgentWatchNotice }
+  // Loom pipelines: the shared surface parses these payloads itself (webui-protocol/loom).
+  | { type: 'loom.state'; payload: unknown }
+  | { type: 'loom.pipeline'; payload: unknown }
+  | { type: 'loom.run.snapshot'; payload: unknown }
+  | { type: 'loom.run.event'; payload: unknown }
+  | { type: 'loom.run.action'; payload: unknown }
+  | { type: 'loom.error'; payload: unknown }
+  | { type: 'loom.item'; payload: unknown }
+  | { type: 'loom.history'; payload: unknown }
+  | { type: 'loom.validation'; payload: unknown }
+  | { type: 'loom.catalog'; payload: unknown }
+  | { type: 'loom.result'; payload: unknown }
+  | { type: 'loom.bundle'; payload: unknown }
+  | { type: 'loom.bundle.plan'; payload: unknown }
+  | { type: 'loom.trust'; payload: unknown }
+  | { type: 'loom.triggers'; payload: unknown }
   | {
       type: 'cron.job_fired';
       payload: { name: string; action: string; runCount: number; ts: string };

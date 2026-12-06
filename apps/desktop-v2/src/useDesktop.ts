@@ -26,6 +26,7 @@ export const PROJECT_PAGES = [
   'overview',
   'memory',
   'kanban',
+  'loom',
   'goals',
   'sdd',
   'atlas',

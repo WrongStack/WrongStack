@@ -165,6 +165,40 @@ export type ClientMessageRuntime =
       type: 'agent_watch.stop';
       payload: { kind: 'watch' | 'timer'; id: string } & SessionScopedPayload;
     }
+  | { type: 'loom.state.get'; payload?: Record<string, never> }
+  | { type: 'loom.pipeline.get'; payload: { ref: string } }
+  | { type: 'loom.run.get'; payload: { runId: string } }
+  | {
+      type: 'loom.run.start';
+      payload: { ref: string; inputs: Record<string, unknown>; allow?: string[] | undefined };
+    }
+  | { type: 'loom.run.resume' | 'loom.run.pause' | 'loom.run.cancel'; payload: { runId: string } }
+  | { type: 'loom.run.retry'; payload: { runId: string; node?: string | undefined } }
+  | { type: 'loom.run.approve'; payload: { runId: string; choice: string } }
+  // Loom library and editor requests: the shared surface builds and checks these payloads.
+  | {
+      type:
+        | 'loom.item.get'
+        | 'loom.item.history'
+        | 'loom.validate'
+        | 'loom.catalog.get'
+        | 'loom.item.save'
+        | 'loom.item.delete'
+        | 'loom.item.duplicate'
+        | 'loom.item.restore'
+        | 'loom.bundle.export'
+        | 'loom.bundle.preview'
+        | 'loom.bundle.import'
+        | 'loom.trust.review'
+        | 'loom.trust.approve'
+        | 'loom.triggers.get'
+        | 'loom.trigger.arm'
+        | 'loom.trigger.disarm'
+        | 'loom.serve.start'
+        | 'loom.serve.stop'
+        | 'loom.run.skip';
+      payload?: Record<string, unknown>;
+    }
   | { type: 'browser.live.list'; payload?: SessionScopedPayload }
   | { type: 'browser.live.watch'; payload: { id: string } & SessionScopedPayload }
   | {

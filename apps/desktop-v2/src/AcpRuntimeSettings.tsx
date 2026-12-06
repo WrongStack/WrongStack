@@ -27,10 +27,15 @@ export function AcpRuntimeSettings({
       values={values}
       disabled={disabled}
       onChange={onChange}
-      request={async (id, selected, skipUnavailable) => {
+      request={async (id, selected, skipUnavailable, bypassCache) => {
         const result = await command(
           'acp.config_options',
-          { agentId: id, values: selected, ...(skipUnavailable ? { skipUnavailable } : {}) },
+          {
+            agentId: id,
+            values: selected,
+            ...(skipUnavailable ? { skipUnavailable } : {}),
+            ...(bypassCache ? { bypassCache } : {}),
+          },
           ['acp.config_options'],
           { timeoutMs: 100_000 },
         );
@@ -50,6 +55,7 @@ export function AcpSessionModes({
   running,
   disabled,
   command,
+  liveAcpMode,
 }: {
   agentId: string;
   sessionId: string;
@@ -57,6 +63,8 @@ export function AcpSessionModes({
   running: boolean;
   disabled: boolean;
   command: EngineCommand;
+  /** Latest `acp.mode` engine frame (`state.results['acp.mode']`) for live mode sync. */
+  liveAcpMode?: Record<string, unknown> | undefined;
 }) {
   const [modes, setModes] = useState<AcpNativeModeSelector[]>([]);
   const [busy, setBusy] = useState(false);
@@ -90,6 +98,18 @@ export function AcpSessionModes({
       sequence.current++;
     };
   }, [connected, sessionId, running, load]);
+  useEffect(() => {
+    if (
+      liveAcpMode?.['ok'] !== true ||
+      liveAcpMode['agentId'] !== agentId ||
+      !Array.isArray(liveAcpMode['modes'])
+    )
+      return;
+    const frameSession =
+      typeof liveAcpMode['sessionId'] === 'string' ? liveAcpMode['sessionId'] : '';
+    if (frameSession && frameSession !== sessionId) return;
+    setModes(liveAcpMode['modes'] as AcpNativeModeSelector[]);
+  }, [liveAcpMode, agentId, sessionId]);
 
   return (
     <>

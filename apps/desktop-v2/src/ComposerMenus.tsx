@@ -106,6 +106,7 @@ export function ComposerSettingsMenu({
         sessionId={state.sessionId}
         connected={state.connected && !state.hydrating}
         running={state.running}
+        liveAcpMode={state.results['acp.mode']}
       />
     </>
   );

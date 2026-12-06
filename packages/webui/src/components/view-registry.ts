@@ -62,6 +62,9 @@ const DesignGalleryView = lazy(() =>
 );
 const GoalView = lazy(() => import('./GoalView').then((m) => ({ default: m.GoalView })));
 const KanbanView = lazy(() => import('./KanbanView').then((m) => ({ default: m.KanbanView })));
+const LoomView = lazy(() =>
+  import('@wrongstack/project-surfaces/loom/LoomSurface').then((m) => ({ default: m.LoomSurface })),
+);
 const MailboxDetailView = lazy(() =>
   import('./MailboxDetailView').then((m) => ({ default: m.MailboxDetailView })),
 );
@@ -230,6 +233,12 @@ const VIEW_REGISTRY_STRICT = {
     boundaryNameKey: 'activity:panels.kanban',
     loadingLabelKey: null,
     props: { onClose: 'PANEL_CLOSE_TO_CHAT' },
+  },
+  loom: {
+    Component: LoomView,
+    wrapperClassName: 'flex-1 min-h-0 min-w-0 overflow-hidden',
+    boundaryNameKey: 'activity:panels.loom',
+    loadingLabelKey: null,
   },
   sessions: {
     Component: SessionsDashboard,

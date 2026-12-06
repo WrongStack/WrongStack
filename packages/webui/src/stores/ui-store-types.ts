@@ -58,6 +58,7 @@ export const VIEWS = [
   'context',
   'goal',
   'kanban',
+  'loom',
   'sddhub',
   'files',
   'changes',

@@ -149,7 +149,9 @@ export function resumeProgressPercent(progress: ResumeProgressDetail | undefined
 
 export function formatResumeBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  // Promote on the ROUNDED value, like formatImageBytes / SystemHealthChip:
+  // 1_048_575 B is "1.0 MB", not "1024 KB".
+  if (Math.round(bytes / 1024) >= 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (Math.round(bytes) >= 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${Math.round(bytes)} B`;
 }

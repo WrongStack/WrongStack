@@ -98,10 +98,13 @@ function parseToolResult(content: string): ParsedToolResult {
   // treat the first line as a summary when it actually looks like one;
   // otherwise the whole string is output, and the call must not be left
   // looking permanently in-flight.
-  const firstLine = content.split('\n', 1)[0] ?? '';
+  const newline = content.indexOf('\n');
+  const firstLine = newline === -1 ? content : content.slice(0, newline);
   const hasSummary = SUMMARY_RE.test(firstLine.trim());
   const summary = hasSummary ? firstLine.trim() : '';
-  const rest = hasSummary ? content.slice(content.indexOf('\n') + 1) : content;
+  // The producer emits a summary alone when a tool produced no output. With
+  // no newline, slice(0) would present that metadata line as the output.
+  const rest = hasSummary ? (newline === -1 ? '' : content.slice(newline + 1)) : content;
 
   const duration = DURATION_RE.exec(summary);
   const rawMs = duration?.[1] === undefined ? Number.NaN : Number(duration[1]);

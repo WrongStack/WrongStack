@@ -70,7 +70,45 @@ Skills are discovered at boot across the layers below. The first layer with a gi
 | 5 | `~/.claude/skills/` | Per-user, foreign (read-only) | Your Claude Code user-level skills |
 | 6 | `~/.{codex,cursor,agents,gemini,qwen,trae,windsurf}/skills/` | Per-user, foreign (read-only) | Your skills in other coding agents |
 | 7 | `config.skills.extraDirs` | User-config only | Any extra directory (stripped from in-project config) |
-| 8 (lowest) | Bundled with `@wrongstack/core` | Ships with the package | General-purpose skills (git-flow, bug-hunter, etc.) |
+| 8 | `--skills-dir <path>` / `WRONGSTACK_SKILLS_DIRS` | This run only (read-only) | Shared skills a launcher hands to one run |
+| 9 (lowest) | Bundled with `@wrongstack/core` | Ships with the package | General-purpose skills (git-flow, bug-hunter, etc.) |
+
+### Per-run folders (`--skills-dir`)
+
+`--skills-dir <path>` adds a skills folder for the current run only, without
+touching config, your home folder, or the repository:
+
+```bash
+wstack --skills-dir /srv/shared-skills --skills-dir ./team-skills "review this"
+WRONGSTACK_SKILLS_DIRS="/srv/shared-skills:/opt/more-skills" wstack acp   # ';' on Windows
+wstack --skills-dir /srv/shared-skills skills list --json
+```
+
+- **Additive.** The folders are scanned with the normal project and user
+  folders, never instead of them.
+- **Repeatable.** Give the flag more than once. The environment variable takes
+  a `path.delimiter`-separated list (`:` on macOS/Linux, `;` on Windows).
+  Flag folders come first in command-line order, then the variable's entries.
+- **Precedence.** Layer 8 above: project, user and `config.skills.extraDirs`
+  skills win a name clash; a per-run skill wins over a bundled one. The loser
+  is listed under `shadowed` in `wstack skills list --json` and in
+  `/skill diagnostics`.
+- **Per run, read-only.** Nothing is written or remembered. WrongStack only
+  reads the folders; skill install, update and uninstall write to the project
+  and user folders only. Skills from these folders are tagged in the prompt as
+  `[foreign skill: extra]`.
+- **Failure.** A folder that is missing, is not a folder, or cannot be read
+  prints a warning on stderr and is skipped; the run continues. A bare
+  `--skills-dir` with no path is a usage error (exit 2).
+- **Child processes.** The resolved absolute list is put back in
+  `WRONGSTACK_SKILLS_DIRS`, so ACP sessions and delegated agents started by
+  this run see the same folders.
+- **`--safe-mode`** turns skills off, so the folders are ignored (with a
+  warning).
+
+`wstack skills list --json` prints `{ enabled, launchDirs, skills: [{ name,
+description, source, dir, path }], shadowed, skipped }` on stdout without
+starting a session, so a launcher can confirm the folders loaded.
 
 Use `/skill diagnostics` to inspect the winning source and path for each name,
 the paths of shadowed copies, rejected metadata, and progressive prompt exclusion

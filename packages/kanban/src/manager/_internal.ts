@@ -141,9 +141,11 @@ export async function claimReadyTaskOnBoard(
   let event: KanbanEvent | undefined;
   const updated = await mutateBoard(projectRoot, boardId, (board) => {
     if (board.lifecycle?.mode === 'managed') {
-      const candidates = input.taskId
+      let candidates = input.taskId
         ? [findTask(board, input.taskId)].filter((task): task is KanbanTask => Boolean(task))
         : board.tasks.filter((task) => isTaskReadyForWork(board, task)).sort(compareTasksForWork);
+      if (input.columnId !== undefined)
+        candidates = candidates.filter((t) => t.columnId === input.columnId);
       const task = candidates.find(
         (candidate) =>
           isTaskReadyForWork(board, candidate) &&
@@ -235,9 +237,11 @@ export async function claimReadyTaskOnBoard(
       });
       return task;
     }
-    const candidates = input.taskId
+    let candidates = input.taskId
       ? [findTask(board, input.taskId)].filter((task): task is KanbanTask => Boolean(task))
       : board.tasks.filter((task) => isTaskReadyForWork(board, task)).sort(compareTasksForWork);
+    if (input.columnId !== undefined)
+      candidates = candidates.filter((t) => t.columnId === input.columnId);
     const task = candidates.find((candidate) => isTaskReadyForWork(board, candidate));
     if (!task) return null;
     const previousColumnId = task.columnId;

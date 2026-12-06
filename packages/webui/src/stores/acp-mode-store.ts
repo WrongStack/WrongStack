@@ -2,10 +2,10 @@ import type { AcpNativeModeSelector } from '@wrongstack/contracts/types/acp-runt
 import { create } from 'zustand';
 
 /**
- * The ACP agent's own operating modes as last read for a tab (`<sessionId>/<agentId>`). The
- * engine does not broadcast mode changes, so the composer shows the last answer any `acp.mode`
- * request got in this tab — the permission chip's popover or the full ACP settings control —
- * and asks again when the chip is opened.
+ * The ACP agent's own operating modes for a tab (`<sessionId>/<agentId>`).
+ * Updated both by explicit `acp.mode` requests and by live `acp.mode` broadcasts
+ * pushed whenever the ACP agent changes its own mode mid-turn (`current_mode_update`
+ * / `config_option_update`).
  */
 interface AcpModeState {
   byKey: Record<string, AcpNativeModeSelector[]>;

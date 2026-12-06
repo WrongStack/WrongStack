@@ -53,6 +53,7 @@ import { buildIntakeCommand } from './intake.js';
 import { buildInterruptCommand } from './interrupt.js';
 import { buildJevCommand } from './jev.js';
 import { buildKanbanCommand } from './kanban.js';
+import { buildLoomCommand } from './loom.js';
 import { buildMailboxCommand } from './mailbox.js';
 import { buildMailboxDemoCommand } from './mailbox-demo.js';
 import { buildMailboxServeCommand } from './mailbox-serve.js';
@@ -92,7 +93,6 @@ import { buildHqCommand } from './hq.js';
 import { buildMouseCommand } from './mouse.js';
 import { buildProjectCommand } from './project.js';
 import { buildReviewCommand } from './review.js';
-import { buildTribunalCommand } from './tribunal.js';
 import { buildSandboxCommand } from './sandbox.js';
 import { buildSecurityCommand } from './security.js';
 import { buildSettingsCommand } from './settings.js';
@@ -109,6 +109,7 @@ import { buildTodosCommand } from './todos.js';
 import { buildToolCommand } from './tool.js';
 import { buildToolsCommand } from './tools.js';
 import { buildTreeCommand } from './tree.js';
+import { buildTribunalCommand } from './tribunal.js';
 import { buildTuneupCommand } from './tuneup.js';
 import { buildWorkingDirCommand } from './working-dir.js';
 import { buildWorktreeCommand } from './worktree.js';
@@ -130,6 +131,7 @@ export function buildBuiltinSlashCommands(opts: SlashCommandContext): SlashComma
     buildDevCommand(opts),
     buildDoctorCommand(opts),
     buildHealthCommand(opts),
+    buildLoomCommand(opts),
     buildMetricsCommand(opts),
     buildTuneupCommand(opts),
     buildCodebaseMapCommand(opts),

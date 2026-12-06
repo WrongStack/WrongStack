@@ -47,6 +47,7 @@ export default defineConfig({
       // resolved from source as well.
       '@wrongstack/sdd': path.resolve(__dirname, './packages/sdd/src'),
       '@wrongstack/kanban': path.resolve(__dirname, './packages/kanban/src'),
+      '@wrongstack/loom': path.resolve(__dirname, './packages/loom/src'),
       '@wrongstack/persistence': path.resolve(__dirname, './packages/persistence/src'),
       '@wrongstack/security-scanner': path.resolve(__dirname, './packages/security-scanner/src'),
       '@wrongstack/requirement-intake': path.resolve(

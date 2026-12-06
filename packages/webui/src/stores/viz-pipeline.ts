@@ -2,6 +2,17 @@ import { mailboxVizEvent } from '@wrongstack/project-surfaces/office/feed-model'
 import { contextPctFromLoad, nextId } from './viz-graph-helpers.js';
 import { NODE_COLORS, type VizEvent } from './viz-types.js';
 
+/** End a label cut on a code-point boundary: never emit half a surrogate pair.
+ *  Same guard as coordinator-monitor-store's clipText (commit 019eff3b22) —
+ *  these labels render in the office-map HUD feed and flow-edge labels. */
+function clipLabel(value: string, max: number): string {
+  if (value.length <= max) return value;
+  let end = max;
+  const last = value.charCodeAt(end - 1);
+  if (last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return value.slice(0, end);
+}
+
 /**
  * Event pipeline helper: converts raw WS messages into VizEvents.
  * Called from ws-handlers to feed the AgentFlow visualization stream.
@@ -16,7 +27,7 @@ export function wsToVizEvent(wsType: string, payload: Record<string, unknown>): 
         timestamp: Date.now(),
         source: 'provider',
         target: 'leader',
-        label: text.slice(0, 60),
+        label: clipLabel(text, 60),
         magnitude: text.length,
         data: { text },
         color: NODE_COLORS.provider,
@@ -49,7 +60,7 @@ export function wsToVizEvent(wsType: string, payload: Record<string, unknown>): 
         timestamp: Date.now(),
         source: 'provider',
         target: 'leader',
-        label: message.slice(0, 80),
+        label: clipLabel(message, 80),
         magnitude: 1,
         data: payload as Record<string, unknown>,
         color: NODE_COLORS.error,
@@ -96,7 +107,7 @@ export function wsToVizEvent(wsType: string, payload: Record<string, unknown>): 
         timestamp: Date.now(),
         source: name,
         target: 'leader',
-        label: text.slice(0, 60) || name,
+        label: clipLabel(text, 60) || name,
         magnitude: text.length,
         data: payload as Record<string, unknown>,
         color: NODE_COLORS.tool,
@@ -162,7 +173,7 @@ export function wsToVizEvent(wsType: string, payload: Record<string, unknown>): 
         timestamp: Date.now(),
         source: 'leader',
         target,
-        label: task.slice(0, 80) || `Delegating to ${target}`,
+        label: clipLabel(task, 80) || `Delegating to ${target}`,
         magnitude: 1,
         data: payload as Record<string, unknown>,
         color: NODE_COLORS.agent,
@@ -178,11 +189,12 @@ export function wsToVizEvent(wsType: string, payload: Record<string, unknown>): 
         timestamp: Date.now(),
         source: target,
         target: 'leader',
-        label: (
+        label: clipLabel(
           (payload.summary as string) ??
-          (payload.status as string) ??
-          'delegate completed'
-        ).slice(0, 80),
+            (payload.status as string) ??
+            'delegate completed',
+          80,
+        ),
         magnitude: (payload.durationMs as number) ?? 1,
         data: payload as Record<string, unknown>,
         color: ok ? NODE_COLORS.agent : NODE_COLORS.error,
@@ -259,7 +271,7 @@ export function wsToVizEvent(wsType: string, payload: Record<string, unknown>): 
             source: agentId,
             target: 'session',
             label:
-              ((payload.partialText as string) ?? '').slice(0, 80) ||
+              clipLabel((payload.partialText as string) ?? '', 80) ||
               `iter ${(payload.iteration as number) ?? 0}`,
             magnitude: (payload.costUsd as number) ?? 0,
             data: payload as Record<string, unknown>,
@@ -378,7 +390,7 @@ export function wsToVizEvent(wsType: string, payload: Record<string, unknown>): 
         timestamp: Date.now(),
         source: 'compactor',
         target: 'session',
-        label: message.slice(0, 80),
+        label: clipLabel(message, 80),
         magnitude: (payload.tokens as number) ?? 1,
         data: payload as Record<string, unknown>,
         color: NODE_COLORS.error,

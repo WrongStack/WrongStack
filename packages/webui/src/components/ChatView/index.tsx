@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Bot, ChevronDown, ChevronUp, Square } from 'lucide-react';
+import { ArrowDown, ArrowUp, Bot, ChevronDown, ChevronUp, Loader2, Square } from 'lucide-react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { VList } from 'virtua';
 import { MemoryInjectorPanel } from '@/components/MemoryManager/MemoryInjectorPanel';
@@ -6,6 +6,8 @@ import { useIsFullChrome } from '@/hooks/useChromeLevel';
 import { useAppTranslation } from '@/i18n';
 import { agentBelongsToSession } from '@/lib/agent-session';
 import { invokePortableCommand } from '@/lib/portable-command-rpc';
+import { getToolVisual } from '@/lib/tool-icon';
+import { summarizeToolInput, toolDisplayName } from '@/lib/tool-summary';
 import { cn } from '@/lib/utils';
 import { getWSClient } from '@/lib/ws-client';
 import {
@@ -390,34 +392,68 @@ export function ChatView() {
                 <ThinkingBubble />
 
                 {/* Running status bubble */}
-                {state.isLoading && (
-                  <div className="flex gap-3 animate-message">
-                    <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-accent text-accent-foreground ring-2 ring-offset-2 ring-offset-background ring-accent/20">
-                      <Bot className="h-4 w-4" />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <div className="rounded-lg px-4 py-3 bg-card border border-border/70 text-foreground shadow-sm">
-                        <div className="flex items-center gap-3 text-sm">
-                          <span className="flex gap-1">
-                            <span className="h-1.5 w-1.5 rounded-full bg-primary/70 animate-bounce [animation-delay:-0.3s]" />
-                            <span className="h-1.5 w-1.5 rounded-full bg-primary/70 animate-bounce [animation-delay:-0.15s]" />
-                            <span className="h-1.5 w-1.5 rounded-full bg-primary/70 animate-bounce" />
-                          </span>
-                          <span className="text-foreground/90">{state.runningStatus.label}</span>
-                          <span className="text-xs text-muted-foreground tabular-nums">
-                            {state.runningStatus.elapsed}
-                          </span>
-                          {state.iteration && (
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                              · iter {state.iteration.index}
-                              {state.iteration.max > 0 ? `/${state.iteration.max}` : ''}
-                            </span>
-                          )}
+                {state.isLoading &&
+                  (() => {
+                    const activeTool = [...state.messages]
+                      .reverse()
+                      .find((m) => m.role === 'tool' && m.toolResult === undefined);
+                    const activeToolName = activeTool?.toolName ?? '';
+                    const activeToolVisual = activeTool ? getToolVisual(activeToolName) : null;
+                    const activeToolHint = activeTool
+                      ? summarizeToolInput(activeToolName, activeTool.toolInput)
+                      : '';
+                    return (
+                      <div className="flex gap-3 animate-message">
+                        <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-accent text-accent-foreground ring-2 ring-offset-2 ring-offset-background ring-accent/20">
+                          <Bot className="h-4 w-4" />
+                        </div>
+                        <div className="flex flex-col gap-1.5 min-w-0 max-w-[85%] sm:max-w-[52rem]">
+                          <div className="rounded-xl px-4 py-2.5 bg-card border border-border/70 text-foreground shadow-sm">
+                            <div className="flex flex-wrap items-center gap-2.5 text-sm">
+                              <span className="flex gap-1">
+                                <span className="h-1.5 w-1.5 rounded-full bg-primary/70 animate-bounce [animation-delay:-0.3s]" />
+                                <span className="h-1.5 w-1.5 rounded-full bg-primary/70 animate-bounce [animation-delay:-0.15s]" />
+                                <span className="h-1.5 w-1.5 rounded-full bg-primary/70 animate-bounce" />
+                              </span>
+                              <span className="font-medium text-foreground/90">
+                                {state.runningStatus.label}
+                              </span>
+                              <span className="text-xs text-muted-foreground tabular-nums">
+                                {state.runningStatus.elapsed}
+                              </span>
+                              {state.iteration && (
+                                <span className="text-xs text-muted-foreground tabular-nums">
+                                  · iter {state.iteration.index}
+                                  {state.iteration.max > 0 ? `/${state.iteration.max}` : ''}
+                                </span>
+                              )}
+                            </div>
+                            {activeTool && activeToolVisual && (
+                              <div className="mt-1.5 flex items-center gap-1.5 font-mono text-xs text-muted-foreground min-w-0">
+                                <Loader2
+                                  className="h-3 w-3 shrink-0 animate-spin text-warning"
+                                  aria-hidden="true"
+                                />
+                                <activeToolVisual.Icon
+                                  className="h-3 w-3 shrink-0"
+                                  style={{ color: activeToolVisual.color }}
+                                  aria-hidden="true"
+                                />
+                                <span className="font-medium text-foreground/85 shrink-0">
+                                  {toolDisplayName(activeToolName, activeTool.toolInput)}
+                                </span>
+                                {activeToolHint && (
+                                  <code className="truncate text-muted-foreground/80">
+                                    {activeToolHint}
+                                  </code>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </div>
-                )}
+                    );
+                  })()}
               </div>
             </VList>
           )}

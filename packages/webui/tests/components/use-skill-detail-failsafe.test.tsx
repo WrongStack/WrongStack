@@ -1,11 +1,14 @@
 /**
- * Regression guard: the skill save/uninstall ws exchanges must be
- * failure-safe. `handleSaveEdit` and `handleUninstallSkill` register one-shot
+ * Regression guard: the skill save/uninstall/update-check ws exchanges must
+ * be failure-safe. `handleSaveEdit` and `handleUninstallSkill` register one-shot
  * ack handlers; a lost reply (server restart, socket drop) or a throwing send
  * used to leave `editSaving`/`uninstalling` stuck true forever with the
  * listener leaked (bug-hunt r64, 2026-10-07). Both exchanges now carry a
  * 15s fail-safe timeout and a throw guard, mirroring the content fetch's own
- * timeout protection in the same hook.
+ * timeout protection in the same hook. `handleCheckForUpdates` had the same
+ * fire-and-forget hole for the `skills.updated` frame (bug-hunt r4,
+ * 2026-12-06): it now carries a 30s fail-safe matching SkillsList's refresh
+ * protection for that same frame, cancelled on reply/unmount.
  */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,6 +51,7 @@ function makeClient(editSkillImpl?: () => void) {
     send: vi.fn(),
     editSkill: vi.fn(editSkillImpl),
     uninstallSkill: vi.fn(),
+    checkForUpdates: vi.fn(),
   };
   return { client, registered };
 }
@@ -67,7 +71,7 @@ async function renderSkillHook(client: Record<string, unknown>) {
   await act(async () => {
     rendered.result.current.setEditContent('new body');
   });
-  return { result: rendered.result };
+  return { result: rendered.result, unmount: rendered.unmount };
 }
 
 describe('useSkillDetail — save/uninstall exchanges are failure-safe', () => {
@@ -165,5 +169,84 @@ describe('useSkillDetail — save/uninstall exchanges are failure-safe', () => {
     });
     expect(registered['skills.uninstalled']).toBeUndefined();
     expect(result.current.uninstalling).toBe(false);
+  });
+});
+
+describe('useSkillDetail — update check is failure-safe (lost skills.updated frame)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    useUIStore.setState({ skillsState: undefined } as never);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('a never-arriving skills.updated frame fires the fail-safe and surfaces an error', async () => {
+    const { client } = makeClient();
+    const { result } = await renderSkillHook(client);
+    await act(async () => {
+      result.current.handleCheckForUpdates();
+    });
+    expect(client.checkForUpdates).toHaveBeenCalledTimes(1);
+    expect(result.current.checkingForUpdates).toBe(true);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31_000);
+    });
+    expect(result.current.checkingForUpdates).toBe(false);
+    expect(result.current.updateResult?.errors?.length).toBeGreaterThan(0);
+  });
+
+  it('a throwing checkForUpdates clears the spinner and surfaces the error', async () => {
+    const { client } = makeClient();
+    client.checkForUpdates.mockImplementation(() => {
+      throw new Error('boom');
+    });
+    const { result } = await renderSkillHook(client);
+    let caught: unknown;
+    await act(async () => {
+      try {
+        result.current.handleCheckForUpdates();
+      } catch (err) {
+        caught = err;
+      }
+    });
+    expect(caught).toBeUndefined();
+    expect(result.current.checkingForUpdates).toBe(false);
+    expect(result.current.updateResult?.errors?.[0]?.error).toContain('boom');
+  });
+
+  it('a real reply cancels the fail-safe so a late timeout cannot overwrite it', async () => {
+    const { client, registered } = makeClient();
+    const { result } = await renderSkillHook(client);
+    await act(async () => {
+      result.current.handleCheckForUpdates();
+    });
+    await act(async () => {
+      registered['skills.updated']?.({
+        payload: { success: true, error: null, updated: [], unchanged: ['demo-skill'], errors: [] },
+      });
+    });
+    expect(result.current.checkingForUpdates).toBe(false);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31_000);
+    });
+    expect(result.current.updateResult?.unchanged).toEqual(['demo-skill']);
+    expect(result.current.updateResult?.errors).toEqual([]);
+  });
+
+  it('unmount during a pending check clears the fail-safe timer', async () => {
+    const { client } = makeClient();
+    const { result, unmount } = await renderSkillHook(client);
+    await act(async () => {
+      result.current.handleCheckForUpdates();
+    });
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    unmount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31_000);
+    });
+    expect(errSpy).not.toHaveBeenCalled();
+    errSpy.mockRestore();
   });
 });

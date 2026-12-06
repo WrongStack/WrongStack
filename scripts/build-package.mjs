@@ -526,6 +526,12 @@ const profiles = {
   '@wrongstack/security-scanner': standard(['@wrongstack/core']),
   '@wrongstack/techstack': standard(['@wrongstack/core', '@wrongstack/tools']),
   '@wrongstack/requirement-intake': standard(['@wrongstack/core']),
+  '@wrongstack/loom': {
+    // `edit` is browser-safe (yaml only): the WebUI and desktop editors import
+    // `@wrongstack/loom/edit` without the node-bound engine. Keep the `/index` tail.
+    entries: { index: 'src/index.ts', 'edit/index': 'src/edit/index.ts' },
+    external: ['@wrongstack/primitives', 'yaml'],
+  },
   '@wrongstack/telegram': standard(['@wrongstack/core']),
   '@wrongstack/webui-protocol': {
     // `frame-resume` has no imports: `@wrongstack/client` bundles it without

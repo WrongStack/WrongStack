@@ -123,6 +123,37 @@ describe('agentTranscriptToChatMessages', () => {
       expect(failed?.toolResult).toBe('boom');
     });
 
+    it('does not present a summary-only result as tool output', () => {
+      const [tool] = agentTranscriptToChatMessages([
+        entry({ kind: 'tool_use', content: 'write({"f":"a"})\n{"f":"a"}', toolName: 'write' }),
+        // The producer emits this exact shape when a tool produced no output
+        // (packages/coordination/src/agent-monitor.ts, _formatToolResult).
+        entry({ kind: 'tool_result', content: 'Completed write (7ms)', toolName: 'write' }),
+      ]);
+
+      // The summary is metadata: showing it as output invents a reply from a
+      // tool that printed nothing, while duration still needs to be readable.
+      expect(tool?.toolResult).toBeUndefined();
+      expect(tool?.toolDurationMs).toBe(7);
+      expect(tool?.isError).toBe(false);
+    });
+
+    it('marks a summary-only failure as an error without inventing output', () => {
+      const [tool] = agentTranscriptToChatMessages([
+        entry({ kind: 'tool_use', content: 'write({"f":"b"})\n{"f":"b"}', toolName: 'write' }),
+        entry({
+          kind: 'tool_result',
+          content: 'Failed write (3ms)',
+          toolName: 'write',
+          toolOk: false,
+        }),
+      ]);
+
+      expect(tool?.toolResult).toBeUndefined();
+      expect(tool?.isError).toBe(true);
+      expect(tool?.toolDurationMs).toBe(3);
+    });
+
     it('leaves a call with no result in-flight', () => {
       const messages = agentTranscriptToChatMessages([
         entry({

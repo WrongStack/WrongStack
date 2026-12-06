@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 559,
-      "typeOnly": 402,
-      "runtimeOrMixed": 189
+      "files": 561,
+      "typeOnly": 403,
+      "runtimeOrMixed": 190
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -39,9 +39,9 @@
       "runtimeOrMixed": 17
     },
     "@wrongstack/core/execution": {
-      "files": 115,
+      "files": 116,
       "typeOnly": 25,
-      "runtimeOrMixed": 104
+      "runtimeOrMixed": 105
     },
     "@wrongstack/core/execution/refine-decisions": {
       "files": 2,
@@ -124,8 +124,8 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 311,
-      "typeOnly": 29,
+      "files": 312,
+      "typeOnly": 30,
       "runtimeOrMixed": 285
     },
     "@wrongstack/core/session-catalog": {
@@ -139,9 +139,9 @@
       "runtimeOrMixed": 6
     },
     "@wrongstack/core/skills": {
-      "files": 40,
+      "files": 45,
       "typeOnly": 6,
-      "runtimeOrMixed": 36
+      "runtimeOrMixed": 41
     },
     "@wrongstack/core/statusline": {
       "files": 27,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1058,
+      "files": 1062,
       "typeOnly": 79,
-      "runtimeOrMixed": 1014
+      "runtimeOrMixed": 1018
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -184,9 +184,9 @@
       "runtimeOrMixed": 16
     },
     "@wrongstack/core/utils/ip-guard": {
-      "files": 2,
+      "files": 3,
       "typeOnly": 0,
-      "runtimeOrMixed": 2
+      "runtimeOrMixed": 3
     },
     "@wrongstack/core/utils/next-steps": {
       "files": 4,
@@ -410,6 +410,12 @@
       "file": "packages/cli/src/acp-model-option.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/src/acp-picker-host.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -954,6 +960,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/cli/tests/codex-prompt-prefix-stability.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/tests/concept-summarizer-crux.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -4190,6 +4202,12 @@
       "file": "packages/cli/tests/remaining-entrypoints-smoke.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/cli/tests/skills-dir-flag.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/execution",
@@ -9461,6 +9479,12 @@
     },
     {
       "specifier": "@wrongstack/core/security",
+      "file": "packages/webui-server/src/server/loom-route-context.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/security",
       "file": "packages/webui-server/src/server/mcp-auth-handlers.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -9971,6 +9995,12 @@
     },
     {
       "specifier": "@wrongstack/core/skills",
+      "file": "packages/cli/src/boot/skills-dir-flag.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/skills",
       "file": "packages/cli/src/boot/tui-project-switch.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -9995,7 +10025,19 @@
     },
     {
       "specifier": "@wrongstack/core/skills",
+      "file": "packages/cli/src/subcommands/handlers/loom-host.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/skills",
       "file": "packages/cli/src/subcommands/handlers/skill-suggest.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/skills",
+      "file": "packages/cli/src/subcommands/handlers/tools-skills.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -10037,6 +10079,12 @@
     },
     {
       "specifier": "@wrongstack/core/skills",
+      "file": "packages/cli/tests/skills-dir-flag.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/skills",
       "file": "packages/coordination/tests/runtime-capability-manifest.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -10062,6 +10110,12 @@
     {
       "specifier": "@wrongstack/core/skills",
       "file": "packages/runtime/src/acp-leader/acp-leader-skills.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/skills",
+      "file": "packages/runtime/src/container.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -14771,6 +14825,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/tests/skills-dir-flag.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/slash-context-residency.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -15360,6 +15420,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/fleet/src/acp-project-mcp-gateway.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/fleet/src/acp-runtime-config.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -16412,6 +16478,12 @@
       "file": "packages/runtime/tests/acp-registry-discovery.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/runtime/tests/container.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/utils",
@@ -18059,6 +18131,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/src/server/loom-host.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/webui-server/src/server/management-tools.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -18882,6 +18960,12 @@
     {
       "specifier": "@wrongstack/core/utils/expect-defined",
       "file": "packages/webui/tests/components/subagent-chat-tabs.test.tsx",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils/ip-guard",
+      "file": "packages/cli/src/subcommands/handlers/loom-host.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

@@ -1,3 +1,4 @@
+import type { AcpNativeModeSelector, AcpRuntimeCommand } from '../../types/acp-runtime.js';
 import type { ContentBlock } from '../../types/blocks.js';
 import type { ChroniclePromptManifest } from '../../types/chronicle-prompt-manifest.js';
 import type { AgentContext } from '../../types/context.js';
@@ -92,6 +93,18 @@ export interface ProviderEventMap {
     ctx: AgentContext;
     todos: TodoItem[];
     revision: number;
+  };
+  /** Fired when a live ACP leader session updates its native modes (`current_mode_update` / `config_option_update`). */
+  'provider.acp_mode_updated': {
+    sessionId: string;
+    agentId: string;
+    modes: AcpNativeModeSelector[];
+  };
+  /** Fired when a live ACP leader session advertises updated native slash commands (`available_commands_update`). */
+  'provider.acp_commands_updated': {
+    sessionId: string;
+    agentId: string;
+    commands: AcpRuntimeCommand[];
   };
   /**
    * Model output a provider measured but never streamed as text: an external

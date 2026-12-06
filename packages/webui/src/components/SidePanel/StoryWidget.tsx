@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowUpRight, ChartNoAxesCombined } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useAppTranslation } from '@/i18n';
+import { agentBelongsToSession } from '@/lib/agent-session';
 import { cn } from '@/lib/utils';
 import { EMPTY_LANE, useChatLanes } from '@/stores/chat-lanes';
 import { useFleetStore } from '@/stores/fleet-store';
@@ -34,7 +35,10 @@ export function StoryWidget({ collapseOnOpen = false }: { collapseOnOpen?: boole
   const workers = useMemo(
     () =>
       [...agents.values()].filter(
-        (agent) => Boolean(sessionId) && agent.sessionId === sessionId && !agent.isLeader,
+        (agent) =>
+          Boolean(sessionId) &&
+          agentBelongsToSession(agent.sessionId, sessionId) &&
+          !agent.isLeader,
       ),
     [agents, sessionId],
   );
@@ -44,9 +48,23 @@ export function StoryWidget({ collapseOnOpen = false }: { collapseOnOpen?: boole
   useEffect(() => {
     setNow(Date.now());
     if (!sessionId) return;
-    const timer = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(timer);
-  }, [sessionId]);
+    // Seconds are shown below a minute, so poll at 1s while the age is young
+    // and fall back to a 30s refresh once the reading is in minutes. A fixed
+    // 30s timer made a fresh session display a stale "5s" for half a minute.
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      const elapsed = startedAt ? Date.now() - startedAt : 0;
+      timer = setTimeout(
+        () => {
+          setNow(Date.now());
+          schedule();
+        },
+        elapsed < 60_000 ? 1000 : 30_000,
+      );
+    };
+    schedule();
+    return () => clearTimeout(timer);
+  }, [sessionId, startedAt]);
   const bars = useMemo(() => {
     const times = [...executions.values()]
       .map((call) => call.startedAt)
@@ -87,7 +105,7 @@ export function StoryWidget({ collapseOnOpen = false }: { collapseOnOpen?: boole
             <ChartNoAxesCombined size={15} className="shrink-0 text-info" />
           )}
           <span className="text-xs font-semibold">
-            {inStory ? t('activity:storyWidget.back') : 'Story'}
+            {inStory ? t('activity:storyWidget.back') : t('activity:storyWidget.title', 'Story')}
           </span>
           <span className="ml-auto flex items-center gap-1 text-[10px] text-muted-foreground">
             {working && <span className="h-1.5 w-1.5 rounded-full bg-success" />}

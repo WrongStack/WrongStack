@@ -12,6 +12,7 @@ export type AcpRuntimeRequest = (
   agentId: string,
   values: AcpRuntimeValues,
   skipUnavailable?: boolean,
+  bypassCache?: boolean,
 ) => Promise<AcpRuntimeOptionsResult>;
 
 export type AcpModeRequest = (
@@ -150,14 +151,14 @@ export function useAcpRuntime({
     }
   };
 
-  const load = async (next: AcpRuntimeValues, save: boolean) => {
+  const load = async (next: AcpRuntimeValues, save: boolean, bypassCache = false) => {
     const version = ++sequence.current;
     setBusy(true);
     setSaving(save);
     setPendingValues(save ? next : undefined);
     setError('');
     try {
-      const response = await request(agentId, next, !save);
+      const response = await request(agentId, next, !save, bypassCache);
       if (sequence.current !== version) return;
       if (save) await onChange(next);
       if (sequence.current === version) {

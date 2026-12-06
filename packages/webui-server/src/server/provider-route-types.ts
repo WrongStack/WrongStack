@@ -104,6 +104,8 @@ export interface ProviderRouteHandlers {
         agentId: string,
         values: Record<string, string>,
         skipUnavailable?: boolean,
+        bypassCache?: boolean,
+        cacheOnly?: boolean,
       ) => Promise<unknown>)
     | undefined;
   acpMode?:

@@ -5,17 +5,19 @@ import {
   Check,
   ChevronDown,
   LoaderCircle,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   ShieldOff,
   ShieldQuestion,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAppTranslation } from '@/i18n';
 import { requestAcpMode } from '@/lib/acp-runtime';
 import { cn } from '@/lib/utils';
+import { getWSClient } from '@/lib/ws-client';
 import { acpModeKey, useAcpModeStore } from '@/stores/acp-mode-store';
 import { useLocalPrefs } from '@/stores/local-prefs';
 import { ChipPanel } from './chip-panel';
@@ -49,11 +51,18 @@ function worse(a: AcpModeRisk | undefined, b: AcpModeRisk | undefined): AcpModeR
  */
 function currentMode(agentId: string, modes: AcpNativeModeSelector[] | undefined) {
   if (!modes) return undefined;
-  const selector = modes[0];
-  const name = selector
-    ? (selector.options.find((choice) => choice.value === selector.currentValue)?.name ??
-      selector.currentValue)
-    : undefined;
+  const parts = modes
+    .map((selector, index) => {
+      const matched =
+        selector.options.find((choice) => choice.value === selector.currentValue)?.name ??
+        selector.currentValue;
+      // Show the primary mode always; show secondary selectors (e.g. Codex collaboration_mode)
+      // when they are set to a non-default value like "plan".
+      if (index > 0 && selector.currentValue.toLowerCase() === 'default') return '';
+      return matched;
+    })
+    .filter(Boolean);
+  const name = parts.length > 0 ? parts.join(' · ') : undefined;
   const risk = modes.reduce<AcpModeRisk | undefined>(
     (worst, each) => worse(worst, acpModeRisk(agentId, each.currentValue)),
     undefined,
@@ -131,6 +140,18 @@ export function ComposerPermissionChip({
       setModeBusy(false);
     }
   };
+
+  // Quietly prefetch the active ACP agent's native mode once per (session, agent)
+  // while connected, so the chip displays the real mode instead of "agent mode not read".
+  const prefetchedModeKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!acpAgentId || !sessionId || modes !== undefined) return;
+    const key = acpModeKey(sessionId, acpAgentId);
+    if (prefetchedModeKeyRef.current === key) return;
+    if (getWSClient().status.state !== 'open') return;
+    prefetchedModeKeyRef.current = key;
+    void requestAcpMode(acpAgentId, sessionId).catch(() => undefined);
+  }, [acpAgentId, modes, sessionId]);
 
   return (
     <span
@@ -221,13 +242,28 @@ export function ComposerPermissionChip({
             })}
           </section>
           {acpAgentId && (
-            <section className="grid gap-0.5" aria-busy={modeBusy}>
-              <h3 className="flex items-center gap-1.5 px-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {t('chat:composerChips.agentMode', {
-                  defaultValue: '{{agent}} mode',
-                  agent: acpAgentName(acpAgentId),
-                })}
-                {modeBusy && <LoaderCircle className="h-3 w-3 animate-spin" aria-hidden="true" />}
+            <section className="grid gap-1" aria-busy={modeBusy}>
+              <h3 className="flex items-center justify-between gap-1.5 px-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  {t('chat:composerChips.agentMode', {
+                    defaultValue: '{{agent}} mode',
+                    agent: acpAgentName(acpAgentId),
+                  })}
+                  {modeBusy && <LoaderCircle className="h-3 w-3 animate-spin" aria-hidden="true" />}
+                </span>
+                <button
+                  type="button"
+                  disabled={modeBusy || !sessionId}
+                  onClick={() => void readModes()}
+                  title={t('activity:acp.runtimeRefresh', { defaultValue: 'Refresh' })}
+                  aria-label={t('activity:acp.runtimeRefresh', { defaultValue: 'Refresh' })}
+                  className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={cn('h-3 w-3', modeBusy && 'animate-spin')}
+                    aria-hidden="true"
+                  />
+                </button>
               </h3>
               {modes?.length === 0 && !modeBusy && (
                 <p className="px-1.5 text-[11px] text-muted-foreground">
@@ -238,47 +274,66 @@ export function ComposerPermissionChip({
               )}
               {modes?.map((selector) => {
                 const selectable = new Set(selector.selectableValues);
-                return selector.options.map((choice) => {
-                  const active = choice.value === selector.currentValue;
-                  const choiceRisk = acpModeRisk(acpAgentId, choice.value);
-                  return (
-                    <button
-                      key={`${selector.id}:${choice.value}`}
-                      type="button"
-                      aria-pressed={active}
-                      disabled={modeBusy || !selectable.has(choice.value)}
-                      title={
-                        selectable.has(choice.value)
-                          ? undefined
-                          : t('chat:composerChips.agentModeManaged', {
-                              defaultValue: 'WrongStack cannot switch to this mode.',
-                            })
-                      }
-                      onClick={() => {
-                        if (!active) void readModes({ optionId: selector.id, value: choice.value });
-                      }}
-                      className={cn(
-                        'flex items-center gap-2 px-1.5 py-1.5 text-left text-xs hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-                        active && 'bg-accent/40',
-                      )}
-                    >
-                      <span className="min-w-0 flex-1 break-words font-medium">{choice.name}</span>
-                      {choiceRisk === 'danger' && (
-                        <span className="shrink-0 border border-destructive/50 bg-destructive/10 px-1 text-[10px] text-destructive">
-                          {t('chat:composerChips.skipsPrompts', { defaultValue: 'Skips prompts' })}
-                        </span>
-                      )}
-                      {choiceRisk === 'caution' && (
-                        <span className="shrink-0 border border-warning/50 bg-warning/10 px-1 text-[10px] text-warning">
-                          {t('chat:composerChips.fewerPrompts', { defaultValue: 'Fewer prompts' })}
-                        </span>
-                      )}
-                      {active && (
-                        <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                      )}
-                    </button>
-                  );
-                });
+                return (
+                  <div key={selector.id} className="grid gap-0.5">
+                    {modes.length > 1 && (
+                      <span className="px-1.5 pt-1 text-[10px] font-medium text-muted-foreground/85">
+                        {selector.name}
+                      </span>
+                    )}
+                    {selector.options.map((choice) => {
+                      const active = choice.value === selector.currentValue;
+                      const choiceRisk = acpModeRisk(acpAgentId, choice.value);
+                      return (
+                        <button
+                          key={`${selector.id}:${choice.value}`}
+                          type="button"
+                          aria-pressed={active}
+                          disabled={modeBusy || !selectable.has(choice.value)}
+                          title={
+                            selectable.has(choice.value)
+                              ? undefined
+                              : t('chat:composerChips.agentModeManaged', {
+                                  defaultValue: 'WrongStack cannot switch to this mode.',
+                                })
+                          }
+                          onClick={() => {
+                            if (!active)
+                              void readModes({ optionId: selector.id, value: choice.value });
+                          }}
+                          className={cn(
+                            'flex items-center gap-2 px-1.5 py-1.5 text-left text-xs hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+                            active && 'bg-accent/40',
+                          )}
+                        >
+                          <span className="min-w-0 flex-1 break-words font-medium">
+                            {choice.name}
+                          </span>
+                          {choiceRisk === 'danger' && (
+                            <span className="shrink-0 border border-destructive/50 bg-destructive/10 px-1 text-[10px] text-destructive">
+                              {t('chat:composerChips.skipsPrompts', {
+                                defaultValue: 'Skips prompts',
+                              })}
+                            </span>
+                          )}
+                          {choiceRisk === 'caution' && (
+                            <span className="shrink-0 border border-warning/50 bg-warning/10 px-1 text-[10px] text-warning">
+                              {t('chat:composerChips.fewerPrompts', {
+                                defaultValue: 'Fewer prompts',
+                              })}
+                            </span>
+                          )}
+                          {active && (
+                            <Check
+                              className="h-3.5 w-3.5 shrink-0 text-primary"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
               })}
               {modeError && (
                 <p role="alert" className="px-1.5 text-[11px] text-destructive">

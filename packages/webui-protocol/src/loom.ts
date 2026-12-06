@@ -1,0 +1,510 @@
+/**
+ * Loom pipelines in the WebUI and desktop (design `docs/designs/loom-design.md` §8).
+ *
+ * The server is a reader: it serves the library, the run journals and live
+ * journal lines. Every change to a run (start, resume, pause, cancel, retry,
+ * approve) is carried out by a `wstack loom` process, so trust approval, leases
+ * and tool grants stay in one place.
+ *
+ * Client → server:
+ * - `loom.state.get`: library, runs and waiting approvals (`loom.state`).
+ * - `loom.pipeline.get {ref}`: one pipeline's graph and inputs (`loom.pipeline`).
+ * - `loom.run.get {runId}`: one run with its graph and journal (`loom.run.snapshot`).
+ * - `loom.run.start {ref, inputs, allow?}`, `loom.run.resume|pause|cancel {runId}`,
+ *   `loom.run.retry {runId, node?}`, `loom.run.approve {runId, choice}`
+ *   (and `loom.run.skip`, see loom-library.ts):
+ *   answered by `loom.run.action`.
+ *
+ * Server → client (project-wide, never session-stamped):
+ * - `loom.state` again whenever a run's status changes.
+ * - `loom.run.event {runId, event}` for every journal line of a live run.
+ * - `loom.error {request, message}` when a request cannot be served.
+ *
+ * Browser-safe: no Node imports.
+ */
+
+export const CLIENT_LOOM_MESSAGE_TYPES = [
+  'loom.state.get',
+  'loom.pipeline.get',
+  'loom.run.get',
+  'loom.run.start',
+  'loom.run.resume',
+  'loom.run.pause',
+  'loom.run.cancel',
+  'loom.run.retry',
+  'loom.run.approve',
+] as const;
+
+export const SERVER_LOOM_MESSAGE_TYPES = [
+  'loom.state',
+  'loom.pipeline',
+  'loom.run.snapshot',
+  'loom.run.event',
+  'loom.run.action',
+  'loom.error',
+] as const;
+
+export type LoomRunStatus =
+  | 'running'
+  | 'waiting'
+  | 'success'
+  | 'failure'
+  | 'cancelled'
+  | 'interrupted';
+
+export interface LoomLibraryEntry {
+  kind: 'pipeline' | 'profile' | 'prompt';
+  /** `tier:id`. */
+  ref: string;
+  tier: 'bundled' | 'user' | 'project';
+  id: string;
+  title?: string | undefined;
+  description?: string | undefined;
+  tags?: string[] | undefined;
+  /** Project items run only after `wstack loom trust`. */
+  trusted?: boolean | undefined;
+}
+
+export interface LoomRunSummary {
+  runId: string;
+  pipelineId: string;
+  status: LoomRunStatus;
+  /** A process holds the run's lock right now. */
+  live: boolean;
+  trigger: { kind: string; detail?: string | undefined };
+  createdAt: string;
+  updatedAt: string;
+  costUsd?: number | undefined;
+  error?: { kind: string; message: string } | undefined;
+  /** Set on child runs (pipeline/map nodes). */
+  parentRunId?: string | undefined;
+}
+
+export interface LoomApprovalView {
+  runId: string;
+  pipelineId: string;
+  node: string;
+  message: string;
+  options: string[];
+  expiresAt?: string | undefined;
+}
+
+export interface LoomState {
+  /** False when this host cannot run `wstack loom` (no usable CLI). */
+  available: boolean;
+  unavailableReason?: string | undefined;
+  library: LoomLibraryEntry[];
+  runs: LoomRunSummary[];
+  approvals: LoomApprovalView[];
+}
+
+export interface LoomGraphNode {
+  id: string;
+  type: string;
+  description?: string | undefined;
+}
+
+export interface LoomGraphEdge {
+  from: string;
+  to: string;
+  when?: string | undefined;
+  loopMax?: string | number | undefined;
+}
+
+export interface LoomGraph {
+  entry: string;
+  nodes: LoomGraphNode[];
+  edges: LoomGraphEdge[];
+}
+
+export interface LoomInputView {
+  name: string;
+  type: string;
+  required: boolean;
+  default?: unknown;
+  description?: string | undefined;
+}
+
+export interface LoomPipelineView {
+  ref: string;
+  graph: LoomGraph;
+  inputs: LoomInputView[];
+  /** Validation problems, formatted. */
+  issues: string[];
+}
+
+/** One journal line, with large values cut by the server. */
+export interface LoomEventView {
+  seq: number;
+  at: string;
+  type: string;
+  [key: string]: unknown;
+}
+
+export interface LoomRunSnapshot {
+  run: LoomRunSummary;
+  graph: LoomGraph;
+  events: LoomEventView[];
+  /** True when older journal lines were left out. */
+  truncated: boolean;
+}
+
+export interface LoomRunEventFrame {
+  runId: string;
+  event: LoomEventView;
+}
+
+export type LoomRunAction = 'start' | 'resume' | 'pause' | 'cancel' | 'retry' | 'approve' | 'skip';
+
+export interface LoomRunActionResult {
+  action: LoomRunAction;
+  runId: string;
+  ok: boolean;
+  message: string;
+}
+
+/** Most journal lines a snapshot carries; the newest are kept. */
+export const LOOM_SNAPSHOT_MAX_EVENTS = 2_000;
+/** Longest string a journal value keeps in a frame. */
+export const LOOM_FRAME_MAX_STRING = 4_000;
+
+// ---------------------------------------------------------------------------
+// Parsing (frames come from the network: keep only well-formed parts)
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function str(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+const STATUSES: ReadonlySet<string> = new Set([
+  'running',
+  'waiting',
+  'success',
+  'failure',
+  'cancelled',
+  'interrupted',
+]);
+
+function parseRun(raw: unknown): LoomRunSummary | null {
+  if (!isRecord(raw)) return null;
+  const runId = str(raw['runId']);
+  const pipelineId = str(raw['pipelineId']);
+  const status = str(raw['status']);
+  if (!runId || !pipelineId || !status || !STATUSES.has(status)) return null;
+  const trigger = isRecord(raw['trigger']) ? raw['trigger'] : {};
+  const error = isRecord(raw['error']) ? raw['error'] : undefined;
+  return {
+    runId,
+    pipelineId,
+    status: status as LoomRunStatus,
+    live: raw['live'] === true,
+    trigger: { kind: str(trigger['kind']) ?? 'manual', detail: str(trigger['detail']) },
+    createdAt: str(raw['createdAt']) ?? '',
+    updatedAt: str(raw['updatedAt']) ?? '',
+    costUsd: typeof raw['costUsd'] === 'number' ? raw['costUsd'] : undefined,
+    error: error
+      ? { kind: str(error['kind']) ?? 'error', message: str(error['message']) ?? '' }
+      : undefined,
+    parentRunId: str(raw['parentRunId']),
+  };
+}
+
+function parseGraph(raw: unknown): LoomGraph {
+  if (!isRecord(raw)) return { entry: '', nodes: [], edges: [] };
+  const nodes: LoomGraphNode[] = [];
+  for (const n of Array.isArray(raw['nodes']) ? raw['nodes'] : []) {
+    if (isRecord(n) && str(n['id']) && str(n['type'])) {
+      nodes.push({
+        id: n['id'] as string,
+        type: n['type'] as string,
+        description: str(n['description']),
+      });
+    }
+  }
+  const edges: LoomGraphEdge[] = [];
+  for (const e of Array.isArray(raw['edges']) ? raw['edges'] : []) {
+    if (isRecord(e) && str(e['from']) && str(e['to'])) {
+      const loopMax = e['loopMax'];
+      edges.push({
+        from: e['from'] as string,
+        to: e['to'] as string,
+        when: str(e['when']),
+        loopMax: typeof loopMax === 'string' || typeof loopMax === 'number' ? loopMax : undefined,
+      });
+    }
+  }
+  return { entry: str(raw['entry']) ?? nodes[0]?.id ?? '', nodes, edges };
+}
+
+function parseEvent(raw: unknown): LoomEventView | null {
+  if (!isRecord(raw) || typeof raw['seq'] !== 'number' || !str(raw['type'])) return null;
+  return { ...raw, seq: raw['seq'], at: str(raw['at']) ?? '', type: raw['type'] as string };
+}
+
+export function parseLoomState(payload: unknown): LoomState {
+  const p = isRecord(payload) ? payload : {};
+  const library: LoomLibraryEntry[] = [];
+  for (const raw of Array.isArray(p['library']) ? p['library'] : []) {
+    if (!isRecord(raw)) continue;
+    const kind = str(raw['kind']);
+    const tier = str(raw['tier']);
+    const ref = str(raw['ref']);
+    const id = str(raw['id']);
+    if (
+      (kind === 'pipeline' || kind === 'profile' || kind === 'prompt') &&
+      (tier === 'bundled' || tier === 'user' || tier === 'project') &&
+      ref &&
+      id
+    ) {
+      library.push({
+        kind,
+        tier,
+        ref,
+        id,
+        title: str(raw['title']),
+        description: str(raw['description']),
+        tags: Array.isArray(raw['tags'])
+          ? raw['tags'].filter((t): t is string => typeof t === 'string')
+          : undefined,
+        trusted: typeof raw['trusted'] === 'boolean' ? raw['trusted'] : undefined,
+      });
+    }
+  }
+  const runs = (Array.isArray(p['runs']) ? p['runs'] : [])
+    .map(parseRun)
+    .filter((r): r is LoomRunSummary => r !== null);
+  const approvals: LoomApprovalView[] = [];
+  for (const raw of Array.isArray(p['approvals']) ? p['approvals'] : []) {
+    if (!isRecord(raw)) continue;
+    const runId = str(raw['runId']);
+    const node = str(raw['node']);
+    const options = Array.isArray(raw['options'])
+      ? raw['options'].filter((o): o is string => typeof o === 'string')
+      : [];
+    if (!runId || !node || options.length === 0) continue;
+    approvals.push({
+      runId,
+      node,
+      options,
+      pipelineId: str(raw['pipelineId']) ?? '',
+      message: str(raw['message']) ?? '',
+      expiresAt: str(raw['expiresAt']),
+    });
+  }
+  return {
+    available: p['available'] === true,
+    unavailableReason: str(p['unavailableReason']),
+    library,
+    runs,
+    approvals,
+  };
+}
+
+export function parseLoomRunSnapshot(payload: unknown): LoomRunSnapshot | null {
+  if (!isRecord(payload)) return null;
+  const run = parseRun(payload['run']);
+  if (!run) return null;
+  const events = (Array.isArray(payload['events']) ? payload['events'] : [])
+    .map(parseEvent)
+    .filter((e): e is LoomEventView => e !== null);
+  return {
+    run,
+    graph: parseGraph(payload['graph']),
+    events,
+    truncated: payload['truncated'] === true,
+  };
+}
+
+export function parseLoomRunEvent(payload: unknown): LoomRunEventFrame | null {
+  if (!isRecord(payload)) return null;
+  const runId = str(payload['runId']);
+  const event = parseEvent(payload['event']);
+  return runId && event ? { runId, event } : null;
+}
+
+export function parseLoomPipeline(payload: unknown): LoomPipelineView | null {
+  if (!isRecord(payload) || !str(payload['ref'])) return null;
+  const inputs: LoomInputView[] = [];
+  for (const raw of Array.isArray(payload['inputs']) ? payload['inputs'] : []) {
+    if (isRecord(raw) && str(raw['name']) && str(raw['type'])) {
+      inputs.push({
+        name: raw['name'] as string,
+        type: raw['type'] as string,
+        required: raw['required'] === true,
+        default: raw['default'],
+        description: str(raw['description']),
+      });
+    }
+  }
+  return {
+    ref: payload['ref'] as string,
+    graph: parseGraph(payload['graph']),
+    inputs,
+    issues: Array.isArray(payload['issues'])
+      ? payload['issues'].filter((i): i is string => typeof i === 'string')
+      : [],
+  };
+}
+
+export function parseLoomRunAction(payload: unknown): LoomRunActionResult | null {
+  if (!isRecord(payload)) return null;
+  const action = str(payload['action']);
+  const runId = str(payload['runId']);
+  if (!action || runId === undefined) return null;
+  return {
+    action: action as LoomRunAction,
+    runId,
+    ok: payload['ok'] === true,
+    message: str(payload['message']) ?? '',
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The run view both surfaces draw: node states folded from journal lines.
+
+export type LoomNodeState = 'pending' | 'running' | 'ok' | 'failed' | 'waiting' | 'skipped';
+
+export interface LoomNodeView {
+  state: LoomNodeState;
+  attempt: number;
+  output?: unknown;
+  error?: { kind: string; message: string } | undefined;
+  costUsd?: number | undefined;
+  elapsedMs?: number | undefined;
+}
+
+export interface LoomRunView {
+  status: LoomRunStatus;
+  nodes: Record<string, LoomNodeView>;
+  /** Edge key `from->to` → times taken. */
+  edgesTaken: Record<string, number>;
+  /** Highest journal seq folded in (later frames with a lower seq are ignored). */
+  seq: number;
+  costUsd: number;
+  waiting?: { node: string; message: string; options: string[] } | undefined;
+  error?: { kind: string; message: string } | undefined;
+}
+
+export function emptyLoomRunView(graph: LoomGraph, status: LoomRunStatus = 'running'): LoomRunView {
+  const nodes: Record<string, LoomNodeView> = {};
+  for (const node of graph.nodes) nodes[node.id] = { state: 'pending', attempt: 0 };
+  return { status, nodes, edgesTaken: {}, seq: 0, costUsd: 0 };
+}
+
+function nodeOf(view: LoomRunView, id: string): LoomNodeView {
+  view.nodes[id] ??= { state: 'pending', attempt: 0 };
+  return view.nodes[id] as LoomNodeView;
+}
+
+/** Fold one journal line into the view (pure; returns a new view). */
+export function applyLoomEvent(previous: LoomRunView, event: LoomEventView): LoomRunView {
+  if (event.seq <= previous.seq) return previous;
+  const view: LoomRunView = {
+    ...previous,
+    nodes: { ...previous.nodes },
+    edgesTaken: { ...previous.edgesTaken },
+    seq: event.seq,
+  };
+  const node = typeof event['node'] === 'string' ? event['node'] : undefined;
+  if (node) view.nodes[node] = { ...nodeOf(view, node) };
+  switch (event.type) {
+    case 'node.started':
+      if (node) {
+        const n = nodeOf(view, node);
+        n.state = 'running';
+        n.attempt = typeof event['attempt'] === 'number' ? event['attempt'] : n.attempt + 1;
+        n.error = undefined;
+      }
+      break;
+    case 'node.finished': {
+      if (!node) break;
+      const n = nodeOf(view, node);
+      const result = isRecord(event['result']) ? event['result'] : {};
+      n.state = result['ok'] === true ? 'ok' : 'failed';
+      n.output = result['output'];
+      const error = isRecord(result['error']) ? result['error'] : undefined;
+      n.error = error
+        ? { kind: str(error['kind']) ?? 'error', message: str(error['message']) ?? '' }
+        : undefined;
+      const usage = isRecord(result['usage']) ? result['usage'] : {};
+      n.costUsd = typeof usage['costUsd'] === 'number' ? usage['costUsd'] : undefined;
+      n.elapsedMs = typeof usage['elapsedMs'] === 'number' ? usage['elapsedMs'] : undefined;
+      view.costUsd += n.costUsd ?? 0;
+      break;
+    }
+    case 'approval.requested': {
+      const request = isRecord(event['request']) ? event['request'] : {};
+      const at = str(request['node']);
+      if (at) {
+        view.nodes[at] = { ...nodeOf(view, at), state: 'waiting' };
+        view.waiting = {
+          node: at,
+          message: str(request['message']) ?? '',
+          options: Array.isArray(request['options'])
+            ? request['options'].filter((o): o is string => typeof o === 'string')
+            : [],
+        };
+      }
+      view.status = 'waiting';
+      break;
+    }
+    case 'approval.resolved':
+      view.waiting = undefined;
+      view.status = 'running';
+      if (node) nodeOf(view, node).state = 'running';
+      break;
+    case 'edge.taken': {
+      const key = `${String(event['from'])}->${String(event['to'])}`;
+      view.edgesTaken[key] = (view.edgesTaken[key] ?? 0) + 1;
+      break;
+    }
+    case 'run.resumed':
+      view.status = 'running';
+      break;
+    case 'run.retried':
+      view.status = 'running';
+      view.error = undefined;
+      if (node) nodeOf(view, node).state = 'pending';
+      break;
+    case 'run.skipped': {
+      view.status = 'running';
+      view.error = undefined;
+      if (!node) break;
+      const n = nodeOf(view, node);
+      const result = isRecord(event['result']) ? event['result'] : {};
+      n.state = 'skipped';
+      n.output = result['output'];
+      n.error = undefined;
+      break;
+    }
+    case 'run.finished': {
+      const status = str(event['status']);
+      if (status && STATUSES.has(status)) view.status = status as LoomRunStatus;
+      const error = isRecord(event['error']) ? event['error'] : undefined;
+      view.error = error
+        ? { kind: str(error['kind']) ?? 'error', message: str(error['message']) ?? '' }
+        : undefined;
+      view.waiting = undefined;
+      for (const [id, n] of Object.entries(view.nodes)) {
+        if (n.state === 'running' || n.state === 'waiting') {
+          view.nodes[id] = { ...n, state: view.status === 'success' ? 'ok' : 'failed' };
+        }
+      }
+      break;
+    }
+    default:
+      break;
+  }
+  return view;
+}
+
+/** The view of a whole snapshot. */
+export function loomRunViewOf(snapshot: LoomRunSnapshot): LoomRunView {
+  let view = emptyLoomRunView(snapshot.graph);
+  for (const event of snapshot.events) view = applyLoomEvent(view, event);
+  // The run's own status is the authority (a hard-killed driver writes no line).
+  return { ...view, status: snapshot.run.status, error: snapshot.run.error ?? view.error };
+}

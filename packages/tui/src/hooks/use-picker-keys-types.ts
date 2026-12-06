@@ -84,6 +84,11 @@ export interface PickerKeysHost {
    * leave Enter as a no-op (the picker still navigates, just doesn't apply).
    */
   onThemePickerEnter?: (() => void) | undefined;
+  /** Interactive ACP settings picker key handler & opener. */
+  handleAcpPickerKey?:
+    | ((input: string, key: import('../components/input.js').KeyEvent, isEnter: boolean) => boolean)
+    | undefined;
+  openAcpPicker?: ((agentId: string) => void) | undefined;
   /**
    * Restores the preset that was live when the picker opened, keeping the
    * picker open. Optional — omitted hosts leave `u` inert.

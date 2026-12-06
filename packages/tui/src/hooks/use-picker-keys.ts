@@ -36,6 +36,10 @@ export function usePickerKeys(
   return useCallback(
     (input: string, key: KeyEvent, isEnter: boolean): boolean => {
       const pickerHost = host.state.fKeyPicker.open ? { ...host, panelLauncherRef } : host;
+      // 0. Interactive ACP model / effort / YOLO mode picker
+      if (host.handleAcpPickerKey?.(input, key, isEnter)) {
+        return true;
+      }
       // A paste is text for the focused field, never a shortcut or y/N answer.
       if (key.paste) return routePickerPaste(pickerHost, input);
 

@@ -28,7 +28,11 @@ interface TerminalStripState {
 }
 
 // Escape sequences and carriage-return redraws are terminal drawing, not text.
-const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]/g;
+// CSI parameters include the private prefixes `<=>?` and colon subparameters
+// (truecolor SGR `38:2::r:g:b`); ESC + intermediate bytes + a final byte covers
+// charset designation (`ESC ( B`, emitted by less/man/vim) and friends.
+const ANSI =
+  /\x1b\[[0-9;:<=>?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[ -/]+[0-~]|\x1b[@-Z\\-_]/g;
 /**
  * Moving the cursor to a position (`CSI row;col H`) is how Windows' ConPTY
  * often starts a new line; read it as one, unless the line is still empty.
@@ -36,9 +40,9 @@ const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@
 const CURSOR_TO = /\x1b\[[0-9;]*[Hf]/g;
 const SOFT_BREAK = '\u0000';
 
-/** A complete CSI / OSC / two-character escape sequence, anchored. */
+/** A complete CSI / OSC / intermediate-byte / two-character escape sequence, anchored. */
 const COMPLETE_SEQUENCE =
-  /^(?:\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_])$/;
+  /^(?:\x1b\[[0-9;:<=>?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[ -/]+[0-~]|\x1b[@-Z\\-_])$/;
 
 /**
  * Frames are cut at PTY/socket boundaries, which can fall inside an escape
@@ -58,7 +62,9 @@ function trailingPartialSequence(text: string): string {
   const canStillComplete =
     suffix === '\x1b' ||
     suffix.startsWith('\x1b]') ||
-    (suffix.startsWith('\x1b[') && /^[0-9;?]*[ -/]*$/.test(suffix.slice(2)));
+    (suffix.startsWith('\x1b[') && /^[0-9;:<=>?]*[ -/]*$/.test(suffix.slice(2))) ||
+    // ESC + intermediate bytes still awaiting their final byte (`ESC (`).
+    /^\x1b[ -/]+$/.test(suffix);
   if (!canStillComplete || suffix.length > MAX_HELD_SEQUENCE) return '';
   return suffix;
 }

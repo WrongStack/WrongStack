@@ -33,6 +33,7 @@ import {
   ShieldAlert,
   SquareStack,
   Wand2,
+  Workflow,
 } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useAppTranslation } from '@/i18n';
@@ -69,6 +70,7 @@ const TOOL_GROUPS: readonly ToolGroup[] = [
       { view: 'roster', icon: <Bot size={15} />, labelKey: 'nav.roster' },
       { view: 'goal', icon: <Rocket size={15} />, labelKey: 'nav.goal' },
       { view: 'kanban', icon: <Columns3 size={15} />, labelKey: 'nav.kanban' },
+      { view: 'loom', icon: <Workflow size={15} />, labelKey: 'nav.loom' },
       { view: 'sddhub', icon: <Wand2 size={15} />, labelKey: 'nav.sddhub' },
       { view: 'intake', icon: <ClipboardList size={15} />, labelKey: 'nav.intake' },
       { view: 'project-kit', icon: <PackageOpen size={15} />, labelKey: 'nav.project-kit' },

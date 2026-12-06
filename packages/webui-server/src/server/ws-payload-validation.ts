@@ -621,6 +621,24 @@ export function validateMcpServerPayload(
     }
   }
 
+  // `buildConfig` copies both timeout fields verbatim into the persisted
+  // MCPServerConfig, where they are typed `number`. The transports only honor
+  // finite positive numbers and silently fall back to their defaults for
+  // anything else, so accepting a string/object here persisted a setting the
+  // user asked for but the runtime never applied. Reject at the boundary.
+  for (const key of ['startupTimeoutMs', 'requestTimeoutMs'] as const) {
+    const value = payload[key];
+    if (
+      value !== undefined &&
+      (typeof value !== 'number' || !Number.isFinite(value) || value <= 0)
+    ) {
+      return {
+        ok: false,
+        message: `${label} payload.${key} must be a positive finite number`,
+      };
+    }
+  }
+
   for (const key of ['args', 'allowedTools', 'passthroughEnv'] as const) {
     const value = payload[key];
     if (value !== undefined && !isStringArray(value)) {

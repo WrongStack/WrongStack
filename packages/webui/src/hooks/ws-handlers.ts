@@ -1,4 +1,10 @@
+import type {
+  AcpNativeModeSelector,
+  AcpRuntimeCommand,
+} from '@wrongstack/contracts/types/acp-runtime';
 import { applyAtlasFrame } from '@wrongstack/project-surfaces/atlas/frames';
+import { applyLoomFrame } from '@wrongstack/project-surfaces/loom/loom-store';
+import { prefetchAcpRuntimes } from '@/lib/acp-runtime';
 import { handleKanbanCompanionStatus } from '@/lib/kanban-companion-wire';
 import { messageSessionId, pipeViz, sessionFor } from '@/lib/ws-client-utils';
 import type { SideEffectEntry } from '@/stores';
@@ -18,6 +24,8 @@ import {
   useSideEffectStore,
   useSpecsStore,
 } from '@/stores';
+import { useAcpCommandsStore } from '@/stores/acp-commands-store';
+import { acpModeKey, useAcpModeStore } from '@/stores/acp-mode-store';
 import type { WSGoalAssessResult, WSServerMessage } from '@/types';
 import {
   handleMemoryList,
@@ -437,6 +445,52 @@ export const WS_HANDLERS: Partial<Record<WSServerMessage['type'], (msg: WSServer
       // Handled directly by PlanPanel component via WS client.on()
     },
     'modes.list': handleModesList,
+    'acp.mode': (msg: WSServerMessage) => {
+      const payload = msg.payload as Record<string, unknown> | undefined;
+      if (payload?.['ok'] !== true || !Array.isArray(payload['modes'])) return;
+      const agentId = typeof payload['agentId'] === 'string' ? payload['agentId'] : '';
+      if (!agentId) return;
+      const sid =
+        typeof payload['sessionId'] === 'string' && payload['sessionId']
+          ? payload['sessionId']
+          : (useSessionStore.getState().session?.id ?? null);
+      useAcpModeStore
+        .getState()
+        .record(acpModeKey(sid, agentId), payload['modes'] as AcpNativeModeSelector[]);
+    },
+    'acp.commands': (msg: WSServerMessage) => {
+      const payload = msg.payload as Record<string, unknown> | undefined;
+      if (payload?.['ok'] !== true || !Array.isArray(payload['commands'])) return;
+      const agentId = typeof payload['agentId'] === 'string' ? payload['agentId'] : '';
+      const sid =
+        typeof payload['sessionId'] === 'string' && payload['sessionId']
+          ? payload['sessionId']
+          : (useSessionStore.getState().session?.id ?? '');
+      if (!agentId || !sid) return;
+      const commands: AcpRuntimeCommand[] = payload['commands'].flatMap((command: unknown) => {
+        if (!command || typeof command !== 'object') return [];
+        const { name, description, inputHint } = command as Record<string, unknown>;
+        if (typeof name !== 'string' || !/^[a-z][\w:-]*$/i.test(name)) return [];
+        return [
+          {
+            name,
+            ...(typeof description === 'string' ? { description } : {}),
+            ...(typeof inputHint === 'string' ? { inputHint } : {}),
+          },
+        ];
+      });
+      useAcpCommandsStore.getState().record(sid, agentId, commands);
+    },
+    'provider.models': (msg: WSServerMessage) => {
+      const payload = msg.payload as
+        | { provider?: string; models?: Array<{ id?: string }> }
+        | undefined;
+      if (payload?.provider !== 'acp' || !Array.isArray(payload.models)) return;
+      const ids = payload.models
+        .map((m) => (typeof m?.id === 'string' ? m.id : ''))
+        .filter((id) => id.length > 0);
+      if (ids.length > 0) prefetchAcpRuntimes(ids);
+    },
     'session.checkpoints': (_msg: WSServerMessage) => {
       // Handled directly by CheckpointTimeline component via WS client.on()
     },
@@ -487,6 +541,21 @@ export const WS_HANDLERS: Partial<Record<WSServerMessage['type'], (msg: WSServer
       pipeViz(msg);
       applyAtlasFrame(msg);
     },
+    'loom.state': applyLoomFrame,
+    'loom.pipeline': applyLoomFrame,
+    'loom.run.snapshot': applyLoomFrame,
+    'loom.run.event': applyLoomFrame,
+    'loom.run.action': applyLoomFrame,
+    'loom.error': applyLoomFrame,
+    'loom.item': applyLoomFrame,
+    'loom.history': applyLoomFrame,
+    'loom.validation': applyLoomFrame,
+    'loom.catalog': applyLoomFrame,
+    'loom.result': applyLoomFrame,
+    'loom.bundle': applyLoomFrame,
+    'loom.bundle.plan': applyLoomFrame,
+    'loom.trust': applyLoomFrame,
+    'loom.triggers': applyLoomFrame,
     'codemap.file_event': applyAtlasFrame,
     'codemap.index_updated': applyAtlasFrame,
     'file.saved': applyAtlasFrame,

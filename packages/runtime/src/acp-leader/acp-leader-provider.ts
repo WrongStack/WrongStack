@@ -40,6 +40,7 @@ import type {
   AcpNativeRuntimeResult,
   AcpRuntimeCommand,
   AcpRuntimeEdit,
+  AcpRuntimeOption,
   AcpRuntimeSelections,
   AcpRuntimeValues,
   AcpSessionPlan,
@@ -272,6 +273,52 @@ export class AcpLeaderProvider implements Provider {
     });
   }
 
+  private formatModeSelectors(
+    acp: AcpModule,
+    model: string,
+    options: readonly AcpRuntimeOption[],
+  ): AcpNativeModeSelector[] {
+    const supported = acp.resolveAcpClientProfile(model).leaderModes;
+    return options.map((option) => {
+      // When a client profile explicitly curates `leaderModes` (e.g. Claude Code / Codex),
+      // enforce that allowlist. For generic / unprofiled ACP clients (gemini-cli, kiro,
+      // cursor, cline, pi-acp, registry agents) that advertise their own modes, allow
+      // switching between the modes the agent itself reported instead of locking them out.
+      const allowed =
+        supported !== undefined
+          ? Object.hasOwn(supported, option.id)
+            ? supported[option.id]
+            : undefined
+          : null;
+      return {
+        ...option,
+        selectableValues:
+          allowed === null
+            ? option.options.map((choice) => choice.value)
+            : option.options
+                .map((choice) => choice.value)
+                .filter((value) => allowed?.includes(value)),
+      };
+    });
+  }
+
+  /**
+   * Read the live session's native mode selectors WITHOUT starting a new subprocess.
+   * Returns `undefined` when no live leader session exists for `(sessionId, model)` yet.
+   */
+  async peekNativeMode(
+    model: string,
+    sessionId: string,
+  ): Promise<AcpNativeModeSelector[] | undefined> {
+    if (this.closed) return undefined;
+    const pending = this.sessions.get(sessionId);
+    if (!pending) return undefined;
+    const leader = await pending.catch(() => undefined);
+    if (!leader || leader.agentId !== model) return undefined;
+    const acp = await this.loadAcp();
+    return this.formatModeSelectors(acp, model, leader.session.getSessionModeOptions());
+  }
+
   async configureNativeMode(
     model: string,
     sessionId: string,
@@ -279,18 +326,8 @@ export class AcpLeaderProvider implements Provider {
   ): Promise<AcpNativeModeSelector[]> {
     const acp = await this.loadAcp();
     const leader = await this.sessionFor(sessionId, model);
-    const supported = acp.resolveAcpClientProfile(model).leaderModes;
     const selectors = () =>
-      leader.session.getSessionModeOptions().map((option) => {
-        const allowed =
-          supported && Object.hasOwn(supported, option.id) ? supported[option.id] : undefined;
-        return {
-          ...option,
-          selectableValues: option.options
-            .map((choice) => choice.value)
-            .filter((value) => allowed?.includes(value)),
-        };
-      });
+      this.formatModeSelectors(acp, model, leader.session.getSessionModeOptions());
     return this.withRuntimeUpdate(leader, async () => {
       const current = selectors();
       if (!choice) return current;
@@ -652,6 +689,32 @@ export class AcpLeaderProvider implements Provider {
           const live = this.sessions.get(key);
           if (live && this.sessionLeaders.get(live)?.session === session) {
             this.projectPlanTodos(key, plans);
+          }
+        },
+        onModesChanged: (options) => {
+          const live = this.sessions.get(key);
+          if (live && this.sessionLeaders.get(live)?.session === session) {
+            const modes = this.formatModeSelectors(acp, agentId, options);
+            acpLeaderHost()?.events?.emit('provider.acp_mode_updated', {
+              sessionId: key,
+              agentId,
+              modes,
+            });
+          }
+        },
+        onCommandsChanged: (rawCommands) => {
+          const live = this.sessions.get(key);
+          if (live && this.sessionLeaders.get(live)?.session === session) {
+            const commands: AcpRuntimeCommand[] = rawCommands.slice(0, 64).map((c) => ({
+              name: c.name.slice(0, 100),
+              ...(c.description ? { description: c.description.slice(0, 300) } : {}),
+              ...(c.input?.hint ? { inputHint: c.input.hint.slice(0, 300) } : {}),
+            }));
+            acpLeaderHost()?.events?.emit('provider.acp_commands_updated', {
+              sessionId: key,
+              agentId,
+              commands,
+            });
           }
         },
         ...(prepared.permissionPolicy ? { permissionPolicy: prepared.permissionPolicy } : {}),

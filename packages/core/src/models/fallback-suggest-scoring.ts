@@ -332,7 +332,16 @@ export function dropOutdated(
   }
   if (newest === undefined) return current;
   const cutoff = new Date(newest);
+  // setUTCMonth overflows for end-of-month dates: 2025-05-31 minus three months
+  // rolls into 2025-03-03, dropping models still inside the window. Pin the day
+  // before shifting months, then clamp it to the target month's last day.
+  const day = cutoff.getUTCDate();
+  cutoff.setUTCDate(1);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - maxAgeMonths);
+  const lastDay = new Date(
+    Date.UTC(cutoff.getUTCFullYear(), cutoff.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  cutoff.setUTCDate(Math.min(day, lastDay));
   const cutoffTime = cutoff.getTime();
   return current.filter((c) => {
     const t = releaseTime(c);

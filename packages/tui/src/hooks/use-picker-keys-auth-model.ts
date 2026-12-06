@@ -209,6 +209,39 @@ export function tryAuthModelPickerKeys(
     // Arrows BEFORE the type-to-filter branch: a left/right key event can
     // arrive with a non-empty `input` on some terminals, and the filter would
     // then swallow it as a search character.
+    if (
+      state.modelPicker.step === 'model' &&
+      state.modelPicker.pickedProviderId === 'acp' &&
+      key.tab &&
+      host.openAcpPicker
+    ) {
+      const modelId = state.modelPicker.filteredOptions[state.modelPicker.selected];
+      if (!modelId) return true;
+      dispatch({ type: 'modelPickerClose' });
+      if (host.currentProvider !== 'acp' || host.currentModel !== modelId) {
+        const res = host.switchProviderAndModel?.('acp', modelId);
+        if (res && typeof (res as Promise<unknown>).then === 'function') {
+          void (res as Promise<string | null>).then((err) => {
+            if (!err) {
+              host.setLiveProvider?.('acp');
+              host.setLiveModel?.(modelId);
+              host.setActiveMaxContext?.(host.getAgentCtxMaxContext());
+            }
+            host.openAcpPicker?.(modelId);
+          });
+        } else {
+          if (!res) {
+            host.setLiveProvider?.('acp');
+            host.setLiveModel?.(modelId);
+            host.setActiveMaxContext?.(host.getAgentCtxMaxContext());
+          }
+          host.openAcpPicker(modelId);
+        }
+      } else {
+        host.openAcpPicker(modelId);
+      }
+      return true;
+    }
     if (state.modelPicker.step === 'model' && (key.leftArrow || key.rightArrow)) {
       dispatch({ type: 'modelPickerEffort', delta: key.rightArrow ? 1 : -1 });
       return true;

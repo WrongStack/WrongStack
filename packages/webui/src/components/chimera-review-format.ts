@@ -62,7 +62,11 @@ export const SEVERITY_COLORS: Record<string, { bg: string; text: string; dot: st
 export function fmtCompactTokens(n: number): string {
   if (!Number.isFinite(n) || n <= 0) return '0';
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
-  if (n >= 10_000) return `${Math.round(n / 1000)}k`;
+  if (n >= 10_000) {
+    const k = Math.round(n / 1000);
+    // Promote on the rounded value: 999_950 tokens is "1.00M", not "1000k".
+    return k >= 1000 ? `${(n / 1_000_000).toFixed(2)}M` : `${k}k`;
+  }
   if (n >= 1_000) return `${(n / 1000).toFixed(1)}k`;
   return String(Math.round(n));
 }

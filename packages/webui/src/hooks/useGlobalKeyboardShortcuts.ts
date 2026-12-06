@@ -278,6 +278,10 @@ export function useGlobalKeyboardShortcuts(options: UseGlobalKeyboardShortcutsOp
       // Esc from search / palette / bubble-focus dismissal.
       if (e.key === 'Escape' && !mod && useUIStore.getState().inspectorOpen) {
         useUIStore.getState().setInspectorOpen(false);
+        // The collapse owns this Escape: return so the run-abort and vim-nav
+        // blocks below don't also fire on the same press (the abort block
+        // re-reads the store, which now reports inspectorOpen=false).
+        return;
       }
       // Escape — abort the in-flight run (advertised in ShortcutsOverlay;
       // TUI parity). Deliberately lowest priority: overlays consume Esc in

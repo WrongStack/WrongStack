@@ -1,7 +1,8 @@
 import * as path from 'node:path';
 import type { ProviderConfig } from '@wrongstack/contracts/types';
+import type { AcpNativeModeSelector } from '@wrongstack/contracts/types/acp-runtime';
 import type { Agent } from '@wrongstack/core/agent';
-import { inspectAcpRuntime } from '@wrongstack/fleet';
+import { cachedAcpModeSelectors, inspectAcpRuntime, peekCachedAcpRuntime } from '@wrongstack/fleet';
 import { makeProviderFromConfig } from '@wrongstack/providers';
 import { applyEmbeddedModelSwitch } from './embedded-host-adapters.js';
 import type { EmbeddedMessageRouterDeps } from './embedded-message-router-types.js';
@@ -73,19 +74,19 @@ export function createEmbeddedProviderRoutes(
   });
 
   const provider: ProviderRouteHandlers = {
-    acpConfigOptions: async (agentId, values, skipUnavailable) => {
+    acpConfigOptions: async (agentId, values, skipUnavailable, bypassCache, cacheOnly) => {
       const config = deps.agentConfigCtx.getConfig?.();
       if (!config) throw new Error('ACP agent configuration is unavailable.');
-      return inspectAcpRuntime(
-        config,
-        opts.projectRoot ?? process.cwd(),
-        agentId,
-        values,
-        undefined,
-        {
-          skipUnavailable: skipUnavailable === true,
-        },
-      );
+      const root = opts.projectRoot ?? process.cwd();
+      if (cacheOnly === true) {
+        const cached = peekCachedAcpRuntime(config, root, agentId);
+        if (!cached) throw new Error('ACP settings not cached yet');
+        return cached;
+      }
+      return inspectAcpRuntime(config, root, agentId, values, undefined, {
+        skipUnavailable: skipUnavailable === true,
+        bypassCache: bypassCache === true,
+      });
     },
     acpMode: async (agentId, sessionId, choice) => {
       const targetSessionId = sessionId ?? deps.agentConfigCtx.agent.ctx.session?.id;
@@ -93,6 +94,25 @@ export function createEmbeddedProviderRoutes(
       const resolvedSessionId = targetSessionId ?? ctx.session?.id;
       if (!ctx.provider?.configureNativeMode || !resolvedSessionId) {
         throw new Error('ACP mode switching is only available when an ACP agent is active.');
+      }
+      if (!choice) {
+        const liveModes = await (
+          ctx.provider as {
+            peekNativeMode?: (
+              m: string,
+              sid: string,
+            ) => Promise<AcpNativeModeSelector[] | undefined>;
+          }
+        ).peekNativeMode?.(agentId, resolvedSessionId);
+        if (liveModes) return { agentId, modes: liveModes };
+        const config = deps.agentConfigCtx.getConfig?.();
+        if (config) {
+          const cached = cachedAcpModeSelectors(
+            agentId,
+            peekCachedAcpRuntime(config, opts.projectRoot ?? process.cwd(), agentId),
+          );
+          if (cached) return { agentId, modes: cached };
+        }
       }
       const modes = await ctx.provider.configureNativeMode(agentId, resolvedSessionId, choice);
       return { agentId, modes };
@@ -104,10 +124,14 @@ export function createEmbeddedProviderRoutes(
       if (!ctx.provider?.peekNativeCommands || !resolvedSessionId) {
         throw new Error('ACP commands are only available when an ACP agent is active.');
       }
-      // Peek only: the read answers from a session this host already leads
-      // and must never start the agent's subprocess for autocomplete.
-      const commands = await ctx.provider.peekNativeCommands(agentId, resolvedSessionId);
-      return { agentId, commands };
+      // Peek only: answer from live session or background-warmed cache (zero subprocess spawn).
+      const liveCommands = await ctx.provider.peekNativeCommands(agentId, resolvedSessionId);
+      if (liveCommands.length > 0) return { agentId, commands: liveCommands };
+      const config = deps.agentConfigCtx.getConfig?.();
+      const cachedCommands = config
+        ? (peekCachedAcpRuntime(config, opts.projectRoot ?? process.cwd(), agentId)?.commands ?? [])
+        : [];
+      return { agentId, commands: cachedCommands };
     },
     listProviders: (ws) => providerOperations.handleProvidersList(ws),
     listSavedProviders: (ws) => providerOperations.handleProvidersSaved(ws),

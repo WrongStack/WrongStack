@@ -33,6 +33,7 @@ import {
   ShieldCheck,
   Target,
   Users,
+  Waypoints,
   Workflow,
 } from 'lucide-react';
 import type { ProjectPage } from './useDesktop';
@@ -72,6 +73,7 @@ export const projectToolGroups: ProjectToolGroup[] = [
     id: 'work',
     tools: [
       tool('goals', Target, 'overview.links.goals'),
+      tool('loom', Waypoints, 'overview.links.loom'),
       tool('sdd', Workflow, 'overview.links.sdd'),
       tool('kit', Box, 'overview.links.kit'),
       tool('github', GitPullRequest, 'overview.links.github'),

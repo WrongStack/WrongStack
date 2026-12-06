@@ -327,3 +327,53 @@ describe('projectPath', () => {
     expect(projectPath(join(root, '..frames', 'hero.html'), root)).toBe('..frames/hero.html');
   });
 });
+
+describe('acpToolView: tolerant shapes (Gemini, Kiro, OpenCode, generic ACP)', () => {
+  it('accepts alternate path/edit/command keys without breaking pattern+path searches', () => {
+    expect(
+      acpToolView(
+        call({
+          title: 'edit_file',
+          kind: 'edit',
+          rawInput: { path: file, oldText: 'old', newText: 'new' },
+        }),
+        root,
+      ),
+    ).toEqual({
+      name: 'edit',
+      input: { path: 'src/components/Sidebar.tsx', old_string: 'old', new_string: 'new' },
+    });
+    expect(
+      acpToolView(
+        call({
+          title: 'run_shell',
+          kind: 'execute',
+          rawInput: { cmd: 'bun run lint', working_directory: root },
+        }),
+        root,
+      ),
+    ).toEqual({ name: 'bash', input: { command: 'bun run lint' } });
+    // Search inputs with `{ pattern, path }` must still map to glob/grep, not read.
+    expect(
+      acpToolView(call({ title: 'Find files', rawInput: { pattern: '*.ts', path: root } }), root),
+    ).toEqual({ name: 'glob', input: { pattern: '*.ts' } });
+  });
+
+  it('falls back to locations for read and command title for execute when rawInput is empty', () => {
+    expect(
+      acpToolView(
+        call({
+          title: 'Read file',
+          kind: 'read',
+          locations: [{ path: file, line: 42 }],
+        }),
+        root,
+      ),
+    ).toEqual({ name: 'read', input: { path: 'src/components/Sidebar.tsx', offset: 42 } });
+    expect(acpToolView(call({ title: 'git diff --stat', kind: 'execute' }), root)).toEqual({
+      name: 'bash',
+      input: { command: 'git diff --stat' },
+    });
+    expect(acpToolView(call({ title: 'execute', kind: 'execute' }), root)).toBeUndefined();
+  });
+});

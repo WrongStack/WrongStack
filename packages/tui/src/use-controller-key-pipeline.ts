@@ -1,4 +1,5 @@
 import { bottomPanelOwnsInput, isBlockingPromptOpen, isPickerOverlayOpen } from './app-ui-state.js';
+import { useAcpPicker } from './hooks/use-acp-picker.js';
 import { useAppExecutionPipeline } from './hooks/use-app-execution-pipeline.js';
 
 import { useAppPickerKeys } from './hooks/use-app-picker-keys.js';
@@ -371,6 +372,7 @@ export function useControllerKeyPipeline({
     shouldSuppressNextSteps: () => boolean;
   };
 }) {
+  const acpPickerCtl = useAcpPicker(props.acpPickerHost);
   const tryPickerKey = useAppPickerKeys({
     sessionGenerationRef,
     switchQueueSession,
@@ -399,6 +401,8 @@ export function useControllerKeyPipeline({
     onThemePickerEnter,
     onThemePickerUndo,
     setPromptFavorite,
+    handleAcpPickerKey: acpPickerCtl.handleAcpPickerKey,
+    openAcpPicker: acpPickerCtl.openAcpPicker,
   });
   const workflowTags = useWorkflowTagPicker({
     draft: state,
@@ -539,6 +543,15 @@ export function useControllerKeyPipeline({
     shouldSuppressBugHuntNextSteps: bugHuntLoop.shouldSuppressNextSteps,
   });
 
-  const { stableOnKey } = useAppExecutionPipeline(pipelineArgs);
-  return { runInterruptLadder, stableOnKey, workflowTagPicker: workflowTags.view };
+  const { stableOnKey } = useAppExecutionPipeline({
+    ...pipelineArgs,
+    openAcpPicker: props.acpPickerHost ? acpPickerCtl.openAcpPicker : undefined,
+    clearDraft,
+  });
+  return {
+    runInterruptLadder,
+    stableOnKey,
+    workflowTagPicker: workflowTags.view,
+    acpPicker: acpPickerCtl.acpPicker,
+  };
 }

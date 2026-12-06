@@ -933,7 +933,9 @@ the variables each imported server will read.
 config. It reads Claude Code's `.mcp.json` shape (`type: "stdio" | "http" |
 "sse"`) as well as the `transport` form above, with or without the
 `mcpServers` wrapper. A same-named entry replaces the configured one, and
-`--strict-mcp-config` starts only the flag's servers. These servers run even
+`--strict-mcp-config` starts only the flag's servers. The flag may be given
+more than once: the documents merge in command-line order, and a server in a
+later document replaces a same-named one from an earlier document. These servers run even
 when `features.mcp` is off — naming them on the command line is the opt-in.
 
 ```bash

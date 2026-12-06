@@ -90,7 +90,7 @@ export function SessionPlanList({
                 totalItems={todoPage.totalItems}
                 onPageChange={todoPage.setPage}
                 compact
-                itemLabel="todos"
+                itemLabel={t('activity:sessionPanel.todosLabel', 'todos')}
               />
             </div>
           );
@@ -106,6 +106,7 @@ export function SessionPinnedList({
   pinnedRows: ChatMessage[];
   pinnedPage: ReturnType<typeof usePagination<ChatMessage>>;
 }) {
+  const { t } = useAppTranslation();
   return (
     <>
       {/* ── Pinned answers ── */}
@@ -143,7 +144,7 @@ export function SessionPinnedList({
             totalItems={pinnedPage.totalItems}
             onPageChange={pinnedPage.setPage}
             compact
-            itemLabel="pinned answers"
+            itemLabel={t('activity:sessionPanel.pinnedLabel', 'pinned answers')}
           />
         </div>
       )}

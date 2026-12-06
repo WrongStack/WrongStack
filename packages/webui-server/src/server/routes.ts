@@ -1,4 +1,5 @@
-import { inspectAcpRuntime } from '@wrongstack/fleet';
+import type { AcpNativeModeSelector } from '@wrongstack/contracts/types/acp-runtime';
+import { cachedAcpModeSelectors, inspectAcpRuntime, peekCachedAcpRuntime } from '@wrongstack/fleet';
 import { handleJevRoute } from './jev-routes.js';
 /**
  * WebUI route-table construction.
@@ -126,15 +127,48 @@ export function buildRoutes(
     ? createProviderStatusPersistence(statusTracker, deps.profileConfigPath)
     : undefined;
   const providerRoutes: ProviderRouteHandlers = {
-    acpConfigOptions: (agentId, values, skipUnavailable) =>
-      inspectAcpRuntime(state.getConfig(), state.getProjectRoot(), agentId, values, undefined, {
-        skipUnavailable: skipUnavailable === true,
-      }),
+    acpConfigOptions: async (agentId, values, skipUnavailable, bypassCache, cacheOnly) => {
+      if (cacheOnly === true) {
+        const cached = peekCachedAcpRuntime(state.getConfig(), state.getProjectRoot(), agentId);
+        if (!cached) throw new Error('ACP settings not cached yet');
+        return cached;
+      }
+      return inspectAcpRuntime(
+        state.getConfig(),
+        state.getProjectRoot(),
+        agentId,
+        values,
+        undefined,
+        {
+          skipUnavailable: skipUnavailable === true,
+          bypassCache: bypassCache === true,
+        },
+      );
+    },
     acpMode: async (agentId, sessionId, choice) => {
       const targetSessionId = sessionId ?? state.getSession().id;
       const provider = sessionContext(targetSessionId).provider;
       if (!provider?.configureNativeMode) {
         throw new Error('ACP mode switching is only available when an ACP agent is active.');
+      }
+      // Read-only mode inspection: prefer the live session if already running,
+      // otherwise answer instantaneously from the background-warmed cache without
+      // spawning a full leader subprocess before the first turn.
+      if (!choice) {
+        const liveModes = await (
+          provider as {
+            peekNativeMode?: (
+              m: string,
+              sid: string,
+            ) => Promise<AcpNativeModeSelector[] | undefined>;
+          }
+        ).peekNativeMode?.(agentId, targetSessionId);
+        if (liveModes) return { agentId, modes: liveModes };
+        const cached = cachedAcpModeSelectors(
+          agentId,
+          peekCachedAcpRuntime(state.getConfig(), state.getProjectRoot(), agentId),
+        );
+        if (cached) return { agentId, modes: cached };
       }
       const modes = await provider.configureNativeMode(agentId, targetSessionId, choice);
       return { agentId, modes };
@@ -145,10 +179,13 @@ export function buildRoutes(
       if (!provider?.peekNativeCommands) {
         throw new Error('ACP commands are only available when an ACP agent is active.');
       }
-      // Peek only: the read answers from a session this host already leads
-      // and must never start the agent's subprocess for autocomplete.
-      const commands = await provider.peekNativeCommands(agentId, targetSessionId);
-      return { agentId, commands };
+      // Peek only: answer from the live session if present, or fall back to
+      // background-warmed cached commands (zero subprocess spawn).
+      const liveCommands = await provider.peekNativeCommands(agentId, targetSessionId);
+      if (liveCommands.length > 0) return { agentId, commands: liveCommands };
+      const cachedCommands =
+        peekCachedAcpRuntime(state.getConfig(), state.getProjectRoot(), agentId)?.commands ?? [];
+      return { agentId, commands: cachedCommands };
     },
     statusTracker,
     ...(statusPersistence

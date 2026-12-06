@@ -516,6 +516,12 @@ export function createEmbeddedMessageRouter(
     },
     chronicle: { getProjectRoot: projectRoot, send },
     introspection: deps.introspectionCtx,
+    loom: {
+      getProjectRoot: projectRoot,
+      // Loom payloads carry no sessionId, so this reaches every connection.
+      broadcast: (message) => deps.providerCtx.broadcast(message as never),
+      trustBoundary: deps.trustBoundary,
+    },
     commands: portableCommandRoute({
       getSessionStore: () => deps.sessionCtx.opts.sessionStore,
       getProjectRoot: projectRoot,

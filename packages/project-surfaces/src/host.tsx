@@ -140,6 +140,15 @@ export interface SurfaceHost {
   setup?: SetupHost | undefined;
   /** What the GitHub pull request and issue surface needs; hosts without it leave it out. */
   github?: GitHubHost | undefined;
+  /** A code editor for YAML and markdown (the Loom editor); hosts without one get a textarea. */
+  CodeEditor?:
+    | ComponentType<{
+        value: string;
+        onChange(value: string): void;
+        language: 'yaml' | 'markdown';
+        readOnly?: boolean | undefined;
+      }>
+    | undefined;
   /** Renders a message's markdown the way the application renders its own messages. */
   Markdown?: ComponentType<{ children: string }> | undefined;
 }

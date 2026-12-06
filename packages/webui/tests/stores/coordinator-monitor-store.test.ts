@@ -420,6 +420,37 @@ describe('coordinator monitor store', () => {
       expect(vote?.votes[0]?.value).toBe('reject');
     });
 
+    it('corrects the tally when a voter changes sides (approve -> reject)', () => {
+      store().pushConsensusVote('c1', 'Ship it', eligible);
+      store().recordConsensusVote('c1', 'a1', 'Alpha', 'approve');
+      store().recordConsensusVote('c1', 'a1', 'Alpha', 'reject');
+      const vote = store().consensusVotes.get('c1');
+      expect(vote?.approveCount).toBe(0);
+      expect(vote?.rejectCount).toBe(1);
+      expect(vote?.abstainCount).toBe(0);
+    });
+
+    it('does not double-count a same-value re-vote (approve -> approve)', () => {
+      store().pushConsensusVote('c1', 'Ship it', eligible);
+      store().recordConsensusVote('c1', 'a1', 'Alpha', 'approve');
+      store().recordConsensusVote('c1', 'a1', 'Alpha', 'approve');
+      const vote = store().consensusVotes.get('c1');
+      expect(vote?.votes).toHaveLength(1);
+      expect(vote?.approveCount).toBe(1);
+    });
+
+    it('keeps the tally equal to the ballot breakdown after mixed vote changes', () => {
+      store().pushConsensusVote('c1', 'Ship it', eligible);
+      store().recordConsensusVote('c1', 'a1', 'Alpha', 'approve');
+      store().recordConsensusVote('c1', 'a2', 'Beta', 'reject');
+      store().recordConsensusVote('c1', 'a1', 'Alpha', 'abstain');
+      const vote = store().consensusVotes.get('c1')!;
+      const count = (value: string) => vote.votes.filter((b) => b.value === value).length;
+      expect(vote.approveCount).toBe(count('approve'));
+      expect(vote.rejectCount).toBe(count('reject'));
+      expect(vote.abstainCount).toBe(count('abstain'));
+    });
+
     it('ignores a ballot for an unknown change id', () => {
       store().recordConsensusVote('nope', 'a1', 'Alpha', 'approve');
       expect(store().consensusVotes.size).toBe(0);

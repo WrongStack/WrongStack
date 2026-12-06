@@ -16,6 +16,7 @@ import type { Config, Provider } from '@wrongstack/contracts/types';
 import type { Agent } from '@wrongstack/core/agent';
 import type { ProviderRegistry, ToolRegistry } from '@wrongstack/core/registry';
 import { wstackGlobalRoot } from '@wrongstack/core/utils';
+import { warmInstalledAcpRuntimes } from '@wrongstack/fleet';
 import { makeProviderFromConfig } from '@wrongstack/providers';
 import {
   type AcpLeaderHost,
@@ -133,6 +134,11 @@ export function bindStandaloneAcpLeaderHost(
   );
   confirmAcpLeaderThroughEvents();
   refreshAcpRegistryInBackground();
+  if (!process.env['VITEST']) {
+    // Quietly pre-warm model lists, effort options and modes for installed local ACP
+    // clients in the background so switching to an ACP client in WebUI/Desktop is instant.
+    void warmInstalledAcpRuntimes(input.getConfig(), input.projectRoot).catch(() => undefined);
+  }
   const bound: AcpLeaderHost | undefined = acpLeaderHost();
   const resolveSession = (sessionId: string) => input.peekAgent(sessionId);
   setAcpLeaderSessionAgents(resolveSession);

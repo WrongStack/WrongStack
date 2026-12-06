@@ -9,6 +9,8 @@ export type ClientMessageSettings =
         agentId: string;
         values: Record<string, string>;
         skipUnavailable?: boolean | undefined;
+        bypassCache?: boolean | undefined;
+        cacheOnly?: boolean | undefined;
         requestId: string;
       };
     }

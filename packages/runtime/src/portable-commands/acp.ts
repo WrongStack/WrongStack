@@ -14,9 +14,13 @@ import {
   runOneAcpTask,
 } from '@wrongstack/acp';
 import type { SlashCommand } from '@wrongstack/contracts/types';
-import type { AcpChildSession } from '@wrongstack/contracts/types/acp-runtime';
+import type {
+  AcpChildSession,
+  AcpNativeModeSelector,
+} from '@wrongstack/contracts/types/acp-runtime';
 import { sessionAcpRuntime } from '@wrongstack/coordination';
 import { sanitizeTerminalPreview, stripAnsi, toErrorMessage } from '@wrongstack/core/utils';
+import { cachedAcpModeSelectors, peekCachedAcpRuntime } from '@wrongstack/fleet';
 import {
   formatAcpAgentList,
   formatAcpProbeCapabilities,
@@ -70,6 +74,7 @@ export function buildAcpCommand(opts: AcpCommandHost): SlashCommand {
       'subagents — they run with their own login, so no API key is spent here.',
       '',
       'Usage:',
+      '  /acp ui [agent]               Open interactive TUI model/effort/YOLO mode picker',
       '  /acp config                   Read the active ACP leader’s live settings',
       '  /acp config <agent>           Read the agent model/effort selectors',
       '  /acp config <agent> <id> <value>  Apply on the active leader and save the session setting',
@@ -115,7 +120,7 @@ export function buildAcpCommand(opts: AcpCommandHost): SlashCommand {
       const [head, rest] = splitFirstWord(trimmed);
       if (head === 'commands' || head === 'command') return acpNativeCommand(head, rest, ctx);
       if (head === 'config') return configureAcpRuntime(rest, opts, ctx);
-      if (head === 'mode') return nativeModeCommand(rest, ctx);
+      if (head === 'mode') return nativeModeCommand(rest, opts, ctx);
       if (head === 'plan') return nativePlanCommand(rest, ctx);
       if (head === 'children') return nativeChildrenCommand(rest, ctx);
       const overrides = readOverrides(opts);
@@ -303,6 +308,7 @@ async function nativePlanCommand(
 
 async function nativeModeCommand(
   input: string,
+  opts: AcpCommandHost,
   ctx: Parameters<SlashCommand['run']>[1],
 ): Promise<{ message: string }> {
   if (!ctx?.provider?.configureNativeMode || !ctx.session?.id) {
@@ -314,11 +320,35 @@ async function nativeModeCommand(
     return { message: 'Usage: /acp mode [selector] [value]' };
   }
   try {
-    const modes = await ctx.provider.configureNativeMode(
-      ctx.model,
-      ctx.session.id,
-      first ? (second ? { optionId: first[0], value: second[0] } : { value: first[0] }) : undefined,
-    );
+    let modes: AcpNativeModeSelector[] | undefined;
+    if (!first) {
+      const peek = (
+        ctx.provider as {
+          peekNativeMode?: (
+            model: string,
+            sessionId: string,
+          ) => Promise<AcpNativeModeSelector[] | undefined>;
+        }
+      ).peekNativeMode;
+      const liveModes = peek ? await peek(ctx.model, ctx.session.id) : undefined;
+      if (liveModes) {
+        modes = liveModes;
+      } else if (opts.configStore) {
+        const cached = peekCachedAcpRuntime(opts.configStore.get(), opts.projectRoot, ctx.model);
+        modes = cachedAcpModeSelectors(ctx.model, cached);
+      }
+    }
+    if (!modes) {
+      modes = await ctx.provider.configureNativeMode(
+        ctx.model,
+        ctx.session.id,
+        first
+          ? second
+            ? { optionId: first[0], value: second[0] }
+            : { value: first[0] }
+          : undefined,
+      );
+    }
     const display = (value: string) => stripAnsi(value).replace(/\p{Cc}/gu, ' ');
     return {
       message: [

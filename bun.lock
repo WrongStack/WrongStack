@@ -198,6 +198,7 @@
         "@wrongstack/hq-next": "workspace:*",
         "@wrongstack/kanban": "workspace:*",
         "@wrongstack/kanban-mcp": "workspace:*",
+        "@wrongstack/loom": "workspace:*",
         "@wrongstack/mailbox-mcp": "workspace:*",
         "@wrongstack/mcp": "workspace:*",
         "@wrongstack/persistence": "workspace:*",
@@ -475,6 +476,18 @@
         "vitest": "^5.1.0",
       },
     },
+    "packages/loom": {
+      "name": "@wrongstack/loom",
+      "version": "1.8.0",
+      "dependencies": {
+        "@wrongstack/primitives": "workspace:*",
+        "yaml": "^2.9.1",
+      },
+      "devDependencies": {
+        "@types/node": "^26.6.6",
+        "typescript": "^7.0.2",
+      },
+    },
     "packages/mailbox-mcp": {
       "name": "@wrongstack/mailbox-mcp",
       "version": "1.7.38",
@@ -589,6 +602,7 @@
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/core": "workspace:*",
         "@wrongstack/kanban": "workspace:*",
+        "@wrongstack/loom": "workspace:*",
         "@wrongstack/providers": "workspace:*",
         "@wrongstack/tools": "workspace:*",
         "@wrongstack/webui-protocol": "workspace:*",
@@ -1042,6 +1056,7 @@
         "@wrongstack/goal": "workspace:*",
         "@wrongstack/hq": "workspace:*",
         "@wrongstack/kanban": "workspace:*",
+        "@wrongstack/loom": "workspace:*",
         "@wrongstack/mcp": "workspace:*",
         "@wrongstack/primitives": "workspace:*",
         "@wrongstack/providers": "workspace:*",
@@ -1886,6 +1901,8 @@
     "@wrongstack/kanban": ["@wrongstack/kanban@workspace:packages/kanban"],
 
     "@wrongstack/kanban-mcp": ["@wrongstack/kanban-mcp@workspace:packages/kanban-mcp"],
+
+    "@wrongstack/loom": ["@wrongstack/loom@workspace:packages/loom"],
 
     "@wrongstack/mailbox-mcp": ["@wrongstack/mailbox-mcp@workspace:packages/mailbox-mcp"],
 

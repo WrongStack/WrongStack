@@ -166,6 +166,40 @@ export const BOOLEAN_FLAGS = new Set([
   'no-json-mode',
 ]);
 
+/**
+ * Value flags that may be given more than once. Every occurrence is kept,
+ * joined with NUL (which no path or JSON document can contain); read them back
+ * with {@link repeatedFlagValues}. Any other value flag keeps last-one-wins.
+ */
+export const REPEATABLE_FLAGS = new Set(['skills-dir', 'mcp-config']);
+const REPEAT_SEPARATOR = '\u0000';
+
+function setValueFlag(flags: Record<string, string | boolean>, name: string, value: string): void {
+  const prev = flags[name];
+  if (!REPEATABLE_FLAGS.has(name) || prev === undefined || prev === false) {
+    flags[name] = value;
+    return;
+  }
+  // An earlier bare occurrence (`true`) is kept as an empty entry so it is
+  // rejected the same way as a trailing bare one.
+  flags[name] = `${prev === true ? '' : prev}${REPEAT_SEPARATOR}${value}`;
+}
+
+/**
+ * Every value given for a repeatable flag, in command-line order. An
+ * occurrence with no value (`--skills-dir` at the end of the line) reads as
+ * `''`, so callers can reject it as a usage error.
+ */
+export function repeatedFlagValues(
+  flags: Readonly<Record<string, string | boolean>>,
+  name: string,
+): string[] {
+  const value = flags[name];
+  if (value === undefined || value === false) return [];
+  if (value === true) return [''];
+  return value.split(REPEAT_SEPARATOR);
+}
+
 // ------------------------------------------------------------------ main args
 
 export interface ParsedArgs {
@@ -192,7 +226,9 @@ export function parseArgs(argv: string[]): ParsedArgs {
         // Every switch is read as `=== true`: `--restricted=true` stored the
         // string and started unrestricted, `sandbox --dry-run=true` ran for real.
         const bool = BOOLEAN_FLAGS.has(name) ? value.trim().toLowerCase() : '';
-        flags[name] = bool === 'true' ? true : bool === 'false' ? false : value;
+        if (bool === 'true') flags[name] = true;
+        else if (bool === 'false') flags[name] = false;
+        else setValueFlag(flags, name, value);
         continue;
       }
       const name = a.slice(2);
@@ -201,7 +237,10 @@ export function parseArgs(argv: string[]): ParsedArgs {
         continue;
       }
       if (i + 1 < argv.length && !(argv[i + 1] ?? '').startsWith('-')) {
-        flags[name] = argv[++i] ?? '';
+        setValueFlag(flags, name, argv[++i] ?? '');
+      } else if (REPEATABLE_FLAGS.has(name) && typeof flags[name] === 'string') {
+        // A trailing bare repeat must not erase the values already given.
+        flags[name] = `${flags[name]}${REPEAT_SEPARATOR}`;
       } else {
         flags[name] = true;
       }

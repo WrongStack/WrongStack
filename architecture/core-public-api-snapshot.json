@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@wrongstack/core",
-  "packageVersion": "1.7.39",
+  "packageVersion": "1.8.0",
   "policy": "Root is compatibility-only; new imports use owned domain subpaths.",
   "subpaths": [
     {
@@ -878,6 +878,7 @@
       "declarations": [
         "export type { RegistrySearchOptions, RegistrySearchResult, RegistrySkillSummary, SkillRegistryAdapter, } from './registry/registry-adapter.js';",
         "export { FOREIGN_SKILL_TOOLS, type ForeignSkillTool, type ResolvedForeignTools, resolveForeignToolIds, resolveForeignToolIdsWithWarnings, type SkillSecurityTier, securityScoreToTier, } from './foreign-sources.js';",
+        "export { LAUNCH_SKILL_DIRS_ENV, launchSkillDirsFromEnv, splitSkillDirList, withLaunchSkillDirs, } from './launch-dirs.js';",
         "export { SKILL_LIMITS } from './limits.js';",
         "export { armRequiredSkills, markRequiredSkillLoaded, markRequiredSkillUnavailable, parseRequiredSkillsMarker, pendingRequiredSkills, REQUIRED_SKILLS_LOADER_TOOL, REQUIRED_SKILLS_META_KEY, type RequiredSkillsState, readRequiredSkillsState, requiredSkillsDeniedMessage, restoreRequiredSkillsFromEvents, } from './required-skill-gate.js';",
         "export { armSkillPathRules, isSkillRecommendable, markRecommendedSkillLoaded, markRecommendedSkillUnavailable, readSkillCompanionState, recommendSkills, SKILL_BUMP_TOOLS, SKILL_COMPANION_META_KEY, type SkillCompanionState, type SkillPathRule, type SkillRecommendation, skillDeliveredInTranscript, skillSpeedBump, skillSpeedBumpMessage, } from './skill-speed-bump.js';",
@@ -1094,7 +1095,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core",
       "sourceFiles": 82,
-      "sourceLines": 17770
+      "sourceLines": 17782
     },
     {
       "directory": "design",
@@ -1108,7 +1109,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime pilot candidate after R2/R3",
       "sourceFiles": 112,
-      "sourceLines": 31639
+      "sourceLines": 31643
     },
     {
       "directory": "extension",
@@ -1136,7 +1137,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or Providers",
       "sourceFiles": 19,
-      "sourceLines": 4540
+      "sourceLines": 4549
     },
     {
       "directory": "notifications",
@@ -1219,8 +1220,8 @@
       "directory": "skills",
       "classification": "product feature",
       "intendedOwner": "skills implementation package or Runtime",
-      "sourceFiles": 27,
-      "sourceLines": 5741
+      "sourceFiles": 28,
+      "sourceLines": 5801
     },
     {
       "directory": "statusline",
@@ -1255,7 +1256,7 @@
       "classification": "kernel primitive",
       "intendedOwner": "split dependency-free primitives from concrete helpers",
       "sourceFiles": 98,
-      "sourceLines": 16434
+      "sourceLines": 16436
     },
     {
       "directory": "vcs",

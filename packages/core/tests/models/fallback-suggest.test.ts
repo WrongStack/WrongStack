@@ -326,6 +326,32 @@ describe('fallback suggestions — only current models', () => {
     expect(scoreFallbackCandidates(pool, { maxAgeMonths: 0 })).toHaveLength(3);
   });
 
+  it('keeps in-window models when the newest release is end-of-month', () => {
+    // Three calendar months before 2025-05-31 is 2025-02-28. The 2025-03-01
+    // model is inside the window and must survive. setUTCMonth overflow used
+    // to shift the cutoff to 2025-03-03 and drop it.
+    const pool: FallbackSuggestCandidate[] = [
+      {
+        provider: 'p',
+        model: 'newest',
+        releaseDate: '2025-05-31',
+        contextWindow: 200_000,
+        capabilities: tools,
+      },
+      {
+        provider: 'p',
+        model: 'in-window',
+        releaseDate: '2025-03-01',
+        contextWindow: 200_000,
+        capabilities: tools,
+      },
+    ];
+    expect(scoreFallbackCandidates(pool, { maxAgeMonths: 3 }).map((s) => s.ref)).toEqual([
+      'p/newest',
+      'p/in-window',
+    ]);
+  });
+
   it('keeps only the newest release of a family line per provider', () => {
     expect(
       refs([

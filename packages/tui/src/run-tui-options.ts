@@ -15,6 +15,8 @@ import type { RunTuiSurfaceOptions } from './run-tui-surface-options.js';
 import type { ResourceMenuId, ResourceMenuSnapshot } from './ui-contracts.js';
 
 export interface RunTuiOptions extends RunTuiSurfaceOptions {
+  /** Interactive ACP model / effort / YOLO mode picker host. */
+  acpPickerHost?: import('./acp-settings-picker-model.js').AcpPickerHost | undefined;
   agent: Agent;
   slashRegistry: SlashCommandRegistry;
   /** Shared loader used by the interactive `/skill` browser. */

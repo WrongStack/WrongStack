@@ -86,7 +86,8 @@
     "office": "Agentenbüro",
     "automations": "Automatisierungen",
     "analytics": "Analysen",
-    "github": "GitHub"
+    "github": "GitHub",
+    "loom": "Loom-Pipelines"
   },
   "rail": {
     "navigation": "Hauptnavigation",
@@ -744,7 +745,8 @@
       "design": "Design-Kits, die Galerie und das eigene Thema des Projekts.",
       "deadcode": "Ungenutzter Code, was ihn noch erreicht und was sein Entfernen bricht.",
       "analytics": "Sitzungen, Agenten, Werkzeugaufrufe, Tokens und Kosten im Zeitverlauf.",
-      "github": "Pull Requests und Issues: prüfen, kommentieren, mergen oder an einen Agenten übergeben."
+      "github": "Pull Requests und Issues: prüfen, kommentieren, mergen oder an einen Agenten übergeben.",
+      "loom": "Agenten-Pipelines: Läufe, Freigaben und Wiederholungen."
     },
     "sessions": {
       "title": "Sitzungen",
@@ -7251,7 +7253,8 @@
       "doctor": "Profilkonfiguration mit den Standards vergleichen; fix repariert sie",
       "browser": "Private und localhost-Ursprünge, die Browser- und Fetch-Werkzeuge erreichen dürfen",
       "help": "Alle Desktop-Befehle anzeigen",
-      "analytics": "Analysen: Sitzungen, Agenten, Tool-Aufrufe, Tokens und Kosten"
+      "analytics": "Analysen: Sitzungen, Agenten, Tool-Aufrufe, Tokens und Kosten",
+      "loom": "Loom-Pipelines des Projekts öffnen"
     }
   },
   "paletteActions": {

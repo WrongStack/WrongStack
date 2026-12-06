@@ -119,4 +119,6 @@ export interface TuiSettingsProps {
    * falls back to its plain-text output.
    */
   authHost?: AuthPanelHost | undefined;
+  /** Interactive ACP model / effort / YOLO mode picker host. */
+  acpPickerHost?: import('./acp-settings-picker-model.js').AcpPickerHost | undefined;
 }

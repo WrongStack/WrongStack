@@ -1,6 +1,6 @@
 {
   "name": "@wrongstack/project-surfaces",
-  "version": "1.7.39",
+  "version": "1.8.0",
   "private": true,
   "license": "MIT",
   "description": "Project surfaces shared by the WebUI and the desktop app (SAGE memory first). Each app renders the same components and feeds them through its own SurfaceHost; the components never import an app.",
@@ -32,6 +32,7 @@
     "@wrongstack/contracts": "workspace:*",
     "@wrongstack/core": "workspace:*",
     "@wrongstack/kanban": "workspace:*",
+    "@wrongstack/loom": "workspace:*",
     "@wrongstack/providers": "workspace:*",
     "@wrongstack/tools": "workspace:*",
     "@wrongstack/webui-protocol": "workspace:*",

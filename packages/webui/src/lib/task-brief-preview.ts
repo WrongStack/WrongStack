@@ -7,5 +7,12 @@ export function taskBriefPreview(description: string, maxChars = TASK_PREVIEW_CH
   if (limit <= 0) return '';
   const oneLine = description.replace(/\s+/g, ' ').trim();
   if (oneLine.length <= limit) return oneLine;
-  return `${oneLine.slice(0, limit).trimEnd()}…`;
+  // Never split a surrogate pair: a dangling high surrogate renders as U+FFFD
+  // in the tab title / brief. Same back-off as truncateDelegateTask.
+  let end = limit;
+  if (end > 0) {
+    const code = oneLine.charCodeAt(end - 1);
+    if (code >= 0xd800 && code <= 0xdbff) end -= 1;
+  }
+  return `${oneLine.slice(0, end).trimEnd()}…`;
 }

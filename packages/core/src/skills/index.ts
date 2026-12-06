@@ -22,6 +22,12 @@ export {
   type ParsedRef,
   parseSkillRef,
 } from './github-fetcher.js';
+export {
+  LAUNCH_SKILL_DIRS_ENV,
+  launchSkillDirsFromEnv,
+  splitSkillDirList,
+  withLaunchSkillDirs,
+} from './launch-dirs.js';
 export { SKILL_LIMITS } from './limits.js';
 export {
   type InstalledSkillEntry,

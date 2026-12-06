@@ -20,6 +20,15 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
       'wstack sandbox docker --image <trusted-image> --prompt <task> [--dry-run] [--env NAME,...] [--provider id] [--model id] [--out directory]',
     seeAlso: 'docs/subcommands/sandbox.md',
   },
+  loom: {
+    name: 'loom',
+    title: 'wstack loom — agent pipelines',
+    description:
+      'Run library pipelines: headless agent steps, checks and routing with feedback loops, a durable run journal and resume.',
+    usage:
+      'wstack loom <list|show|validate|run|resume|cancel|runs|logs|duplicate|history|restore|where> [args]',
+    seeAlso: 'docs/loom.md',
+  },
   init: {
     name: 'init',
     title: 'wstack init — DEPRECATED (use wstack auth)',
@@ -387,8 +396,10 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
     description:
       'List every skill the agent can invoke, grouped by source ' +
       '(bundled / user-installed / project-local). Skills are ' +
-      'on-demand context packs that load only when triggered.',
-    usage: 'wstack skills',
+      'on-demand context packs that load only when triggered. ' +
+      '--json prints each skill with its source layer and folder, the ' +
+      'per-run --skills-dir folders, and shadowed/skipped skills.',
+    usage: 'wstack skills [list] [--json] [--skills-dir <path>]...',
     seeAlso: 'wstack tools (tools are always-loaded; skills are on-demand)',
   },
   projects: {

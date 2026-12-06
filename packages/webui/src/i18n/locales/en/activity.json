@@ -33,6 +33,7 @@
     "phases": "Phase details"
   },
   "storyWidget": {
+    "title": "Story",
     "back": "Back to session",
     "open": "Open session Story",
     "hint": "Open the session dashboard. Snapshot shows retained leader tool calls and known workers for this tab; bars show recorded call starts.",
@@ -128,7 +129,8 @@
     "intake": "Requirements",
     "roster": "Agent Roster",
     "chimera": "Chimera Reviews",
-    "github": "GitHub"
+    "github": "GitHub",
+    "loom": "Loom"
   },
   "brand": {
     "returnToChat": "{{name}} — return to chat",
@@ -188,6 +190,7 @@
     "save": "Save"
   },
   "sidePanel": {
+    "resetLayout": "Reset panel layout",
     "dragHint": "Drag to resize · double-click to reset",
     "collapse": "Collapse panel (Ctrl+\\)",
     "chat": "Run state, model, context and quick controls",
@@ -202,6 +205,11 @@
     "openDashboard": "Open sessions dashboard"
   },
   "agents": {
+    "heading": "AGENTS",
+    "processing": "Processing...",
+    "stop": "Stop",
+    "activeCount": "{{n}} active",
+    "finishedCount": "{{n}} finished",
     "pending": "pending…",
     "empty": "No agents yet",
     "emptyHint": "Subagents appear here when the fleet is active.",
@@ -530,6 +538,8 @@
     "inspect": "Inspect session"
   },
   "sessionPanel": {
+    "todosLabel": "todos",
+    "pinnedLabel": "pinned answers",
     "actions": {
       "abort": "Abort",
       "newSession": "New session",
@@ -3223,7 +3233,8 @@
     "workspaceInspector": "Workspace Inspector",
     "processMonitor": "Process Monitor",
     "queue": "Queue",
-    "cronJobs": "Session Wakeups"
+    "cronJobs": "Session Wakeups",
+    "loom": "Loom"
   },
   "audienceMem": {
     "heading": "Audience Memory",
@@ -6326,6 +6337,306 @@
       "blocked": "Blocked",
       "break": "On a break",
       "away": "Away"
+    }
+  },
+  "toolSteps": {
+    "plan": "Plan",
+    "planDone": "{{done}} of {{total}} done",
+    "fileChanged": "{{count}} file changed",
+    "filesChanged": "{{count}} files changed",
+    "review": "Review changes",
+    "changesLabel": "Files this turn changed",
+    "groupRead": "Read {{count}} files",
+    "groupSearched": "Ran {{count}} searches",
+    "groupListed": "Listed {{count}} folders",
+    "errorOutput": "Error output"
+  },
+  "loom": {
+    "title": "Loom pipelines",
+    "loading": "Loading pipelines…",
+    "unavailable": "Loom cannot run pipelines from this app.",
+    "dismiss": "Dismiss",
+    "tab": {
+      "runs": "Runs",
+      "pipelines": "Pipelines",
+      "approvals": "Approvals",
+      "library": "Library",
+      "triggers": "Triggers"
+    },
+    "empty": {
+      "runs": "No runs yet. Start one from Pipelines.",
+      "approvals": "Nothing is waiting for you.",
+      "pick": "Pick a run or a pipeline."
+    },
+    "status": {
+      "running": "Running",
+      "waiting": "Waiting",
+      "success": "Succeeded",
+      "failure": "Failed",
+      "cancelled": "Cancelled",
+      "interrupted": "Paused"
+    },
+    "run": {
+      "live": "live",
+      "resume": "Resume",
+      "pause": "Pause",
+      "retry": "Retry",
+      "retryFrom": "Retry from {{node}}",
+      "cancel": "Cancel"
+    },
+    "node": {
+      "pending": "Not run",
+      "running": "Running",
+      "ok": "Done",
+      "failed": "Failed",
+      "waiting": "Waiting",
+      "skipped": "Skipped",
+      "attempt": "attempt {{n}}",
+      "noOutput": "No output yet.",
+      "pick": "Click a node to see its output. Recent journal lines:"
+    },
+    "graph": {
+      "success": "Success",
+      "failure": "Failure"
+    },
+    "start": {
+      "run": "Run",
+      "noInputs": "This pipeline takes no inputs.",
+      "advanced": "Tool grants",
+      "allow": "Extra capabilities for script nodes",
+      "allowHint": "Comma-separated, e.g. fs.write. Script nodes are read-only without them.",
+      "untrusted": "Approve {{ref}} first: wstack loom trust {{ref}}"
+    },
+    "editor": {
+      "new": "New",
+      "newId": "new-pipeline-id",
+      "newPipeline": "New pipeline",
+      "edit": "Edit",
+      "close": "Close",
+      "save": "Save",
+      "saving": "Saving…",
+      "saveFirst": "Save before running",
+      "readOnly": "Read-only (bundled)",
+      "copyId": "id for your copy",
+      "duplicate": "Duplicate to my library",
+      "tier": "Library",
+      "tierUser": "My library",
+      "tierProject": "Project library",
+      "idMismatch": "The id must stay {{id}}; to use another id, duplicate the pipeline.",
+      "tab": {
+        "graph": "Graph",
+        "yaml": "YAML"
+      },
+      "errors": "{{count}} error(s)",
+      "valid": "Valid",
+      "error": "Error",
+      "warning": "Warning",
+      "insert": "Insert a value…",
+      "badJson": "Not valid JSON yet",
+      "name": "Name",
+      "value": "Value",
+      "remove": "Remove",
+      "addRow": "Add",
+      "addField": "Add field",
+      "type": "Type",
+      "values": "Values",
+      "required": "Required",
+      "schemaForm": "Edit as fields",
+      "schemaJson": "Edit as JSON",
+      "pick": "Choose…",
+      "inline": "Write here",
+      "fromLibrary": "From the library",
+      "listPlaceholder": "Type and press Enter",
+      "catalogEmpty": "Nothing found on this install",
+      "defaultModel": "Default",
+      "node": "Node",
+      "nodeId": "Node id",
+      "settings": "Settings",
+      "routes": "Routes",
+      "routesHint": "Checked top to bottom; the first that matches is taken. else matches when no other did.",
+      "removeNode": "Remove node",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "when": "When",
+      "always": "always",
+      "loop": "Loop back (bounded)",
+      "loopMax": "At most",
+      "onExhausted": "Then go to",
+      "onStall": "If no progress",
+      "edge": "Route",
+      "removeEdge": "Remove route",
+      "pipeline": "Pipeline",
+      "pipelineId": "Id",
+      "title": "Title",
+      "description": "Description",
+      "tags": "Tags (comma-separated)",
+      "entry": "Starts at",
+      "entryFirst": "The first node",
+      "inputs": "Inputs",
+      "inputsHint": "Asked for when the pipeline starts; read them as inputs.<name>.",
+      "inputName": "input name",
+      "default": "Default value",
+      "inputDescription": "Description"
+    },
+    "field": {
+      "profile": "Profile",
+      "prompt": "Prompt",
+      "with": "Values",
+      "output": "Structured output",
+      "budget_maxCostUsd": "Cost cap (USD)",
+      "budget_maxIterations": "Iteration cap",
+      "timeoutMs": "Timeout (ms)",
+      "title": "Title",
+      "onError": "On error",
+      "writes": "Writes files",
+      "provider": "Provider",
+      "model": "Model",
+      "system": "System prompt",
+      "run": "Command",
+      "cwd": "Working directory",
+      "env": "Environment variables passed through",
+      "vars": "Variables",
+      "message": "Message",
+      "options": "Choices",
+      "onTimeout": "Choice on timeout",
+      "ref": "Pipeline",
+      "items": "Items",
+      "pipeline": "Pipeline per item",
+      "concurrency": "At once",
+      "op": "Operation",
+      "board": "Board",
+      "task": "Task",
+      "text": "Message",
+      "url": "Link URL",
+      "description": "Description",
+      "column": "Column",
+      "method": "Method",
+      "headers": "Headers",
+      "body": "Body",
+      "allowHosts": "Allowed hosts",
+      "allowPrivate": "Allow private addresses",
+      "channel": "Channel",
+      "ms": "Delay (ms)",
+      "untilFile": "Until this file exists",
+      "code": "Program",
+      "tools": "Tools it may call",
+      "maxCalls": "Tool call cap",
+      "tier": "Model tier",
+      "skills": "Skills",
+      "allowSubagents": "May start subagents",
+      "budget_timeoutMs": "Timeout (ms)"
+    },
+    "hint": {
+      "with": "Available to the prompt or program as with.<name>",
+      "output": "The reply must be JSON matching this schema",
+      "onError": "fail ends the run; continue routes on with ok = false",
+      "writes": "Takes the project write lock",
+      "vars": "Run variables to set",
+      "options": "Default: approve, reject",
+      "board": "Default: the run subject board",
+      "task": "Default: the run subject task",
+      "code": "Body of an async function; input and tools are in scope",
+      "tier": "A hint only; pin a provider and model to choose one",
+      "system": "Appended to the agent prompt, never replacing it"
+    },
+    "nodeType": {
+      "agent": "An agent with tools works on the task",
+      "llm": "One model call, no tools",
+      "check": "Run a shell command",
+      "set": "Set run variables",
+      "switch": "Route only",
+      "approval": "Ask a person",
+      "map": "Run a pipeline per item",
+      "pipeline": "Run another pipeline",
+      "kanban": "Work on the Kanban board",
+      "http": "Call a web address",
+      "notify": "Send a message",
+      "wait": "Wait",
+      "script": "Run a program that calls tools"
+    },
+    "library": {
+      "kind": {
+        "pipeline": "Pipeline",
+        "profile": "Profile",
+        "prompt": "Prompt"
+      },
+      "kinds": {
+        "pipeline": "Pipelines",
+        "profile": "Profiles",
+        "prompt": "Prompts"
+      },
+      "tier": {
+        "all": "All",
+        "bundled": "Bundled",
+        "user": "Mine",
+        "project": "Project"
+      },
+      "search": "Search title, id or tag",
+      "empty": "Nothing here.",
+      "import": "Import",
+      "untrusted": "not approved",
+      "export": "Export",
+      "history": "History",
+      "delete": "Delete",
+      "deleteTitle": "Delete {{ref}}?",
+      "deleteMessage": "Its saved revisions stay, so you can restore it later.",
+      "revisions": "Revisions",
+      "noRevisions": "No saved revisions yet.",
+      "current": "current",
+      "restore": "Restore",
+      "diffHint": "Changes from this revision to the text above:",
+      "historyHint": "Open History to see saved revisions and restore one.",
+      "bundledHint": "Bundled items are read-only. Duplicate one to change it.",
+      "openCopy": "Open the copy"
+    },
+    "triggers": {
+      "title": "Triggers",
+      "refresh": "Refresh",
+      "side": "Armed triggers fire while serve runs.",
+      "serveRunning": "wstack loom serve is running (pid {{pid}})",
+      "serveStopped": "wstack loom serve is not running",
+      "serveHint": "Cron, Kanban queues, webhooks and file watches fire only while it runs.",
+      "start": "Start serve",
+      "stop": "Stop serve",
+      "none": "No pipeline declares a trigger.",
+      "armed": "Armed",
+      "disarmed": "Off",
+      "stale": "Paused: the pipeline changed since it was armed",
+      "next": "next {{at}}",
+      "arm": "Arm",
+      "disarm": "Disarm"
+    },
+    "trust": {
+      "title": "Approve {{ref}} before it runs",
+      "hint": "This pipeline comes from the project repository. Approving it trusts exactly this content; any change needs a new approval.",
+      "dynamic": "Chosen while running (approve it separately if it is a project item): {{line}}",
+      "items": "Items approved:",
+      "approve": "Approve and trust",
+      "trusted": "Approved for this project."
+    },
+    "import": {
+      "title": "Import a bundle",
+      "file": "Bundle file (.loom.json)",
+      "summary": "Bundle {{root}} ({{hash}}):",
+      "state": {
+        "new": "new",
+        "replaces": "replaces",
+        "unchanged": "unchanged"
+      },
+      "can": "It can:",
+      "run": "Import {{count}} item(s)"
+    },
+    "timeline": {
+      "label": "Timeline",
+      "live": "live",
+      "at": "line {{seq}} of {{last}}",
+      "follow": "Follow the run",
+      "truncated": "Older journal lines are left out."
+    },
+    "skip": {
+      "title": "Continue past this node",
+      "run": "Continue",
+      "hint": "The node counts as done with this value (JSON; empty means null) and the run continues from it. The value must match the node’s output schema."
     }
   }
 }

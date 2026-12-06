@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/Toaster';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAppTranslation } from '@/i18n';
+import { peekClientAcpRuntimeSummary } from '@/lib/acp-runtime';
 import { applyModelSwitch } from '@/lib/apply-model-switch';
 import { registerOpenModal } from '@/lib/open-modal-registry';
 import {
@@ -474,6 +475,15 @@ export function QuickModelSwitcher() {
                         : ''}
                     </div>
                   )}
+                  {c.provider === 'acp' &&
+                    (() => {
+                      const summary = peekClientAcpRuntimeSummary(c.model);
+                      return summary ? (
+                        <div className="text-[10px] text-muted-foreground font-mono truncate">
+                          {summary}
+                        </div>
+                      ) : null;
+                    })()}
                 </div>
                 {c.isCurrent ? (
                   <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-foreground font-semibold">

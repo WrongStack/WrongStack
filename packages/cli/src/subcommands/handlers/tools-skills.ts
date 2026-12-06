@@ -1,3 +1,5 @@
+import * as path from 'node:path';
+import { launchSkillDirsFromEnv } from '@wrongstack/core/skills';
 import { color } from '@wrongstack/core/utils';
 import type { SubcommandHandler } from '../contracts.js';
 
@@ -16,7 +18,36 @@ export const toolsCmd: SubcommandHandler = async (args, deps) => {
   return 0;
 };
 
-export const skillsCmd: SubcommandHandler = async (_args, deps) => {
+/**
+ * `wstack skills [list] [--json]`. `--json` prints one document on stdout:
+ * every loaded skill with its source layer and the folder it came from, the
+ * per-run folders (`--skills-dir` / `WRONGSTACK_SKILLS_DIRS`), and the
+ * shadowed/skipped diagnostics, so a launcher can confirm what loaded without
+ * starting a session.
+ */
+export const skillsCmd: SubcommandHandler = async (args, deps) => {
+  const json = deps.flags?.['json'] === true || args.includes('--json');
+  if (json) {
+    const skills = deps.skillLoader ? await deps.skillLoader.list() : [];
+    const diag = deps.skillLoader?.diagnostics?.() ?? { skipped: [], shadowed: [] };
+    const doc = {
+      enabled: deps.skillLoader !== undefined && deps.config.features.skills !== false,
+      launchDirs: launchSkillDirsFromEnv(),
+      skills: skills.map((s) => ({
+        name: s.name,
+        description: s.description,
+        source: s.source,
+        ...(s.originTool ? { originTool: s.originTool } : {}),
+        dir: path.dirname(path.dirname(s.path)),
+        path: s.path,
+      })),
+      shadowed: diag.shadowed,
+      skipped: diag.skipped,
+    };
+    // writeLine, not write: write renders markdown and would mangle `*`/`_`.
+    deps.renderer.writeLine(JSON.stringify(doc, null, 2));
+    return 0;
+  }
   if (!deps.skillLoader) return 0;
   const list = await deps.skillLoader.list();
   for (const s of list)

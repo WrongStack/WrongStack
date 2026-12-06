@@ -33,6 +33,7 @@
     "phases": "Faz ayrıntıları"
   },
   "storyWidget": {
+    "title": "Story",
     "back": "Oturuma dön",
     "open": "Oturum Story ekranını aç",
     "hint": "Oturum dashboard'unu aç. Özet, bu sekmenin eldeki lider tool çağrılarını ve bilinen worker'larını gösterir; çubuklar kaydedilmiş çağrı başlangıçlarıdır.",
@@ -128,7 +129,8 @@
     "intake": "Gereksinimler",
     "roster": "Ajan Kadrosu",
     "chimera": "Chimera İncelemeleri",
-    "github": "GitHub"
+    "github": "GitHub",
+    "loom": "Loom"
   },
   "brand": {
     "returnToChat": "{{name}} — sohbete dön",
@@ -180,6 +182,7 @@
     "save": "Kaydet"
   },
   "sidePanel": {
+    "resetLayout": "Panel düzenini sıfırla",
     "dragHint": "Yeniden boyutlandırmak için sürükle · sıfırlamak için çift tıkla",
     "collapse": "Paneli daralt (Ctrl+\\)",
     "chat": "Çalışma durumu, model, bağlam ve hızlı kontroller",
@@ -194,6 +197,11 @@
     "openDashboard": "Oturum panosunu aç"
   },
   "agents": {
+    "heading": "AJANLAR",
+    "processing": "İşleniyor...",
+    "stop": "Durdur",
+    "activeCount": "{{n}} etkin",
+    "finishedCount": "{{n}} tamamlandı",
     "pending": "bekliyor…",
     "empty": "Henüz vekil yok",
     "emptyHint": "Filo etkinken alt vekiller burada görünür.",
@@ -522,6 +530,8 @@
     "inspect": "Oturumu incele"
   },
   "sessionPanel": {
+    "todosLabel": "yapılacaklar",
+    "pinnedLabel": "sabitlenmiş yanıtlar",
     "actions": {
       "abort": "Durdur",
       "newSession": "Yeni oturum",
@@ -3223,7 +3233,8 @@
     "workspaceInspector": "Çalışma Alanı Denetçisi",
     "processMonitor": "Süreç İzleyici",
     "queue": "Kuyruk",
-    "cronJobs": "Oturum uyandırmaları"
+    "cronJobs": "Oturum uyandırmaları",
+    "loom": "Loom"
   },
   "audienceMem": {
     "heading": "Hedef Kitle Belleği",
@@ -6326,6 +6337,306 @@
       "blocked": "Takıldı",
       "break": "Molada",
       "away": "Yok"
+    }
+  },
+  "toolSteps": {
+    "plan": "Plan",
+    "planDone": "{{total}} işin {{done}} tanesi bitti",
+    "fileChanged": "{{count}} dosya değişti",
+    "filesChanged": "{{count}} dosya değişti",
+    "review": "Değişiklikleri incele",
+    "changesLabel": "Bu turun değiştirdiği dosyalar",
+    "groupRead": "{{count}} dosya okundu",
+    "groupSearched": "{{count}} arama yapıldı",
+    "groupListed": "{{count}} klasör listelendi",
+    "errorOutput": "Hata çıktısı"
+  },
+  "loom": {
+    "title": "Loom pipeline’ları",
+    "loading": "Pipeline’lar yükleniyor…",
+    "unavailable": "Loom bu uygulamadan pipeline çalıştıramıyor.",
+    "dismiss": "Kapat",
+    "tab": {
+      "runs": "Koşular",
+      "pipelines": "Pipeline’lar",
+      "approvals": "Onaylar",
+      "library": "Kütüphane",
+      "triggers": "Tetikleyiciler"
+    },
+    "empty": {
+      "runs": "Henüz koşu yok. Pipeline’lar sekmesinden başlatın.",
+      "approvals": "Sizi bekleyen bir şey yok.",
+      "pick": "Bir koşu ya da pipeline seçin."
+    },
+    "status": {
+      "running": "Çalışıyor",
+      "waiting": "Bekliyor",
+      "success": "Başarılı",
+      "failure": "Başarısız",
+      "cancelled": "İptal edildi",
+      "interrupted": "Duraklatıldı"
+    },
+    "run": {
+      "live": "canlı",
+      "resume": "Devam et",
+      "pause": "Duraklat",
+      "retry": "Yeniden dene",
+      "retryFrom": "{{node}} düğümünden yeniden dene",
+      "cancel": "İptal et"
+    },
+    "node": {
+      "pending": "Çalışmadı",
+      "running": "Çalışıyor",
+      "ok": "Tamam",
+      "failed": "Başarısız",
+      "waiting": "Bekliyor",
+      "skipped": "Atlandı",
+      "attempt": "{{n}}. deneme",
+      "noOutput": "Henüz çıktı yok.",
+      "pick": "Çıktısını görmek için bir düğüme tıklayın. Son günlük satırları:"
+    },
+    "graph": {
+      "success": "Başarı",
+      "failure": "Başarısızlık"
+    },
+    "start": {
+      "run": "Çalıştır",
+      "noInputs": "Bu pipeline girdi almıyor.",
+      "advanced": "Araç yetkileri",
+      "allow": "Script düğümleri için ek yetkiler",
+      "allowHint": "Virgülle ayrılmış, ör. fs.write. Bunlar olmadan script düğümleri salt-okunurdur.",
+      "untrusted": "Önce {{ref}} için onay verin: wstack loom trust {{ref}}"
+    },
+    "editor": {
+      "new": "Yeni",
+      "newId": "yeni-pipeline-id",
+      "newPipeline": "Yeni pipeline",
+      "edit": "Düzenle",
+      "close": "Kapat",
+      "save": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "saveFirst": "Çalıştırmadan önce kaydedin",
+      "readOnly": "Salt okunur (paketle gelen)",
+      "copyId": "kopyanızın id’si",
+      "duplicate": "Kütüphaneme kopyala",
+      "tier": "Kütüphane",
+      "tierUser": "Kütüphanem",
+      "tierProject": "Proje kütüphanesi",
+      "idMismatch": "Id {{id}} olarak kalmalı; başka bir id için pipeline’ı kopyalayın.",
+      "tab": {
+        "graph": "Grafik",
+        "yaml": "YAML"
+      },
+      "errors": "{{count}} hata",
+      "valid": "Geçerli",
+      "error": "Hata",
+      "warning": "Uyarı",
+      "insert": "Değer ekle…",
+      "badJson": "Henüz geçerli JSON değil",
+      "name": "Ad",
+      "value": "Değer",
+      "remove": "Kaldır",
+      "addRow": "Ekle",
+      "addField": "Alan ekle",
+      "type": "Tür",
+      "values": "Değerler",
+      "required": "Zorunlu",
+      "schemaForm": "Alanlar olarak düzenle",
+      "schemaJson": "JSON olarak düzenle",
+      "pick": "Seçin…",
+      "inline": "Burada yaz",
+      "fromLibrary": "Kütüphaneden",
+      "listPlaceholder": "Yazıp Enter’a basın",
+      "catalogEmpty": "Bu kurulumda bulunamadı",
+      "defaultModel": "Varsayılan",
+      "node": "Düğüm",
+      "nodeId": "Düğüm id",
+      "settings": "Ayarlar",
+      "routes": "Yollar",
+      "routesHint": "Yukarıdan aşağı denenir; ilk uyan alınır. else, hiçbiri uymazsa uyar.",
+      "removeNode": "Düğümü kaldır",
+      "moveUp": "Yukarı taşı",
+      "moveDown": "Aşağı taşı",
+      "when": "Koşul",
+      "always": "her zaman",
+      "loop": "Geri dön (sınırlı)",
+      "loopMax": "En fazla",
+      "onExhausted": "Sonra git",
+      "onStall": "İlerleme yoksa",
+      "edge": "Yol",
+      "removeEdge": "Yolu kaldır",
+      "pipeline": "Pipeline",
+      "pipelineId": "Id",
+      "title": "Başlık",
+      "description": "Açıklama",
+      "tags": "Etiketler (virgülle)",
+      "entry": "Başlangıç",
+      "entryFirst": "İlk düğüm",
+      "inputs": "Girdiler",
+      "inputsHint": "Pipeline başlarken sorulur; inputs.<ad> olarak okunur.",
+      "inputName": "girdi adı",
+      "default": "Varsayılan değer",
+      "inputDescription": "Açıklama"
+    },
+    "field": {
+      "profile": "Profil",
+      "prompt": "İstem",
+      "with": "Değerler",
+      "output": "Yapılandırılmış çıktı",
+      "budget_maxCostUsd": "Maliyet sınırı (USD)",
+      "budget_maxIterations": "Yineleme sınırı",
+      "timeoutMs": "Zaman aşımı (ms)",
+      "title": "Başlık",
+      "onError": "Hata olursa",
+      "writes": "Dosya yazar",
+      "provider": "Sağlayıcı",
+      "model": "Model",
+      "system": "Sistem istemi",
+      "run": "Komut",
+      "cwd": "Çalışma dizini",
+      "env": "Aktarılan ortam değişkenleri",
+      "vars": "Değişkenler",
+      "message": "Mesaj",
+      "options": "Seçenekler",
+      "onTimeout": "Zaman aşımında seçim",
+      "ref": "Pipeline",
+      "items": "Öğeler",
+      "pipeline": "Öğe başına pipeline",
+      "concurrency": "Aynı anda",
+      "op": "İşlem",
+      "board": "Pano",
+      "task": "Görev",
+      "text": "Mesaj",
+      "url": "Bağlantı URL’si",
+      "description": "Açıklama",
+      "column": "Sütun",
+      "method": "Yöntem",
+      "headers": "Başlıklar",
+      "body": "Gövde",
+      "allowHosts": "İzinli sunucular",
+      "allowPrivate": "Özel adreslere izin ver",
+      "channel": "Kanal",
+      "ms": "Bekleme (ms)",
+      "untilFile": "Bu dosya oluşana kadar",
+      "code": "Program",
+      "tools": "Çağırabileceği araçlar",
+      "maxCalls": "Araç çağrısı sınırı",
+      "tier": "Model katmanı",
+      "skills": "Beceriler",
+      "allowSubagents": "Alt ajan başlatabilir",
+      "budget_timeoutMs": "Zaman aşımı (ms)"
+    },
+    "hint": {
+      "with": "İstemde veya programda with.<ad> olarak kullanılır",
+      "output": "Yanıt bu şemaya uyan JSON olmalı",
+      "onError": "fail çalışmayı bitirir; continue ok = false ile yola devam eder",
+      "writes": "Projenin yazma kilidini alır",
+      "vars": "Ayarlanacak çalışma değişkenleri",
+      "options": "Varsayılan: approve, reject",
+      "board": "Varsayılan: çalışmanın konusu olan pano",
+      "task": "Varsayılan: çalışmanın konusu olan görev",
+      "code": "Async bir fonksiyonun gövdesi; input ve tools kullanılabilir",
+      "tier": "Yalnızca ipucu; seçmek için sağlayıcı ve model sabitleyin",
+      "system": "Ajan istemine eklenir, onun yerine geçmez"
+    },
+    "nodeType": {
+      "agent": "Araçlı bir ajan görev üzerinde çalışır",
+      "llm": "Tek model çağrısı, araçsız",
+      "check": "Kabuk komutu çalıştır",
+      "set": "Çalışma değişkenlerini ayarla",
+      "switch": "Yalnızca yönlendir",
+      "approval": "Bir kişiye sor",
+      "map": "Her öğe için pipeline çalıştır",
+      "pipeline": "Başka bir pipeline çalıştır",
+      "kanban": "Kanban panosunda çalış",
+      "http": "Bir web adresini çağır",
+      "notify": "Mesaj gönder",
+      "wait": "Bekle",
+      "script": "Araç çağıran bir program çalıştır"
+    },
+    "library": {
+      "kind": {
+        "pipeline": "Pipeline",
+        "profile": "Profil",
+        "prompt": "İstem"
+      },
+      "kinds": {
+        "pipeline": "Pipeline’lar",
+        "profile": "Profiller",
+        "prompt": "İstemler"
+      },
+      "tier": {
+        "all": "Tümü",
+        "bundled": "Paketle gelen",
+        "user": "Benim",
+        "project": "Proje"
+      },
+      "search": "Başlık, id veya etiket ara",
+      "empty": "Burada bir şey yok.",
+      "import": "İçe aktar",
+      "untrusted": "onaylanmadı",
+      "export": "Dışa aktar",
+      "history": "Geçmiş",
+      "delete": "Sil",
+      "deleteTitle": "{{ref}} silinsin mi?",
+      "deleteMessage": "Kayıtlı sürümleri kalır; sonra geri yükleyebilirsiniz.",
+      "revisions": "Sürümler",
+      "noRevisions": "Henüz kayıtlı sürüm yok.",
+      "current": "güncel",
+      "restore": "Geri yükle",
+      "diffHint": "Bu sürümden yukarıdaki metne değişiklikler:",
+      "historyHint": "Kayıtlı sürümleri görüp birini geri yüklemek için Geçmiş’i açın.",
+      "bundledHint": "Paketle gelen öğeler salt okunur. Değiştirmek için kopyalayın.",
+      "openCopy": "Kopyayı aç"
+    },
+    "triggers": {
+      "title": "Tetikleyiciler",
+      "refresh": "Yenile",
+      "side": "Kurulu tetikleyiciler serve çalışırken tetiklenir.",
+      "serveRunning": "wstack loom serve çalışıyor (pid {{pid}})",
+      "serveStopped": "wstack loom serve çalışmıyor",
+      "serveHint": "Cron, Kanban kuyrukları, webhook’lar ve dosya izleme yalnızca o çalışırken tetiklenir.",
+      "start": "Serve’ü başlat",
+      "stop": "Serve’ü durdur",
+      "none": "Tetikleyici tanımlayan pipeline yok.",
+      "armed": "Kurulu",
+      "disarmed": "Kapalı",
+      "stale": "Durdu: pipeline kurulduktan sonra değişti",
+      "next": "sonraki {{at}}",
+      "arm": "Kur",
+      "disarm": "Kaldır"
+    },
+    "trust": {
+      "title": "{{ref}} çalışmadan önce onaylayın",
+      "hint": "Bu pipeline proje deposundan geliyor. Onay tam olarak bu içeriğe güvenir; her değişiklik yeni onay ister.",
+      "dynamic": "Çalışırken seçilir (proje öğesiyse ayrıca onaylayın): {{line}}",
+      "items": "Onaylanan öğeler:",
+      "approve": "Onayla ve güven",
+      "trusted": "Bu proje için onaylandı."
+    },
+    "import": {
+      "title": "Paket içe aktar",
+      "file": "Paket dosyası (.loom.json)",
+      "summary": "{{root}} paketi ({{hash}}):",
+      "state": {
+        "new": "yeni",
+        "replaces": "değiştirir",
+        "unchanged": "aynı"
+      },
+      "can": "Yapabildikleri:",
+      "run": "{{count}} öğeyi içe aktar"
+    },
+    "timeline": {
+      "label": "Zaman çizelgesi",
+      "live": "canlı",
+      "at": "{{last}} satırdan {{seq}}.",
+      "follow": "Çalışmayı takip et",
+      "truncated": "Eski günlük satırları dışarıda kaldı."
+    },
+    "skip": {
+      "title": "Bu düğümü geç",
+      "run": "Devam et",
+      "hint": "Düğüm bu değerle tamamlanmış sayılır (JSON; boşsa null) ve çalışma oradan sürer. Değer düğümün çıktı şemasına uymalı."
     }
   }
 }

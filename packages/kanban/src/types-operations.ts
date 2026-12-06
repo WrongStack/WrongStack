@@ -370,6 +370,8 @@ export type UpdateKanbanGoalMetricInput = Partial<Omit<KanbanGoalMetric, 'id'>>;
 export interface ClaimKanbanTaskInput extends AssignKanbanTaskInput {
   boardId?: string | undefined;
   taskId?: string | undefined;
+  /** Only claim a task that sits in this column (a work queue per column). */
+  columnId?: string | undefined;
 }
 
 export interface ReleaseKanbanTaskClaimInput {

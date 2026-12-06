@@ -22,6 +22,8 @@ import {
 } from './introspection-routes.js';
 import { handleKanbanHostRoute, type KanbanHostRouteHandlers } from './kanban-host-routes.js';
 import { handleKanbanRoute, type KanbanRouteContext } from './kanban-routes.js';
+import { listModelsFrom } from './loom-route-context.js';
+import { handleLoomRoute, type LoomRouteContext } from './loom-routes.js';
 import { handleMailboxRoute, type MailboxRouteHandlers } from './mailbox-routes.js';
 import { handleMcpRoute, type McpRouteHandlers } from './mcp-routes.js';
 import { handleMemoryRoute, type MemoryRouteContext } from './memory-routes.js';
@@ -77,6 +79,8 @@ export interface RouteFamilyDispatcherOptions {
   introspection: IntrospectionRouteContext;
   /** The slash commands the engine runs (`command.list` / `command.run`); hosts may omit it. */
   commands?: CommandRouteContext | undefined;
+  /** Loom pipelines (`loom.*`); hosts without project state may omit it. */
+  loom?: LoomRouteContext | undefined;
   getKanbanContext: () => KanbanRouteContext;
   beforeDispatch?:
     | ((ws: WebSocket, message: WSClientMessage) => boolean | Promise<boolean>)
@@ -123,6 +127,13 @@ export function createRouteFamilyDispatcher(
     if (await handleChronicleRoute(options.chronicle, ws, message)) return;
     if (await handleIntrospectionRoute(options.introspection, ws, message)) return;
     if (options.commands && (await handleCommandRoute(options.commands, ws, message))) return;
+    if (options.loom) {
+      // Hosts that do not pass a model list get the provider service's own.
+      const loom = options.loom.listModels
+        ? options.loom
+        : { ...options.loom, listModels: listModelsFrom(routes.provider.providerHandlers) };
+      if (await handleLoomRoute(ws, message, loom)) return;
+    }
     if (await handleKanbanRoute(ws, message, options.getKanbanContext())) return;
     await options.onUnknown(ws, message);
   };

@@ -10,7 +10,7 @@ import {
   ShieldOff,
   ShieldQuestion,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand } from './engine-operations';
 import './composer-access.css';
@@ -37,11 +37,16 @@ function worse(a: AcpModeRisk | undefined, b: AcpModeRisk | undefined): AcpModeR
  */
 function currentMode(agentId: string, modes: AcpNativeModeSelector[] | undefined) {
   if (!modes) return undefined;
-  const selector = modes[0];
-  const name = selector
-    ? (selector.options.find((choice) => choice.value === selector.currentValue)?.name ??
-      selector.currentValue)
-    : undefined;
+  const labelFor = (selector: AcpNativeModeSelector) =>
+    selector.options.find((choice) => choice.value === selector.currentValue)?.name ??
+    selector.currentValue;
+  const primary = modes[0];
+  const secondary = modes
+    .slice(1)
+    .filter((s) => s.currentValue && s.currentValue !== 'default' && s.currentValue !== 'off')
+    .map(labelFor)
+    .filter(Boolean);
+  const name = primary ? [labelFor(primary), ...secondary].filter(Boolean).join(' · ') : undefined;
   const risk = modes.reduce<AcpModeRisk | undefined>(
     (worst, each) => worse(worst, acpModeRisk(agentId, each.currentValue)),
     undefined,
@@ -62,6 +67,7 @@ export function ComposerAccessChip({
   sessionId,
   connected = true,
   running = false,
+  liveAcpMode,
 }: {
   prefs: Record<string, unknown> | undefined;
   command: EngineCommand;
@@ -70,6 +76,8 @@ export function ComposerAccessChip({
   sessionId?: string | undefined;
   connected?: boolean | undefined;
   running?: boolean | undefined;
+  /** Latest `acp.mode` engine frame (`state.results['acp.mode']`) for live mode updates. */
+  liveAcpMode?: Record<string, unknown> | undefined;
 }) {
   const { t } = useDesktopText();
   const [open, setOpen] = useState(false);
@@ -79,6 +87,21 @@ export function ComposerAccessChip({
     [modeBusy, setModeBusy] = useState(false),
     [modeError, setModeError] = useState('');
   const sequence = useRef(0);
+
+  useEffect(() => {
+    if (liveAcpMode?.['ok'] !== true || !Array.isArray(liveAcpMode['modes'])) return;
+    const agentId = typeof liveAcpMode['agentId'] === 'string' ? liveAcpMode['agentId'] : '';
+    if (!agentId) return;
+    const sid =
+      typeof liveAcpMode['sessionId'] === 'string' && liveAcpMode['sessionId']
+        ? liveAcpMode['sessionId']
+        : (sessionId ?? '');
+    const key = `${sid}:${agentId}`;
+    setModesByKey((prev) => ({
+      ...prev,
+      [key]: liveAcpMode['modes'] as AcpNativeModeSelector[],
+    }));
+  }, [liveAcpMode, sessionId]);
 
   const level = prefs?.['yoloPlus'] === true ? 'plus' : prefs?.['yolo'] === true ? 'on' : 'off';
   const current = LEVELS.find((entry) => entry.id === level) ?? LEVELS[0]!;

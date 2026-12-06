@@ -107,6 +107,33 @@ describe('buildFleetPulseBlock', () => {
     expect(block?.text).toContain('[FLEET PULSE]');
   });
 
+  it('keeps and updates the +N more summary when peer lines are trimmed to fit maxChars', () => {
+    // With hidden peers the summary sits just before the footer. The old trim
+    // loop removed `parts.length - 2` first — the summary itself — so the
+    // digest reported no hidden peers while the header still counted all of
+    // them. Peers omitted by the cap OR by the char trim must be accounted for.
+    const many = Array.from({ length: 6 }, (_, i) =>
+      status({
+        agentId: `agent-${i}@aaaa`,
+        name: `agent-${i}`,
+        status: 'idle',
+        toolCalls: 0,
+        currentTask: `working on a fairly long task number ${i} with extra descriptive words`,
+      }),
+    );
+    const block = buildFleetPulseBlock(many, {
+      selfId: 'leader@aaaa',
+      maxAgents: 2,
+      maxChars: 150,
+    });
+    const text = block?.text ?? '';
+    expect(text).toContain('[FLEET PULSE] 6 peers online:');
+    const more = /\+(\d+) more/.exec(text);
+    expect(more).not.toBeNull();
+    const shown = (text.match(/• /g) ?? []).length;
+    expect(shown + Number(more![1])).toBe(6);
+  });
+
   // ── duplicate-peer coalescing ────────────────────────────────────────
   // Long fleets run N identically-named workers in the same state; each was
   // printed separately, turning the digest into a wall of repeated lines.

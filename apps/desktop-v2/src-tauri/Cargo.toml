@@ -1,6 +1,6 @@
 [package]
 name = "wrongstack-desktop-v2"
-version = "1.7.39"
+version = "1.8.0"
 edition = "2021"
 default-run = "wrongstack-desktop-native"
 publish = false

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StoryWidget } from '../../src/components/SidePanel/StoryWidget';
 import { i18n } from '../../src/i18n';
 import { chatLane, useChatLanes } from '../../src/stores/chat-lanes';
@@ -31,7 +31,10 @@ beforeEach(async () => {
   useFleetStore.setState({ agents: new Map() });
   useUIStore.setState({ currentView: 'chat', sidebarOpen: true, activeActivity: 'files' });
 });
-afterEach(cleanup);
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
 describe('Story sidebar snapshot', () => {
   it('can return from Story when the active session has gone away', () => {
     useUIStore.setState({ currentView: 'session-story' });
@@ -64,13 +67,15 @@ describe('Story sidebar snapshot', () => {
     useFleetStore.setState({
       agents: new Map([
         ['own', worker('own', 'a')],
+        ['padded', worker('padded', ' a ')],
         ['other', worker('other', 'c')],
         ['untagged', worker('untagged')],
       ]),
     });
     render(<StoryWidget />);
     expect(screen.getByText('2 calls')).toBeTruthy();
-    expect(screen.getByText('1 workers')).toBeTruthy();
+    // The padded id belongs to this tab; strict equality used to drop it.
+    expect(screen.getByText('2 workers')).toBeTruthy();
     expect(screen.getByText('Working')).toBeTruthy();
     act(() => setActiveSessionLane('b'));
     expect(screen.getByText('1 calls')).toBeTruthy();
@@ -80,6 +85,23 @@ describe('Story sidebar snapshot', () => {
     expect(
       screen.getByRole('button', { name: 'Open session Story' }).hasAttribute('disabled'),
     ).toBe(true);
+  });
+  it('refreshes the age every second while the session is under a minute', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:10.000Z'));
+    setActiveSessionLane('a');
+    useSessionLanes.setState((state) => ({
+      lanes: {
+        ...state.lanes,
+        a: { ...state.lanes.a!, startTime: Date.now() - 5000 },
+      },
+    }));
+    render(<StoryWidget />);
+    expect(screen.getByText('5s')).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByText('6s')).toBeTruthy();
   });
   it('opens Story while keeping the desktop menu, and closes the mobile overlay', () => {
     setActiveSessionLane('a');

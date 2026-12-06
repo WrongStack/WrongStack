@@ -136,12 +136,20 @@ export type ToolProjection =
        * event's `view` (the WrongStack tool the call matches).
        */
       agentTitle?: string | undefined;
+      /** MCP server name when `view` represents an MCP tool call. */
+      server?: string | undefined;
     }
   | { kind: 'progress'; id: string; name: string; eventType: string; text: string }
   | {
       kind: 'executed';
       id: string;
       name: string;
+      /** Canonical input from `view` when resolved at completion (e.g. ACP diffs). */
+      input?: unknown;
+      /** An ACP agent's own title when `name` comes from `view`. */
+      agentTitle?: string | undefined;
+      /** MCP server name when `view` represents an MCP tool call. */
+      server?: string | undefined;
       ok: boolean;
       output?: string | undefined;
       /**
@@ -160,10 +168,14 @@ export type ToolProjection =
  * A tool event's display `view`: the WrongStack tool an ACP agent's call matches,
  * with that tool's input. The event's `name` is then the agent's own title.
  */
-function toolView(payload: Record<string, unknown>): { name: string; input: unknown } | null {
+function toolView(
+  payload: Record<string, unknown>,
+): { name: string; input: unknown; server?: string } | null {
   const view = record(payload['view']);
   const name = text(view?.['name']);
-  return view && name ? { name, input: view['input'] } : null;
+  if (!view || !name) return null;
+  const server = text(view['server']);
+  return { name, input: view['input'], ...(server ? { server } : {}) };
 }
 
 export function projectToolMessage(message: ProtocolEnvelope): ToolProjection | null {
@@ -179,6 +191,7 @@ export function projectToolMessage(message: ProtocolEnvelope): ToolProjection | 
       input: view ? view.input : payload['input'],
       messageId: text(payload['messageId']),
       ...(view && view.name !== title ? { agentTitle: title } : {}),
+      ...(view?.server ? { server: view.server } : {}),
     };
   }
   if (message.type === 'tool.progress') {
@@ -193,10 +206,14 @@ export function projectToolMessage(message: ProtocolEnvelope): ToolProjection | 
   }
   if (message.type === 'tool.executed') {
     const title = text(payload['name'], 'tool');
+    const view = toolView(payload);
     return {
       kind: 'executed',
       id: text(payload['id'], title),
-      name: toolView(payload)?.name ?? title,
+      name: view?.name ?? title,
+      ...(view && view.input !== undefined ? { input: view.input } : {}),
+      ...(view && view.name !== title ? { agentTitle: title } : {}),
+      ...(view?.server ? { server: view.server } : {}),
       ok: payload['ok'] !== false,
       durationMs: finite(payload['durationMs']),
       ...(typeof payload['output'] === 'string' ? { output: payload['output'] } : {}),

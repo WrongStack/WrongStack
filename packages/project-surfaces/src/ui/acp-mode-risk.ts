@@ -46,9 +46,53 @@ const RISKS: ReadonlyArray<{
     agents: new Set(['factory-droid']),
     modes: { 'auto-low': 'caution', 'auto-medium': 'caution', 'auto-high': 'danger' },
   },
+  {
+    agents: new Set(['gemini-cli', 'gemini']),
+    modes: { yolo: 'danger', autoEdit: 'caution', 'auto-edit': 'caution' },
+  },
+  {
+    agents: new Set(['copilot', 'github-copilot-cli']),
+    modes: {
+      autopilot: 'danger',
+      'https://agentclientprotocol.com/protocol/session-modes#autopilot': 'danger',
+    },
+  },
 ];
+
+const GENERIC_DANGER = new Set([
+  'yolo',
+  'bypass',
+  'bypasspermissions',
+  'bypass-permissions',
+  'bypass_permissions',
+  'full-access',
+  'full_access',
+  'agent-full-access',
+  'autopilot',
+  'dangerously-skip-permissions',
+  'dont-ask',
+  'dontask',
+]);
+
+const GENERIC_CAUTION = new Set([
+  'auto-edit',
+  'auto_edit',
+  'autoedit',
+  'accept-edits',
+  'accept_edits',
+  'acceptedits',
+  'auto-accept',
+  'auto_accept',
+]);
 
 export function acpModeRisk(agentId: string, value: string): AcpModeRisk | undefined {
   const family = RISKS.find((entry) => entry.agents.has(agentId));
-  return family && Object.hasOwn(family.modes, value) ? family.modes[value] : undefined;
+  if (family) {
+    return Object.hasOwn(family.modes, value) ? family.modes[value] : undefined;
+  }
+  const tail = value.includes('#') ? value.slice(value.lastIndexOf('#') + 1) : value;
+  const normalized = tail.trim().toLowerCase();
+  if (GENERIC_DANGER.has(normalized)) return 'danger';
+  if (GENERIC_CAUTION.has(normalized)) return 'caution';
+  return undefined;
 }

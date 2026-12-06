@@ -1074,6 +1074,34 @@ describe('dedupStaleReads', () => {
     expect(serialized).not.toContain('OLD content'); // oldest collapsed
   });
 
+  it('does not collapse a.ts when only a suffix-matching meta.ts is repeatedly read', () => {
+    // isHotRead used plain string suffixes, so 'meta.ts'.endsWith('a.ts')
+    // treated an unrelated a.ts read as repeated-read pressure and dropped
+    // its older result. Matching must respect the '/' path boundary.
+    const msgs: Message[] = [
+      readUse('u1', 'a.ts'),
+      readResult('u1', 'OLD a content '.repeat(200)),
+      text('user', 'turn 1'),
+      text('assistant', 'turn 2'),
+      text('user', 'turn 3'),
+      text('assistant', 'turn 4'),
+      readUse('u2', 'a.ts'),
+      readResult('u2', 'NEW a content '.repeat(200)),
+      text('user', 'turn 5'),
+      text('assistant', 'turn 6'),
+    ];
+    const res = dedupStaleReads(msgs, [{ file: 'meta.ts', count: 2 }], { preserveK: 2 });
+    expect(res.changed).toBe(false);
+    expect(res.deduped).toBe(0);
+    const serialized = JSON.stringify(res.messages);
+    expect(serialized).toContain('OLD a content');
+
+    // Control: a genuinely repeated a.ts is still deduplicated.
+    const repeated = dedupStaleReads(msgs, [{ file: 'a.ts', count: 2 }], { preserveK: 2 });
+    expect(repeated.changed).toBe(true);
+    expect(repeated.deduped).toBe(1);
+  });
+
   it('deduplicates across read_file and view_file tool variants', () => {
     const msgs: Message[] = [
       {

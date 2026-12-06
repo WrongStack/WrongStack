@@ -131,4 +131,15 @@ describe('session sidebar sections', () => {
       'true',
     );
   });
+
+  it('resets a customized order and fold state back to the defaults', () => {
+    useSessionPanelLayout.getState().setOrder(['stats', 'actions']);
+    useSessionPanelLayout.getState().setCollapsed('stats', true);
+    expect(useSessionPanelLayout.getState().order).toEqual(['stats', 'actions']);
+
+    useSessionPanelLayout.getState().reset();
+
+    expect(useSessionPanelLayout.getState().order).toEqual([]);
+    expect(useSessionPanelLayout.getState().collapsed).toEqual({});
+  });
 });

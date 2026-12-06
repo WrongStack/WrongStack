@@ -428,6 +428,13 @@ export const desktopCommands: readonly DesktopCommand[] = [
     opens: page('atlas'),
   },
   {
+    name: '/loom',
+    category: 'Project',
+    description: 'Open project Loom pipelines',
+    action: 'open',
+    opens: page('loom'),
+  },
+  {
     name: '/mailbox',
     category: 'Project',
     description: 'Open project correspondence and receipts',

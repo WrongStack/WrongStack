@@ -54,6 +54,10 @@ interface UseAppPickerKeysOptions {
   onThemePickerEnter?: () => void;
   onThemePickerUndo?: () => void;
   setPromptFavorite: (slug: string, favorite: boolean) => Promise<void>;
+  handleAcpPickerKey?:
+    | ((input: string, key: import('../components/input.js').KeyEvent, isEnter: boolean) => boolean)
+    | undefined;
+  openAcpPicker?: ((agentId: string) => void) | undefined;
 }
 
 export function useAppPickerKeys({
@@ -84,6 +88,8 @@ export function useAppPickerKeys({
   onThemePickerEnter,
   onThemePickerUndo,
   setPromptFavorite,
+  handleAcpPickerKey,
+  openAcpPicker,
 }: UseAppPickerKeysOptions) {
   const {
     agent,
@@ -514,5 +520,7 @@ export function useAppPickerKeys({
     onPickerEnter,
     onThemePickerEnter,
     onThemePickerUndo,
+    handleAcpPickerKey,
+    openAcpPicker,
   });
 }

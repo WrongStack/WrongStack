@@ -18,6 +18,7 @@ separately below.
 | `/clear` | — | [clear](clear.md) |
 | `/interrupt` | `/stop`, `/int` | [interrupt](interrupt.md) |
 | `/kanban` | `/kb`, `/board` | [kanban](kanban.md) |
+| `/loom` | — | [Loom pipelines](loom.md) |
 | `/compact` | — | [compact](compact.md) |
 | `/context` | `/ctx` | [context](context.md) |
 | `/delegate` | — | [delegate](delegate.md) |

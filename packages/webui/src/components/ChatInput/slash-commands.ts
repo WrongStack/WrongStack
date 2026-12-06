@@ -192,6 +192,11 @@ export const SLASH_COMMANDS: SlashCommandDef[] = [
     description: 'Switch self-driving mode: off | suggest | auto | eternal | eternal-parallel',
   },
   {
+    name: '/loom',
+    category: 'Agent',
+    description: 'Loom pipelines: runs with their live graph, approvals, retries, the library',
+  },
+  {
     name: '/goal',
     category: 'Agent',
     description: 'Goal: set <mission> | start <goal> | pause | resume | stop | status',

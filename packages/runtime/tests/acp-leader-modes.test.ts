@@ -194,3 +194,39 @@ it.each([
     }
   },
 );
+
+it('allows switching any agent-advertised mode for unprofiled ACP clients like gemini-cli', async () => {
+  const model = 'gemini-cli';
+  const modes = ['default', 'auto-edit', 'yolo'];
+  const sessionId = 'unprofiled-acp-mode';
+  const config = {
+    acp: {
+      agents: {
+        [model]: {
+          command: process.execPath,
+          args: [
+            fileURLToPath(new URL('./fixtures/acp-session-peer.ts', import.meta.url)),
+            'mode-modern',
+            'mode-id=mode',
+            'modes-override',
+            ...modes,
+          ],
+        },
+      },
+      bridge: { agents: [], servers: [] },
+    },
+  } as unknown as Config;
+  const provider = new AcpLeaderProvider({ bootConfig: config, buildProvider: () => undefined });
+  try {
+    const [selector] = await provider.configureNativeMode(model, sessionId);
+    expect(selector?.currentValue).toBe('default');
+    expect(selector?.selectableValues).toEqual(modes);
+    const [updated] = await provider.configureNativeMode(model, sessionId, {
+      optionId: 'mode',
+      value: 'yolo',
+    });
+    expect(updated?.currentValue).toBe('yolo');
+  } finally {
+    await provider.closeAll();
+  }
+});

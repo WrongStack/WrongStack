@@ -40,6 +40,8 @@ export function useSkillDetail({ className }: { className?: string }) {
 
   // Update check state
   const [checkingForUpdates, setCheckingForUpdates] = useState(false);
+  // Fail-safe timer for the update-check round-trip (cleared on reply/unmount).
+  const updateCheckTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [updateResult, setUpdateResult] = useState<{
     updated: Array<{ name: string; oldRef: string; newRef: string }>;
     unchanged: string[];
@@ -183,6 +185,12 @@ export function useSkillDetail({ className }: { className?: string }) {
           errors?: Array<{ name: string; error: string }>;
         };
       };
+      // The reply settles the round-trip: cancel the fail-safe so a late
+      // timeout cannot overwrite the real result.
+      if (updateCheckTimeoutRef.current !== null) {
+        clearTimeout(updateCheckTimeoutRef.current);
+        updateCheckTimeoutRef.current = null;
+      }
       setCheckingForUpdates(false);
       const currentState = skillsStateRef.current;
       if (m.payload.success) {
@@ -227,6 +235,14 @@ export function useSkillDetail({ className }: { className?: string }) {
 
     return () => {
       clearTimeout(timeoutId);
+      // A pending update check belongs to THIS skill's view: cancel its
+      // fail-safe and drop the spinner so navigating away mid-check cannot
+      // strand it (and unmount never leaves a live timer behind).
+      if (updateCheckTimeoutRef.current !== null) {
+        clearTimeout(updateCheckTimeoutRef.current);
+        updateCheckTimeoutRef.current = null;
+      }
+      setCheckingForUpdates(false);
       client.off('skills.content', handleSkillsContent as (msg: unknown) => void);
       client.off('skills.updated', handleSkillsUpdated as (msg: unknown) => void);
       client.off('skills.list', handleSkillsList as (msg: unknown) => void);
@@ -393,7 +409,34 @@ export function useSkillDetail({ className }: { className?: string }) {
     if (!client || !selectedSkill) return;
     setCheckingForUpdates(true);
     setUpdateResult(null);
-    client.checkForUpdates(selectedSkill.name, selectedSkill.source === 'user');
+    // Fail-safe: a lost `skills.updated` frame (server restart, socket drop)
+    // must not leave the spinner stuck — the same contract handleSaveEdit /
+    // handleUninstallSkill carry, and SkillsList's refresh fail-safe for this
+    // same frame (30s: an update check can be a slow git fetch).
+    if (updateCheckTimeoutRef.current !== null) clearTimeout(updateCheckTimeoutRef.current);
+    updateCheckTimeoutRef.current = setTimeout(() => {
+      updateCheckTimeoutRef.current = null;
+      setCheckingForUpdates(false);
+      setUpdateResult({
+        updated: [],
+        unchanged: [],
+        errors: [{ name: '', error: i18n.t('activity:skillDetail.updateFailed') }],
+      });
+    }, 30_000);
+    try {
+      client.checkForUpdates(selectedSkill.name, selectedSkill.source === 'user');
+    } catch (err) {
+      if (updateCheckTimeoutRef.current !== null) {
+        clearTimeout(updateCheckTimeoutRef.current);
+        updateCheckTimeoutRef.current = null;
+      }
+      setCheckingForUpdates(false);
+      setUpdateResult({
+        updated: [],
+        unchanged: [],
+        errors: [{ name: '', error: toErrorMessage(err) }],
+      });
+    }
   }, [client, selectedSkill]);
 
   // Copy source URL

@@ -129,7 +129,14 @@ export const MAX_MEMORY_DETAIL_TEXT_CHARS = 300;
 
 function capMemoryDetailText(text: string): string {
   if (text.length <= MAX_MEMORY_DETAIL_TEXT_CHARS) return text;
-  return `${text.slice(0, MAX_MEMORY_DETAIL_TEXT_CHARS - 1)}…`;
+  let end = MAX_MEMORY_DETAIL_TEXT_CHARS - 1;
+  // Never split a surrogate pair: a dangling high surrogate renders as U+FFFD
+  // in the preview. Same back-off as truncateDelegateTask / taskBriefPreview.
+  if (end > 0) {
+    const code = text.charCodeAt(end - 1);
+    if (code >= 0xd800 && code <= 0xdbff) end -= 1;
+  }
+  return `${text.slice(0, end)}…`;
 }
 
 function capTraceMemory(memory: MemoryInjectorTraceMemory): MemoryInjectorTraceMemory {

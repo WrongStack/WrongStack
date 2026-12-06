@@ -1,0 +1,29 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vitest/config';
+import { coreAliases } from '../../scripts/vitest-core-aliases.mjs';
+import { getVitestMaxWorkers } from '../../vitest.workers.ts';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      ...coreAliases(path.resolve(__dirname, '../core')),
+    },
+  },
+  test: {
+    testTimeout: 30_000,
+    maxWorkers: getVitestMaxWorkers(),
+    include: ['tests/**/*.test.ts'],
+    pool: 'forks',
+    setupFiles: ['../../vitest.setup.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json', 'json-summary'],
+      reportOnFailure: true,
+      include: ['src/**/*.ts'],
+      exclude: ['src/index.ts'],
+    },
+  },
+});

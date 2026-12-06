@@ -5,16 +5,20 @@ import {
   isModelOption,
   useAcpRuntime,
 } from '@wrongstack/project-surfaces/ui/use-acp-runtime';
-import { Brain, ChevronDown, Cpu, LoaderCircle, RotateCcw } from 'lucide-react';
+import { Brain, ChevronDown, Cpu, LoaderCircle, RefreshCw, RotateCcw, Search } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppTranslation } from '@/i18n';
 import { requestAcpRuntime, saveSessionAcpRuntime } from '@/lib/acp-runtime';
 import { cn } from '@/lib/utils';
+import { getWSClient } from '@/lib/ws-client';
 import { useLocalPrefs } from '@/stores/local-prefs';
 import { ChipPanel } from './chip-panel';
 import { useComposerPopover } from './use-composer-popover';
 
 /** A choice list short enough to show as buttons instead of a select. */
 const BUTTONS_UP_TO = 6;
+/** Show an inline search filter when an ACP agent advertises a large model catalog (e.g. OpenCode's 429 models). */
+const FILTER_ABOVE = 15;
 
 function OptionChoices({
   option,
@@ -27,6 +31,16 @@ function OptionChoices({
   disabled: boolean;
   onPick: (value: string) => void;
 }) {
+  const [filter, setFilter] = useState('');
+  const searchable = option.options.length > FILTER_ABOVE;
+  const filteredOptions = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    if (!searchable || !q) return option.options;
+    return option.options.filter(
+      (choice) => choice.name.toLowerCase().includes(q) || choice.value.toLowerCase().includes(q),
+    );
+  }, [filter, option.options, searchable]);
+
   if (option.options.length > 1 && option.options.length <= BUTTONS_UP_TO)
     return (
       <fieldset className="m-0 flex flex-wrap gap-1 border-0 p-0" aria-label={option.name}>
@@ -54,25 +68,48 @@ function OptionChoices({
         })}
       </fieldset>
     );
+
+  const visibleHasValue = filteredOptions.some((choice) => choice.value === value);
+  const currentChoice = option.options.find((choice) => choice.value === value);
   return (
-    <select
-      aria-label={option.name}
-      disabled={disabled}
-      value={value}
-      onChange={(event) => onPick(event.target.value)}
-      className="w-full min-w-0 border border-border bg-background px-2 py-1 text-xs text-foreground outline-none focus:border-primary"
-    >
-      {!option.options.some((choice) => choice.value === value) && (
-        <option value={value} disabled>
-          {value}
-        </option>
+    <div className="grid min-w-0 gap-1">
+      {searchable && (
+        <div className="flex items-center gap-1.5 border border-border/60 bg-background/80 px-2 py-1 text-[11px] focus-within:border-primary">
+          <Search className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <input
+            type="search"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            placeholder={`Filter ${option.options.length} ${option.name.toLowerCase()}…`}
+            aria-label={`Filter ${option.name}`}
+            className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+          />
+          {filter.trim() && (
+            <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+              {filteredOptions.length}/{option.options.length}
+            </span>
+          )}
+        </div>
       )}
-      {option.options.map((choice) => (
-        <option key={choice.value} value={choice.value}>
-          {choice.name}
-        </option>
-      ))}
-    </select>
+      <select
+        aria-label={option.name}
+        disabled={disabled}
+        value={value}
+        onChange={(event) => onPick(event.target.value)}
+        className="w-full min-w-0 border border-border bg-background px-2 py-1 text-xs text-foreground outline-none focus:border-primary"
+      >
+        {!visibleHasValue && (
+          <option value={value} disabled={!currentChoice}>
+            {currentChoice?.name ?? value}
+          </option>
+        )}
+        {filteredOptions.map((choice) => (
+          <option key={choice.value} value={choice.value}>
+            {choice.name}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
@@ -106,6 +143,17 @@ export function ComposerAcpChip({
     },
   });
   const { result, busy, saving, error, summary, pendingValues } = runtime;
+  // Quietly prefetch the selected ACP agent's model/effort options once per (session, agent)
+  // while connected, so the chip displays the real model and opens instantaneously.
+  const prefetchedKeyRef = useRef<string | null>(null);
+  const prefetchKey = `${sessionId ?? ''}:${agentId}`;
+  useEffect(() => {
+    if (prefetchedKeyRef.current === prefetchKey) return;
+    if (result || busy) return;
+    if (getWSClient().status.state !== 'open') return;
+    prefetchedKeyRef.current = prefetchKey;
+    void runtime.load(settings?.[agentId] ?? {}, false);
+  }, [agentId, busy, prefetchKey, result, runtime, settings]);
   const options = result?.options ?? [];
   const ordered = [
     ...options.filter(isModelOption),
@@ -163,9 +211,21 @@ export function ComposerAcpChip({
           className="grid gap-3"
         >
           <header className="grid gap-0.5">
-            <span className="flex items-center gap-1.5 text-xs font-semibold">
-              <Cpu className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              {acpAgentName(agentId)}
+            <span className="flex items-center justify-between gap-1.5 text-xs font-semibold">
+              <span className="flex items-center gap-1.5">
+                <Cpu className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                {acpAgentName(agentId)}
+              </span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void runtime.load(settings?.[agentId] ?? {}, false, true)}
+                title={t('activity:acp.runtimeRefresh', { defaultValue: 'Refresh' })}
+                aria-label={t('activity:acp.runtimeRefresh', { defaultValue: 'Refresh' })}
+                className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground disabled:opacity-50"
+              >
+                <RefreshCw className={cn('h-3 w-3', busy && 'animate-spin')} aria-hidden="true" />
+              </button>
             </span>
             <small className="text-[11px] text-muted-foreground">
               {t('activity:acp.runtimeHint', {
@@ -227,9 +287,18 @@ export function ComposerAcpChip({
             </ul>
           )}
           {error && (
-            <p role="alert" className="text-xs text-destructive">
-              {error}
-            </p>
+            <div role="alert" className="grid gap-1.5 text-xs text-destructive">
+              <p>{error}</p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void runtime.load(settings?.[agentId] ?? {}, false, true)}
+                className="inline-flex items-center gap-1 justify-self-start rounded border border-destructive/40 px-2 py-0.5 text-[11px] text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                {t('activity:acp.runtimeRefresh', { defaultValue: 'Refresh' })}
+              </button>
+            </div>
           )}
           {result && hasSaved && (
             <button

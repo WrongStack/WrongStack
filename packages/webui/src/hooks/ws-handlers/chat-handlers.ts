@@ -34,6 +34,14 @@ function wireAgentName(msg: WSServerMessage): string | undefined {
   return typeof p?.agentName === 'string' && p.agentName.length > 0 ? p.agentName : undefined;
 }
 
+/**
+ * Re-prefix MCP calls that `acpToolView` split into `{ name, server }` so
+ * WebUI's `parseMcpToolName` renders the MCP server badge consistently.
+ */
+function displayToolName(name: string, server?: string | undefined): string {
+  return server ? `mcp__${server}__${name}` : name;
+}
+
 export const chatHandlerMap: Partial<Record<string, (msg: WSServerMessage) => void>> = {
   'iteration.started': handleIterationStarted,
   'provider.text_delta': handleTextDelta,
@@ -136,17 +144,18 @@ export function handleToolStarted(msg: WSServerMessage) {
   // <nextsteps> block but do not persist the steps.
   if (assistantId) chat.finalizeMessage(assistantId, { final: false });
   chat.setCurrentAssistantMessage(null);
+  const toolName = displayToolName(payload.name, payload.server);
   const id = chat.addMessage({
     role: 'tool',
     content: '',
-    toolName: payload.name,
+    toolName,
     toolInput: payload.input,
     toolUseId: payload.id,
   });
   chat.setCurrentToolId(id);
   chat.addExecution({
     id: payload.id,
-    name: payload.name,
+    name: toolName,
     input: payload.input,
     ok: true,
     startedAt: Date.now(),
@@ -203,7 +212,14 @@ export function handleToolExecuted(msg: WSServerMessage) {
     } else {
       chat.setToolResult(ownerId, payload.output ?? '', payload.ok);
     }
+    const resolvedName = displayToolName(payload.name, payload.server);
+    const hasResolvedView =
+      payload.input !== undefined ||
+      payload.agentTitle !== undefined ||
+      payload.server !== undefined;
     chat.updateMessage(ownerId, {
+      ...(hasResolvedView ? { toolName: resolvedName } : {}),
+      ...(payload.input !== undefined ? { toolInput: payload.input } : {}),
       toolDurationMs: payload.durationMs,
       ...(payload.outputBytes !== undefined ? { toolOutputBytes: payload.outputBytes } : {}),
       ...(payload.outputTokens !== undefined ? { toolOutputTokens: payload.outputTokens } : {}),

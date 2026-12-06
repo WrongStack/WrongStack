@@ -144,9 +144,21 @@ export function buildFleetPulseBlock(
 
   let text = parts.join('\n');
   if (text.length > maxChars) {
-    // Trim from the peer list, never the header/footer.
-    while (parts.length > 3 && parts.join('\n').length > maxChars) {
-      parts.splice(parts.length - 2, 1);
+    // Trim from the peer list, never the header/footer or the `+N more`
+    // summary. With hidden peers that summary sits just before the footer, so
+    // `length - 2` is the summary, not a peer — removing it first silently
+    // dropped the only record that peers were omitted. Peers are the lines
+    // between the header and the summary (or the footer when none is hidden).
+    let extraHidden = 0;
+    while (
+      parts.length > (hidden > 0 ? 4 : 3) &&
+      parts.join('\n').length > maxChars
+    ) {
+      parts.splice(hidden > 0 ? parts.length - 3 : parts.length - 2, 1);
+      extraHidden++;
+    }
+    if (extraHidden > 0 && hidden > 0) {
+      parts[parts.length - 2] = `… +${hidden + extraHidden} more`;
     }
     text = parts.join('\n');
     if (text.length > maxChars) text = `${text.slice(0, maxChars - 1)}…`;

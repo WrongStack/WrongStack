@@ -1,6 +1,7 @@
 /**
- * `--mcp-config <file|json>` and `--strict-mcp-config`: MCP servers for this
- * process only, never written to config.
+ * `--mcp-config <file|json>` (repeatable; documents merge, a later server of
+ * the same name wins) and `--strict-mcp-config`: MCP servers for this process
+ * only, never written to config.
  *
  * Accepts Claude Code's `.mcp.json` shape (`{"mcpServers": {name: {type,
  * command, args, env, url, headers}}}`) as well as WrongStack's own
@@ -12,6 +13,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { MCPServerConfig } from '@wrongstack/contracts/types';
+import { repeatedFlagValues } from '../arg-parser.js';
 
 export type LaunchMcpServers = Record<string, Partial<MCPServerConfig>>;
 
@@ -92,20 +94,9 @@ export function parseLaunchMcpServers(text: string, source: string): LaunchMcpSe
   return out;
 }
 
-/**
- * Resolve the flag: inline JSON when the value starts with `{`, otherwise a
- * path relative to `cwd`. `undefined` when the flag is absent.
- */
-export async function resolveLaunchMcpServers(
-  flags: Readonly<Record<string, string | boolean>>,
-  cwd: string,
-): Promise<LaunchMcpServers | undefined> {
-  const value = flags['mcp-config'];
-  if (value === undefined) return undefined;
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new Error('--mcp-config needs a JSON file path or an inline JSON object');
-  }
+async function resolveOneMcpConfig(value: string, cwd: string): Promise<LaunchMcpServers> {
   const trimmed = value.trim();
+  if (!trimmed) throw new Error('--mcp-config needs a JSON file path or an inline JSON object');
   if (trimmed.startsWith('{')) return parseLaunchMcpServers(trimmed, 'inline JSON');
   const file = path.resolve(cwd, trimmed);
   let text: string;
@@ -116,6 +107,24 @@ export async function resolveLaunchMcpServers(
     throw new Error(`--mcp-config: cannot read ${file} (${reason})`);
   }
   return parseLaunchMcpServers(text, file);
+}
+
+/**
+ * Resolve the flag: inline JSON when the value starts with `{`, otherwise a
+ * path relative to `cwd`. `undefined` when the flag is absent. The flag may be
+ * given more than once; the documents are merged in command-line order, and a
+ * server defined in a later document replaces one of the same name from an
+ * earlier one.
+ */
+export async function resolveLaunchMcpServers(
+  flags: Readonly<Record<string, string | boolean>>,
+  cwd: string,
+): Promise<LaunchMcpServers | undefined> {
+  const values = repeatedFlagValues(flags, 'mcp-config');
+  if (values.length === 0) return undefined;
+  let merged: LaunchMcpServers = {};
+  for (const value of values) merged = { ...merged, ...(await resolveOneMcpConfig(value, cwd)) };
+  return merged;
 }
 
 /**

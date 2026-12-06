@@ -20,6 +20,7 @@ import { applyIconsSetting } from './boot/icons-setting.js';
 import { resolveLaunchMcpServers } from './boot/mcp-config-flag.js';
 import { activateRestrictedMode } from './boot/restricted-mode.js';
 import { announceSafeMode } from './boot/safe-mode.js';
+import { resolveLaunchSkillDirs } from './boot/skills-dir-flag.js';
 import { parseOutputFormat } from './boot/stream-json.js';
 import { resolveJsonSchemaFlag } from './boot/structured-output.js';
 import { isSystemPromptPinned } from './boot/system-prompt-menu.js';
@@ -183,6 +184,10 @@ export async function boot(argv: string[]): Promise<BootContext | number> {
     // touching the filesystem again (the working directory may change).
     const launchMcp = await resolveLaunchMcpServers(flags, paths.cwd);
     if (launchMcp) flags['mcp-config'] = JSON.stringify({ mcpServers: launchMcp });
+    // Per-run skill folders travel in WRONGSTACK_SKILLS_DIRS (absolute paths)
+    // so every skill loader in this process and its children scans them.
+    await resolveLaunchSkillDirs(flags, { cwd: paths.cwd, warn: writeErr });
+    delete flags['skills-dir'];
     const schema = await resolveJsonSchemaFlag(flags['json-schema'], paths.cwd);
     if (schema) flags['json-schema'] = JSON.stringify(schema);
     const appended = await resolveAppendedSystemPrompt(flags, paths.cwd);

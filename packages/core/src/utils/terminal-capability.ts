@@ -218,12 +218,14 @@ function parseMouseProtocol(term: string): MouseProtocol {
     t.includes('wezterm') ||
     t.includes('kitty') ||
     t.includes('vscode') ||
-    t.includes('Apple_Terminal')
+    t.includes('apple_terminal')
   ) {
     return 'sgr';
   }
-  // Known mouse-capable but older terminals.
-  if (t.startsWith('rxvt') || t.startsWith('linux') || t.includes('Eterm')) {
+  // Known mouse-capable but older terminals. `t` is lowercased, so the
+  // literals must be too: a mixed-case `Eterm` could never match `eterm`,
+  // which sent Eterm down the default 'sgr' path (its reports are not SGR).
+  if (t.startsWith('rxvt') || t.startsWith('linux') || t.includes('eterm')) {
     return 'urxvt';
   }
   // vt100 / dumb — no mouse.

@@ -1,5 +1,6 @@
 import type React from 'react';
 import { type AppViewPickersProps, AppViewPrompts } from './app-view-prompts.js';
+import { AcpSettingsPicker } from './components/acp-settings-picker.js';
 import { AuditPanel } from './components/audit-panel.js';
 import { AuthPanel } from './components/auth-panel.js';
 import { AutonomyPicker } from './components/autonomy-picker.js';
@@ -50,6 +51,13 @@ export function AppViewPickers({
   return (
     <>
       <Box flexDirection="column" display={pickerInputEnabled ? 'flex' : 'none'}>
+        {viewState.acpPicker?.open ? (
+          <AcpSettingsPicker
+            picker={viewState.acpPicker}
+            columns={mainColumnWidth}
+            maxRows={pickerMaxRows}
+          />
+        ) : null}
         {viewState.workflowTagPicker ? (
           <WorkflowTagMenu
             {...viewState.workflowTagPicker}

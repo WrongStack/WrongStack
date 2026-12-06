@@ -1,30 +1,115 @@
-/* ── Terminal Ledger ────────────────────────────────────────────────────────
- * Tool results and reasoning blocks retain a readable monospace header and
- * semantic status rail within the workbench's softer surface geometry.
+/* ── Terminal Ledger & Tool Steps Timeline ──────────────────────────────────
+ * Unified framed card & vertical timeline rail inspired by Desktop v2:
+ * each tool call sits as a family-tinted node on a quiet vertical rail, with
+ * a header spectrum bar, compact inline diffs, multi-line error excerpts,
+ * folded lookup chips, live command tail, and turn-changes summary.
  * ---------------------------------------------------------------------------*/
 
+.ws-ledger,
+.ws-tool-group {
+  --ws-fam-read: oklch(0.56 0.13 240);
+  --ws-fam-search: oklch(0.55 0.17 295);
+  --ws-fam-edit: oklch(0.6 0.15 65);
+  --ws-fam-shell: oklch(0.55 0.13 155);
+  --ws-fam-web: oklch(0.56 0.11 205);
+  --ws-fam-git: oklch(0.6 0.16 40);
+  --ws-fam-memory: oklch(0.57 0.17 340);
+  --ws-fam-plan: oklch(0.52 0.15 270);
+  --ws-fam-agent: oklch(0.55 0.11 185);
+  --ws-fam-design: oklch(0.58 0.17 10);
+  --ws-fam-mcp: oklch(0.58 0.14 125);
+  --ws-fam-toolflow: oklch(0.56 0.16 260);
+  --ws-fam-other: hsl(var(--muted-foreground));
+
+  --ws-step-add: hsl(var(--success));
+  --ws-step-del: hsl(var(--destructive));
+  --ws-step-add-bg: hsl(var(--success) / 0.14);
+  --ws-step-del-bg: hsl(var(--destructive) / 0.14);
+  --ws-step-line: hsl(var(--border) / 0.65);
+}
+
+[data-family="read"] {
+  --ws-fam: var(--ws-fam-read);
+}
+[data-family="search"] {
+  --ws-fam: var(--ws-fam-search);
+}
+[data-family="edit"] {
+  --ws-fam: var(--ws-fam-edit);
+}
+[data-family="shell"] {
+  --ws-fam: var(--ws-fam-shell);
+}
+[data-family="web"] {
+  --ws-fam: var(--ws-fam-web);
+}
+[data-family="git"] {
+  --ws-fam: var(--ws-fam-git);
+}
+[data-family="memory"] {
+  --ws-fam: var(--ws-fam-memory);
+}
+[data-family="plan"] {
+  --ws-fam: var(--ws-fam-plan);
+}
+[data-family="agent"] {
+  --ws-fam: var(--ws-fam-agent);
+}
+[data-family="design"] {
+  --ws-fam: var(--ws-fam-design);
+}
+[data-family="mcp"] {
+  --ws-fam: var(--ws-fam-mcp);
+}
+[data-family="toolflow"] {
+  --ws-fam: var(--ws-fam-toolflow);
+}
+[data-family="other"] {
+  --ws-fam: var(--ws-fam-other);
+}
+
+/* ── Standalone ToolLedgerCard ─────────────────────────────────────────────── */
 .ws-ledger {
   position: relative;
-  background: linear-gradient(145deg, hsl(var(--card) / 0.9), hsl(var(--card) / 0.55));
+  background: linear-gradient(145deg, hsl(var(--card) / 0.92), hsl(var(--card) / 0.62));
   border-radius: 12px;
   border-left-width: 2px;
   border-left-style: solid;
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
 }
 
-/* Status rails — the ambient "is this ok?" signal, echoed by the header dot. */
+.dark .ws-ledger,
+.dark .ws-tool-group,
+[data-theme="dark"] .ws-ledger,
+[data-theme="dark"] .ws-tool-group {
+  --ws-fam-read: oklch(0.74 0.11 240);
+  --ws-fam-search: oklch(0.75 0.13 295);
+  --ws-fam-edit: oklch(0.8 0.13 75);
+  --ws-fam-shell: oklch(0.76 0.13 155);
+  --ws-fam-web: oklch(0.77 0.1 205);
+  --ws-fam-git: oklch(0.76 0.13 45);
+  --ws-fam-memory: oklch(0.76 0.13 340);
+  --ws-fam-plan: oklch(0.74 0.12 270);
+  --ws-fam-agent: oklch(0.77 0.1 185);
+  --ws-fam-design: oklch(0.77 0.13 10);
+  --ws-fam-mcp: oklch(0.8 0.13 125);
+  --ws-fam-toolflow: oklch(0.76 0.13 260);
+
+  --ws-step-add-bg: hsl(var(--success) / 0.18);
+  --ws-step-del-bg: hsl(var(--destructive) / 0.18);
+}
+
 .ws-ledger--ok {
-  border-left-color: hsl(var(--success) / 0.75);
+  border-left-color: hsl(var(--success) / 0.7);
 }
 .ws-ledger--error {
   border-left-color: hsl(var(--destructive) / 0.85);
-  background: hsl(var(--destructive) / 0.04);
+  background: hsl(var(--destructive) / 0.035);
 }
 .ws-ledger--running {
   border-left-color: hsl(var(--warning) / 0.9);
 }
 
-/* A single hairline sweep down a running rail — reads as "work in flight"
- * without the noise of a spinner in the body. */
 .ws-ledger--running::before {
   content: "";
   position: absolute;
@@ -35,6 +120,317 @@
   background: linear-gradient(to bottom, transparent, hsl(var(--warning)), transparent);
   animation: wsRailSweep 1.9s ease-in-out infinite;
   pointer-events: none;
+}
+
+/* When rendered inside ToolGroup's unified timeline card, strip outer box chrome
+ * so every step sits seamlessly along the shared vertical rail. */
+.ws-ledger--timeline {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ws-ledger--timeline.ws-ledger--error {
+  background: transparent;
+}
+.ws-ledger--timeline.ws-ledger--running::before {
+  display: none;
+}
+
+/* ── Unified ToolGroup Framed Card ─────────────────────────────────────────── */
+.ws-tool-group-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border) / 0.55);
+  border-radius: 12px;
+  background: linear-gradient(155deg, hsl(var(--card) / 0.92), hsl(var(--card) / 0.65));
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
+}
+
+.ws-tool-group-header {
+  position: relative;
+}
+
+/* 2px color spectrum along the bottom of the group header: one segment per call. */
+.ws-turn-spectrum {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 0;
+  display: flex;
+  gap: 2px;
+  height: 2px;
+  pointer-events: none;
+}
+.ws-turn-spectrum > i {
+  flex: 1 1 0;
+  max-width: 28px;
+  border-radius: 999px;
+  background: var(--ws-fam, hsl(var(--muted-foreground)));
+  opacity: 0.78;
+}
+.ws-turn-spectrum > i[data-status="error"] {
+  background: hsl(var(--destructive));
+  opacity: 1;
+}
+.ws-turn-spectrum > i[data-status="running"] {
+  animation: wsSpectrumPulse 1.2s ease-in-out infinite;
+}
+
+/* ── Vertical Timeline Rail ────────────────────────────────────────────────── */
+.ws-tool-timeline {
+  position: relative;
+  container-type: inline-size;
+  container-name: ws-steps;
+}
+.ws-tool-timeline::before {
+  content: "";
+  position: absolute;
+  inset-block: 18px;
+  inset-inline-start: 23px;
+  width: 1px;
+  background: var(--ws-step-line);
+  pointer-events: none;
+}
+
+/* Circular family-tinted icon node sitting on the timeline rail. */
+.ws-step-icon {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid
+    color-mix(in oklch, var(--ws-fam, hsl(var(--muted-foreground))) 34%, var(--ws-step-line));
+  border-radius: 999px;
+  background: color-mix(
+    in oklch,
+    var(--ws-fam, hsl(var(--muted-foreground))) 13%,
+    hsl(var(--card))
+  );
+  color: var(--ws-fam, hsl(var(--muted-foreground)));
+}
+
+[data-tool-state="error"] > .ws-tool-disclosure .ws-step-icon {
+  border-color: color-mix(in srgb, hsl(var(--destructive)) 50%, var(--ws-step-line));
+  background: color-mix(in srgb, hsl(var(--destructive)) 14%, hsl(var(--card)));
+  color: hsl(var(--destructive));
+}
+
+[data-tool-state="running"] > .ws-tool-disclosure .ws-step-icon {
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ws-fam, hsl(var(--warning))) 20%, transparent);
+}
+
+/* File path hierarchy: muted folder + crisp filename. */
+.ws-step-path {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: baseline;
+}
+.ws-step-folder {
+  flex: 0 1 auto;
+  min-width: 2ch;
+  overflow: hidden;
+  color: hsl(var(--muted-foreground) / 0.72);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-step-file {
+  flex: none;
+  color: hsl(var(--foreground));
+  font-weight: 500;
+}
+
+/* +N / -M edit counts on the row. */
+.ws-step-counts {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ws-step-counts .added {
+  color: var(--ws-step-add);
+}
+.ws-step-counts .removed {
+  color: var(--ws-step-del);
+}
+
+/* Expanded body inside timeline aligns right of the rail. */
+.ws-ledger--timeline > .ws-tool-body {
+  border-top: 0;
+  padding-inline-start: 46px;
+  padding-inline-end: 12px;
+  padding-bottom: 10px;
+}
+
+/* Compact inline diff preview under small edits. */
+.ws-step-diff {
+  margin: 0 12px 6px 46px;
+  padding: 4px 0;
+  border: 1px solid hsl(var(--border) / 0.45);
+  border-radius: 6px;
+  background: hsl(var(--background) / 0.55);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+.ws-ledger:not(.ws-ledger--timeline) .ws-step-diff {
+  margin: 0 10px 8px 10px;
+}
+.ws-step-diff > div {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  min-width: max-content;
+}
+.ws-step-diff > div > span {
+  text-align: center;
+  user-select: none;
+}
+.ws-step-diff code {
+  white-space: pre;
+  padding-right: 12px;
+}
+.ws-step-diff .removed {
+  background: var(--ws-step-del-bg);
+}
+.ws-step-diff .removed > span {
+  color: var(--ws-step-del);
+}
+.ws-step-diff .added {
+  background: var(--ws-step-add-bg);
+}
+.ws-step-diff .added > span {
+  color: var(--ws-step-add);
+}
+
+/* Multi-line error excerpt under failed rows. */
+.ws-step-error {
+  margin: 0 12px 8px 46px;
+  padding: 6px 10px;
+  border-inline-start: 2px solid hsl(var(--destructive));
+  border-radius: 4px;
+  background: hsl(var(--destructive) / 0.08);
+  color: hsl(var(--destructive));
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ws-ledger:not(.ws-ledger--timeline) .ws-step-error {
+  margin: 0 10px 8px 10px;
+}
+
+/* Live running command terminal tail. */
+.ws-running-cmd {
+  margin: 0 12px 8px 46px;
+  padding: 8px 12px;
+  border: 1px solid hsl(var(--border) / 0.45);
+  border-radius: 6px;
+  background: hsl(var(--background) / 0.72);
+  color: hsl(var(--foreground) / 0.85);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.ws-ledger:not(.ws-ledger--timeline) .ws-running-cmd {
+  margin: 0 10px 8px 10px;
+}
+
+/* Folded lookup group chips. */
+.ws-step-chips {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.ws-step-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 22ch;
+  padding: 1px 7px;
+  overflow: hidden;
+  border: 1px solid
+    color-mix(in oklch, var(--ws-fam, hsl(var(--muted-foreground))) 24%, var(--ws-step-line));
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--ws-fam, hsl(var(--muted-foreground))) 7%, transparent);
+  color: hsl(var(--muted-foreground));
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-lookup-group-body {
+  padding-inline-start: 22px;
+}
+
+/* Plan checklist card (todo tool). */
+.ws-plan-card {
+  margin: 4px 12px 8px 46px;
+  padding: 10px 12px;
+  border: 1px solid hsl(var(--border) / 0.5);
+  border-radius: 8px;
+  background: hsl(var(--background) / 0.45);
+}
+.ws-ledger:not(.ws-ledger--timeline) .ws-plan-card {
+  margin: 6px 10px 8px 10px;
+}
+.ws-plan-bar {
+  height: 3px;
+  margin: 8px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: hsl(var(--border) / 0.6);
+}
+.ws-plan-card > .ws-plan-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: hsl(var(--success));
+  transition: width 220ms ease;
+}
+
+/* Turn changes summary bar below a finished tool group. */
+.ws-turn-changes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 7px 12px;
+  border: 1px solid hsl(var(--border) / 0.5);
+  border-radius: 10px;
+  background: hsl(var(--card) / 0.72);
+  font-size: 12px;
+}
+
+@container ws-steps (max-width: 440px) {
+  .ws-ledger--timeline > .ws-tool-body {
+    padding-inline-start: 12px;
+  }
+  .ws-step-diff,
+  .ws-step-error,
+  .ws-running-cmd,
+  .ws-plan-card {
+    margin-inline-start: 12px;
+  }
+  .ws-step-chips {
+    display: none;
+  }
 }
 
 /* ── Reasoning log ──────────────────────────────────────────────────────────
@@ -67,12 +463,22 @@
   }
 }
 
+@keyframes wsSpectrumPulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ws-ledger--running,
-  .ws-ledger--running::before {
+  .ws-ledger--running::before,
+  .ws-turn-spectrum > i[data-status="running"] {
     animation: none;
   }
   .ws-ledger--running::before {
     display: none;
+  }
+  .ws-plan-card > .ws-plan-bar > span {
+    transition: none;
   }
 }

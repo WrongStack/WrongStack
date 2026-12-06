@@ -213,7 +213,36 @@ describe('projectToolMessage', () => {
       projectToolMessage(
         envelope('tool.executed', { id: 'c1', name: 'Read D:\\app\\src\\a.ts', ok: true, view }),
       ),
-    ).toMatchObject({ kind: 'executed', id: 'c1', name: 'read' });
+    ).toMatchObject({
+      kind: 'executed',
+      id: 'c1',
+      name: 'read',
+      input: { path: 'src/a.ts' },
+      agentTitle: 'Read D:\\app\\src\\a.ts',
+    });
+    // MCP view carries server on both started and executed frames.
+    const mcpView = { name: 'search', server: 'github', input: { q: 'acp' } };
+    expect(
+      projectToolMessage(
+        envelope('tool.started', { id: 'm1', name: 'mcp__github__search', view: mcpView }),
+      ),
+    ).toMatchObject({ kind: 'started', id: 'm1', name: 'search', server: 'github' });
+    expect(
+      projectToolMessage(
+        envelope('tool.executed', {
+          id: 'm1',
+          name: 'mcp__github__search',
+          ok: true,
+          view: mcpView,
+        }),
+      ),
+    ).toMatchObject({
+      kind: 'executed',
+      id: 'm1',
+      name: 'search',
+      server: 'github',
+      input: { q: 'acp' },
+    });
     // A view without a name is ignored.
     expect(
       projectToolMessage(envelope('tool.started', { id: 'c2', name: 'Thing', view: { input: 1 } })),

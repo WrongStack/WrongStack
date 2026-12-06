@@ -314,7 +314,7 @@ export function ModelPicker({
       </Text>
       <Text dimColor wrap="truncate-end">
         {pickedProviderId === 'acp'
-          ? `/acp config ${focusedModel ?? '<agent>'} · model / effort`
+          ? `Tab: model/effort/mode (${focusedModel ?? '<agent>'}) · Enter: select · Esc: back`
           : navHint}
       </Text>
       {total === 0 ? (

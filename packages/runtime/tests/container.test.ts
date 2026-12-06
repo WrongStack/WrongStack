@@ -1,18 +1,19 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { JsonlReportStore } from '@wrongstack/builtin-plugins';
 import { Container, EventBus, TOKENS } from '@wrongstack/contracts/kernel';
 import type { SessionStore } from '@wrongstack/contracts/types';
 import { ProviderError } from '@wrongstack/contracts/types';
-import { JsonlReportStore } from '@wrongstack/builtin-plugins';
 import {
   CHIMERA_REPORT_SESSION_RESOLVER,
   FallbackProfileManager,
   HQ_MAILBOX_PUBLISHER_FACTORY,
 } from '@wrongstack/core/agent';
-import { createHqPublisherFromEnv } from '@wrongstack/hq';
 import { DirectoryPermissionPolicy } from '@wrongstack/core/security';
 import { DefaultConfigStore, getSessionRegistry } from '@wrongstack/core/storage';
+import { resolveWstackPaths } from '@wrongstack/core/utils';
+import { createHqPublisherFromEnv } from '@wrongstack/hq';
 import { SqliteMemoryPort } from '@wrongstack/sage';
 import { describe, expect, it, vi } from 'vitest';
 import { createDefaultContainer } from '../src/container.js';
@@ -372,6 +373,46 @@ describe('createDefaultContainer', () => {
     });
     const loader = c.resolve(TOKENS.SkillLoader);
     expect(loader).toBeDefined();
+  });
+
+  it('scans the per-run WRONGSTACK_SKILLS_DIRS folders after config extraDirs', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'container-launch-skills-'));
+    const previous = process.env['WRONGSTACK_SKILLS_DIRS'];
+    try {
+      const writeSkill = (base: string, name: string, description: string) => {
+        fs.mkdirSync(path.join(base, name), { recursive: true });
+        fs.writeFileSync(
+          path.join(base, name, 'SKILL.md'),
+          `---\nname: ${name}\ndescription: ${description}\n---\nbody\n`,
+        );
+      };
+      const configured = path.join(tmp, 'configured');
+      const launch = path.join(tmp, 'launch');
+      writeSkill(configured, 'clash', 'from config');
+      writeSkill(launch, 'clash', 'from launch');
+      writeSkill(launch, 'launch-only', 'per-run skill');
+      process.env['WRONGSTACK_SKILLS_DIRS'] = launch;
+      const c = createDefaultContainer({
+        config: {
+          ...mockConfig,
+          skills: { foreignSources: false, readClaudeSkills: false, extraDirs: [configured] },
+        },
+        wpaths: resolveWstackPaths({
+          projectRoot: path.join(tmp, 'proj'),
+          userHome: path.join(tmp, 'home'),
+        }),
+        logger: mockLogger,
+        modelsRegistry: mockModels,
+      });
+      const skills = await c.resolve(TOKENS.SkillLoader).list();
+      const byName = new Map(skills.map((s) => [s.name, s]));
+      expect(byName.get('launch-only')?.source).toBe('extra');
+      expect(byName.get('clash')?.description).toBe('from config');
+    } finally {
+      if (previous === undefined) delete process.env['WRONGSTACK_SKILLS_DIRS'];
+      else process.env['WRONGSTACK_SKILLS_DIRS'] = previous;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it('creates ModeStore with correct directory', () => {

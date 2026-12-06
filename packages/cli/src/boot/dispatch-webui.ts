@@ -28,6 +28,7 @@ import type {
 import type { BrainArbiter } from '@wrongstack/coordination';
 import type { Agent } from '@wrongstack/core/agent';
 import { color } from '@wrongstack/core/utils';
+import { warmInstalledAcpRuntimes } from '@wrongstack/fleet';
 import type { JournalEntry } from '@wrongstack/goal';
 import type { MCPRegistry } from '@wrongstack/mcp';
 import type { VectorMemoryStore } from '@wrongstack/vector-memory';
@@ -241,6 +242,9 @@ export async function runWebUIDispatch(ctx: WebUIDispatchContext): Promise<numbe
   // agent from the browser.
   agent.disableInteractiveConfirmation();
   confirmAcpLeaderThroughEvents();
+  if (!process.env['VITEST']) {
+    void warmInstalledAcpRuntimes(config, projectRoot).catch(() => undefined);
+  }
   // Silence CLI rendering — WebUI owns the output surface. The writeInfo
   // calls below still flow (stderr), but streaming text/tool events are
   // suppressed so they don't appear in both the terminal and the browser.

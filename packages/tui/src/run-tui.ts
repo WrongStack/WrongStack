@@ -355,6 +355,7 @@ export async function runTui(opts: RunTuiOptions): Promise<number> {
         onShadowStart: opts.onShadowStart,
         onShadowStop: opts.onShadowStop,
         authHost: opts.authHost,
+        acpPickerHost: opts.acpPickerHost,
         predictNext: opts.predictNext,
         onSuggestionsParsed: opts.onSuggestionsParsed,
         getSuggestions: opts.getSuggestions,

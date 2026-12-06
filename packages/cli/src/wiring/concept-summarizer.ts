@@ -86,7 +86,25 @@ function asString(value: unknown): string {
 }
 
 function asLine(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1
+    ? value
+    : undefined;
+}
+
+/**
+ * The model is asked for a 1-based inclusive span of at most MAX_CRUX_LINES
+ * lines, but its output is untrusted. A reversed, fractional, or oversized
+ * span reached the index and was rendered verbatim in the onboarding tour
+ * (`L100–L3`). Treat the span as a pair: keep it only when both ends are
+ * valid line numbers in ascending order within the ceiling; otherwise omit
+ * both, as the prompt directs when nothing stands out.
+ */
+function cruxSpan(parsed: Record<string, unknown>): { cruxStart: number; cruxEnd: number } | undefined {
+  const start = asLine(parsed['cruxStart']);
+  const end = asLine(parsed['cruxEnd']);
+  if (start === undefined || end === undefined) return undefined;
+  if (start > end || end - start + 1 > MAX_CRUX_LINES) return undefined;
+  return { cruxStart: start, cruxEnd: end };
 }
 
 /** Number the source so the model can point at a line span it can actually see. */
@@ -157,8 +175,7 @@ export function createConceptSummarizer(deps: ConceptSummarizerDeps): Summarizer
 
       return {
         summary,
-        cruxStart: asLine(parsed['cruxStart']),
-        cruxEnd: asLine(parsed['cruxEnd']),
+        ...(cruxSpan(parsed) ?? {}),
         model: result.model,
       };
     },

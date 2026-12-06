@@ -245,5 +245,43 @@ describe('Desktop ACP composer parity with WebUI', () => {
         ]);
       },
     );
+    await withMounted(
+      createElement(ComposerAccessChip, {
+        prefs: { yolo: false, yoloPlus: false },
+        command: command as EngineCommand,
+        disabled: false,
+        acpAgentId: 'codex-cli',
+        sessionId: 'sess-live',
+        connected: true,
+        liveAcpMode: {
+          ok: true,
+          agentId: 'codex-cli',
+          sessionId: 'sess-live',
+          modes: [
+            {
+              id: 'mode',
+              name: 'Session mode',
+              currentValue: 'agent',
+              options: [{ value: 'agent', name: 'Agent' }],
+              selectableValues: ['agent'],
+            },
+            {
+              id: 'collaboration_mode',
+              name: 'Collaboration mode',
+              currentValue: 'plan',
+              options: [
+                { value: 'default', name: 'Default' },
+                { value: 'plan', name: 'Plan' },
+              ],
+              selectableValues: ['default', 'plan'],
+            },
+          ],
+        },
+      }),
+      async (host) => {
+        const access = host.querySelector<HTMLDivElement>('.composer-access')!;
+        expect(access.querySelector('.composer-access-mode')?.textContent).toBe('· Agent · Plan');
+      },
+    );
   });
 });

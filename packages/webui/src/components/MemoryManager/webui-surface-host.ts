@@ -31,6 +31,7 @@ import { webuiContextFeed } from './webui-context-feed';
 import { webuiProviderHost } from './webui-provider-host';
 import { webuiSetupHost } from './webui-setup-host';
 import { webuiStoryFeed } from './webui-story-feed';
+import { WebuiSurfaceCode } from './webui-surface-code';
 import { WebuiSurfaceMarkdown } from './webui-surface-markdown';
 
 function useNavigateBack() {
@@ -138,5 +139,6 @@ export const webuiSurfaceHost: SurfaceHost = {
     },
   },
   Markdown: WebuiSurfaceMarkdown,
+  CodeEditor: WebuiSurfaceCode,
 };
 setDefaultSurfaceHost(webuiSurfaceHost);

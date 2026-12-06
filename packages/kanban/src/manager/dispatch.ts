@@ -76,6 +76,8 @@ export interface ReserveDispatchInput {
   sessionId: string;
   boardId?: string | undefined;
   taskId?: string | undefined;
+  /** Only reserve a task in this column (Loom queues consume one column). */
+  columnId?: string | undefined;
   query?: string | undefined;
   routing?: DispatchRouting | undefined;
   budget?: DispatchBudget | undefined;
@@ -304,6 +306,7 @@ export async function reserveKanbanDispatch(
     {
       ...(input.boardId !== undefined ? { boardId: input.boardId } : {}),
       ...(input.taskId !== undefined ? { taskId: input.taskId } : {}),
+      ...(input.columnId !== undefined ? { columnId: input.columnId } : {}),
       ...(r?.agentId !== undefined ? { agentId: r.agentId } : {}),
       ...(r?.name !== undefined ? { name: r.name } : {}),
       ...(r?.role !== undefined ? { role: r.role } : {}),

@@ -132,7 +132,9 @@ export interface SkillLoaderOptions {
  *   4. User profile:        ~/.wrongstack/profiles/<name>/skills/
  *   5. User foreign:        ~/.claude/skills/              (opt-out)
  *   6. User foreign:        ~/.{codex,cursor,agents,…}/skills/
- *   7. Extra dirs:          config.skills.extraDirs         (user config only)
+ *   7. Extra dirs:          config.skills.extraDirs         (user config only),
+ *                           then --skills-dir / WRONGSTACK_SKILLS_DIRS (per run;
+ *                           callers merge them via `withLaunchSkillDirs`)
  *   8. Bundled with build:  packages/core/skills/
  *
  * The `.claude/*` layers let skills authored for other coding agents (Claude

@@ -267,6 +267,8 @@ async function dispatchProviderRoute(
               agentId,
               values as Record<string, string>,
               payload?.['skipUnavailable'] === true,
+              payload?.['bypassCache'] === true,
+              payload?.['cacheOnly'] === true,
             )) as object),
           },
         });

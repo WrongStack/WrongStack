@@ -33,6 +33,7 @@
     "phases": "Phase details"
   },
   "storyWidget": {
+    "title": "Story",
     "back": "Retour à la session",
     "open": "Ouvrir Story de la session",
     "hint": "Ouvrir le tableau de bord de la session. Le résumé montre les appels d'outils conservés de l'agent principal et les workers connus de cet onglet ; les barres indiquent les débuts d'appels enregistrés.",
@@ -128,7 +129,8 @@
     "intake": "Exigences",
     "roster": "Effectif d'agents",
     "chimera": "Revues Chimera",
-    "github": "GitHub"
+    "github": "GitHub",
+    "loom": "Loom"
   },
   "brand": {
     "returnToChat": "{{name}} — retour au chat",
@@ -180,6 +182,7 @@
     "save": "Enregistrer"
   },
   "sidePanel": {
+    "resetLayout": "Réinitialiser la disposition du panneau",
     "dragHint": "Glisser pour redimensionner · double-clic pour réinitialiser",
     "collapse": "Réduire le panneau (Ctrl+\\)",
     "chat": "État d'exécution, modèle, contexte et contrôles rapides",
@@ -194,6 +197,11 @@
     "openDashboard": "Ouvrir le tableau de bord des sessions"
   },
   "agents": {
+    "heading": "AGENTS",
+    "processing": "Traitement...",
+    "stop": "Arrêter",
+    "activeCount": "{{n}} actifs",
+    "finishedCount": "{{n}} terminés",
     "pending": "en attente…",
     "empty": "Aucun agent pour le moment",
     "emptyHint": "Les sous-agents apparaissent ici lorsque la flotte est active.",
@@ -522,6 +530,8 @@
     "inspect": "Inspecter la session"
   },
   "sessionPanel": {
+    "todosLabel": "tâches",
+    "pinnedLabel": "réponses épinglées",
     "actions": {
       "abort": "Interrompre",
       "newSession": "Nouvelle session",
@@ -3161,7 +3171,8 @@
     "workspaceInspector": "Inspecteur d'espace de travail",
     "processMonitor": "Moniteur de processus",
     "queue": "File d'attente",
-    "cronJobs": "Réveils de session"
+    "cronJobs": "Réveils de session",
+    "loom": "Loom"
   },
   "audienceMem": {
     "heading": "Mémoire d'audience",
@@ -6326,6 +6337,306 @@
       "blocked": "Bloqué",
       "break": "En pause",
       "away": "Absent"
+    }
+  },
+  "toolSteps": {
+    "plan": "Plan",
+    "planDone": "{{done}} sur {{total}} terminées",
+    "fileChanged": "{{count}} fichier modifié",
+    "filesChanged": "{{count}} fichiers modifiés",
+    "review": "Examiner les modifications",
+    "changesLabel": "Fichiers modifiés par ce tour",
+    "groupRead": "{{count}} fichiers lus",
+    "groupSearched": "{{count}} recherches effectuées",
+    "groupListed": "{{count}} dossiers listés",
+    "errorOutput": "Sortie d'erreur"
+  },
+  "loom": {
+    "title": "Pipelines Loom",
+    "loading": "Chargement des pipelines…",
+    "unavailable": "Loom ne peut pas exécuter de pipelines depuis cette application.",
+    "dismiss": "Fermer",
+    "tab": {
+      "runs": "Exécutions",
+      "pipelines": "Pipelines",
+      "approvals": "Validations",
+      "library": "Bibliothèque",
+      "triggers": "Déclencheurs"
+    },
+    "empty": {
+      "runs": "Aucune exécution pour l’instant. Lancez-en une depuis Pipelines.",
+      "approvals": "Rien ne vous attend.",
+      "pick": "Choisissez une exécution ou un pipeline."
+    },
+    "status": {
+      "running": "En cours",
+      "waiting": "En attente",
+      "success": "Réussie",
+      "failure": "Échouée",
+      "cancelled": "Annulée",
+      "interrupted": "En pause"
+    },
+    "run": {
+      "live": "en direct",
+      "resume": "Reprendre",
+      "pause": "Mettre en pause",
+      "retry": "Réessayer",
+      "retryFrom": "Réessayer depuis {{node}}",
+      "cancel": "Annuler"
+    },
+    "node": {
+      "pending": "Non exécuté",
+      "running": "En cours",
+      "ok": "Terminé",
+      "failed": "Échoué",
+      "waiting": "En attente",
+      "skipped": "Ignoré",
+      "attempt": "tentative {{n}}",
+      "noOutput": "Pas encore de sortie.",
+      "pick": "Cliquez sur un nœud pour voir sa sortie. Dernières lignes du journal :"
+    },
+    "graph": {
+      "success": "Succès",
+      "failure": "Échec"
+    },
+    "start": {
+      "run": "Exécuter",
+      "noInputs": "Ce pipeline ne prend aucune entrée.",
+      "advanced": "Droits des outils",
+      "allow": "Capacités supplémentaires pour les nœuds de script",
+      "allowHint": "Séparées par des virgules, p. ex. fs.write. Sans elles, les nœuds de script ne font que lire.",
+      "untrusted": "Approuvez d’abord {{ref}} : wstack loom trust {{ref}}"
+    },
+    "editor": {
+      "new": "Nouveau",
+      "newId": "id-du-nouveau-pipeline",
+      "newPipeline": "Nouveau pipeline",
+      "edit": "Modifier",
+      "close": "Fermer",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saveFirst": "Enregistrez avant d’exécuter",
+      "readOnly": "Lecture seule (fourni)",
+      "copyId": "id de votre copie",
+      "duplicate": "Copier dans ma bibliothèque",
+      "tier": "Bibliothèque",
+      "tierUser": "Ma bibliothèque",
+      "tierProject": "Bibliothèque du projet",
+      "idMismatch": "L’id doit rester {{id}} ; pour un autre id, dupliquez le pipeline.",
+      "tab": {
+        "graph": "Graphe",
+        "yaml": "YAML"
+      },
+      "errors": "{{count}} erreur(s)",
+      "valid": "Valide",
+      "error": "Erreur",
+      "warning": "Avertissement",
+      "insert": "Insérer une valeur…",
+      "badJson": "Pas encore du JSON valide",
+      "name": "Nom",
+      "value": "Valeur",
+      "remove": "Retirer",
+      "addRow": "Ajouter",
+      "addField": "Ajouter un champ",
+      "type": "Type",
+      "values": "Valeurs",
+      "required": "Obligatoire",
+      "schemaForm": "Modifier en champs",
+      "schemaJson": "Modifier en JSON",
+      "pick": "Choisir…",
+      "inline": "Écrire ici",
+      "fromLibrary": "Depuis la bibliothèque",
+      "listPlaceholder": "Tapez puis Entrée",
+      "catalogEmpty": "Rien trouvé sur cette installation",
+      "defaultModel": "Par défaut",
+      "node": "Nœud",
+      "nodeId": "Id du nœud",
+      "settings": "Réglages",
+      "routes": "Chemins",
+      "routesHint": "Testés de haut en bas ; le premier qui correspond est pris. else correspond si aucun autre ne l’a fait.",
+      "removeNode": "Retirer le nœud",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "when": "Quand",
+      "always": "toujours",
+      "loop": "Revenir en arrière (borné)",
+      "loopMax": "Au plus",
+      "onExhausted": "Puis aller à",
+      "onStall": "Sans progrès",
+      "edge": "Chemin",
+      "removeEdge": "Retirer le chemin",
+      "pipeline": "Pipeline",
+      "pipelineId": "Id",
+      "title": "Titre",
+      "description": "Description",
+      "tags": "Tags (séparés par des virgules)",
+      "entry": "Commence à",
+      "entryFirst": "Le premier nœud",
+      "inputs": "Entrées",
+      "inputsHint": "Demandées au démarrage ; lisibles comme inputs.<nom>.",
+      "inputName": "nom de l’entrée",
+      "default": "Valeur par défaut",
+      "inputDescription": "Description"
+    },
+    "field": {
+      "profile": "Profil",
+      "prompt": "Prompt",
+      "with": "Valeurs",
+      "output": "Sortie structurée",
+      "budget_maxCostUsd": "Plafond de coût (USD)",
+      "budget_maxIterations": "Plafond d’itérations",
+      "timeoutMs": "Délai (ms)",
+      "title": "Titre",
+      "onError": "En cas d’erreur",
+      "writes": "Écrit des fichiers",
+      "provider": "Fournisseur",
+      "model": "Modèle",
+      "system": "Prompt système",
+      "run": "Commande",
+      "cwd": "Répertoire de travail",
+      "env": "Variables d’environnement transmises",
+      "vars": "Variables",
+      "message": "Message",
+      "options": "Choix",
+      "onTimeout": "Choix à l’expiration",
+      "ref": "Pipeline",
+      "items": "Éléments",
+      "pipeline": "Pipeline par élément",
+      "concurrency": "En même temps",
+      "op": "Opération",
+      "board": "Tableau",
+      "task": "Tâche",
+      "text": "Message",
+      "url": "URL du lien",
+      "description": "Description",
+      "column": "Colonne",
+      "method": "Méthode",
+      "headers": "En-têtes",
+      "body": "Corps",
+      "allowHosts": "Hôtes autorisés",
+      "allowPrivate": "Autoriser les adresses privées",
+      "channel": "Canal",
+      "ms": "Attente (ms)",
+      "untilFile": "Jusqu’à ce que ce fichier existe",
+      "code": "Programme",
+      "tools": "Outils qu’il peut appeler",
+      "maxCalls": "Plafond d’appels d’outils",
+      "tier": "Niveau de modèle",
+      "skills": "Skills",
+      "allowSubagents": "Peut lancer des sous-agents",
+      "budget_timeoutMs": "Délai (ms)"
+    },
+    "hint": {
+      "with": "Disponible dans le prompt ou le programme comme with.<nom>",
+      "output": "La réponse doit être du JSON conforme à ce schéma",
+      "onError": "fail termine l’exécution ; continue poursuit avec ok = false",
+      "writes": "Prend le verrou d’écriture du projet",
+      "vars": "Variables d’exécution à définir",
+      "options": "Par défaut : approve, reject",
+      "board": "Par défaut : le tableau du sujet de l’exécution",
+      "task": "Par défaut : la tâche du sujet de l’exécution",
+      "code": "Corps d’une fonction async ; input et tools sont disponibles",
+      "tier": "Une indication seulement ; fixez fournisseur et modèle pour en choisir un",
+      "system": "Ajouté au prompt de l’agent, ne le remplace jamais"
+    },
+    "nodeType": {
+      "agent": "Un agent avec outils travaille sur la tâche",
+      "llm": "Un appel au modèle, sans outils",
+      "check": "Lancer une commande shell",
+      "set": "Définir des variables d’exécution",
+      "switch": "Router seulement",
+      "approval": "Demander à une personne",
+      "map": "Un pipeline par élément",
+      "pipeline": "Lancer un autre pipeline",
+      "kanban": "Travailler sur le tableau Kanban",
+      "http": "Appeler une adresse web",
+      "notify": "Envoyer un message",
+      "wait": "Attendre",
+      "script": "Lancer un programme qui appelle des outils"
+    },
+    "library": {
+      "kind": {
+        "pipeline": "Pipeline",
+        "profile": "Profil",
+        "prompt": "Prompt"
+      },
+      "kinds": {
+        "pipeline": "Pipelines",
+        "profile": "Profils",
+        "prompt": "Prompts"
+      },
+      "tier": {
+        "all": "Tous",
+        "bundled": "Fournis",
+        "user": "Les miens",
+        "project": "Projet"
+      },
+      "search": "Chercher titre, id ou tag",
+      "empty": "Rien ici.",
+      "import": "Importer",
+      "untrusted": "non approuvé",
+      "export": "Exporter",
+      "history": "Historique",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer {{ref}} ?",
+      "deleteMessage": "Ses révisions enregistrées restent ; vous pourrez le restaurer.",
+      "revisions": "Révisions",
+      "noRevisions": "Pas encore de révision enregistrée.",
+      "current": "actuelle",
+      "restore": "Restaurer",
+      "diffHint": "Changements de cette révision vers le texte ci-dessus :",
+      "historyHint": "Ouvrez l’historique pour voir les révisions et en restaurer une.",
+      "bundledHint": "Les éléments fournis sont en lecture seule. Dupliquez-en un pour le modifier.",
+      "openCopy": "Ouvrir la copie"
+    },
+    "triggers": {
+      "title": "Déclencheurs",
+      "refresh": "Actualiser",
+      "side": "Les déclencheurs armés se déclenchent tant que serve tourne.",
+      "serveRunning": "wstack loom serve tourne (pid {{pid}})",
+      "serveStopped": "wstack loom serve ne tourne pas",
+      "serveHint": "Cron, files Kanban, webhooks et surveillance de fichiers ne se déclenchent que pendant qu’il tourne.",
+      "start": "Démarrer serve",
+      "stop": "Arrêter serve",
+      "none": "Aucun pipeline ne déclare de déclencheur.",
+      "armed": "Armé",
+      "disarmed": "Désactivé",
+      "stale": "En pause : le pipeline a changé depuis l’armement",
+      "next": "prochain {{at}}",
+      "arm": "Armer",
+      "disarm": "Désarmer"
+    },
+    "trust": {
+      "title": "Approuvez {{ref}} avant qu’il tourne",
+      "hint": "Ce pipeline vient du dépôt du projet. L’approbation fait confiance exactement à ce contenu ; toute modification en demande une nouvelle.",
+      "dynamic": "Choisi pendant l’exécution (approuvez-le à part s’il s’agit d’un élément du projet) : {{line}}",
+      "items": "Éléments approuvés :",
+      "approve": "Approuver et faire confiance",
+      "trusted": "Approuvé pour ce projet."
+    },
+    "import": {
+      "title": "Importer un paquet",
+      "file": "Fichier de paquet (.loom.json)",
+      "summary": "Paquet {{root}} ({{hash}}) :",
+      "state": {
+        "new": "nouveau",
+        "replaces": "remplace",
+        "unchanged": "inchangé"
+      },
+      "can": "Il peut :",
+      "run": "Importer {{count}} élément(s)"
+    },
+    "timeline": {
+      "label": "Chronologie",
+      "live": "en direct",
+      "at": "ligne {{seq}} sur {{last}}",
+      "follow": "Suivre l’exécution",
+      "truncated": "Les anciennes lignes du journal sont omises."
+    },
+    "skip": {
+      "title": "Passer ce nœud",
+      "run": "Continuer",
+      "hint": "Le nœud compte comme terminé avec cette valeur (JSON ; vide signifie null) et l’exécution reprend à partir de lui. La valeur doit respecter le schéma de sortie du nœud."
     }
   }
 }

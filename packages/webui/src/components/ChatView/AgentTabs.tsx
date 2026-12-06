@@ -146,7 +146,7 @@ export function AgentTabs() {
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="flex min-w-0 items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           <Bot className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
-          <span>AGENTS</span>
+          <span>{t('activity:agents.heading', 'AGENTS')}</span>
         </span>
         <span className="bg-muted/60 px-1 font-mono text-[9px] text-muted-foreground">
           {agents.length}
@@ -200,7 +200,7 @@ export function AgentTabs() {
               icon={<Loader2 className="h-2.5 w-2.5 animate-spin" />}
               className="w-full justify-center border border-primary/20 text-[10px] font-medium"
             >
-              <span>Processing...</span>
+              <span>{t('activity:agents.processing', 'Processing...')}</span>
             </HueChip>
             <button
               type="button"
@@ -213,7 +213,7 @@ export function AgentTabs() {
               className="inline-flex min-h-7 w-full items-center justify-center gap-1 border border-destructive/20 bg-destructive/10 px-2 py-1 text-[10px] font-medium text-destructive transition-colors hover:bg-destructive/20"
             >
               <Square className="h-2 w-2 fill-current" aria-hidden="true" />
-              <span>Stop</span>
+              <span>{t('activity:agents.stop', 'Stop')}</span>
             </button>
           </>
         ) : (
@@ -226,10 +226,19 @@ export function AgentTabs() {
         {subagents.length > 0 ? (
           <span className="block w-full text-center font-mono text-[10px] text-muted-foreground">
             {runningSubs > 0 ? (
-              <span className="font-semibold text-success">{runningSubs} active</span>
+              <span className="font-semibold text-success">
+                {t('activity:agents.activeCount', { n: runningSubs, defaultValue: '{{n}} active' })}
+              </span>
             ) : null}
             {runningSubs > 0 && finishedSubs > 0 ? ' · ' : null}
-            {finishedSubs > 0 ? <span>{finishedSubs} finished</span> : null}
+            {finishedSubs > 0 ? (
+              <span>
+                {t('activity:agents.finishedCount', {
+                  n: finishedSubs,
+                  defaultValue: '{{n}} finished',
+                })}
+              </span>
+            ) : null}
           </span>
         ) : null}
       </div>

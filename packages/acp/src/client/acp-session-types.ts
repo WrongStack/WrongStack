@@ -114,6 +114,10 @@ export interface ACPSessionOptions {
   additionalDirectories?: string[] | undefined;
   /** Observe the session's plan snapshots, including updates between prompt turns. */
   onPlansChanged?: ((plans: AcpSessionPlan[]) => void) | undefined;
+  /** Observe live native mode updates (`current_mode_update` / `config_option_update`). */
+  onModesChanged?: ((modes: AcpRuntimeOption[]) => void) | undefined;
+  /** Observe live native slash command updates (`available_commands_update`). */
+  onCommandsChanged?: ((commands: AvailableCommand[]) => void) | undefined;
   /** Register and observe native ACP child sessions for this connection. */
   observeSubagents?: boolean | undefined;
 }

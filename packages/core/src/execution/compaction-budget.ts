@@ -231,9 +231,11 @@ export interface DedupResult {
 function isHotRead(pathKey: string, hot: readonly string[]): boolean {
   for (const h of hot) {
     if (pathKey === h) return true;
-    if (pathKey.endsWith(h) || h.endsWith(pathKey)) return true;
-    const base = pathKey.slice(pathKey.lastIndexOf('/') + 1);
-    if (base && h.endsWith(base)) return true;
+    // Suffix matching must start at a path-segment boundary. Plain string
+    // suffix matching made `meta.ts` end with `a.ts`, so a read of the
+    // unrelated a.ts was treated as repeated-read pressure and its result
+    // collapsed. The '/'-boundary rule is the one sameFilePath() uses.
+    if (pathKey.endsWith(`/${h}`) || h.endsWith(`/${pathKey}`)) return true;
   }
   return false;
 }
