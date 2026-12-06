@@ -1,3 +1,4 @@
+import { toErrorMessage } from '@wrongstack/core/utils';
 import { useCallback, useRef, useState } from 'react';
 import {
   type AcpPickerHost,
@@ -60,7 +61,7 @@ export function useAcpPicker(acpPickerHost?: AcpPickerHost | undefined): AcpPick
         setAcpPicker((prev) => ({
           ...prev,
           loading: false,
-          hint: err instanceof Error ? err.message : String(err),
+          hint: toErrorMessage(err),
         }));
       }
     },
@@ -121,7 +122,7 @@ export function useAcpPicker(acpPickerHost?: AcpPickerHost | undefined): AcpPick
         setAcpPicker((prev) => ({
           ...prev,
           saving: false,
-          hint: err instanceof Error ? err.message : String(err),
+          hint: toErrorMessage(err),
         }));
       }
     },
@@ -147,7 +148,7 @@ export function useAcpPicker(acpPickerHost?: AcpPickerHost | undefined): AcpPick
       setAcpPicker((prev) => ({
         ...prev,
         saving: false,
-        hint: err instanceof Error ? err.message : String(err),
+        hint: toErrorMessage(err),
       }));
     }
   }, [acpPickerHost]);

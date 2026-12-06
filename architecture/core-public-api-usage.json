@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1062,
+      "files": 1065,
       "typeOnly": 79,
-      "runtimeOrMixed": 1018
+      "runtimeOrMixed": 1021
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -14123,6 +14123,18 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/subcommands/handlers/loom-host.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/subcommands/handlers/loom-script.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/subcommands/handlers/mailbox-serve.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -17490,6 +17502,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/tui/src/hooks/fork-at-checkpoint.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/tui/src/hooks/use-acp-picker.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

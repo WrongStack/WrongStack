@@ -34,7 +34,7 @@ export function LoomTrustPanel({
   if (!review) return <p className="text-muted-foreground text-xs">{t('loom.loading')}</p>;
   if (review.type === 'loom.error') {
     return (
-      <p className="text-red-600 text-xs">{(review.payload as { message: string }).message}</p>
+      <p className="text-destructive text-xs">{(review.payload as { message: string }).message}</p>
     );
   }
   const view = review.payload as LoomTrustView;
@@ -46,7 +46,7 @@ export function LoomTrustPanel({
         : null;
   return (
     <div
-      className="flex flex-col gap-2 rounded-lg border border-amber-500/50 bg-amber-500/5 p-3 text-xs"
+      className="flex flex-col gap-2 rounded-lg border border-warning/50 bg-warning/5 p-3 text-xs"
       data-testid="loom-trust"
     >
       <h3 className="font-semibold text-sm">{t('loom.trust.title', { ref: view.ref })}</h3>
@@ -56,7 +56,7 @@ export function LoomTrustPanel({
           <li key={line}>{line}</li>
         ))}
         {view.dynamic.map((line) => (
-          <li key={line} className="text-amber-700 dark:text-amber-300">
+          <li key={line} className="text-warning">
             {t('loom.trust.dynamic', { line })}
           </li>
         ))}
@@ -70,10 +70,10 @@ export function LoomTrustPanel({
         ))}
       </div>
       {result ? (
-        <p className={cn(result.ok ? 'text-emerald-600' : 'text-red-600')}>{result.message}</p>
+        <p className={cn(result.ok ? 'text-success' : 'text-destructive')}>{result.message}</p>
       ) : null}
       {view.trusted ? (
-        <p className="flex items-center gap-1 text-emerald-600">
+        <p className="flex items-center gap-1 text-success">
           <ShieldCheck className="h-3.5 w-3.5" />
           {t('loom.trust.trusted')}
         </p>

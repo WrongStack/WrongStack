@@ -1,3 +1,4 @@
+import { toErrorMessage } from '@wrongstack/core/utils';
 import type { NestedToolCaller } from '@wrongstack/contracts/types';
 import type { ScriptRequest, ScriptResult, ScriptRunner } from '@wrongstack/loom';
 import type { SubcommandDeps } from '../contracts.js';
@@ -131,7 +132,7 @@ export function scriptRunner(deps: ScriptDeps, projectRoot: string, allow: strin
           const parsed = parseScriptText(text);
           return { ok: true, value: parsed.value, text, calls: parsed.calls };
         } catch (err) {
-          const message = err instanceof Error ? err.message : String(err);
+          const message = toErrorMessage(err);
           const calls = Number(/(\d+) tool calls?/.exec(message)?.[1] ?? 0);
           return { ok: false, text: message, calls, error: message };
         }

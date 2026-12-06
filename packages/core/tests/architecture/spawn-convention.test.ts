@@ -82,6 +82,21 @@ const REASON_HOOKS =
   'User-configured lifecycle hook executor — hooks run with the operator environment by documented contract.';
 
 const CHILD_ENV_EXEMPT: Record<string, string> = {
+  // ── Loom pipelines ──
+  // `wstack loom` / agent-node children are WrongStack itself (REASON_AGENT_CHILD
+  // / REASON_SELF_RELAUNCH). The check-node runner cannot import core; its env
+  // comes from checkEnv(), which uses the host's buildChildEnv (LoomPorts.baseEnv)
+  // or only PATH/HOME/TEMP-style names, never the raw process env — pinned by
+  // packages/loom/tests/processes.test.ts "check node environment".
+  'loom/src/agent/child-runner.ts': REASON_AGENT_CHILD,
+  'cli/src/slash-commands/loom.ts': REASON_SELF_RELAUNCH,
+  'webui-server/src/server/loom-host.ts': REASON_SELF_RELAUNCH,
+  'loom/src/shell/shell-runner.ts':
+    'Loom check/shell runner: the env it receives is built by checkEnv() from the host buildChildEnv (or a base-variable allowlist), and the where.exe probe needs none; loom cannot import core.',
+  'loom/src/shell/process-control.ts':
+    'taskkill /T for a Loom-owned child pid; no credential consumer and no env passed.',
+  'loom/src/shell/tree-fingerprint.ts':
+    'Read-only git diff/ls-files under gitIsolationEnv for loop stall detection; operator git query, no credential consumer.',
   // ── Agent children (fleet / director / delegation / coordination) ──
   'cli/src/wiring/session-registry.ts': REASON_AGENT_CHILD,
   'cli/src/wiring/session-command-handlers.ts': REASON_AGENT_CHILD,

@@ -186,6 +186,8 @@ export async function reviewPipeline(
       }
       case 'check':
         capabilities.push(`${where}: runs shell command: ${node.run}`);
+        if (node.env?.length)
+          capabilities.push(`${where}: reads environment variables: ${node.env.join(', ')}`);
         break;
       case 'http':
         capabilities.push(

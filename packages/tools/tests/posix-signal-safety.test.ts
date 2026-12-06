@@ -7,6 +7,11 @@ const self = rel(__filename);
 const sourceRoots = ['packages', 'apps'].map((dir) => path.join(repoRoot, dir));
 const allowedNegativeKillTests = new Set<string>([]);
 const allowedNegativeKillSources = new Set([
+  // Loom stops the detached check/agent child it spawned for a pipeline node
+  // (its pid is journaled so a restarted engine can stop an orphan when the
+  // pipeline asks for `resume.orphan: kill`). killTree() refuses PID 0/1, self
+  // and parent before any signal; taskkill /T on win32.
+  'packages/loom/src/shell/process-control.ts',
   'packages/tools/src/process-registry.ts',
   // Shared treeKill requires force + explicit detached-group ownership and
   // rejects PID 0/1/self/parent before group signaling. Benchmark launchers
@@ -23,6 +28,11 @@ const allowedNegativeKillSources = new Set([
   'packages/kanban/src/verification/verification-process.ts',
 ]);
 const allowedDirectSignalSources = new Set([
+  // Loom stops the detached check/agent child it spawned for a pipeline node
+  // (its pid is journaled so a restarted engine can stop an orphan when the
+  // pipeline asks for `resume.orphan: kill`). killTree() refuses PID 0/1, self
+  // and parent before any signal; taskkill /T on win32.
+  'packages/loom/src/shell/process-control.ts',
   // Same guarded owned-child helper as above; unit tests pin unsafe PID refusal.
   'packages/core/src/utils/tree-kill.ts',
   'packages/cli/src/slash-commands/session-live-status.ts',

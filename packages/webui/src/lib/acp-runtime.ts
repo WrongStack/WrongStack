@@ -197,9 +197,12 @@ export function requestAcpRuntime(
   });
   if (!bypassCache && !cacheOnly) {
     inFlightRuntime.set(cacheKey, pending);
-    void pending.finally(() => {
+    // `finally` would return a derived promise that re-rejects unobserved; the
+    // caller observes `pending` itself, so settle-only cleanup handles both arms.
+    const release = () => {
       if (inFlightRuntime.get(cacheKey) === pending) inFlightRuntime.delete(cacheKey);
-    });
+    };
+    pending.then(release, release);
   }
   return pending;
 }

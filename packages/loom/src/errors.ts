@@ -1,3 +1,4 @@
+import { toErrorMessage } from '@wrongstack/primitives';
 import type { ValidationIssue } from './types.js';
 
 export type LoomErrorKind =
@@ -30,5 +31,5 @@ export class LoomError extends Error {
 }
 
 export function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return toErrorMessage(err);
 }

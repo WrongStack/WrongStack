@@ -33,7 +33,6 @@ export type {
   BrainTerminalPolicyValue,
   BrainTraceContent,
 } from './brain-panel-model.js';
-export { AcpSettingsPicker } from './components/acp-settings-picker.js';
 // `replaySessionEvents` is intentionally NOT re-exported — it cannot rebuild a
 // session written through the exact message journal, and sitting next to the
 // canonical renderer in the barrel made it easy to reach for by mistake.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T01:02:08.707Z",
+  "generatedAt": "2026-12-06T02:00:21.976Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,15 +14,15 @@
     "packages": 52,
     "sourceFiles": 6931,
     "testFiles": 6815,
-    "sourceLines": 1426634,
+    "sourceLines": 1426670,
     "workspaceEdges": 272,
-    "moduleEdges": 20527,
+    "moduleEdges": 20526,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 28,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1104
+    "testOnlyExports": 1106
   },
   "errors": [],
   "packageCycles": [],
@@ -46473,6 +46473,14 @@
     {
       "file": "packages/kanban/src/verification/verification-report.ts",
       "name": "renderVerificationReportMarkdown"
+    },
+    {
+      "file": "packages/loom/src/engine/nodes/basic.ts",
+      "name": "checkEnv"
+    },
+    {
+      "file": "packages/loom/src/shell/process-control.ts",
+      "name": "isKillablePid"
     },
     {
       "file": "packages/mcp/src/client-lifecycle.ts",

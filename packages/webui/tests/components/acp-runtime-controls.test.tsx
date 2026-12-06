@@ -57,8 +57,14 @@ it('loads on demand, refreshes model-dependent options and saves the exact nativ
   await screen.findByLabelText('ACP Model');
   fireEvent.change(screen.getByLabelText('ACP Model'), { target: { value: 'vendor/deep' } });
   await waitFor(() => expect(save).toHaveBeenCalledWith({ engine: 'vendor/deep' }));
-  expect(request).toHaveBeenLastCalledWith('fixture', { engine: 'vendor/deep' }, false);
+  // The 4th argument is bypassCache: only the explicit Refresh button sets it.
+  expect(request).toHaveBeenLastCalledWith('fixture', { engine: 'vendor/deep' }, false, false);
   expect((screen.getByLabelText('ACP Effort') as HTMLSelectElement).value).toBe('ultra');
+  request.mockResolvedValueOnce(snapshot);
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+  await waitFor(() =>
+    expect(request).toHaveBeenLastCalledWith('fixture', { thought: 'low' }, true, true),
+  );
 });
 
 it('lets OpenCode replace a missing model with the current available default', async () => {
@@ -75,14 +81,14 @@ it('lets OpenCode replace a missing model with the current available default', a
   details.open = true;
   fireEvent(details, new Event('toggle'));
   const models = (await screen.findByLabelText('ACP Model')) as HTMLSelectElement;
-  expect(request).toHaveBeenCalledWith('opencode', saved, true);
+  expect(request).toHaveBeenCalledWith('opencode', saved, true, false);
   expect(models.value).toBe('removed-model');
   expect(screen.getByText('Saved value unavailable: Model = removed-model')).toBeTruthy();
   expect(screen.getByText('Saved value unavailable: provider = removed-provider')).toBeTruthy();
   expect(models.disabled).toBe(false);
   fireEvent.change(models, { target: { value: 'fast' } });
   await waitFor(() => expect(save).toHaveBeenCalledWith({ engine: 'fast' }));
-  expect(request).toHaveBeenLastCalledWith('opencode', { engine: 'fast' }, false);
+  expect(request).toHaveBeenLastCalledWith('opencode', { engine: 'fast' }, false, false);
   expect(models.value).toBe('fast');
 });
 it('shows agent errors and never saves a rejected configuration', async () => {

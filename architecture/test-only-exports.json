@@ -1126,6 +1126,12 @@
     "packages/kanban/src/verification/verification-report.ts": [
       "renderVerificationReportMarkdown"
     ],
+    "packages/loom/src/engine/nodes/basic.ts": [
+      "checkEnv"
+    ],
+    "packages/loom/src/shell/process-control.ts": [
+      "isKillablePid"
+    ],
     "packages/mcp/src/client-lifecycle.ts": [
       "notifyListeners"
     ],

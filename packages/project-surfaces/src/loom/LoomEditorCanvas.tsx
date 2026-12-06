@@ -93,7 +93,7 @@ export function LoomEditorCanvas({
                   <span
                     className={cn(
                       'ml-auto h-2 w-2 shrink-0 rounded-full',
-                      problem === 'error' ? 'bg-red-500' : 'bg-amber-500',
+                      problem === 'error' ? 'bg-destructive' : 'bg-warning',
                     )}
                     title={t(`loom.editor.${problem}`)}
                   />
@@ -110,7 +110,7 @@ export function LoomEditorCanvas({
         },
         className: cn(
           'rounded-lg border-2 bg-card px-3 py-2 shadow-sm',
-          problem === 'error' ? 'border-red-500/70' : 'border-border',
+          problem === 'error' ? 'border-destructive/70' : 'border-border',
           selection?.kind === 'node' && selection.id === n.id && 'ring-2 ring-primary',
         ),
         style: { width: 170 },
@@ -128,7 +128,7 @@ export function LoomEditorCanvas({
         data: { label: success ? t('loom.graph.success') : t('loom.graph.failure') },
         className: cn(
           'rounded-full border px-3 py-1 text-xs',
-          success ? 'border-emerald-500/60 text-emerald-600' : 'border-red-500/60 text-red-600',
+          success ? 'border-success/60 text-success' : 'border-destructive/60 text-destructive',
         ),
         style: { width: 110 },
       });

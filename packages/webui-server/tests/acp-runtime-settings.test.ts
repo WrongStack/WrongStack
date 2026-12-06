@@ -10,8 +10,9 @@ describe('ACP runtime settings routes', () => {
     const inspect = vi
       .fn()
       .mockResolvedValueOnce({ agentId: 'fixture', options: [], applied: {} })
-      .mockRejectedValueOnce(Error('Agent login required'));
-    for (const requestId of ['read', 'error']) {
+      .mockRejectedValueOnce(Error('Agent login required'))
+      .mockResolvedValueOnce({ agentId: 'fixture', options: [], applied: {} });
+    for (const requestId of ['read', 'error', 'refresh']) {
       expect(
         await handleProviderRoute(
           ws,
@@ -22,6 +23,8 @@ describe('ACP runtime settings routes', () => {
               values: {},
               requestId,
               skipUnavailable: requestId === 'read',
+              // Cache flags are forwarded only as strict booleans.
+              ...(requestId === 'refresh' ? { bypassCache: true, cacheOnly: 'true' } : {}),
             },
           },
           { acpConfigOptions: inspect } as unknown as ProviderRouteHandlers,
@@ -29,12 +32,14 @@ describe('ACP runtime settings routes', () => {
       ).toBe(true);
     }
     expect(inspect.mock.calls).toEqual([
-      ['fixture', {}, true],
-      ['fixture', {}, false],
+      ['fixture', {}, true, false, false],
+      ['fixture', {}, false, false, false],
+      ['fixture', {}, false, true, false],
     ]);
     expect(send.mock.calls.map((call) => JSON.parse(call[0]).payload)).toEqual([
       { ok: true, agentId: 'fixture', options: [], applied: {}, requestId: 'read' },
       { ok: false, agentId: 'fixture', error: 'Agent login required', requestId: 'error' },
+      { ok: true, agentId: 'fixture', options: [], applied: {}, requestId: 'refresh' },
     ]);
   });
   it('rejects malformed values before starting any process', async () => {

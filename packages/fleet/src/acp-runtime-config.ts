@@ -19,7 +19,7 @@ import type {
   AcpRuntimeValues,
 } from '@wrongstack/contracts/types/acp-runtime';
 import { acpRuntimeValuesError } from '@wrongstack/contracts/types/acp-runtime';
-import { wstackGlobalRoot } from '@wrongstack/core/utils';
+import { toErrorMessage, wstackGlobalRoot } from '@wrongstack/core/utils';
 import { installedAcpAgents } from './acp-wrongstack-bridge.js';
 
 const pending = new Map<string, Promise<AcpRuntimeOptionsResult>>();
@@ -339,7 +339,7 @@ export function inspectAcpRuntime(
       return result;
     } catch (error) {
       if (!process.env['VITEST'] || enableCacheInTests) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = toErrorMessage(error);
         negativeCache.set(key, { message, expiresAt: Date.now() + NEGATIVE_TTL_MS });
       }
       throw error;

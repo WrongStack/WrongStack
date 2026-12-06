@@ -14,12 +14,12 @@ import { Button } from '../ui/button';
 import { LoomGraph } from './LoomGraph';
 
 export const STATUS_CLASS: Record<LoomRunStatus, string> = {
-  running: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-  waiting: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  success: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  failure: 'bg-red-500/15 text-red-700 dark:text-red-300',
+  running: 'bg-info/15 text-info',
+  waiting: 'bg-warning/15 text-warning',
+  success: 'bg-success/15 text-success',
+  failure: 'bg-destructive/15 text-destructive',
   cancelled: 'bg-muted text-muted-foreground',
-  interrupted: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
+  interrupted: 'bg-warning/25 text-warning',
 };
 
 export function sendLoom(type: string, payload: Record<string, unknown> = {}): void {
@@ -172,16 +172,14 @@ export function LoomRunView({ snapshot, view: liveView, live, available }: Props
             </button>
           ) : null}
           {snapshot.truncated ? (
-            <span className="text-amber-700 dark:text-amber-300">
-              {t('loom.timeline.truncated')}
-            </span>
+            <span className="text-warning">{t('loom.timeline.truncated')}</span>
           ) : null}
         </div>
       ) : null}
 
       {!replaying && view.waiting ? (
         <div
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2"
           data-testid="loom-approval"
         >
           <span className="font-medium text-sm">{view.waiting.message}</span>
@@ -202,7 +200,7 @@ export function LoomRunView({ snapshot, view: liveView, live, available }: Props
       ) : null}
 
       {!replaying && view.error ? (
-        <div className="rounded-lg border border-red-500/40 bg-red-500/5 px-3 py-2 text-red-700 text-sm dark:text-red-300">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-destructive text-sm">
           {view.error.kind}: {view.error.message}
         </div>
       ) : null}
@@ -234,7 +232,7 @@ export function LoomRunView({ snapshot, view: liveView, live, available }: Props
                 </div>
               ) : null}
               {node.error ? (
-                <div className="text-red-600 text-xs">
+                <div className="text-destructive text-xs">
                   {node.error.kind}: {node.error.message}
                 </div>
               ) : null}
@@ -251,7 +249,7 @@ export function LoomRunView({ snapshot, view: liveView, live, available }: Props
                     value={skipValue}
                     onChange={(e) => setSkipValue(e.target.value)}
                   />
-                  {skipError ? <p className="text-red-600">{skipError}</p> : null}
+                  {skipError ? <p className="text-destructive">{skipError}</p> : null}
                   <Button size="sm" variant="outline" className="mt-1" onClick={skip}>
                     <FastForward className="h-3.5 w-3.5" />
                     {t('loom.skip.run')}

@@ -129,7 +129,7 @@ function JsonArea({ value, onChange }: { value: unknown; onChange: (v: unknown) 
     <div className="flex flex-col gap-1">
       <textarea
         rows={5}
-        className={cn(AREA_CLASS, 'font-mono text-xs', bad && 'border-red-500')}
+        className={cn(AREA_CLASS, 'font-mono text-xs', bad && 'border-destructive')}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => {
@@ -146,7 +146,7 @@ function JsonArea({ value, onChange }: { value: unknown; onChange: (v: unknown) 
           }
         }}
       />
-      {bad ? <span className="text-red-600 text-xs">{t('loom.editor.badJson')}</span> : null}
+      {bad ? <span className="text-destructive text-xs">{t('loom.editor.badJson')}</span> : null}
     </div>
   );
 }
@@ -194,7 +194,7 @@ function MapEditor({
           />
           <button
             type="button"
-            className="p-1 text-muted-foreground hover:text-red-600"
+            className="p-1 text-muted-foreground hover:text-destructive"
             aria-label={t('loom.editor.remove')}
             onClick={() => commit(entries.filter(([k]) => k !== key))}
           >
@@ -352,7 +352,7 @@ export function SchemaBuilder({
           </label>
           <button
             type="button"
-            className="p-1 text-muted-foreground hover:text-red-600"
+            className="p-1 text-muted-foreground hover:text-destructive"
             aria-label={t('loom.editor.remove')}
             onClick={() => commit(rows.filter((_, j) => j !== i))}
           >

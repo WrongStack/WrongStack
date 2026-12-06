@@ -322,15 +322,15 @@ async function nativeModeCommand(
   try {
     let modes: AcpNativeModeSelector[] | undefined;
     if (!first) {
-      const peek = (
+      // Call through the provider so the method keeps its receiver.
+      const liveModes = await (
         ctx.provider as {
           peekNativeMode?: (
             model: string,
             sessionId: string,
           ) => Promise<AcpNativeModeSelector[] | undefined>;
         }
-      ).peekNativeMode;
-      const liveModes = peek ? await peek(ctx.model, ctx.session.id) : undefined;
+      ).peekNativeMode?.(ctx.model, ctx.session.id);
       if (liveModes) {
         modes = liveModes;
       } else if (opts.configStore) {

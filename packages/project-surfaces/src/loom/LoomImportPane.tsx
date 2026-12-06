@@ -81,7 +81,7 @@ export function LoomImportPane({ available, onClose }: { available: boolean; onC
           <option value="project">{t('loom.editor.tierProject')}</option>
         </select>
       </div>
-      {previewError ? <p className="text-red-600 text-xs">{previewError}</p> : null}
+      {previewError ? <p className="text-destructive text-xs">{previewError}</p> : null}
       {plan ? (
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto text-xs">
           <p>{t('loom.import.summary', { root: plan.root, hash: plan.hash })}</p>
@@ -98,8 +98,8 @@ export function LoomImportPane({ available, onClose }: { available: boolean; onC
                   <span
                     className={cn(
                       'rounded px-1.5',
-                      item.state === 'new' && 'bg-emerald-500/15',
-                      item.state === 'replaces' && 'bg-amber-500/15',
+                      item.state === 'new' && 'bg-success/15',
+                      item.state === 'replaces' && 'bg-warning/15',
                       item.state === 'unchanged' && 'bg-muted',
                     )}
                   >
@@ -119,7 +119,7 @@ export function LoomImportPane({ available, onClose }: { available: boolean; onC
             ))}
           </ul>
           {result ? (
-            <p className={cn(result.ok ? 'text-emerald-600' : 'text-red-600')}>{result.message}</p>
+            <p className={cn(result.ok ? 'text-success' : 'text-destructive')}>{result.message}</p>
           ) : null}
           <Button
             size="sm"

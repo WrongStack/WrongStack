@@ -80,7 +80,7 @@ export function LoomPipelinePane({ pipeline, available, trusted, onEdit }: Props
         ) : null}
       </header>
       {pipeline.issues.length ? (
-        <ul className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs">
+        <ul className="rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-xs">
           {pipeline.issues.map((issue) => (
             <li key={issue}>{issue}</li>
           ))}

@@ -232,7 +232,7 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
   if (draft.loadError) {
     return (
       <div className="flex flex-col gap-2 p-3 text-sm">
-        <p className="text-red-600">{draft.loadError}</p>
+        <p className="text-destructive">{draft.loadError}</p>
         <Button type="button" variant="outline" size="sm" className="w-fit" onClick={onClose}>
           {t('loom.editor.close')}
         </Button>
@@ -271,7 +271,7 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
       <header className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold text-base">
           {ref ?? t('loom.editor.newPipeline')}
-          {draft.dirty ? <span className="ml-1 text-amber-600">•</span> : null}
+          {draft.dirty ? <span className="ml-1 text-warning">•</span> : null}
         </h2>
         {readOnly ? (
           <span className="rounded bg-muted px-2 py-0.5 text-muted-foreground text-xs">
@@ -352,15 +352,15 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
         </div>
       </header>
       {draft.result ? (
-        <p className={cn('text-xs', draft.result.ok ? 'text-emerald-600' : 'text-red-600')}>
+        <p className={cn('text-xs', draft.result.ok ? 'text-success' : 'text-destructive')}>
           {draft.result.message}
         </p>
       ) : null}
       {idMismatch ? (
-        <p className="text-red-600 text-xs">{t('loom.editor.idMismatch', { id: draft.id })}</p>
+        <p className="text-destructive text-xs">{t('loom.editor.idMismatch', { id: draft.id })}</p>
       ) : null}
       {opError || parsed.error ? (
-        <p className="whitespace-pre-wrap text-red-600 text-xs">{opError ?? parsed.error}</p>
+        <p className="whitespace-pre-wrap text-destructive text-xs">{opError ?? parsed.error}</p>
       ) : null}
       <div className="flex gap-1 text-xs" role="tablist">
         {(['graph', 'yaml'] as const).map((id) => (

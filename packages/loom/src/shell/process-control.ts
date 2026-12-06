@@ -4,9 +4,18 @@ import type { ProcessControl } from '../ports.js';
 
 const isWin = process.platform === 'win32';
 
+/**
+ * Whether `pid` may be signalled at all: never PID 0/1, this process or its
+ * parent, so a bad or reused journal value cannot take down the engine itself,
+ * its launcher or init.
+ */
+export function isKillablePid(pid: number): boolean {
+  return Number.isInteger(pid) && pid > 1 && pid !== process.pid && pid !== process.ppid;
+}
+
 /** Kill a process and its children: `taskkill /T` on Windows, the process group elsewhere. */
 export async function killTree(pid: number): Promise<void> {
-  if (!isProcessAlive(pid)) return;
+  if (!isKillablePid(pid) || !isProcessAlive(pid)) return;
   if (isWin) {
     await new Promise<void>((resolve) => {
       execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, () =>

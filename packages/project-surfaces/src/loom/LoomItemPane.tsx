@@ -110,7 +110,7 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
   }, [kind, draft.text]);
 
   if (draft.loadError) {
-    return <p className="p-3 text-red-600 text-sm">{draft.loadError}</p>;
+    return <p className="p-3 text-destructive text-sm">{draft.loadError}</p>;
   }
   if (draft.text === null) {
     return <p className="p-3 text-muted-foreground text-sm">{t('loom.loading')}</p>;
@@ -146,7 +146,7 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
       <header className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold text-base">
           {itemRef}
-          {draft.dirty ? <span className="ml-1 text-amber-600">•</span> : null}
+          {draft.dirty ? <span className="ml-1 text-warning">•</span> : null}
         </h2>
         <span className="rounded bg-muted px-2 py-0.5 text-muted-foreground text-xs">
           {t(`loom.library.kind.${kind}`)}
@@ -220,7 +220,7 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
               <Button
                 size="sm"
                 variant="outline"
-                className="text-red-600"
+                className="text-destructive"
                 disabled={!available}
                 onClick={() => void remove()}
               >
@@ -243,7 +243,7 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
         <p
           className={cn(
             'text-xs',
-            (result ?? draft.result)?.ok ? 'text-emerald-600' : 'text-red-600',
+            (result ?? draft.result)?.ok ? 'text-success' : 'text-destructive',
           )}
         >
           {(result ?? draft.result)?.message}
@@ -259,7 +259,7 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
         </p>
       ) : null}
       {errors.length ? (
-        <ul className="rounded-md border border-red-500/40 bg-red-500/5 px-2 py-1 text-xs">
+        <ul className="rounded-md border border-destructive/40 bg-destructive/5 px-2 py-1 text-xs">
           {errors.map((e) => (
             <li key={`${e.path}:${e.message}`}>
               <span className="font-mono">{e.path}</span> {e.message}

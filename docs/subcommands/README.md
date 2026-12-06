@@ -17,6 +17,7 @@ WrongStack exposes standalone CLI entry points as `wstack <subcommand>` (the `wr
 | `wstack sage` | External-agent memory attachment and sync | [SAGE integration](sage.md) |
 | `wstack governance` | Read-only project daemon status | [governance](governance.md) |
 | `wstack sandbox`, `wstack automation` | Isolated runs and persistent jobs | [sandbox](sandbox.md), [automation](automation.md) |
+| `wstack loom` | `list`, `run`, `resume`, `approve`, `serve`, `trust`, ... (`wstack loom --help`) | [Loom pipelines](../loom.md) |
 | `wstack init` | deprecated compatibility command; directs users to `auth` | [init](init.md) |
 | `wstack auth` | `list`/`ls`; `remove`/`rm`; OAuth provider aliases | [authentication](auth.md) |
 | `wstack update` | `--check-only`/`-c`; package-manager selectors | [update](update.md) |

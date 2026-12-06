@@ -44,7 +44,7 @@ export function LoomTriggersPane({ available }: { available: boolean }) {
       </header>
       <section className="flex flex-wrap items-center gap-2 rounded-lg border border-border/60 p-3 text-sm">
         <Power
-          className={cn('h-4 w-4', serve?.running ? 'text-emerald-600' : 'text-muted-foreground')}
+          className={cn('h-4 w-4', serve?.running ? 'text-success' : 'text-muted-foreground')}
         />
         <span>
           {serve?.running
@@ -76,7 +76,7 @@ export function LoomTriggersPane({ available }: { available: boolean }) {
         </div>
       </section>
       {result ? (
-        <p className={cn('text-xs', result.ok ? 'text-emerald-600' : 'text-red-600')}>
+        <p className={cn('text-xs', result.ok ? 'text-success' : 'text-destructive')}>
           {result.message}
         </p>
       ) : null}

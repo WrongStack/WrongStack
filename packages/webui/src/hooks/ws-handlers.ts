@@ -450,10 +450,12 @@ export const WS_HANDLERS: Partial<Record<WSServerMessage['type'], (msg: WSServer
       if (payload?.['ok'] !== true || !Array.isArray(payload['modes'])) return;
       const agentId = typeof payload['agentId'] === 'string' ? payload['agentId'] : '';
       if (!agentId) return;
-      const sid =
-        typeof payload['sessionId'] === 'string' && payload['sessionId']
-          ? payload['sessionId']
-          : (useSessionStore.getState().session?.id ?? null);
+      // Only frames that name their session land here (live mode broadcasts).
+      // Untagged request replies are recorded by `requestAcpMode` under the
+      // requester's own session; filing them under the foreground tab would
+      // put one tab's modes on another.
+      const sid = messageSessionId(msg);
+      if (!sid) return;
       useAcpModeStore
         .getState()
         .record(acpModeKey(sid, agentId), payload['modes'] as AcpNativeModeSelector[]);
@@ -462,10 +464,9 @@ export const WS_HANDLERS: Partial<Record<WSServerMessage['type'], (msg: WSServer
       const payload = msg.payload as Record<string, unknown> | undefined;
       if (payload?.['ok'] !== true || !Array.isArray(payload['commands'])) return;
       const agentId = typeof payload['agentId'] === 'string' ? payload['agentId'] : '';
-      const sid =
-        typeof payload['sessionId'] === 'string' && payload['sessionId']
-          ? payload['sessionId']
-          : (useSessionStore.getState().session?.id ?? '');
+      // Same as `acp.mode`: the requester records its own (untagged) reply
+      // behind its stale-request guard; never fall back to the foreground tab.
+      const sid = messageSessionId(msg);
       if (!agentId || !sid) return;
       const commands: AcpRuntimeCommand[] = payload['commands'].flatMap((command: unknown) => {
         if (!command || typeof command !== 'object') return [];

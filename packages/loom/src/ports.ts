@@ -213,6 +213,13 @@ export interface LoomPorts {
   kanban?: KanbanPort | undefined;
   script?: ScriptRunner | undefined;
   skills?: SkillSource | undefined;
+  /**
+   * The environment a `check` node without an `env:` list inherits. Hosts pass
+   * a credential-filtered environment (WrongStack's `buildChildEnv`) so provider
+   * keys and the vault passphrase never reach pipeline commands. Without it, a
+   * check gets only the base variables shells need (PATH, HOME, TEMP, ...).
+   */
+  baseEnv?: (() => NodeJS.ProcessEnv) | undefined;
   /** Hash of the working-tree change, used by loop stall detection. */
   treeFingerprint?: ((cwd: string) => Promise<string>) | undefined;
   now?: (() => Date) | undefined;

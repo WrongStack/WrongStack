@@ -7,6 +7,8 @@ import { buildAgentArgs, resolveWstackCommand, STDIN_PROMPT } from '../src/agent
 import { ChildAgentRunner } from '../src/agent/child-runner.js';
 import { acquireLease, isProcessAlive, waitForLease } from '../src/locks/pid-lease.js';
 import type { AgentRequest } from '../src/ports.js';
+import { checkEnv } from '../src/engine/nodes/basic.js';
+import { isKillablePid, killTree } from '../src/shell/process-control.js';
 import { FileShellRunner, shellPlan } from '../src/shell/shell-runner.js';
 import { gitTreeFingerprint } from '../src/shell/tree-fingerprint.js';
 
@@ -234,3 +236,54 @@ describe('tree fingerprint', () => {
     expect(await gitTreeFingerprint(dir)).toBe(await gitTreeFingerprint(dir));
   });
 });
+
+describe('killTree pid guard', () => {
+  it('never signals PID 0/1, the engine itself or its parent', async () => {
+    for (const pid of [0, 1, -5, 1.5, process.pid, process.ppid]) {
+      expect(isKillablePid(pid)).toBe(false);
+      await killTree(pid);
+    }
+    expect(isProcessAlive(process.pid)).toBe(true);
+    expect(isKillablePid(process.pid + 100_000)).toBe(true);
+  });
+});
+
+describe('check node environment', () => {
+  const SECRET = 'LOOM_TEST_OPENAI_API_KEY';
+  beforeEach(() => {
+    process.env[SECRET] = 'sk-should-not-leak';
+  });
+  afterEach(() => {
+    delete process.env[SECRET];
+  });
+
+  it('never hands the raw process environment to a check without env:', () => {
+    const env = checkEnv({}, undefined);
+    expect(env[SECRET]).toBeUndefined();
+    expect(Object.keys(env).every((k) => BASE_ENV_NAMES.has(k))).toBe(true);
+  });
+
+  it('uses the host base environment when one is supplied', () => {
+    const env = checkEnv({}, () => ({ PATH: '/bin', ONLY_FROM_HOST: '1' }));
+    expect(env).toEqual({ PATH: '/bin', ONLY_FROM_HOST: '1' });
+  });
+
+  it('passes names listed in env: (an explicit, trust-visible opt-in)', () => {
+    const env = checkEnv({ env: [SECRET] }, () => ({}));
+    expect(env[SECRET]).toBe('sk-should-not-leak');
+  });
+});
+
+const BASE_ENV_NAMES = new Set([
+  'PATH',
+  'Path',
+  'PATHEXT',
+  'HOME',
+  'USERPROFILE',
+  'SystemRoot',
+  'TEMP',
+  'TMP',
+  'ComSpec',
+  'APPDATA',
+  'LOCALAPPDATA',
+]);

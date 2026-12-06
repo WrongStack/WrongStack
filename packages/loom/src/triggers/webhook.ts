@@ -1,6 +1,7 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { timingSafeTokenEqual } from '@wrongstack/primitives';
 
 /**
  * Loopback HTTP receiver for armed webhook triggers, modelled on Automation's
@@ -37,9 +38,7 @@ function signBody(secret: string, body: string | Buffer): string {
 
 function verify(secret: string, body: Buffer, header: string | undefined): boolean {
   if (!header) return false;
-  const expected = Buffer.from(signBody(secret, body));
-  const given = Buffer.from(header);
-  return given.length === expected.length && timingSafeEqual(given, expected);
+  return timingSafeTokenEqual(header, signBody(secret, body));
 }
 
 export class WebhookServer {

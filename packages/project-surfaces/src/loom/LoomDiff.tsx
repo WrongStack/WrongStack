@@ -30,8 +30,8 @@ export function LoomDiff({ before, after }: { before: string; after: string }) {
           key={i}
           className={cn(
             'whitespace-pre-wrap px-2',
-            row.kind === 'add' && 'bg-emerald-500/15',
-            row.kind === 'remove' && 'bg-red-500/15 line-through decoration-red-500/40',
+            row.kind === 'add' && 'bg-success/15',
+            row.kind === 'remove' && 'bg-destructive/15 line-through decoration-destructive/40',
             row.kind === 'fold' && 'text-muted-foreground',
           )}
         >

@@ -101,7 +101,7 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
     >
       <span className="flex items-center gap-1.5">
         <span className="truncate font-medium text-sm">{run.pipelineId}</span>
-        {run.live ? <span className="h-1.5 w-1.5 rounded-full bg-sky-500" /> : null}
+        {run.live ? <span className="h-1.5 w-1.5 rounded-full bg-info" /> : null}
         <span className={cn('ml-auto rounded px-1.5 text-[10px]', STATUS_CLASS[run.status])}>
           {t(`loom.status.${run.status}`)}
         </span>
@@ -254,14 +254,14 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         {state && !state.available ? (
-          <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm">
+          <div className="rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-sm">
             {state.unavailableReason ?? t('loom.unavailable')}
           </div>
         ) : null}
         {notices.map((n) => (
           <div
             key={n.id}
-            className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/5 px-3 py-2 text-sm"
+            className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm"
           >
             <span className="min-w-0 flex-1 whitespace-pre-wrap">{n.text}</span>
             <button type="button" onClick={() => dismiss(n.id)} aria-label={t('loom.dismiss')}>

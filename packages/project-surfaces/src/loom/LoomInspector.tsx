@@ -49,13 +49,13 @@ function IssueList({ issues }: { issues: { severity: string; path: string; messa
     <ul
       className={cn(
         'flex flex-col gap-0.5 rounded-md border px-2 py-1 text-xs',
-        onlyWarnings ? 'border-amber-500/40 bg-amber-500/5' : 'border-red-500/40 bg-red-500/5',
+        onlyWarnings ? 'border-warning/40 bg-warning/5' : 'border-destructive/40 bg-destructive/5',
       )}
     >
       {issues.map((issue) => (
         <li
           key={`${issue.path}:${issue.message}`}
-          className={issue.severity === 'warning' ? 'text-amber-700 dark:text-amber-300' : ''}
+          className={issue.severity === 'warning' ? 'text-warning' : ''}
         >
           <span className="font-mono">{issue.path}</span> {issue.message}
         </li>
@@ -137,7 +137,7 @@ export function NodeInspector({
         type="button"
         variant="outline"
         size="sm"
-        className="w-fit text-red-600"
+        className="w-fit text-destructive"
         onClick={() => apply({ op: 'node.remove', id })}
       >
         <Trash2 className="h-3.5 w-3.5" />
@@ -184,7 +184,7 @@ function EdgeRow({
           </button>
           <button
             type="button"
-            className="p-0.5 hover:text-red-600"
+            className="p-0.5 hover:text-destructive"
             aria-label={t('loom.editor.remove')}
             onClick={() => apply({ op: 'edge.remove', index: edge.index })}
           >
@@ -305,7 +305,7 @@ export function EdgeInspector({
           type="button"
           variant="outline"
           size="sm"
-          className="w-fit text-red-600"
+          className="w-fit text-destructive"
           onClick={() => apply({ op: 'edge.remove', index: edge.index })}
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -476,7 +476,7 @@ function InputRow({
         </select>
         <button
           type="button"
-          className="p-1 text-muted-foreground hover:text-red-600"
+          className="p-1 text-muted-foreground hover:text-destructive"
           aria-label={t('loom.editor.remove')}
           onClick={() => apply({ op: 'input.set', name, def: undefined })}
         >

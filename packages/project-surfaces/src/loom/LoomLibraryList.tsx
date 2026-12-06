@@ -93,7 +93,7 @@ export function LoomLibraryList({
           <span className="flex items-center gap-1.5 text-sm">
             <span className="truncate font-medium">{entry.title ?? entry.id}</span>
             {entry.trusted === false ? (
-              <span className="text-[10px] text-amber-600">{t('loom.library.untrusted')}</span>
+              <span className="text-[10px] text-warning">{t('loom.library.untrusted')}</span>
             ) : null}
             <span className="ml-auto text-[10px] text-muted-foreground">{entry.tier}</span>
           </span>

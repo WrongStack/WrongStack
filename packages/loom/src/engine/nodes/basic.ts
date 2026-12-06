@@ -20,13 +20,30 @@ const BASE_ENV = [
   'LOCALAPPDATA',
 ];
 
-function checkEnv(node: CheckNodeDef): Record<string, string> {
-  const source = process.env;
-  const names = node.env ? [...BASE_ENV, ...node.env] : Object.keys(source);
+/**
+ * A check with an `env:` list gets the base variables plus exactly those names
+ * (explicit opt-in, shown on trust). Without one it inherits the host's
+ * credential-filtered environment, or only the base variables when the host
+ * supplies none: it never inherits the raw process environment.
+ */
+export function checkEnv(
+  node: Pick<CheckNodeDef, 'env'>,
+  baseEnv: (() => NodeJS.ProcessEnv) | undefined,
+): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const name of names) {
-    const value = source[name];
-    if (value !== undefined) out[name] = value;
+  const pick = (source: NodeJS.ProcessEnv, names: readonly string[]): void => {
+    for (const name of names) {
+      const value = source[name];
+      if (value !== undefined) out[name] = value;
+    }
+  };
+  if (node.env) {
+    pick(process.env, [...BASE_ENV, ...node.env]);
+  } else if (baseEnv) {
+    const source = baseEnv();
+    pick(source, Object.keys(source));
+  } else {
+    pick(process.env, BASE_ENV);
   }
   return out;
 }
@@ -42,7 +59,7 @@ export async function runCheckNode(ctx: NodeContext): Promise<NodeOutcome> {
   const result = await ctx.ports.shell.run({
     command,
     cwd,
-    env: checkEnv(node),
+    env: checkEnv(node, ctx.ports.baseEnv),
     ...(node.timeoutMs ? { timeoutMs: node.timeoutMs } : {}),
     outputFile,
     signal: ctx.signal,

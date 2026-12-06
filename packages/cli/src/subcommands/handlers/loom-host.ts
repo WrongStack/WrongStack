@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { stripFrontmatter } from '@wrongstack/core/skills';
+import { buildChildEnv } from '@wrongstack/core/utils';
 import { assertNotPrivateHost } from '@wrongstack/core/utils/ip-guard';
 import type { LoomEngine, LoomEvent, LoomLibrary, RunStore, SkillSource } from '@wrongstack/loom';
 import type { SubcommandDeps } from '../contracts.js';
@@ -133,6 +134,7 @@ export function createEngine(
     ports: {
       agent: new L.ChildAgentRunner(),
       shell: new L.FileShellRunner(),
+      baseEnv: () => buildChildEnv(),
       process: L.defaultProcessControl,
       skills: skillSource(deps),
       treeFingerprint: L.gitTreeFingerprint,

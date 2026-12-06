@@ -162,7 +162,7 @@ edges:
 |---|---|
 | `agent` | A headless `wstack` run with a profile's model, tools and system prompt |
 | `llm` | One answer without project tools (classify, summarise, extract); `provider`, `model`, `system` |
-| `check` | A shell command; `ok` is exit code 0. `env: [NAMES]` makes it hermetic |
+| `check` | A shell command; `ok` is exit code 0. It gets your environment without provider keys, tokens or the vault passphrase; `env: [NAMES]` makes it hermetic (base variables plus exactly those names, shown on `trust`) |
 | `set` | Assigns `vars` |
 | `switch` | Routing only |
 | `approval` | Parks the run until someone answers (`wstack loom approve`); `options`, `timeoutMs` + `onTimeout` |
@@ -328,6 +328,9 @@ approval timeouts of parked runs.
   profile and prompt it uses, runs only after `wstack loom trust <ref>`, which
   shows what it can do (agents, shell commands, hosts, tools) first. The
   approval is pinned to the content; any edit needs a new one.
+- `check` commands never receive provider API keys, tokens or the vault
+  passphrase from WrongStack's environment. A variable a check really needs
+  must be named in its `env:` list, which `trust` shows.
 - Script nodes call tools through the same gateway as `wstack tools run`:
   read-only by default. `--allow fs.write` (or another capability) on `run`,
   `resume`, `approve` or `serve` grants more; a pipeline file cannot.

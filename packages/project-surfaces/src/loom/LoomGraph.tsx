@@ -15,10 +15,10 @@ import { layoutLoomGraph, shortLabel } from './loom-layout';
 
 const STATE_CLASS: Record<LoomNodeState, string> = {
   pending: 'border-border bg-card text-muted-foreground',
-  running: 'border-sky-500 bg-sky-500/10 text-foreground animate-pulse',
-  ok: 'border-emerald-500 bg-emerald-500/10 text-foreground',
-  failed: 'border-red-500 bg-red-500/10 text-foreground',
-  waiting: 'border-amber-500 bg-amber-500/15 text-foreground',
+  running: 'border-info bg-info/10 text-foreground animate-pulse',
+  ok: 'border-success bg-success/10 text-foreground',
+  failed: 'border-destructive bg-destructive/10 text-foreground',
+  waiting: 'border-warning bg-warning/15 text-foreground',
   skipped: 'border-border bg-muted text-muted-foreground',
 };
 
@@ -77,7 +77,7 @@ export function LoomGraph({ graph, view, selected, onSelect, className }: Props)
         selectable: false,
         className: cn(
           'rounded-full border px-3 py-1 text-xs',
-          success ? 'border-emerald-500/60 text-emerald-600' : 'border-red-500/60 text-red-600',
+          success ? 'border-success/60 text-success' : 'border-destructive/60 text-destructive',
         ),
         style: { width: 110 },
       });
@@ -100,7 +100,7 @@ export function LoomGraph({ graph, view, selected, onSelect, className }: Props)
         labelBgBorderRadius: 4,
         style: {
           strokeWidth: taken > 0 ? 2.5 : 1.25,
-          stroke: taken > 0 ? 'var(--color-primary, #0ea5e9)' : undefined,
+          stroke: taken > 0 ? 'var(--color-primary)' : undefined,
           strokeDasharray: e.loopMax !== undefined ? '6 4' : undefined,
         },
       };

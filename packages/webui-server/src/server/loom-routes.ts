@@ -8,7 +8,7 @@ import { handleLoomLibraryRoute, LOOM_LIBRARY_REPLIES } from './loom-library-rou
 import type { LoomRouteContext } from './loom-route-context.js';
 import { authorizeWebUIAction } from './privileged-actions.js';
 import type { WSClientMessage } from './types.js';
-import { send } from './ws-utils.js';
+import { errMessage, send } from './ws-utils.js';
 
 export type { LoomRouteContext };
 
@@ -33,10 +33,6 @@ function record(payload: unknown): Record<string, unknown> {
   return payload && typeof payload === 'object' && !Array.isArray(payload)
     ? (payload as Record<string, unknown>)
     : {};
-}
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
 }
 
 /** The CLI arguments of one run action, or a reason it is refused. */
@@ -166,7 +162,7 @@ export async function handleLoomRoute(
   try {
     host = loomHostFor(ctx.getProjectRoot(), ctx.broadcast);
   } catch (err) {
-    fail(errorMessage(err));
+    fail(errMessage(err));
     return true;
   }
   host.watch();
@@ -225,7 +221,7 @@ export async function handleLoomRoute(
     const result = await host.launch(verb, plan.runId, plan.args);
     send(ws, { type: 'loom.run.action', payload: { action: verb, runId: plan.runId, ...result } });
   } catch (err) {
-    fail(errorMessage(err));
+    fail(errMessage(err));
   }
   return true;
 }
