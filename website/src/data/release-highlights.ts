@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.1',
-  title: 'ACP Doctor, ToolFlow v2 & terminal protocols',
+  version: '1.8.2',
+  title: 'wstack up & Desktop updates',
   summary:
-    'WrongStack 1.8.1 adds ACP Clients & Doctor, ToolFlow v2 with helper models and expanded schema coercion, OSC 7501/7577 terminal protocols, a faux-model plugin testing harness, and unloaded local GGUF discovery.',
+    'WrongStack 1.8.2 starts HQ and the WebUI workspace with wstack up, keeps Desktop current from wstack update with installers that run on macOS and Linux, and resets ACP sessions with the conversation.',
   socialDescription:
-    'WrongStack 1.8.1 adds ACP Clients & Doctor, ToolFlow v2, OSC 7501/7577 terminal protocols, @wrongstack/plugin-sdk/testing, api.appendUsage(), Windows Git Bash env transport, and unloaded GGUF model discovery.',
+    'WrongStack 1.8.2 adds wstack up, Desktop updates from wstack update, installers that run on macOS and Linux, signed Linux in-app updates, and ACP sessions that reset with the conversation.',
   cards: [
     {
-      title: 'ACP Clients & Doctor',
-      body: 'Discover, install, verify logins and run live handshake probes for ACP agents across CLI, WebUI and Desktop.',
+      title: 'wstack up',
+      body: 'One command starts the HQ control plane and the WebUI workspace, rolls back on a failed bind and stops both on Ctrl+C; wstack up status probes them.',
+      href: '/changelog',
+      linkLabel: 'Read 1.8.2 notes',
+    },
+    {
+      title: 'Desktop updates',
+      body: 'wstack update also updates an installed Desktop, the installer runs itself on macOS and Linux, and Linux .deb/.rpm installs get signed in-app updates.',
+      href: '/desktop',
+      linkLabel: 'Get Desktop',
+    },
+    {
+      title: 'Steadier sessions',
+      body: 'Clearing a conversation starts a fresh ACP session, truncation keeps emoji whole, and Windows Store aliases resolve on PATH.',
       href: '/acp',
       linkLabel: 'Explore ACP',
-    },
-    {
-      title: 'ToolFlow v2 & Plugin Testing',
-      body: 'Call helper models and auto-parsed JSON tools inside QuickJS scripts, and test plugins end-to-end with @wrongstack/plugin-sdk/testing and api.appendUsage().',
-      href: '/plugins',
-      linkLabel: 'See plugins',
-    },
-    {
-      title: 'Terminal Protocols & Local GGUF',
-      body: 'OSC 7501 status, OSC 7577 signed resume, Windows Git Bash env transport, idle cache warming, mcp.schema.json and unloaded llama.cpp GGUF discovery.',
-      href: '/changelog',
-      linkLabel: 'Read 1.8.1 notes',
     },
   ],
 } as const;

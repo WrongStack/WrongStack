@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.1 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.2 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.2',
+    date: '2026-12-07',
+    tagline: 'wstack up & Desktop updates',
+    latest: true,
+    highlights: [
+      'wstack up: HQ control plane and WebUI workspace in one command',
+      'wstack update also updates Desktop; installers run on macOS and Linux',
+      'Signed Linux .deb/.rpm in-app updates',
+      'ACP sessions reset with the conversation, emoji-safe truncation and Windows Store alias fixes',
+    ],
+  },
+  {
     version: '1.8.1',
     date: '2026-12-06',
     tagline: 'ACP Doctor, ToolFlow v2 & terminal protocols',
-    latest: true,
     highlights: [
       'ACP Clients & Doctor: discover, install, check logins and probe handshakes across CLI, WebUI and Desktop',
       'ToolFlow v2: first-class models (classify/complete/council), tools.json shortcuts and expanded schema coercion',

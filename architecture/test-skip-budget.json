@@ -507,6 +507,11 @@
       "fingerprint": "aa98e60796794e33"
     },
     {
+      "file": "packages/primitives/tests/win32-resolve-alias.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "f66dbe0c7a77aef2"
+    },
+    {
       "file": "packages/primitives/tests/win32-resolve.test.ts",
       "kind": "skipIf",
       "fingerprint": "5c6523985456f219"
@@ -960,6 +965,11 @@
       "file": "packages/tools/tests/project-server-idle.test.ts",
       "kind": "skipIf",
       "fingerprint": "d6d5511c7bbb4262"
+    },
+    {
+      "file": "packages/tools/tests/resolve-powershell-store-alias.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "8405217cc2015254"
     },
     {
       "file": "packages/tools/tests/sandbox-integration.test.ts",

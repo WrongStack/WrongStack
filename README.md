@@ -55,21 +55,17 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.1
+### What's new in 1.8.2
 
-- **ACP Clients & Doctor:** discover, install, check logins and run live
-  handshake probes for ACP agents across CLI, WebUI and Desktop.
-- **ToolFlow v2 & Schema Coercion:** first-class `models` (`classify`,
-  `complete`, `council`) and `tools.json` inside ToolFlow, plus single-value
-  array and union JSON Schema coercion.
-- **Terminal Protocols & Windows Git Bash:** OSC 7501 Program Status,
-  SHA-256-signed OSC 7577 Program Resume, and `WRONGSTACK_SHELL=bash` env
-  transport on Windows.
-- **Plugin SDK & Local Models:** `@wrongstack/plugin-sdk/testing` faux-model
-  harness, `api.appendUsage()`, idle prompt-cache warming, `.mcp.json` schema,
-  and unloaded GGUF discovery for `llama.cpp`.
+- **`wstack up`:** start HQ and the WebUI workspace with one command.
+- **Desktop updates:** `wstack update` also updates an installed Desktop, the
+  installer runs itself on macOS and Linux, and Linux `.deb`/`.rpm` installs get
+  signed in-app updates.
+- **ACP:** clearing or replacing a conversation starts a fresh ACP session.
+- **Fixes:** Windows Store aliases on PATH, ToolFlow under Node, and emoji-safe
+  truncation everywhere.
 
-See the [1.8.1 release notes](docs/releases/1.8.1.md) and the
+See the [1.8.2 release notes](docs/releases/1.8.2.md) and the
 [historical changelog](CHANGELOG.md).
 
 > **New here?** Jump to [Install](#install) → [Quick start](#quick-start).

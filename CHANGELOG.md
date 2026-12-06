@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.2] — 2026-12-07
+
+`wstack up`, Desktop updates from `wstack update`, installers that run on
+macOS and Linux, signed Linux in-app updates, and ACP sessions that reset with
+the conversation.
+See the [full release notes](docs/releases/1.8.2.md).
+
+### Added
+
+- `wstack up` / `wstack up status`: HQ + WebUI personal server in one command.
+- TUI `/settings` toggles for prompt-cache warming and transcript notices.
+
+### Changed
+
+- `wstack update` also updates an installed Desktop (`--no-desktop` skips it).
+- `wstack desktop install|update` installs on macOS (`ditto`) and Linux
+  (`sudo apt-get`/`dnf`) instead of only printing the command.
+- Desktop Linux `.deb`/`.rpm` builds are signed and offer in-app updates.
+- `install.sh` adds the install directory to PATH (`WSTACK_NO_MODIFY_PATH=1`
+  opts out).
+- Desktop project tools sit inside the explorer; visual polish pass.
+
+### Fixed
+
+- Clearing, replacing or deleting a conversation resets its ACP leader session.
+- Desktop `/acp-clients` and `/acp-doctor` commands.
+- Windows Store execution aliases resolve on PATH.
+- ToolFlow runs under Node without `Bun.Transpiler`.
+- Truncation keeps UTF-16 surrogate pairs whole across mailbox, SAGE, TUI and
+  tool summaries.
+
 ## [1.8.1] — 2026-12-06
 
 ACP Clients & Doctor, ToolFlow v2 (`models` & `tools.json`), OSC 7501/7577
