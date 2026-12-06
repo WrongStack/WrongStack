@@ -108,6 +108,7 @@ export const siteRoutes = [
   '/acp',
   '/supervisor',
   '/goal',
+  '/loom',
   '/ensemble',
   '/hq',
   '/telegram',
@@ -218,6 +219,13 @@ export const moreNav = [
     label: 'Goal',
     description: 'Autonomous worktrees with checkpoint rollback',
     icon: GitBranch,
+    group: 'work',
+  },
+  {
+    href: '/loom',
+    label: 'Loom pipelines',
+    description: 'Agent pipelines with checks, loops and approvals',
+    icon: Workflow,
     group: 'work',
   },
   {

@@ -55,16 +55,17 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.7.39
+### What's new in 1.8.0
 
-- **TUI:** a fixed-height grouped `/settings` list, layouts that fit narrow
-  terminals, and hints that lead from the prompt to shortcuts and panels.
-- **Campus:** agents show their linked Kanban card.
-- **Fixes:** checkpoint pruning during a capture, session moves, tool claims
-  after a failed pre-tool check, Kanban worker recovery and live config reload.
-- **Security:** Kanban patch paths are checked against the files they write.
+- **Loom pipelines:** reusable graphs of agent runs, checks, loops and
+  approvals, with a bundled library, triggers, a visual editor in WebUI and
+  Desktop, and `wstack loom`. See [docs/loom.md](docs/loom.md).
+- **Per-run skills and MCP:** `--skills-dir` and repeatable `--mcp-config`.
+- **ACP:** cached runtime options, a TUI settings picker, and support for
+  non-standard agents.
+- **WebUI:** tool calls render as a step timeline.
 
-See the [1.7.39 release notes](docs/releases/1.7.39.md) and the
+See the [1.8.0 release notes](docs/releases/1.8.0.md) and the
 [historical changelog](CHANGELOG.md).
 
 > **New here?** Jump to [Install](#install) → [Quick start](#quick-start).

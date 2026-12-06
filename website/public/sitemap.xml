@@ -17,6 +17,7 @@
   <url><loc>https://wrongstack.com/agent-roster</loc><priority>0.8</priority></url>
   <url><loc>https://wrongstack.com/mailbox</loc><priority>0.8</priority></url>
   <url><loc>https://wrongstack.com/memory</loc><priority>0.8</priority></url>
+  <url><loc>https://wrongstack.com/loom</loc><priority>0.8</priority></url>
   <url><loc>https://wrongstack.com/providers</loc><priority>0.8</priority></url>
   <url><loc>https://wrongstack.com/coding-plans</loc><priority>0.8</priority></url>
   <url><loc>https://wrongstack.com/mcp</loc><priority>0.8</priority></url>
@@ -67,6 +68,7 @@
   <url><loc>https://wrongstack.com/commands/ensemble</loc><priority>0.8</priority></url>
   <url><loc>https://wrongstack.com/commands/fix</loc><priority>0.8</priority></url>
   <url><loc>https://wrongstack.com/commands/goal</loc><priority>0.8</priority></url>
+  <url><loc>https://wrongstack.com/commands/loom</loc><priority>0.8</priority></url>
   <url><loc>https://wrongstack.com/commands/worktree</loc><priority>0.8</priority></url>
   <url><loc>https://wrongstack.com/commands/settings</loc><priority>0.8</priority></url>
   <url><loc>https://wrongstack.com/commands/telegram-setup</loc><priority>0.8</priority></url>

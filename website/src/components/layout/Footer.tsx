@@ -34,6 +34,7 @@ const columns = [
       ['Getting started', '/getting-started'],
       ['Workflows', '/workflows'],
       ['Project goals', '/goal'],
+      ['Loom pipelines', '/loom'],
       ['HQ cockpit', '/hq'],
       ['Fleet & Brain', '/fleet'],
       ['Agent roster', '/agent-roster'],

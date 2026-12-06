@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.7.39',
-  title: 'A steadier TUI',
+  version: '1.8.0',
+  title: 'Loom agent pipelines',
   summary:
-    'The TUI settings list keeps one height with sections inline, cards and overlays fit narrow terminals, campus agents show their Kanban card, and checkpoint pruning no longer races a capture.',
+    'Loom runs reusable pipelines of agent runs, checks, loops and approvals from a managed library, with triggers, a visual editor and a live run view.',
   socialDescription:
-    'WrongStack 1.7.39 brings a fixed-height /settings list, a TUI that fits narrow terminals, Kanban cards in the campus and safer checkpoint pruning.',
+    'WrongStack 1.8.0 adds Loom: reusable agent pipelines with loops, checks, approvals, triggers and a visual editor, plus per-run skill folders and faster ACP agents.',
   cards: [
     {
-      title: 'A steadier TUI',
-      body: 'A fixed-height grouped /settings list, layouts that fit narrow terminals, and hints from the prompt to shortcuts and panels.',
-      href: '/interfaces',
-      linkLabel: 'See the interfaces',
+      title: 'Loom pipelines',
+      body: 'Chain agent runs, shell checks, routing, feedback loops and approvals. Start from 17 bundled pipelines or build your own in the visual editor.',
+      href: '/loom',
+      linkLabel: 'Explore Loom',
     },
     {
-      title: 'Fixes',
-      body: 'Checkpoint pruning, session moves, tool claims, Kanban worker recovery and live config reload behave correctly.',
-      href: '/getting-started',
-      linkLabel: 'Upgrade your installation',
+      title: 'Per-run skills and MCP',
+      body: '--skills-dir and WRONGSTACK_SKILLS_DIRS add skill folders for one run, and --mcp-config can be repeated.',
+      href: '/skills',
+      linkLabel: 'See skills',
     },
     {
-      title: 'Security',
-      body: 'Kanban checks patch paths against the files a patch really writes, and the HTTP client rejects malformed session ids.',
-      href: '/getting-started',
-      linkLabel: 'Upgrade your installation',
+      title: 'Faster ACP agents',
+      body: 'ACP model and mode options are cached in the background, non-standard agents work, and the TUI has an ACP settings picker.',
+      href: '/acp',
+      linkLabel: 'See ACP',
     },
   ],
 } as const;

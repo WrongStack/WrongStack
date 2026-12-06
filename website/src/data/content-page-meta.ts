@@ -171,6 +171,11 @@ export const pageMeta: Record<SiteRoute, { title: string; description: string }>
     description:
       'Fully autonomous phased workflows with git worktree isolation and checkpoint rollback.',
   },
+  '/loom': {
+    title: 'Loom pipelines — WrongStack',
+    description:
+      'Agent pipelines: graphs of headless agent runs, shell checks, loops and approvals, with a visual editor, live run view and armed triggers.',
+  },
   '/ensemble': {
     title: 'Ensemble — WrongStack',
     description:

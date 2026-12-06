@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-06
+
+Loom agent pipelines: reusable graphs of agent runs, checks, loops and
+approvals, with a library, triggers and a visual editor.
+See the [full release notes](docs/releases/1.8.0.md).
+
+### Added
+
+- Loom pipelines: agent, script, check, switch, loop, approval and map nodes;
+  journaled runs that pause, resume, retry and skip; a bundled, user and
+  project library with revisions, export and import; manual, Kanban, cron,
+  webhook and watch triggers; trust for project pipelines. Available as
+  `wstack loom`, `/loom`, a visual editor and run view in WebUI and Desktop,
+  and a Pipelines dialog in VibeUI.
+- `--skills-dir` (repeatable) and `WRONGSTACK_SKILLS_DIRS` for per-run skill
+  folders; `--mcp-config` can be repeated.
+- TUI ACP settings picker for model, effort, options and permission modes.
+
+### Changed
+
+- WebUI tool calls render as a step timeline.
+- ACP runtime options are cached and warmed in the background, and
+  non-standard ACP model, mode and option messages are accepted.
+
+### Fixed
+
+- Cron intervals and run times that round up move to the next unit instead of
+  showing `60m` or `24h`.
+
 ## [1.7.39] — 2026-12-05
 
 A steadier TUI on narrow terminals and linked Kanban cards in Office Campus.

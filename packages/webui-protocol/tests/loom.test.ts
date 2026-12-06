@@ -6,6 +6,8 @@ import {
   emptyLoomRunView,
   type LoomGraph,
   loomRunViewOf,
+  parseLoomPipeline,
+  parseLoomRunAction,
   parseLoomRunEvent,
   parseLoomRunSnapshot,
   parseLoomState,
@@ -119,5 +121,352 @@ describe('loom frames', () => {
     expect(view.status).toBe('interrupted');
     expect(view.nodes['build']?.state).toBe('running');
     expect(parseLoomRunEvent({ runId: 'r', event: { seq: 'x' } })).toBeNull();
+  });
+});
+
+describe('loom parsers keep only well-formed parts', () => {
+  it('parses every library, run and approval field', () => {
+    const state = parseLoomState({
+      available: 'yes',
+      unavailableReason: 'no cli',
+      library: [
+        'nope',
+        {
+          kind: 'profile',
+          tier: 'user',
+          ref: 'user:p',
+          id: 'p',
+          title: 'T',
+          description: 'D',
+          tags: ['a', 2],
+          trusted: true,
+        },
+        { kind: 'prompt', tier: 'project', ref: 'project:q', id: 'q', tags: 'x', trusted: 'y' },
+        { kind: 'pipeline', tier: 'nope', ref: 'r', id: 'r' },
+        { kind: 'pipeline', tier: 'user', id: 'r' },
+        { kind: 'pipeline', tier: 'user', ref: 'user:r' },
+      ],
+      runs: [
+        null,
+        { pipelineId: 'p', status: 'running' },
+        { runId: 'r', status: 'running' },
+        { runId: 'r', pipelineId: 'p' },
+        { runId: 'r', pipelineId: 'p', status: 'odd' },
+        {
+          runId: 'full',
+          pipelineId: 'p',
+          status: 'failure',
+          live: true,
+          trigger: { kind: 'cron', detail: 'every minute' },
+          createdAt: 'c',
+          updatedAt: 'u',
+          costUsd: 1.5,
+          error: { kind: 'boom', message: 'bad' },
+          parentRunId: 'parent',
+        },
+        { runId: 'bare', pipelineId: 'p', status: 'success', error: {} },
+      ],
+      approvals: [
+        7,
+        { node: 'n', options: ['a'] },
+        { runId: 'r', options: ['a'] },
+        { runId: 'r', node: 'n', options: 'a' },
+        { runId: 'r', node: 'n', options: [] },
+        { runId: 'r', node: 'n', options: ['a'], pipelineId: 'p', message: 'm', expiresAt: 'e' },
+      ],
+    });
+    expect(state.available).toBe(false);
+    expect(state.unavailableReason).toBe('no cli');
+    expect(state.library).toEqual([
+      {
+        kind: 'profile',
+        tier: 'user',
+        ref: 'user:p',
+        id: 'p',
+        title: 'T',
+        description: 'D',
+        tags: ['a'],
+        trusted: true,
+      },
+      {
+        kind: 'prompt',
+        tier: 'project',
+        ref: 'project:q',
+        id: 'q',
+        title: undefined,
+        description: undefined,
+        tags: undefined,
+        trusted: undefined,
+      },
+    ]);
+    expect(state.runs).toEqual([
+      {
+        runId: 'full',
+        pipelineId: 'p',
+        status: 'failure',
+        live: true,
+        trigger: { kind: 'cron', detail: 'every minute' },
+        createdAt: 'c',
+        updatedAt: 'u',
+        costUsd: 1.5,
+        error: { kind: 'boom', message: 'bad' },
+        parentRunId: 'parent',
+      },
+      {
+        runId: 'bare',
+        pipelineId: 'p',
+        status: 'success',
+        live: false,
+        trigger: { kind: 'manual', detail: undefined },
+        createdAt: '',
+        updatedAt: '',
+        costUsd: undefined,
+        error: { kind: 'error', message: '' },
+        parentRunId: undefined,
+      },
+    ]);
+    expect(state.approvals).toEqual([
+      { runId: 'r', node: 'n', options: ['a'], pipelineId: 'p', message: 'm', expiresAt: 'e' },
+    ]);
+    expect(parseLoomState({ library: 'x', runs: 'x', approvals: 'x' }).library).toEqual([]);
+    expect(
+      parseLoomState({ approvals: [{ runId: 'r', node: 'n', options: ['a'] }] }).approvals,
+    ).toEqual([
+      { runId: 'r', node: 'n', options: ['a'], pipelineId: '', message: '', expiresAt: undefined },
+    ]);
+  });
+
+  it('parses run snapshots and their graphs', () => {
+    expect(parseLoomRunSnapshot('x')).toBeNull();
+    expect(parseLoomRunSnapshot({ run: { runId: 'r' } })).toBeNull();
+    const snapshot = parseLoomRunSnapshot({
+      run,
+      graph: {
+        nodes: [
+          'x',
+          { id: 'a', type: 'agent', description: 'first' },
+          { id: 'b' },
+          { type: 'agent' },
+          { id: 'c', type: 'check' },
+        ],
+        edges: [
+          'x',
+          { from: 'a', to: 'c', when: 'ok', loopMax: 3 },
+          { from: 'c', to: 'a', loopMax: 'inputs.n' },
+          { from: 'a', to: 'b', loopMax: true },
+          { from: 'a' },
+          { to: 'a' },
+        ],
+      },
+      events: [{ seq: 1, type: 'run.started', at: 'now', extra: 1 }, { seq: 2, type: 3 }, 'nope'],
+      truncated: true,
+    });
+    expect(snapshot?.truncated).toBe(true);
+    expect(snapshot?.events).toEqual([{ seq: 1, type: 'run.started', at: 'now', extra: 1 }]);
+    expect(snapshot?.graph).toEqual({
+      entry: 'a',
+      nodes: [
+        { id: 'a', type: 'agent', description: 'first' },
+        { id: 'c', type: 'check', description: undefined },
+      ],
+      edges: [
+        { from: 'a', to: 'c', when: 'ok', loopMax: 3 },
+        { from: 'c', to: 'a', when: undefined, loopMax: 'inputs.n' },
+        { from: 'a', to: 'b', when: undefined, loopMax: undefined },
+      ],
+    });
+    const bare = parseLoomRunSnapshot({ run, graph: { entry: 'z', nodes: 'x', edges: 'x' } });
+    expect(bare?.graph).toEqual({ entry: 'z', nodes: [], edges: [] });
+    expect(bare?.events).toEqual([]);
+    expect(bare?.truncated).toBe(false);
+    expect(parseLoomRunSnapshot({ run, graph: {} })?.graph.entry).toBe('');
+    expect(parseLoomRunSnapshot({ run })?.graph).toEqual({ entry: '', nodes: [], edges: [] });
+  });
+
+  it('parses run events', () => {
+    expect(parseLoomRunEvent(null)).toBeNull();
+    expect(parseLoomRunEvent({ event: { seq: 1, type: 't' } })).toBeNull();
+    expect(parseLoomRunEvent({ runId: 'r', event: { seq: 1, type: 't' } })).toEqual({
+      runId: 'r',
+      event: { seq: 1, type: 't', at: '' },
+    });
+  });
+
+  it('parses pipelines', () => {
+    expect(parseLoomPipeline([])).toBeNull();
+    expect(parseLoomPipeline({ ref: 1 })).toBeNull();
+    expect(
+      parseLoomPipeline({
+        ref: 'user:p',
+        graph: { entry: 'a', nodes: [{ id: 'a', type: 'agent' }], edges: [] },
+        inputs: [
+          'x',
+          { name: 'n', type: 'number', required: true, default: 2, description: 'count' },
+          { name: 'm', type: 'string' },
+          { name: 'no-type' },
+          { type: 'string' },
+        ],
+        issues: ['bad', 1],
+      }),
+    ).toEqual({
+      ref: 'user:p',
+      graph: { entry: 'a', nodes: [{ id: 'a', type: 'agent', description: undefined }], edges: [] },
+      inputs: [
+        { name: 'n', type: 'number', required: true, default: 2, description: 'count' },
+        { name: 'm', type: 'string', required: false, default: undefined, description: undefined },
+      ],
+      issues: ['bad'],
+    });
+    expect(parseLoomPipeline({ ref: 'user:p', inputs: 'x', issues: 'x' })).toEqual({
+      ref: 'user:p',
+      graph: { entry: '', nodes: [], edges: [] },
+      inputs: [],
+      issues: [],
+    });
+  });
+
+  it('parses run action answers', () => {
+    expect(parseLoomRunAction(1)).toBeNull();
+    expect(parseLoomRunAction({ runId: 'r' })).toBeNull();
+    expect(parseLoomRunAction({ action: 'start' })).toBeNull();
+    expect(parseLoomRunAction({ action: 'start', runId: '', ok: true, message: 'm' })).toEqual({
+      action: 'start',
+      runId: '',
+      ok: true,
+      message: 'm',
+    });
+    expect(parseLoomRunAction({ action: 'pause', runId: 'r' })).toEqual({
+      action: 'pause',
+      runId: 'r',
+      ok: false,
+      message: '',
+    });
+  });
+});
+
+describe('loom run view folding', () => {
+  const at = '';
+
+  it('starts with an explicit status and counts attempts', () => {
+    let view = emptyLoomRunView(graph, 'waiting');
+    expect(view.status).toBe('waiting');
+    view = applyLoomEvent(view, { seq: 1, at, type: 'node.started', node: 'build' });
+    view = applyLoomEvent(view, { seq: 2, at, type: 'node.started', node: 'build' });
+    expect(view.nodes['build']).toMatchObject({ state: 'running', attempt: 2 });
+    // Lines without a node leave the nodes alone.
+    view = applyLoomEvent(view, { seq: 3, at, type: 'node.started' });
+    view = applyLoomEvent(view, { seq: 4, at, type: 'node.finished' });
+    view = applyLoomEvent(view, { seq: 5, at, type: 'run.skipped' });
+    view = applyLoomEvent(view, { seq: 6, at, type: 'some.other', node: 7 });
+    expect(view.seq).toBe(6);
+    expect(view.nodes['build']?.attempt).toBe(2);
+  });
+
+  it('folds finished nodes with and without results', () => {
+    let view = emptyLoomRunView(graph);
+    view = applyLoomEvent(view, {
+      seq: 1,
+      at,
+      type: 'node.finished',
+      node: 'build',
+      result: {
+        ok: false,
+        error: { kind: 'tool', message: 'broke' },
+        usage: { costUsd: 0.25, elapsedMs: 12 },
+      },
+    });
+    expect(view.nodes['build']).toMatchObject({
+      state: 'failed',
+      error: { kind: 'tool', message: 'broke' },
+      costUsd: 0.25,
+      elapsedMs: 12,
+    });
+    view = applyLoomEvent(view, {
+      seq: 2,
+      at,
+      type: 'node.finished',
+      node: 'new',
+      result: { ok: true, error: {}, usage: 'x' },
+    });
+    expect(view.nodes['new']).toMatchObject({
+      state: 'ok',
+      error: { kind: 'error', message: '' },
+      costUsd: undefined,
+      elapsedMs: undefined,
+    });
+    view = applyLoomEvent(view, { seq: 3, at, type: 'node.finished', node: 'ask' });
+    expect(view.nodes['ask']?.state).toBe('failed');
+    expect(view.costUsd).toBe(0.25);
+  });
+
+  it('folds approvals, resumes, skips and edges', () => {
+    let view = emptyLoomRunView(graph);
+    view = applyLoomEvent(view, { seq: 1, at, type: 'approval.requested' });
+    expect(view.status).toBe('waiting');
+    expect(view.waiting).toBeUndefined();
+    view = applyLoomEvent(view, {
+      seq: 2,
+      at,
+      type: 'approval.requested',
+      request: { node: 'ask', options: 'x' },
+    });
+    expect(view.waiting).toEqual({ node: 'ask', message: '', options: [] });
+    view = applyLoomEvent(view, { seq: 3, at, type: 'approval.resolved', node: 'ask' });
+    expect(view.waiting).toBeUndefined();
+    expect(view.nodes['ask']?.state).toBe('running');
+    view = applyLoomEvent(view, { seq: 4, at, type: 'approval.resolved' });
+    expect(view.status).toBe('running');
+    view = applyLoomEvent(view, { seq: 5, at, type: 'edge.taken', from: 'a', to: 'b' });
+    view = applyLoomEvent(view, { seq: 6, at, type: 'edge.taken', from: 'a', to: 'b' });
+    expect(view.edgesTaken['a->b']).toBe(2);
+    view = applyLoomEvent(view, { seq: 7, at, type: 'run.finished', status: 'cancelled' });
+    expect(view.status).toBe('cancelled');
+    view = applyLoomEvent(view, { seq: 8, at, type: 'run.resumed' });
+    expect(view.status).toBe('running');
+    view = applyLoomEvent(view, { seq: 9, at, type: 'run.retried' });
+    expect(view.status).toBe('running');
+    view = applyLoomEvent(view, { seq: 10, at, type: 'run.skipped', node: 'build' });
+    expect(view.nodes['build']).toMatchObject({ state: 'skipped', output: undefined });
+  });
+
+  it('settles live nodes when the run finishes', () => {
+    let view = emptyLoomRunView(graph);
+    view = applyLoomEvent(view, { seq: 1, at, type: 'node.started', node: 'build' });
+    view = applyLoomEvent(view, {
+      seq: 2,
+      at,
+      type: 'approval.requested',
+      request: { node: 'ask', message: 'ok?', options: ['y'] },
+    });
+    const done = applyLoomEvent(view, { seq: 3, at, type: 'run.finished', status: 'success' });
+    expect(done.status).toBe('success');
+    expect(done.nodes['build']?.state).toBe('ok');
+    expect(done.nodes['ask']?.state).toBe('ok');
+    expect(done.error).toBeUndefined();
+    const odd = applyLoomEvent(view, {
+      seq: 3,
+      at,
+      type: 'run.finished',
+      status: 'bogus',
+      error: {},
+    });
+    expect(odd.status).toBe('waiting');
+    expect(odd.error).toEqual({ kind: 'error', message: '' });
+    expect(odd.nodes['build']?.state).toBe('failed');
+    const none = applyLoomEvent(view, { seq: 3, at, type: 'run.finished' });
+    expect(none.status).toBe('waiting');
+  });
+
+  it('prefers the journal error when the run carries none', () => {
+    const snapshot = parseLoomRunSnapshot({
+      run: { ...run, status: 'failure' },
+      events: [{ seq: 1, type: 'run.finished', status: 'failure', error: { message: 'j' } }],
+    });
+    expect(loomRunViewOf(snapshot as never).error).toEqual({ kind: 'error', message: 'j' });
+    const owned = parseLoomRunSnapshot({
+      run: { ...run, status: 'failure', error: { kind: 'k', message: 'r' } },
+      events: [],
+    });
+    expect(loomRunViewOf(owned as never).error).toEqual({ kind: 'k', message: 'r' });
   });
 });

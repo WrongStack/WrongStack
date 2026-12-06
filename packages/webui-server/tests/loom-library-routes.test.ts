@@ -212,7 +212,10 @@ describe('loom library frames', () => {
     expect(frames.find((f) => f.type === 'loom.result')?.payload['ok']).toBe(true);
     const triggers = frames.find((f) => f.type === 'loom.triggers')?.payload;
     const armed = (
-      triggers?.['pipelines'] as { ref: string; triggers: { armed: boolean; next?: string }[] }[]
+      (triggers?.['pipelines'] ?? []) as {
+        ref: string;
+        triggers: { armed: boolean; next?: string }[];
+      }[]
     ).find((p) => p.ref === 'user:nightly');
     expect(armed?.triggers[0]?.armed).toBe(true);
     expect(armed?.triggers[0]?.next).toMatch(/T03:00:00/);

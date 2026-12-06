@@ -7,8 +7,10 @@ import {
   buildAcpPickerRows,
   filterAcpChoices,
 } from '../src/acp-settings-picker-model.js';
-import type { KeyEvent } from '../src/components/input.js';
+import { EMPTY_KEY, type KeyEvent } from '../src/components/input.js';
 import { useAcpPicker } from '../src/hooks/use-acp-picker.js';
+
+const key = (over: Partial<KeyEvent> = {}): KeyEvent => ({ ...EMPTY_KEY, ...over });
 
 describe('TUI AcpSettingsPicker model', () => {
   it('orders model -> effort -> extra options -> native modes with YOLO risk tagging', () => {
@@ -100,7 +102,7 @@ describe('TUI AcpSettingsPicker model', () => {
   });
 
   it('drives full keyboard flow in useAcpPicker (open, inline cycle, search, apply, refresh, reset, esc)', async () => {
-    const emptyKey: KeyEvent = {};
+    const emptyKey: KeyEvent = key();
     const host: AcpPickerHost = {
       load: vi.fn(async () => ({
         options: [
@@ -204,11 +206,11 @@ describe('TUI AcpSettingsPicker model', () => {
 
     // Move down twice to Session mode and cycle right -> bypassPermissions (YOLO).
     act(() => {
-      result.current.handleAcpPickerKey('', { downArrow: true }, false);
-      result.current.handleAcpPickerKey('', { downArrow: true }, false);
+      result.current.handleAcpPickerKey('', key({ downArrow: true }), false);
+      result.current.handleAcpPickerKey('', key({ downArrow: true }), false);
     });
     act(() => {
-      result.current.handleAcpPickerKey('', { rightArrow: true }, false);
+      result.current.handleAcpPickerKey('', key({ rightArrow: true }), false);
     });
     await waitFor(() =>
       expect(host.setMode).toHaveBeenCalledWith('claude-code', 'mode', 'bypassPermissions'),
@@ -226,7 +228,7 @@ describe('TUI AcpSettingsPicker model', () => {
     await waitFor(() => expect(host.reset).toHaveBeenCalledWith('claude-code'));
 
     act(() => {
-      result.current.handleAcpPickerKey('', { escape: true }, false);
+      result.current.handleAcpPickerKey('', key({ escape: true }), false);
     });
     expect(result.current.acpPicker.open).toBe(false);
   });

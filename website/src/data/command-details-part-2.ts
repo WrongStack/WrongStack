@@ -1,6 +1,19 @@
 import type { CommandDetailMap } from './command-detail-types';
 
 export const commandDetailsPart2: CommandDetailMap = {
+  '/loom': {
+    purpose:
+      'List, start, follow and approve Loom pipeline runs from the prompt — graphs of headless agent runs, shell checks and routing decisions.',
+    behavior:
+      'Reading verbs (`list`, `runs`, `pending`, `logs`, `show`, `validate`, `where`, `trusted`, `armed`, `history`) and the quick controls (`cancel`, `pause`) answer in place, exactly as `wstack loom` does. Verbs that drive a run until it ends (`run`, `resume`, `approve`, `retry`) start `wstack loom …` in the background so the prompt stays free, and the reply names the log file. In the WebUI, `/loom` opens the Loom view.',
+    before:
+      'Pick a pipeline with `/loom list` and check its inputs with `/loom show <ref>`. A project pipeline runs only after `wstack loom trust <ref>`. `/loom` never takes `--allow`; grant script-node capabilities on `wstack loom run … --allow <caps>` or in the Loom view start form.',
+    during:
+      'Follow the run with `/loom runs` and `/loom logs <run-id>`, or in the WebUI and desktop Loom view with its live graph. A run parked at an approval node appears in `/loom pending`; answer it with `/loom approve <run-id> <choice>`.',
+    after:
+      'Read the run journal with `/loom logs <run-id>`. A failed or cancelled run can continue from its failed node with `/loom retry <run-id> [--node <id>]`; finished steps before it are kept.',
+  },
+
   '/agents': {
     purpose:
       'Inspect spawned subagents, control how much of their output reaches the chat, and read per-agent transcripts.',

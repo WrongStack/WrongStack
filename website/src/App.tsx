@@ -71,6 +71,9 @@ const AcpPage = lazy(async () => ({ default: (await import('@/pages/AcpPage')).A
 const SupervisorPage = lazy(async () => ({
   default: (await import('@/pages/SupervisorPage')).SupervisorPage,
 }));
+const LoomPage = lazy(async () => ({
+  default: (await import('@/pages/LoomPage')).LoomPage,
+}));
 const GoalPage = lazy(async () => ({
   default: (await import('@/pages/GoalPage')).GoalPage,
 }));
@@ -161,6 +164,7 @@ const pages = {
   '/acp': AcpPage,
   '/supervisor': SupervisorPage,
   '/goal': GoalPage,
+  '/loom': LoomPage,
   '/ensemble': EnsemblePage,
   '/hq': HqPage,
   '/telegram': TelegramPage,

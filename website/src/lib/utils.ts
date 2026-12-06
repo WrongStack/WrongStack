@@ -178,6 +178,7 @@ export const slashCommands = [
   '/init',
   '/interrupt',
   '/kanban',
+  '/loom',
   '/lsp',
   '/mailbox',
   '/mailbox-demo',

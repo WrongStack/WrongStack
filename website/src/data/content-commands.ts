@@ -74,6 +74,7 @@ const commandRows: Array<[string, string]> = [
   ['/ensemble', 'Fan one task to multiple ACP-capable coding agents.'],
   ['/fix', 'Classify an error and route it into a focused repair workflow.'],
   ['/goal', 'Run an autonomous phase-based workflow.'],
+  ['/loom', 'List, start, follow and approve Loom pipeline runs.'],
   ['/goals', 'Inspect project goals by id, owning session, progress and verification.'],
   ['/solo', 'Choose the TUI session worker policy before work begins.'],
   ['/worktree', 'Inspect and manage worktrees used by autonomous phases.'],
@@ -186,6 +187,7 @@ const categories: Record<Exclude<CommandCategory, 'All'>, string[]> = {
     '/fix',
     '/goal',
     '/goals',
+    '/loom',
     '/autonomy',
     '/plan',
     '/review',
@@ -361,6 +363,17 @@ const featuredUsage: Record<string, { usage: string[]; note?: string }> = {
       '/goal resume',
       '/goal journal',
     ],
+  },
+  '/loom': {
+    usage: [
+      '/loom list',
+      '/loom runs',
+      '/loom run implement-review task="add input validation" checks="bun run test"',
+      '/loom pending',
+      '/loom approve <run-id> <choice>',
+      '/loom retry <run-id> --node <id>',
+    ],
+    note: 'Never takes --allow; grant script-node capabilities on wstack loom run --allow or in the Loom view start form.',
   },
   '/fleet': {
     usage: [

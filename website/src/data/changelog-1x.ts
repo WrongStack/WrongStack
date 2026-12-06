@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.7.39 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.0 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.0',
+    date: '2026-12-06',
+    tagline: 'Loom agent pipelines',
+    latest: true,
+    highlights: [
+      'Loom: pipelines of agent runs, checks, loops, approvals and map steps',
+      'Bundled, user and project pipeline library with triggers and trust',
+      'Visual pipeline editor and live run view in WebUI and Desktop',
+      'Per-run --skills-dir, repeatable --mcp-config and faster ACP agents',
+    ],
+  },
+  {
     version: '1.7.39',
     date: '2026-12-05',
     tagline: 'A steadier TUI',
-    latest: true,
     highlights: [
       'Fixed-height grouped /settings list with a Prompt files section',
       'TUI cards, sidebar and overlays fit narrow terminals',
