@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { LoomError } from '../errors.js';
-import { readTextOrNull, writeFileAtomic } from '../fs-util.js';
+import { readTextOrNull, updateFileExclusive, writeFileAtomic } from '../fs-util.js';
 import type { LibraryItem } from './library.js';
 import { formatRef } from './library.js';
 
@@ -51,7 +51,15 @@ export class ArmedStore {
     }
   }
 
-  async arm(projectRoot: string, item: LibraryItem, trigger: number): Promise<ArmedTrigger> {
+  arm(projectRoot: string, item: LibraryItem, trigger: number): Promise<ArmedTrigger> {
+    return updateFileExclusive(this.file, () => this.armNow(projectRoot, item, trigger));
+  }
+
+  private async armNow(
+    projectRoot: string,
+    item: LibraryItem,
+    trigger: number,
+  ): Promise<ArmedTrigger> {
     const data = await this.read();
     const ref = formatRef(item.ref);
     const entry: ArmedTrigger = {
@@ -70,7 +78,11 @@ export class ArmedStore {
   }
 
   /** Disarm one trigger, or every trigger of the pipeline when `trigger` is omitted. */
-  async disarm(projectRoot: string, ref: string, trigger?: number): Promise<number> {
+  disarm(projectRoot: string, ref: string, trigger?: number): Promise<number> {
+    return updateFileExclusive(this.file, () => this.disarmNow(projectRoot, ref, trigger));
+  }
+
+  private async disarmNow(projectRoot: string, ref: string, trigger?: number): Promise<number> {
     const data = await this.read();
     const before = data.entries.length;
     data.entries = data.entries.filter(

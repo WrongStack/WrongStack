@@ -288,11 +288,12 @@ export async function handleSessionLoadOp(
         await ctx.persist(restored, persisted.history);
       }
       for (const update of replayHistory ? (persisted.history ?? []) : []) {
-        if (ctx.sessions.get(sessionId) !== restored) return false;
+        // Closed mid-replay: stop here; the check after replay answers the request.
+        if (ctx.sessions.get(sessionId) !== restored) break;
         await ctx.sendNotification({ sessionId, update });
       }
       if (replayHistory) await replayChildren(ctx, restored);
-      if (ctx.sessions.get(sessionId) !== restored) return false;
+      if (ctx.sessions.get(sessionId) !== restored) return sendSessionNotFound(ctx, id, sessionId);
       if (replayHistory && restored.title !== undefined) {
         await ctx.sendNotification({
           sessionId,
@@ -384,12 +385,12 @@ export async function handleSessionLoadOp(
     }
     if (replayHistory && replay) {
       for (const update of replay) {
-        if (ctx.sessions.get(sessionId!) !== existing) return false;
+        if (ctx.sessions.get(sessionId!) !== existing) break;
         await ctx.sendNotification({ sessionId, update });
       }
     }
     if (replayHistory) await replayChildren(ctx, existing);
-    if (ctx.sessions.get(sessionId!) !== existing) return false;
+    if (ctx.sessions.get(sessionId!) !== existing) return sendSessionNotFound(ctx, id, sessionId);
     if (replayHistory)
       await ctx.sendNotification({
         sessionId,
@@ -865,12 +866,11 @@ async function sendSessionNotFound(
   ctx: ProtocolSessionContext,
   id: string | number,
   sessionId: string | null,
-): Promise<void> {
-  if (sessionId === null) {
-    await ctx.sendError(id, ACP_ERROR.INVALID_PARAMS, 'sessionId is required');
-    return;
-  }
-  await ctx.sendError(id, ACP_ERROR.RESOURCE_NOT_FOUND, `session not found: ${sessionId}`, {
-    sessionId,
-  });
+): Promise<false> {
+  await (sessionId === null
+    ? ctx.sendError(id, ACP_ERROR.INVALID_PARAMS, 'sessionId is required')
+    : ctx.sendError(id, ACP_ERROR.RESOURCE_NOT_FOUND, `session not found: ${sessionId}`, {
+        sessionId,
+      }));
+  return false;
 }

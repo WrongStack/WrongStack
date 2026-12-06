@@ -143,3 +143,71 @@ describe('armed triggers', () => {
     expect(await store.list(box.projectRoot)).toEqual([]);
   });
 });
+
+describe('concurrent read-modify-write stores (F3033, F3034, F3035)', () => {
+  // Gate at the fs seam: a rename waits until every read and temp write requested so
+  // far has landed, so unserialized writers overlap; serialized ones never wait.
+  async function gated<T>(work: () => Promise<T>): Promise<T> {
+    const { promises: fsp } = await import('node:fs');
+    const real = { readFile: fsp.readFile, writeFile: fsp.writeFile, rename: fsp.rename };
+    const pending: Promise<unknown>[] = [];
+    const track =
+      <F extends (...args: never[]) => Promise<unknown>>(fn: F) =>
+      (...args: Parameters<F>) => {
+        const p = fn(...args);
+        pending.push(p.catch(() => undefined));
+        return p;
+      };
+    fsp.readFile = track(real.readFile) as typeof fsp.readFile;
+    fsp.writeFile = track(real.writeFile) as typeof fsp.writeFile;
+    fsp.rename = (async (...args: Parameters<typeof real.rename>) => {
+      await Promise.all([...pending]);
+      return real.rename(...args);
+    }) as typeof fsp.rename;
+    try {
+      return await work();
+    } finally {
+      Object.assign(fsp, real);
+    }
+  }
+  const item = (id: string) =>
+    ({ ref: { tier: 'project', id }, hash: `h-${id}`, kind: 'pipeline' }) as never;
+
+  it('keeps both of two concurrent arms', async () => {
+    const armed = new ArmedStore(path.join(box.root, 'armed.json'));
+    await gated(() =>
+      Promise.all([
+        armed.arm(box.projectRoot, item('a'), 0),
+        armed.arm(box.projectRoot, item('b'), 0),
+      ]),
+    );
+    expect((await armed.list(box.projectRoot)).map((e) => e.ref).sort()).toEqual([
+      'project:a',
+      'project:b',
+    ]);
+  });
+
+  it('keeps both of two concurrent approvals in the shared trust file', async () => {
+    const file = path.join(box.root, 'trust.json');
+    const a = new TrustStore(file, path.join(box.root, 'projA'));
+    const b = new TrustStore(file, path.join(box.root, 'projB'));
+    await gated(() => Promise.all([a.approve([item('p1')]), b.approve([item('p2')])]));
+    expect(await a.isTrusted(item('p1'))).toBe(true);
+    expect(await b.isTrusted(item('p2'))).toBe(true);
+  });
+
+  it('overlapping trigger-state saves all succeed and the latest content lands', async () => {
+    const { TriggerStateStore } = await import('../src/triggers/state.js');
+    const { promises: fsp } = await import('node:fs');
+    const file = path.join(box.root, 'triggers.json');
+    for (let round = 0; round < 10; round += 1) {
+      const store = new TriggerStateStore(file);
+      await store.load();
+      await store.save();
+      const id = `d-${round}`;
+      await gated(() => Promise.all([store.save(), store.recordDelivery('k', id)]));
+      const disk = JSON.parse(await fsp.readFile(file, 'utf8'));
+      expect(disk.deliveries.k).toContain(id);
+    }
+  });
+});

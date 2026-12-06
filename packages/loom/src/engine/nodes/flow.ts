@@ -76,16 +76,18 @@ export async function runMapNode(ctx: NodeContext): Promise<NodeOutcome> {
       const index = next;
       next += 1;
       const scope = { ...ctx.scope, item: items[index], index };
-      const childId = await ctx.children.ensure(
-        index,
-        ref,
-        renderDeep(node.with ?? {}, scope) as Record<string, unknown>,
-      );
-      const outcome = await ctx.children.drive(childId);
-      results[index] = outcome;
       try {
+        const childId = await ctx.children.ensure(
+          index,
+          ref,
+          renderDeep(node.with ?? {}, scope) as Record<string, unknown>,
+        );
+        const outcome = await ctx.children.drive(childId);
+        results[index] = outcome;
         rethrowPause(outcome);
       } catch (err) {
+        // A child that cannot start stops the map like a pause does: no new child
+        // starts, and the error surfaces once the children in flight have ended.
         pause ??= err;
       }
     }

@@ -207,12 +207,21 @@ export class PhaseStore {
         let released = false;
         return async () => {
           if (released) return;
-          released = true;
-          const current = await this.readRunLease(leasePath).catch(() => null);
-          if (current?.ownerId !== ownerId) return;
+          // Unreadable for a moment (EBUSY/EPERM) still means ours: only a dead
+          // owner's lease is reclaimed, and this process is alive. Released is set
+          // only once the file is gone, so a failed unlink rejects and can be retried.
+          const current = await this.readRunLease(leasePath).catch((err: unknown) => {
+            if (err instanceof GoalRunLeaseBusyError) return undefined;
+            throw err;
+          });
+          if (current !== undefined && current?.ownerId !== ownerId) {
+            released = true;
+            return;
+          }
           await fsp.unlink(leasePath).catch((err: NodeJS.ErrnoException) => {
             if (err.code !== 'ENOENT') throw err;
           });
+          released = true;
         };
       } catch (err) {
         if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;

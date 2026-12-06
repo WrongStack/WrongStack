@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T14:16:33.014Z",
+  "generatedAt": "2026-12-06T15:58:36.568Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6933,
-    "testFiles": 6819,
-    "sourceLines": 1427804,
+    "testFiles": 6823,
+    "sourceLines": 1428037,
     "workspaceEdges": 272,
-    "moduleEdges": 20529,
+    "moduleEdges": 20530,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -93,7 +93,7 @@
       "name": "@wrongstack/acp",
       "dir": "packages/acp",
       "sourceFiles": 70,
-      "testFiles": 102,
+      "testFiles": 103,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -109,7 +109,7 @@
         {
           "path": "packages/acp/tsconfig.test.json",
           "error": null,
-          "testFiles": 102
+          "testFiles": 103
         }
       ]
     },
@@ -491,7 +491,7 @@
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
       "sourceFiles": 24,
-      "testFiles": 46,
+      "testFiles": 47,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -506,7 +506,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 46
+          "testFiles": 47
         }
       ]
     },
@@ -857,7 +857,7 @@
       "name": "@wrongstack/requirement-intake",
       "dir": "packages/requirement-intake",
       "sourceFiles": 18,
-      "testFiles": 24,
+      "testFiles": 25,
       "workspaceDependencies": [
         "@wrongstack/core"
       ],
@@ -870,7 +870,7 @@
         {
           "path": "packages/requirement-intake/tsconfig.test.json",
           "error": null,
-          "testFiles": 24
+          "testFiles": 25
         }
       ]
     },
@@ -1281,7 +1281,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 375,
-      "testFiles": 477,
+      "testFiles": 478,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1317,7 +1317,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 477
+          "testFiles": 478
         }
       ]
     },
@@ -4317,6 +4317,12 @@
       },
       {
         "file": "packages/acp/tests/agent-connection-close.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/acp/tests/agent-session-lifecycle-races.test.ts",
         "projects": [
           "root-node"
         ]
@@ -18338,6 +18344,12 @@
         ]
       },
       {
+        "file": "packages/goal/tests/goal-stop-and-lease-release.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/goal/tests/goal-verify-gate-nan-attempts.test.ts",
         "projects": [
           "root-node"
@@ -25581,6 +25593,12 @@
       },
       {
         "file": "packages/requirement-intake/tests/store-idempotency-recovery.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/requirement-intake/tests/store-index-lock-failure.test.ts",
         "projects": [
           "root-node"
         ]
@@ -36693,6 +36711,12 @@
       },
       {
         "file": "packages/webui-server/tests/lifecycle.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/loom-host-lifecycle.test.ts",
         "projects": [
           "root-node"
         ]

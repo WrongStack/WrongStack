@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { LoomError } from '../errors.js';
 import { hasTemplate } from '../expr/template.js';
-import { contentHash, readTextOrNull, writeFileAtomic } from '../fs-util.js';
+import { contentHash, readTextOrNull, updateFileExclusive, writeFileAtomic } from '../fs-util.js';
 import type { NodeDef } from '../types.js';
 import type { ItemKind, LibraryItem, LoomLibrary } from './library.js';
 
@@ -52,7 +52,11 @@ export class TrustStore {
     return entry?.hash === item.hash;
   }
 
-  async approve(items: readonly LibraryItem[]): Promise<void> {
+  approve(items: readonly LibraryItem[]): Promise<void> {
+    return updateFileExclusive(this.file, () => this.approveNow(items));
+  }
+
+  private async approveNow(items: readonly LibraryItem[]): Promise<void> {
     const data = await this.read();
     const key = projectKey(this.projectRoot);
     const project = { ...(data.projects[key] ?? {}) };
@@ -65,7 +69,11 @@ export class TrustStore {
     await writeFileAtomic(this.file, `${JSON.stringify(data, null, 2)}\n`);
   }
 
-  async revoke(kind: ItemKind, id: string): Promise<boolean> {
+  revoke(kind: ItemKind, id: string): Promise<boolean> {
+    return updateFileExclusive(this.file, () => this.revokeNow(kind, id));
+  }
+
+  private async revokeNow(kind: ItemKind, id: string): Promise<boolean> {
     const data = await this.read();
     const project = data.projects[projectKey(this.projectRoot)];
     if (!project?.[itemKey(kind, id)]) return false;

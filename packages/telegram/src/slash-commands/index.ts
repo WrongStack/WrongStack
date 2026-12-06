@@ -37,13 +37,39 @@ allowlist health, and notification settings.`,
         `Running:   ${bot.running ? 'yes' : 'no'}`,
         `Started:   ${bot.startedAt ? new Date(bot.startedAt).toLocaleTimeString() : 'N/A'}`,
         `Poll:      every ${cfg.pollIntervalSec ?? 2}s`,
-        `Allowed:   ${(cfg.allowedUsers?.length ?? 0) > 0 ? `${cfg.allowedUsers?.length} users` : 'everyone (users)'} / ${(cfg.allowedChats?.length ?? 0) > 0 ? `${cfg.allowedChats?.length} chats` : 'everyone (chats)'}`,
+        `Allowed:   ${allowedSummary(cfg)}`,
         `Notify:    sessionEnd=${cfg.notifyOnSessionEnd ?? false}, longTool=${cfg.longToolThresholdMs ? `${cfg.longToolThresholdMs}ms` : 'off'}`,
       ];
 
       return { message: lines.join('\n') };
     },
   };
+}
+
+/**
+ * Who the inbound gate admits, read the way `inboundAllowlist` decides: the
+ * user/chat lists only apply in allowlist mode. A config without a mode keeps
+ * the plain list counts.
+ */
+function allowedSummary(cfg: TelegramPluginConfig): string {
+  const users = cfg.allowedUsers?.length ?? 0;
+  const chats = cfg.allowedChats?.length ?? 0;
+  switch (cfg.inboundMode) {
+    case 'public':
+      return 'everyone (users) / everyone (chats), public mode';
+    case 'disabled':
+      return 'no one (inbound disabled)';
+    case 'paired':
+      return cfg.notifyChatId !== undefined && String(cfg.notifyChatId).trim()
+        ? `paired chat ${cfg.notifyChatId}${users > 0 ? ` (${users} users)` : ''}`
+        : 'no one (paired, no notify chat)';
+    case 'allowlist':
+      return users + chats > 0
+        ? `${users} users / ${chats} chats (allowlist)`
+        : 'no one (allowlist is empty)';
+    default:
+      return `${users > 0 ? `${users} users` : 'everyone (users)'} / ${chats > 0 ? `${chats} chats` : 'everyone (chats)'}`;
+  }
 }
 
 // ---------------------------------------------------------------------------

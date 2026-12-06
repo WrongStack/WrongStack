@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1065,
+      "files": 1066,
       "typeOnly": 79,
-      "runtimeOrMixed": 1021
+      "runtimeOrMixed": 1022
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -16134,6 +16134,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/requirement-intake/src/suggestions.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/requirement-intake/tests/store-index-lock-failure.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

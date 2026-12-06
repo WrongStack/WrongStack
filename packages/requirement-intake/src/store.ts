@@ -14,7 +14,7 @@
  *  - All file writes go through `atomicWrite` (temp + rename).
  *  - Records are never hard-deleted; archival is the soft-delete path.
  */
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import {
@@ -316,8 +316,23 @@ export class RequirementIntakeStore {
     }
   }
 
+  /** Present while the index may lag a durable record (see updateIndexFor). */
+  private get staleMarkerPath(): string {
+    return `${this.indexPath}.stale`;
+  }
+
+  private async readStaleMarker(): Promise<string | null> {
+    try {
+      return await fsp.readFile(this.staleMarkerPath, 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      return 'unreadable';
+    }
+  }
+
   private async readIndex(): Promise<IntakeIndexFile> {
     try {
+      if ((await this.readStaleMarker()) !== null) throw new SyntaxError('index marked stale');
       const raw = await fsp.readFile(this.indexPath, 'utf8');
       const parsed = JSON.parse(raw) as IntakeIndexFile;
       if (parsed?.version === 1 && Array.isArray(parsed.entries)) return parsed;
@@ -356,9 +371,23 @@ export class RequirementIntakeStore {
   }
 
   private async updateIndexFor(record: RequirementIntakeRecord): Promise<void> {
+    try {
+      await this.updateIndexLocked(record);
+    } catch (error) {
+      // The record is already durable but the index was not updated (lock not
+      // acquired, index unreadable). Mark it stale so reads rebuild from the
+      // record files: deleting it here, outside the lock, would race the holder,
+      // who can write its own (stale) index back afterwards.
+      await atomicWrite(this.staleMarkerPath, randomUUID(), { mode: 0o600 }).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  private async updateIndexLocked(record: RequirementIntakeRecord): Promise<void> {
     return withFileLock(
       this.indexPath,
       async () => {
+        const marker = await this.readStaleMarker();
         const index = await this.readIndex();
         const entry = indexEntryFor(record);
         const position = index.entries.findIndex((candidate) => candidate.id === record.id);
@@ -379,6 +408,11 @@ export class RequirementIntakeStore {
             // Best effort: preserve the original index-write failure.
           }
           throw error;
+        }
+        // The index now holds a view rebuilt from the records; clear the marker
+        // unless another failure renewed it meanwhile.
+        if (marker !== null && (await this.readStaleMarker()) === marker) {
+          await fsp.unlink(this.staleMarkerPath).catch(() => undefined);
         }
       },
       { timeoutMs: this.lockTimeoutMs },

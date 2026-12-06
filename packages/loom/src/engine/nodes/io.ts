@@ -7,7 +7,19 @@ import type { NodeContext, NodeOutcome } from './context.js';
 
 const DEFAULT_HTTP_TIMEOUT_MS = 30_000;
 
-function sleep(ms: number, signal: AbortSignal): Promise<void> {
+/** setTimeout clamps a delay above this (~24.8 days) to 1 ms. */
+const MAX_TIMER_MS = 2_147_483_647;
+
+async function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  let left = ms;
+  do {
+    const step = Math.min(left, MAX_TIMER_MS);
+    await sleepOnce(step, signal);
+    left -= step;
+  } while (left > 0);
+}
+
+function sleepOnce(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
       reject(new LoomError('cancelled', 'Cancelled'));

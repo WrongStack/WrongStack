@@ -566,7 +566,7 @@ export function makeACPServerAgentTurn(opts: ACPServerAgentTurnOptions): ACPServ
           })
         : { kind: 'none' as const };
       if (command.kind === 'done') {
-        if (input.signal.aborted) return { stopReason: 'cancelled' };
+        if (turnAbort.signal.aborted) return { stopReason: 'cancelled' };
         // The exchange is part of the conversation: replayed on load, and seen
         // by the model on the next turn ("what does that output mean?").
         const userText = promptToText(input.prompt);

@@ -129,6 +129,9 @@ export class CheckpointManager {
     const clearIntegrationMeta = (target: PhaseNode): void => {
       if (!target.metadata) return;
       const nextMeta = { ...target.metadata };
+      // A merged phase's checkout was removed: adopting it would fail the restored
+      // phase (as phase-board-mutations does on a board reopen).
+      if (nextMeta['integrationStatus'] === 'merged') delete nextMeta['worktreeResume'];
       delete nextMeta['integrationStatus'];
       delete nextMeta['integrationBranch'];
       delete nextMeta['integrationWorktreeDir'];

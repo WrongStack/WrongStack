@@ -381,7 +381,12 @@ export function createRequirementIntakeMcpServer(
       ],
       readResource: async (uri, callOpts) => {
         if (uri !== 'intake://open') return null;
-        const res = await host.callTool('requirement_intake_list', {}, callOpts);
+        // Open = not closed: the list tool returns every status unless asked.
+        const res = await host.callTool(
+          'requirement_intake_list',
+          { statuses: ['draft', 'collecting_information', 'submitted'] },
+          callOpts,
+        );
         const text = typeof res.content === 'string' ? res.content : JSON.stringify(res.content);
         // A failed query must reach the client as a JSON-RPC error, never as
         // error prose served under the resource's application/json mime type.

@@ -182,6 +182,8 @@ export async function runPhaseVerifyGate(
           },
         ],
       });
+      // The consultation can take long (council, a person): a stop meanwhile ends the gate.
+      if (isStopped()) return { ok: false, output: 'stopped before verification completed' };
 
       const foldAdvised =
         decision.type === 'deny' ||

@@ -103,12 +103,16 @@ export async function generateSuggestions(
     }
   });
 
+  // Only what the capped record kept can be accepted later; return exactly that.
+  const kept = new Set(updated.llmSuggestions.map((s) => s.id));
+  const stored = proposals.filter((p) => kept.has(p.id));
+
   host.metrics.increment('intake.suggestions.succeeded');
   host.logger.info('intake', 'intake.suggestions.succeeded', {
     intakeId: updated.id,
     projectId: updated.projectId,
     actorId: ctx.id,
-    count: proposals.length,
+    count: stored.length,
   });
   host.emit(hadQuestions ? 'RequirementIntakeInformationRequested' : 'RequirementIntakeUpdated', {
     intakeId: updated.id,
@@ -118,7 +122,7 @@ export async function generateSuggestions(
     previousStatus,
     status: updated.status,
   });
-  return proposals;
+  return stored;
 }
 
 export async function acceptSuggestion(

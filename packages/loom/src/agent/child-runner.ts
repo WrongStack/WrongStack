@@ -38,6 +38,9 @@ export class ChildAgentRunner implements AgentRunner {
       ...this.wstack.prefix,
       ...buildAgentArgs(request, hasSystem, request.outputSchema !== undefined),
     ];
+    // The abort listener is attached only after spawn: an abort that landed while
+    // the files above were written would be missed and the agent would run to the end.
+    if (request.signal.aborted) return { status: 'cancelled', finalText: '', error: 'Cancelled' };
     const stdin = openSync(promptFile, 'r');
     const stdout = openSync(files.output, 'w');
     const stderr = openSync(`${files.output}.stderr`, 'w');

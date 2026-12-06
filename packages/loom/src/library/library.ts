@@ -246,6 +246,15 @@ export class LoomLibrary {
     id: string,
     text: string,
   ): Promise<LibraryItem> {
+    const file = this.validateForSave(kind, tier, id, text);
+    await writeFileAtomic(file, text);
+    const item: LibraryItem = { ref: { tier, id }, kind, text, file, hash: contentHash(text) };
+    await this.appendRevision(item);
+    return item;
+  }
+
+  /** Every check `save` makes, without writing; returns the file it would write. */
+  validateForSave(kind: ItemKind, tier: 'user' | 'project', id: string, text: string): string {
     if (!ITEM_ID.test(id)) throw new LoomError('validation', `Invalid library id '${id}'`);
     const file = this.filePath(kind, tier, id);
     if (!file) throw new LoomError('not-found', `No ${tier} library here (not inside a project)`);
@@ -261,10 +270,7 @@ export class LoomLibrary {
       if (hasErrors(issues))
         throw new LoomError('validation', `Profile ${tier}:${id} has errors`, issues);
     }
-    await writeFileAtomic(file, text);
-    const item: LibraryItem = { ref: { tier, id }, kind, text, file, hash: contentHash(text) };
-    await this.appendRevision(item);
-    return item;
+    return file;
   }
 
   /**

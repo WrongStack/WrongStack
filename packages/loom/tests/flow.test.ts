@@ -254,3 +254,49 @@ output:
     expect(outcome.error?.message).toMatch(/not a list/);
   });
 });
+
+describe('map child that cannot start (F3039)', () => {
+  it('starts no further child once a child failed to start', async () => {
+    const { runMapNode } = await import('../src/engine/nodes/flow.js');
+    const ensured: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let bStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      bStarted = resolve;
+    });
+    const ctx = {
+      id: 'm',
+      scope: { list: ['a', 'b', 'c'] },
+      signal: new AbortController().signal,
+      node: { type: 'map', items: '{{ list }}', pipeline: 'child', concurrency: 2 },
+      children: {
+        ensure: async (index: number) => {
+          const item = ['a', 'b', 'c'][index] as string;
+          ensured.push(item);
+          if (item === 'a') throw new Error('child pipeline not found');
+          return item;
+        },
+        drive: async (id: string) => {
+          if (id === 'b') {
+            bStarted();
+            await gate;
+          }
+          return { runId: id, status: 'success', output: {}, vars: {} };
+        },
+      },
+    };
+    const result = runMapNode(ctx as never).then(
+      () => 'ok',
+      (err: Error) => err.message,
+    );
+    await started;
+    for (let i = 0; i < 20; i += 1) await new Promise((r) => setImmediate(r));
+    release();
+    expect(await result).toBe('child pipeline not found');
+    for (let i = 0; i < 20; i += 1) await new Promise((r) => setImmediate(r));
+    expect(ensured).toEqual(['a', 'b']);
+  });
+});

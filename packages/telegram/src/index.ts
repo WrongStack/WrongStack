@@ -150,14 +150,18 @@ const plugin: Plugin = {
               from: 'telegram',
               to: 'leader',
               type: 'note',
-              subject: scrubTelegramOutboundText(
-                `📨 Telegram from ${msg.userName ?? `user_${msg.userId ?? 'unknown'}`}`,
-              ),
+              // The subject is rendered outside any fence, so it carries only
+              // the numeric id; the sender-chosen display name goes in the body.
+              subject: `📨 Telegram from user_${msg.userId ?? 'unknown'}`,
               // Scrub credentials first, then fence: the scrubber redacts
               // secrets but does nothing against prompt injection — inbound
               // text is untrusted and must arrive inside a delimiter that
               // says so (see security/inbound.ts).
-              body: fenceTelegramInboundText(scrubTelegramOutboundText(msg.text)),
+              body: fenceTelegramInboundText(
+                scrubTelegramOutboundText(
+                  msg.userName ? `From: ${msg.userName}\n${msg.text}` : msg.text,
+                ),
+              ),
               priority: 'low',
             })
             .catch((err: unknown) => {

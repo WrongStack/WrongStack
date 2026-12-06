@@ -193,7 +193,7 @@ export async function planImport(
 
 /**
  * Write a bundle into `tier`. Profiles and prompts go first so the pipelines
- * validate against them; every pipeline must validate or nothing is written.
+ * validate against them; every item must validate or nothing is written.
  */
 export async function applyImport(
   library: LoomLibrary,
@@ -201,9 +201,10 @@ export async function applyImport(
   tier: 'user' | 'project',
 ): Promise<LibraryItem[]> {
   const plan = await planImport(library, bundle, tier);
+  // Check every item the way save will, so a bad one refuses the whole import
+  // before any item is written.
   for (const item of plan) {
-    if (item.kind !== 'pipeline') continue;
-    library.parsePipelineText(item.text, `${tier}:${item.id}`);
+    if (!item.same) library.validateForSave(item.kind, tier, item.id, item.text);
   }
   const order: ItemKind[] = ['prompt', 'profile', 'pipeline'];
   const written: LibraryItem[] = [];

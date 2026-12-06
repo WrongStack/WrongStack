@@ -165,13 +165,15 @@ export class ACPProtocolHandler {
       };
       const abort = (): void => {
         fail(new Error('client request cancelled'));
+        if (method === 'terminal/create') this.releaseLateTerminal(id, sessionId, timeoutMs);
         void this.transport
           .send(toWire({ jsonrpc: '2.0', method: '$/cancel_request', params: { requestId: id } }))
           .catch(() => {});
       };
       const timer = setTimeout(() => {
-        if (method === 'elicitation/create') abort();
-        else fail(new Error(`${method} timed out after ${timeoutMs}ms`));
+        if (method === 'elicitation/create') return abort();
+        fail(new Error(`${method} timed out after ${timeoutMs}ms`));
+        if (method === 'terminal/create') this.releaseLateTerminal(id, sessionId, timeoutMs);
       }, timeoutMs);
       if (signal?.aborted) {
         fail(new Error('client request cancelled'));
@@ -190,6 +192,23 @@ export class ACPProtocolHandler {
         fail(e instanceof Error ? e : new Error(String(e)));
       });
     });
+  }
+
+  /**
+   * A cancelled `terminal/create` may still be answered: `$/cancel_request` is
+   * advisory and clients that ignore it start the command anyway. Keep waiting
+   * for that late reply and release the terminal it names, so a command the
+   * user cancelled does not keep running on their machine.
+   */
+  private releaseLateTerminal(id: string, sessionId: string | undefined, timeoutMs: number): void {
+    const timer = setTimeout(() => this.pendingOut.delete(id), timeoutMs);
+    const settle = (value?: unknown): void => {
+      clearTimeout(timer);
+      const terminalId = (value as { terminalId?: unknown } | undefined)?.terminalId;
+      if (typeof terminalId !== 'string' || !sessionId) return;
+      void this.request('terminal/release', { sessionId, terminalId }).catch(() => {});
+    };
+    this.pendingOut.set(id, { resolve: settle, reject: () => settle(), timer });
   }
 
   private maybeResolvePending(m: ACPMessage): void {

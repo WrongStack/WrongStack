@@ -174,6 +174,10 @@ export class LoomHost {
   private tailer: ReturnType<typeof setInterval> | null = null;
   private ticking = false;
   private readonly offsets = new Map<string, number>();
+  /** Journal end of settled runs, so a reopened run (retry/resume) tails on from there. */
+  private readonly settledOffsets = new Map<string, number>();
+  /** Set by stop(): a tick already in flight must not broadcast for the old project. */
+  private stopped = false;
   private readonly progress: LoomProgressTailer;
   private lastStateKey = '';
   /** The first tick has run (offsets of runs already in progress are set). */
@@ -348,19 +352,20 @@ export class LoomHost {
 
   /** Follow live runs: journal lines as `loom.run.event`, status changes as `loom.state`. */
   watch(): void {
-    if (this.tailer) return;
+    if (this.tailer || this.stopped) return;
     this.tailer = setInterval(() => void this.tick(), TAIL_MS);
     this.tailer.unref?.();
   }
 
   stop(): void {
+    this.stopped = true;
     if (this.tailer) clearInterval(this.tailer);
     this.tailer = null;
     this.progress.stop();
   }
 
   private async tick(): Promise<void> {
-    if (this.ticking) return;
+    if (this.ticking || this.stopped) return;
     this.ticking = true;
     try {
       const { runs } = await this.parts();
@@ -376,12 +381,24 @@ export class LoomHost {
         }
         // Deleting the journal offset while lines are still pending would replay
         // the whole journal on the next tick.
-        if (settled && !this.progress.has(s.runId)) this.offsets.delete(s.runId);
+        const offset = this.offsets.get(s.runId);
+        if (settled && offset !== undefined && !this.progress.has(s.runId)) {
+          this.settledOffsets.set(s.runId, offset);
+          this.offsets.delete(s.runId);
+        }
       }
+      const shown = new Set(summaries.map((s) => s.runId));
+      for (const runId of this.settledOffsets.keys())
+        if (!shown.has(runId)) this.settledOffsets.delete(runId);
       const key = summaries.map((s) => `${s.runId}:${s.status}:${s.live}:${s.updatedAt}`).join('|');
       if (key !== this.lastStateKey) {
+        // The key is committed only once the state went out, so a failed read retries.
+        if (this.primed) {
+          const payload = await this.state();
+          if (this.stopped) return;
+          this.broadcast({ type: 'loom.state', payload });
+        }
         this.lastStateKey = key;
-        if (this.primed) this.broadcast({ type: 'loom.state', payload: await this.state() });
       }
       this.primed = true;
     } catch {
@@ -398,11 +415,24 @@ export class LoomHost {
     const from = this.offsets.get(runId);
     if (from === undefined) {
       // On the first pass, runs already in progress start at their end (clients
-      // load a snapshot). A run first seen later is new: tail it from line one.
-      this.offsets.set(runId, this.primed ? 0 : stat.size);
+      // load a snapshot). A run first seen later is new: tail it from line one;
+      // a settled run reopened by retry/resume goes on from where it ended.
+      const resumed = this.settledOffsets.get(runId);
+      this.settledOffsets.delete(runId);
+      // Journals only grow through the loom verbs, so a remembered end past the
+      // file's size means it was rewritten from outside: read it from the top
+      // (a bare clamp to the size would skip whatever the rewrite holds).
+      const resumeAt = resumed !== undefined && resumed <= stat.size ? resumed : 0;
+      this.offsets.set(runId, this.primed ? resumeAt : stat.size);
       if (!this.primed) return;
     }
-    const start = this.offsets.get(runId) ?? 0;
+    let start = this.offsets.get(runId) ?? 0;
+    if (stat.size < start) {
+      // Truncated or replaced by a shorter file: the cursor points past its end
+      // and `size > start` would stay false until it regrew beyond the old end.
+      start = 0;
+      this.offsets.set(runId, 0);
+    }
     if (stat.size > start) {
       const handle = await fsp.open(file, 'r');
       try {
@@ -418,6 +448,7 @@ export class LoomHost {
             try {
               const event = JSON.parse(line) as LoomEvent;
               await this.progress.observe(runId, dir, event);
+              if (this.stopped) return;
               this.broadcast({
                 type: 'loom.run.event',
                 payload: { runId, event: capValue(event) },

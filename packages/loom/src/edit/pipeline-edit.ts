@@ -282,17 +282,21 @@ export class PipelineEditDoc {
       } else if (isMap(item)) {
         renameIn(item, ['from', 'to']);
         renameIn(item.get('loop', true), ['onExhausted', 'onStall']);
+        // Edge guards are the only `when` that is an expression over node ids.
+        const when = item.get('when', true);
+        if (isScalar(when) && typeof when.value === 'string') {
+          when.value = renameRefs(when.value, from, to);
+        }
       }
     }
     visit(this.doc, {
       Pair: (_key, pair) => {
         if (!isScalar(pair.key) || !isScalar(pair.value)) return;
-        const name = String(pair.key.value);
         const value = pair.value.value;
+        // Any key, `when` included: only `{{ }}` templates are references here
+        // (edge guards were renamed as expressions above).
         if (typeof value !== 'string') return;
-        if (name === 'when') {
-          pair.value.value = renameRefs(value, from, to);
-        } else if (value.includes('{{')) {
+        if (value.includes('{{')) {
           pair.value.value = value.replace(TEMPLATE, (t) => renameRefs(t, from, to));
         }
       },

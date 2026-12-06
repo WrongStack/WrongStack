@@ -364,7 +364,7 @@ describe('shell abort before spawn (F3023)', () => {
     const result = await runner.run({
       command: 'x',
       cwd: dir,
-      env: process.env,
+      env: {},
       outputFile: path.join(dir, 'abort', 'check.log'),
       signal: ac.signal,
       onSpawn: async () => {
@@ -374,5 +374,47 @@ describe('shell abort before spawn (F3023)', () => {
     expect(spawned).toBe(0);
     expect(result.cancelled).toBe(true);
     expect(result.exitCode).toBeNull();
+  });
+});
+
+describe('agent abort before spawn (F3037)', () => {
+  it('does not start the agent child when the run was cancelled while preparing', async () => {
+    const { promises: fsp, writeFileSync } = await import('node:fs');
+    const script = path.join(dir, 'fake-wstack.js');
+    writeFileSync(
+      script,
+      "process.stdout.write(JSON.stringify({type:'result',status:'done',finalText:'paid'})+String.fromCharCode(10));",
+    );
+    const ac = new AbortController();
+    let spawned = 0;
+    const realWrite = fsp.writeFile;
+    fsp.writeFile = (async (...args: Parameters<typeof realWrite>) => {
+      await realWrite(...args);
+      if (String(args[0]).endsWith('.prompt.md')) ac.abort();
+    }) as typeof realWrite;
+    try {
+      const out = path.join(dir, 'agent', 'out.jsonl');
+      const result = await new ChildAgentRunner(
+        { command: process.execPath, prefix: [script] },
+        process.env,
+      ).run({
+        runId: 'r',
+        node: 'n',
+        attempt: 1,
+        cwd: dir,
+        prompt: 'do it',
+        systemAppend: '',
+        allowSubagents: false,
+        files: { output: out, system: `${out}.sys`, schema: `${out}.schema` },
+        signal: ac.signal,
+        onSpawn: () => {
+          spawned += 1;
+        },
+      });
+      expect(spawned).toBe(0);
+      expect(result.status).toBe('cancelled');
+    } finally {
+      fsp.writeFile = realWrite;
+    }
   });
 });
