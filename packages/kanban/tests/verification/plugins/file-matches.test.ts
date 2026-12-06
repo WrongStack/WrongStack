@@ -160,5 +160,36 @@ describe('FileMatchesPlugin', () => {
         expect(res.status).toBe('error');
       }
     });
+
+    it('drops the connector verb so "file should contain pattern" matches the pattern, not the verb', async () => {
+      // Regression: the fallback split on the modal (`should`) and kept the
+      // following verb, so `"a.ts should contain TODO"` produced the pattern
+      // `"contain TODO"` — unmatched against a file that genuinely holds TODO,
+      // failing a card whose work was done.
+      const result = await plugin.verify(
+        {
+          id: 'fm-connector-1',
+          type: 'file_matches',
+          description: 'src/math.ts should contain TODO',
+        } as unknown as KanbanCheck,
+        contextWith('const add = (a: number, b: number) => {\n  // TODO: overflow\n};\n'),
+      );
+      expect(result.status).toBe('passed');
+      expect(result.evidence.pattern).toBe('TODO');
+      expect(result.evidence.matched).toBe(true);
+    });
+
+    it('accepts "file must match pattern" with the connector verb stripped', async () => {
+      const result = await plugin.verify(
+        {
+          id: 'fm-connector-2',
+          type: 'file_matches',
+          description: 'README.md must match VERSION',
+        } as unknown as KanbanCheck,
+        contextWith('VERSION = "1.0.0"'),
+      );
+      expect(result.status).toBe('passed');
+      expect(result.evidence.pattern).toBe('VERSION');
+    });
   });
 });

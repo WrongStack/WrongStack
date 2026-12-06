@@ -48,9 +48,17 @@ export class FileMatchesPlugin implements VerifierPlugin {
     if (!config) {
       // Fallback: description = "file should contain pattern"
       const parts = check.description.split(/\s+(should|must|contains?)\s+/i);
+      // A two-word connector (`should contain`, `must match`) splits on the
+      // modal, leaving the verb glued to the pattern — `"a.ts should contain
+      // TODO"` yielded `"contain TODO"`, which no file matches, so a card that
+      // genuinely met its criterion failed verification. Drop a leading verb.
+      const pattern = (parts.length >= 3 ? (parts[parts.length - 1]?.trim() ?? '') : '').replace(
+        /^(?:contain(?:s|ing)?|include(?:s|ing)?|match(?:es|ing)?|hav(?:e|ing)|with)\s+/i,
+        '',
+      );
       config = {
         file: parts[0]?.trim() ?? '',
-        pattern: parts.length >= 3 ? (parts[parts.length - 1]?.trim() ?? '') : '',
+        pattern,
       };
     }
 
