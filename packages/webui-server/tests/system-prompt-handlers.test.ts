@@ -25,11 +25,20 @@ import {
 } from '../src/server/system-prompt-handlers.js';
 
 let tmp: string;
+let savedDesktop: string | undefined;
 
 beforeEach(async () => {
   tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'ws-sp-info-'));
+  // `handlePrefsUpdate` deliberately keeps `systemPromptVariant` off the shared
+  // profile when WRONGSTACK_DESKTOP=1 (each desktop tab owns its variant). A
+  // developer or agent shell that exports it would otherwise flip every
+  // persistence assertion here, so start each test from the non-desktop host.
+  savedDesktop = process.env['WRONGSTACK_DESKTOP'];
+  delete process.env['WRONGSTACK_DESKTOP'];
 });
 afterEach(async () => {
+  if (savedDesktop === undefined) delete process.env['WRONGSTACK_DESKTOP'];
+  else process.env['WRONGSTACK_DESKTOP'] = savedDesktop;
   await fs.rm(tmp, { recursive: true, force: true });
 });
 

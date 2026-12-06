@@ -1,7 +1,6 @@
-import { watch } from 'node:fs';
 import { mkdir, mkdtemp, open, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { basename, join, resolve, sep } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
 import { type ContentRouteContext, handleContentRoute } from '../src/server/content-routes.js';
@@ -164,37 +163,41 @@ it('refuses to copy a folder that contains a link', async () => {
 // Windows refuses to rename a folder while any file inside it is open, and reports EPERM. A
 // watcher, the search indexer or antivirus opening a freshly copied file is enough, so a copy
 // must wait out such a short-lived handle instead of failing the whole batch.
+//
+// The foreign handle is opened from the rename hook, immediately before the first attempt to
+// move the staged copy into place. An `fs.watch` on the folder would race the copy (the event
+// can arrive after the rename already succeeded, or not at all), so the contention is
+// arranged rather than waited for.
 it.runIf(process.platform === 'win32')(
   'copies a folder while another process briefly holds a file in the copy open',
   async () => {
-    for (let index = 0; index < 20; index++)
-      await writeFile(join(dir, 'full', `f${index}.txt`), `file ${index}`);
-    const held: Promise<void>[] = [];
-    const watcher = watch(join(dir, 'lib'), { recursive: true }, (_event, name) => {
-      const file = String(name ?? '');
-      if (!file.startsWith('.wrongstack-copy-') || !file.endsWith('keep.txt') || held.length)
-        return;
-      held.push(
-        open(join(dir, 'lib', file), 'r')
-          .then(async (handle) => {
-            await new Promise((done) => setTimeout(done, 600));
-            await handle.close();
-          })
-          .catch(() => undefined),
-      );
-    });
+    const attempts: string[] = [];
+    let held: Promise<void> | undefined;
+    renameHook = async (origRename, from, to) => {
+      const source = String(from);
+      if (basename(source).startsWith('.wrongstack-copy-')) {
+        attempts.push(source);
+        if (!held) {
+          const handle = await open(join(source, 'keep.txt'), 'r');
+          held = new Promise((done) => setTimeout(done, 600)).then(() => handle.close());
+        }
+      }
+      return origRename(from, to);
+    };
     try {
       const copied = await call('files.copy_many', { items: [{ from: 'full', to: 'lib/full' }] });
-      expect(held).toHaveLength(1);
+      // The folder was refused while the file was open, so the copy retried until it was closed.
+      expect(held).toBeDefined();
+      expect(attempts.length).toBeGreaterThan(1);
       expect(copied.payload['error']).toBeUndefined();
       expect(copied.payload).toMatchObject({ success: true });
-      expect(await listing('lib/full')).toHaveLength(21);
+      expect(await listing('lib/full')).toEqual(['keep.txt']);
       expect((await listing('lib')).filter((name) => name.startsWith('.wrongstack-copy-'))).toEqual(
         [],
       );
     } finally {
-      watcher.close();
-      await Promise.all(held);
+      renameHook = null;
+      await held;
     }
   },
 );

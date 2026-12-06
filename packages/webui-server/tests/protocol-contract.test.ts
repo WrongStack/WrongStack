@@ -112,10 +112,11 @@ describe('surface protocol contract', () => {
     // +1: terminal.ready (reconnect handshake).
     // +1: acp.commands (its reply).
     // +2: agent_watch.snapshot / agent_watch.notice (the agent's watches and their notices).
-    // +6: loom.state / loom.pipeline / loom.run.snapshot / loom.run.event / loom.run.action / loom.error (Loom pipelines).
+    // +7: loom.state / loom.pipeline / loom.run.snapshot / loom.run.event / loom.run.progress /
+    //     loom.run.action / loom.error (Loom pipelines; progress is the live child output of a running node).
     // +9: loom.item / loom.history / loom.validation / loom.catalog / loom.result / loom.bundle /
     //     loom.bundle.plan / loom.trust / loom.triggers (Loom editor and library).
-    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(354);
+    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(355);
     expect(SERVER_MESSAGE_TYPES).toEqual(
       expect.arrayContaining(['agent_watch.snapshot', 'agent_watch.notice']),
     );

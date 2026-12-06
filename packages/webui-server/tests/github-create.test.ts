@@ -86,11 +86,16 @@ const calls = (github: GitHubSeams) =>
     (entry) => `${(entry[1] as RequestInit).method} ${String(entry[0])}`,
   );
 
-/** A repository whose default branch is main, with the given ref and open pulls. */
-function repoRoutes(ref: Response, pulls: unknown[] = []): Route {
+/**
+ * A repository whose default branch is main, with the given ref and open pulls.
+ * `ref` is a factory: every call gets its own Response. A `.clone()` would tee the
+ * body, and cancelling one side of a tee never settles until the other side is
+ * read or cancelled, so the client's `body.cancel()` on an allowed 404 would hang.
+ */
+function repoRoutes(ref: () => Response, pulls: unknown[] = []): Route {
   return (url) => {
     if (url === API) return json({ default_branch: 'main' });
-    if (url.startsWith(`${API}/git/ref/heads/`)) return ref.clone();
+    if (url.startsWith(`${API}/git/ref/heads/`)) return ref();
     if (url.startsWith(`${API}/pulls?`)) return json(pulls);
     return undefined;
   };
@@ -99,9 +104,10 @@ function repoRoutes(ref: Response, pulls: unknown[] = []): Route {
 describe('GET /api/github/create-context', () => {
   it('reports a pushed branch with its open pull request', async () => {
     const github = seams(
-      repoRoutes(json({ object: { sha: LOCAL } }), [
-        { number: 77, title: 'Add the new view', html_url: 'https://evil.example/x' },
-      ]),
+      repoRoutes(
+        () => json({ object: { sha: LOCAL } }),
+        [{ number: 77, title: 'Add the new view', html_url: 'https://evil.example/x' }],
+      ),
     );
     const { body } = await call('/api/github/create-context', github);
     expect(calls(github)).toEqual([
@@ -129,13 +135,13 @@ describe('GET /api/github/create-context', () => {
   });
 
   it('tells a branch GitHub does not have from one at another commit', async () => {
-    const missing = seams(repoRoutes(json({ message: 'Not Found' }, 404)));
+    const missing = seams(repoRoutes(() => json({ message: 'Not Found' }, 404)));
     expect(
       ((await call('/api/github/create-context', missing)).body as GitHubCreateContext).branch,
     ).toMatchObject({ state: 'not-pushed', openPull: null });
     expect(calls(missing)).toHaveLength(2);
 
-    const moved = seams(repoRoutes(json({ object: { sha: 'b'.repeat(40) } })));
+    const moved = seams(repoRoutes(() => json({ object: { sha: 'b'.repeat(40) } })));
     expect(
       ((await call('/api/github/create-context', moved)).body as GitHubCreateContext).branch,
     ).toMatchObject({ state: 'out-of-sync' });
@@ -148,7 +154,10 @@ describe('GET /api/github/create-context', () => {
     [{ name: 'feat/../main' }, 'unsupported'],
     [{ name: 'feat/x.lock' }, 'unsupported'],
   ] as const)('reads only the repository for a %j checkout', async (branch, state) => {
-    const github = seams(repoRoutes(json({})), branch);
+    const github = seams(
+      repoRoutes(() => json({})),
+      branch,
+    );
     const { body } = await call('/api/github/create-context', github);
     expect((body as GitHubCreateContext).branch?.state).toBe(state);
     expect(calls(github)).toEqual([`GET ${API}`]);
