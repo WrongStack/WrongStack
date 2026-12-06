@@ -1,4 +1,5 @@
 import type { FleetChatVerbosity } from './fleet-chat.js';
+import type { PromptCacheWarmingConfig, TranscriptNoticesConfig } from './notices.js';
 
 /** `autonomy.nextSteps` — see {@link AutonomyConfig.nextSteps}. */
 export type NextStepsMode = 'optional' | 'required';
@@ -44,6 +45,10 @@ export interface AutonomyConfig {
   nextSteps?: NextStepsMode | undefined;
   /** Animate the terminal/window title while the agent is active. Default: true. */
   terminalTitleAnimation?: boolean | undefined;
+  /** Per-category transcript notice toggles (cacheMisses, cacheWarming, compactionCosts, reasoningDrops). */
+  notices?: TranscriptNoticesConfig | undefined;
+  /** Optional idle prompt-cache keep-alive warming policy. */
+  promptCacheWarming?: PromptCacheWarmingConfig | undefined;
   /** Persisted YOLO preference mirrored into top-level config.yolo at runtime. Default: true. */
   yolo?: boolean | undefined;
   /**

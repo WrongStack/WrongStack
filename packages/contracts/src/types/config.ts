@@ -4,6 +4,7 @@ export * from './config/fleet-chat.js';
 export * from './config/limits.js';
 export * from './config/mcp-features.js';
 export * from './config/model-tiers.js';
+export * from './config/notices.js';
 export * from './config/observability.js';
 export * from './config/providers.js';
 export * from './config/root.js';

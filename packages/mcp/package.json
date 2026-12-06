@@ -20,11 +20,13 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./schemas/mcp.schema.json": "./schemas/mcp.schema.json"
   },
   "files": [
     "dist",
-    "!dist/**/*.map"
+    "!dist/**/*.map",
+    "schemas"
   ],
   "scripts": {
     "build": "bun ../../scripts/build-package.mjs",

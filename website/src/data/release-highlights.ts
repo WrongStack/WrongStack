@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.0',
-  title: 'Loom agent pipelines',
+  version: '1.8.1',
+  title: 'ACP Doctor, ToolFlow v2 & terminal protocols',
   summary:
-    'Loom runs reusable pipelines of agent runs, checks, loops and approvals from a managed library, with triggers, a visual editor and a live run view.',
+    'WrongStack 1.8.1 adds ACP Clients & Doctor, ToolFlow v2 with helper models and expanded schema coercion, OSC 7501/7577 terminal protocols, a faux-model plugin testing harness, and unloaded local GGUF discovery.',
   socialDescription:
-    'WrongStack 1.8.0 adds Loom: reusable agent pipelines with loops, checks, approvals, triggers and a visual editor, plus per-run skill folders and faster ACP agents.',
+    'WrongStack 1.8.1 adds ACP Clients & Doctor, ToolFlow v2, OSC 7501/7577 terminal protocols, @wrongstack/plugin-sdk/testing, api.appendUsage(), Windows Git Bash env transport, and unloaded GGUF model discovery.',
   cards: [
     {
-      title: 'Loom pipelines',
-      body: 'Chain agent runs, shell checks, routing, feedback loops and approvals. Start from 17 bundled pipelines or build your own in the visual editor.',
-      href: '/loom',
-      linkLabel: 'Explore Loom',
-    },
-    {
-      title: 'Per-run skills and MCP',
-      body: '--skills-dir and WRONGSTACK_SKILLS_DIRS add skill folders for one run, and --mcp-config can be repeated.',
-      href: '/skills',
-      linkLabel: 'See skills',
-    },
-    {
-      title: 'Faster ACP agents',
-      body: 'ACP model and mode options are cached in the background, non-standard agents work, and the TUI has an ACP settings picker.',
+      title: 'ACP Clients & Doctor',
+      body: 'Discover, install, verify logins and run live handshake probes for ACP agents across CLI, WebUI and Desktop.',
       href: '/acp',
-      linkLabel: 'See ACP',
+      linkLabel: 'Explore ACP',
+    },
+    {
+      title: 'ToolFlow v2 & Plugin Testing',
+      body: 'Call helper models and auto-parsed JSON tools inside QuickJS scripts, and test plugins end-to-end with @wrongstack/plugin-sdk/testing and api.appendUsage().',
+      href: '/plugins',
+      linkLabel: 'See plugins',
+    },
+    {
+      title: 'Terminal Protocols & Local GGUF',
+      body: 'OSC 7501 status, OSC 7577 signed resume, Windows Git Bash env transport, idle cache warming, mcp.schema.json and unloaded llama.cpp GGUF discovery.',
+      href: '/changelog',
+      linkLabel: 'Read 1.8.1 notes',
     },
   ],
 } as const;

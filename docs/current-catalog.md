@@ -6,7 +6,7 @@ tools in an individual session or verified external-service availability.
 
 ## Workspace packages
 
-49 packages, 2 applications, plus the private website.
+50 packages, 2 applications, plus the private website.
 
 | Package | Manifest | Publication |
 |---|---|---|
@@ -31,6 +31,7 @@ tools in an individual session or verified external-service availability.
 | `@wrongstack/hq-next` | [packages/hq-next/package.json](../packages/hq-next/package.json) | private |
 | `@wrongstack/kanban` | [packages/kanban/package.json](../packages/kanban/package.json) | private |
 | `@wrongstack/kanban-mcp` | [packages/kanban-mcp/package.json](../packages/kanban-mcp/package.json) | private |
+| `@wrongstack/loom` | [packages/loom/package.json](../packages/loom/package.json) | private |
 | `@wrongstack/mailbox-mcp` | [packages/mailbox-mcp/package.json](../packages/mailbox-mcp/package.json) | private |
 | `@wrongstack/mcp` | [packages/mcp/package.json](../packages/mcp/package.json) | private |
 | `@wrongstack/persistence` | [packages/persistence/package.json](../packages/persistence/package.json) | private |
@@ -70,7 +71,7 @@ tools in an individual session or verified external-service availability.
 
 ## Shell subcommands
 
-43 registered keys, 42 distinct handlers. Source: [packages/cli/src/subcommands/index.ts](../packages/cli/src/subcommands/index.ts).
+44 registered keys, 43 distinct handlers. Source: [packages/cli/src/subcommands/index.ts](../packages/cli/src/subcommands/index.ts).
 
 Launch aliases such as `webui`, `vibeui` and `resume` are normalized before
 this registry. Bench experiment actions are nested actions of `bench`.
@@ -95,6 +96,7 @@ this registry. Bench experiment actions are nested actions of `bench`.
 | `hq` | [packages/cli/src/subcommands/handlers/hq.ts](../packages/cli/src/subcommands/handlers/hq.ts) (`hqCmd`) | [Usage](subcommands/hq.md) |
 | `import-claude-code` | [packages/cli/src/subcommands/handlers/import-claude-code.ts](../packages/cli/src/subcommands/handlers/import-claude-code.ts) (`importClaudeCodeCmd`) | [Usage](subcommands/import-claude-code.md) |
 | `init` | [packages/cli/src/subcommands/handlers/init.ts](../packages/cli/src/subcommands/handlers/init.ts) (`initCmd`) | [Usage](subcommands/init.md) |
+| `loom` | [packages/cli/src/subcommands/handlers/loom.ts](../packages/cli/src/subcommands/handlers/loom.ts) (`loomCmd`) | [Usage](subcommands/../loom.md) |
 | `mailbox` | [packages/cli/src/subcommands/handlers/mailbox-serve.ts](../packages/cli/src/subcommands/handlers/mailbox-serve.ts) (`mailboxServeCmd`) | [Usage](subcommands/mailbox.md) |
 | `mcp` | [packages/cli/src/subcommands/handlers/mcp.ts](../packages/cli/src/subcommands/handlers/mcp.ts) (`mcpCmd`) | [Usage](subcommands/mcp.md) |
 | `modeldiag` | [packages/cli/src/subcommands/handlers/modeldiag.ts](../packages/cli/src/subcommands/handlers/modeldiag.ts) (`modeldiagCmd`) | [Usage](subcommands/modeldiag.md) |

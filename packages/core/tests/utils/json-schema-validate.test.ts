@@ -878,6 +878,58 @@ describe('json-schema-validate / coerceAgainstSchema', () => {
     expect(r.value).toEqual({ limit: 12, scope: [5], nested: { a: 1, b: true } });
     expect(validateAgainstSchema(r.value, schema).ok).toBe(true);
   });
+
+  it('skips a union branch whose result the enclosing schema rejects', () => {
+    // `true` coerces to "true" for the string branch, which satisfies that branch but not the
+    // enum; the array branch yields [true], the only value the whole schema accepts.
+    const schema: JSONSchema = {
+      anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'boolean' } }],
+      enum: [[true]],
+    };
+    const r = coerceAgainstSchema(true, schema);
+    expect(r.changed).toBe(true);
+    expect(r.value).toEqual([true]);
+    expect(validateAgainstSchema(r.value, schema).ok).toBe(true);
+  });
+
+  it('still takes the first branch that fits its own schema when the enclosing schema rejects every candidate', () => {
+    // Nothing satisfies the enum, so coercion keeps its earlier behavior (first valid branch)
+    // and leaves the rejection to the caller's final validation.
+    const schema: JSONSchema = {
+      anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'boolean' } }],
+      enum: ['never'],
+    };
+    const r = coerceAgainstSchema(true, schema);
+    expect(r.value).toBe('true');
+    expect(validateAgainstSchema(r.value, schema).ok).toBe(false);
+  });
+
+  it('applies container branches declared in `allOf` after wrapping a scalar into an array', () => {
+    // Regression (Chimera 73aa012d #4): the leaf conversion returned
+    // immediately, so `"5"` wrapped to `["5"]` and the `allOf` item coercion
+    // never ran, leaving a value revalidation rejects. `[5]` is the valid result.
+    const schema: JSONSchema = {
+      type: 'array',
+      allOf: [{ items: { type: 'integer' } }],
+    };
+    const r = coerceAgainstSchema('5', schema);
+    expect(r.changed).toBe(true);
+    expect(r.value).toEqual([5]);
+    expect(validateAgainstSchema(r.value, schema).ok).toBe(true);
+  });
+
+  it('validates a coerced union candidate against the whole oneOf, not just its branch', () => {
+    // Regression (Chimera 73aa012d #3): `"1"` became `1`, which matches the
+    // integer AND number branches, so `oneOf` (exactly one) rejects it. The
+    // string-array branch yields `["1"]`, the only value that satisfies the
+    // enclosing schema.
+    const schema = {
+      oneOf: [{ type: 'integer' }, { type: 'number' }, { type: 'array', items: { type: 'string' } }],
+    } as unknown as JSONSchema;
+    const r = coerceAgainstSchema('1', schema);
+    expect(r.changed).toBe(true);
+    expect(validateAgainstSchema(r.value, schema).ok).toBe(true);
+  });
 });
 
 // `type` arrays (the standard nullable form) and `items` outside `type: 'array'` were not checked at all,

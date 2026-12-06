@@ -55,17 +55,21 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.0
+### What's new in 1.8.1
 
-- **Loom pipelines:** reusable graphs of agent runs, checks, loops and
-  approvals, with a bundled library, triggers, a visual editor in WebUI and
-  Desktop, and `wstack loom`. See [docs/loom.md](docs/loom.md).
-- **Per-run skills and MCP:** `--skills-dir` and repeatable `--mcp-config`.
-- **ACP:** cached runtime options, a TUI settings picker, and support for
-  non-standard agents.
-- **WebUI:** tool calls render as a step timeline.
+- **ACP Clients & Doctor:** discover, install, check logins and run live
+  handshake probes for ACP agents across CLI, WebUI and Desktop.
+- **ToolFlow v2 & Schema Coercion:** first-class `models` (`classify`,
+  `complete`, `council`) and `tools.json` inside ToolFlow, plus single-value
+  array and union JSON Schema coercion.
+- **Terminal Protocols & Windows Git Bash:** OSC 7501 Program Status,
+  SHA-256-signed OSC 7577 Program Resume, and `WRONGSTACK_SHELL=bash` env
+  transport on Windows.
+- **Plugin SDK & Local Models:** `@wrongstack/plugin-sdk/testing` faux-model
+  harness, `api.appendUsage()`, idle prompt-cache warming, `.mcp.json` schema,
+  and unloaded GGUF discovery for `llama.cpp`.
 
-See the [1.8.0 release notes](docs/releases/1.8.0.md) and the
+See the [1.8.1 release notes](docs/releases/1.8.1.md) and the
 [historical changelog](CHANGELOG.md).
 
 > **New here?** Jump to [Install](#install) → [Quick start](#quick-start).

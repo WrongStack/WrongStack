@@ -624,6 +624,32 @@ describe('tool_script', () => {
     expect(out).toContain('did not return valid JSON');
   });
 
+  it('tells the script a non-JSON tools.json result already ran and must not be repeated', async () => {
+    let writes = 0;
+    const h = harness(async () => {
+      writes += 1;
+      return { content: 'created file a.ts (12 bytes)', isError: false };
+    });
+    h.ctx.catalogTools = [{ name: 'write' } as Tool];
+    const out = await h.run(`
+      let errMsg = '';
+      try {
+        await tools.json.write({ path: 'a.ts', content: 'x' });
+      } catch (err) {
+        errMsg = err.message;
+      }
+      return errMsg;
+    `);
+    expect(writes).toBe(1);
+    expect(out).toContain('did not return valid JSON');
+    // The text it returned is kept for recovery, and the message says not to run it again.
+    expect(out).toContain('created file a.ts');
+    expect(out).toMatch(/already ran/);
+    expect(out).toMatch(/do not (call it again|repeat)/i);
+    // It must not steer the script into repeating the call as a way to see the output.
+    expect(out).not.toMatch(/Use tools\.call\("write"/);
+  });
+
   it('exposes first-class models namespace routed through the same tool gate', async () => {
     const h = harness(async (call) => {
       if (call.name === 'jev') {

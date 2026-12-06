@@ -429,18 +429,29 @@ function coerceWalk(value: unknown, schema: JSONSchema, depth: number): Coercion
 
   const types = declaredTypes(schema);
 
+  let current = value;
+  let changed = false;
+
   // Leaf conversions (only when the current type does NOT already match any declared type).
   if (types.length > 0 && !types.some((t) => checkType(value, t))) {
+    let leafChanged = false;
     for (const candidate of types) {
       if (candidate === 'null') continue;
       const coerced = coerceToSingleType(value, candidate, schema, depth);
-      if (coerced.changed) return coerced;
+      if (coerced.changed) {
+        current = coerced.value;
+        changed = true;
+        leafChanged = true;
+        break;
+      }
     }
-    return { value, changed: false };
+    if (!leafChanged) return { value, changed: false };
+    // Fall through: a leaf conversion can leave work for the structural and
+    // combinator passes below. `{ type: 'array', allOf: [{ items: { type:
+    // 'integer' } }] }` wraps `"5"` to `["5"]` here, and the `allOf` branch then
+    // coerces the element to `[5]` — returning immediately left it as `["5"]`,
+    // which revalidation rejected.
   }
-
-  let current = value;
-  let changed = false;
 
   // Structural recursion (works with explicit `type`, multi-type arrays, or untyped schemas).
   if (isPlainObject(current) && schema.properties) {
@@ -474,7 +485,10 @@ function coerceWalk(value: unknown, schema: JSONSchema, depth: number): Coercion
 
   // Combinator recursion (`allOf` applies every branch; `anyOf`/`oneOf` picks
   // the first branch whose coerced output validates when the value does not
-  // already satisfy the combinator).
+  // already satisfy the combinator). A branch result the enclosing schema still
+  // rejects (an `enum`/`const` beside the union) is passed over for a later
+  // branch; if none satisfies the whole schema, the first branch-valid result is
+  // kept so the caller's final validation reports the rejection.
   if (Array.isArray(schema.allOf)) {
     for (const branch of schema.allOf) {
       const r = coerceWalk(current, branch, depth + 1);
@@ -491,13 +505,25 @@ function coerceWalk(value: unknown, schema: JSONSchema, depth: number): Coercion
     unionBranches.length > 0 &&
     !validateAgainstSchema(current, schema).ok
   ) {
+    let fallback: unknown;
+    let hasFallback = false;
     for (const branch of unionBranches) {
       const r = coerceWalk(current, branch, depth + 1);
-      if (r.changed && validateAgainstSchema(r.value, branch).ok) {
+      if (!r.changed || !validateAgainstSchema(r.value, branch).ok) continue;
+      if (validateAgainstSchema(r.value, schema).ok) {
         current = r.value;
         changed = true;
+        hasFallback = false;
         break;
       }
+      if (!hasFallback) {
+        fallback = r.value;
+        hasFallback = true;
+      }
+    }
+    if (hasFallback) {
+      current = fallback;
+      changed = true;
     }
   }
 

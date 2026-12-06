@@ -451,25 +451,34 @@ function detectAcpCommands(
     } else if (command === 'npx' || command === 'uvx') {
       if (!isOnPath(command)) continue;
       const descriptor = findAgentDescriptor(id);
-      const probes = new Set<string>([
-        ...(descriptor?.probe?.command ? [descriptor.probe.command] : []),
-        ...(descriptor?.binaryNames ?? []),
-      ]);
-      const hasBinary = [...probes].some((bin) => bin !== 'npx' && bin !== 'uvx' && isOnPath(bin));
-      const hasMarker = checkLocalMarkers && findLocalInstallMarker(id) !== null;
-      if (hasBinary || hasMarker) {
+      if (descriptor) {
+        const probes = new Set<string>([
+          ...(descriptor.probe?.command ? [descriptor.probe.command] : []),
+          ...(descriptor.binaryNames ?? []),
+        ]);
+        const hasBinary = [...probes].some(
+          (bin) => bin !== 'npx' && bin !== 'uvx' && isOnPath(bin),
+        );
+        const hasMarker = checkLocalMarkers && findLocalInstallMarker(id) !== null;
+        if (hasBinary || hasMarker) {
+          out.add(id);
+        }
+      } else if (live && (Object.hasOwn(live, id) || Object.hasOwn(live, listed))) {
+        // Registry-only agent with an on-demand package recipe. The launcher is
+        // already confirmed on PATH above, so the registry command is runnable
+        // without a separately installed binary or a local install marker.
+        // (A bundled descriptor keeps the stricter local-install checks.)
         out.add(id);
       }
     } else if (command) {
-      const descriptor = findAgentDescriptor(id);
-      const probes = new Set<string>([
-        command,
-        ...(descriptor?.probe?.command ? [descriptor.probe.command] : []),
-        ...(descriptor?.binaryNames ?? []),
-      ]);
-      const hasBinary = [...probes].some((bin) => bin !== 'npx' && bin !== 'uvx' && isOnPath(bin));
-      const hasMarker = checkLocalMarkers && findLocalInstallMarker(id) !== null;
-      if (hasBinary || hasMarker) {
+      // Direct launcher: resolution always spawns `command`, so that exact
+      // executable must resolve. An alternate binary (e.g. `agy_acp_server`
+      // while the ACP command is `agy`) or a bare install marker is not enough
+      // — advertising on that basis offered agents whose launch then failed.
+      // Vendor-managed installs are covered too: `agent-on-path` already adds
+      // their bin dirs (`~/.kimi-code/bin`, `~/.minimax/bin`, …) to the search,
+      // so an installed binary resolves by name.
+      if (isOnPath(command)) {
         out.add(id);
       }
     }

@@ -170,13 +170,19 @@ export function hasMeaningfulContent(content: Message['content']): boolean {
   for (const block of content) {
     if (!block || typeof block !== 'object') continue;
     if (block.type === 'text') {
-      if (block.text.trim().length > 0) return true;
+      // A block whose payload is missing or not a string (torn journal write,
+      // hand edit, older shape) carries nothing: classify it as empty instead
+      // of throwing. This runs on replayed journals OUTSIDE the loader's
+      // per-line catch, so a throw rejects the whole session load.
+      const text = typeof block.text === 'string' ? block.text : '';
+      if (text.trim().length > 0) return true;
       continue;
     }
     if (block.type === 'thinking') {
       // Signature-only thinking blocks are valid and required for replay;
       // blocks with neither text nor signature are provider-rejected noise.
-      if (block.thinking.trim().length > 0 || block.signature) return true;
+      const thinking = typeof block.thinking === 'string' ? block.thinking : '';
+      if (thinking.trim().length > 0 || block.signature) return true;
       continue;
     }
     // tool_use, tool_result, image, redacted_thinking, … — always meaningful.

@@ -98,4 +98,37 @@ describe('runAcpDoctor', () => {
     expect(text).toContain('ok (120ms)');
     expect(text).toContain('opencode auth login');
   });
+
+  it('does not widen an explicit self-agent request to every agent', async () => {
+    // Regression: `wstack acp doctor wrongstack` (this session's own agent id)
+    // enabled probing because one id was supplied; the self id was then filtered
+    // out, the empty list was read as "no filter", and the whole inventory was
+    // diagnosed instead of rejecting the uncheckable target.
+    const report = await runAcpDoctor({
+      env: {},
+      resolveCommandPath: (cmd) => (cmd === 'npx' ? '/usr/bin/npx' : null),
+      live: {
+        fetchedAt: new Date().toISOString(),
+        byId: {
+          opencode: { command: 'opencode', args: ['acp'] },
+        },
+        agents: [
+          {
+            id: 'opencode',
+            displayName: 'OpenCode',
+            vendor: 'community',
+            probe: { command: 'opencode', args: ['--version'] },
+            acp: { command: 'opencode', args: ['acp'] },
+            supports: { loadSession: true, promptImages: true, terminal: true, fs: true },
+            integration: 'native',
+            docs: 'https://opencode.ai',
+          },
+        ],
+      },
+      agentIds: ['wrongstack'],
+      probe: false,
+    });
+    expect(report.agents).toEqual([]);
+    expect(report.summary.total).toBe(0);
+  });
 });

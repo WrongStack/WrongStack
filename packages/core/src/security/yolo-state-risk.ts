@@ -185,6 +185,33 @@ export function hasWriteToAgentStateRoot(command: string): boolean {
     }
   }
 
+  // 8. GNU coreutils let `cp`, `mv` and `install` name their DESTINATION
+  //    DIRECTORY through an option: `-t DIR`, `--target-directory DIR` or
+  //    `--target-directory=DIR` (short-glued `-tDIR` included). The planted
+  //    name is the caller-chosen source basename, so the positional scans above
+  //    — which read the destination as the LAST operand — see only
+  //    `planted.json` in the cwd, and rule 5's option list does not know `-t`.
+  //    Judge the directory like an extraction target (rule 7): a write under the
+  //    root plants whatever name the caller picked, so a benign subtree such as
+  //    `cache/` stays silent while the root and the sensitive subtrees do not.
+  for (let i = 0; i < tokens.length; i++) {
+    const base = tokens[i]
+      ?.toLowerCase()
+      .replace(/^.*[\\/]/, '')
+      .replace(/\.exe$/, '');
+    if (base !== 'cp' && base !== 'mv' && base !== 'move' && base !== 'install') continue;
+    const args = commandSegment(tokens, i + 1);
+    for (let j = 0; j < args.length; j++) {
+      const arg = args[j] ?? '';
+      if (SHELL_OPERATORS.has(arg)) break;
+      const glued = /^(?:-t|--target-directory=)(.+)$/i.exec(arg)?.[1];
+      if (glued && resolvesInsideAgentStateRoot(glued)) return true;
+      if (!/^(?:-t|--target-directory)$/i.test(arg)) continue;
+      const next = args[j + 1];
+      if (next && !SHELL_OPERATORS.has(next) && resolvesInsideAgentStateRoot(next)) return true;
+    }
+  }
+
   return false;
 }
 

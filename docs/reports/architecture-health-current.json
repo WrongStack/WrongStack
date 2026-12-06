@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T17:21:14.095Z",
+  "generatedAt": "2026-12-06T17:39:13.974Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6947,
-    "testFiles": 6833,
-    "sourceLines": 1433370,
+    "sourceFiles": 6950,
+    "testFiles": 6838,
+    "sourceLines": 1434053,
     "workspaceEdges": 272,
-    "moduleEdges": 20579,
+    "moduleEdges": 20586,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -355,7 +355,7 @@
     {
       "name": "@wrongstack/contracts",
       "dir": "packages/contracts",
-      "sourceFiles": 138,
+      "sourceFiles": 139,
       "testFiles": 17,
       "workspaceDependencies": [
         "@wrongstack/kanban",
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 667,
-      "testFiles": 879,
+      "testFiles": 880,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 879
+          "testFiles": 880
         }
       ]
     },
@@ -456,7 +456,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 65,
-      "testFiles": 45,
+      "testFiles": 46,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -483,7 +483,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 45
+          "testFiles": 46
         }
       ]
     },
@@ -676,7 +676,7 @@
       "name": "@wrongstack/mcp",
       "dir": "packages/mcp",
       "sourceFiles": 76,
-      "testFiles": 128,
+      "testFiles": 129,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -690,7 +690,7 @@
         {
           "path": "packages/mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 128
+          "testFiles": 129
         }
       ]
     },
@@ -834,8 +834,8 @@
     {
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
-      "sourceFiles": 161,
-      "testFiles": 167,
+      "sourceFiles": 163,
+      "testFiles": 169,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -849,7 +849,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 167
+          "testFiles": 169
         }
       ]
     },
@@ -15788,6 +15788,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/security/yolo-state-risk-target-directory.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/security/yolo-worktree-remove-force.test.ts",
         "projects": [
           "root-node"
@@ -17955,6 +17961,12 @@
       },
       {
         "file": "packages/core/tests/wiring/proxy-rewrite.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/fleet/tests/acp-detect-spawn-gate.test.ts",
         "projects": [
           "root-node"
         ]
@@ -21351,6 +21363,12 @@
       },
       {
         "file": "packages/mcp/tests/mcp-reconnect-timeout-overflow.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/mcp-schema.test.ts",
         "projects": [
           "root-node"
         ]
@@ -24908,6 +24926,12 @@
         ]
       },
       {
+        "file": "packages/providers/tests/local-gguf-discovery.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/providers/tests/local-llm-presets.test.ts",
         "projects": [
           "root-node"
@@ -25227,6 +25251,12 @@
       },
       {
         "file": "packages/providers/tests/prompt-cache-probe.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/prompt-cache-warmer.test.ts",
         "projects": [
           "root-node"
         ]
@@ -43856,8 +43886,8 @@
     },
     {
       "file": "packages/contracts/src/types/index.ts",
-      "lines": 729,
-      "relativeImports": 78
+      "lines": 738,
+      "relativeImports": 79
     },
     {
       "file": "packages/coordination/src/agent-monitor.ts",

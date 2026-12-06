@@ -122,6 +122,13 @@ export {
   onLeaseWanted,
   setLeasedCredentials,
 } from './leased-credentials.js';
+export {
+  type DiscoveredGgufModel,
+  type DiscoverLocalGgufOptions,
+  discoverLocalGgufModels,
+  type GgufModelSource,
+  mergeDiscoveredGgufModels,
+} from './local-gguf-discovery.js';
 export { MiniMaxProvider, type MiniMaxProviderOptions } from './minimax.js';
 export {
   type BuildBodyContext,
@@ -182,9 +189,6 @@ export { googleWireFormat } from './presets/google.js';
 export { lmstudioWireFormat, ollamaWireFormat, vllmWireFormat } from './presets/local-llm.js';
 export { mistralWireFormat } from './presets/mistral.js';
 export { openaiWireFormat } from './presets/openai.js';
-// The probe's two pure functions are exported so a caller outside this package
-// can answer "did the prefix survive this turn" against captured wire bodies —
-// the recorder itself stays opt-in and internal.
 export {
   type CacheProbeDiff,
   type CacheProbeFingerprint,
@@ -193,6 +197,15 @@ export {
   isCacheProbeEnabled,
   resetCacheProbeState,
 } from './prompt-cache-probe.js';
+// The probe's two pure functions are exported so a caller outside this package
+// can answer "did the prefix survive this turn" against captured wire bodies —
+// the recorder itself stays opt-in and internal.
+export {
+  createPromptCacheWarmer,
+  type PromptCacheWarmEvent,
+  type PromptCacheWarmerHandle,
+  type PromptCacheWarmerOptions,
+} from './prompt-cache-warmer.js';
 export type { OAuthRefreshedTokens, ProviderLiveModel } from './provider-account-types.js';
 export {
   authProfileAliasError,

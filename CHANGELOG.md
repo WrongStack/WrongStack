@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] — 2026-12-06
+
+ACP Clients & Doctor, ToolFlow v2 (`models` & `tools.json`), OSC 7501/7577
+terminal protocols, `@wrongstack/plugin-sdk/testing`, `api.appendUsage()`,
+Windows Git Bash env transport, idle prompt-cache warming, `.mcp.json` schema,
+and unloaded local GGUF model discovery.
+See the [full release notes](docs/releases/1.8.1.md).
+
+### Added
+
+- **ACP Clients & ACP Doctor:** discover, install, check logins and run live
+  handshake probes across CLI, WebUI and Desktop.
+- **ToolFlow v2 & schema coercion:** `models` global (`available`, `classify`,
+  `complete`, `council`), `tools.json` auto-parse shortcuts, and expanded JSON
+  Schema coercion (single-value-to-array wrapping, multi-type nullable schemas,
+  `anyOf`/`oneOf`/`allOf`).
+- **Terminal protocols:** OSC 7501 Program Status (live `working`/`idle` plus
+  `blocked` for tool confirmations, MCP re-auth and `PluginPromptModal`
+  `blockedKind`) and OSC 7577 SHA-256-authenticated Program Resume with
+  `OSC7577_TOKEN` isolation.
+- **Plugin SDK:** `@wrongstack/plugin-sdk/testing` (`createPluginTestHarness`,
+  `FauxProvider`, hot-reload) and `api.appendUsage()` with context-snapshot
+  preservation.
+- **Windows Git Bash:** `WRONGSTACK_SHELL=bash|git-bash` with
+  `commandTransport: 'env'` (`WRONGSTACK_SHELL_COMMAND`).
+- **Prompt cache & local models:** idle `createPromptCacheWarmer`, granular
+  `TranscriptNoticesConfig`, official `@wrongstack/mcp/schemas/mcp.schema.json`,
+  and `discoverLocalGgufModels()` integrated into `llamacpp` auto-discovery.
+- **Loom:** live run progress, run prune, child-run view and lease/trigger
+  hardening.
+
+### Fixed
+
+- Evidence-audit fixes (F3030–F3072) across Loom, ACP, Goal, WebUI server,
+  Requirement Intake and Telegram, plus Loom template scope and prototype
+  guards.
+- Desktop side-by-side diff pairing and line comments, WebUI focus trap
+  skipping hidden elements, Kanban `file-matches` verb stripping, and
+  surrogate-pair-safe truncation in providers and codebase index.
+
 ## [1.8.0] — 2026-12-06
 
 Loom agent pipelines: reusable graphs of agent runs, checks, loops and

@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1069,
+      "files": 1070,
       "typeOnly": 80,
-      "runtimeOrMixed": 1025
+      "runtimeOrMixed": 1026
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -15846,6 +15846,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/mcp/src/wrap-tool.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/mcp/tests/mcp-schema.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

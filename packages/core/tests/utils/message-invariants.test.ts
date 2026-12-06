@@ -257,4 +257,34 @@ describe('hasMeaningfulContent', () => {
     expect(hasMeaningfulContent([{ type: 'thinking', thinking: '', signature: 's' }])).toBe(true);
     expect(hasMeaningfulContent([{ type: 'thinking', thinking: '' }])).toBe(false);
   });
+
+  it('classifies a block whose payload is missing or not a string as empty', () => {
+    // A torn journal write, a hand edit or an older shape can leave a text or
+    // thinking block without its payload. `isReplayableMessage` admits such a
+    // block (it only requires a string `type`), and the replay repair pass runs
+    // OUTSIDE the loader's per-line catch — a throw there rejects the whole
+    // session load instead of skipping the damaged event.
+    const textless = [{ type: 'text' }] as unknown as Message['content'];
+    const nonStringText = [{ type: 'text', text: 42 }] as unknown as Message['content'];
+    const thinkingless = [{ type: 'thinking' }] as unknown as Message['content'];
+    const nullThinking = [
+      { type: 'thinking', thinking: null },
+    ] as unknown as Message['content'];
+    const signatureOnly = [{ type: 'thinking', signature: 's' }] as unknown as Message['content'];
+
+    expect(hasMeaningfulContent(textless)).toBe(false);
+    expect(hasMeaningfulContent(nonStringText)).toBe(false);
+    expect(hasMeaningfulContent(thinkingless)).toBe(false);
+    expect(hasMeaningfulContent(nullThinking)).toBe(false);
+    // A signature still makes a thinking block meaningful for replay.
+    expect(hasMeaningfulContent(signatureOnly)).toBe(true);
+  });
+
+  it('repairs a damaged message instead of throwing', () => {
+    const damaged = { role: 'user', content: [{ type: 'text' }] } as unknown as Message;
+    const repaired = repairToolUseAdjacency([damaged]);
+    expect(repaired.report.changed).toBe(true);
+    expect(repaired.report.removedMessages).toBe(1);
+    expect(repaired.messages).toHaveLength(0);
+  });
 });

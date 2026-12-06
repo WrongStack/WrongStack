@@ -185,10 +185,36 @@ export async function runAcpDoctor(opts: RunAcpDoctorOptions = {}): Promise<AcpD
     includeNotInstalled: true,
   });
 
-  const requestedIds = (opts.agentIds ?? [])
+  const requestedRaw = (opts.agentIds ?? []).filter((id) => id.trim().length > 0);
+  const requestedIds = requestedRaw
     .map((id) => canonicalAcpAgentId(id.trim().toLowerCase()))
     .filter((id) => id.length > 0 && !isSelfAcpAgentId(id));
+  // An OMITTED list (`agentIds` undefined or all-blank) means "every agent".
+  // An EXPLICIT list that resolves to nothing after dropping self/blank ids
+  // means the caller asked for something we don't check — `wstack acp doctor
+  // wrongstack` names this session's own agent. Collapsing that to `null` (all
+  // agents) turned a targeted request into probing the whole inventory.
   const requestedSet = requestedIds.length > 0 ? new Set(requestedIds) : null;
+  if (requestedRaw.length > 0 && requestedSet === null) {
+    // Nothing the caller named is checkable here — return an empty report
+    // rather than silently widening to every agent.
+    return {
+      checkedAt: new Date().toISOString(),
+      environment,
+      agents: [],
+      summary: {
+        total: 0,
+        installed: 0,
+        ready: 0,
+        needsLogin: 0,
+        notInstalled: 0,
+        healthy: 0,
+        warnings: 0,
+        errors: 0,
+        probed: 0,
+      },
+    };
+  }
 
   const selected = requestedSet
     ? discovered.filter((entry) => requestedSet.has(entry.id))

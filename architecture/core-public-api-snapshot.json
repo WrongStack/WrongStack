@@ -1207,7 +1207,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime security subsystem",
       "sourceFiles": 40,
-      "sourceLines": 10435
+      "sourceLines": 10462
     },
     {
       "directory": "session-catalog",
@@ -1256,7 +1256,7 @@
       "classification": "kernel primitive",
       "intendedOwner": "split dependency-free primitives from concrete helpers",
       "sourceFiles": 98,
-      "sourceLines": 16529
+      "sourceLines": 16561
     },
     {
       "directory": "vcs",

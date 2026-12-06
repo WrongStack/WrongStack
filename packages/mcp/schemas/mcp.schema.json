@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wrongstack.com/schemas/mcp.schema.json",
+  "title": "WrongStack MCP Configuration (.mcp.json)",
+  "description": "Schema for project and user Model Context Protocol (MCP) server definitions.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "JSON Schema URL for editor validation and autocompletion."
+    },
+    "mcpServers": {
+      "type": "object",
+      "description": "Map of server name to MCP server configuration.",
+      "additionalProperties": {
+        "$ref": "#/$defs/mcpServer"
+      }
+    }
+  },
+  "required": ["mcpServers"],
+  "additionalProperties": false,
+  "$defs": {
+    "mcpServer": {
+      "type": "object",
+      "description": "A single stdio, SSE, or streamable-HTTP MCP server entry.",
+      "properties": {
+        "transport": {
+          "type": "string",
+          "enum": ["stdio", "sse", "http", "streamable-http"],
+          "description": "Transport protocol. Inferred from `command` (stdio) or `url` (streamable-http) when omitted."
+        },
+        "protocol": {
+          "type": "string",
+          "enum": ["2025-03-26", "2025-06-18", "2026-07-28"],
+          "description": "Optional explicit MCP protocol revision (e.g. `2026-07-28` for stateless MCP servers)."
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Executable to spawn for stdio MCP servers."
+        },
+        "args": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Command-line arguments passed to `command`."
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Environment variables injected into the stdio server process (supports `${VAR}` expansion)."
+        },
+        "cwd": {
+          "type": "string",
+          "description": "Working directory for stdio MCP servers."
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Endpoint URL for SSE or streamable-HTTP MCP servers."
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "HTTP headers sent with remote MCP requests (supports `${VAR}` expansion)."
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Set to false to keep the entry configured without starting it."
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 100,
+          "description": "Default request timeout in milliseconds."
+        },
+        "toolTimeoutMs": {
+          "type": "integer",
+          "minimum": 100,
+          "description": "Per-tool call timeout in milliseconds."
+        },
+        "startupTimeoutMs": {
+          "type": "integer",
+          "minimum": 100,
+          "description": "Maximum startup/handshake time in milliseconds."
+        },
+        "maxRestarts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum automatic restart attempts on unexpected exit."
+        }
+      },
+      "anyOf": [
+        { "required": ["command"] },
+        { "required": ["url"] }
+      ],
+      "additionalProperties": true
+    }
+  }
+}

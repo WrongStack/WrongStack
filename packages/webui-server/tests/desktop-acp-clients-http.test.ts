@@ -21,23 +21,22 @@ describe('Desktop ACP client inventory', () => {
     detect.mockClear();
   });
 
-  async function serve(desktopAcpClients: boolean) {
+  async function serve(desktopAcpClients: boolean, tokenless = false) {
     server = createHttpServer({
       host: '127.0.0.1',
       distDir: '/unused',
-      apiToken: 'fixture-token',
-      requireToken: true,
+      ...(tokenless ? {} : { apiToken: 'fixture-token', requireToken: true }),
       desktopAcpClients,
     });
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Expected a TCP listener');
-    return `http://127.0.0.1:${address.port}/api/desktop/acp-clients`;
+    return `http://127.0.0.1:${address.port}`;
   }
 
   it('returns the local inventory only after the Desktop token is accepted', async () => {
-    const url = await serve(true);
+    const url = `${await serve(true)}/api/desktop/acp-clients`;
     expect((await fetch(url)).status).toBe(401);
     expect(detect).not.toHaveBeenCalled();
     const response = await fetch(url, { headers: { 'X-WS-Token': 'fixture-token' } });
@@ -51,8 +50,31 @@ describe('Desktop ACP client inventory', () => {
   });
 
   it('keeps the endpoint unavailable to the ordinary WebUI', async () => {
-    const url = await serve(false);
+    const url = `${await serve(false)}/api/desktop/acp-clients`;
     expect((await fetch(url, { headers: { 'X-WS-Token': 'fixture-token' } })).status).toBe(404);
+    expect(detect).not.toHaveBeenCalled();
+  });
+
+  // The ACP routes can install agents and rewrite the ACP config, so they stay closed on a
+  // server that holds no token, even on loopback. The shipped server always provisions one
+  // (`resolveAuthToken` generates it), so this only affects a direct `createHttpServer` caller.
+  it('fails closed on every desktop ACP route when the server holds no token', async () => {
+    const base = await serve(true, true);
+    for (const [method, path] of [
+      ['GET', '/api/desktop/acp-clients'],
+      ['GET', '/api/desktop/acp-agents'],
+      ['GET', '/api/desktop/acp-doctor'],
+      ['GET', '/api/desktop/acp-config'],
+      ['POST', '/api/desktop/acp-agents/install'],
+    ] as const) {
+      const res = await fetch(`${base}${path}`, {
+        method,
+        ...(method === 'POST' ? { body: '{}' } : {}),
+        headers: { 'X-WS-Token': '' },
+      });
+      // 404 (route hidden) for reads; an origin-less POST is refused before routing (401).
+      expect([401, 404], `${method} ${path}`).toContain(res.status);
+    }
     expect(detect).not.toHaveBeenCalled();
   });
 });

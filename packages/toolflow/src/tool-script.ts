@@ -399,7 +399,7 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
                   const preview = result.content.slice(0, 120).replace(/\s+/g, ' ').trim();
                   settle(
                     false,
-                    `Tool "${name}" did not return valid JSON (preview: ${JSON.stringify(preview)}). Use tools.call("${name}", ...) for plain text output.`,
+                    `Tool "${name}" did not return valid JSON (preview: ${JSON.stringify(preview)}). The tool already ran; do not call it again, because repeating a mutating tool can duplicate its effects. Use the preview above, or call tools.call("${name}", ...) in a later script only if it is safe to run again.`,
                   );
                 }
               }

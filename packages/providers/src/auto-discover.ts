@@ -11,6 +11,7 @@ import { mapCompatibleModel } from './auto-discover-model-map.js';
 import { fetchCopilotModels } from './github-copilot-models.js';
 import { copilotBaseUrlFromToken } from './github-copilot-token.js';
 import { isLeasedEntry } from './leased-credentials.js';
+import { discoverLocalGgufModels, mergeDiscoveredGgufModels } from './local-gguf-discovery.js';
 import {
   CODEX_BASE_URL,
   CODEX_ORIGINATOR,
@@ -413,6 +414,10 @@ export async function discoverOpenAICompatibleModels(
         opts.accountCatalog && entry.type === 'model' ? { ...entry, type: undefined } : entry,
       );
       if (mapped) models[mapped.id] = mapped;
+    }
+    if (providerId === 'llamacpp' || providerId === 'llama-cpp') {
+      const unloaded = await discoverLocalGgufModels().catch(() => []);
+      mergeDiscoveredGgufModels(models, unloaded);
     }
     if (Object.keys(models).length === 0 && !opts.accountCatalog) {
       opts.onFailure?.('model catalog contains no compatible models');
