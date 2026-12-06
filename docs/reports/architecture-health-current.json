@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T02:00:21.976Z",
+  "generatedAt": "2026-12-06T02:48:46.909Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6931,
-    "testFiles": 6815,
+    "testFiles": 6816,
     "sourceLines": 1426670,
     "workspaceEdges": 272,
     "moduleEdges": 20526,
@@ -1142,7 +1142,7 @@
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
       "sourceFiles": 530,
-      "testFiles": 520,
+      "testFiles": 521,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1171,7 +1171,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 520
+          "testFiles": 521
         }
       ]
     },
@@ -31611,6 +31611,12 @@
       },
       {
         "file": "packages/tools/tests/wrongindex-wire-contract.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/acp-settings-picker-render.test.tsx",
         "projects": [
           "root-node"
         ]
