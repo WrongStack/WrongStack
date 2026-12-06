@@ -31,6 +31,27 @@ import { SessionPanel } from './SessionPanel';
 import { SkillsList } from './SkillsList';
 import { StoryWidget } from './StoryWidget';
 
+/**
+ * A focus-trap candidate must be reachable by keyboard: not hidden from AT by
+ * itself or an ancestor, and not hidden by CSS (`display:none` anywhere up the
+ * tree, or `visibility:hidden`/`collapse`). Checking the computed style also
+ * keeps position:fixed elements (offsetParent === null) eligible.
+ */
+export function isFocusTrapCandidate(element: HTMLElement): boolean {
+  if (element.closest('[hidden], [aria-hidden="true"]')) return false;
+  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (
+      style.display === 'none' ||
+      style.visibility === 'hidden' ||
+      style.visibility === 'collapse'
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function SidePanel() {
   const activeActivity = useUIStore((s) => s.activeActivity);
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
@@ -71,9 +92,7 @@ export function SidePanel() {
         panel.querySelectorAll<HTMLElement>(
           'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
         ),
-      ).filter(
-        (element) => element.getAttribute('aria-hidden') !== 'true' && !element.closest('[hidden]'),
-      );
+      ).filter(isFocusTrapCandidate);
       if (focusables.length === 0) return;
       const first = focusables[0] as HTMLElement;
       const last = focusables[focusables.length - 1] as HTMLElement;

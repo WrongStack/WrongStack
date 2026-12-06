@@ -20,7 +20,7 @@ vi.mock('@/i18n', () => ({
   useAppTranslation: () => ({ t: (key: string) => key }),
 }));
 
-import { SidePanel } from '../../src/components/SidePanel/index.js';
+import { isFocusTrapCandidate, SidePanel } from '../../src/components/SidePanel/index.js';
 import { useUIStore } from '../../src/stores/index.js';
 
 describe('SidePanel mobile dialog', () => {
@@ -54,7 +54,7 @@ describe('SidePanel mobile dialog', () => {
       ...dialog.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       ),
-    ].filter((element) => !element.closest('[hidden]'));
+    ].filter(isFocusTrapCandidate);
     const first = focusables[0] as HTMLElement;
     const last = focusables[focusables.length - 1] as HTMLElement;
 
@@ -65,5 +65,25 @@ describe('SidePanel mobile dialog', () => {
     first.focus();
     fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
     expect(document.activeElement).toBe(last);
+  });
+
+  it('rejects focusables hidden by CSS or by a hidden/aria-hidden ancestor', () => {
+    const root = document.createElement('div');
+    root.innerHTML = [
+      '<button id="visible">visible</button>',
+      '<button id="display" style="display:none">display</button>',
+      '<button id="visibility" style="visibility:hidden">visibility</button>',
+      '<div hidden><button id="hidden-attr">hidden</button></div>',
+      '<div aria-hidden="true"><button id="aria">aria</button></div>',
+    ].join('');
+    document.body.append(root);
+    const get = (id: string) => root.querySelector(`#${id}`) as HTMLElement;
+
+    expect(isFocusTrapCandidate(get('visible'))).toBe(true);
+    expect(isFocusTrapCandidate(get('display'))).toBe(false);
+    expect(isFocusTrapCandidate(get('visibility'))).toBe(false);
+    expect(isFocusTrapCandidate(get('hidden-attr'))).toBe(false);
+    expect(isFocusTrapCandidate(get('aria'))).toBe(false);
+    root.remove();
   });
 });

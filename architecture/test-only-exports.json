@@ -2196,6 +2196,9 @@
       "LOCKED_YOLO_CONFIRM_KINDS",
       "YOLO_CONFIRM_KINDS"
     ],
+    "packages/webui/src/components/SidePanel/index.tsx": [
+      "isFocusTrapCandidate"
+    ],
     "packages/webui/src/components/SidePanel/SessionPanel.tsx": [
       "ElapsedValue"
     ],

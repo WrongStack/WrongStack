@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T17:11:33.462Z",
+  "generatedAt": "2026-12-06T17:13:29.050Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 52,
     "sourceFiles": 6937,
     "testFiles": 6828,
-    "sourceLines": 1429599,
+    "sourceLines": 1429618,
     "workspaceEdges": 272,
     "moduleEdges": 20536,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 28,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1109
+    "testOnlyExports": 1110
   },
   "errors": [],
   "packageCycles": [],
@@ -48442,6 +48442,10 @@
     {
       "file": "packages/webui/src/components/SettingsPanel/YoloConfirmList.tsx",
       "name": "YOLO_CONFIRM_KINDS"
+    },
+    {
+      "file": "packages/webui/src/components/SidePanel/index.tsx",
+      "name": "isFocusTrapCandidate"
     },
     {
       "file": "packages/webui/src/components/SidePanel/SessionPanel.tsx",
