@@ -376,6 +376,18 @@ function buildNeighborExportsMap(
   return result;
 }
 
+/**
+ * Cut `text` to at most `limit` UTF-16 code units without splitting a surrogate
+ * pair. A lone half is not well-formed Unicode: it is silently replaced by
+ * U+FFFD at every UTF-8 boundary (request body, SQLite, the model's tokenizer),
+ * so the model would read a character the file does not contain.
+ */
+function sliceAtCodePoint(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  const end = limit > 0 && /[\uD800-\uDBFF]/.test(text[limit - 1]!) ? limit - 1 : limit;
+  return text.slice(0, end);
+}
+
 /** Summarise one file and write it. Returns 'skipped' when nothing was stored. */
 async function summariseOne(
   store: IndexStore,
@@ -406,7 +418,7 @@ async function summariseOne(
     file: relativeOf(file),
     absolutePath: file,
     language: detectLang(file) ?? '',
-    source: truncated ? source.slice(0, MAX_SOURCE_CHARS) : source,
+    source: truncated ? sliceAtCodePoint(source, MAX_SOURCE_CHARS) : source,
     truncated,
     declarations,
     ...(neighborExports !== undefined && neighborExports.length > 0 ? { neighborExports } : {}),
@@ -423,7 +435,7 @@ async function summariseOne(
     file,
     contentHash: hashByFile.get(file) ?? '',
     signatureHash: store.getFileStructuralFingerprint(file),
-    summary: summary.slice(0, MAX_SUMMARY_CHARS),
+    summary: sliceAtCodePoint(summary, MAX_SUMMARY_CHARS),
     cruxStart: crux.start,
     cruxEnd: crux.end,
     state: 'ready',
@@ -524,7 +536,7 @@ async function deriveSubsystems(
     subsystems.push({
       id: name,
       name,
-      summary: summary.slice(0, MAX_SUMMARY_CHARS),
+      summary: sliceAtCodePoint(summary, MAX_SUMMARY_CHARS),
       memberFiles: files.map((f) => f.file),
       model: result?.model ?? '',
       updatedAt: Date.now(),

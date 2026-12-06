@@ -60,7 +60,15 @@ export function sanitizeSurrogates(text: string): string {
 export function truncate(text: string, limit: number): string {
   if (text.length <= limit) return text;
   const half = Math.floor(limit / 2);
-  return `${text.substring(0, half)}\n... [TRUNCATED] ...\n${text.substring(text.length - half)}`;
+  // Never cut through a surrogate pair: a lone half is ill-formed UTF-16 and
+  // gets rejected (or mangled to U+FFFD) when the request body is serialized.
+  let headEnd = half;
+  const lastHead = text.charCodeAt(headEnd - 1);
+  if (headEnd > 0 && lastHead >= 0xd800 && lastHead <= 0xdbff) headEnd -= 1;
+  let tailStart = text.length - half;
+  const firstTail = text.charCodeAt(tailStart);
+  if (tailStart < text.length && firstTail >= 0xdc00 && firstTail <= 0xdfff) tailStart += 1;
+  return `${text.substring(0, headEnd)}\n... [TRUNCATED] ...\n${text.substring(tailStart)}`;
 }
 
 const KIRO_TOOL_USE_ID_PATTERN = /^[a-zA-Z0-9_.:-]{1,64}$/;
