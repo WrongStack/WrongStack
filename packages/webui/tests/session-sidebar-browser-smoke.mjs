@@ -105,11 +105,11 @@ try {
       .evaluateAll((nodes) => nodes.map((node) => node.dataset.sessionSection));
   await page
     .getByRole('button', { name: 'Drag Quick actions' })
-    .dragTo(page.locator('[data-session-section="stats"]'));
+    .dragTo(page.getByRole('button', { name: 'Session', exact: true }));
   assert.deepEqual((await order()).slice(0, 4), ['agents', 'workspace', 'stats', 'actions']);
   await page
     .getByRole('button', { name: 'Drag Quick actions' })
-    .dragTo(page.locator('[data-session-section="workspace"]'));
+    .dragTo(page.getByRole('button', { name: 'Workspace', exact: true }));
   assert.deepEqual((await order()).slice(0, 3), ['agents', 'actions', 'workspace']);
   await page.getByRole('button', { name: 'Drag Session', exact: true }).focus();
   await page.keyboard.press('ArrowUp');
@@ -128,6 +128,10 @@ try {
   await page.waitForTimeout(350);
   await page.screenshot({ path: path.join(out, 'desktop-dark.png') });
   await page.setViewportSize({ width: 390, height: 844 });
+  for (const name of ['Move Workspace up', 'Move Workspace down']) {
+    const box = await page.getByRole('button', { name, exact: true }).boundingBox();
+    assert(box && box.width >= 44 && box.height >= 44, `${name} needs a 44px touch target`);
+  }
   await page.getByRole('button', { name: 'Move Workspace up' }).tap();
   assert.deepEqual((await order()).slice(0, 4), ['agents', 'actions', 'workspace', 'stats']);
   await page.screenshot({ path: path.join(out, 'mobile.png') });

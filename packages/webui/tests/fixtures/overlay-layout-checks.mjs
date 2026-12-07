@@ -132,8 +132,10 @@ export async function checkOverlayLayout(browser, base, output, errors) {
               size.content <= size.width + 1,
               `EXPECTED notification actions to fit; ACTUAL ${JSON.stringify(size)}`,
             );
-            const last = menu.getByRole('list').getByRole('menuitem').last();
-            await menu.getByRole('list').evaluate((el) => {
+            const notifications = menu.getByRole('group', { name: 'Notifications', exact: true });
+            const items = notifications.getByRole('menuitem');
+            const last = items.last();
+            await notifications.evaluate((el) => {
               el.scrollTop = el.scrollHeight;
             });
             const button = last.getByRole('button', { name: 'Remove notification', exact: true });
@@ -147,9 +149,9 @@ export async function checkOverlayLayout(browser, base, output, errors) {
               reachable,
               'EXPECTED last notification action reachable; ACTUAL menu list clipped',
             );
-            const count = await menu.getByRole('list').getByRole('menuitem').count();
+            const count = await items.count();
             await button.click();
-            await expect(menu.getByRole('list').getByRole('menuitem')).toHaveCount(count - 1);
+            await expect(items).toHaveCount(count - 1);
           });
           await page.keyboard.press('Escape');
         }

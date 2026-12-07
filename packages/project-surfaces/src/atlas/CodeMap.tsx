@@ -437,16 +437,16 @@ function CodeMapInner(): React.ReactElement {
       {/* Nothing read: the tree and the canvas each announced the failure while the map
           controls, legend, inspector and zero counters stayed live. One panel says it. */}
       {failed ? (
-        <div className="flex min-h-0 flex-1 items-start justify-center p-8">
+        <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-4 sm:p-8">
           <div
             role="alert"
-            className="flex max-w-lg flex-col items-center gap-3 border bg-card px-6 py-6 text-center"
+            className="flex w-full min-w-0 max-w-lg flex-col items-center gap-3 border bg-card p-4 text-center sm:p-6"
           >
             {error && <CodeMapLoadProblem error={error} />}
             <button
               type="button"
               onClick={retry}
-              className="flex items-center gap-1.5 border px-2.5 py-1 text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-11 items-center gap-1.5 border px-3 py-1 text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <RotateCw className="h-3 w-3" />
               {t('activity:codeMap.retry', { defaultValue: 'Retry' })}

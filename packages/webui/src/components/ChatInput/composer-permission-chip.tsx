@@ -101,6 +101,7 @@ export function ComposerPermissionChip({
   // An ACP agent whose mode has not been read in this tab may be skipping its own prompts:
   // never show that as safe.
   const unknown = acpAgentId !== undefined && mode === undefined;
+  const tone = risk ?? (unknown ? 'caution' : undefined);
   const Icon =
     risk === 'danger'
       ? ShieldOff
@@ -172,8 +173,8 @@ export function ComposerPermissionChip({
         }}
         className={cn(
           'inline-flex min-w-0 max-w-[16rem] items-center gap-1.5 border px-2 py-1.5 text-xs transition-colors',
-          risk
-            ? TONE[risk]
+          tone
+            ? TONE[tone]
             : 'border-border/50 bg-card/50 text-muted-foreground hover:border-primary/30 hover:bg-accent/50 hover:text-foreground',
         )}
       >

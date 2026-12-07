@@ -144,6 +144,7 @@
       "saveConfigHint": "Anbieter und Modell gespeichert. Chatten Sie, wann Sie bereit sind."
     },
     "card": {
+      "apiKeyLabel": "API-Schlüssel für {{provider}}",
       "keySaved": "Schlüssel gespeichert",
       "save": "Speichern",
       "getKey": "API-Schlüssel abrufen"

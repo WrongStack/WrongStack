@@ -1,13 +1,22 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { expect } from '@playwright/test';
+import { resolveProviderBrand } from '../../../project-surfaces/src/lib/provider-brand.ts';
+import { DEFAULT_POPULAR_PROVIDERS } from '../../src/components/SetupScreen/popular-providers.ts';
 import { assertSquareCorners } from './square-corner-check.mjs';
+
+const providerCount = DEFAULT_POPULAR_PROVIDERS.length;
+const logoCount = DEFAULT_POPULAR_PROVIDERS.filter(({ id }) => resolveProviderBrand(id)).length;
 
 export async function checkProviderBrands(browser, base, output, errors) {
   const results = [];
   for (const theme of ['light', 'dark']) {
     for (const width of [1440, 390, 320]) {
-      const page = await browser.newPage({ viewport: { width, height: 1080 }, colorScheme: theme });
+      const page = await browser.newPage({
+        viewport: { width, height: 1080 },
+        colorScheme: theme,
+        hasTouch: width < 640,
+      });
       const externalImages = [];
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('request', (request) => {
@@ -19,21 +28,28 @@ export async function checkProviderBrands(browser, base, output, errors) {
       });
       await page.goto(`${base}?theme=${theme}&provider-brands=1`);
       const cards = page.getByTestId('provider-key-cards');
-      await expect(cards.locator('[data-provider-brand]')).toHaveCount(16);
+      await expect(cards.locator('[data-provider-brand]')).toHaveCount(providerCount);
+      await expect(cards.locator('img')).toHaveCount(logoCount);
       await expect
         .poll(() =>
           cards
             .locator('img')
-            .evaluateAll(
-              (images) =>
-                images.length === 16 &&
-                images.every((image) => image.complete && image.naturalWidth > 0),
+            .evaluateAll((images) =>
+              images.every((image) => image.complete && image.naturalWidth > 0),
             ),
         )
         .toBe(true);
-      await expect(cards.locator('[data-provider-brand="custom"]')).toHaveCount(0);
+      await expect(cards.locator('[data-provider-brand="custom"] svg')).toHaveCount(
+        providerCount - logoCount,
+      );
       await assertSquareCorners(page);
-      const input = cards.locator('input[type="password"]').first();
+      const input = cards.getByLabel('API key for OpenAI', { exact: true });
+      await expect(input).toBeVisible();
+      if (width < 640) {
+        const save = input.locator('..').getByRole('button', { name: 'Save', exact: true });
+        assert((await input.boundingBox()).height >= 44 && (await save.boundingBox()).height >= 44);
+        await expect(input).toHaveCSS('font-size', '16px');
+      }
       await input.fill('visual-fixture-not-a-real-key');
       await expect(input).toHaveValue('visual-fixture-not-a-real-key');
       await input.clear();
@@ -47,7 +63,9 @@ export async function checkProviderBrands(browser, base, output, errors) {
       });
       const settings = page.getByTestId('provider-brand-settings');
       await settings.scrollIntoViewIfNeeded();
-      await expect(settings.locator('[data-provider-brand]')).toHaveCount(16);
+      await expect(settings.locator('[data-provider-brand]')).toHaveCount(providerCount);
+      await expect(settings.locator('img')).toHaveCount(logoCount);
+      await expect(settings.getByRole('button', { name: /Kiro/ })).toBeVisible();
       await expect
         .poll(() =>
           settings

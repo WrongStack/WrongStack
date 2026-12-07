@@ -108,7 +108,7 @@ export function SessionSections({ sections }: { sections: SessionSection[] }) {
               useSessionPanelLayout.getState().setCollapsed(id, !folded);
               section.onCollapse?.(!folded);
             }}
-            className="flex min-w-0 flex-1 items-center gap-1.5 rounded py-1 text-left text-[10px] font-semibold uppercase text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex min-w-0 flex-1 items-center gap-1.5 rounded py-1 text-left text-[10px] font-semibold uppercase text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary max-md:pointer-coarse:min-h-11"
           >
             {folded ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
             {icon}
@@ -127,7 +127,7 @@ export function SessionSections({ sections }: { sections: SessionSection[] }) {
                 { label },
               )}
               onClick={() => moveBy(direction)}
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground/60 hover:text-foreground disabled:opacity-20 focus-visible:ring-2 focus-visible:ring-primary"
+              className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground/60 hover:text-foreground disabled:opacity-20 focus-visible:ring-2 focus-visible:ring-primary max-md:pointer-coarse:size-11"
             >
               {direction === -1 ? <ArrowUp size={11} /> : <ArrowDown size={11} />}
             </button>

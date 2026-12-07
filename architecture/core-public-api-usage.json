@@ -39,9 +39,9 @@
       "runtimeOrMixed": 17
     },
     "@wrongstack/core/execution": {
-      "files": 117,
+      "files": 118,
       "typeOnly": 25,
-      "runtimeOrMixed": 106
+      "runtimeOrMixed": 107
     },
     "@wrongstack/core/execution/refine-decisions": {
       "files": 2,
@@ -59,9 +59,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/infrastructure": {
-      "files": 72,
+      "files": 73,
       "typeOnly": 8,
-      "runtimeOrMixed": 67
+      "runtimeOrMixed": 68
     },
     "@wrongstack/core/kernel": {
       "files": 1,
@@ -104,9 +104,9 @@
       "runtimeOrMixed": 62
     },
     "@wrongstack/core/registry": {
-      "files": 223,
+      "files": 224,
       "typeOnly": 86,
-      "runtimeOrMixed": 146
+      "runtimeOrMixed": 147
     },
     "@wrongstack/core/replay": {
       "files": 3,
@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 313,
+      "files": 314,
       "typeOnly": 30,
-      "runtimeOrMixed": 286
+      "runtimeOrMixed": 287
     },
     "@wrongstack/core/session-catalog": {
       "files": 19,
@@ -4355,6 +4355,12 @@
     },
     {
       "specifier": "@wrongstack/core/execution",
+      "file": "packages/fleet/tests/toolflow-subagent-priming.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
       "file": "packages/goal/src/mission-refinement.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 1
@@ -5130,6 +5136,12 @@
     {
       "specifier": "@wrongstack/core/infrastructure",
       "file": "packages/fleet/tests/explore-companion-factory.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/infrastructure",
+      "file": "packages/fleet/tests/toolflow-subagent-priming.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -7079,6 +7091,12 @@
     },
     {
       "specifier": "@wrongstack/core/registry",
+      "file": "packages/fleet/tests/toolflow-subagent-priming.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/registry",
       "file": "packages/mcp/src/registry-connect-loop.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -8946,6 +8964,12 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/fleet/tests/explore-companion-factory.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
+      "file": "packages/fleet/tests/toolflow-subagent-priming.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

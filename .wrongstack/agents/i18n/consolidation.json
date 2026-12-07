@@ -1,0 +1,14 @@
+{
+  "consolidatedAt": "2026-12-07T10:16:11.178Z",
+  "sourceEntryCount": 0,
+  "sourceBytes": 379,
+  "consolidatedBytes": 1622,
+  "trigger": "automatic",
+  "model": "antigravity-acp",
+  "pruned": true,
+  "archivePath": "D:\\Codebox\\PROJECTS\\WrongStack\\.wrongstack\\agents\\i18n\\archive\\learned-2026-12-07T10-16-11-178Z.md",
+  "skills": [
+    "output-standards",
+    "testing"
+  ]
+}

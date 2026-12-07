@@ -205,6 +205,9 @@ export async function checkResponsiveLayout(browser, base, output, errors) {
         await check('welcome shortcut grid', async () => {
           const shortcuts = page.locator('.ws-welcome-shortcuts:visible button');
           await expect(shortcuts).toHaveCount(4);
+          const gridWidth = await page
+            .locator('.ws-welcome-shortcuts:visible')
+            .evaluate((el) => el.getBoundingClientRect().width);
           const layout = await shortcuts.evaluateAll((nodes) => {
             const boxes = nodes.map((node) => node.getBoundingClientRect());
             return {
@@ -214,8 +217,8 @@ export async function checkResponsiveLayout(browser, base, output, errors) {
               overflowing: nodes.filter((node) => node.scrollWidth > node.clientWidth + 1).length,
             };
           });
-          assert.equal(layout.rows, width < 640 ? 2 : 1);
-          assert.equal(layout.columns, width < 640 ? 2 : 4);
+          assert.equal(layout.rows, gridWidth <= 680 ? 2 : 1);
+          assert.equal(layout.columns, gridWidth <= 680 ? 2 : 4);
           assert.equal(layout.overflowing, 0, 'EXPECTED shortcut labels to fit their cards');
         });
         const input = page.locator('[data-chat-textarea]:visible');

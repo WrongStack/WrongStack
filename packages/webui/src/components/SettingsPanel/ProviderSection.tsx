@@ -234,14 +234,13 @@ export function ProviderSection({
     : catalogProviders;
   // Provider catalogs are bounded, show all without pagination.
 
-  const catalogByFamily = filteredCatalog.reduce(
-    (acc, p) => {
-      if (!acc[p.family]) acc[p.family] = [];
-      acc[p.family]?.push(p);
-      return acc;
-    },
-    {} as Record<string, CatalogProvider[]>,
-  );
+  const catalogByFamily = new Map<string, CatalogProvider[]>();
+  for (const provider of filteredCatalog) {
+    const family = catalogByFamily.get(provider.family);
+    if (family) family.push(provider);
+    else catalogByFamily.set(provider.family, [provider]);
+  }
+  const catalogFamilies = new Set([...PROVIDER_FAMILIES, ...catalogByFamily.keys()]);
 
   // ── Render ──
 
@@ -317,8 +316,8 @@ export function ProviderSection({
               {t('settings:provider.noMatch', { query: catalogQuery })}
             </div>
           ) : (
-            PROVIDER_FAMILIES.map((family) => {
-              const providers = catalogByFamily[family];
+            [...catalogFamilies].map((family) => {
+              const providers = catalogByFamily.get(family);
               if (!providers?.length) return null;
               return (
                 <div key={family} className="space-y-2">

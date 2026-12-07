@@ -16,9 +16,15 @@
   display: block;
   padding: 0;
   background: transparent;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-xs);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  box-shadow: var(--ds-shadow-xs, none);
+  overflow: hidden;
   cursor: zoom-in;
+  transition: border-color 140ms var(--ds-ease);
+}
+.generated-images figure > button:hover {
+  border-color: var(--ds-border-strong, var(--border));
 }
 .generated-images img {
   display: block;
@@ -47,6 +53,7 @@
   font-size: 11px;
   color: var(--muted);
   text-align: center;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-xs);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  background: var(--ds-sunken, transparent);
 }

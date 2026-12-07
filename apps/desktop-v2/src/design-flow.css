@@ -46,11 +46,14 @@
   display: grid;
   gap: 10px;
   min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--border);
+  padding: 12px 14px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-left: 3px solid var(--accent);
-  background: var(--raised);
-  border-radius: var(--corner-sm);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
+  border-radius: var(--corner-md);
 }
 .design-extraction-card > header {
   display: flex;

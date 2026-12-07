@@ -44,7 +44,9 @@ export function CodeMapLoadProblem({ error }: { error: string }): React.ReactEle
   ) : (
     <>
       <Network className="h-10 w-10 text-destructive" />
-      <p className="max-w-md text-sm leading-relaxed text-destructive">{error}</p>
+      <p className="max-w-full wrap-anywhere text-sm leading-relaxed text-destructive sm:max-w-md">
+        {error}
+      </p>
       {error === 'CodeMap index unavailable' && (
         <p className="max-w-md text-xs text-muted-foreground">
           {t('activity:codeMapText.needsIndex')}{' '}

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T09:55:39.103Z",
+  "generatedAt": "2026-12-07T10:56:38.057Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6951,
-    "testFiles": 6857,
-    "sourceLines": 1435913,
-    "workspaceEdges": 272,
-    "moduleEdges": 20592,
+    "sourceFiles": 6952,
+    "testFiles": 6859,
+    "sourceLines": 1435987,
+    "workspaceEdges": 273,
+    "moduleEdges": 20593,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -455,8 +455,8 @@
     {
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
-      "sourceFiles": 65,
-      "testFiles": 47,
+      "sourceFiles": 66,
+      "testFiles": 48,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -472,6 +472,7 @@
         "@wrongstack/sage",
         "@wrongstack/sage-mcp",
         "@wrongstack/sdd",
+        "@wrongstack/toolflow",
         "@wrongstack/worktree"
       ],
       "tsconfigs": [
@@ -483,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 47
+          "testFiles": 48
         }
       ]
     },
@@ -1281,7 +1282,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 376,
-      "testFiles": 481,
+      "testFiles": 482,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1317,7 +1318,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 481
+          "testFiles": 482
         }
       ]
     },
@@ -18255,6 +18256,12 @@
       },
       {
         "file": "packages/fleet/tests/status-broadcast-removed-timer.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/fleet/tests/toolflow-subagent-priming.test.ts",
         "projects": [
           "root-node"
         ]
@@ -35691,6 +35698,12 @@
       },
       {
         "file": "packages/webui-protocol/tests/workflow-tags.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/acp-config-http-profile-safety.test.ts",
         "projects": [
           "root-node"
         ]

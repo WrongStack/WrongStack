@@ -1,5 +1,5 @@
 .atlas-boundaries {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   margin-bottom: 20px;
   padding-bottom: 20px;
   min-width: 0;
@@ -24,8 +24,8 @@
 .atlas-boundaries .graph-surface {
   height: 390px;
   min-height: 300px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
   margin: 12px 0;
 }
 .boundary-groups {
@@ -43,22 +43,33 @@
   stroke: none;
 }
 .boundary-groups button {
-  padding: 6px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-xs);
+  padding: 4px 10px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: 999px;
   color: var(--muted);
   font-size: 11px;
+  font-weight: 500;
   overflow-wrap: anywhere;
+  transition:
+    border-color 120ms var(--ds-ease),
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
+}
+.boundary-groups button:hover {
+  border-color: var(--ds-border-strong, var(--border));
+  color: var(--text);
 }
 .boundary-groups button[aria-expanded="true"] {
+  border-color: var(--accent-border, var(--accent));
   color: var(--accent);
   background: var(--accent-soft);
 }
 .boundary-detail {
   padding: 16px;
-  background: var(--raised);
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  background: var(--ds-raised, var(--raised));
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  box-shadow: var(--ds-shadow-xs, none);
 }
 .boundary-detail h4 {
   font-size: 13px;
@@ -73,7 +84,7 @@
 }
 .boundary-detail li {
   font-size: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   padding: 10px 0;
   overflow-wrap: anywhere;
 }

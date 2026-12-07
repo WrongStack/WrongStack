@@ -130,17 +130,18 @@ export function ProviderKeyCard({
               <div className="flex gap-2">
                 <Input
                   type="password"
+                  aria-label={t('setup:screen.card.apiKeyLabel', { provider: popular.name })}
                   placeholder={popular.keyPlaceholder}
                   value={key}
                   onChange={(e) => setKey(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  className="font-mono text-sm"
+                  className="font-mono text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
                 />
                 <Button
                   onClick={handleSave}
                   disabled={!key.trim() || isSaving}
                   size="sm"
-                  className="shrink-0"
+                  className="shrink-0 pointer-coarse:min-h-11"
                 >
                   {isSaving ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

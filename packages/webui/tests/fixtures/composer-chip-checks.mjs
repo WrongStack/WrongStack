@@ -71,6 +71,12 @@ async function seed(page) {
     Object.defineProperty(client, 'status', { configurable: true, get: () => ({ state: 'open' }) });
     const send = client.send;
     window.fixture.acpSent = [];
+    let holdModeRead = true;
+    const pendingModeReads = [];
+    window.fixture.releaseAcpModeReads = () => {
+      holdModeRead = false;
+      for (const reply of pendingModeReads.splice(0)) reply();
+    };
     client.send = (message) => {
       const payload = message.payload ?? {};
       if (message.type === 'acp.config_options') {
@@ -95,19 +101,18 @@ async function seed(page) {
       }
       if (message.type === 'acp.mode') {
         if (payload.value) mode.currentValue = payload.value;
-        setTimeout(
-          () =>
-            client.emit({
-              type: 'acp.mode',
-              payload: {
-                ok: true,
-                requestId: payload.requestId,
-                agentId: payload.agentId,
-                modes: [{ ...mode }],
-              },
-            }),
-          30,
-        );
+        const reply = () =>
+          client.emit({
+            type: 'acp.mode',
+            payload: {
+              ok: true,
+              requestId: payload.requestId,
+              agentId: payload.agentId,
+              modes: [{ ...mode }],
+            },
+          });
+        if (holdModeRead && !payload.value) pendingModeReads.push(reply);
+        else setTimeout(reply, 30);
         return true;
       }
       if (message.type === 'prefs.update' && payload.requestId) {
@@ -259,6 +264,14 @@ export async function checkComposerChips(browser, base, output, errors) {
           .filter({ visible: true });
         // Before the agent's mode has been read, the chip must not claim it is safe.
         await expect(acpPermission).toHaveAttribute('data-risk', 'unknown');
+        await expect(acpPermission).toHaveClass(/\btext-warning\b/);
+        await acpPermission.screenshot({
+          animations: 'disabled',
+          path: path.join(output, `composer-acp-mode-unread-${theme}-${width}.png`),
+        });
+        await page.evaluate(() => window.fixture.releaseAcpModeReads());
+        await expect(acpPermission).toHaveAttribute('data-risk', 'none');
+        await expect(acpPermission).toContainText('Default');
         await acpPermission.click();
         const modes = page.getByTestId('composer-permission-popover');
         const bypass = modes.getByRole('button', { name: /Bypass permissions/ });

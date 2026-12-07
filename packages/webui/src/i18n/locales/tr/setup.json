@@ -144,6 +144,7 @@
       "saveConfigHint": "Sağlayıcı ve model kaydedildi. Hazır olduğunuzda sohbete başlayın."
     },
     "card": {
+      "apiKeyLabel": "{{provider}} API anahtarı",
       "keySaved": "Anahtar kaydedildi",
       "save": "Kaydet",
       "getKey": "API anahtarınızı alın"

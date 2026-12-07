@@ -46,6 +46,13 @@ const skipGeneral =
   promptsOnly ||
   historyOnly ||
   inspectionOnly;
+const atlasGraph = {
+  nodes: [
+    { id: 'workspace-ui', label: 'Workspace UI', kind: 'package' },
+    { id: 'workspace-core', label: 'Workspace Core', kind: 'package' },
+  ],
+  edges: [{ source: 'workspace-ui', target: 'workspace-core', weight: 1, refType: 'import' }],
+};
 const virtualId = 'virtual:workbench-visual-smoke';
 const source = `
 import React from 'react';
@@ -148,7 +155,13 @@ const server = await createServer({
           : undefined,
       configureServer(vite) {
         vite.middlewares.use(async (req, res, next) => {
-          if (req.url?.split('?')[0] !== '/__workbench_visual') return next();
+          const route = req.url?.split('?')[0];
+          if (route === '/api/codemap/packages') {
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify(atlasGraph));
+            return;
+          }
+          if (route !== '/__workbench_visual') return next();
           const html = await vite.transformIndexHtml(
             req.url,
             `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><script type="module" src="/@id/${virtualId}"></script></body></html>`,
@@ -331,6 +344,13 @@ try {
     for (const width of [1440, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 980 }, colorScheme: theme });
       page.on('pageerror', (error) => errors.push(error.message));
+      let atlasUnavailable = false;
+      const atlasError = `Index snapshot unavailable: ${'workspacecache'.repeat(28)}snapshot`;
+      await page.route('**/api/codemap/packages?*', (route) =>
+        atlasUnavailable
+          ? route.fulfill({ status: 503, json: { error: atlasError } })
+          : route.fallback(),
+      );
       await page.goto(`http://127.0.0.1:${address.port}/__workbench_visual?theme=${theme}&views=1`);
       await expect(page.locator('.ws-welcome h2')).toBeVisible();
       const views = requestedViews ?? (await page.evaluate(() => window.fixture.views));
@@ -361,6 +381,7 @@ try {
         await page.evaluate(() => document.fonts.ready);
         if (view === 'codemap' && width < 1200) {
           const canvas = page.locator('.ws-code-canvas');
+          await expect(canvas.locator('.react-flow')).toBeVisible();
           assert(
             await canvas.evaluate((el) => el.clientWidth > 250 && el.clientHeight >= 400),
             'Code Atlas canvas must retain usable dimensions on mobile',
@@ -382,6 +403,36 @@ try {
         });
         routed.push({ view, width, theme });
         await assertSquareCorners(page);
+        if (view === 'codemap' && width === 390) {
+          atlasUnavailable = true;
+          await page.setViewportSize({ width: 320, height: 420 });
+          await page.reload();
+          const failure = page.getByRole('alert').filter({ hasText: 'Index snapshot unavailable' });
+          await expect(failure).toBeVisible();
+          const failureBox = await failure.boundingBox();
+          assert(
+            failureBox.x >= 0 && failureBox.x + failureBox.width <= 320,
+            'Atlas error must fit the viewport',
+          );
+          assert(
+            await failure.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+            'Atlas error text must wrap',
+          );
+          const retry = failure.getByRole('button', { name: 'Retry', exact: true });
+          await retry.scrollIntoViewIfNeeded();
+          await expect(retry).toBeInViewport();
+          const retryBox = await retry.boundingBox();
+          assert(retryBox.height >= 44, 'Atlas retry needs a 44px touch target');
+          await page.screenshot({
+            animations: 'disabled',
+            path: path.join(output, `codemap-error-${theme}-320.png`),
+          });
+          atlasUnavailable = false;
+          await retry.click();
+          await expect(page.locator('.ws-code-canvas .react-flow')).toBeVisible();
+          await expect(failure).toHaveCount(0);
+          await page.setViewportSize({ width, height: 980 });
+        }
         console.log('routed view passed', view, width, theme);
       }
       for (const view of ['kanban', 'roster', 'memory']) {

@@ -144,6 +144,7 @@
       "saveConfigHint": "Provedor e modelo salvos. Converse quando estiver pronto."
     },
     "card": {
+      "apiKeyLabel": "Chave de API para {{provider}}",
       "keySaved": "Chave salva",
       "save": "Salvar",
       "getKey": "Obtenha sua chave de API"

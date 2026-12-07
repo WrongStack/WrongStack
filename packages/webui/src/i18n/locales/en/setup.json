@@ -144,6 +144,7 @@
       "saveConfigHint": "Saved provider and model. Start chatting when you're ready."
     },
     "card": {
+      "apiKeyLabel": "API key for {{provider}}",
       "keySaved": "Key saved",
       "save": "Save",
       "getKey": "Get your API key"

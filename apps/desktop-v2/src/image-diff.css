@@ -22,13 +22,22 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
+  padding: 4px 10px;
   color: var(--muted);
-  font-size: 13px;
-  background: none;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  font-size: 12px;
+  font-weight: 500;
+  background: transparent;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: 999px;
   cursor: pointer;
+  transition:
+    border-color 120ms var(--ds-ease),
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
+}
+.image-diff-modes button:hover {
+  border-color: var(--ds-border-strong, var(--border));
+  color: var(--text);
 }
 .image-diff-modes button[aria-pressed="true"] {
   color: var(--accent);
@@ -50,7 +59,9 @@
 .image-diff-stack {
   display: flex;
   justify-content: center;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  overflow: hidden;
   --checker: color-mix(in srgb, var(--muted) 16%, transparent);
   background-color: var(--raised);
   background-image:

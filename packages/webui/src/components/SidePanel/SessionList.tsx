@@ -425,7 +425,7 @@ export function SessionList({
                         </span>
                       </div>
 
-                      <div className="divide-y divide-border/75 border-x border-b border-border/75">
+                      <div className="@container/history divide-y divide-border/75 border-x border-b border-border/75">
                         {group.rows.map((entry) => {
                           const favorite = favoriteSessionIds.includes(entry.id);
                           const meta = outcomeMeta(entry);
@@ -437,10 +437,7 @@ export function SessionList({
                             <article
                               key={entry.id}
                               className={cn(
-                                'ws-session-history-row group grid min-w-0 bg-card transition-colors',
-                                workspace
-                                  ? 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto]'
-                                  : 'grid-cols-[minmax(0,1fr)_auto]',
+                                'ws-session-history-row group grid min-w-0 grid-cols-1 bg-card transition-colors @min-[30rem]/history:pointer-fine:grid-cols-[minmax(0,1fr)_auto]',
                                 entry.isCurrent
                                   ? 'border-l-2 border-l-primary bg-primary/5'
                                   : 'border-l-2 border-l-transparent hover:bg-muted/45',
@@ -486,9 +483,9 @@ export function SessionList({
                                       />
                                     </span>
                                     <div className="min-w-0 flex-1">
-                                      <div className="flex items-center justify-between gap-2">
+                                      <div className="flex items-start justify-between gap-2">
                                         <div
-                                          className="truncate text-sm font-semibold text-foreground"
+                                          className="line-clamp-2 min-w-0 wrap-anywhere text-sm font-semibold text-foreground @min-[30rem]/history:pointer-fine:line-clamp-1"
                                           title={displayName(entry)}
                                         >
                                           {displayName(entry)}
@@ -527,7 +524,7 @@ export function SessionList({
                                 </button>
                               )}
 
-                              <div className="flex items-start gap-0.5 p-2">
+                              <div className="flex flex-wrap items-start justify-end gap-0.5 border-t border-border/50 px-3 py-1 @min-[30rem]/history:pointer-fine:border-t-0 @min-[30rem]/history:pointer-fine:p-2 pointer-coarse:[&>button]:min-h-11 pointer-coarse:[&>button]:min-w-11">
                                 {/*
                                   Resume is only offered for a session that is NOT
                                   already on screen. One session, one slot: a

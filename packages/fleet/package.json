@@ -49,6 +49,7 @@
     "@wrongstack/sage": "workspace:*",
     "@wrongstack/sage-mcp": "workspace:*",
     "@wrongstack/sdd": "workspace:*",
+    "@wrongstack/toolflow": "workspace:*",
     "@wrongstack/worktree": "workspace:*"
   },
   "devDependencies": {

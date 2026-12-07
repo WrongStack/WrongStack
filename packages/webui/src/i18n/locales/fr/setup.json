@@ -144,6 +144,7 @@
       "saveConfigHint": "Fournisseur et modèle enregistrés. Discutez quand vous êtes prêt."
     },
     "card": {
+      "apiKeyLabel": "Clé API pour {{provider}}",
       "keySaved": "Clé enregistrée",
       "save": "Enregistrer",
       "getKey": "Obtenir votre clé API"

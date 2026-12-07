@@ -8,10 +8,14 @@
  *   - Validates every field (no control chars / NUL bytes / invalid server names).
  */
 
-import { mkdir, readFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import type { Config } from '@wrongstack/contracts/types';
-import { atomicWrite, wstackGlobalRoot } from '@wrongstack/core/utils';
+import {
+  bootstrapProfileName,
+  readJsonObjectFile,
+  updateJsonObjectFile,
+  wstackGlobalRoot,
+} from '@wrongstack/core/utils';
 
 type AcpConfig = NonNullable<Config['acp']>;
 type BridgeServer = NonNullable<NonNullable<AcpConfig['bridge']>['servers']>[number];
@@ -24,36 +28,15 @@ const ALLOWED_BRIDGE_SERVERS = new Set<BridgeServer>([
   'requirement-intake',
 ]);
 
-async function activeProfileConfigPath(): Promise<{ profile: string; filePath: string }> {
+function activeProfileConfigPath(): { profile: string; filePath: string } {
   const root = wstackGlobalRoot();
-  let profile = 'default';
-  try {
-    const raw = await readFile(path.join(root, 'config.json'), 'utf8');
-    const parsed = JSON.parse(raw) as { activeProfile?: unknown };
-    if (typeof parsed?.activeProfile === 'string' && parsed.activeProfile.trim()) {
-      profile = parsed.activeProfile.trim();
-    }
-  } catch {
-    // default profile
-  }
+  const profile = bootstrapProfileName(root);
   return { profile, filePath: path.join(root, 'profiles', profile, 'config.json') };
 }
 
-async function readProfileJson(filePath: string): Promise<Record<string, unknown>> {
-  try {
-    const raw = await readFile(filePath, 'utf8');
-    const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
-}
-
 export async function readActiveAcpConfig(): Promise<{ profile: string; acp: AcpConfig }> {
-  const { profile, filePath } = await activeProfileConfigPath();
-  const root = await readProfileJson(filePath);
+  const { profile, filePath } = activeProfileConfigPath();
+  const root = await readJsonObjectFile(filePath);
   const acp =
     root['acp'] && typeof root['acp'] === 'object' && !Array.isArray(root['acp'])
       ? (root['acp'] as AcpConfig)
@@ -166,14 +149,27 @@ export async function saveActiveAcpConfig(
 ): Promise<{ ok: true; profile: string; acp: AcpConfig } | { ok: false; error: string }> {
   const sanitized = sanitizeAcpConfig(input);
   if (!sanitized.ok) return sanitized;
-  const { profile, filePath } = await activeProfileConfigPath();
-  const root = await readProfileJson(filePath);
-  if (Object.keys(sanitized.acp).length > 0) {
-    root['acp'] = sanitized.acp;
-  } else {
-    delete root['acp'];
+  const { profile, filePath } = activeProfileConfigPath();
+  try {
+    await updateJsonObjectFile(filePath, (root) => {
+      if (Object.keys(sanitized.acp).length > 0) {
+        root['acp'] = sanitized.acp;
+      } else {
+        delete root['acp'];
+      }
+    });
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.cause instanceof SyntaxError ||
+        err.message.includes('Refusing to overwrite non-object JSON'))
+    ) {
+      return {
+        ok: false,
+        error: 'Profile config.json is not valid JSON. Refusing to overwrite existing settings.',
+      };
+    }
+    throw err;
   }
-  await mkdir(path.dirname(filePath), { recursive: true });
-  await atomicWrite(filePath, `${JSON.stringify(root, null, 2)}\n`);
   return { ok: true, profile, acp: sanitized.acp };
 }

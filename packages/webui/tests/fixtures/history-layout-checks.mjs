@@ -13,6 +13,7 @@ export async function checkHistoryLayout(browser, base, output, errors) {
         const page = await browser.newPage({
           viewport: { width, height: 820 },
           colorScheme: theme,
+          hasTouch: width < 640,
         });
         page.on('pageerror', (error) => errors.push(error.message));
         await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -76,7 +77,10 @@ export async function checkHistoryLayout(browser, base, output, errors) {
             await expect(rows).toHaveCount(3);
           });
           await check('favorite filter', async () => {
-            await first.getByTitle(l.markFavorite).click();
+            const favorite = first.getByTitle(l.markFavorite);
+            await favorite.focus();
+            await page.keyboard.press('Space');
+            await expect(first.getByTitle(l.unfavorite)).toHaveAttribute('aria-pressed', 'true');
             await history.getByRole('button', { name: l.filters.favorites, exact: true }).click();
             await expect(rows).toHaveCount(1);
             assert.deepEqual(await ids(), ['history-recent']);
@@ -115,6 +119,38 @@ export async function checkHistoryLayout(browser, base, output, errors) {
             );
             assert(size.width <= 301, 'EXPECTED the sidebar control to stay within 300px');
             await expect(rows).toHaveCount(3);
+          });
+          await check('sidebar keeps long names and actions readable', async () => {
+            const long = history.locator('[data-session-id="history-long"]');
+            const title = long.getByTitle('Workspace_review_evidence_'.repeat(6), { exact: true });
+            const open = long.getByRole('button').first();
+            const rowBox = await long.boundingBox();
+            const openBox = await open.boundingBox();
+            const titleHeight = await title.evaluate((el) => ({
+              height: el.getBoundingClientRect().height,
+              line: parseFloat(getComputedStyle(el).lineHeight),
+            }));
+            assert(
+              openBox.width >= rowBox.width * 0.9,
+              `EXPECTED room for session details; ACTUAL ${openBox.width}px of ${rowBox.width}px`,
+            );
+            assert(
+              titleHeight.height > titleHeight.line * 1.5,
+              'EXPECTED the long session name to use a second line',
+            );
+            for (const action of (await long.getByRole('button').all()).slice(1)) {
+              const box = await action.boundingBox();
+              assert(
+                box.y >= openBox.y + openBox.height,
+                'EXPECTED actions to sit below session details',
+              );
+              if (width < 640)
+                assert(box.width >= 44 && box.height >= 44, 'EXPECTED 44px touch targets');
+            }
+            await long.screenshot({
+              animations: 'disabled',
+              path: path.join(output, `history-sidebar-long-${theme}-${lang}-${width}.png`),
+            });
           });
           await page.screenshot({
             animations: 'disabled',

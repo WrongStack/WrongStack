@@ -27,8 +27,12 @@
 }
 .installed-acp-clients {
   padding: 16px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
 }
 .installed-acp-clients > header {
   display: flex;
@@ -44,7 +48,7 @@
 .installed-acp-clients details {
   margin-top: 10px;
   padding-block: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
 }
 .installed-acp-clients summary {
   cursor: pointer;
@@ -61,8 +65,10 @@
   margin-block: 8px;
 }
 .installed-acp-config pre {
-  padding: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: var(--surface);
+  background: var(--ds-sunken, var(--surface));
 }

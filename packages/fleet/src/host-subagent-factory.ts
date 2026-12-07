@@ -87,6 +87,7 @@ import {
   isSkillCompanion,
   skillCompanionTools,
 } from './skill-companion-policy.js';
+import { buildSubagentToolFlowPrimingBlock } from './toolflow-subagent-priming.js';
 
 interface HostSubagentFactoryContext {
   deps: MultiAgentDeps;
@@ -348,6 +349,17 @@ export function createHostSubagentFactory(
         : rawRolePrompt;
     if (rolePrompt && !lightweightProbe) {
       baseSystem.push({ type: 'text', text: rolePrompt });
+    }
+
+    if (!companion && !lightweightProbe) {
+      const toolflowPriming = buildSubagentToolFlowPrimingBlock({
+        providerTools,
+        catalogTools: subagentTools,
+        task,
+      });
+      if (toolflowPriming) {
+        baseSystem.push(toolflowPriming);
+      }
     }
 
     const subagentName = effectiveCfg.id ?? effectiveCfg.name ?? `sub_${randomUUID().slice(0, 8)}`;
