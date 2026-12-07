@@ -288,6 +288,8 @@ export interface DiscoverOptions {
   modelsUrl?: string | undefined;
   /** See {@link DiscoveryTarget.inheritWireFamily}. */
   inheritWireFamily?: boolean | undefined;
+  /** Optional explicit `--models-dir` directories for unloaded llama.cpp GGUF discovery. */
+  modelsDirs?: readonly string[] | undefined;
   prepareApiKey?: DiscoveryTarget['prepareApiKey'];
   /** Safe diagnostic categories only; response bodies and credentials are never reported. */
   onFailure?: ((reason: string) => void) | undefined;
@@ -416,7 +418,9 @@ export async function discoverOpenAICompatibleModels(
       if (mapped) models[mapped.id] = mapped;
     }
     if (providerId === 'llamacpp' || providerId === 'llama-cpp') {
-      const unloaded = await discoverLocalGgufModels().catch(() => []);
+      const unloaded = await discoverLocalGgufModels(
+        opts.modelsDirs ? { modelsDirs: opts.modelsDirs } : undefined,
+      ).catch(() => []);
       mergeDiscoveredGgufModels(models, unloaded);
     }
     if (Object.keys(models).length === 0 && !opts.accountCatalog) {

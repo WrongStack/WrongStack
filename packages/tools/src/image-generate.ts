@@ -78,7 +78,10 @@ export function imageTargetsFromCatalog(
       m.modalities?.output?.includes('image'),
     );
     const dedicated = (m: ModelsDevModel) =>
-      !m.modalities?.output?.includes('text') || /image|imagen|dall-e/i.test(m.id) ? 0 : 1;
+      !m.modalities?.output?.includes('text') ||
+      /image|imagen|dall-e|flux|recraft|seedream|ideogram|riverflow/i.test(m.id)
+        ? 0
+        : 1;
     models.sort(
       (a, b) =>
         dedicated(a) - dedicated(b) || (b.release_date ?? '').localeCompare(a.release_date ?? ''),
@@ -97,7 +100,7 @@ export function createImageGenerateTool(
     category: 'Media',
     description:
       'Generate an image from a text prompt with an image model of a configured provider ' +
-      '(OpenAI images, Gemini/Imagen) and save it into the project.',
+      '(OpenAI images, Gemini/Imagen, OpenRouter) and save it into the project.',
     usageHint:
       'Give a concrete `prompt` and a project-relative `path` (the extension follows the returned ' +
       'format). `count` up to 4 writes `name-2.png`, `name-3.png`… Without `provider`/`model` the ' +
