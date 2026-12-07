@@ -41,6 +41,7 @@ import { ReadlineInputReader } from './input-reader.js';
 import { runProjectCheck } from './pre-launch.js';
 import { activeProfileConfigPath } from './profile-config-path.js';
 import { TerminalRenderer } from './renderer.js';
+import { applyScreenReaderFlags } from './screen-reader.js';
 import { runUpdateCommand, systemDesktopFollowUp } from './subcommands/handlers/update.js';
 import { subcommands } from './subcommands/index.js';
 import type { UpdateInfo } from './update-check.js';
@@ -404,6 +405,10 @@ export async function boot(argv: string[]): Promise<BootContext | number> {
       await reader.close();
       return 0;
     }
+  }
+
+  if (applyScreenReaderFlags(flags)) {
+    renderer.setScreenReader(true);
   }
 
   // Early TUI TTY guard. The Ink TUI (run-tui.ts) requires a TTY on both stdin

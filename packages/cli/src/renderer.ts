@@ -6,6 +6,7 @@ import type {
 } from '@wrongstack/contracts/types';
 import { color, sanitizeTerminalText } from '@wrongstack/core/utils';
 import { renderDiff } from './diff-renderer.js';
+import { stripScreenReaderNoise } from './screen-reader.js';
 import { theme } from './theme.js';
 
 interface TerminalRendererOptions {
@@ -25,6 +26,8 @@ export class TerminalRenderer implements Renderer {
    * cursor updates and make the TUI flicker or leave stray debug notes.
    */
   private tuiActive = false;
+  /** When true, emit linear plain text without ANSI escapes, screen clears, or box borders. */
+  private screenReader = false;
   /**
    * Per-tool on-screen result render mode. Defaults to `'extend'` so
    * existing callers without `setResultRenderMode` see full content.
@@ -77,6 +80,14 @@ export class TerminalRenderer implements Renderer {
 
   isTuiActive(): boolean {
     return this.tuiActive;
+  }
+
+  setScreenReader(enabled: boolean): void {
+    this.screenReader = enabled;
+  }
+
+  isScreenReader(): boolean {
+    return this.screenReader;
   }
 
   private suppressStdout(): boolean {
@@ -241,14 +252,26 @@ export class TerminalRenderer implements Renderer {
 
   writeWarning(text: string): void {
     if (this.tuiActive) return;
+    if (this.screenReader) {
+      this.err.write(`Warning: ${stripScreenReaderNoise(text)}\n`);
+      return;
+    }
     this.err.write(`${theme.warn('⚠')} ${text}\n`);
   }
   writeError(text: string): void {
     if (this.tuiActive) return;
+    if (this.screenReader) {
+      this.err.write(`Error: ${stripScreenReaderNoise(text)}\n`);
+      return;
+    }
     this.err.write(`${theme.error('✘')} ${text}\n`);
   }
   writeInfo(text: string): void {
     if (this.tuiActive) return;
+    if (this.screenReader) {
+      this.err.write(`Info: ${stripScreenReaderNoise(text)}\n`);
+      return;
+    }
     this.err.write(`${theme.info('ℹ')} ${text}\n`);
   }
 
@@ -273,7 +296,7 @@ export class TerminalRenderer implements Renderer {
   }
 
   clear(): void {
-    if (this.suppressStdout()) return;
+    if (this.suppressStdout() || this.screenReader) return;
     this.out.write('\x1b[2J\x1b[H');
     this.lineStart = true;
   }
@@ -290,6 +313,13 @@ export class TerminalRenderer implements Renderer {
   writeAgentSummary(summary: string, ok: boolean): void {
     if (this.suppressStdout()) return;
     if (!this.lineStart) this.out.write('\n');
+    if (this.screenReader) {
+      const status = ok ? 'Completed' : 'Failed';
+      const cleaned = stripScreenReaderNoise(summary);
+      this.out.write(`${status}: ${cleaned}\n`);
+      this.lineStart = true;
+      return;
+    }
 
     const lines = summary.split('\n');
     const icon = ok ? theme.success('✓') : theme.error('✘');

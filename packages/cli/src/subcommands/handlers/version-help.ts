@@ -138,6 +138,10 @@ export const helpCmd: SubcommandHandler = async (_args, deps) => {
       ['', 'Also WSTACK_ICONS or config "icons"; auto picks nerd only where known to render'],
       ['--ascii', 'Plain-ASCII symbols, borders and spinners (no emoji or box drawing)'],
       [
+        '--screen-reader | --ax-screen-reader',
+        'Linear plain-text output for VoiceOver/NVDA/JAWS (or WRONGSTACK_SCREEN_READER=1)',
+      ],
+      [
         '--webui [--host <h>] [--port <n>] [--open]',
         'Browser UI (+ --webui-token, --webui-public-url, ...)',
       ],

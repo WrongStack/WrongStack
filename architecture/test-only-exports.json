@@ -528,6 +528,9 @@
     "packages/cli/src/sage-connect.ts": [
       "setTomlMcpServer"
     ],
+    "packages/cli/src/screen-reader.ts": [
+      "isScreenReaderEnabled"
+    ],
     "packages/cli/src/settings-menu.ts": [
       "resolveActualTarget",
       "resolvePersistPath"

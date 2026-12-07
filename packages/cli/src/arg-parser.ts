@@ -19,6 +19,8 @@ export const BOOLEAN_FLAGS = new Set([
   'no-banner',
   'tui',
   'no-tui',
+  'screen-reader',
+  'ax-screen-reader',
   // Recovery switches. `--recover` reopens the most recent session with no
   // trailing `session_end` (see wiring/resume-candidate.ts); `--no-recovery`
   // suppresses it, so a launch script that passes both still starts fresh.

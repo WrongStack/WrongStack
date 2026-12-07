@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T23:10:20.713Z",
+  "generatedAt": "2026-12-07T23:32:20.925Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6956,
-    "testFiles": 6865,
-    "sourceLines": 1437760,
+    "sourceFiles": 6957,
+    "testFiles": 6866,
+    "sourceLines": 1437841,
     "workspaceEdges": 273,
-    "moduleEdges": 20602,
+    "moduleEdges": 20604,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 28,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1123
+    "testOnlyExports": 1124
   },
   "errors": [],
   "packageCycles": [],
@@ -231,8 +231,8 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 670,
-      "testFiles": 775,
+      "sourceFiles": 671,
+      "testFiles": 776,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 775
+          "testFiles": 776
         }
       ]
     },
@@ -9130,6 +9130,12 @@
       },
       {
         "file": "packages/cli/tests/sage-throttle.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/screen-reader.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45647,6 +45653,10 @@
     {
       "file": "packages/cli/src/sage-connect.ts",
       "name": "setTomlMcpServer"
+    },
+    {
+      "file": "packages/cli/src/screen-reader.ts",
+      "name": "isScreenReaderEnabled"
     },
     {
       "file": "packages/cli/src/settings-menu.ts",
