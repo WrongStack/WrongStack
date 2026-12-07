@@ -41,6 +41,44 @@ describe('parseLaunchMcpServers', () => {
     expect(servers['mine']).toMatchObject({ transport: 'stdio', command: 'x' });
   });
 
+  it('maps .mcp.json protocol revision, http transport, url inference, and top-level $schema', () => {
+    const servers = parseLaunchMcpServers(
+      JSON.stringify({
+        $schema: 'https://wrongstack.com/schemas/mcp.schema.json',
+        stateless: {
+          transport: 'http',
+          url: 'https://mcp.example/stateless',
+          protocol: '2026-07-28',
+        },
+        legacy: {
+          url: 'https://mcp.example/legacy',
+          protocol: '2025-06-18',
+        },
+        explicit: {
+          url: 'https://mcp.example/explicit',
+          protocolMode: 'modern',
+        },
+      }),
+      'test',
+    );
+    expect(servers['$schema']).toBeUndefined();
+    expect(servers['stateless']).toMatchObject({
+      transport: 'streamable-http',
+      protocolMode: 'modern',
+      enabled: true,
+    });
+    expect(servers['legacy']).toMatchObject({
+      transport: 'streamable-http',
+      protocolMode: 'legacy',
+      enabled: true,
+    });
+    expect(servers['explicit']).toMatchObject({
+      transport: 'streamable-http',
+      protocolMode: 'modern',
+      enabled: true,
+    });
+  });
+
   it.each([
     ['not json', /not valid JSON/],
     ['[]', /must be a JSON object/],
@@ -49,6 +87,8 @@ describe('parseLaunchMcpServers', () => {
     ['{"a":{"type":"stdio"}}', /stdio needs a "command"/],
     ['{"a":{"command":"x","args":"y"}}', /"args" must be an array/],
     ['{"a":{"command":"x","env":{"K":1}}}', /"env" must be an object of strings/],
+    ['{"a":{"url":"https://x","protocol":"2099-01-01"}}', /unknown protocol "2099-01-01"/],
+    ['{"a":{"url":"https://x","protocolMode":"bogus"}}', /unknown protocolMode "bogus"/],
   ])('rejects %s', (text, error) => {
     expect(() => parseLaunchMcpServers(text, 'test')).toThrow(error);
   });

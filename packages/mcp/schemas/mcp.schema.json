@@ -31,8 +31,13 @@
         },
         "protocol": {
           "type": "string",
-          "enum": ["2025-03-26", "2025-06-18", "2026-07-28"],
-          "description": "Optional explicit MCP protocol revision (e.g. `2026-07-28` for stateless MCP servers)."
+          "enum": ["2024-11-05", "2025-03-26", "2025-06-18", "2026-07-28"],
+          "description": "Optional explicit MCP protocol revision (`2026-07-28` selects strict stateless modern mode; older revisions select legacy initialize mode)."
+        },
+        "protocolMode": {
+          "type": "string",
+          "enum": ["auto", "modern", "legacy"],
+          "description": "Protocol negotiation strategy: `auto` probes 2026-07-28 then falls back to legacy; `modern` requires 2026-07-28 without fallback; `legacy` uses initialize directly."
         },
         "command": {
           "type": "string",
@@ -89,10 +94,7 @@
           "description": "Maximum automatic restart attempts on unexpected exit."
         }
       },
-      "anyOf": [
-        { "required": ["command"] },
-        { "required": ["url"] }
-      ],
+      "anyOf": [{ "required": ["command"] }, { "required": ["url"] }],
       "additionalProperties": true
     }
   }

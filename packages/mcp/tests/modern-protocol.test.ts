@@ -367,4 +367,28 @@ describe('modern MCP core', () => {
       ),
     ).toThrow();
   });
+
+  it('refuses legacy initialize fallback when protocolMode is explicitly modern', async () => {
+    const methods: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const request = JSON.parse(String(init?.body));
+      methods.push(request.method);
+      return Response.json(
+        {
+          jsonrpc: '2.0',
+          id: request.id,
+          error: { code: -32601, message: 'Method not found' },
+        },
+        { status: 200 },
+      );
+    });
+    const client = new StreamableHTTPTransport({
+      name: 'strict-modern',
+      url: 'https://example.test/mcp',
+      protocolMode: 'modern',
+    });
+    handles.push(client);
+    await expect(client.connect()).rejects.toThrow(/protocolMode is "modern"/);
+    expect(methods).toEqual(['server/discover']);
+  });
 });

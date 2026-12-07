@@ -39,8 +39,11 @@ export interface ClientStdioHost {
 }
 
 export async function connectStdio(host: ClientStdioHost): Promise<void> {
-  if (host.opts.protocolMode !== undefined && !['auto', 'legacy'].includes(host.opts.protocolMode))
-    throw new Error('MCP protocolMode must be auto or legacy');
+  if (
+    host.opts.protocolMode !== undefined &&
+    !['auto', 'modern', 'legacy'].includes(host.opts.protocolMode)
+  )
+    throw new Error('MCP protocolMode must be auto, modern, or legacy');
   if (!host.opts.command) {
     host.state = 'failed';
     throw new Error('MCP stdio transport requires "command"');
@@ -211,7 +214,20 @@ export async function connectStdio(host: ClientStdioHost): Promise<void> {
   };
 
   let legacy: MCPServerMetadata | undefined;
-  if (host.opts.protocolMode !== 'legacy') {
+  if (host.opts.protocolMode === 'modern') {
+    host._serverMetadata = {
+      protocolVersion: MODERN_PROTOCOL_VERSION,
+      capabilities: {},
+      serverInfo: { name: host.opts.name, version: 'unknown' },
+    };
+    try {
+      const response = await host.request('server/discover', {}, startupTimeoutMs);
+      host._serverMetadata = parseDiscovery(host.opts.name, response);
+    } catch (err) {
+      host.state = 'failed';
+      throw err;
+    }
+  } else if (host.opts.protocolMode !== 'legacy') {
     host._serverMetadata = {
       protocolVersion: MODERN_PROTOCOL_VERSION,
       capabilities: {},

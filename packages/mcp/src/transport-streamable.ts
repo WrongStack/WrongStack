@@ -1,5 +1,9 @@
 import type { MCPRequestOptions } from './client-types.js';
-import { assertSupportedServerProtocolVersion, MCP_CONSTANTS } from './constants.js';
+import {
+  assertSupportedServerProtocolVersion,
+  MCP_CONSTANTS,
+  MCPUnsupportedProtocolVersionError,
+} from './constants.js';
 import type { JsonRpcResponse, ToolCallResult } from './contracts.js';
 import { modernRequestHeaders, toolHeaderBindings } from './modern-http-headers.js';
 import {
@@ -47,12 +51,15 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
   private toolCatalogVersion = 0;
   private toolCatalogRevision = 0;
   private sessionId?: string | undefined;
-  private readonly protocolMode: 'auto' | 'legacy';
+  private readonly protocolMode: 'auto' | 'modern' | 'legacy';
 
   constructor(opts: HttpTransportOptions) {
     super(opts, 'StreamableHTTP');
-    if (opts.protocolMode !== undefined && !['auto', 'legacy'].includes(opts.protocolMode))
-      throw new Error('MCP protocolMode must be auto or legacy');
+    if (
+      opts.protocolMode !== undefined &&
+      !['auto', 'modern', 'legacy'].includes(opts.protocolMode)
+    )
+      throw new Error('MCP protocolMode must be auto, modern, or legacy');
     this.protocolMode = opts.protocolMode ?? 'auto';
   }
 
@@ -292,6 +299,13 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
       const modern = this.protocolMode !== 'legacy' && (await this.discoverModern(signal));
       assertCurrent();
       if (!modern) {
+        if (this.protocolMode === 'modern') {
+          throw new MCPUnsupportedProtocolVersionError(
+            this.name,
+            MODERN_PROTOCOL_VERSION,
+            `MCP "${this.name}" rejected modern stateless discovery (${MODERN_PROTOCOL_VERSION}) while protocolMode is "modern"`,
+          );
+        }
         const initializeId = this.genId();
         const initFetchOpts: RequestInit = {
           method: 'POST',

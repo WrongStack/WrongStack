@@ -1,7 +1,7 @@
 import type { MCPAuthorizationProvider } from './authorization.js';
 
 import type { MCPTool } from './contracts.js';
-import type { MCPClientElicitationHandler, ElicitationRequester } from './elicitation.js';
+import type { ElicitationRequester, MCPClientElicitationHandler } from './elicitation.js';
 import type { MCPLogMessageNotification, MCPProgressNotification } from './protocol.js';
 import type { MCPTaskOptions } from './task-protocol.js';
 
@@ -10,7 +10,7 @@ export type Transport = 'stdio' | 'sse' | 'streamable-http';
 export interface MCPClientOptions {
   name: string;
   transport: Transport;
-  protocolMode?: 'auto' | 'legacy' | undefined;
+  protocolMode?: 'auto' | 'modern' | 'legacy' | undefined;
   command?: string | undefined;
   args?: string[] | undefined;
   env?: Record<string, string> | undefined;

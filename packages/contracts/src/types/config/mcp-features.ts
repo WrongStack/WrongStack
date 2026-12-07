@@ -6,8 +6,12 @@ export interface MCPServerConfig {
   description?: string | undefined;
   name: string;
   transport: 'stdio' | 'sse' | 'streamable-http';
-  /** Default auto probes modern MCP first. Legacy explicitly selects the initialize-based path. */
-  protocolMode?: 'auto' | 'legacy' | undefined;
+  /**
+   * Protocol selection: `auto` (default) probes stateless modern MCP (2026-07-28)
+   * first and falls back to legacy `initialize`; `modern` requires 2026-07-28
+   * without fallback; `legacy` explicitly selects the initialize-based path.
+   */
+  protocolMode?: 'auto' | 'modern' | 'legacy' | undefined;
   command?: string | undefined;
   args?: string[] | undefined;
   env?: Record<string, string>;

@@ -29,27 +29,45 @@ function stringRecord(value: unknown, where: string): Record<string, string> | u
   return value as Record<string, string>;
 }
 
+const LEGACY_PROTOCOL_REVISIONS = new Set(['2024-11-05', '2025-03-26', '2025-06-18']);
+const VALID_PROTOCOL_MODES = new Set(['auto', 'modern', 'legacy']);
+
 /**
- * Normalize one server entry (Claude Code `type` or WrongStack `transport`
- * form). Throws with the server name on anything unusable. The result carries
- * no `enabled` decision — callers own that.
+ * Normalize one server entry (Claude Code `type`, `.mcp.json` `protocol`, or
+ * WrongStack `transport`/`protocolMode` form). Throws with the server name on
+ * anything unusable. The result carries no `enabled` decision — callers own that.
  */
 export function normalizeMcpServerEntry(name: string, raw: unknown): Partial<MCPServerConfig> {
   if (!isRecord(raw)) throw new Error(`server "${name}" must be an object`);
   const where = `server "${name}"`;
-  const { type, transport: rawTransport, ...rest } = raw;
+  const {
+    type,
+    transport: rawTransport,
+    protocol: rawProtocol,
+    protocolMode: rawProtocolMode,
+    ...rest
+  } = raw;
   let transport: MCPServerConfig['transport'] | undefined;
   if (rawTransport !== undefined) {
-    if (rawTransport !== 'stdio' && rawTransport !== 'sse' && rawTransport !== 'streamable-http') {
+    if (rawTransport === 'http') {
+      transport = 'streamable-http';
+    } else if (
+      rawTransport === 'stdio' ||
+      rawTransport === 'sse' ||
+      rawTransport === 'streamable-http'
+    ) {
+      transport = rawTransport;
+    } else {
       throw new Error(`${where}: unknown transport "${String(rawTransport)}"`);
     }
-    transport = rawTransport;
   } else if (type !== undefined) {
-    if (type === 'http') transport = 'streamable-http';
+    if (type === 'http' || type === 'streamable-http') transport = 'streamable-http';
     else if (type === 'sse' || type === 'stdio') transport = type;
     else throw new Error(`${where}: unknown type "${String(type)}"`);
   } else if (typeof rest['command'] === 'string') {
     transport = 'stdio';
+  } else if (typeof rest['url'] === 'string') {
+    transport = 'streamable-http';
   }
   if (transport === 'stdio' && typeof rest['command'] !== 'string') {
     throw new Error(`${where}: stdio needs a "command"`);
@@ -60,11 +78,27 @@ export function normalizeMcpServerEntry(name: string, raw: unknown): Partial<MCP
   if (rest['args'] !== undefined && !Array.isArray(rest['args'])) {
     throw new Error(`${where}: "args" must be an array`);
   }
+  let protocolMode: MCPServerConfig['protocolMode'];
+  if (rawProtocolMode !== undefined) {
+    if (typeof rawProtocolMode !== 'string' || !VALID_PROTOCOL_MODES.has(rawProtocolMode)) {
+      throw new Error(`${where}: unknown protocolMode "${String(rawProtocolMode)}"`);
+    }
+    protocolMode = rawProtocolMode as MCPServerConfig['protocolMode'];
+  } else if (rawProtocol !== undefined) {
+    if (rawProtocol === '2026-07-28') {
+      protocolMode = 'modern';
+    } else if (typeof rawProtocol === 'string' && LEGACY_PROTOCOL_REVISIONS.has(rawProtocol)) {
+      protocolMode = 'legacy';
+    } else {
+      throw new Error(`${where}: unknown protocol "${String(rawProtocol)}"`);
+    }
+  }
   const env = stringRecord(rest['env'], `${where} "env"`);
   const headers = stringRecord(rest['headers'], `${where} "headers"`);
   return {
     ...(rest as Partial<MCPServerConfig>),
     ...(transport ? { transport } : {}),
+    ...(protocolMode ? { protocolMode } : {}),
     ...(env ? { env } : {}),
     ...(headers ? { headers } : {}),
   };
@@ -84,6 +118,7 @@ export function parseLaunchMcpServers(text: string, source: string): LaunchMcpSe
   const servers = isRecord(doc['mcpServers']) ? doc['mcpServers'] : doc;
   const out: LaunchMcpServers = {};
   for (const [name, raw] of Object.entries(servers)) {
+    if (name === '$schema' && typeof raw === 'string') continue;
     try {
       // Named on the command line: the operator asked for it to run.
       out[name] = { ...normalizeMcpServerEntry(name, raw), enabled: true };
