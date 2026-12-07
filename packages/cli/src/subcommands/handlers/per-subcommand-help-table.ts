@@ -83,7 +83,7 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
       'Plugins extend the agent with custom tool packs (e.g. GitHub, ' +
       'Playwright, project-local helpers).',
     usage:
-      'wstack plugin [list|status|report|menu|official|add|install|toggle|remove|enable|disable|manager] [...]',
+      'wstack plugin [list|status|report|menu|official|add|install|toggle|remove|enable|disable|manager|changelog] [...]',
     subcommands: [
       { name: 'list', description: 'List installed plugins (alias: status).' },
       { name: 'report', description: 'Show effective state, risk, and lock/toggle policy.' },

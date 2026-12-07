@@ -44,8 +44,20 @@ export function openAIImagesBody(req: ImageGenerationRequest): Record<string, un
 }
 
 interface OpenAIImagesWire {
-  data?: { b64_json?: unknown; revised_prompt?: unknown }[];
+  data?: { b64_json?: unknown; url?: unknown; revised_prompt?: unknown }[];
   output_format?: unknown;
+}
+
+const DATA_IMAGE_URI_RE = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i;
+
+function parseDataImageUri(uri: unknown): GeneratedImage | undefined {
+  if (typeof uri !== 'string') return undefined;
+  const match = DATA_IMAGE_URI_RE.exec(uri.trim());
+  if (!match?.[1] || !match[2]) return undefined;
+  return {
+    mediaType: match[1].toLowerCase(),
+    data: match[2].replace(/\s+/g, ''),
+  };
 }
 
 export function parseOpenAIImages(json: unknown): ImageGenerationResult {
@@ -57,12 +69,83 @@ export function parseOpenAIImages(json: unknown): ImageGenerationResult {
   for (const item of wire.data ?? []) {
     if (typeof item.b64_json === 'string' && item.b64_json) {
       images.push({ data: item.b64_json, mediaType });
+    } else {
+      const fromUri = parseDataImageUri(item.url);
+      if (fromUri) images.push(fromUri);
     }
     if (typeof item.revised_prompt === 'string' && item.revised_prompt) {
       revised.push(item.revised_prompt);
     }
   }
   return { images, ...(revised.length > 0 ? { text: revised.join('\n') } : {}) };
+}
+
+// ── OpenRouter images API (`POST /api/v1/images` + `chat/completions`) ────
+
+export function isOpenRouterBaseUrl(baseUrl: string): boolean {
+  return /(^|\/\/|\.)openrouter\.ai(\/|$)/i.test(baseUrl);
+}
+
+/**
+ * OpenRouter multimodal chat models (Gemini image, GPT-5 image) return images
+ * via `POST /chat/completions` with `modalities: ['image', 'text']`; dedicated
+ * image models (Flux, Recraft, Seedream, etc.) use `POST /images`.
+ */
+export function isOpenRouterChatImageModel(model: string): boolean {
+  return /(?:gemini.*image|gpt-5-image)/i.test(model);
+}
+
+export function openRouterImagesUrl(baseUrl: string): string {
+  const b = baseUrl.replace(/\/+$/, '').replace(/\/(chat\/completions|responses|images)$/, '');
+  if (/\/v\d+(\/[a-z0-9_-]+)*$/i.test(b)) return `${b}/images`;
+  return `${b}/api/v1/images`;
+}
+
+export function openRouterChatImagesUrl(baseUrl: string): string {
+  const b = baseUrl.replace(/\/+$/, '').replace(/\/(chat\/completions|responses|images)$/, '');
+  if (/\/v\d+(\/[a-z0-9_-]+)*$/i.test(b)) return `${b}/chat/completions`;
+  return `${b}/api/v1/chat/completions`;
+}
+
+export function openRouterChatImagesBody(req: ImageGenerationRequest): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model: req.model,
+    messages: [{ role: 'user', content: req.prompt }],
+    modalities: ['image', 'text'],
+  };
+  const aspect = aspectRatioOf(req.size);
+  if (aspect) body['image_config'] = { aspect_ratio: aspect };
+  return body;
+}
+
+interface OpenRouterChatImageWire {
+  choices?: Array<{
+    message?: {
+      content?: unknown;
+      images?: Array<{
+        image_url?: { url?: unknown };
+        url?: unknown;
+      }>;
+    };
+  }>;
+}
+
+export function parseOpenRouterChatImages(json: unknown): ImageGenerationResult {
+  const wire = (json ?? {}) as OpenRouterChatImageWire;
+  const images: GeneratedImage[] = [];
+  const text: string[] = [];
+  for (const choice of wire.choices ?? []) {
+    const msg = choice.message;
+    if (!msg) continue;
+    if (typeof msg.content === 'string' && msg.content.trim()) {
+      text.push(msg.content.trim());
+    }
+    for (const entry of msg.images ?? []) {
+      const parsed = parseDataImageUri(entry.image_url?.url ?? entry.url);
+      if (parsed) images.push(parsed);
+    }
+  }
+  return { images, ...(text.length > 0 ? { text: text.join('\n') } : {}) };
 }
 
 // ── Gemini (`generateContent` with an image modality, or Imagen `predict`) ─

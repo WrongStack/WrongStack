@@ -194,6 +194,10 @@
       "lines": 719,
       "relativeImports": 14
     },
+    "packages/providers/src/openai.ts": {
+      "lines": 702,
+      "relativeImports": 14
+    },
     "packages/requirement-intake/src/service.ts": {
       "lines": 716,
       "relativeImports": 17

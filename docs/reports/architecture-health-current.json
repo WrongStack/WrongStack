@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T18:17:42.429Z",
+  "generatedAt": "2026-12-07T18:24:05.799Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6954,
-    "testFiles": 6862,
-    "sourceLines": 1436918,
+    "testFiles": 6863,
+    "sourceLines": 1437043,
     "workspaceEdges": 273,
     "moduleEdges": 20598,
     "nonCommandSlashImports": 0,
@@ -836,7 +836,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 163,
-      "testFiles": 169,
+      "testFiles": 170,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -850,7 +850,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 169
+          "testFiles": 170
         }
       ]
     },
@@ -25269,6 +25269,12 @@
         ]
       },
       {
+        "file": "packages/providers/tests/openrouter-image-generation.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/providers/tests/openrouter-oauth.test.ts",
         "projects": [
           "root-node"
@@ -44192,6 +44198,11 @@
     {
       "file": "packages/project-surfaces/src/sage/useMemoryManagerState.ts",
       "lines": 719,
+      "relativeImports": 14
+    },
+    {
+      "file": "packages/providers/src/openai.ts",
+      "lines": 702,
       "relativeImports": 14
     },
     {

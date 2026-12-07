@@ -20,7 +20,17 @@ import {
   providerErrorFromStreamPayload,
 } from './error-parse.js';
 import { capabilitiesForFamily } from './family-capabilities.js';
-import { openAIImagesBody, openAIImagesUrl, parseOpenAIImages } from './image-generation.js';
+import {
+  isOpenRouterBaseUrl,
+  isOpenRouterChatImageModel,
+  openAIImagesBody,
+  openAIImagesUrl,
+  openRouterChatImagesBody,
+  openRouterChatImagesUrl,
+  openRouterImagesUrl,
+  parseOpenAIImages,
+  parseOpenRouterChatImages,
+} from './image-generation.js';
 import { type BuildBodyContext, resolveMaxOutputTokens } from './model-output-limits.js';
 import { normalizeOpenAIChatUsage, type OpenAIChatUsageWire } from './openai-chat-usage.js';
 import { shouldEmitReasoningEffort, streamedToolCallIndex } from './openai-shared.js';
@@ -103,6 +113,38 @@ export class OpenAIProvider extends WireAdapter {
     opts: { signal: AbortSignal },
   ): Promise<ImageGenerationResult> {
     const headers = this.buildHeaders({ model: req.model, messages: [] });
+    if (isOpenRouterBaseUrl(this.baseUrl)) {
+      if (isOpenRouterChatImageModel(req.model)) {
+        const json = await this.postJson(
+          openRouterChatImagesUrl(this.baseUrl),
+          openRouterChatImagesBody(req),
+          headers,
+          opts.signal,
+        );
+        return parseOpenRouterChatImages(json);
+      }
+      try {
+        const json = await this.postJson(
+          openRouterImagesUrl(this.baseUrl),
+          openAIImagesBody(req),
+          headers,
+          opts.signal,
+        );
+        const parsed = parseOpenAIImages(json);
+        if (parsed.images.length > 0) return parsed;
+      } catch (err) {
+        if (opts.signal.aborted) throw err;
+        const msg = err instanceof Error ? err.message : String(err);
+        if (!/\b(400|404|405)\b/.test(msg)) throw err;
+      }
+      const fallbackJson = await this.postJson(
+        openRouterChatImagesUrl(this.baseUrl),
+        openRouterChatImagesBody(req),
+        headers,
+        opts.signal,
+      );
+      return parseOpenRouterChatImages(fallbackJson);
+    }
     const json = await this.postJson(
       openAIImagesUrl(this.baseUrl),
       openAIImagesBody(req),
