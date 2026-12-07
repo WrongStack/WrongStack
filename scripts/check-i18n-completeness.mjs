@@ -6,15 +6,24 @@ import process from 'node:process';
 const LOCALES_ROOT = path.resolve('packages/webui/src/i18n/locales');
 const REFERENCE_LOCALE = 'en';
 
-function flattenLeafKeys(value, prefix = '', keys = new Set()) {
+function flattenLeafEntries(value, prefix = '', entries = new Map()) {
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
     for (const [key, child] of Object.entries(value)) {
-      flattenLeafKeys(child, prefix ? `${prefix}.${key}` : key, keys);
+      flattenLeafEntries(child, prefix ? `${prefix}.${key}` : key, entries);
     }
   } else {
-    keys.add(prefix);
+    entries.set(prefix, value);
   }
-  return keys;
+  return entries;
+}
+
+function extractPlaceholders(value) {
+  if (typeof value !== 'string') return [];
+  const names = new Set();
+  for (const match of value.matchAll(/\{\{\s*([^}\s]+)\s*\}\}/g)) {
+    names.add(match[1]);
+  }
+  return [...names].sort();
 }
 
 async function readJson(filePath) {
@@ -50,12 +59,28 @@ for (const locale of locales) {
       continue;
     }
 
-    const referenceKeys = flattenLeafKeys(await readJson(path.join(referenceDir, file)));
-    const localeKeys = flattenLeafKeys(await readJson(path.join(localeDir, file)));
-    const missing = [...referenceKeys].filter((key) => !localeKeys.has(key));
-    const extra = [...localeKeys].filter((key) => !referenceKeys.has(key));
+    const referenceEntries = flattenLeafEntries(await readJson(path.join(referenceDir, file)));
+    const localeEntries = flattenLeafEntries(await readJson(path.join(localeDir, file)));
+    const missing = [...referenceEntries.keys()].filter((key) => !localeEntries.has(key));
+    const extra = [...localeEntries.keys()].filter((key) => !referenceEntries.has(key));
     if (missing.length > 0) findings.push(`${locale}/${file}: missing ${missing.join(', ')}`);
     if (extra.length > 0) findings.push(`${locale}/${file}: extra ${extra.join(', ')}`);
+
+    for (const [key, refVal] of referenceEntries) {
+      if (!localeEntries.has(key)) continue;
+      const refPlaceholders = extractPlaceholders(refVal);
+      const locPlaceholders = extractPlaceholders(localeEntries.get(key));
+      const allowOmittedCount = key.endsWith('_one');
+      const missingPh = refPlaceholders.filter(
+        (ph) => !locPlaceholders.includes(ph) && !(allowOmittedCount && ph === 'count'),
+      );
+      const extraPh = locPlaceholders.filter((ph) => !refPlaceholders.includes(ph));
+      if (missingPh.length > 0 || extraPh.length > 0) {
+        findings.push(
+          `${locale}/${file}:${key}: placeholder mismatch (en=[${refPlaceholders.join(', ')}], ${locale}=[${locPlaceholders.join(', ')}])`,
+        );
+      }
+    }
   }
 
   for (const file of localeFiles) {

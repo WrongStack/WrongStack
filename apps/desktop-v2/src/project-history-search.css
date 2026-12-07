@@ -1,9 +1,12 @@
 .history-search-disclosure {
   margin: 18px 0;
   padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  background: var(--surface);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--surface));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
 }
 .history-search-disclosure > summary {
   cursor: pointer;
@@ -28,9 +31,11 @@
   overflow: auto;
 }
 .history-search-results article {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  padding: 14px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
+  padding: 14px 16px;
   min-width: 0;
 }
 .history-search-results article header {

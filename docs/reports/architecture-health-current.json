@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T00:33:47.429Z",
+  "generatedAt": "2026-12-07T01:11:20.608Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6951,
-    "testFiles": 6856,
+    "testFiles": 6857,
     "sourceLines": 1435533,
     "workspaceEdges": 272,
     "moduleEdges": 20591,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 667,
-      "testFiles": 881,
+      "testFiles": 882,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 881
+          "testFiles": 882
         }
       ]
     },
@@ -12789,6 +12789,12 @@
       },
       {
         "file": "packages/core/tests/architecture/bun-ws-bundle-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/architecture/check-agent-instructions.test.ts",
         "projects": [
           "root-node"
         ]

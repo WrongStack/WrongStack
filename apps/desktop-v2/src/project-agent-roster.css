@@ -112,20 +112,31 @@
   outline-offset: 2px;
 }
 .roster-catalog-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
-  padding: 11px 14px;
+  padding: 12px 14px;
   text-align: left;
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
   color: var(--text);
   display: grid;
   gap: 5px;
   min-width: 0;
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease);
+}
+.roster-catalog-card:hover {
+  border-color: var(--ds-border-strong, var(--border));
+  background: var(--ds-overlay, var(--raised));
 }
 .roster-catalog-card[aria-pressed="true"] {
   border-color: var(--accent);
-  box-shadow: inset 3px 0 var(--accent);
-  background: var(--accent-soft);
+  box-shadow:
+    inset 3px 0 var(--accent),
+    var(--ds-shadow-xs, none);
+  background: color-mix(in oklab, var(--accent-soft) 60%, var(--ds-raised, var(--raised)));
 }
 .roster-catalog-card > span,
 .roster-catalog-card footer {

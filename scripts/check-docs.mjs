@@ -13,7 +13,10 @@ function walk(dir) {
 }
 const files = [
   ...walk(join(root, 'docs')),
-  ...['README.md', 'SECURITY.md', 'CHANGELOG.md'].map((file) => join(root, file)),
+  ...['README.md', 'SECURITY.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'architecture/README.md']
+    .map((file) => join(root, file))
+    .filter((file) => existsSync(file)),
+  ...(existsSync(join(root, '.wrongstack/AGENTS.md')) ? [join(root, '.wrongstack/AGENTS.md')] : []),
 ];
 const errors = [];
 let links = 0;

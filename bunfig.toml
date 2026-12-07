@@ -1,6 +1,9 @@
 [run]
 bun = true
 
+[test]
+preload = ["./scripts/guard-bun-test.mjs"]
+
 [install]
 # Never resolve a missing package from Bun's global cache. With "auto", an
 # import from a directory with no node_modules above it silently loads the

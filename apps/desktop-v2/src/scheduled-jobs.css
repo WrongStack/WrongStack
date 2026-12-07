@@ -4,7 +4,9 @@
   border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
   background: var(--ds-raised, var(--raised));
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   font-size: 13px;
 }
 .scheduled-jobs.overdue {
@@ -40,17 +42,20 @@
   overflow-wrap: anywhere;
 }
 .scheduled-job-status {
-  padding: 0 6px;
-  border: 1px solid var(--border);
+  padding: 1px 8px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-pill);
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 550;
 }
 .scheduled-job-status.active {
-  border-color: hsl(var(--ws-success));
+  border-color: color-mix(in oklab, hsl(var(--ws-success)) 45%, transparent);
+  background: color-mix(in oklab, hsl(var(--ws-success)) 12%, transparent);
   color: hsl(var(--ws-success));
 }
 .scheduled-job-status.overdue {
-  border-color: var(--danger);
+  border-color: color-mix(in oklab, var(--danger) 45%, transparent);
+  background: color-mix(in oklab, var(--danger) 12%, transparent);
   color: var(--danger);
 }
 .scheduled-job-status.paused {
