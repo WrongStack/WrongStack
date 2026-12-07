@@ -3,7 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DefaultSessionStore } from '../../core/src/storage/session-store.js';
-import { buildExportCommand } from '../src/slash-commands/session.js';
+import { buildExportCommand, buildForkCommand } from '../src/slash-commands/session.js';
 
 describe('/export slash command', () => {
   let dir: string;
@@ -68,5 +68,53 @@ describe('/export slash command', () => {
       session: { id: 's1', flush: async () => {} },
     } as never);
     expect(badFmt?.message).toContain('No session store');
+  });
+});
+
+describe('/fork slash command', () => {
+  let dir: string;
+
+  beforeEach(async () => {
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ws-slash-fork-'));
+  });
+
+  afterEach(async () => {
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+
+  it('forks the active session into a named child branch and exposes /clone alias', async () => {
+    const store = new DefaultSessionStore({ dir: path.join(dir, 'sessions') });
+    const writer = await store.create({
+      id: 'sess-parent-001',
+      model: 'claude-sonnet-4-6',
+      provider: 'anthropic',
+      checkout: dir,
+    });
+    await writer.append({
+      type: 'user_input',
+      ts: '2026-12-07T12:00:00Z',
+      content: 'Start refactoring auth module',
+    });
+
+    const cmd = buildForkCommand({
+      cwd: dir,
+      sessionStore: store,
+    } as never);
+    expect(cmd.aliases).toContain('clone');
+
+    const res = await cmd.run('auth-experiment', { session: writer } as never);
+    expect(res?.message).toContain('Forked session sess-parent-001');
+    expect(res?.message).toContain('("auth-experiment")');
+    expect(res?.message).toContain('wstack resume ');
+
+    const sessions = await store.list(10);
+    const child = sessions.find((s) => s.name === 'auth-experiment');
+    expect(child).toBeDefined();
+    expect(child?.id).not.toBe('sess-parent-001');
+
+    const invalidAt = await cmd.run('--at 0', { session: writer } as never);
+    expect(invalidAt?.message).toContain('Invalid --at value');
+
+    await writer.close();
   });
 });

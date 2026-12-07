@@ -145,6 +145,8 @@ export interface ProviderConfig {
   /** Label of the entry in `apiKeys` to use. Defaults to the first one. */
   activeKey?: string | undefined;
   baseUrl?: string | undefined;
+  /** Optional local directories scanned for unloaded GGUF models (llama.cpp). */
+  modelsDirs?: string[] | undefined;
   /**
    * OAuth client id used to refresh this provider's subscription token.
    *

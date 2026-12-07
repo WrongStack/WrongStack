@@ -135,6 +135,72 @@ export function buildExportCommand(opts: SlashCommandContext): SlashCommand {
   };
 }
 
+export function buildForkCommand(opts: SlashCommandContext): SlashCommand {
+  return {
+    name: 'fork',
+    category: 'Session',
+    aliases: ['clone'],
+    description:
+      'Fork the active session into a non-destructive child branch. Usage: /fork [name] [--at <promptIndex>] [--before]',
+    async run(args, ctx) {
+      const session = ctx?.session ?? opts.context?.session;
+      if (!session) {
+        return { message: color.yellow('No active session to fork.') };
+      }
+      if (!opts.sessionStore) {
+        return { message: color.yellow('No session store configured.') };
+      }
+      if (typeof opts.sessionStore.fork !== 'function') {
+        return { message: color.yellow('Current session store does not support forking.') };
+      }
+
+      const tokens = args.trim() ? args.trim().split(/\s+/) : [];
+      let checkpointPromptIndex: number | undefined;
+      let beforeCheckpointPrompt = false;
+      const nameParts: string[] = [];
+
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i]!;
+        if (tok === '--at') {
+          const raw = tokens[++i];
+          const parsed = raw !== undefined ? Number.parseInt(raw, 10) : Number.NaN;
+          if (!Number.isFinite(parsed) || parsed < 1) {
+            return { message: color.red('Invalid --at value: expected a positive prompt index.') };
+          }
+          checkpointPromptIndex = parsed;
+        } else if (tok === '--before') {
+          beforeCheckpointPrompt = true;
+        } else if (tok.startsWith('-')) {
+          return { message: color.red(`Unknown flag: ${tok}`) };
+        } else {
+          nameParts.push(tok);
+        }
+      }
+
+      const branchName = nameParts.join(' ').trim();
+      try {
+        await session.flush();
+        const forked = await opts.sessionStore.fork(session.id, {
+          ...(checkpointPromptIndex !== undefined ? { checkpointPromptIndex } : {}),
+          ...(beforeCheckpointPrompt ? { beforeCheckpointPrompt: true } : {}),
+        });
+        if (branchName && typeof opts.sessionStore.rename === 'function') {
+          await opts.sessionStore.rename(forked.id, branchName);
+        }
+        const label = branchName ? ` ("${branchName}")` : '';
+        const hash = forked.checkpointHash.slice(0, 12);
+        return {
+          message: color.green(
+            `Forked session ${session.id} → ${forked.id}${label} [checkpoint ${hash}]. Resume with: wstack resume ${forked.id}`,
+          ),
+        };
+      } catch (err) {
+        return { message: color.red(`Fork failed: ${toErrorMessage(err)}`) };
+      }
+    },
+  };
+}
+
 export function buildLoadCommand(opts: SlashCommandContext): SlashCommand {
   return {
     name: 'sessions',

@@ -1,4 +1,4 @@
-# /save · /export · /sessions · /tree · /panel · /image · /exit — Session & Surface Commands
+# /save · /export · /fork · /sessions · /tree · /panel · /image · /exit — Session & Surface Commands
 
 ## /save
 
@@ -22,6 +22,18 @@ Flushes the active session and exports it to a self-contained offline HTML repor
 ```
 
 The output format is inferred from the file extension (`.html`/`.htm`, `.md`, `.json`, `.txt`) when `--format` is omitted.
+
+## /fork (alias: `/clone`)
+
+Flushes the active session and creates a non-destructive child branch via `SessionStore.fork()`, optionally naming the new branch or anchoring at an earlier checkpoint prompt:
+
+```text
+/fork
+/fork experiment-auth
+/fork --at 2 --before retry-step-2
+```
+
+Prints the new branch id, its short SHA-256 checkpoint hash, and the `wstack resume <id>` command.
 
 ## /sessions (aliases: `/resume`, `/load`)
 

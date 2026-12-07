@@ -77,6 +77,7 @@ export async function discoverAndMergeProviders(opts: {
         providerName: id,
         modelDiscoveryPath,
         inheritWireFamily,
+        ...(cfg.modelsDirs && cfg.modelsDirs.length > 0 ? { modelsDirs: cfg.modelsDirs } : {}),
         fetchImpl: opts.fetchImpl,
         prepareApiKey,
         onFailure: (reason) => {

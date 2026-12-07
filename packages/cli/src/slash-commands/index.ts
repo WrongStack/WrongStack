@@ -79,6 +79,7 @@ import { buildSddCommand } from './sdd.js';
 import {
   buildExitCommand,
   buildExportCommand,
+  buildForkCommand,
   buildLoadCommand,
   buildSaveCommand,
 } from './session.js';
@@ -175,6 +176,7 @@ export function buildBuiltinSlashCommands(opts: SlashCommandContext): SlashComma
     buildSddCommand(opts),
     buildSaveCommand(opts),
     buildExportCommand(opts),
+    buildForkCommand(opts),
     buildLoadCommand(opts),
     buildYoloCommand(opts),
     buildPermissionsCommand(opts),
