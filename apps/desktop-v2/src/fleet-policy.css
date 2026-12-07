@@ -11,12 +11,16 @@
 .fleet-policy-settings h3 {
   margin: 5px 0;
   font-size: 17px;
+  color: var(--text);
 }
 .fleet-capacity-card {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
   padding: 22px;
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
 }
 .fleet-capacity-card > header {
   display: flex;
@@ -51,8 +55,12 @@
 }
 .fleet-companions,
 .fleet-next-step-policy {
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   padding: 22px;
 }
 .fleet-policy-switch {
@@ -60,7 +68,7 @@
   align-items: center;
   gap: 16px;
   padding: 18px 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
 }
 .fleet-policy-switch > svg {
   color: var(--accent);

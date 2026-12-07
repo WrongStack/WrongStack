@@ -5,9 +5,12 @@
 }
 .refinement-policy article {
   padding: 22px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  background: var(--raised);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   min-width: 0;
 }
 .refinement-policy header {
@@ -19,6 +22,7 @@
 .refinement-policy h3 {
   font-size: 17px;
   margin: 5px 0;
+  color: var(--text);
 }
 .refinement-policy p,
 .refinement-policy small {

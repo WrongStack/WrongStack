@@ -1,7 +1,10 @@
 .chronicle-insights {
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   margin: 24px 0;
 }
 .chronicle-insights > summary {
@@ -19,7 +22,7 @@
   font-weight: 400;
 }
 .insights-content {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   padding: 16px;
 }
 .insights-content > p,
@@ -40,15 +43,26 @@
   gap: 4px;
 }
 .insights-toolbar nav button {
-  border: 1px solid transparent;
+  border: 1px solid var(--ds-border-subtle, transparent);
   background: transparent;
   color: var(--muted);
-  border-radius: var(--corner-sm);
-  padding: 8px 12px;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    border-color 120ms var(--ds-ease),
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
+}
+.insights-toolbar nav button:hover {
+  border-color: var(--ds-border-strong, var(--border));
+  color: var(--text);
 }
 .insights-toolbar nav button[aria-pressed="true"] {
-  border-color: var(--accent);
+  border-color: var(--accent-border, var(--accent));
+  background: color-mix(in oklab, var(--accent-soft) 65%, transparent);
   color: var(--accent);
 }
 .insights-list {
@@ -58,8 +72,9 @@
   overflow: auto;
 }
 .insights-list article {
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
+  background: var(--ds-sunken, transparent);
   padding: 12px 14px;
   min-width: 0;
   overflow-wrap: anywhere;

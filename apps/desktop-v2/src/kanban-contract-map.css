@@ -34,11 +34,13 @@
   color: var(--muted);
 }
 .kanban-contract-kind {
-  padding: 1px 6px;
-  border: 1px solid var(--border);
+  padding: 1px 8px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-pill);
+  background: var(--ds-sunken, transparent);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 550;
 }
 .kanban-contract-enforcement {
   display: grid;
@@ -51,9 +53,11 @@
   gap: 8px;
   align-items: end;
   margin-top: 8px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
+  padding: 12px 14px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
 }
 .kanban-contract-form label {
   display: grid;

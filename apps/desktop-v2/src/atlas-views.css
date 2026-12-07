@@ -10,14 +10,28 @@
   gap: 11px;
   text-align: left;
   padding: 13px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
   color: var(--muted);
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    color 140ms var(--ds-ease);
+}
+.atlas-view-switcher > :where(button):hover {
+  border-color: var(--ds-border-strong, var(--border));
+  color: var(--text);
 }
 .atlas-view-switcher > :where(button)[aria-pressed="true"] {
-  background: var(--accent-soft);
+  background: color-mix(in oklab, var(--accent-soft) 60%, var(--ds-raised, var(--raised)));
   color: var(--accent);
-  border-color: color-mix(in oklch, var(--accent) 40%, var(--border));
+  border-color: var(--accent-border, color-mix(in oklch, var(--accent) 40%, var(--border)));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent),
+    var(--ds-shadow-xs, none);
 }
 .atlas-view-switcher :where(strong) {
   display: block;
@@ -36,8 +50,8 @@
 .atlas-impact-view {
   min-width: 0;
   background: var(--sidebar);
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
   padding: 18px;
   max-height: 720px;
   overflow: auto;
@@ -69,11 +83,20 @@
   border: 0;
 }
 .atlas-grouping > button {
-  padding: 5px 9px;
+  padding: 4px 10px;
   font-size: 11px;
+  font-weight: 500;
   color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: 999px;
+  transition:
+    border-color 120ms var(--ds-ease),
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
+}
+.atlas-grouping > button:hover {
+  border-color: var(--ds-border-strong, var(--border));
+  color: var(--text);
 }
 .atlas-grouping > button[aria-pressed="true"] {
   color: var(--text);
@@ -87,10 +110,11 @@
 }
 .atlas-subsystem-card {
   padding: 15px;
-  background: var(--base);
-  border: 1px solid var(--border);
+  background: var(--ds-raised, var(--base));
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-top: 2px solid var(--group-color, var(--accent));
-  border-radius: var(--corner-sm);
+  border-radius: var(--corner-md);
+  box-shadow: var(--ds-shadow-xs, none);
   min-width: 0;
 }
 .atlas-group-1 {

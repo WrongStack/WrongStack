@@ -8,6 +8,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
 }
 .file-content-search-dialog > p {
   margin: 12px 0;
@@ -47,16 +49,20 @@
   text-align: left;
   display: grid;
   gap: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
-  padding: 12px;
-  background: var(--base);
+  padding: 12px 14px;
+  background: var(--ds-raised, var(--base));
+  box-shadow: var(--ds-shadow-xs, none);
   color: var(--text);
   min-width: 0;
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease);
 }
 .file-content-search-results button:hover {
-  border-color: var(--accent);
-  background: var(--raised);
+  border-color: var(--accent-border, var(--accent));
+  background: var(--ds-overlay, var(--raised));
 }
 .file-content-search-results strong {
   font-size: 13px;

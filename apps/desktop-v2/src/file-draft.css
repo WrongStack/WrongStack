@@ -1,9 +1,11 @@
 .file-draft-recovery {
   margin: 8px 16px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
+  padding: 10px 14px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-left: 3px solid var(--accent);
   border-radius: var(--corner-md);
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
   font-size: 13px;
 }
 .file-draft-recovery summary {
@@ -55,9 +57,10 @@
 }
 .draft-merge-sides pre {
   margin: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-xs);
+  padding: 8px 10px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-sm);
+  background: var(--ds-sunken, var(--base));
   font-size: 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

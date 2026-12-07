@@ -4,7 +4,9 @@
   border-left: 3px solid hsl(var(--ws-warning));
   border-radius: var(--corner-md);
   background: var(--ds-raised, var(--raised));
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   font-size: 13px;
 }
 .waiting-summary {
@@ -42,7 +44,7 @@
   display: grid;
   gap: 6px;
   padding: 6px 10px 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
 }
 .waiting-body > ul,
 .waiting-history {
@@ -78,10 +80,12 @@ button.waiting-pair {
 }
 .waiting-state,
 .waiting-via {
-  padding: 1px 6px;
-  border-radius: var(--corner-xs);
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 550;
   color: var(--muted);
-  background: color-mix(in srgb, var(--muted) 14%, transparent);
+  background: color-mix(in oklab, var(--muted) 14%, transparent);
 }
 .waiting-state {
   color: hsl(var(--ws-warning));
@@ -93,10 +97,10 @@ button.waiting-pair {
   display: grid;
   gap: 6px;
   margin: 2px 0 6px 21px;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
-  background: var(--base);
+  padding: 8px 10px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  background: var(--ds-sunken, var(--base));
 }
 .waiting-detail p {
   margin: 0;

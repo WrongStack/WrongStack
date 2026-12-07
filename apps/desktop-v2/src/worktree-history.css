@@ -19,10 +19,13 @@
   align-items: center;
   gap: 4px 0;
   margin: 0;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  background: var(--raised);
+  padding: 10px 12px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
 }
 .worktree-history-label {
   display: grid;
@@ -67,7 +70,7 @@
   grid-column: 1 / -1;
   grid-template-columns: minmax(96px, 9.5rem) 1fr;
   align-items: center;
-  padding: 2px 0;
+  padding: 3px 4px;
   border: 0;
   border-radius: var(--corner-sm);
   background: transparent;
@@ -75,10 +78,11 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color 120ms var(--ds-ease);
 }
 .worktree-history-lane:hover,
 .worktree-history-lane[aria-pressed="true"] {
-  background: var(--base);
+  background: var(--ds-hover, var(--base));
 }
 .worktree-history-segment {
   position: absolute;

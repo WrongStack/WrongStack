@@ -4,9 +4,13 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--accent);
+  padding: 9px 12px;
+  border: 1px solid var(--accent-border, var(--accent));
   border-radius: var(--corner-md);
+  background: color-mix(in oklab, var(--accent-soft) 45%, var(--ds-raised, var(--raised)));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   font-size: 13px;
 }
 .hunt-paused > svg {
@@ -37,13 +41,15 @@
 }
 .hunt-round-card > div > span {
   max-width: 100%;
-  padding: 4px 8px;
+  padding: 3px 9px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-pill);
+  background: var(--ds-sunken, transparent);
 }
 .hunt-round-card > div > .hunt-round {
   border-color: color-mix(in oklch, var(--accent) 45%, transparent);

@@ -9,7 +9,9 @@
   border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
   background: var(--ds-raised, var(--raised));
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   color: var(--text);
 }
 .conversation-reconnect p {
@@ -34,7 +36,9 @@
   border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
   background: var(--ds-raised, var(--raised));
-  box-shadow: var(--ds-shadow-xs);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   color: var(--text);
 }
 .connection-diagnostics header {
@@ -55,9 +59,10 @@
 .connection-diagnostics th,
 .connection-diagnostics td {
   padding: 8px 10px 8px 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   text-align: left;
   vertical-align: top;
+  font-variant-numeric: tabular-nums;
 }
 .connection-diagnostics td small {
   display: block;

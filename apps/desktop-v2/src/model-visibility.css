@@ -61,8 +61,10 @@
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
   padding: 16px;
 }
 .model-visibility-list article > div {
@@ -86,7 +88,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 12px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
 }
 .model-visibility-rule code {
   overflow-wrap: anywhere;

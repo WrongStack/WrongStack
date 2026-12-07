@@ -6,9 +6,11 @@
   max-width: 100%;
   margin: 6px 0;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
   background: transparent;
+  box-shadow: var(--ds-shadow-xs, none);
+  overflow: hidden;
   cursor: crosshair;
 }
 .session-browser-frame img {

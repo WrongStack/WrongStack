@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-07T09:54:26.043Z
+**Generated:** 2026-12-07T09:55:39.103Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary

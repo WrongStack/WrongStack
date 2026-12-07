@@ -10,12 +10,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
-  padding: 7px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  padding: 8px 10px;
   max-width: 260px;
   min-width: 0;
-  background: var(--base);
+  background: var(--ds-raised, var(--base));
+  box-shadow: var(--ds-shadow-xs, none);
 }
 .draft-attachment > img {
   width: 42px;
@@ -47,9 +48,15 @@
 .attachment-image {
   max-width: 190px;
   text-align: left;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  background: var(--ds-raised, transparent);
+  box-shadow: var(--ds-shadow-xs, none);
   overflow: hidden;
+  transition: border-color 140ms var(--ds-ease);
+}
+.attachment-image:hover {
+  border-color: var(--ds-border-strong, var(--border));
 }
 .attachment-image > img {
   display: block;

@@ -8,9 +8,9 @@
 }
 .review-chain-evidence {
   padding: 14px 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-sm);
-  background: var(--base);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-md);
+  background: var(--ds-sunken, var(--base));
   font-size: 13px;
   color: var(--muted);
   overflow-wrap: anywhere;

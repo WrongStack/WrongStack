@@ -8,6 +8,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
 }
 .mcp-connection-editor h2 {
   font-size: 25px;
@@ -29,7 +31,8 @@
   padding: 14px 0;
   margin-top: 20px;
   border-top: 1px solid var(--ds-border-subtle, var(--border));
-  background: var(--ds-overlay, var(--raised));
+  background: color-mix(in oklab, var(--ds-overlay, var(--raised)) 86%, transparent);
+  backdrop-filter: blur(8px);
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
@@ -47,8 +50,10 @@
 .mcp-connection-review {
   padding: 16px;
   margin-top: 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
 }
 .mcp-connection-review > button {
   margin: 8px 8px 0 0;
@@ -61,8 +66,9 @@
   gap: 8px;
   margin: 14px 0 0;
   padding: 12px 14px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
 }
 .mcp-secret-map > legend {
   padding: 0 6px;

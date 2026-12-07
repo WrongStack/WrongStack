@@ -41,16 +41,19 @@
 }
 .session-details-card {
   padding: 12px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-lg);
-  background: color-mix(in srgb, var(--text) 2.5%, transparent);
+  background: var(--ds-raised, color-mix(in srgb, var(--text) 2.5%, transparent));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
 }
 .session-details-card h3 {
   margin: 0 0 6px;
-  color: var(--muted);
-  font-size: 11.5px;
+  color: var(--subtle);
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .session-details-figure {
@@ -71,7 +74,7 @@
   margin: 8px 0 4px;
   overflow: hidden;
   border-radius: var(--corner-pill);
-  background: color-mix(in srgb, var(--text) 8%, transparent);
+  background: var(--ds-sunken, color-mix(in srgb, var(--text) 8%, transparent));
 }
 .session-details-meter > span {
   display: block;

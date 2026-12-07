@@ -11,6 +11,10 @@
   flex-wrap: wrap;
   gap: 16px;
 }
+.mcp-content-browser > header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
+}
 .mcp-content-browser h2 {
   font-size: 26px;
   margin: 8px 0;
@@ -50,17 +54,27 @@
   width: 100%;
   display: grid;
   gap: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
-  padding: 14px;
+  padding: 12px 14px;
   margin: 8px 0;
-  background: var(--base);
+  background: var(--ds-raised, var(--base));
+  box-shadow: var(--ds-shadow-xs, none);
   color: var(--text);
   text-align: left;
+  transition:
+    border-color 140ms var(--ds-ease),
+    background-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease);
+}
+.mcp-content-workbench > :where(aside) :where(section) > button:hover {
+  border-color: var(--ds-border-strong, var(--border));
+  background: var(--ds-overlay, var(--raised));
 }
 .mcp-content-workbench > aside [aria-pressed="true"] {
   border-color: var(--accent);
-  background: var(--accent-soft);
+  background: color-mix(in oklab, var(--accent-soft) 58%, var(--ds-raised, var(--base)));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent);
 }
 .mcp-content-workbench > aside strong {
   font-size: 14px;
@@ -75,8 +89,9 @@
 }
 .mcp-content-detail fieldset {
   padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
   margin-top: 20px;
 }
 .mcp-content-detail > header h3 {
@@ -97,14 +112,16 @@
 }
 .mcp-selected-content {
   margin-top: 24px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   padding-top: 16px;
 }
 .mcp-selected-content > article {
   padding: 16px;
   margin: 16px 0;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-raised, var(--raised));
+  box-shadow: var(--ds-shadow-xs, none);
   min-width: 0;
   overflow-wrap: anywhere;
 }
