@@ -171,6 +171,8 @@ export interface ReasoningRequest {
   effort?: ReasoningEffort | undefined;
   preserve?: boolean | undefined;
   display?: 'summarized' | 'omitted' | undefined;
+  /** Reasoning summary verbosity for OpenAI Responses / Codex (`auto` | `concise` | `detailed` | `none`). */
+  summary?: 'auto' | 'concise' | 'detailed' | 'none' | undefined;
 }
 
 export interface RequestCacheControl {

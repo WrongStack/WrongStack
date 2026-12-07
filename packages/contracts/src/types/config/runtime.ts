@@ -13,6 +13,8 @@ export interface ModelRuntimeReasoningConfig {
   effort?: ReasoningEffort | undefined;
   /** Preserve thinking across turns. Only sent when `preserveThinking !== 'unsupported'`. */
   preserve?: boolean | undefined;
+  /** Reasoning summary verbosity (`auto` | `concise` | `detailed` | `none`). */
+  summary?: 'auto' | 'concise' | 'detailed' | 'none' | undefined;
 }
 
 /**

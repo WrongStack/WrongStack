@@ -120,7 +120,9 @@ export function buildCodexRequestBody(
       body['reasoning'] = { effort: 'none' };
     }
   } else {
-    body['reasoning'] = { effort: reasoningEffort, summary: 'auto' };
+    const summary = req.reasoning?.summary ?? 'auto';
+    body['reasoning'] =
+      summary === 'none' ? { effort: reasoningEffort } : { effort: reasoningEffort, summary };
   }
   if (policy?.supportsVerbosity) body['text'] = { verbosity: options.textVerbosity };
   // Preserve conversation-scoped cache identity, matching the official Codex

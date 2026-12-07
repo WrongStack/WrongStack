@@ -161,6 +161,24 @@ export async function executeModelRuntimeSettings(
     };
   }
 
+  if (sub === 'reasoning-summary') {
+    const raw = (rest[0] ?? '').toLowerCase();
+    if (!['auto', 'concise', 'detailed', 'none'].includes(raw)) {
+      return {
+        message: `${color.amber('Usage:')} /settings reasoning-summary auto|concise|detailed|none`,
+      };
+    }
+    await persistConfigSetting(persistDeps, (cfg) => {
+      const mr = (cfg as Record<string, unknown>).modelRuntime as
+        | Record<string, unknown>
+        | undefined;
+      const reasoning = (mr?.reasoning as Record<string, unknown> | undefined) ?? {};
+      reasoning.summary = raw;
+      (cfg as Record<string, unknown>).modelRuntime = { ...mr, reasoning };
+    });
+    return { message: `${color.green('✓')} reasoning summary → ${color.bold(raw)}` };
+  }
+
   if (sub === 'cache-ttl') {
     const raw = (rest[0] ?? '').toLowerCase();
     if (!['5m', '1h'].includes(raw)) {

@@ -40,7 +40,18 @@ export function setupPipelines(params: {
   // Installed first so all hosts (REPL/TUI/WebUI) share one behavior — UIs only
   // need to mutate Config.modelRuntime for the change to take effect.
   if (params.modelRuntime) {
-    pipelines.request.use(createModelRuntimeMiddleware(params.modelRuntime));
+    const modelRuntimeOpts = params.modelRuntime;
+    pipelines.request.use(createModelRuntimeMiddleware(modelRuntimeOpts));
+    pipelines.request.use(async (req, next) => {
+      const summary = modelRuntimeOpts.getSettings()?.reasoning?.summary;
+      if (summary && req.reasoning?.summary === undefined) {
+        return next({
+          ...req,
+          reasoning: { ...(req.reasoning ?? {}), summary },
+        });
+      }
+      return next(req);
+    });
   }
 
   installPipelineErrorBoundaries(pipelines, { events, logger });

@@ -201,7 +201,8 @@ export class OpenAIResponsesProvider extends WireAdapter {
     if (req.topP !== undefined) body['top_p'] = req.topP;
     const effort = supportedResponsesEffort(req.reasoning?.effort);
     if (req.reasoning?.enabled !== false && effort) {
-      body['reasoning'] = { effort, summary: 'auto' };
+      const summary = req.reasoning?.summary ?? 'auto';
+      body['reasoning'] = summary === 'none' ? { effort } : { effort, summary };
     }
     applyPromptCacheKey(body, req, ctx.capabilities);
     if (this.responseOptions.chatGPTPlan) {

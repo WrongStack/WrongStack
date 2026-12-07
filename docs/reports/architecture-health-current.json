@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T23:38:39.595Z",
+  "generatedAt": "2026-12-07T23:55:00.605Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6957,
-    "testFiles": 6866,
-    "sourceLines": 1437845,
+    "testFiles": 6867,
+    "sourceLines": 1437884,
     "workspaceEdges": 273,
     "moduleEdges": 20604,
     "nonCommandSlashImports": 0,
@@ -836,7 +836,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 163,
-      "testFiles": 170,
+      "testFiles": 171,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -850,7 +850,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 170
+          "testFiles": 171
         }
       ]
     },
@@ -25390,6 +25390,12 @@
       },
       {
         "file": "packages/providers/tests/reasoning-echo-field.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/reasoning-summary.test.ts",
         "projects": [
           "root-node"
         ]

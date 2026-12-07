@@ -53,6 +53,7 @@ export const SETTINGS_HELP = [
   '  /settings reasoning auto|on|off   Reasoning mode (auto = provider default)',
   '  /settings reasoning-effort none|minimal|low|medium|high|xhigh|max   Reasoning effort',
   '  /settings reasoning-preserve on|off   Preserve thinking across turns',
+  '  /settings reasoning-summary auto|concise|detailed|none   Reasoning summary verbosity',
   '  /settings cache-ttl 5m|1h   Prompt cache TTL (Anthropic)',
   '  /settings stream-watchdog <gap-seconds|off> [headers-seconds|off]   Stream stall budgets',
   '  /settings index-on-start on|off   Rebuild codebase index at session start',
@@ -127,7 +128,7 @@ export function formatCurrentSettingsView(opts: SlashCommandContext): string {
     false;
   const modelRuntime = opts.configStore.get().modelRuntime as
     | {
-        reasoning?: { mode?: string; effort?: string; preserve?: boolean };
+        reasoning?: { mode?: string; effort?: string; preserve?: boolean; summary?: string };
         cache?: { ttl?: string };
         streaming?: { hangTimeoutMs?: number; headersTimeoutMs?: number };
       }
@@ -135,6 +136,7 @@ export function formatCurrentSettingsView(opts: SlashCommandContext): string {
   const reasoningMode = modelRuntime?.reasoning?.mode ?? 'auto';
   const reasoningEffort = modelRuntime?.reasoning?.effort ?? '(unset)';
   const reasoningPreserve = modelRuntime?.reasoning?.preserve === true;
+  const reasoningSummary = modelRuntime?.reasoning?.summary ?? 'auto';
   const cacheTtl = modelRuntime?.cache?.ttl ?? 'default';
   // Watchdogs, not response budgets: the first bounds the gap between stream
   // chunks, the second the wait for response headers. `0` disables one.
@@ -213,6 +215,7 @@ export function formatCurrentSettingsView(opts: SlashCommandContext): string {
     `  reasoning mode:             ${color.cyan(reasoningMode)}   ${color.dim('change: /settings reasoning auto|on|off')}`,
     `  reasoning effort:           ${color.cyan(reasoningEffort)}   ${color.dim('change: /settings reasoning-effort <level>')}`,
     `  reasoning preserve:         ${reasoningPreserve ? color.cyan('on') : color.dim('off')}   ${color.dim('change: /settings reasoning-preserve on|off')}`,
+    `  reasoning summary:          ${color.cyan(reasoningSummary)}   ${color.dim('change: /settings reasoning-summary auto|concise|detailed|none')}`,
     `  cache TTL:                  ${color.cyan(cacheTtl)}   ${color.dim('change: /settings cache-ttl 5m|1h')}`,
     `  stream watchdog (gap/hdr):  ${color.cyan(streamWatchdogs)}   ${color.dim('change: /settings stream-watchdog <gap-seconds|off> [headers-seconds]')}`,
     `  index on start:             ${idx?.onSessionStart !== false ? color.cyan('on') : color.dim('off')}   ${color.dim('change: /settings index-on-start on|off')}`,
