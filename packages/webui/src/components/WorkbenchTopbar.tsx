@@ -63,6 +63,7 @@ function VersionBadge({
       data-testid="topbar-version"
       className={cn(
         'inline-flex max-w-full shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums',
+        'max-md:flex-wrap max-md:gap-y-0',
         updatePending
           ? 'border-warning/40 bg-warning/10 text-warning'
           : 'border-primary/30 bg-primary/10 text-foreground',
@@ -73,8 +74,12 @@ function VersionBadge({
           : `WrongStack v${version}`
       }
     >
-      <span className="shrink-0">v{version}</span>
-      {updatePending && <span className="truncate text-[10px]">→ v{latestVersion}</span>}
+      <span className="min-w-0 wrap-anywhere md:shrink-0">v{version}</span>
+      {updatePending && (
+        <span className="min-w-0 text-[10px] max-md:wrap-anywhere md:truncate">
+          → v{latestVersion}
+        </span>
+      )}
     </span>
   );
 }
@@ -190,8 +195,8 @@ export function WorkbenchTopbar({
   return (
     <>
       {/* ── Mobile Compact Header (<md) ── */}
-      <div className="ws-topbar flex shrink-0 items-center justify-between gap-1.5 border-b border-border/70 bg-card/85 px-2.5 py-1.5 shadow-sm backdrop-blur-xl md:hidden">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className="ws-topbar grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-1 border-b border-border/70 bg-card/85 px-2.5 py-1.5 shadow-sm backdrop-blur-xl md:hidden">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={toggleSidebar}
@@ -215,15 +220,6 @@ export function WorkbenchTopbar({
             <span className="block truncate font-mono text-[10px] text-muted-foreground">
               {t(`activity:topbar.view.${currentView}`, { defaultValue: viewLabel(currentView) })}
             </span>
-            {appVersion && (
-              <div className="mt-0.5 flex min-w-0">
-                <VersionBadge
-                  version={appVersion}
-                  latestVersion={latestVersion}
-                  updatePending={updatePending}
-                />
-              </div>
-            )}
           </div>
         </div>
 
@@ -345,6 +341,15 @@ export function WorkbenchTopbar({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+        {appVersion && (
+          <div className="col-span-full min-w-0 ps-10">
+            <VersionBadge
+              version={appVersion}
+              latestVersion={latestVersion}
+              updatePending={updatePending}
+            />
+          </div>
+        )}
       </div>
 
       {/* ── Desktop Full Header (>=md) ── */}

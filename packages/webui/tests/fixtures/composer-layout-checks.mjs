@@ -77,6 +77,20 @@ export async function checkComposerLayout(browser, base, output, errors) {
             `Composer options overflow at ${width} / ${chromeLevel}`,
           );
           const actions = page.locator('.ws-composer-actions');
+          const send = page.getByTestId('send-submit');
+          const actionsBox = await actions.boundingBox();
+          const sendBox = await send.boundingBox();
+          assert(
+            Math.abs(sendBox.x + sendBox.width - (actionsBox.x + actionsBox.width)) <= 1,
+            `Send must stay at the end of the toolbar at ${width} / ${chromeLevel}`,
+          );
+          if (chromeLevel === 'full') {
+            const btw = page.getByTestId('send-btw');
+            await expect(btw).not.toHaveCSS(
+              'background-color',
+              await send.evaluate((el) => getComputedStyle(el).backgroundColor),
+            );
+          }
           assert(
             await actions.evaluate((el) => el.scrollWidth <= el.clientWidth),
             `Composer actions require hidden scrolling at ${width} / ${chromeLevel}`,
@@ -97,6 +111,12 @@ export async function checkComposerLayout(browser, base, output, errors) {
             animations: 'disabled',
             path: path.join(output, `composer-${theme}-${width}-${chromeLevel}.png`),
           });
+          if (chromeLevel === 'full') {
+            await page.getByTestId('send-queue').focus();
+            await page.keyboard.press('Tab');
+            await expect(send).toBeFocused();
+            await expect(send).toHaveCSS('outline-style', 'solid');
+          }
         }
         results.push({ theme, width, idle: 'PASS', running: 'PASS', longModel: 'PASS' });
         console.log('composer layout passed', theme, width);

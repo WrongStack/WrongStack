@@ -70,12 +70,38 @@
 
 /* ── Standalone ToolLedgerCard ─────────────────────────────────────────────── */
 .ws-ledger {
+  container: tool-ledger / inline-size;
   position: relative;
   background: linear-gradient(145deg, hsl(var(--card) / 0.92), hsl(var(--card) / 0.62));
   border-radius: 12px;
   border-left-width: 2px;
   border-left-style: solid;
   box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
+}
+
+.ws-tool-disclosure:focus-visible {
+  outline-offset: -2px;
+}
+
+@container tool-ledger (max-width: 560px) {
+  .ws-tool-disclosure {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .ws-tool-identity {
+    flex: 1 1 8rem;
+    max-width: none;
+  }
+  .ws-tool-meta {
+    flex-wrap: wrap;
+    column-gap: 4px;
+    justify-content: flex-end;
+    margin-inline-start: auto;
+  }
+  .ws-tool-summary {
+    flex-basis: 100%;
+    order: 2;
+  }
 }
 
 .dark .ws-ledger,

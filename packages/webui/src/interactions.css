@@ -210,20 +210,6 @@
     }
   }
 
-  @media (max-width: 639px) {
-    .ws-tool-disclosure {
-      flex-wrap: wrap;
-      row-gap: 6px;
-    }
-    .ws-tool-meta {
-      margin-left: auto;
-      flex-wrap: wrap;
-    }
-    .ws-tool-summary {
-      flex-basis: 100%;
-      order: 2;
-    }
-  }
   @media (pointer: coarse) {
     .ws-session-tab button {
       opacity: 0.7;

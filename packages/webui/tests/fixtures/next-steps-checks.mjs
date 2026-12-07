@@ -12,6 +12,38 @@ export async function checkNextSteps(browser, base, output, errors) {
       page.on('pageerror', (error) => errors.push(error.message));
       try {
         await page.goto(`${base}?theme=${theme}&nextsteps=1&lang=${language}`);
+        const code = page.locator('pre').filter({ has: page.locator('code.language-ts') });
+        await expect(code).toHaveCount(1);
+        await expect(code.locator('code')).toContainText('console.log(name);');
+        await expect(
+          page.locator('.markdown-content pre > code').filter({ hasText: 'Plain code sample' }),
+        ).toHaveCount(1);
+        await expect(
+          page.locator('.markdown-content p > code').filter({ hasText: /^name$/ }),
+        ).toHaveCount(1);
+        const codeBlock = page.locator('.ws-code-block').filter({ has: code });
+        const scroll = codeBlock.locator('.ws-code-scroll');
+        const gutter = scroll.locator('[aria-hidden="true"]').first();
+        const before = await gutter.boundingBox();
+        assert(
+          await scroll.evaluate((el) => {
+            el.scrollLeft = el.scrollWidth;
+            return el.scrollLeft > 0;
+          }),
+          'Long lines must scroll within the code pane',
+        );
+        assert.equal(
+          (await gutter.boundingBox()).x,
+          before.x,
+          'Line numbers stay visible while scrolling horizontally',
+        );
+        await scroll.evaluate((el) => {
+          el.scrollLeft = 0;
+        });
+        await codeBlock.screenshot({
+          animations: 'disabled',
+          path: path.join(output, `markdown-code-${theme}-${width}.png`),
+        });
         const draft = page.getByRole('textbox', {
           name: language === 'tr' ? 'Kendi mesajınız' : 'Your message',
           exact: true,

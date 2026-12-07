@@ -51,6 +51,7 @@ const source = `
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '/src/index.css';
+import '/src/syntax-highlight.css';
 import '@fontsource-variable/manrope';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource/ibm-plex-mono/400.css';

@@ -68,6 +68,38 @@ export async function checkNavigationLayout(browser, base, output, errors) {
         try {
           await page.goto(`${base}?navigation-review=1&lang=${language}&theme=${theme}`);
           await expect(page.getByTestId('navigation-review')).toBeVisible();
+          if (width < 768) {
+            await check('mobile topbar update version stays inside its lane', async () => {
+              await page.evaluate(() => {
+                window.fixture.session.setState({
+                  appVersion: '1.8.2-preview.20261207+workspace',
+                  latestVersion: '1.8.3-preview.20261207+workspace',
+                  updateAvailable: true,
+                });
+              });
+              const badge = page.getByTestId('topbar-version').filter({ visible: true });
+              await expect(badge).toContainText('1.8.3-preview');
+              await page.evaluate(() => document.fonts.ready);
+              const size = await badge.evaluate((el) => ({
+                width: el.clientWidth,
+                content: el.scrollWidth,
+              }));
+              assert(
+                size.content <= size.width + 1,
+                `EXPECTED version content inside the badge; ACTUAL ${JSON.stringify(size)}`,
+              );
+              for (const version of await badge.locator(':scope > span').all()) {
+                assert(
+                  await version.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+                  'Version text must remain readable',
+                );
+              }
+              await page.locator('.ws-topbar:visible').screenshot({
+                animations: 'disabled',
+                path: path.join(output, `topbar-update-${theme}-${language}-${width}.png`),
+              });
+            });
+          }
           const searchTrigger = page.getByRole('button', {
             name: 'Search conversation',
             exact: true,
@@ -76,6 +108,19 @@ export async function checkNavigationLayout(browser, base, output, errors) {
           const search = page.getByTestId('search-review').locator('.ws-dialog');
           await expect(search.locator('input')).toBeFocused();
           await search.locator('input').fill('workspace');
+          await check('conversation search result feedback', async () => {
+            const input = search.locator('input');
+            const status = search.getByRole('status');
+            await expect(status).toHaveText('1 / 2');
+            await input.press('ArrowDown');
+            await expect(status).toHaveText('2 / 2');
+            await input.press('Shift+Enter');
+            await expect(status).toHaveText('1 / 2');
+            await input.fill('no-matching-workspace-message');
+            await expect(status).toHaveText('0');
+            await expect(search.getByRole('button').first()).toBeDisabled();
+            await input.fill('workspace');
+          });
           await check('conversation search layout', async () => {
             const size = await search.evaluate((el) => ({
               width: el.clientWidth,
@@ -100,6 +145,45 @@ export async function checkNavigationLayout(browser, base, output, errors) {
               }
             }
           });
+          if (width === 1440) {
+            await check('conversation search in a narrow desktop pane', async () => {
+              const pane = page.getByTestId('search-review');
+              const wideInput = await search.locator('input').boundingBox();
+              const wideButton = await search.getByRole('button').first().boundingBox();
+              assert(
+                wideButton.y < wideInput.y + wideInput.height,
+                'EXPECTED one row in the wide pane',
+              );
+              await pane.evaluate((el) => {
+                el.style.maxWidth = '280px';
+              });
+              try {
+                const searchBox = await search.boundingBox();
+                const inputBox = await search.locator('input').boundingBox();
+                const buttonBox = await search.getByRole('button').first().boundingBox();
+                assert(
+                  inputBox.width >= searchBox.width * 0.65,
+                  `EXPECTED room for the query; ACTUAL ${inputBox.width}px of ${searchBox.width}px`,
+                );
+                assert(
+                  inputBox.y + inputBox.height <= buttonBox.y,
+                  'EXPECTED query and navigation on separate rows',
+                );
+                assert(
+                  buttonBox.width >= 44 && buttonBox.height >= 44,
+                  'EXPECTED 44px navigation targets in a narrow pane',
+                );
+                await search.screenshot({
+                  animations: 'disabled',
+                  path: path.join(output, `navigation-search-narrow-pane-${theme}-${language}.png`),
+                });
+              } finally {
+                await pane.evaluate((el) => {
+                  el.style.removeProperty('max-width');
+                });
+              }
+            });
+          }
           await search.screenshot({
             animations: 'disabled',
             path: path.join(output, `navigation-search-${theme}-${language}-${width}.png`),

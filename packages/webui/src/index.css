@@ -955,7 +955,7 @@
   @apply px-1.5 py-0.5 rounded text-[0.85em];
   border: 1px solid hsl(var(--border) / 0.6);
 }
-.markdown-content pre {
+.markdown-content pre:not(:where(.ws-code-block pre)) {
   font-family: var(--font-mono);
   line-height: var(--code-line-height);
   @apply p-4 rounded-lg overflow-x-auto mb-3;

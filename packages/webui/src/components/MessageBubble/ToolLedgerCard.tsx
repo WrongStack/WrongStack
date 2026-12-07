@@ -299,18 +299,19 @@ export const ToolLedgerCard = memo(function ToolLedgerCard({
           <ToolIcon className="h-3.5 w-3.5" />
         </span>
 
-        <span className="font-semibold tracking-tight text-foreground shrink-0">
-          {mcpInfo ? mcpInfo.tool : toolDisplayName(toolName, message.toolInput)}
-        </span>
-
-        {mcpInfo && (
-          <span
-            className="shrink-0 rounded-full border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
-            data-testid="mcp-server-badge"
-          >
-            {mcpInfo.server}
+        <span className="ws-tool-identity flex min-w-0 max-w-[50%] flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 wrap-anywhere font-semibold tracking-tight text-foreground">
+            {mcpInfo ? mcpInfo.tool : toolDisplayName(toolName, message.toolInput)}
           </span>
-        )}
+          {mcpInfo && (
+            <span
+              className="min-w-0 rounded-full border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium wrap-anywhere text-muted-foreground"
+              data-testid="mcp-server-badge"
+            >
+              {mcpInfo.server}
+            </span>
+          )}
+        </span>
 
         {inputSummary ? (
           <StepSummaryTarget verb={verb} summary={inputSummary} filePath={filePath} />
@@ -355,33 +356,34 @@ export const ToolLedgerCard = memo(function ToolLedgerCard({
             <span className="text-[10px]">{formatToolDuration(message.toolDurationMs)}</span>
           )}
 
-          {/* Crisp status indicator + accessible label */}
-          <span className="inline-flex items-center gap-1">
-            {status === 'running' ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-warning" aria-hidden="true" />
-                <span className="text-[10px] font-semibold text-warning">{statusLabel}</span>
-              </>
-            ) : status === 'error' ? (
-              <>
-                <XCircle className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
-                <span className="text-[10px] font-semibold text-destructive">{statusLabel}</span>
-              </>
-            ) : (
-              <>
-                <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
-                <span className="sr-only">{statusLabel}</span>
-              </>
-            )}
-          </span>
+          <span className="inline-flex shrink-0 items-center gap-2">
+            <span className="inline-flex items-center gap-1">
+              {status === 'running' ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-warning" aria-hidden="true" />
+                  <span className="text-[10px] font-semibold text-warning">{statusLabel}</span>
+                </>
+              ) : status === 'error' ? (
+                <>
+                  <XCircle className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
+                  <span className="text-[10px] font-semibold text-destructive">{statusLabel}</span>
+                </>
+              ) : (
+                <>
+                  <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                  <span className="sr-only">{statusLabel}</span>
+                </>
+              )}
+            </span>
 
-          {hasBody ? (
-            expanded ? (
-              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5 opacity-60" />
-            )
-          ) : null}
+            {hasBody ? (
+              expanded ? (
+                <ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden />
+              )
+            ) : null}
+          </span>
         </span>
       </button>
 

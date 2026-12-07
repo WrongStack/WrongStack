@@ -1,6 +1,7 @@
 import { Check, Copy, FileCode2 } from 'lucide-react';
 import type React from 'react';
-import { isValidElement, useCallback, useMemo, useState } from 'react';
+import { isValidElement, useCallback, useState } from 'react';
+import type { ExtraProps } from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
 import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
@@ -145,81 +146,63 @@ export const markdownComponents = {
   // deliberate decision, not an oversight.
 
   code({
-    inline,
+    node: _node,
     className,
     children,
     ...props
-  }: {
-    inline?: boolean | undefined;
-    className?: string | undefined;
-    children?: React.ReactNode | undefined;
-  }) {
-    const match = /language-(\w+)/.exec(className ?? '');
-    const codeText = codeNodeText(children).replace(/\n$/, '');
-    if (inline || !match) {
-      return (
-        <code
-          className={cn(
-            'rounded border border-border/60 px-1.5 py-0.5 text-[0.85em] font-mono',
-            className,
-          )}
-          {...props}
-        >
-          {children}
-        </code>
-      );
-    }
-    const lines = useMemo(() => codeText.split('\n'), [codeText]);
-    const hasLineNumbers = lines.length > 1;
+  }: React.ComponentPropsWithoutRef<'code'> & ExtraProps) {
     return (
-      <div className="not-prose relative my-3 rounded-lg border border-border overflow-hidden group/codeblock">
-        {/* Header: language badge + copy button */}
-        <div className="flex items-center justify-between px-3 py-1 border-b border-border text-xs">
-          <div className="flex items-center gap-2">
-            <FileCode2 className="h-3 w-3 text-muted-foreground" />
-            <span className="font-mono text-muted-foreground font-medium">{match[1]}</span>
-            {lines.length > 0 && (
-              <span className="text-[10px] text-muted-foreground/75 tabular-nums">
-                {lines.length} line{lines.length === 1 ? '' : 's'}
-              </span>
-            )}
+      <code
+        className={cn(
+          'rounded border border-border/60 px-1.5 py-0.5 text-[0.85em] font-mono',
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </code>
+    );
+  },
+
+  pre({ node: _node, children, ...props }: React.ComponentPropsWithoutRef<'pre'> & ExtraProps) {
+    if (!isValidElement<React.ComponentPropsWithoutRef<'code'>>(children)) {
+      return <pre {...props}>{children}</pre>;
+    }
+    const { className, children: highlightedCode } = children.props;
+    const language = /language-(\w+)/.exec(className ?? '')?.[1];
+    if (!language) return <pre {...props}>{children}</pre>;
+
+    const codeText = codeNodeText(highlightedCode).replace(/\n$/, '');
+    const lines = codeText.split('\n');
+    return (
+      <div className="ws-code-block not-prose my-3 min-w-0 overflow-hidden rounded-lg border border-border">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <FileCode2 className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 wrap-anywhere font-mono font-medium text-muted-foreground">
+              {language}
+            </span>
+            <span className="text-[10px] text-muted-foreground/75 tabular-nums">
+              {lines.length} line{lines.length === 1 ? '' : 's'}
+            </span>
           </div>
           <CodeCopyButton text={codeText} />
         </div>
-        {/* Code body — with/without line numbers */}
-        {hasLineNumbers ? (
-          <div className="flex max-h-[40rem] overflow-auto">
-            {/* Line number gutter */}
-            <pre
-              aria-hidden
-              className="text-xs font-mono leading-[1.55] py-3 pl-3 pr-2 text-muted-foreground/65 select-none border-r border-border/30 tabular-nums text-right shrink-0"
-            >
-              {lines.map((_, i) => (
-                <div key={i}>{i + 1}</div>
-              ))}
-            </pre>
-            {/* Highlighted code */}
-            <pre className="overflow-x-auto py-3 px-3 text-xs leading-[1.55] font-mono flex-1">
-              <code className={cn('hljs', className)} {...props}>
-                {children}
-              </code>
+        <div className="ws-code-scroll max-h-[40rem] overflow-auto font-mono text-xs leading-[1.55]">
+          <div className="flex w-max min-w-full">
+            {lines.length > 1 && (
+              <div
+                aria-hidden
+                className="sticky start-0 shrink-0 select-none whitespace-pre border-e border-border/30 bg-card py-3 ps-3 pe-2 text-end text-muted-foreground/65 tabular-nums"
+              >
+                {lines.map((_, i) => i + 1).join('\n')}
+              </div>
+            )}
+            <pre {...props} className="flex-1 p-3">
+              <code className={cn('hljs', className)}>{highlightedCode}</code>
             </pre>
           </div>
-        ) : (
-          <pre className="overflow-x-auto p-3 text-xs leading-relaxed font-mono max-h-[40rem]">
-            <code className={cn('hljs', className)} {...props}>
-              {children}
-            </code>
-          </pre>
-        )}
-        {/* Fade-out gradient at bottom when scrollable — only visible on hover.
-            Uses foreground-based opacity for correct appearance in both modes. */}
-        <div
-          className="pointer-events-none absolute bottom-8 left-0 right-0 h-8 opacity-0 group-hover/codeblock:opacity-100 transition-opacity"
-          style={{
-            background: 'linear-gradient(to top, hsl(var(--foreground) / 0.08), transparent)',
-          }}
-        />
+        </div>
       </div>
     );
   },

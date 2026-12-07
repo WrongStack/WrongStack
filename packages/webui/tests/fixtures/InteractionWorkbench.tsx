@@ -84,6 +84,24 @@ export function InteractionWorkbench() {
             }}
           />
           <ThinkingBubble />
+          <div className="w-full max-w-[320px]" data-testid="compact-tool-ledger">
+            <ToolLedgerCard
+              message={{
+                id: 'visual-mcp-tool',
+                role: 'tool',
+                content: '',
+                timestamp: 1,
+                toolName:
+                  'mcp__workspace_artifact_metadata_registry__get_workspace_artifact_metadata_for_review',
+                toolInput: { path: 'src/workspace.ts' },
+                toolResult: 'A generated artifact was not found.\nexit 1',
+                toolOutputBytes: 12040,
+                toolOutputTokens: 3180,
+                toolDurationMs: 2180,
+                isError: true,
+              }}
+            />
+          </div>
           <ToolLedgerCard
             message={{
               id: 'visual-tool',

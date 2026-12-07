@@ -2,8 +2,10 @@ import { ArrowDown, ArrowUp, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppTranslation } from '@/i18n';
 import { registerOpenModal } from '@/lib/open-modal-registry';
-import { cn } from '@/lib/utils';
 import { type ChatMessage, useChatStore, useUIStore } from '@/stores';
+
+const searchButtonClass =
+  'inline-flex size-11 shrink-0 items-center justify-center rounded hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30 @min-[26rem]/search:pointer-fine:size-7';
 
 /** CSS rules for ::highlight() pseudo-elements (CSS Custom Highlights API).
  *  Injected via JavaScript to avoid lightningcss warnings — the pseudo-element
@@ -231,68 +233,70 @@ export function SearchOverlay() {
   };
 
   return (
-    <div className="absolute top-2 right-4 z-30 w-[28rem] max-w-[calc(100%-2rem)] rounded-lg border bg-popover ws-dialog">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap">
-        <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-        <input
-          ref={inputRef}
-          value={query}
-          aria-label={t('activity:search.placeholder')}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              close();
-            } else if (e.key === 'Enter') {
-              e.preventDefault();
-              step(e.shiftKey ? -1 : 1);
-            } else if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              step(1);
-            } else if (e.key === 'ArrowUp') {
-              e.preventDefault();
-              step(-1);
-            }
-          }}
-          placeholder={t('activity:search.placeholder')}
-          className="min-w-0 flex-1 basis-[calc(100%-1.5rem)] bg-transparent text-base placeholder:text-muted-foreground sm:basis-auto sm:text-sm"
-        />
-        <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
-          {hits.length === 0 ? (query ? '0' : '') : `${activeHit + 1} / ${hits.length}`}
-        </span>
-        <button
-          type="button"
-          onClick={() => step(-1)}
-          disabled={hits.length === 0}
-          className={cn(
-            'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed sm:h-auto sm:w-auto sm:p-1',
-          )}
-          title={t('activity:search.prevHit')}
-          aria-label={t('activity:search.prevHit')}
-        >
-          <ArrowUp className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => step(1)}
-          disabled={hits.length === 0}
-          className={cn(
-            'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed sm:h-auto sm:w-auto sm:p-1',
-          )}
-          title={t('activity:search.nextHit')}
-          aria-label={t('activity:search.nextHit')}
-        >
-          <ArrowDown className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={close}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted sm:h-auto sm:w-auto sm:p-1"
-          title={t('activity:search.close')}
-          aria-label={t('activity:search.close')}
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+    <div className="ws-dialog @container/search absolute top-2 right-4 z-30 w-[28rem] max-w-[calc(100%-2rem)] rounded-lg border bg-popover">
+      <div className="flex flex-col px-2 py-1 @min-[26rem]/search:flex-row @min-[26rem]/search:items-center @min-[26rem]/search:gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1">
+          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <input
+            ref={inputRef}
+            value={query}
+            aria-label={t('activity:search.placeholder')}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                close();
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                step(e.shiftKey ? -1 : 1);
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                step(1);
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                step(-1);
+              }
+            }}
+            placeholder={t('activity:search.placeholder')}
+            className="min-w-0 flex-1 bg-transparent px-1 py-1 text-base placeholder:text-muted-foreground @min-[26rem]/search:pointer-fine:text-sm"
+          />
+        </div>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 px-1 pt-1 @min-[26rem]/search:border-t-0 @min-[26rem]/search:pt-0">
+          <span role="status" className="shrink-0 text-xs tabular-nums text-muted-foreground">
+            {hits.length === 0 ? (query.trim() ? '0' : '') : `${activeHit + 1} / ${hits.length}`}
+          </span>
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={() => step(-1)}
+              disabled={hits.length === 0}
+              className={searchButtonClass}
+              title={t('activity:search.prevHit')}
+              aria-label={t('activity:search.prevHit')}
+            >
+              <ArrowUp className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => step(1)}
+              disabled={hits.length === 0}
+              className={searchButtonClass}
+              title={t('activity:search.nextHit')}
+              aria-label={t('activity:search.nextHit')}
+            >
+              <ArrowDown className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={close}
+              className={searchButtonClass}
+              title={t('activity:search.close')}
+              aria-label={t('activity:search.close')}
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

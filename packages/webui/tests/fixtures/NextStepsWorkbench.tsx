@@ -17,6 +17,13 @@ const message = {
   },
 };
 
+const codeSample = {
+  id: 'markdown-code-preview',
+  role: 'assistant' as const,
+  content: `Example workspace configuration for \`name\`\n\n\`\`\`ts\nconst name = '${'workspace/'.repeat(20)}';\nconsole.log(name);\n\`\`\`\n\n\`\`\`\nPlain code sample\n\`\`\``,
+  timestamp: 1,
+};
+
 export function seedNextStepsWorkbench() {
   useChatStore.getState().setMessages([message]);
   useChatStore.getState().setLoading(false);
@@ -27,6 +34,7 @@ export function NextStepsWorkbench() {
     <>
       <div className="min-h-0 flex-1 overflow-auto p-3 sm:p-6">
         <div className="mx-auto max-w-3xl">
+          <MessageBubble message={codeSample} />
           <MessageBubble message={message} />
         </div>
       </div>

@@ -16,6 +16,30 @@ export async function checkWorkbenchInteractions(browser, base, output, errors) 
       await page.goto(`${base}?theme=${theme}&interactions=1`);
       await expect(page.getByTestId('interaction-workbench')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
+      const compact = page.getByTestId('compact-tool-ledger');
+      const compactHeader = compact.locator('.ws-tool-disclosure');
+      await expect(compactHeader).toContainText('get_workspace_artifact_metadata_for_review');
+      const headerSize = await compactHeader.evaluate((el) => ({
+        width: el.clientWidth,
+        content: el.scrollWidth,
+      }));
+      assert(
+        headerSize.content <= headerSize.width + 1,
+        `Tool header must fit its card: ${JSON.stringify(headerSize)}`,
+      );
+      await compactHeader.focus();
+      await page.keyboard.press('Enter');
+      await expect(compactHeader).toHaveAttribute('aria-expanded', 'true');
+      await expect(compactHeader).toHaveCSS('outline-offset', '-2px');
+      await expect(compact.locator('.ws-tool-body')).toContainText(
+        'A generated artifact was not found.',
+      );
+      await page.keyboard.press('Space');
+      await expect(compactHeader).toHaveAttribute('aria-expanded', 'false');
+      await compact.screenshot({
+        animations: 'disabled',
+        path: path.join(output, `compact-tool-ledger-${theme}-${width}.png`),
+      });
       await expect(page.locator('.ws-session-tab')).toHaveCount(2);
       await page.locator('[data-message-id="visual-user"]').hover();
       await page.getByTitle('Edit & resend this prompt', { exact: true }).click();
@@ -28,12 +52,10 @@ export async function checkWorkbenchInteractions(browser, base, output, errors) 
       );
       await editor.press('Escape');
       await expect(editor).toHaveCount(0);
-      const signal = page.locator('.ws-signal-wave rect').first();
+      const liveTool = page.locator('.ws-ledger').filter({ hasText: 'run_command' });
+      const signal = liveTool.locator('svg.animate-spin');
       await expect(signal).toBeVisible();
-      assert.equal(
-        await signal.evaluate((el) => getComputedStyle(el).animationName),
-        'ws-signal-wave',
-      );
+      assert.equal(await signal.evaluate((el) => getComputedStyle(el).animationName), 'spin');
       // Read the same production animation on two animation frames; CSS presence alone is insufficient.
       assert(
         await signal.evaluate(async (el) => {
@@ -48,15 +70,15 @@ export async function checkWorkbenchInteractions(browser, base, output, errors) 
       );
       const wave = page.locator('.thinking-wave span').first();
       assert.equal(await wave.evaluate((el) => getComputedStyle(el).animationName), 'thinkingWave');
-      const disclosure = page.locator('.ws-tool-disclosure');
+      const disclosure = liveTool.locator('.ws-tool-disclosure');
       await disclosure.click();
       await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
-      await expect(page.locator('.ws-tool-body')).toBeVisible();
+      await expect(liveTool.locator('.ws-tool-body')).toBeVisible();
       await page.getByRole('button', { name: 'Complete tool', exact: true }).click();
-      await expect(page.locator('.ws-activity-signal')).toHaveAttribute('data-state', 'success');
-      await expect(page.locator('.ws-tool-body')).toContainText('No diagnostics found');
+      await expect(liveTool).toHaveAttribute('data-tool-state', 'ok');
+      await expect(liveTool.locator('.ws-tool-body')).toContainText('No diagnostics found');
       await page.getByRole('button', { name: 'Fail tool', exact: true }).click();
-      await expect(page.locator('.ws-activity-signal')).toHaveAttribute('data-state', 'error');
+      await expect(liveTool).toHaveAttribute('data-tool-state', 'error');
       await page.getByRole('button', { name: 'Complete tool', exact: true }).click();
       const model = page.getByTestId('interaction-model');
       const trigger = model.getByRole('button').first();
