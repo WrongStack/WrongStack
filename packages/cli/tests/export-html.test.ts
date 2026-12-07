@@ -73,6 +73,11 @@ describe('renderSessionHtml', () => {
     expect(html).toContain('M src/index.ts');
     expect(html).toContain('12000 &rarr; 3200 tokens');
     expect(html).toContain('Transient failure');
+    expect(html).toContain('aria-label="Session timeline"');
+    expect(html).toContain('href="#ev-1"');
+    expect(html).toContain('1 tool');
+    expect(html).toContain('Compaction (12000 → 3200)');
+    expect(html).toContain('Error (tool): Transient failure');
   });
 
   it('escapes untrusted HTML/script payloads in metadata, messages, and tool output', () => {

@@ -94,10 +94,77 @@ function renderContentBlocks(content: unknown): string {
   return parts.join('\n');
 }
 
-function renderEvent(event: SessionEvent): string {
+function previewText(content: unknown, maxChars: number): string {
+  let raw = '';
+  if (typeof content === 'string') {
+    raw = content;
+  } else if (Array.isArray(content)) {
+    for (const block of content) {
+      if (
+        block &&
+        typeof block === 'object' &&
+        (block as Record<string, unknown>)['type'] === 'text'
+      ) {
+        const text = (block as Record<string, unknown>)['text'];
+        if (typeof text === 'string' && text.trim()) {
+          raw = text;
+          break;
+        }
+      }
+    }
+  }
+  const compact = raw.replace(/\s+/g, ' ').trim();
+  if (compact.length <= maxChars) return compact || '(empty)';
+  return `${compact.slice(0, maxChars - 1).trimEnd()}…`;
+}
+
+interface OutlineNode {
+  id: string;
+  kind: 'user' | 'compaction' | 'error';
+  label: string;
+  toolCount: number;
+}
+
+function buildTimelineOutline(events: readonly SessionEvent[]): OutlineNode[] {
+  const nodes: OutlineNode[] = [];
+  let activeUserNode: OutlineNode | undefined;
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i]!;
+    const id = `ev-${i + 1}`;
+    if (ev.type === 'user_input') {
+      activeUserNode = {
+        id,
+        kind: 'user',
+        label: previewText(ev.content, 56),
+        toolCount: 0,
+      };
+      nodes.push(activeUserNode);
+    } else if (ev.type === 'tool_use' || ev.type === 'tool_call_start') {
+      if (activeUserNode) activeUserNode.toolCount += 1;
+    } else if (ev.type === 'compaction') {
+      nodes.push({
+        id,
+        kind: 'compaction',
+        label: `Compaction (${ev.before} → ${ev.after})`,
+        toolCount: 0,
+      });
+    } else if (ev.type === 'error') {
+      nodes.push({
+        id,
+        kind: 'error',
+        label: `Error (${ev.phase}): ${previewText(ev.message, 44)}`,
+        toolCount: 0,
+      });
+    }
+  }
+  return nodes;
+}
+
+function renderEvent(event: SessionEvent, index: number): string {
+  const idAttr = ` id="ev-${index + 1}"`;
   switch (event.type) {
     case 'user_input':
-      return `<article class="event event-user" data-kind="message">
+      return `<article${idAttr} class="event event-user" data-kind="message">
   <header class="event-head"><span class="badge badge-user">User</span><time>${escapeHtml(event.ts)}</time></header>
   <div class="event-body">${renderContentBlocks(event.content)}</div>
 </article>`;
@@ -106,7 +173,7 @@ function renderEvent(event: SessionEvent): string {
         event.stopReason && event.stopReason !== 'end_turn'
           ? `<footer class="event-foot">stop: ${escapeHtml(event.stopReason)}</footer>`
           : '';
-      return `<article class="event event-assistant" data-kind="message">
+      return `<article${idAttr} class="event event-assistant" data-kind="message">
   <header class="event-head"><span class="badge badge-assistant">Assistant</span><time>${escapeHtml(event.ts)}</time></header>
   <div class="event-body">${renderContentBlocks(event.content)}</div>${stop}
 </article>`;
@@ -114,7 +181,7 @@ function renderEvent(event: SessionEvent): string {
     case 'tool_use':
     case 'tool_call_start': {
       const input = JSON.stringify(event.input ?? {}, null, 2);
-      return `<details class="event tool-card" data-kind="tool">
+      return `<details${idAttr} class="event tool-card" data-kind="tool">
   <summary><span class="badge badge-tool">Tool</span> <code>${escapeHtml(event.name)}</code> <time>${escapeHtml(event.ts)}</time></summary>
   <pre class="code-block"><code>${escapeHtml(input)}</code></pre>
 </details>`;
@@ -126,17 +193,17 @@ function renderEvent(event: SessionEvent): string {
           : JSON.stringify(event.content ?? '', null, 2);
       const cls = event.isError ? 'event tool-card tool-error' : 'event tool-card';
       const label = event.isError ? 'Tool error' : 'Tool result';
-      return `<details class="${cls}" data-kind="tool">
+      return `<details${idAttr} class="${cls}" data-kind="tool">
   <summary><span class="badge ${event.isError ? 'badge-error' : 'badge-tool'}">${label}</span> <time>${escapeHtml(event.ts)}</time></summary>
   <pre class="code-block"><code>${escapeHtml(body)}</code></pre>
 </details>`;
     }
     case 'error':
-      return `<aside class="event event-error" data-kind="diagnostic">
+      return `<aside${idAttr} class="event event-error" data-kind="diagnostic">
   <strong>Error (${escapeHtml(event.phase)}):</strong> ${escapeHtml(event.message)} <time>${escapeHtml(event.ts)}</time>
 </aside>`;
     case 'compaction':
-      return `<aside class="event event-compaction" data-kind="diagnostic">
+      return `<aside${idAttr} class="event event-compaction" data-kind="diagnostic">
   <strong>Compaction:</strong> ${escapeHtml(String(event.before))} &rarr; ${escapeHtml(String(event.after))} tokens <time>${escapeHtml(event.ts)}</time>
 </aside>`;
     default:
@@ -181,7 +248,38 @@ body {
   color: var(--fg);
   line-height: 1.55;
 }
-main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+.outline {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 0.84rem;
+}
+.outline h2 { margin: 0 0 8px; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.outline ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.outline-item a {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: var(--fg);
+  text-decoration: none;
+}
+.outline-item a:hover { background: var(--code-bg); }
+.outline-item[data-outline-kind="error"] a { color: #f87171; }
+.outline-item[data-outline-kind="compaction"] a { color: var(--muted); font-style: italic; }
+.outline-pill { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+@media (max-width: 820px) {
+  .layout { grid-template-columns: 1fr; }
+  .outline { position: static; max-height: 220px; }
+}
 .meta-header {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -259,6 +357,12 @@ const SCRIPT = `(function () {
       var matches = !needle || el.textContent.toLowerCase().indexOf(needle) !== -1;
       el.classList.toggle('hidden', (hideTools && isTool) || !matches);
     }
+    var navItems = document.querySelectorAll('.outline-item');
+    for (var j = 0; j < navItems.length; j++) {
+      var li = navItems[j];
+      var navMatches = !needle || li.textContent.toLowerCase().indexOf(needle) !== -1;
+      li.classList.toggle('hidden', !navMatches);
+    }
   }
   if (q) q.addEventListener('input', apply);
   if (btnTools) btnTools.addEventListener('click', function () {
@@ -282,7 +386,28 @@ const SCRIPT = `(function () {
 export function renderSessionHtml(meta: SessionMetadata, events: readonly SessionEvent[]): string {
   const modelLabel =
     meta.provider || meta.model ? `${meta.provider ?? '?'}/${meta.model ?? '?'}` : undefined;
-  const renderedEvents = events.map(renderEvent).filter(Boolean).join('\n');
+  const renderedEvents = events
+    .map((event, index) => renderEvent(event, index))
+    .filter(Boolean)
+    .join('\n');
+  const outlineNodes = buildTimelineOutline(events);
+  const renderedOutline =
+    outlineNodes.length > 0
+      ? `<nav class="outline" aria-label="Session timeline">
+      <h2>Timeline (${outlineNodes.length})</h2>
+      <ul>
+${outlineNodes
+  .map((node) => {
+    const pill =
+      node.toolCount > 0
+        ? `<span class="outline-pill">${node.toolCount} tool${node.toolCount === 1 ? '' : 's'}</span>`
+        : '';
+    return `        <li class="outline-item" data-outline-kind="${node.kind}"><a href="#${node.id}"><span>${escapeHtml(node.label)}</span>${pill}</a></li>`;
+  })
+  .join('\n')}
+      </ul>
+    </nav>`
+      : '';
   const messageCount = events.filter(
     (e) => e.type === 'user_input' || e.type === 'llm_response',
   ).length;
@@ -322,9 +447,12 @@ export function renderSessionHtml(meta: SessionMetadata, events: readonly Sessio
       <button id="ws-toggle-tools" type="button">Hide tools</button>
       <button id="ws-toggle-details" type="button">Expand all</button>
     </div>
-    <section id="ws-transcript">
+    <div class="layout">
+      ${renderedOutline}
+      <section id="ws-transcript">
 ${renderedEvents}
-    </section>
+      </section>
+    </div>
   </main>
   <script>${SCRIPT}</script>
 </body>
