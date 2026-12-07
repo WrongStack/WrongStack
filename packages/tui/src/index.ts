@@ -106,23 +106,17 @@ export {
   type SynchronizedStdoutOptions,
   stripTerminalGraphicsResponses,
 } from './sync-stdout.js';
-export {
-  consumeOsc7577Token,
-  createProgramResumeReporter,
-  encodeOsc7501Status,
-  encodeOsc7577Clear,
-  encodeOsc7577Resume,
-  OSC7577_TOKEN_ENV,
-  type Osc7501StatusOptions,
-  type Osc7577ClearPayload,
-  type Osc7577ResumePayload,
-  type ProgramBlockedKind,
-  type ProgramResumeHandle,
-  type ProgramResumeOptions,
-  type ProgramStatusHandle,
-  type ProgramStatusOptions,
-  type ProgramStatusState,
-  startProgramStatusReporter,
+// Types only: the OSC 7501/7577 helpers are internal to runTui; the barrel's runtime surface is frozen.
+export type {
+  Osc7501StatusOptions,
+  Osc7577ClearPayload,
+  Osc7577ResumePayload,
+  ProgramBlockedKind,
+  ProgramResumeHandle,
+  ProgramResumeOptions,
+  ProgramStatusHandle,
+  ProgramStatusOptions,
+  ProgramStatusState,
 } from './terminal-protocols.js';
 export type {
   ResourceMenuAction,

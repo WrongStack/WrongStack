@@ -76,6 +76,9 @@ async function walk(
     const source = await fs.readFile(full, 'utf8');
     if (!/new ToolExecutor\(/.test(source)) continue;
     const rel = path.relative(srcRoot, full).split(path.sep).join('/');
+    // The plugin-sdk test harness builds a throwaway ToolExecutor for plugin tests from explicit
+    // options; it never runs an operator's session, so config-driven host parity does not apply.
+    if (pkgName === 'plugin-sdk' && rel.startsWith('testing/')) continue;
     out.push({ id: `${pkgName}/${rel}`, source });
   }
 }

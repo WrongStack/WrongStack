@@ -7236,6 +7236,8 @@
       "nextsteps": "Make next steps optional or required; cap automatic continuation",
       "goal": "Run a goal or steer the project mission; alone, opens the goals page",
       "brain": "Brain settings, its auto-decision risk ceiling, or a question to it",
+      "acp-clients": "Discover, install, login-check, test, and configure ACP coding agents",
+      "acp-doctor": "Run ACP Doctor diagnostics and live JSON-RPC handshake probes",
       "memory": "Open project SAGE memory",
       "kanban": "Open the project task board",
       "goals": "Project goals, their runs and phase status",

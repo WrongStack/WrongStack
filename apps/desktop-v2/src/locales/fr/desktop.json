@@ -7236,6 +7236,8 @@
       "nextsteps": "Rendre les prochaines étapes facultatives ou obligatoires ; limiter la poursuite automatique",
       "goal": "Lancer un objectif ou orienter la mission du projet ; seul, ouvre la page des objectifs",
       "brain": "Réglages de Brain, son plafond de risque pour les décisions automatiques, ou une question à lui poser",
+      "acp-clients": "Découvrir, installer, vérifier la connexion, tester et configurer les agents de code ACP",
+      "acp-doctor": "Lancer les diagnostics ACP Doctor et des tests de handshake JSON-RPC en direct",
       "memory": "Ouvrir la mémoire SAGE du projet",
       "kanban": "Ouvrir le tableau des tâches du projet",
       "goals": "Objectifs du projet, leurs exécutions et l’état des phases",

@@ -76,6 +76,9 @@ async function walk(
     // The core package defines the Agent; its own docs and helpers are not hosts.
     if (pkgName === 'core' || pkgName === 'tools') continue;
     const rel = path.relative(srcRoot, full).split(path.sep).join('/');
+    // The plugin-sdk test harness builds a throwaway Agent for plugin tests from explicit
+    // options; it never runs an operator's session, so config-driven host parity does not apply.
+    if (pkgName === 'plugin-sdk' && rel.startsWith('testing/')) continue;
     out.push({ id: `${pkgName}/${rel}`, source });
   }
 }

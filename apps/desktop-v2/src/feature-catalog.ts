@@ -329,9 +329,10 @@ export const desktopFeatures: DesktopFeature[] = [
     id: 'connections',
     label: 'MCP & integrations',
     group: 'Configuration',
-    description: 'MCP servers, resources, prompts, tasks, auth, and service connections.',
+    description:
+      'MCP servers, resources, prompts, tasks, auth, service connections, and ACP coding agents.',
     views: [],
-    settings: ['connection', 'integrations'],
+    settings: ['connection', 'integrations', 'acp-clients', 'acp-doctor'],
     queries: [
       { label: 'MCP servers', type: 'mcp.list' },
       {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T23:40:40.485Z",
+  "generatedAt": "2026-12-07T00:33:47.429Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 52,
     "sourceFiles": 6951,
     "testFiles": 6856,
-    "sourceLines": 1435538,
+    "sourceLines": 1435533,
     "workspaceEdges": 272,
     "moduleEdges": 20591,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 28,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1119
+    "testOnlyExports": 1123
   },
   "errors": [],
   "packageCycles": [],
@@ -48346,6 +48346,22 @@
     {
       "file": "packages/tui/src/sidebar-sizing.ts",
       "name": "SIDEBAR_TWIN_HEIGHT_BY_PANEL"
+    },
+    {
+      "file": "packages/tui/src/terminal-protocols.ts",
+      "name": "consumeOsc7577Token"
+    },
+    {
+      "file": "packages/tui/src/terminal-protocols.ts",
+      "name": "encodeOsc7577Clear"
+    },
+    {
+      "file": "packages/tui/src/terminal-protocols.ts",
+      "name": "encodeOsc7577Resume"
+    },
+    {
+      "file": "packages/tui/src/terminal-protocols.ts",
+      "name": "OSC7577_TOKEN_ENV"
     },
     {
       "file": "packages/tui/src/terminal-width.ts",

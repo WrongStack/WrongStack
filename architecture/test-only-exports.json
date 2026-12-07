@@ -2019,6 +2019,12 @@
     "packages/tui/src/sidebar-sizing.ts": [
       "SIDEBAR_TWIN_HEIGHT_BY_PANEL"
     ],
+    "packages/tui/src/terminal-protocols.ts": [
+      "consumeOsc7577Token",
+      "encodeOsc7577Clear",
+      "encodeOsc7577Resume",
+      "OSC7577_TOKEN_ENV"
+    ],
     "packages/tui/src/terminal-width.ts": [
       "frameRule",
       "frameRuleParts"

@@ -1,5 +1,5 @@
 import { appendFile, readFile } from 'node:fs/promises';
-import { registerHooks } from 'node:module';
+import * as nodeModule from 'node:module';
 import {
   DefaultSecretVault,
   decryptConfigSecrets,
@@ -12,7 +12,8 @@ import { atomicWrite, withFileLock } from '@wrongstack/core/utils';
 // `.ts` source, so retry a missing relative `.js` specifier as `.ts`. Registered
 // before the store is imported (hence the dynamic import below), since static
 // imports are resolved before any module code runs.
-registerHooks({
+// Bun resolves `.js` to `.ts` itself and has no `registerHooks`; only Node needs the hook.
+nodeModule.registerHooks?.({
   resolve(specifier, context, nextResolve) {
     try {
       return nextResolve(specifier, context);

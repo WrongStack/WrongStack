@@ -122,7 +122,10 @@ describe('acp in the WebUI pickers', () => {
         models: [
           expect.objectContaining({
             id: 'claude-code',
-            description: 'Installed coding agent · session leader or subagent',
+            // The wording follows the machine's real login state for the agent.
+            description: expect.stringMatching(
+              /session leader or subagent|Needs login|sign in required/,
+            ),
           }),
         ],
       },

@@ -48,7 +48,8 @@ describe('resolveAcpCommandPath', () => {
     writeFileSync(join(droidBin, 'droid.exe'), 'bin');
     writeFileSync(join(minimaxBin, 'minimax.cmd'), '@echo off');
 
-    const env = { PATH: '', USERPROFILE: home, PATHEXT: '.EXE;.CMD;.BAT' };
+    // Lower-case extensions match the files above on case-sensitive (Linux CI) filesystems too.
+    const env = { PATH: '', USERPROFILE: home, PATHEXT: '.exe;.cmd;.bat' };
     expect(resolveAcpCommandPath('kimi', env, 'win32')?.toLowerCase()).toBe(
       join(kimiBin, 'kimi.exe').toLowerCase(),
     );

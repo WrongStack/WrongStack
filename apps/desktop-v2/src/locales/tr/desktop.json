@@ -7236,6 +7236,8 @@
       "nextsteps": "Sonraki adımları isteğe bağlı ya da zorunlu yap; otomatik devamı sınırla",
       "goal": "Bir hedef çalıştır ya da proje görevini yönlendir; tek başına hedefler sayfasını açar",
       "brain": "Brain ayarları, otomatik karar risk tavanı ya da ona bir soru",
+      "acp-clients": "ACP kodlama ajanlarını keşfet, kur, oturumunu denetle, test et ve yapılandır",
+      "acp-doctor": "ACP Doctor tanılamasını ve canlı JSON-RPC el sıkışma denemelerini çalıştır",
       "memory": "Proje SAGE belleğini aç",
       "kanban": "Proje görev panosunu aç",
       "goals": "Proje hedefleri, çalışmaları ve aşama durumu",

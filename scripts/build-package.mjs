@@ -359,11 +359,13 @@ const profiles = {
       'runtime/redos-guard': 'src/runtime/redos-guard.ts',
       'runtime/safe-json': 'src/runtime/safe-json.ts',
       'runtime/sandbox': 'src/runtime/sandbox.ts',
+      // `@wrongstack/plugin-sdk/testing`: the plugin test harness (createPluginTestHarness, FauxProvider).
+      'testing/index': 'src/testing/index.ts',
     },
     // local-bin.ts imports + re-exports @wrongstack/tools/win32 — it must
     // stay external (like core) or the win32 helpers get silently bundled
     // while the emitted .d.ts still references the package.
-    external: ['@wrongstack/core', '@wrongstack/tools'],
+    external: ['@wrongstack/contracts', '@wrongstack/core', '@wrongstack/tools'],
   },
   '@wrongstack/plugins': {
     entries: pluginEntries,

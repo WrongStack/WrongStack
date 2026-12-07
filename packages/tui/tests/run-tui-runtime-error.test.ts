@@ -46,7 +46,8 @@ async function run(failure?: unknown) {
     agent: {
       ctx: { meta: {}, agentId: 'proof', provider: {}, session: { close: async () => {} } },
     },
-    events: {},
+    // runTui subscribes the OSC 7501 status reporter, so the fake bus needs `on`.
+    events: { on: () => () => {} },
     attachments: {},
     slashRegistry: {},
     model: 'proof',
