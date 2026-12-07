@@ -1,4 +1,4 @@
-# /save · /sessions · /tree · /panel · /image · /exit — Session & Surface Commands
+# /save · /export · /sessions · /tree · /panel · /image · /exit — Session & Surface Commands
 
 ## /save
 
@@ -9,6 +9,19 @@ await ctx.session.flush();
 ```
 
 **Note:** `/save` deliberately does **not** write a `session_end` event. The session is still running — a mid-stream end marker would corrupt outcome/`endedAt` derivation and make crash recovery treat a later crash as a clean exit. `session_end` is written exactly once, by the exit path (or by a resume that finalizes the writer being left).
+
+## /export
+
+Flushes the active session and exports it to a self-contained offline HTML report (default: `session-<shortId>.html`), Markdown, JSON, or plain text file with owner-only permissions (`0o600` + `restrictFilePermissions`):
+
+```text
+/export
+/export report.html
+/export notes.md --no-tools
+/export --format json --out dump.json --no-diagnostics
+```
+
+The output format is inferred from the file extension (`.html`/`.htm`, `.md`, `.json`, `.txt`) when `--format` is omitted.
 
 ## /sessions (aliases: `/resume`, `/load`)
 

@@ -54,7 +54,7 @@ separately below.
 | `/plan` | — | [plan](plan.md) |
 | `/tasks` | — | [tasks](tasks.md) |
 | `/sdd` | — | [SDD](sdd.md) |
-| `/save`, `/sessions`, `/exit` | `/resume`, `/load`; `/quit`, `/q` | [session management](session.md) |
+| `/save`, `/export`, `/sessions`, `/exit` | `/resume`, `/load`; `/quit`, `/q` | [session management](session.md) |
 | `/tree` | — | [session tree](tree.md) |
 | `/image` | — | [inline image preview](image.md) |
 | `/yolo` | — | [YOLO](yolo.md) |
@@ -290,7 +290,7 @@ describe('buildMyCommand', () => {
 | Category | When to use |
 |---|---|
 | `Run` | Commands that execute something (`/dev`) |
-| `Session` | Session lifecycle (`/clear`, `/compact`, `/save`, `/sessions`) |
+| `Session` | Session lifecycle (`/clear`, `/compact`, `/save`, `/export`, `/sessions`) |
 | `Inspect` | Read-only inspection (`/context`, `/tools`, `/memory`, `/tasks`) |
 | `Agent` | Multi-agent and AI steering (`/spawn`, `/fleet`, `/delegate`, `/fix`) |
 | `Config` | Settings and configuration (`/mode`, `/settings`, `/models`) |

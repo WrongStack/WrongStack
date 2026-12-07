@@ -12,7 +12,9 @@ Manages WrongStack plugins: inspect, install, remove, enable, disable, and toggl
 | `wstack plugins` | Exact top-level alias for `wstack plugin` |
 | `wstack plugin official` | List official aliases; `officials` is accepted too |
 | `wstack plugin report` | Show effective state, risk, and lock/toggle policy for built-in plugin rows (`audit` and `menu` aliases) |
-| `wstack plugin install <name\|alias>` | Install and enable a plugin (`add` alias; add `--disabled` to keep it off) |
+| `wstack plugin install <name\|alias>` | Install and enable a plugin (`add` alias; add `--disabled` to keep it off, `--install` to fetch from npm/bun/pnpm and surface package changelogs) |
+| `wstack plugin update [name\|--all]` | Update one or all package-manager-installed plugins under `~/.wrongstack/plugins` and print version-range changelog highlights (`upgrade` alias) |
+| `wstack plugin changelog <name\|path> [--from <ver>] [--all]` | Read a plugin's changelog (`wrongstack.changelogPath`, `pi.changelogPath`, or `CHANGELOG.md`) safely inside its package directory (`whatsnew` alias) |
 | `wstack plugin remove <name>` | Remove from config (`rm`, `uninstall` aliases) |
 | `wstack plugin enable <name>` | Enable a configured plugin |
 | `wstack plugin disable <name>` | Disable a configured plugin |

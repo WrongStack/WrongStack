@@ -84,7 +84,17 @@ to `mcpServers` config.
 |---|---|---|
 | `stdio` | `command` (required), `args`, `env` | Child process via stdin/stdout |
 | `sse` | `url` (required) | Server-sent events |
-| `streamable-http` | `url` (required) | NDJSON over HTTP |
+| `streamable-http` | `url` (required) | NDJSON over HTTP (`http` alias accepted in `.mcp.json`) |
+
+## Protocol negotiation (`protocolMode` / `.mcp.json` `protocol`)
+
+| Setting | Behavior |
+|---|---|
+| `protocolMode: "auto"` (default) | Probes stateless modern MCP (`2026-07-28`, `server/discover`) first and falls back to legacy `initialize` |
+| `protocolMode: "modern"` (or `.mcp.json` `protocol: "2026-07-28"`) | Requires stateless `2026-07-28` without legacy fallback |
+| `protocolMode: "legacy"` (or `.mcp.json` `protocol: "2024-11-05"\|"2025-03-26"\|"2025-06-18"`) | Uses `initialize` directly |
+
+JSON Schema for `.mcp.json` validation and editor autocompletion is bundled at `@wrongstack/mcp/schemas/mcp.schema.json`.
 
 ## Built-in server presets
 
