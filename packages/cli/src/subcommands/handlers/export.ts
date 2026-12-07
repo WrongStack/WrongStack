@@ -1,10 +1,13 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { DefaultSessionReader } from '@wrongstack/core/storage';
+import type { SessionEvent, SessionMetadata } from '@wrongstack/contracts/types';
 import { restrictFilePermissions } from '@wrongstack/core/security';
+import { DefaultSessionReader } from '@wrongstack/core/storage';
 import { expectDefined, toErrorMessage } from '@wrongstack/core/utils';
 import type { SubcommandHandler } from '../contracts.js';
 import { restoreFlags } from '../flags.js';
+import { renderSessionHtml } from './export-html.js';
+
 export const exportCmd: SubcommandHandler = async (args, deps) => {
   // `parseArgs` strips these before the dispatcher calls us — see restoreFlags.
   // Without them `export s1 --format json --out r.json` dumped markdown to
@@ -14,7 +17,7 @@ export const exportCmd: SubcommandHandler = async (args, deps) => {
     deps.renderer.writeError('No session store configured.');
     return 1;
   }
-  let format: 'markdown' | 'json' | 'text' = 'markdown';
+  let format: 'markdown' | 'json' | 'text' | 'html' | undefined;
   let output: string | undefined;
   let includeTools = true;
   let includeDiagnostics = true;
@@ -23,8 +26,8 @@ export const exportCmd: SubcommandHandler = async (args, deps) => {
     const a = expectDefined(args[i]);
     if (a === '--format' || a === '-f') {
       const v = args[++i];
-      if (v !== 'markdown' && v !== 'json' && v !== 'text') {
-        deps.renderer.writeError(`Unknown --format ${v}. Use markdown, json, or text.`);
+      if (v !== 'markdown' && v !== 'json' && v !== 'text' && v !== 'html') {
+        deps.renderer.writeError(`Unknown --format ${v}. Use markdown, json, text, or html.`);
         return 1;
       }
       format = v;
@@ -44,14 +47,33 @@ export const exportCmd: SubcommandHandler = async (args, deps) => {
   }
   if (!sessionId) {
     deps.renderer.writeError(
-      'Usage: wstack export <sessionId> [--format markdown|json|text] [--out <file>] [--no-tools] [--no-diagnostics]',
+      'Usage: wstack export <sessionId> [--format markdown|json|text|html] [--out <file>] [--no-tools] [--no-diagnostics]',
     );
     return 1;
   }
+  const effectiveFormat: 'markdown' | 'json' | 'text' | 'html' =
+    format ?? (output && /\.html?$/i.test(output) ? 'html' : 'markdown');
   const reader = new DefaultSessionReader({ store: deps.sessionStore });
   let rendered: string;
   try {
-    rendered = await reader.export(sessionId, { format, includeTools, includeDiagnostics });
+    if (effectiveFormat === 'html') {
+      const rawJson = await reader.export(sessionId, {
+        format: 'json',
+        includeTools,
+        includeDiagnostics,
+      });
+      const parsed = JSON.parse(rawJson) as {
+        metadata: SessionMetadata;
+        events: SessionEvent[];
+      };
+      rendered = renderSessionHtml(parsed.metadata, parsed.events);
+    } else {
+      rendered = await reader.export(sessionId, {
+        format: effectiveFormat,
+        includeTools,
+        includeDiagnostics,
+      });
+    }
   } catch (err) {
     deps.renderer.writeError(`Export failed: ${toErrorMessage(err)}`);
     return 1;

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T16:32:19.518Z",
+  "generatedAt": "2026-12-07T18:00:02.633Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6953,
-    "testFiles": 6860,
-    "sourceLines": 1436428,
+    "sourceFiles": 6954,
+    "testFiles": 6861,
+    "sourceLines": 1436784,
     "workspaceEdges": 273,
-    "moduleEdges": 20596,
+    "moduleEdges": 20597,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -231,8 +231,8 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 669,
-      "testFiles": 773,
+      "sourceFiles": 670,
+      "testFiles": 774,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 773
+          "testFiles": 774
         }
       ]
     },
@@ -7222,6 +7222,12 @@
       },
       {
         "file": "packages/cli/tests/export-hardening.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/export-html.test.ts",
         "projects": [
           "root-node"
         ]
