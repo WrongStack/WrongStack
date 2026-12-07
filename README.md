@@ -55,17 +55,18 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.2
+### What's new in 1.8.3
 
-- **`wstack up`:** start HQ and the WebUI workspace with one command.
-- **Desktop updates:** `wstack update` also updates an installed Desktop, the
-  installer runs itself on macOS and Linux, and Linux `.deb`/`.rpm` installs get
-  signed in-app updates.
-- **ACP:** clearing or replacing a conversation starts a fresh ACP session.
-- **Fixes:** Windows Store aliases on PATH, ToolFlow under Node, and emoji-safe
-  truncation everywhere.
+- **ToolFlow `api()`:** scripts look up tool signatures on demand by namespace
+  or query, and delegated subagents start with a task-primed API index.
+- **MCP:** warnings for tools strict providers would reject; titled content
+  blocks keep their title.
+- **Safer ACP settings:** WebUI writes can no longer overwrite an unreadable
+  profile.
+- **WebUI:** narrow-width wrapping, larger touch targets and labelled API key
+  fields.
 
-See the [1.8.2 release notes](docs/releases/1.8.2.md) and the
+See the [1.8.3 release notes](docs/releases/1.8.3.md) and the
 [historical changelog](CHANGELOG.md).
 
 > **New here?** Jump to [Install](#install) → [Quick start](#quick-start).

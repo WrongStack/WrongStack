@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.2',
-  title: 'wstack up & Desktop updates',
+  version: '1.8.3',
+  title: 'ToolFlow api() & safer ACP settings',
   summary:
-    'WrongStack 1.8.2 starts HQ and the WebUI workspace with wstack up, keeps Desktop current from wstack update with installers that run on macOS and Linux, and resets ACP sessions with the conversation.',
+    'WrongStack 1.8.3 lets ToolFlow scripts look up tool signatures on demand, primes delegated subagents with a task-scoped API index, warns about MCP tools strict providers would reject, and keeps WebUI ACP settings writes from overwriting a profile.',
   socialDescription:
-    'WrongStack 1.8.2 adds wstack up, Desktop updates from wstack update, installers that run on macOS and Linux, signed Linux in-app updates, and ACP sessions that reset with the conversation.',
+    'WrongStack 1.8.3 adds ToolFlow api() discovery, task-primed ToolFlow for subagents, MCP declarability warnings, safer ACP settings writes and WebUI touch and narrow-width polish.',
   cards: [
     {
-      title: 'wstack up',
-      body: 'One command starts the HQ control plane and the WebUI workspace, rolls back on a failed bind and stops both on Ctrl+C; wstack up status probes them.',
+      title: 'ToolFlow api()',
+      body: 'Inside tool_script, api() lists namespaces and api("git") or api("diff") returns exact signatures, so scripts fetch what they need instead of carrying every schema.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.2 notes',
+      linkLabel: 'Read 1.8.3 notes',
     },
     {
-      title: 'Desktop updates',
-      body: 'wstack update also updates an installed Desktop, the installer runs itself on macOS and Linux, and Linux .deb/.rpm installs get signed in-app updates.',
-      href: '/desktop',
-      linkLabel: 'Get Desktop',
+      title: 'Primed subagents',
+      body: 'A delegated subagent with tool_script starts with the namespace index plus the signatures most relevant to its task.',
+      href: '/changelog',
+      linkLabel: 'See what changed',
     },
     {
-      title: 'Steadier sessions',
-      body: 'Clearing a conversation starts a fresh ACP session, truncation keeps emoji whole, and Windows Store aliases resolve on PATH.',
+      title: 'Safer settings',
+      body: 'WebUI ACP settings writes use the shared profile rules and fail closed, and MCP connections name tools that strict providers would reject.',
       href: '/acp',
       linkLabel: 'Explore ACP',
     },

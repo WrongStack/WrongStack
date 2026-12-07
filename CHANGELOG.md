@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.3] — 2026-12-07
+
+ToolFlow `api()` discovery, task-primed ToolFlow for subagents, MCP
+declarability warnings, safer ACP settings writes, and WebUI touch and
+narrow-width polish.
+See the [full release notes](docs/releases/1.8.3.md).
+
+### Added
+
+- ToolFlow `api()` / `api("namespace")` / `api("query")` signature discovery
+  inside `tool_script`.
+- Delegated subagents with `tool_script` start with a task-primed ToolFlow API
+  index.
+- MCP connections warn about tools strict providers would reject.
+
+### Changed
+
+- Titled MCP text blocks keep their title.
+- WebUI wraps instead of clipping at narrow widths; larger touch targets and
+  labelled API key fields.
+- Desktop design-token polish.
+
+### Fixed
+
+- WebUI ACP settings writes resolve the profile through the bootstrap rules and
+  read/write BOM-safe and fail-closed instead of overwriting an unreadable
+  profile with `{}`.
+
 ## [1.8.2] — 2026-12-07
 
 `wstack up`, Desktop updates from `wstack update`, installers that run on
