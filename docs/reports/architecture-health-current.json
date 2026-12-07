@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T18:54:40.434Z",
+  "generatedAt": "2026-12-07T19:18:42.697Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6954,
-    "testFiles": 6863,
-    "sourceLines": 1437176,
+    "sourceFiles": 6955,
+    "testFiles": 6864,
+    "sourceLines": 1437426,
     "workspaceEdges": 273,
-    "moduleEdges": 20598,
+    "moduleEdges": 20601,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -901,8 +901,8 @@
     {
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
-      "sourceFiles": 147,
-      "testFiles": 115,
+      "sourceFiles": 148,
+      "testFiles": 116,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -936,7 +936,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 115
+          "testFiles": 116
         }
       ]
     },
@@ -26302,6 +26302,12 @@
       },
       {
         "file": "packages/runtime/tests/plugin-trust-repin-diff-count.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/runtime/tests/plugin-update-check.test.ts",
         "projects": [
           "root-node"
         ]

@@ -39,3 +39,9 @@ export type {
   PluginManagementDeps,
   PluginManagementResult,
 } from './plugin-management/types.js';
+export {
+  checkPluginUpdates,
+  formatPluginUpdateNotice,
+  type PluginUpdateAvailable,
+  type PluginUpdateCheckOptions,
+} from './plugin-management/update-check.js';

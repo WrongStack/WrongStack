@@ -86,5 +86,21 @@ export async function printUpdateNotice(
   if (info?.outdated && !reported) {
     writeErr(NOTICE_FMT.replace('%s', info.current).replace('%s', info.latest));
   }
+  if (config?.plugins && config.plugins.length > 0 && !process.env['WRONGSTACK_NO_UPDATE_CHECK']) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 2000);
+    try {
+      const { checkPluginUpdates, formatPluginUpdateNotice } = await import(
+        '@wrongstack/runtime/plugin-management'
+      );
+      const pluginUpdates = await checkPluginUpdates({ config, signal: ac.signal });
+      const notice = formatPluginUpdateNotice(pluginUpdates);
+      if (notice) writeErr(`\n  \x1b[33m${notice}\x1b[0m\n\n`);
+    } catch {
+      // best-effort
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   return info;
 }
