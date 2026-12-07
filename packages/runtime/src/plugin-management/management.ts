@@ -30,7 +30,7 @@ import {
   upsertPlugin,
 } from './config.js';
 import { runPluginLlmCommand } from './llm-command.js';
-import { installPluginPackage } from './package-install.js';
+import { installPluginPackage, updatePluginPackages } from './package-install.js';
 import type { PluginManagementDeps, PluginManagementResult } from './types.js';
 
 export type { PluginAuditEntry };
@@ -142,8 +142,11 @@ export async function runPluginManagementCommand(
   if (sub === 'changelog' || sub === 'whatsnew') {
     return runPluginChangelogCommand(args.slice(1), deps);
   }
+  if (sub === 'update' || sub === 'upgrade') {
+    return updatePluginPackages(args.slice(1), deps);
+  }
   return errorResult(
-    `Unknown plugin subcommand: ${sub}\nUsage: wstack plugin [list|status|report|menu|official|add|install|remove|enable|disable|toggle|trust|manager|llm|changelog]`,
+    `Unknown plugin subcommand: ${sub}\nUsage: wstack plugin [list|status|report|menu|official|add|install|update|remove|enable|disable|toggle|trust|manager|llm|changelog]`,
   );
 }
 

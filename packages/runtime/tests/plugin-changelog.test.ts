@@ -155,4 +155,65 @@ describe('plugin changelog reader', () => {
     expect(res.message).toContain('## [1.3.0]');
     expect(res.message).not.toContain('## [1.2.0]');
   });
+
+  it('updates all managed plugins via `wstack plugin update --all` with changelog diffs and preserves disabled state', async () => {
+    const globalRoot = path.join(tmp, 'global');
+    const configPath = path.join(tmp, 'config.json');
+    const pkgA = path.join(globalRoot, 'plugins', 'node_modules', 'alpha-plugin');
+    const pkgB = path.join(globalRoot, 'plugins', 'node_modules', 'beta-plugin');
+    await fs.mkdir(pkgA, { recursive: true });
+    await fs.mkdir(pkgB, { recursive: true });
+    await fs.writeFile(
+      path.join(pkgA, 'package.json'),
+      JSON.stringify({ name: 'alpha-plugin', version: '1.1.0' }),
+    );
+    await fs.writeFile(
+      path.join(pkgB, 'package.json'),
+      JSON.stringify({ name: 'beta-plugin', version: '2.0.0' }),
+    );
+    const config = {
+      plugins: [
+        { name: 'alpha-plugin', path: pkgA, enabled: false },
+        { name: 'beta-plugin', path: pkgB, enabled: true },
+      ],
+    } as unknown as Config;
+    await fs.writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`);
+
+    const res = await runPluginManagementCommand(['update', '--all'], {
+      config,
+      configPath,
+      globalRoot,
+      runPackageManager: async (_pm, pmArgs) => {
+        if (pmArgs.some((a) => a.startsWith('alpha-plugin'))) {
+          await fs.writeFile(
+            path.join(pkgA, 'package.json'),
+            JSON.stringify({ name: 'alpha-plugin', version: '1.3.0' }),
+          );
+          await fs.writeFile(path.join(pkgA, 'CHANGELOG.md'), SAMPLE_CHANGELOG);
+        }
+        return { code: 0, stdout: 'ok', stderr: '' };
+      },
+    });
+
+    expect(res.code).toBe(0);
+    expect(res.message).toContain('Updated alpha-plugin (1.1.0 -> 1.3.0)');
+    expect(res.message).toContain('## [1.3.0]');
+    expect(res.message).toContain('beta-plugin (2.0.0): already up to date.');
+
+    const saved = JSON.parse(await fs.readFile(configPath, 'utf8')) as {
+      plugins: Array<{ name: string; enabled: boolean }>;
+    };
+    const savedAlpha = saved.plugins.find((p) => p.name === 'alpha-plugin');
+    expect(savedAlpha?.enabled).toBe(false);
+  });
+
+  it('reports cleanly when no managed plugins are installed for `wstack plugin update`', async () => {
+    const res = await runPluginManagementCommand(['update'], {
+      config: { plugins: [] } as unknown as Config,
+      configPath: path.join(tmp, 'config.json'),
+      globalRoot: path.join(tmp, 'global'),
+    });
+    expect(res.code).toBe(0);
+    expect(res.message).toContain('No package-manager-installed plugins found');
+  });
 });

@@ -28,7 +28,7 @@ export {
   renderPluginAuditReport,
   runPluginManagementCommand,
 } from './plugin-management/management.js';
-export { installPluginPackage } from './plugin-management/package-install.js';
+export { installPluginPackage, updatePluginPackages } from './plugin-management/package-install.js';
 export {
   normalizePluginReloadTarget,
   PluginDevWatchController,

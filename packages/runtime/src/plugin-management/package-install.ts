@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import * as fs from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { buildChildEnv } from '@wrongstack/core/utils';
 import { treeKill } from '@wrongstack/core/utils/tree-kill';
 import { resolveExecInvocation } from '@wrongstack/plugins/runtime';
@@ -222,5 +222,128 @@ export async function installPluginPackage(
         ? ''
         : ' Install scripts were skipped (default --ignore-scripts; pass --run-scripts if the package needs build steps).') +
       changelogBlock,
+  };
+}
+
+function isManagedInstallPath(installRoot: string, candidatePath: string): boolean {
+  const rel = relative(resolve(installRoot), resolve(candidatePath));
+  return rel !== '' && !rel.startsWith('..') && rel !== candidatePath;
+}
+
+function resolveManagedInstalledTargets(
+  deps: PluginManagementDeps,
+  targetSpec?: string | undefined,
+): Array<{ name: string; spec: string; disabled: boolean }> {
+  const nodeModulesDir = join(globalPluginsRoot(deps), 'node_modules');
+  const configured = deps.config.plugins ?? [];
+  const managed: Array<{ name: string; spec: string; disabled: boolean }> = [];
+
+  for (const entry of configured) {
+    if (typeof entry === 'string' || !entry.path) continue;
+    if (!isManagedInstallPath(nodeModulesDir, entry.path)) continue;
+    const name = entry.name ?? packageNameFromSpec(entry.path);
+    managed.push({
+      name,
+      spec: `${name}@latest`,
+      disabled: entry.enabled === false,
+    });
+  }
+
+  if (targetSpec) {
+    const pkgName = packageNameFromSpec(targetSpec);
+    const existing = managed.find((m) => m.name === pkgName);
+    const explicitTag = targetSpec.startsWith('@')
+      ? targetSpec.slice(targetSpec.indexOf('/') + 1).includes('@')
+      : targetSpec.includes('@');
+    return [
+      {
+        name: pkgName,
+        spec: explicitTag ? targetSpec : `${pkgName}@latest`,
+        disabled: existing?.disabled ?? false,
+      },
+    ];
+  }
+  return managed;
+}
+
+/**
+ * Update one or all package-manager-installed plugins under `~/.wrongstack/plugins`
+ * and surface version-range changelog highlights for every updated package.
+ */
+export async function updatePluginPackages(
+  args: string[],
+  deps: PluginManagementDeps,
+): Promise<PluginManagementResult> {
+  let targetSpec: string | undefined;
+  const passthroughFlags: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!;
+    if (arg === '--all') {
+      continue;
+    }
+    if (arg === '--run-scripts') {
+      passthroughFlags.push(arg);
+    } else if (arg === '--pm') {
+      const next = args[++i];
+      if (next) passthroughFlags.push('--pm', next);
+    } else if (arg.startsWith('--pm=')) {
+      passthroughFlags.push(arg);
+    } else if (!arg.startsWith('-') && !targetSpec) {
+      targetSpec = arg;
+    }
+  }
+
+  const targets = resolveManagedInstalledTargets(deps, targetSpec);
+  if (targets.length === 0) {
+    return {
+      code: 0,
+      level: 'info',
+      message:
+        'No package-manager-installed plugins found under ~/.wrongstack/plugins. Install one with `wstack plugin add <pkg> --install`.',
+    };
+  }
+
+  const targetDir = globalPluginsRoot(deps);
+  const reports: string[] = [];
+  let failures = 0;
+
+  for (const target of targets) {
+    const installPath = join(targetDir, 'node_modules', ...target.name.split('/'));
+    const beforeVersion = await readInstalledPackageVersion(installPath);
+    const installArgs = [
+      'add',
+      target.spec,
+      '--install',
+      ...(target.disabled ? ['--disabled'] : []),
+      ...passthroughFlags,
+    ];
+    const res = await installPluginPackage(target.spec, installArgs, deps);
+    if (res.code !== 0) {
+      failures++;
+      reports.push(`✗ ${target.name}: ${res.message}`);
+      continue;
+    }
+    const afterVersion = await readInstalledPackageVersion(installPath);
+    if (beforeVersion && afterVersion && beforeVersion === afterVersion) {
+      reports.push(`✓ ${target.name} (${afterVersion}): already up to date.`);
+    } else {
+      const label =
+        beforeVersion && afterVersion
+          ? `${beforeVersion} -> ${afterVersion}`
+          : (afterVersion ?? 'latest');
+      const changelog = await readPluginChangelogSummary(installPath, {
+        fromVersion: beforeVersion,
+        toVersion: afterVersion,
+        maxLines: 16,
+      });
+      const excerpt = changelog ? `\n${changelog.excerpt}` : '';
+      reports.push(`✓ Updated ${target.name} (${label})${excerpt}`);
+    }
+  }
+
+  return {
+    code: failures > 0 ? 1 : 0,
+    level: failures > 0 ? 'error' : 'output',
+    message: reports.join('\n\n'),
   };
 }
