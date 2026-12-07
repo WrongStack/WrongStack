@@ -1,5 +1,6 @@
 import type { Tool } from '@wrongstack/contracts/types';
 import type { QuickJSContext, QuickJSHandle } from 'quickjs-emscripten-core';
+import { queryToolFlowApi } from './compact-signature.js';
 
 export type ToolCallMode = 'text' | 'data' | 'json' | 'json-or-text';
 
@@ -190,4 +191,23 @@ export function attachModelsGlobal(opts: {
 
   vm.setProp(vm.global, 'models', modelsObject);
   modelsObject.dispose();
+}
+
+/**
+ * Attach synchronous global `api(query?)` onto the QuickJS VM so scripts can
+ * inspect namespace summaries and exact compact TypeScript tool signatures
+ * with zero extra tool calls or LLM round-trips.
+ */
+export function attachApiGlobal(opts: { vm: QuickJSContext; catalog: readonly Tool[] }): void {
+  const { vm, catalog } = opts;
+  const apiFn = vm.newFunction('api', (queryHandle) => {
+    const raw = queryHandle === undefined ? undefined : vm.dump(queryHandle);
+    const query =
+      typeof raw === 'string' || Array.isArray(raw)
+        ? (raw as string | readonly string[])
+        : undefined;
+    return vm.newString(queryToolFlowApi(catalog, query));
+  });
+  vm.setProp(vm.global, 'api', apiFn);
+  apiFn.dispose();
 }

@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   formatToolCatalogSignatures,
   formatToolFlowDeclarations,
+  formatToolFlowNamespaceSummary,
   formatToolSignature,
   measureCatalogCompression,
+  primeToolFlowApisForTask,
+  queryToolFlowApi,
   schemaToCompactType,
 } from '../src/compact-signature.js';
 
@@ -195,5 +198,80 @@ describe('compact-signature', () => {
       'complete(input: string | { userPrompt?: string; system?: string }): Promise<unknown>;',
     );
     expect(dts).toContain('council(input: string | { question: string }): Promise<unknown>;');
+    expect(dts).toContain('declare function api(query?: string | string[]): string;');
+  });
+
+  it('renders namespace summaries and answers api() queries by namespace, tool name, or keyword', () => {
+    const catalog = [
+      {
+        name: 'read',
+        description: 'Read file lines.',
+        usageHint: 'Provide path and optional offset/limit.',
+        mutating: false,
+        inputSchema: {
+          type: 'object',
+          properties: { path: { type: 'string' } },
+          required: ['path'],
+        },
+      },
+      {
+        name: 'codebase-search',
+        description: 'Search indexed codebase symbols.',
+        mutating: false,
+        inputSchema: {
+          type: 'object',
+          properties: { query: { type: 'string' } },
+          required: ['query'],
+        },
+      },
+      {
+        name: 'codebase-skeleton',
+        description: 'Print structural skeleton of a file.',
+        mutating: false,
+        inputSchema: {
+          type: 'object',
+          properties: { file: { type: 'string' } },
+          required: ['file'],
+        },
+      },
+      {
+        name: 'jev',
+        description: 'Decision classifier.',
+        mutating: false,
+        inputSchema: { type: 'object', properties: { state: { type: 'string' } } },
+      },
+    ];
+
+    const summary = formatToolFlowNamespaceSummary(catalog);
+    expect(summary).toContain('ToolFlow API (4 tools)');
+    expect(summary).toContain('- core (2): jev, read');
+    expect(summary).toContain('- codebase (2): search, skeleton');
+    expect(summary).toContain('- models (1): available, classify');
+
+    expect(queryToolFlowApi(catalog)).toBe(summary);
+    expect(queryToolFlowApi(catalog, 'codebase')).toContain('codebase-search(');
+    expect(queryToolFlowApi(catalog, 'codebase')).toContain('codebase-skeleton(');
+    expect(queryToolFlowApi(catalog, 'read')).toContain(
+      'Usage: Provide path and optional offset/limit.',
+    );
+    expect(queryToolFlowApi(catalog, 'models')).toContain('jev(');
+    expect(queryToolFlowApi(catalog, ['read', 'codebase-skeleton'])).toContain(
+      'codebase-skeleton(',
+    );
+    expect(queryToolFlowApi(catalog, 'nonexistent-xyz')).toContain('No tools matched');
+
+    const metrics = measureCatalogCompression(catalog);
+    expect(metrics.namespaceSummaryBytes).toBeLessThan(metrics.jsonSchemaBytes);
+    expect(metrics.namespaceReductionPercent).toBeGreaterThan(0);
+
+    const primed = primeToolFlowApisForTask(
+      catalog,
+      'Search the codebase symbols and inspect the file skeleton.',
+      { maxPrimedTools: 2 },
+    );
+    expect(primed.primedTools).toEqual(['codebase-search', 'codebase-skeleton']);
+    expect(primed.namespaces).toEqual(['codebase']);
+    expect(primed.prompt).toContain('ToolFlow API (4 tools)');
+    expect(primed.prompt).toContain('Primed for this task (2):');
   });
 });

@@ -19,7 +19,7 @@ import { collectCatalogPages } from './registry-catalog.js';
 import type { ServerSlot } from './registry-slots.js';
 import type { MCPRegistryOptions } from './registry-types.js';
 import type { MCPTaskRecovery } from './task-recovery.js';
-import { wrapMCPTool } from './wrap-tool.js';
+import { checkMcpToolDeclarability, wrapMCPTool } from './wrap-tool.js';
 
 export interface RegistryConnectContext {
   servers: Map<string, ServerSlot>;
@@ -128,6 +128,19 @@ export function applySlotTools(
       ctx.taskRecovery ? (...args) => ctx.taskRecovery!.execute(...args) : undefined,
     ),
   );
+  for (let i = 0; i < wrapped.length; i += 1) {
+    const tool = wrapped[i];
+    const raw = filtered[i];
+    if (!tool || !raw) continue;
+    const decl = checkMcpToolDeclarability({ name: tool.name, inputSchema: raw.inputSchema });
+    if (!decl.declarable) {
+      ctx.log.warn('mcp tool has provider-declaration hazards', {
+        server: slot.cfg.name,
+        tool: tool.name,
+        issues: decl.issues,
+      });
+    }
+  }
   slot.lazyTools = wrapped;
   slot.toolSignature = signature;
   // In lazyMode tools stay unregistered until activated — but a server that IS

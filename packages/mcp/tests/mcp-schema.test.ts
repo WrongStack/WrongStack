@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import type { JSONSchema } from '@wrongstack/contracts/types';
 import { validateAgainstSchema } from '@wrongstack/core/utils';
 import { describe, expect, it } from 'vitest';
+import { checkMcpToolDeclarability, wrapMCPTool } from '../src/wrap-tool.js';
 
 const schemaPath = path.resolve(import.meta.dirname, '../schemas/mcp.schema.json');
 const rawSchema = JSON.parse(readFileSync(schemaPath, 'utf8')) as Record<string, unknown>;
@@ -52,5 +53,64 @@ describe('mcp.schema.json', () => {
         serverSchema,
       ).ok,
     ).toBe(false);
+  });
+});
+
+describe('MCP tool declarability & titled content block rendering', () => {
+  it('flags provider-hostile MCP tool names and top-level combinator schemas', () => {
+    expect(
+      checkMcpToolDeclarability({
+        name: 'search_issues',
+        inputSchema: { type: 'object', properties: { q: { type: 'string' } } },
+      }),
+    ).toEqual({ declarable: true, issues: [] });
+
+    const bad = checkMcpToolDeclarability({
+      name: 'bad tool/name!',
+      inputSchema: { anyOf: [{ type: 'object' }], $ref: '#/$defs/x' },
+    });
+    expect(bad.declarable).toBe(false);
+    expect(bad.issues.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('preserves titles, mimeTypes, descriptions, and blob sizes in MCP content blocks', async () => {
+    const fakeClient = {
+      async callTool() {
+        return {
+          content: [
+            { type: 'text', title: 'Summary', text: 'All checks green.' },
+            {
+              type: 'resource_link',
+              title: 'API Spec',
+              uri: 'https://example.com/openapi.yaml',
+              mimeType: 'application/yaml',
+              description: 'OpenAPI v3 spec',
+            },
+            {
+              type: 'resource',
+              resource: {
+                title: 'Diagram',
+                uri: 'file:///diagram.png',
+                mimeType: 'image/png',
+                blob: 'A'.repeat(4096),
+              },
+            },
+          ],
+        };
+      },
+    };
+    const wrapped = wrapMCPTool(
+      'docs',
+      { name: 'fetch_doc', description: 'Fetch doc', inputSchema: { type: 'object' } },
+      fakeClient as never,
+    );
+    const out = await wrapped.execute({}, {} as never, { signal: new AbortController().signal });
+    expect(out).toContain('[Summary]\nAll checks green.');
+    expect(out).toContain(
+      '[resource link: "API Spec" (https://example.com/openapi.yaml, application/yaml) — OpenAPI v3 spec]',
+    );
+    expect(out).toContain(
+      '[resource "Diagram" (file:///diagram.png): image/png, ~3 KB — binary payload not inlined]',
+    );
   });
 });

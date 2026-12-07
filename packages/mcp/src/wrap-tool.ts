@@ -217,27 +217,101 @@ function describeUrlOutcomes(
  * burning the window and tripping truncation for nothing. Binary payloads are
  * summarized; embedded resource TEXT is kept because it is readable content.
  */
+const VALID_PROVIDER_TOOL_NAME_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+export interface McpToolDeclarabilityResult {
+  /** True when the tool name and inputSchema are safe to declare to strict LLM providers. */
+  declarable: boolean;
+  /** Human-readable reasons why strict providers may reject this tool declaration. */
+  issues: string[];
+}
+
+/**
+ * Inspect an MCP tool descriptor for provider-declaration hazards before
+ * sending it to strict LLM tool-calling APIs (Anthropic, OpenAI, Google).
+ */
+export function checkMcpToolDeclarability(tool: {
+  name?: unknown;
+  inputSchema?: unknown;
+}): McpToolDeclarabilityResult {
+  const issues: string[] = [];
+  const name = typeof tool.name === 'string' ? tool.name.trim() : '';
+  if (!name) {
+    issues.push('Tool name is empty.');
+  } else if (!VALID_PROVIDER_TOOL_NAME_RE.test(name)) {
+    issues.push(
+      `Tool name "${name}" contains characters outside [A-Za-z0-9_-] or exceeds 64 characters.`,
+    );
+  }
+
+  const schema = tool.inputSchema;
+  if (schema !== undefined) {
+    if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
+      issues.push('inputSchema must be a JSON Schema object.');
+    } else {
+      const obj = schema as Record<string, unknown>;
+      if (obj['type'] !== undefined && obj['type'] !== 'object') {
+        issues.push(`Root inputSchema.type must be "object", got ${JSON.stringify(obj['type'])}.`);
+      }
+      if (obj['oneOf'] !== undefined || obj['anyOf'] !== undefined) {
+        issues.push('Root inputSchema uses top-level oneOf/anyOf, which strict providers reject.');
+      }
+      if (obj['$ref'] !== undefined) {
+        issues.push('Root inputSchema uses a top-level $ref, which strict providers reject.');
+      }
+    }
+  }
+
+  return { declarable: issues.length === 0, issues };
+}
+
+function readBlockTitle(item: Record<string, unknown>): string | undefined {
+  const raw =
+    typeof item['title'] === 'string'
+      ? item['title']
+      : typeof item['name'] === 'string'
+        ? item['name']
+        : undefined;
+  const trimmed = raw?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : undefined;
+}
+
 function renderContentBlock(item: Record<string, unknown>): string {
   const type = item['type'];
-  if (type === 'text') return typeof item['text'] === 'string' ? item['text'] : '';
+  const title = readBlockTitle(item);
+  if (type === 'text') {
+    const text = typeof item['text'] === 'string' ? item['text'] : '';
+    return title ? `[${title}]\n${text}` : text;
+  }
   if (type === 'image' || type === 'audio') {
     const mime = typeof item['mimeType'] === 'string' ? item['mimeType'] : 'unknown type';
     const data = typeof item['data'] === 'string' ? item['data'] : '';
     const kb = data.length === 0 ? 0 : Math.max(1, Math.round((data.length * 3) / 4 / 1024));
-    return `[${type} content: ${mime}, ~${kb} KB — binary payload not inlined]`;
+    const titlePrefix = title ? `"${title}", ` : '';
+    return `[${type} content: ${titlePrefix}${mime}, ~${kb} KB — binary payload not inlined]`;
   }
   if (type === 'resource' && item['resource'] && typeof item['resource'] === 'object') {
     const resource = item['resource'] as Record<string, unknown>;
     const uri = typeof resource['uri'] === 'string' ? resource['uri'] : 'unknown';
-    if (typeof resource['text'] === 'string') return `[resource ${uri}]\n${resource['text']}`;
+    const resTitle = readBlockTitle(resource) ?? title;
+    const label = resTitle ? `"${resTitle}" (${uri})` : uri;
+    if (typeof resource['text'] === 'string') return `[resource ${label}]\n${resource['text']}`;
     if (typeof resource['blob'] === 'string') {
       const mime = typeof resource['mimeType'] === 'string' ? `${resource['mimeType']}, ` : '';
-      return `[resource ${uri}: ${mime}binary payload not inlined]`;
+      const kb = Math.max(1, Math.round((resource['blob'].length * 3) / 4 / 1024));
+      return `[resource ${label}: ${mime}~${kb} KB — binary payload not inlined]`;
     }
     return JSON.stringify(item);
   }
   if (type === 'resource_link' && typeof item['uri'] === 'string') {
-    return `[resource link: ${item['uri']}]`;
+    const uri = item['uri'];
+    const mime = typeof item['mimeType'] === 'string' ? `, ${item['mimeType']}` : '';
+    const desc =
+      typeof item['description'] === 'string' && item['description'].trim()
+        ? ` — ${item['description'].trim()}`
+        : '';
+    const target = title ? `"${title}" (${uri}${mime})` : `${uri}${mime}`;
+    return `[resource link: ${target}${desc}]`;
   }
   if ('text' in item) {
     return String(item['text'] ?? '');

@@ -11,10 +11,13 @@ describe('ToolFlow v2 catalog compression benchmark (builtinTools)', () => {
     expect(metrics.signatureReductionPercent).toBeGreaterThanOrEqual(75);
     expect(metrics.declarationReductionPercent).toBeGreaterThanOrEqual(70);
     expect(metrics.declarationBytes).toBeLessThan(25_000);
+    expect(metrics.namespaceReductionPercent).toBeGreaterThanOrEqual(95);
+    expect(metrics.namespaceSummaryBytes).toBeLessThan(3_000);
 
     const dts = formatToolFlowDeclarations(builtinTools);
     expect(dts).toContain('declare const tools: {');
     expect(dts).toContain('json(name: string, input?: Record<string, unknown>): Promise<unknown>;');
+    expect(dts).toContain('declare function api(query?: string | string[]): string;');
     expect(dts).toContain('declare function mapConcurrent');
   });
 });

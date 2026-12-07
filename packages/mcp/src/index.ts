@@ -195,4 +195,9 @@ export {
   SSETransport,
   StreamableHTTPTransport,
 } from './transport.js';
-export { type MCPToolCallObserver, wrapMCPTool } from './wrap-tool.js';
+export {
+  checkMcpToolDeclarability,
+  type MCPToolCallObserver,
+  type McpToolDeclarabilityResult,
+  wrapMCPTool,
+} from './wrap-tool.js';

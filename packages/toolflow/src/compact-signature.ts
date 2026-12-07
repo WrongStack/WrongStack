@@ -379,9 +379,262 @@ export function formatToolFlowDeclarations(
   }
 
   declarations.push(
+    'declare function api(query?: string | string[]): string;',
     'declare function mapConcurrent<T, R>(items: Iterable<T>, concurrency: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]>;',
   );
   return declarations.join('\n');
+}
+
+type ToolSummaryEntry = Pick<
+  Tool,
+  'name' | 'aliases' | 'inputSchema' | 'outputSchema' | 'description' | 'usageHint' | 'mutating'
+>;
+
+/**
+ * Render an ultra-compact namespace index (~98% smaller than raw JSON Schema)
+ * listing available namespaces and top-level tools, pointing the model to
+ * `api("namespace")` or `api("query")` for exact signatures on demand.
+ */
+export function formatToolFlowNamespaceSummary(tools: readonly ToolSummaryEntry[]): string {
+  const allNames = new Set(tools.map((t) => t.name));
+  const occupiedTop = new Set<string>([...RESERVED_HELPERS, ...allNames]);
+  const namespaces = new Map<string, string[]>();
+  const topLevel: string[] = [];
+
+  for (const tool of tools) {
+    const parsed = splitNamespace(tool.name);
+    if (parsed && !occupiedTop.has(parsed.namespace)) {
+      let bucket = namespaces.get(parsed.namespace);
+      if (!bucket) {
+        bucket = [];
+        namespaces.set(parsed.namespace, bucket);
+      }
+      if (!bucket.includes(parsed.method)) {
+        bucket.push(parsed.method);
+      }
+    } else {
+      topLevel.push(tool.name);
+    }
+  }
+
+  const lines: string[] = [
+    `ToolFlow API (${tools.length} tools). Call api("namespace") or api("query") for exact signatures:`,
+  ];
+  if (topLevel.length > 0) {
+    lines.push(`- core (${topLevel.length}): ${topLevel.sort().join(', ')}`);
+  }
+  const sortedNs = [...namespaces.entries()].sort(([a], [b]) => a.localeCompare(b));
+  for (const [ns, methods] of sortedNs) {
+    lines.push(`- ${ns} (${methods.length}): ${methods.sort().join(', ')}`);
+  }
+  const hasModels = ['jev', 'llm', 'council'].filter((m) => allNames.has(m));
+  if (hasModels.length > 0) {
+    lines.push(
+      `- models (${hasModels.length}): available, ${hasModels.map((m) => (m === 'jev' ? 'classify' : m === 'llm' ? 'complete' : 'council')).join(', ')}`,
+    );
+  }
+  return lines.join('\n');
+}
+
+/**
+ * Synchronous in-VM tool discovery backing `api(query?)`.
+ *
+ * - No query / empty string → ultra-compact namespace index.
+ * - Exact namespace name (e.g. `"codebase"`, `"git"`, `"models"`) → compact
+ *   TypeScript signatures + descriptions for every tool in that namespace.
+ * - Exact tool name / alias → signature + description + usage hint.
+ * - Keyword string or `string[]` list → matching signatures + descriptions.
+ */
+export function queryToolFlowApi(
+  tools: readonly ToolSummaryEntry[],
+  query?: string | readonly string[] | undefined,
+  opts: CompactSignatureOptions = {},
+): string {
+  const sigOpts: CompactSignatureOptions = { includeDescription: true, ...opts };
+  if (query === undefined || (typeof query === 'string' && query.trim() === '')) {
+    return formatToolFlowNamespaceSummary(tools);
+  }
+
+  const allNames = new Set(tools.map((t) => t.name));
+  const occupiedTop = new Set<string>([...RESERVED_HELPERS, ...allNames]);
+
+  const matchOne = (raw: string): ToolSummaryEntry[] => {
+    const q = raw.trim().toLowerCase();
+    if (!q) return [];
+    if (q === 'models') {
+      return tools.filter((t) => t.name === 'jev' || t.name === 'llm' || t.name === 'council');
+    }
+    const exact = tools.find(
+      (t) =>
+        t.name.toLowerCase() === q ||
+        (t.aliases?.some((alias) => alias.toLowerCase() === q) ?? false),
+    );
+    if (exact) return [exact];
+
+    const nsMatches = tools.filter((t) => {
+      const parsed = splitNamespace(t.name);
+      return Boolean(
+        parsed && !occupiedTop.has(parsed.namespace) && parsed.namespace.toLowerCase() === q,
+      );
+    });
+    if (nsMatches.length > 0) return nsMatches;
+
+    return tools.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        (t.aliases?.some((alias) => alias.toLowerCase().includes(q)) ?? false) ||
+        (t.description?.toLowerCase().includes(q) ?? false),
+    );
+  };
+
+  const queries: string[] =
+    typeof query === 'string' ? [query] : query.filter((v): v is string => typeof v === 'string');
+  const seen = new Set<string>();
+  const matched: ToolSummaryEntry[] = [];
+  for (const q of queries) {
+    for (const tool of matchOne(q)) {
+      if (!seen.has(tool.name)) {
+        seen.add(tool.name);
+        matched.push(tool);
+      }
+    }
+  }
+
+  if (matched.length === 0) {
+    return `No tools matched ${JSON.stringify(query)}.\n${formatToolFlowNamespaceSummary(tools)}`;
+  }
+
+  if (matched.length === 1 && !Array.isArray(query)) {
+    const single = matched[0]!;
+    const lines = [formatToolSignature(single, sigOpts)];
+    if (single.usageHint) {
+      lines.push(`Usage: ${single.usageHint.replace(/\s+/g, ' ').trim().slice(0, 240)}`);
+    }
+    return lines.join('\n');
+  }
+
+  return formatToolCatalogSignatures(matched, sigOpts);
+}
+
+const TASK_STOP_WORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'that',
+  'this',
+  'from',
+  'into',
+  'your',
+  'have',
+  'will',
+  'should',
+  'must',
+  'need',
+  'needs',
+  'make',
+  'please',
+  'then',
+  'when',
+  'only',
+  'also',
+  'just',
+  'about',
+  'using',
+]);
+
+export interface PrimeToolFlowApisOptions extends CompactSignatureOptions {
+  /** Maximum number of task-relevant tools to prime with inline signatures. Default: 8. */
+  maxPrimedTools?: number | undefined;
+  /** Include the full compact namespace index header. Default: true. */
+  includeNamespaceSummary?: boolean | undefined;
+}
+
+export interface PrimedToolFlowApis {
+  /** Ready-to-inject prompt block (namespace index + primed signatures). */
+  prompt: string;
+  /** Canonical names of tools primed for this task. */
+  primedTools: string[];
+  /** Namespaces represented among primed tools. */
+  namespaces: string[];
+}
+
+/**
+ * Prime a subagent or Loom worker with the compact namespace index plus
+ * inline TypeScript signatures for only the tools relevant to `taskText`.
+ * Deterministic, zero LLM calls, and stays well under ~2 KB even on an 80-tool
+ * catalog.
+ */
+export function primeToolFlowApisForTask(
+  tools: readonly ToolSummaryEntry[],
+  taskText: string,
+  opts: PrimeToolFlowApisOptions = {},
+): PrimedToolFlowApis {
+  const maxPrimed = Math.max(0, opts.maxPrimedTools ?? 8);
+  const includeSummary = opts.includeNamespaceSummary !== false;
+  const tokens = new Set(
+    taskText
+      .toLowerCase()
+      .split(/[^a-z0-9_-]+/)
+      .filter((tok) => tok.length >= 3 && !TASK_STOP_WORDS.has(tok)),
+  );
+
+  const scored: Array<{ tool: ToolSummaryEntry; score: number; ns?: string | undefined }> = [];
+  if (tokens.size > 0 && maxPrimed > 0) {
+    for (const tool of tools) {
+      let score = 0;
+      const lowerName = tool.name.toLowerCase();
+      const parsed = splitNamespace(tool.name);
+      const ns = parsed?.namespace.toLowerCase();
+
+      if (tokens.has(lowerName) || tool.aliases?.some((a) => tokens.has(a.toLowerCase()))) {
+        score += 10;
+      }
+      if (ns && tokens.has(ns)) {
+        score += 6;
+      }
+      for (const seg of lowerName.split(/[-_]+/)) {
+        if (seg.length >= 3 && tokens.has(seg)) score += 4;
+      }
+      if (tool.description) {
+        const descLower = tool.description.toLowerCase();
+        let descHits = 0;
+        for (const tok of tokens) {
+          if (descLower.includes(tok)) {
+            descHits += 1;
+            if (descHits >= 4) break;
+          }
+        }
+        score += descHits;
+      }
+      if (score > 0) {
+        scored.push({ tool, score, ns });
+      }
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name));
+  const chosen = scored.slice(0, maxPrimed);
+  const primedTools = chosen.map((c) => c.tool.name);
+  const namespaces = [...new Set(chosen.map((c) => c.ns).filter((n): n is string => Boolean(n)))];
+
+  const sections: string[] = [];
+  if (includeSummary) {
+    sections.push(formatToolFlowNamespaceSummary(tools));
+  }
+  if (chosen.length > 0) {
+    sections.push(
+      `Primed for this task (${chosen.length}):\n${formatToolCatalogSignatures(
+        chosen.map((c) => c.tool),
+        { includeDescription: true, ...opts },
+      )}`,
+    );
+  }
+  return {
+    prompt: sections.join('\n\n'),
+    primedTools,
+    namespaces,
+  };
 }
 
 export interface CatalogCompressionMetrics {
@@ -390,13 +643,16 @@ export interface CatalogCompressionMetrics {
   jsonSchemaBytes: number;
   compactSignatureBytes: number;
   declarationBytes: number;
+  namespaceSummaryBytes: number;
   signatureReductionPercent: number;
   declarationReductionPercent: number;
+  namespaceReductionPercent: number;
 }
 
 /**
  * Measure UTF-8 byte compression from raw provider JSON tool definitions to
- * ToolFlow's compact signatures and ambient TypeScript declarations.
+ * ToolFlow's compact signatures, ambient TypeScript declarations, and
+ * namespace-only `api()` index.
  */
 export function measureCatalogCompression(
   tools: readonly Pick<
@@ -414,6 +670,7 @@ export function measureCatalogCompression(
   const jsonSchemaBytes = encoder.encode(JSON.stringify(providerPayload)).length;
   const compactSignatureBytes = encoder.encode(formatToolCatalogSignatures(tools, opts)).length;
   const declarationBytes = encoder.encode(formatToolFlowDeclarations(tools, opts)).length;
+  const namespaceSummaryBytes = encoder.encode(formatToolFlowNamespaceSummary(tools)).length;
   const pct = (compact: number): number =>
     jsonSchemaBytes === 0
       ? 0
@@ -425,7 +682,9 @@ export function measureCatalogCompression(
     jsonSchemaBytes,
     compactSignatureBytes,
     declarationBytes,
+    namespaceSummaryBytes,
     signatureReductionPercent: pct(compactSignatureBytes),
     declarationReductionPercent: pct(declarationBytes),
+    namespaceReductionPercent: pct(namespaceSummaryBytes),
   };
 }

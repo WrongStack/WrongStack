@@ -3,8 +3,13 @@ export {
   type CompactSignatureOptions,
   formatToolCatalogSignatures,
   formatToolFlowDeclarations,
+  formatToolFlowNamespaceSummary,
   formatToolSignature,
   measureCatalogCompression,
+  type PrimedToolFlowApis,
+  type PrimeToolFlowApisOptions,
+  primeToolFlowApisForTask,
+  queryToolFlowApi,
   schemaToCompactType,
 } from './compact-signature.js';
 export { stripTypeScriptToJs } from './strip-typescript.js';

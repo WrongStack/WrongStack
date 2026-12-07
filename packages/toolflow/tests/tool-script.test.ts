@@ -718,4 +718,39 @@ describe('tool_script', () => {
     expect(out).toContain('reached its limit of 1 tool calls');
     expect(h.calls).toHaveLength(1);
   });
+
+  it('exposes synchronous global api(query?) inside QuickJS with zero tool calls', async () => {
+    const h = harness(echo);
+    h.ctx.catalogTools = [
+      {
+        name: 'read',
+        description: 'Read a file.',
+        usageHint: 'Pass a relative path.',
+        inputSchema: {
+          type: 'object',
+          properties: { path: { type: 'string' } },
+          required: ['path'],
+        },
+      } as Tool,
+      {
+        name: 'codebase-search',
+        description: 'Search symbols.',
+        inputSchema: {
+          type: 'object',
+          properties: { query: { type: 'string' } },
+          required: ['query'],
+        },
+      } as Tool,
+    ];
+    const out = await h.run(`
+      const index = api();
+      const cb = api('codebase');
+      const one = api('read');
+      return { index, cb, one };
+    `);
+    expect(h.calls).toEqual([]);
+    expect(out).toContain('ToolFlow API (2 tools)');
+    expect(out).toContain('codebase-search(input: { query: string })');
+    expect(out).toContain('Usage: Pass a relative path.');
+  });
 });
