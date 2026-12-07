@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Self-contained interactive HTML session export (`wstack export --format html` & `/export`):** Export sessions to offline, CSP/XSS-hardened HTML reports with dark/light theme, sticky timeline outline navigation, live transcript/outline search, and collapsible tool/thinking cards (auto-detected from `.html`/`.htm` output paths).
 - **Plugin update & changelog workflow:** Added `wstack plugin update [name|--all]`, `wstack plugin changelog <name|path> [--from <ver>] [--all]` (supporting `wrongstack.changelogPath`, `pi.changelogPath`, and `CHANGELOG.md` safely within the package directory), automatic upgrade changelog diffs on install/update, and a 24h-cached non-blocking startup update check for managed plugins.
 - **OpenRouter image generation:** `OpenAIProvider.generateImage()` now routes dedicated OpenRouter image models (`flux`, `recraft`, `seedream`, `ideogram`, `riverflow`) to `POST /api/v1/images`, routes multimodal chat image models (Gemini/GPT-5 image) to `POST /api/v1/chat/completions` with `modalities: ["image", "text"]`, and falls back automatically when `/images` is unsupported.
-- **Local GGUF `modelsDirs` discovery passthrough:** `discoverOpenAICompatibleModels()` now forwards `DiscoverOptions.modelsDirs` to unloaded `llamacpp` / `llama-cpp` GGUF discovery.
+- **Interactive session branching (`/fork`, alias `/clone`):** Flush and fork the active session into a non-destructive child branch via `SessionStore.fork()`, with optional branch naming, `--at <promptIndex>` / `--before` checkpoint targeting, and SHA-256 checkpoint hash reporting.
+- **Local GGUF `modelsDirs` discovery:** `ProviderConfig.modelsDirs` and `DiscoverOptions.modelsDirs` now flow end-to-end into unloaded `llamacpp` / `llama-cpp` GGUF model discovery.
 
 ## [1.8.3] — 2026-12-07
 
