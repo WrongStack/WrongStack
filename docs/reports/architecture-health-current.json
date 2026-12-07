@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T14:08:29.139Z",
+  "generatedAt": "2026-12-07T16:32:19.518Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6952,
-    "testFiles": 6859,
-    "sourceLines": 1436056,
+    "sourceFiles": 6953,
+    "testFiles": 6860,
+    "sourceLines": 1436428,
     "workspaceEdges": 273,
-    "moduleEdges": 20593,
+    "moduleEdges": 20596,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -901,8 +901,8 @@
     {
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
-      "sourceFiles": 146,
-      "testFiles": 114,
+      "sourceFiles": 147,
+      "testFiles": 115,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -936,7 +936,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 114
+          "testFiles": 115
         }
       ]
     },
@@ -26242,6 +26242,12 @@
       },
       {
         "file": "packages/runtime/tests/panel-and-image-commands.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/runtime/tests/plugin-changelog.test.ts",
         "projects": [
           "root-node"
         ]

@@ -5,6 +5,14 @@
  * same command.
  */
 export {
+  extractChangelogHighlights,
+  type PluginChangelogOptions,
+  type PluginChangelogSummary,
+  readInstalledPackageVersion,
+  readPluginChangelogSummary,
+  resolvePluginChangelogPath,
+} from './plugin-management/changelog.js';
+export {
   errorResult,
   globalPluginsRoot,
   isRecord,

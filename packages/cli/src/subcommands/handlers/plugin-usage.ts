@@ -20,6 +20,7 @@ export const pluginCmd: SubcommandHandler = async (args, deps) => {
     'install',
     'run-scripts',
     'pm',
+    'from',
   ]);
   const result = await runPluginManagementCommand(args, {
     config: deps.config,

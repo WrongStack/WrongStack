@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { buildChildEnv } from '@wrongstack/core/utils';
 import { treeKill } from '@wrongstack/core/utils/tree-kill';
 import { resolveExecInvocation } from '@wrongstack/plugins/runtime';
+import { readInstalledPackageVersion, readPluginChangelogSummary } from './changelog.js';
 import { errorResult, globalPluginsRoot, upsertPlugin } from './config.js';
 import type {
   PackageManagerRunResult,
@@ -160,6 +161,10 @@ export async function installPluginPackage(
     );
   }
 
+  const pkgName = packageNameFromSpec(spec);
+  const installPath = join(targetDir, 'node_modules', ...pkgName.split('/'));
+  const previousVersion = await readInstalledPackageVersion(installPath);
+
   const run = deps.runPackageManager ?? runPackageManagerInstall;
   const pmArgs = buildInstallArgs(pm, targetDir, runScripts, spec);
   let result: PackageManagerRunResult;
@@ -175,8 +180,6 @@ export async function installPluginPackage(
     return errorResult(`${pm} ${pmArgs.join(' ')} failed (exit ${result.code}):\n${tail}`);
   }
 
-  const pkgName = packageNameFromSpec(spec);
-  const installPath = join(targetDir, 'node_modules', ...pkgName.split('/'));
   try {
     await fs.access(installPath);
   } catch {
@@ -185,19 +188,39 @@ export async function installPluginPackage(
     );
   }
 
+  const currentVersion = await readInstalledPackageVersion(installPath);
+  const changelog = await readPluginChangelogSummary(installPath, {
+    fromVersion:
+      previousVersion && currentVersion && previousVersion !== currentVersion
+        ? previousVersion
+        : undefined,
+    toVersion: currentVersion,
+    maxLines: 16,
+  });
+
   const upsert = await upsertPlugin(
     pkgName,
     { enabled: !args.includes('--disabled'), path: installPath },
     deps,
-    'Installed',
+    previousVersion && currentVersion && previousVersion !== currentVersion
+      ? 'Updated'
+      : 'Installed',
   );
   if (upsert.code !== 0) return upsert;
+  const changelogHeader =
+    previousVersion && currentVersion && previousVersion !== currentVersion
+      ? `Changelog (${previousVersion} -> ${currentVersion})`
+      : currentVersion
+        ? `Changelog (${currentVersion})`
+        : 'Changelog';
+  const changelogBlock = changelog ? `\n\n${changelogHeader}:\n${changelog.excerpt}` : '';
   return {
     ...upsert,
     message:
       `${upsert.message} Loaded from ${installPath}. It will be trusted (pinned) on first load.` +
       (runScripts
         ? ''
-        : ' Install scripts were skipped (default --ignore-scripts; pass --run-scripts if the package needs build steps).'),
+        : ' Install scripts were skipped (default --ignore-scripts; pass --run-scripts if the package needs build steps).') +
+      changelogBlock,
   };
 }

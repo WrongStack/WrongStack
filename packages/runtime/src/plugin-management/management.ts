@@ -1,5 +1,6 @@
+import { stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import type { Config, PluginConfig, PluginManagerConfig } from '@wrongstack/contracts/types';
 import {
   defaultPluginTrustPath,
@@ -18,6 +19,7 @@ import {
   type PluginAuditEntry,
 } from '@wrongstack/plugins/plugin-audit-catalog';
 import { normalizeConfigPath, resolveSpecifierEntry } from '../plugin-host.js';
+import { readPluginChangelogSummary } from './changelog.js';
 import {
   errorResult,
   globalPluginsRoot,
@@ -137,9 +139,93 @@ export async function runPluginManagementCommand(
   if (sub === 'llm') {
     return runPluginLlmCommand(args.slice(1), deps);
   }
+  if (sub === 'changelog' || sub === 'whatsnew') {
+    return runPluginChangelogCommand(args.slice(1), deps);
+  }
   return errorResult(
-    `Unknown plugin subcommand: ${sub}\nUsage: wstack plugin [list|status|report|menu|official|add|install|remove|enable|disable|toggle|trust|manager|llm]`,
+    `Unknown plugin subcommand: ${sub}\nUsage: wstack plugin [list|status|report|menu|official|add|install|remove|enable|disable|toggle|trust|manager|llm|changelog]`,
   );
+}
+
+async function resolveChangelogDirectory(
+  spec: string,
+  deps: PluginManagementDeps,
+): Promise<string | undefined> {
+  const candidates: string[] = [];
+  const configured = deps.config.plugins ?? [];
+  const matched = configured.find((entry) => pluginMatchesSpec(entry, spec));
+  if (matched && typeof matched !== 'string' && matched.path) {
+    candidates.push(matched.path);
+  }
+  candidates.push(join(globalPluginsRoot(deps), 'node_modules', ...spec.split('/')));
+  candidates.push(resolve(deps.projectRoot ?? process.cwd(), spec));
+
+  for (const candidate of candidates) {
+    try {
+      const st = await stat(candidate);
+      return st.isDirectory() ? candidate : dirname(candidate);
+    } catch {
+      // Try next candidate.
+    }
+  }
+  return undefined;
+}
+
+async function runPluginChangelogCommand(
+  args: string[],
+  deps: PluginManagementDeps,
+): Promise<PluginManagementResult> {
+  let spec: string | undefined;
+  let fromVersion: string | undefined;
+  let all = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!;
+    if (arg === '--all') {
+      all = true;
+    } else if (arg === '--from') {
+      fromVersion = args[++i];
+    } else if (arg.startsWith('--from=')) {
+      fromVersion = arg.slice(7);
+    } else if (!arg.startsWith('-') && !spec) {
+      spec = arg;
+    }
+  }
+  if (!spec) {
+    return errorResult(
+      'Usage: wstack plugin changelog <specifier|path> [--from <version>] [--all]',
+    );
+  }
+  const resolvedSpec = resolvePluginSpecifier(spec);
+  const packageDir = await resolveChangelogDirectory(resolvedSpec, deps);
+  if (!packageDir) {
+    return errorResult(`Could not locate installed plugin directory for "${resolvedSpec}".`);
+  }
+  const summary = await readPluginChangelogSummary(packageDir, {
+    fromVersion,
+    all,
+    maxLines: all ? 80 : 32,
+  });
+  if (!summary) {
+    return {
+      code: 0,
+      level: 'info',
+      message: fromVersion
+        ? `No changelog entries newer than ${fromVersion} found for "${resolvedSpec}".`
+        : `No changelog file found for "${resolvedSpec}" in ${packageDir}.`,
+    };
+  }
+  const versionLabel = summary.version
+    ? fromVersion
+      ? `${fromVersion} -> ${summary.version}`
+      : summary.version
+    : fromVersion
+      ? `since ${fromVersion}`
+      : 'latest';
+  return {
+    code: 0,
+    level: 'output',
+    message: `${resolvedSpec} (${versionLabel})\n\n${summary.excerpt}`,
+  };
 }
 
 const PLUGIN_MANAGER_POLICY_USAGE = [
