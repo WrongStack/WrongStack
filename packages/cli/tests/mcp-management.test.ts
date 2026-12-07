@@ -351,4 +351,13 @@ describe('runMcpManagementCommand', () => {
     expect(out).toContain('✗ failed');
     expect(out).toContain('weird'); // fallthrough badge
   });
+
+  it('flags connected MCP servers that expose zero tools', async () => {
+    h.readJsonObjectFile.mockResolvedValue({ mcpServers: { files: configured.files } });
+    h.mcpRegistry.list.mockReturnValue([
+      { name: 'files', state: 'connected', toolCount: 0, tools: [] },
+    ]);
+    const out = await runMcpManagementCommand({ action: 'list', name: '' }, deps());
+    expect(out).toContain('0 tools — connected with no tools; check server config/auth');
+  });
 });

@@ -115,7 +115,11 @@ function renderList(
     for (const [name, cfg] of Object.entries(configured)) {
       const live = liveMap.get(name);
       const health = healthMap.get(name);
-      const toolCount = live ? color.dim(` (${live.toolCount} tools)`) : '';
+      const toolCount = live
+        ? live.state === 'connected' && live.toolCount === 0
+          ? color.yellow(' (0 tools — connected with no tools; check server config/auth)')
+          : color.dim(` (${live.toolCount} ${live.toolCount === 1 ? 'tool' : 'tools'})`)
+        : '';
       const enabled =
         cfg.enabled === false ? `${color.dim('disabled')}  ` : `${color.green('● enabled')}  `;
       const stateStr = live ? stateBadge(live.state) : color.dim('○ not running');
