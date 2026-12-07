@@ -484,7 +484,7 @@ export function QuickModelSwitcher() {
                         <div
                           className={
                             needsLogin
-                              ? 'text-[10px] text-amber-500 font-mono truncate'
+                              ? 'text-[10px] text-warning font-mono truncate'
                               : 'text-[10px] text-muted-foreground font-mono truncate'
                           }
                         >

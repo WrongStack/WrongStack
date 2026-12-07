@@ -310,6 +310,29 @@ describe('loom parsers keep only well-formed parts', () => {
     expect(parseLoomRunProgress({ lines: [line] })).toBeNull();
   });
 
+  it('rejects malformed progress lines and fills optional fields', () => {
+    const line = { seq: 1, order: 2, node: 'build', attempt: 1, kind: 'text' };
+    expect(parseLoomRunProgress({ runId: 'r', lines: [line] })).toEqual({
+      runId: 'r',
+      lines: [{ ...line, at: '', text: '', name: undefined, ok: undefined }],
+    });
+    expect(
+      parseLoomRunProgress({ runId: 'r', lines: [{ ...line, ok: 'yes' }] })?.lines[0]?.ok,
+    ).toBe(undefined);
+    for (const bad of [
+      'not-a-record',
+      { ...line, attempt: 1.5 },
+      { ...line, attempt: '1' },
+      { ...line, order: Number.NaN },
+      { ...line, order: 'x' },
+      { ...line, seq: Number.POSITIVE_INFINITY },
+    ]) {
+      expect(parseLoomRunProgress({ runId: 'r', lines: [bad] })).toBeNull();
+    }
+    expect(parseLoomRunProgress('nope')).toBeNull();
+    expect(parseLoomRunProgress({ runId: 'r', lines: 'x' })).toBeNull();
+  });
+
   it('parses run events', () => {
     expect(parseLoomRunEvent(null)).toBeNull();
     expect(parseLoomRunEvent({ event: { seq: 1, type: 't' } })).toBeNull();
@@ -489,6 +512,33 @@ describe('loom run view folding', () => {
       childRunId: 7,
     });
     expect(view.nodes['ask']?.children).toEqual({ 0: 'lr_20261205120000_child0' });
+  });
+
+  it('ignores session and child lines without a node or link and appends children', () => {
+    let view = emptyLoomRunView(graph);
+    view = applyLoomEvent(view, { seq: 1, at, type: 'node.session', sessionId: 's' });
+    expect(view.nodes['build']?.sessionId).toBeUndefined();
+    view = applyLoomEvent(view, { seq: 2, at, type: 'node.session', node: 'build' });
+    expect(view.nodes['build']?.sessionId).toBeUndefined();
+    view = applyLoomEvent(view, { seq: 3, at, type: 'node.child', index: 0, childRunId: 'c0' });
+    expect(view.nodes['build']?.children).toBeUndefined();
+    view = applyLoomEvent(view, {
+      seq: 4,
+      at,
+      type: 'node.child',
+      node: 'build',
+      index: 0,
+      childRunId: 'c0',
+    });
+    view = applyLoomEvent(view, {
+      seq: 5,
+      at,
+      type: 'node.child',
+      node: 'build',
+      index: 1,
+      childRunId: 'c1',
+    });
+    expect(view.nodes['build']?.children).toEqual({ 0: 'c0', 1: 'c1' });
   });
 
   it('folds approvals, resumes, skips and edges', () => {
