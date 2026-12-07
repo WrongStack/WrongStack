@@ -298,18 +298,19 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
     name: 'export',
     title: 'wstack export — render a session to a portable format',
     description:
-      'Render a recorded session to Markdown, JSON, or plain text. ' +
-      'Use Markdown for human-readable share/audit artifacts, JSON for ' +
+      'Render a recorded session to Markdown, self-contained HTML, JSON, or plain text. ' +
+      'Use HTML for interactive offline share/audit reports, Markdown for docs, JSON for ' +
       'downstream tooling, or text for grep-friendly search. Tools ' +
       'and diagnostics are included by default; toggle either off with ' +
       '`--no-tools` or `--no-diagnostics`.',
     usage:
-      'wstack export <sessionId> [--format markdown|json|text] [--out <file>] [--no-tools] [--no-diagnostics]',
+      'wstack export <sessionId> [--format markdown|html|json|text] [--out <file>] [--no-tools] [--no-diagnostics]',
     subcommands: [
       { name: '<sessionId>', description: 'The session id to render (positional).' },
       {
         name: '--format <f> / -f <f>',
-        description: 'Output format: markdown (default), json, or text.',
+        description:
+          'Output format: markdown (default, or html when --out ends with .html), html, json, or text.',
       },
       { name: '--out <file> / -o <file>', description: 'Write to <file> instead of stdout.' },
       { name: '--no-tools', description: 'Omit tool-call entries from the output.' },

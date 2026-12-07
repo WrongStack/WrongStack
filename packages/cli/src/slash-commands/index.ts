@@ -76,7 +76,12 @@ import { buildPruneCommand } from './prune.js';
 import { buildRefinerCommand } from './refiner.js';
 import { buildScoutStatsCommand } from './scout-stats.js';
 import { buildSddCommand } from './sdd.js';
-import { buildExitCommand, buildLoadCommand, buildSaveCommand } from './session.js';
+import {
+  buildExitCommand,
+  buildExportCommand,
+  buildLoadCommand,
+  buildSaveCommand,
+} from './session.js';
 import { buildSetModelCommand } from './setmodel.js';
 import { buildSubagentModelsCommand } from './subagent-models.js';
 import { buildSuggestCommand } from './suggest.js';
@@ -169,6 +174,7 @@ export function buildBuiltinSlashCommands(opts: SlashCommandContext): SlashComma
     buildTasksCommand(opts),
     buildSddCommand(opts),
     buildSaveCommand(opts),
+    buildExportCommand(opts),
     buildLoadCommand(opts),
     buildYoloCommand(opts),
     buildPermissionsCommand(opts),

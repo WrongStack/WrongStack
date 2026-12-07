@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T18:00:02.633Z",
+  "generatedAt": "2026-12-07T18:17:42.429Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6954,
-    "testFiles": 6861,
-    "sourceLines": 1436784,
+    "testFiles": 6862,
+    "sourceLines": 1436918,
     "workspaceEdges": 273,
-    "moduleEdges": 20597,
+    "moduleEdges": 20598,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 670,
-      "testFiles": 774,
+      "testFiles": 775,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 774
+          "testFiles": 775
         }
       ]
     },
@@ -9544,6 +9544,12 @@
       },
       {
         "file": "packages/cli/tests/slash-ensemble.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/slash-export.test.ts",
         "projects": [
           "root-node"
         ]

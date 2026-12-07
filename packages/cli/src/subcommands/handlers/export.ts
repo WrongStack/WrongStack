@@ -8,6 +8,48 @@ import type { SubcommandHandler } from '../contracts.js';
 import { restoreFlags } from '../flags.js';
 import { renderSessionHtml } from './export-html.js';
 
+export type SessionExportFormat = 'markdown' | 'json' | 'text' | 'html';
+
+export async function renderSessionExport(
+  sessionStore: NonNullable<Parameters<SubcommandHandler>[1]['sessionStore']>,
+  sessionId: string,
+  opts: {
+    format: SessionExportFormat;
+    includeTools: boolean;
+    includeDiagnostics: boolean;
+  },
+): Promise<string> {
+  const reader = new DefaultSessionReader({ store: sessionStore });
+  if (opts.format === 'html') {
+    const rawJson = await reader.export(sessionId, {
+      format: 'json',
+      includeTools: opts.includeTools,
+      includeDiagnostics: opts.includeDiagnostics,
+    });
+    const parsed = JSON.parse(rawJson) as {
+      metadata: SessionMetadata;
+      events: SessionEvent[];
+    };
+    return renderSessionHtml(parsed.metadata, parsed.events);
+  }
+  return reader.export(sessionId, {
+    format: opts.format,
+    includeTools: opts.includeTools,
+    includeDiagnostics: opts.includeDiagnostics,
+  });
+}
+
+export async function writeHardenedSessionExport(
+  targetPath: string,
+  rendered: string,
+): Promise<void> {
+  await fs.mkdir(path.dirname(targetPath), { recursive: true });
+  await fs.writeFile(targetPath, rendered, { encoding: 'utf8', mode: 0o600 });
+  // F95 (WS-045): the export is verbatim transcript content; the write had
+  // NO mode and 0o600 is a Windows no-op. Harden (best-effort).
+  await restrictFilePermissions(targetPath, { label: 'session-export' });
+}
+
 export const exportCmd: SubcommandHandler = async (args, deps) => {
   // `parseArgs` strips these before the dispatcher calls us — see restoreFlags.
   // Without them `export s1 --format json --out r.json` dumped markdown to
@@ -51,39 +93,21 @@ export const exportCmd: SubcommandHandler = async (args, deps) => {
     );
     return 1;
   }
-  const effectiveFormat: 'markdown' | 'json' | 'text' | 'html' =
+  const effectiveFormat: SessionExportFormat =
     format ?? (output && /\.html?$/i.test(output) ? 'html' : 'markdown');
-  const reader = new DefaultSessionReader({ store: deps.sessionStore });
   let rendered: string;
   try {
-    if (effectiveFormat === 'html') {
-      const rawJson = await reader.export(sessionId, {
-        format: 'json',
-        includeTools,
-        includeDiagnostics,
-      });
-      const parsed = JSON.parse(rawJson) as {
-        metadata: SessionMetadata;
-        events: SessionEvent[];
-      };
-      rendered = renderSessionHtml(parsed.metadata, parsed.events);
-    } else {
-      rendered = await reader.export(sessionId, {
-        format: effectiveFormat,
-        includeTools,
-        includeDiagnostics,
-      });
-    }
+    rendered = await renderSessionExport(deps.sessionStore, sessionId, {
+      format: effectiveFormat,
+      includeTools,
+      includeDiagnostics,
+    });
   } catch (err) {
     deps.renderer.writeError(`Export failed: ${toErrorMessage(err)}`);
     return 1;
   }
   if (output) {
-    await fs.mkdir(path.dirname(path.resolve(deps.cwd, output)), { recursive: true });
-    await fs.writeFile(path.resolve(deps.cwd, output), rendered, { encoding: 'utf8', mode: 0o600 });
-    // F95 (WS-045): the export is verbatim transcript content; the write had
-    // NO mode and 0o600 is a Windows no-op. Harden (best-effort).
-    await restrictFilePermissions(path.resolve(deps.cwd, output), { label: 'session-export' });
+    await writeHardenedSessionExport(path.resolve(deps.cwd, output), rendered);
     deps.renderer.write(`Wrote ${rendered.length} bytes to ${output}\n`);
   } else {
     deps.renderer.write(rendered);

@@ -2,6 +2,11 @@ import * as path from 'node:path';
 import type { SlashCommand } from '@wrongstack/contracts/types';
 import { extractInterruptedTools, SessionRecovery } from '@wrongstack/core/storage';
 import { color, toErrorMessage } from '@wrongstack/core/utils';
+import {
+  renderSessionExport,
+  type SessionExportFormat,
+  writeHardenedSessionExport,
+} from '../subcommands/handlers/export.js';
 import type { SlashCommandContext } from './command-context.js';
 import {
   formatBytes,
@@ -28,6 +33,104 @@ export function buildSaveCommand(_opts: SlashCommandContext): SlashCommand {
       // outcome/endedAt derivation for recovery and summaries.
       await ctx.session.flush();
       return { message: `Session ${ctx.session.id} flushed.` };
+    },
+  };
+}
+
+function inferExportFormatFromPath(filePath: string): SessionExportFormat {
+  const lower = filePath.toLowerCase();
+  if (lower.endsWith('.html') || lower.endsWith('.htm')) return 'html';
+  if (lower.endsWith('.json')) return 'json';
+  if (lower.endsWith('.txt')) return 'text';
+  if (lower.endsWith('.md') || lower.endsWith('.markdown')) return 'markdown';
+  return 'html';
+}
+
+function defaultExportExtension(format: SessionExportFormat): string {
+  switch (format) {
+    case 'html':
+      return 'html';
+    case 'json':
+      return 'json';
+    case 'text':
+      return 'txt';
+    default:
+      return 'md';
+  }
+}
+
+export function buildExportCommand(opts: SlashCommandContext): SlashCommand {
+  return {
+    name: 'export',
+    category: 'Session',
+    description:
+      'Export the current session to self-contained HTML, Markdown, JSON, or text. Usage: /export [file] [--format html|markdown|json|text] [--no-tools] [--no-diagnostics]',
+    async run(args, ctx) {
+      const session = ctx?.session ?? opts.context?.session;
+      if (!session) {
+        return { message: color.yellow('No active session to export.') };
+      }
+      if (!opts.sessionStore) {
+        return { message: color.yellow('No session store configured.') };
+      }
+
+      const tokens = args.trim() ? args.trim().split(/\s+/) : [];
+      let format: SessionExportFormat | undefined;
+      let outArg: string | undefined;
+      let includeTools = true;
+      let includeDiagnostics = true;
+
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i]!;
+        if (tok === '--format' || tok === '-f') {
+          const val = tokens[++i]?.toLowerCase();
+          if (val !== 'html' && val !== 'markdown' && val !== 'json' && val !== 'text') {
+            return {
+              message: color.red(
+                `Unknown --format "${val ?? ''}". Use html, markdown, json, or text.`,
+              ),
+            };
+          }
+          format = val;
+        } else if (tok === '--out' || tok === '-o') {
+          const val = tokens[++i];
+          if (!val || val.startsWith('-')) {
+            return { message: color.red('Missing file path for --out.') };
+          }
+          outArg = val;
+        } else if (tok === '--no-tools') {
+          includeTools = false;
+        } else if (tok === '--no-diagnostics') {
+          includeDiagnostics = false;
+        } else if (tok.startsWith('-')) {
+          return { message: color.red(`Unknown flag: ${tok}`) };
+        } else if (!outArg) {
+          outArg = tok;
+        }
+      }
+
+      const effectiveFormat: SessionExportFormat =
+        format ?? (outArg ? inferExportFormatFromPath(outArg) : 'html');
+      const shortId = session.id.slice(0, 12).replace(/[^a-zA-Z0-9_-]/g, '_');
+      const relOut = outArg ?? `session-${shortId}.${defaultExportExtension(effectiveFormat)}`;
+      const targetPath = path.resolve(opts.cwd ?? process.cwd(), relOut);
+
+      try {
+        await session.flush();
+        const rendered = await renderSessionExport(opts.sessionStore, session.id, {
+          format: effectiveFormat,
+          includeTools,
+          includeDiagnostics,
+        });
+        await writeHardenedSessionExport(targetPath, rendered);
+        return {
+          message: color.green(
+            `Exported session ${session.id} (${effectiveFormat}, ${rendered.length} bytes) to ${relOut}`,
+          ),
+        };
+      } catch (err) {
+        return { message: color.red(`Export failed: ${toErrorMessage(err)}`) };
+      }
     },
   };
 }
