@@ -731,7 +731,7 @@ describe('tool_script', () => {
           properties: { path: { type: 'string' } },
           required: ['path'],
         },
-      } as Tool,
+      } as unknown as Tool,
       {
         name: 'codebase-search',
         description: 'Search symbols.',
@@ -740,7 +740,7 @@ describe('tool_script', () => {
           properties: { query: { type: 'string' } },
           required: ['query'],
         },
-      } as Tool,
+      } as unknown as Tool,
     ];
     const out = await h.run(`
       const index = api();

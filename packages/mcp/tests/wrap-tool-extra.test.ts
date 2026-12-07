@@ -159,7 +159,9 @@ describe('wrapMCPTool - extra coverage', () => {
     expect(out).toContain('[image content: image/png, ~6 KB');
     expect(out).toContain('[audio content: audio/wav');
     expect(out).toContain('[resource file:///notes.md]\nreadable body');
-    expect(out).toContain('[resource file:///bin: application/zip, binary payload not inlined]');
+    expect(out).toContain(
+      '[resource file:///bin: application/zip, ~6 KB — binary payload not inlined]',
+    );
     expect(out).toContain('[resource link: file:///linked]');
   });
 

@@ -164,10 +164,9 @@ describe('runtime capability manifest', () => {
   });
 
   it('requires every maintained skill to declare only known runtime capabilities', async () => {
-    const files = [
-      ...(await skillFiles(path.join(repoRoot, 'packages', 'core', 'skills'))),
-      ...(await skillFiles(path.join(repoRoot, '.wrongstack', 'skills'))),
-    ];
+    // `.wrongstack/skills` is local, untracked agent state (check-agent-instructions keeps it out of
+    // git), so only the bundled skills are maintained declarations.
+    const files = await skillFiles(path.join(repoRoot, 'packages', 'core', 'skills'));
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
       const raw = await fs.readFile(file, 'utf8');
