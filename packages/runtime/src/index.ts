@@ -22,4 +22,5 @@ export { wireKanbanPorts } from './kanban-ports.js';
 export { type ProbeOptions, type ProbeResult, probeLocalLlm } from './local-llm-probe.js';
 export * from './pack.js';
 export * from './project-permission-policy.js';
+export { renderSessionHtml } from './session-export-html.js';
 export * from './vision.js';

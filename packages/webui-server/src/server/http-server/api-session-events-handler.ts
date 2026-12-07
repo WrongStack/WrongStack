@@ -1,5 +1,7 @@
 import type * as http from 'node:http';
+import type { SessionEvent, SessionMetadata } from '@wrongstack/contracts/types';
 import { sanitizeApiError } from '@wrongstack/core/security';
+import { renderSessionHtml } from '@wrongstack/runtime';
 import type { ApiSessionEvents } from '@wrongstack/webui-protocol';
 import { registryFailureSink, sessionNotFound } from './session-registry-failures.js';
 
@@ -182,6 +184,25 @@ function correlateToolEvents(entries: WatchEntry[]): WatchEntry[] {
   return result;
 }
 
+async function loadSessionReader(globalRoot: string, sessionId: string, routeLabel: string) {
+  const { getSessionRegistry, DefaultSessionStore, DefaultSessionReader } = await import(
+    '@wrongstack/core/storage'
+  );
+  const { resolveWstackPaths } = await import('@wrongstack/core/utils');
+  const registry = getSessionRegistry(globalRoot);
+  const probe = registryFailureSink(routeLabel, sessionId);
+  const entry = await registry.get(sessionId, { onProjectFailure: probe.onProjectFailure });
+  if (!entry) {
+    return { entry: undefined, failures: probe.failures, reader: undefined };
+  }
+  const paths = resolveWstackPaths({ projectRoot: entry.projectRoot, globalRoot });
+  const store = new DefaultSessionStore({
+    dir: paths.projectSessions,
+    projectRoot: entry.projectRoot,
+  });
+  return { entry, failures: probe.failures, reader: new DefaultSessionReader({ store }) };
+}
+
 export async function handleApiSessionEvents(
   res: http.ServerResponse,
   globalRoot: string | undefined,
@@ -195,31 +216,16 @@ export async function handleApiSessionEvents(
   }
 
   try {
-    const { getSessionRegistry, DefaultSessionStore, DefaultSessionReader } = await import(
-      '@wrongstack/core/storage'
+    const { entry, failures, reader } = await loadSessionReader(
+      globalRoot,
+      sessionId,
+      'session-events',
     );
-    const { resolveWstackPaths } = await import('@wrongstack/core/utils');
-    const registry = getSessionRegistry(globalRoot);
-    // The catalog catches every per-project metadata/probe error and answers as
-    // if that project were empty, so `get()` returns `undefined` both when the
-    // session is gone and when a project's catalog could not be read. Collect
-    // what was swallowed and name it in the 404, exactly as the other session
-    // routes do (FIX24): a bare "Session not found" for a transient read failure
-    // is indistinguishable from a deleted conversation.
-    const probe = registryFailureSink('session-events', sessionId);
-    const entry = await registry.get(sessionId, { onProjectFailure: probe.onProjectFailure });
-    if (!entry) {
+    if (!entry || !reader) {
       res.writeHead(404, { 'Content-Type': 'application/json' });
-      res.end(sessionNotFound(sessionId, probe.failures));
+      res.end(sessionNotFound(sessionId, failures));
       return;
     }
-
-    const paths = resolveWstackPaths({ projectRoot: entry.projectRoot, globalRoot });
-    const store = new DefaultSessionStore({
-      dir: paths.projectSessions,
-      projectRoot: entry.projectRoot,
-    });
-    const reader = new DefaultSessionReader({ store });
 
     // Bounded tail fold.
     //
@@ -265,6 +271,96 @@ export async function handleApiSessionEvents(
 
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(payload);
+  } catch (err) {
+    if (!res.headersSent) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: sanitizeApiError(err) }));
+    } else if (!res.writableEnded) {
+      res.end();
+    }
+  }
+}
+
+export type ApiSessionExportFormat = 'html' | 'markdown' | 'json' | 'text';
+
+export interface ApiSessionExportOptions {
+  format: ApiSessionExportFormat;
+  includeTools: boolean;
+  includeDiagnostics: boolean;
+  download: boolean;
+}
+
+const EXPORT_MIME: Record<ApiSessionExportFormat, { contentType: string; ext: string }> = {
+  html: { contentType: 'text/html; charset=utf-8', ext: 'html' },
+  markdown: { contentType: 'text/markdown; charset=utf-8', ext: 'md' },
+  json: { contentType: 'application/json; charset=utf-8', ext: 'json' },
+  text: { contentType: 'text/plain; charset=utf-8', ext: 'txt' },
+};
+
+/**
+ * `GET /api/sessions/:id/export` — render a recorded session to self-contained
+ * offline HTML (default), Markdown, JSON, or plain text.
+ */
+export async function handleApiSessionExport(
+  res: http.ServerResponse,
+  globalRoot: string | undefined,
+  sessionId: string,
+  opts: ApiSessionExportOptions,
+): Promise<void> {
+  if (!globalRoot) {
+    res.writeHead(500, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'SessionRegistry not available' }));
+    return;
+  }
+
+  try {
+    const { entry, failures, reader } = await loadSessionReader(
+      globalRoot,
+      sessionId,
+      'session-export',
+    );
+    if (!entry || !reader) {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(sessionNotFound(sessionId, failures));
+      return;
+    }
+
+    let rendered: string;
+    if (opts.format === 'html') {
+      const rawJson = await reader.export(sessionId, {
+        format: 'json',
+        includeTools: opts.includeTools,
+        includeDiagnostics: opts.includeDiagnostics,
+      });
+      const parsed = JSON.parse(rawJson) as {
+        metadata: SessionMetadata;
+        events: SessionEvent[];
+      };
+      rendered = renderSessionHtml(parsed.metadata, parsed.events);
+    } else {
+      rendered = await reader.export(sessionId, {
+        format: opts.format,
+        includeTools: opts.includeTools,
+        includeDiagnostics: opts.includeDiagnostics,
+      });
+    }
+
+    const meta = EXPORT_MIME[opts.format];
+    const safeFileId = sessionId.slice(0, 32).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const headers: Record<string, string> = {
+      'Content-Type': meta.contentType,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store',
+    };
+    if (opts.format === 'html') {
+      headers['Content-Security-Policy'] =
+        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';";
+    }
+    if (opts.download) {
+      headers['Content-Disposition'] = `attachment; filename="session-${safeFileId}.${meta.ext}"`;
+    }
+    res.writeHead(200, headers);
+    res.end(rendered);
   } catch (err) {
     if (!res.headersSent) {
       res.writeHead(500, { 'Content-Type': 'application/json' });

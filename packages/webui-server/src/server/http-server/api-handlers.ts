@@ -17,7 +17,12 @@ import type {
 import { errMessage } from '../ws-utils.js';
 import { registryFailureSink, sessionNotFound } from './session-registry-failures.js';
 
-export { handleApiSessionEvents } from './api-session-events-handler.js';
+export {
+  type ApiSessionExportFormat,
+  type ApiSessionExportOptions,
+  handleApiSessionEvents,
+  handleApiSessionExport,
+} from './api-session-events-handler.js';
 
 export async function handleApiSessions(
   res: http.ServerResponse,

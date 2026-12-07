@@ -49,9 +49,11 @@ import {
   handleApiAnalyticsSummary,
 } from './analytics-handler.js';
 import {
+  type ApiSessionExportFormat,
   handleApiFleetBroadcast,
   handleApiSessionAgents,
   handleApiSessionEvents,
+  handleApiSessionExport,
   handleApiSessionInterrupt,
   handleApiSessionMailbox,
   handleApiSessionMessage,
@@ -231,6 +233,35 @@ export async function handleApiRoutes(
     const sessionId = sessionIdOrReject(eventsMatch[1]!, res);
     if (sessionId === null) return true;
     await handleApiSessionEvents(res, deps.globalRoot, sessionId, limit);
+    return true;
+  }
+
+  const exportMatch = url.pathname.match(/^\/api\/sessions\/([^/]+)\/export$/);
+  if (exportMatch && req.method === 'GET') {
+    if (requireAccessToken && !accessTokenOk) return unauthorized(res);
+    const rawFormat = (url.searchParams.get('format') ?? 'html').toLowerCase();
+    if (
+      rawFormat !== 'html' &&
+      rawFormat !== 'markdown' &&
+      rawFormat !== 'json' &&
+      rawFormat !== 'text'
+    ) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          error: `Unsupported export format "${rawFormat}". Use html, markdown, json, or text.`,
+        }),
+      );
+      return true;
+    }
+    const sessionId = sessionIdOrReject(exportMatch[1]!, res);
+    if (sessionId === null) return true;
+    await handleApiSessionExport(res, deps.globalRoot, sessionId, {
+      format: rawFormat as ApiSessionExportFormat,
+      includeTools: url.searchParams.get('tools') !== '0',
+      includeDiagnostics: url.searchParams.get('diagnostics') !== '0',
+      download: url.searchParams.get('download') !== '0',
+    });
     return true;
   }
 

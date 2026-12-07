@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T19:41:37.185Z",
+  "generatedAt": "2026-12-07T23:10:20.713Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6955,
-    "testFiles": 6864,
-    "sourceLines": 1437625,
+    "sourceFiles": 6956,
+    "testFiles": 6865,
+    "sourceLines": 1437760,
     "workspaceEdges": 273,
-    "moduleEdges": 20601,
+    "moduleEdges": 20602,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -901,7 +901,7 @@
     {
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
-      "sourceFiles": 148,
+      "sourceFiles": 149,
       "testFiles": 116,
       "workspaceDependencies": [
         "@wrongstack/acp",
@@ -1282,7 +1282,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 376,
-      "testFiles": 482,
+      "testFiles": 483,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1318,7 +1318,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 482
+          "testFiles": 483
         }
       ]
     },
@@ -35829,6 +35829,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/api-session-export.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/api-sessions-registry-failure.test.ts",
         "projects": [
           "root-node"
@@ -44365,6 +44371,11 @@
       "file": "packages/webui-server/src/server/file-handlers.ts",
       "lines": 716,
       "relativeImports": 6
+    },
+    {
+      "file": "packages/webui-server/src/server/http-server/api-router.ts",
+      "lines": 712,
+      "relativeImports": 16
     },
     {
       "file": "packages/webui-server/src/server/kanban-supervisor.ts",
