@@ -182,6 +182,24 @@ export interface Tool<I = unknown, O = unknown> {
   inputSchema: JSONSchema;
   /** Compact direct declaration and guidance used by versioned Quick and Scout surfaces. */
   quickProjection?: Readonly<{ inputSchema: JSONSchema; usageHint: string }> | undefined;
+  /** Optional overrides applied when this tool is projected into ToolFlow (`tool_script` / `api()`). */
+  toolflow?:
+    | Readonly<{
+        description?: string | undefined;
+        inputSchema?: JSONSchema | undefined;
+        example?: string | undefined;
+        hidden?: boolean | undefined;
+      }>
+    | undefined;
+  /** Alias for `toolflow` (OpenCode / Code Mode compatibility). */
+  codemode?:
+    | Readonly<{
+        description?: string | undefined;
+        inputSchema?: JSONSchema | undefined;
+        example?: string | undefined;
+        hidden?: boolean | undefined;
+      }>
+    | undefined;
   /**
    * Optional canonical JSON output contract for tools.data(name, input) in ToolFlow.
    * The executor validates and scrubs the value before exposing it. Text calls

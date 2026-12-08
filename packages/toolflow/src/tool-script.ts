@@ -167,6 +167,7 @@ function callSummary(calls: RunState['calls']): string {
 export const toolScriptTool: Tool<ToolScriptInput, string> = {
   name: TOOL_SCRIPT_NAME,
   category: 'Meta',
+  toolflow: { hidden: true },
   description:
     'WrongStack ToolFlow: run a short JavaScript program that calls tools as async functions and returns only its result.',
   usageHint:
