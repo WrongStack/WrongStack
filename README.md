@@ -55,18 +55,19 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.3
+### What's new in 1.8.4
 
-- **ToolFlow `api()`:** scripts look up tool signatures on demand by namespace
-  or query, and delegated subagents start with a task-primed API index.
-- **MCP:** warnings for tools strict providers would reject; titled content
-  blocks keep their title.
-- **Safer ACP settings:** WebUI writes can no longer overwrite an unreadable
-  profile.
-- **WebUI:** narrow-width wrapping, larger touch targets and labelled API key
-  fields.
+- **Session exports:** save a searchable, self-contained HTML transcript from
+  the CLI, an interactive session, or the WebUI API. Use `/fork` to branch a
+  conversation without changing the original.
+- **MCP and ToolFlow:** opt into strict modern MCP negotiation, background slow
+  MCP calls, and customize tool signatures and examples in ToolFlow.
+- **Plugin updates:** check for newer versions and read changelogs for managed
+  plugins.
+- **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
+  ANSI controls or screen clears.
 
-See the [1.8.3 release notes](docs/releases/1.8.3.md) and the
+See the [1.8.4 release notes](docs/releases/1.8.4.md) and the
 [historical changelog](CHANGELOG.md).
 
 > **New here?** Jump to [Install](#install) → [Quick start](#quick-start).

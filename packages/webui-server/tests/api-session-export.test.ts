@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import type * as http from 'node:http';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { SessionCatalogProjectClient } from '@wrongstack/core/session-catalog';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DefaultSessionStore, getSessionRegistry } from '../../core/src/storage/index.js';
 import { resolveWstackPaths } from '../../core/src/utils/index.js';
@@ -83,9 +84,18 @@ describe('GET /api/sessions/:id/export', () => {
   });
 
   afterEach(async () => {
-    const registry = getSessionRegistry(globalRoot);
-    await registry.close?.().catch(() => {});
-    await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
+    await getSessionRegistry(globalRoot).dispose();
+    const { projectSlug } = resolveWstackPaths({ projectRoot, globalRoot });
+    const catalog = new SessionCatalogProjectClient({
+      projectDir: path.join(globalRoot, 'projects', projectSlug),
+      projectRoot,
+    });
+    try {
+      await catalog.shutdown('session export test complete');
+    } finally {
+      await catalog.close();
+    }
+    await fs.rm(tmp, { recursive: true, force: true });
   });
 
   const callRoute = async (

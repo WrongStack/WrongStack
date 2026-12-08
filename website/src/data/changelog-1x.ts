@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.3 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.4 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.4',
+    date: '2026-12-08',
+    tagline: 'HTML session exports, modern MCP & plugin updates',
+    latest: true,
+    highlights: [
+      'Searchable, self-contained HTML session exports and non-destructive session forks',
+      'Strict modern MCP, per-server backgrounding and customizable ToolFlow signatures',
+      'Managed plugin updates and changelogs, plus a plain-text screen-reader mode',
+      'OpenRouter image generation, reasoning summary settings and Desktop layout fixes',
+    ],
+  },
+  {
     version: '1.8.3',
     date: '2026-12-07',
     tagline: 'ToolFlow api() & safer ACP settings',
-    latest: true,
     highlights: [
       'ToolFlow api(): on-demand tool signatures by namespace or query inside tool_script',
       'Delegated subagents start with a task-primed ToolFlow API index',

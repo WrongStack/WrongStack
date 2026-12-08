@@ -129,9 +129,9 @@
       "runtimeOrMixed": 287
     },
     "@wrongstack/core/session-catalog": {
-      "files": 19,
+      "files": 20,
       "typeOnly": 5,
-      "runtimeOrMixed": 15
+      "runtimeOrMixed": 16
     },
     "@wrongstack/core/skill-mentions": {
       "files": 5,
@@ -9978,6 +9978,12 @@
     {
       "specifier": "@wrongstack/core/session-catalog",
       "file": "packages/webui-server/src/server/connections/service-actions.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/session-catalog",
+      "file": "packages/webui-server/tests/api-session-export.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

@@ -4,10 +4,13 @@ import { OpenAIResponsesProvider } from '../src/openai-responses.js';
 
 describe('configurable reasoning.summary (auto | concise | detailed | none)', () => {
   it('applies summary mode on OpenAI Codex requests and omits summary when none', () => {
-    const baseOpts = {
-      model: 'gpt-5-codex',
-      reasoningEffort: 'medium' as const,
-      textVerbosity: 'medium' as const,
+    const baseOpts: Parameters<typeof buildCodexRequestBody>[1] = {
+      capabilities: undefined,
+      policy: undefined,
+      includeReasoning: false,
+      configuredReasoningEffort: undefined,
+      reasoningEffort: 'medium',
+      textVerbosity: 'medium',
     };
 
     const concise = buildCodexRequestBody(
