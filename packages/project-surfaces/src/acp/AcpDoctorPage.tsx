@@ -13,6 +13,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useAppTranslation } from '../lib/i18n';
 import './acp-pages.css';
 import type {
   AcpDoctorAgentEntry,
@@ -42,6 +43,7 @@ function buildPlainReport(report: AcpDoctorReport): string {
 }
 
 export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
+  const { t } = useAppTranslation();
   const [report, setReport] = useState<AcpDoctorReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [probingAll, setProbingAll] = useState(false);
@@ -72,7 +74,11 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
         if (opts.probe) {
           setBanner({
             ok: data.summary.errors === 0,
-            text: `Live handshake probe finished: ${data.summary.probed} agent(s) tested, ${data.summary.errors} error(s).`,
+            text: t('activity:acpDoctor.probeFinished', {
+              probed: data.summary.probed,
+              errors: data.summary.errors,
+              defaultValue: `Live handshake probe finished: ${data.summary.probed} agent(s) tested, ${data.summary.errors} error(s).`,
+            }),
           });
         }
       } catch (err) {
@@ -82,7 +88,7 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
         setProbingAll(false);
       }
     },
-    [http],
+    [http, t],
   );
 
   useEffect(() => {
@@ -115,12 +121,20 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
           ok: true,
           text:
             res.message ||
-            `Opened terminal for ${agent.displayName} login. Doctor will refresh when you return.`,
+            t('activity:acpDoctor.loginOpened', {
+              name: agent.displayName,
+              defaultValue: `Opened terminal for ${agent.displayName} login. Doctor will refresh when you return.`,
+            }),
         });
       } else {
         setBanner({
           ok: false,
-          text: res.error || `Could not open login for ${agent.displayName}.`,
+          text:
+            res.error ||
+            t('activity:acpDoctor.loginFailed', {
+              name: agent.displayName,
+              defaultValue: `Could not open login for ${agent.displayName}.`,
+            }),
         });
       }
     } catch (err) {
@@ -156,8 +170,18 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
         setBanner({
           ok: Boolean(updated.probe?.ok),
           text: updated.probe?.ok
-            ? `${agent.displayName}: ACP JSON-RPC handshake OK (${updated.probe.ms}ms)`
-            : `${agent.displayName}: Handshake failed — ${updated.probe?.error ?? 'unknown error'}`,
+            ? t('activity:acpDoctor.probeOk', {
+                name: agent.displayName,
+                ms: updated.probe.ms,
+                defaultValue: `${agent.displayName}: ACP JSON-RPC handshake OK (${updated.probe.ms}ms)`,
+              })
+            : t('activity:acpDoctor.probeFailed', {
+                name: agent.displayName,
+                error:
+                  updated.probe?.error ??
+                  t('activity:acpDoctor.unknownError', { defaultValue: 'unknown error' }),
+                defaultValue: `${agent.displayName}: Handshake failed — ${updated.probe?.error ?? 'unknown error'}`,
+              }),
         });
       }
     } catch (err) {
@@ -176,10 +200,24 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
         id: agent.id,
       })) as AcpInstallResponse;
       if (res.ok) {
-        setBanner({ ok: true, text: `Installed ${agent.displayName}. Re-running doctor…` });
+        setBanner({
+          ok: true,
+          text: t('activity:acpDoctor.installedBanner', {
+            name: agent.displayName,
+            defaultValue: `Installed ${agent.displayName}. Re-running doctor…`,
+          }),
+        });
         await runDoctor();
       } else {
-        setBanner({ ok: false, text: res.error || `Install failed for ${agent.displayName}` });
+        setBanner({
+          ok: false,
+          text:
+            res.error ||
+            t('activity:acpDoctor.installFailed', {
+              name: agent.displayName,
+              defaultValue: `Install failed for ${agent.displayName}`,
+            }),
+        });
       }
     } catch (err) {
       setBanner({ ok: false, text: toErrorMessage(err) });
@@ -195,18 +233,21 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
       <div className="ws-acp-hero">
         <div className="ws-acp-hero-copy">
           <h2 className="ws-acp-hero-title">
-            <Stethoscope size={20} /> ACP Doctor
+            <Stethoscope size={20} />{' '}
+            {t('activity:acpDoctor.title', { defaultValue: 'ACP Doctor' })}
           </h2>
           <p className="ws-acp-hero-desc">
-            End-to-end health diagnostics for ACP launchers, official registry sync, local CLI
-            binaries, login state, session continuity (`load` / `resume` / `fork` / `steer`), and
-            live JSON-RPC handshakes.
+            {t('activity:acpDoctor.description', {
+              defaultValue:
+                'End-to-end health diagnostics for ACP launchers, official registry sync, local CLI binaries, login state, session continuity (`load` / `resume` / `fork` / `steer`), and live JSON-RPC handshakes.',
+            })}
           </p>
         </div>
         <div className="ws-acp-actions">
           {onNavigate && (
             <button type="button" className="ws-acp-btn" onClick={() => onNavigate('acp-clients')}>
-              <Bot size={14} /> Manage ACP Clients
+              <Bot size={14} />{' '}
+              {t('activity:acpDoctor.manageClients', { defaultValue: 'Manage ACP Clients' })}
             </button>
           )}
           <button
@@ -215,8 +256,8 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
             disabled={loading || probingAll}
             onClick={() => void runDoctor({ sync: true })}
           >
-            <RefreshCw size={14} className={loading ? 'ws-acp-spin' : undefined} /> Quick Check &
-            Sync
+            <RefreshCw size={14} className={loading ? 'ws-acp-spin' : undefined} />{' '}
+            {t('activity:acpDoctor.quickCheckSync', { defaultValue: 'Quick Check & Sync' })}
           </button>
           <button
             type="button"
@@ -229,7 +270,9 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
             ) : (
               <Activity size={14} />
             )}
-            {probingAll ? 'Probing All…' : 'Probe All Handshakes'}
+            {probingAll
+              ? t('activity:acpDoctor.probingAll', { defaultValue: 'Probing All…' })
+              : t('activity:acpDoctor.probeAll', { defaultValue: 'Probe All Handshakes' })}
           </button>
           {report && (
             <button
@@ -238,7 +281,9 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
               onClick={() => copyText('report', buildPlainReport(report))}
             >
               {copiedKey === 'report' ? <Check size={14} /> : <Copy size={14} />}
-              {copiedKey === 'report' ? 'Copied Report' : 'Copy Report'}
+              {copiedKey === 'report'
+                ? t('activity:acpDoctor.copiedReport', { defaultValue: 'Copied Report' })
+                : t('activity:acpDoctor.copyReport', { defaultValue: 'Copy Report' })}
             </button>
           )}
         </div>
@@ -260,15 +305,26 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
 
       {loading && !report ? (
         <p role="status">
-          <LoaderCircle size={15} className="ws-acp-spin" /> Running ACP Doctor diagnostics…
+          <LoaderCircle size={15} className="ws-acp-spin" />{' '}
+          {t('activity:acpDoctor.runningDiagnostics', {
+            defaultValue: 'Running ACP Doctor diagnostics…',
+          })}
         </p>
       ) : (
         report && (
           <>
             {/* Environment & Registry */}
-            <section className="ws-acp-section" aria-label="Environment & Registry Health">
+            <section
+              className="ws-acp-section"
+              aria-label={t('activity:acpDoctor.envSectionLabel', {
+                defaultValue: 'Environment & Registry Health',
+              })}
+            >
               <h3>
-                <Terminal size={16} /> Environment & Official ACP Registry
+                <Terminal size={16} />{' '}
+                {t('activity:acpDoctor.envHeading', {
+                  defaultValue: 'Environment & Official ACP Registry',
+                })}
               </h3>
               <div className="ws-acp-chips">
                 {(['npx', 'npm', 'uvx', 'uv', 'bun'] as const).map((name) => {
@@ -276,7 +332,12 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
                   return (
                     <span
                       key={name}
-                      title={found ?? 'Not found on PATH'}
+                      title={
+                        found ??
+                        t('activity:acpDoctor.notFoundOnPath', {
+                          defaultValue: 'Not found on PATH',
+                        })
+                      }
                       className={`ws-acp-pill ${found ? 'ok' : 'warn'}`}
                     >
                       {found ? <Check size={12} /> : <AlertTriangle size={12} />} {name}
@@ -290,14 +351,19 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
                       : 'warn'
                   }`}
                 >
-                  Registry:{' '}
+                  {t('activity:acpDoctor.registryPrefix', { defaultValue: 'Registry:' })}{' '}
                   {report.environment.registry.synced
-                    ? `${report.environment.registry.agentCount} agents${
-                        report.environment.registry.ageHours !== undefined
-                          ? ` (${report.environment.registry.ageHours}h ago)`
-                          : ''
-                      }`
-                    : 'Offline catalog'}
+                    ? report.environment.registry.ageHours !== undefined
+                      ? t('activity:acpDoctor.registrySyncedWithAge', {
+                          count: report.environment.registry.agentCount,
+                          hours: report.environment.registry.ageHours,
+                          defaultValue: `${report.environment.registry.agentCount} agents (${report.environment.registry.ageHours}h ago)`,
+                        })
+                      : t('activity:acpDoctor.registrySynced', {
+                          count: report.environment.registry.agentCount,
+                          defaultValue: `${report.environment.registry.agentCount} agents`,
+                        })
+                    : t('activity:acpDoctor.offlineCatalog', { defaultValue: 'Offline catalog' })}
                 </span>
               </div>
             </section>
@@ -305,25 +371,35 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
             {/* Summary KPIs */}
             <div className="ws-acp-kpis">
               <div className="ws-acp-kpi">
-                <span className="ws-acp-kpi-label">Installed</span>
+                <span className="ws-acp-kpi-label">
+                  {t('activity:acpDoctor.kpiInstalled', { defaultValue: 'Installed' })}
+                </span>
                 <span className="ws-acp-kpi-value">{report.summary.installed}</span>
               </div>
               <div className="ws-acp-kpi">
-                <span className="ws-acp-kpi-label">Healthy</span>
+                <span className="ws-acp-kpi-label">
+                  {t('activity:acpDoctor.kpiHealthy', { defaultValue: 'Healthy' })}
+                </span>
                 <span className="ws-acp-kpi-value ok">{report.summary.healthy}</span>
               </div>
               <div className="ws-acp-kpi">
-                <span className="ws-acp-kpi-label">Warnings / Login</span>
+                <span className="ws-acp-kpi-label">
+                  {t('activity:acpDoctor.kpiWarnings', { defaultValue: 'Warnings / Login' })}
+                </span>
                 <span className="ws-acp-kpi-value warn">{report.summary.warnings}</span>
               </div>
               <div className="ws-acp-kpi">
-                <span className="ws-acp-kpi-label">Errors</span>
+                <span className="ws-acp-kpi-label">
+                  {t('activity:acpDoctor.kpiErrors', { defaultValue: 'Errors' })}
+                </span>
                 <span className={`ws-acp-kpi-value ${report.summary.errors > 0 ? 'err' : 'ok'}`}>
                   {report.summary.errors}
                 </span>
               </div>
               <div className="ws-acp-kpi">
-                <span className="ws-acp-kpi-label">Live Probed</span>
+                <span className="ws-acp-kpi-label">
+                  {t('activity:acpDoctor.kpiLiveProbed', { defaultValue: 'Live Probed' })}
+                </span>
                 <span className="ws-acp-kpi-value">{report.summary.probed}</span>
               </div>
             </div>
@@ -335,14 +411,20 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
                   className={`ws-acp-tab${!showAll ? ' active' : ''}`}
                   onClick={() => setShowAll(false)}
                 >
-                  Installed ({report.summary.installed})
+                  {t('activity:acpDoctor.tabInstalled', {
+                    count: report.summary.installed,
+                    defaultValue: `Installed (${report.summary.installed})`,
+                  })}
                 </button>
                 <button
                   type="button"
                   className={`ws-acp-tab${showAll ? ' active' : ''}`}
                   onClick={() => setShowAll(true)}
                 >
-                  All Known ({report.summary.total})
+                  {t('activity:acpDoctor.tabAllKnown', {
+                    count: report.summary.total,
+                    defaultValue: `All Known (${report.summary.total})`,
+                  })}
                 </button>
               </div>
             </div>
@@ -396,7 +478,14 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
                     {agent.probe && (
                       <div className="ws-acp-chips">
                         <span className={`ws-acp-pill ${agent.probe.ok ? 'ok' : 'err'}`}>
-                          Handshake: {agent.probe.ok ? `OK · ${agent.probe.ms}ms` : 'FAILED'}
+                          {agent.probe.ok
+                            ? t('activity:acpDoctor.handshakeOkPill', {
+                                ms: agent.probe.ms,
+                                defaultValue: `Handshake: OK · ${agent.probe.ms}ms`,
+                              })
+                            : t('activity:acpDoctor.handshakeFailedPill', {
+                                defaultValue: 'Handshake: FAILED',
+                              })}
                         </span>
                         {agent.probe.capabilities.map((cap) => (
                           <span key={cap} className="ws-acp-chip">
@@ -431,7 +520,9 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
                           ) : (
                             <Copy size={12} />
                           )}
-                          {copiedKey === `fix:${agent.id}` ? 'Copied' : 'Copy'}
+                          {copiedKey === `fix:${agent.id}`
+                            ? t('activity:acpDoctor.copied', { defaultValue: 'Copied' })
+                            : t('activity:acpDoctor.copy', { defaultValue: 'Copy' })}
                         </button>
                       </div>
                     )}
@@ -449,7 +540,11 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
                           ) : (
                             <KeyRound size={13} />
                           )}
-                          {loggingInId === agent.id ? 'Opening…' : 'Sign in in Terminal'}
+                          {loggingInId === agent.id
+                            ? t('activity:acpDoctor.opening', { defaultValue: 'Opening…' })
+                            : t('activity:acpDoctor.signInTerminal', {
+                                defaultValue: 'Sign in in Terminal',
+                              })}
                         </button>
                       )}
                       {agent.installed && (
@@ -464,7 +559,11 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
                           ) : (
                             <Activity size={13} />
                           )}
-                          {isProbing ? 'Probing…' : 'Test Handshake'}
+                          {isProbing
+                            ? t('activity:acpDoctor.probing', { defaultValue: 'Probing…' })
+                            : t('activity:acpDoctor.testHandshake', {
+                                defaultValue: 'Test Handshake',
+                              })}
                         </button>
                       )}
                       {canAutoInstall && (
@@ -479,7 +578,9 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
                           ) : (
                             <Download size={13} />
                           )}
-                          {isInstalling ? 'Installing…' : 'Install'}
+                          {isInstalling
+                            ? t('activity:acpDoctor.installing', { defaultValue: 'Installing…' })
+                            : t('activity:acpDoctor.install', { defaultValue: 'Install' })}
                         </button>
                       )}
                     </div>

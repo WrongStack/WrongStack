@@ -171,8 +171,8 @@
       "relativeImports": 1
     },
     "packages/project-surfaces/src/acp/AcpClientsPage.tsx": {
-      "lines": 1062,
-      "relativeImports": 2
+      "lines": 1308,
+      "relativeImports": 3
     },
     "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx": {
       "lines": 763,

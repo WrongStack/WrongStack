@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-08T21:13:55.060Z
+**Generated:** 2026-12-08T21:31:55.139Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,10 +9,10 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 6961 |
-| Production source lines | 1440189 |
+| Production source lines | 1440536 |
 | Test files | 6873 |
 | Workspace dependency edges | 273 |
-| Relative module edges | 20626 |
+| Relative module edges | 20628 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
@@ -96,13 +96,13 @@ None.
 |---:|---|
 | 1589 | `apps/desktop-v2/src/ProjectAgentRoster.tsx` |
 | 1519 | `packages/core/src/execution/design-dna.ts` |
+| 1308 | `packages/project-surfaces/src/acp/AcpClientsPage.tsx` |
 | 1235 | `packages/acp/src/client/acp-session.ts` |
 | 1162 | `packages/core/src/execution/design-md.ts` |
 | 1133 | `packages/webui/src/components/ToolResult.tsx` |
 | 1118 | `packages/project-surfaces/src/atlas/codemap-model.ts` |
 | 1102 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 1097 | `packages/webui/src/components/ChimeraReviewsView.tsx` |
-| 1062 | `packages/project-surfaces/src/acp/AcpClientsPage.tsx` |
 | 1060 | `apps/desktop-v2/src/SessionComposer.tsx` |
 | 966 | `packages/project-surfaces/src/office/campus/three/campus-scene.ts` |
 | 965 | `apps/desktop-v2/src/ProjectChimera.tsx` |

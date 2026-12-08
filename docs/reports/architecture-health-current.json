@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T21:13:55.060Z",
+  "generatedAt": "2026-12-08T21:31:55.139Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,9 +14,9 @@
     "packages": 52,
     "sourceFiles": 6961,
     "testFiles": 6873,
-    "sourceLines": 1440189,
+    "sourceLines": 1440536,
     "workspaceEdges": 273,
-    "moduleEdges": 20626,
+    "moduleEdges": 20628,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -44232,8 +44232,8 @@
     },
     {
       "file": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
-      "lines": 1062,
-      "relativeImports": 2
+      "lines": 1308,
+      "relativeImports": 3
     },
     {
       "file": "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx",
@@ -44573,6 +44573,11 @@
       "relativeImports": 2
     },
     {
+      "file": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
+      "lines": 1308,
+      "relativeImports": 3
+    },
+    {
       "file": "packages/acp/src/client/acp-session.ts",
       "lines": 1235,
       "relativeImports": 27
@@ -44601,11 +44606,6 @@
       "file": "packages/webui/src/components/ChimeraReviewsView.tsx",
       "lines": 1097,
       "relativeImports": 3
-    },
-    {
-      "file": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
-      "lines": 1062,
-      "relativeImports": 2
     },
     {
       "file": "apps/desktop-v2/src/SessionComposer.tsx",
