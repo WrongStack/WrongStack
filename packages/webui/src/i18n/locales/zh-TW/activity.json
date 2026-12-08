@@ -3762,6 +3762,8 @@
     "hardLimit": "硬限制",
     "nextTrigger": "下一個觸發",
     "recommendation": "推薦",
+    "recommendCompactNow": "⚠️ 立即壓縮",
+    "recommendNoCompaction": "✅ 無需壓縮",
     "used": "二手",
     "free": "免費",
     "capacity": "容量",

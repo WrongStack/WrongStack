@@ -3762,6 +3762,8 @@
     "hardLimit": "Hard limit",
     "nextTrigger": "Next trigger",
     "recommendation": "Recommendation",
+    "recommendCompactNow": "⚠️ Compact now",
+    "recommendNoCompaction": "✅ No compaction needed",
     "used": "Used",
     "free": "Free",
     "capacity": "Capacity",

@@ -3700,6 +3700,8 @@
     "hardLimit": "Limite rigido",
     "nextTrigger": "Prossimo trigger",
     "recommendation": "Raccomandazione",
+    "recommendCompactNow": "⚠️ Compatta ora",
+    "recommendNoCompaction": "✅ Nessuna compattazione necessaria",
     "used": "Usato",
     "free": "Libero",
     "capacity": "Capacità",

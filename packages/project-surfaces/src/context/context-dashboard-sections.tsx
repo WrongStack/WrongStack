@@ -370,7 +370,11 @@ export function CompactionSection({ pct, maxTokens }: { pct: number; maxTokens: 
         </div>
         <MetricRow
           label={t('activity:ctxDash.recommendation')}
-          value={needsCompact ? '⚠️ Compact now' : '✅ No compaction needed'}
+          value={
+            needsCompact
+              ? t('activity:ctxDash.recommendCompactNow')
+              : t('activity:ctxDash.recommendNoCompaction')
+          }
           color={needsCompact ? 'text-warning' : 'text-success'}
         />
         {needsCompact && (

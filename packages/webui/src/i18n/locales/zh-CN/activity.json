@@ -3762,6 +3762,8 @@
     "hardLimit": "硬限制",
     "nextTrigger": "下一个触发",
     "recommendation": "推荐",
+    "recommendCompactNow": "⚠️ 立即压缩",
+    "recommendNoCompaction": "✅ 无需压缩",
     "used": "二手",
     "free": "免费",
     "capacity": "容量",

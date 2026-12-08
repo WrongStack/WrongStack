@@ -3762,6 +3762,8 @@
     "hardLimit": "Kesin sınır",
     "nextTrigger": "Sonraki tetikleyici",
     "recommendation": "Öneri",
+    "recommendCompactNow": "⚠️ Şimdi sıkıştır",
+    "recommendNoCompaction": "✅ Sıkıştırma gerekmiyor",
     "used": "Kullanılan",
     "free": "Boş",
     "capacity": "Kapasite",
