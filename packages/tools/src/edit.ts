@@ -70,6 +70,9 @@ export type { MatchTier };
 export const editTool: Tool<EditInput, EditOutput> = {
   name: 'edit',
   category: 'Filesystem',
+  toolflow: {
+    example: 'await tools.edit({ path: "src/a.ts", old_string: "foo", new_string: "bar" })',
+  },
   description:
     'Perform a precise, surgical text replacement in a file. This is the preferred tool for modifying existing code. ' +
     'It works best after a prior `read`, but can auto-read the current file when the replacement is still unambiguous. ' +

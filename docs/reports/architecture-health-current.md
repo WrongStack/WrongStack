@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-08T11:56:21.797Z
+**Generated:** 2026-12-08T12:00:53.045Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,7 +9,7 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 6959 |
-| Production source lines | 1438405 |
+| Production source lines | 1438424 |
 | Test files | 6872 |
 | Workspace dependency edges | 273 |
 | Relative module edges | 20607 |
@@ -139,10 +139,10 @@ None.
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |
 | 763 | `packages/plugins/src/adversary-mode/index.ts` |
 | 763 | `packages/plugins/src/adversary-mode/policy.ts` |
+| 763 | `packages/tools/src/read.ts` |
 | 762 | `packages/tui/src/reducers/panel-pickers.ts` |
 | 761 | `packages/coordination/src/agent-monitor.ts` |
 | 761 | `packages/coordination/src/multi-agent-coordinator.ts` |
-| 760 | `packages/tools/src/read.ts` |
 | 759 | `packages/coordination/src/sqlite-mailbox.ts` |
 
 ## Exports only tests reference

@@ -49,6 +49,10 @@ export const grepTool: Tool<GrepInput, GrepOutput> = {
   },
   name: 'grep',
   category: 'Search',
+  toolflow: {
+    example:
+      'await tools.data.grep({ pattern: "export function", path: "src", output_mode: "files_with_matches" })',
+  },
   description:
     'Search exact file contents using a regular expression. Use index-backed `codebase-search` first for symbol or concept discovery when it is live. ' +
     'Prefers ripgrep for speed and features when available.',

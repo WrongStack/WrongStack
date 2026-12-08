@@ -210,6 +210,9 @@ export const readTool: Tool<ReadInput, ReadOutput> = {
   },
   name: 'read',
   category: 'Filesystem',
+  toolflow: {
+    example: 'await tools.data.read({ path: "src/index.ts", offset: 1, limit: 120 })',
+  },
   description:
     'Read the contents of a file with line numbers. This is the primary way to inspect source code, configuration, or any text file before making changes. ' +
     'Lines are returned 1-indexed in the form `N→content` (line number, then a `→` separator, then the raw line). ' +

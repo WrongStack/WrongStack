@@ -44,6 +44,9 @@ export interface WriteOutput {
 export const writeTool: Tool<WriteInput, WriteOutput> = {
   name: 'write',
   category: 'Filesystem',
+  toolflow: {
+    example: 'await tools.write({ path: "src/new.ts", content: "export const ok = true;\\n" })',
+  },
   description:
     'Write or completely overwrite a file on disk. ' +
     'This is a high-privilege operation. For modifying existing files, you should almost always prefer the `edit` tool instead, ' +

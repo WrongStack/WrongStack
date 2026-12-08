@@ -12,6 +12,9 @@ const MAX_TIMEOUT_MS = 600_000;
 export const bashTool: Tool<BashInput, BashOutput> = {
   name: 'bash',
   category: 'Shell',
+  toolflow: {
+    example: 'await tools.bash({ command: "bun run test", timeout_ms: 60000 })',
+  },
   description:
     "Execute an arbitrary command in the user's default shell (bash/zsh/pwsh/cmd). " +
     'stdout and stderr are merged into one stream. This is the most powerful and dangerous tool — ' +

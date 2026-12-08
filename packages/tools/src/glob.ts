@@ -34,6 +34,9 @@ export const globTool: Tool<GlobInput, GlobOutput> = {
   },
   name: 'glob',
   category: 'Filesystem',
+  toolflow: {
+    example: 'await tools.data.glob({ pattern: "packages/*/src/**/*.ts", limit: 50 })',
+  },
   description:
     'Find files by path pattern. Results are sorted by modification time, newest first, ' +
     'so when the list is truncated at `limit` it is the oldest files that are dropped (recency-biased). ' +
