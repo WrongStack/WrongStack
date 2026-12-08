@@ -15,6 +15,7 @@ export const changelog1x: ChangelogEntry[] = [
       'One-click Export HTML in the WebUI session inspector',
       'The Tailscale check no longer passes provider API keys to the Tailscale CLI',
       'The TUI sign-in panel keeps Esc visible in narrow terminals',
+      'Audit fixes for MCP, ACP permissions, worktrees, Loom and WebUI shutdown',
       'More ToolFlow examples and localized ACP and context pages',
     ],
   },

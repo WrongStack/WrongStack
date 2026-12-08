@@ -3,7 +3,7 @@ export const releaseHighlights = {
   version: '1.8.5',
   title: 'Export HTML in the WebUI & 1.8.4 fixes',
   summary:
-    'Download a session report from the WebUI with one click, keep provider keys out of the Tailscale check, and keep Esc visible in the TUI sign-in panel. Includes everything from 1.8.4.',
+    'Download a session report from the WebUI with one click, keep provider keys out of the Tailscale check, and keep Esc visible in the TUI sign-in panel. Also includes an audit round of MCP, ACP permission, worktree, Loom and WebUI shutdown fixes, and everything from 1.8.4.',
   socialDescription:
     'WrongStack 1.8.5 adds a one-click HTML export in the WebUI session inspector and fixes the 1.8.4 release gate: a filtered Tailscale environment and a visible Esc in the TUI sign-in panel.',
   cards: [

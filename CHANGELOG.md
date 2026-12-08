@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.8.5] — 2026-12-09
 
-Fixes for the 1.8.4 release gate, a WebUI Export HTML button, more ToolFlow
-examples and more localized project pages.
+Fixes for the 1.8.4 release gate, an audit round of lifecycle, ownership and
+security fixes, a WebUI Export HTML button, more ToolFlow examples and more
+localized project pages.
 See the [full release notes](docs/releases/1.8.5.md).
 
 ### Added
@@ -29,6 +30,23 @@ See the [full release notes](docs/releases/1.8.5.md).
 - The launch menu's Tailscale status probe uses `buildChildEnv()` instead of
   passing provider API keys and the vault passphrase to the Tailscale CLI.
 - The TUI sign-in panel keeps `Esc close` visible in narrow terminals.
+- The ACP permission bridge matches the longest registered MCP server name
+  first, so `github-enterprise-*` tools are not checked as `github` tools.
+- MCP: a full background-call list evicts finished calls before running ones,
+  and events from a replaced HTTP/SSE connection are ignored.
+- Worktrees: removing one worktree no longer frees a slug another live
+  worktree still uses.
+- Loom: only the holder releases a lease; the run journal tolerates a torn
+  line only at the end of the file.
+- WebUI server: shutdown waits for a running auto-heal pass and survives a
+  failing listener; a Kanban board binds to a Goal only after its phase graph
+  is built.
+- Compaction no longer replaces a small stale tool result with a longer
+  placeholder.
+- The LSP plugin writes server settings atomically.
+- Smaller fixes in the codebase indexer, goal verification, SDD auto-execution,
+  ToolFlow signatures, WrongTrace helpers, IPv6 Tailscale addresses, and the
+  WebUI and Desktop sign-in forms.
 
 ## [1.8.4] — 2026-12-08
 
