@@ -119,7 +119,15 @@ export class InputHistoryStore {
       const nextSet = new Set(entries);
       const removedLocal = new Set([...this.lastSaved].filter((entry) => !nextSet.has(entry)));
       const priorMerged = this.lastPersisted.filter((entry) => !removedLocal.has(entry));
-      const merged = [...new Set([...fresh, ...foreign, ...priorMerged, ...entries])];
+      // Reusing a prompt can move it ahead of other local entries without
+      // adding a new value. Keep peer-only slots in place, but fill the local
+      // slots in the order of the caller's latest snapshot.
+      const localSlots = new Set(priorMerged.filter((entry) => this.lastSaved.has(entry)));
+      const orderedLocal = [...nextSet].filter((entry) => localSlots.has(entry)).values();
+      const reordered = priorMerged.map((entry) =>
+        localSlots.has(entry) ? (orderedLocal.next().value ?? entry) : entry,
+      );
+      const merged = [...new Set([...fresh, ...foreign, ...reordered, ...entries])];
       const scrubbed = this.scrubAndFilter(merged);
       const payload: InputHistoryFile = {
         version: 1,

@@ -278,15 +278,19 @@ function sameMessage(a: Message | undefined, b: Message | undefined): boolean {
   if (!a || !b || a.role !== b.role) return false;
   if (a.content === b.content) return true;
   try {
-    return JSON.stringify(a.content, wireKeys) === JSON.stringify(b.content, wireKeys);
+    return stringifyWireContent(a.content) === stringifyWireContent(b.content);
   } catch {
     return false;
   }
 }
 
-/** Drops host-private bookkeeping (`_estTokens`, …) that never reaches the wire. */
-function wireKeys(key: string, value: unknown): unknown {
-  return key.startsWith('_') ? undefined : value;
+/** Omit host-private block fields without dropping nested wire data such as tool arguments. */
+function stringifyWireContent(content: Message['content']): string {
+  if (!Array.isArray(content)) return JSON.stringify(content);
+  const blocks = new Set<unknown>(content);
+  return JSON.stringify(content, function (this: unknown, key: string, value: unknown) {
+    return blocks.has(this) && key.startsWith('_') ? undefined : value;
+  });
 }
 
 /** Length of the byte-equal prefix two message arrays share. */
@@ -328,7 +332,7 @@ function describeChange(before: Message | undefined, after: Message | undefined)
   const size = (m: Message | undefined): string => {
     if (!m) return 'gone';
     try {
-      return `${JSON.stringify(m.content, wireKeys).length.toLocaleString('en-US')} chars`;
+      return `${stringifyWireContent(m.content).length.toLocaleString('en-US')} chars`;
     } catch {
       return '?';
     }

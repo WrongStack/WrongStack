@@ -37,7 +37,7 @@ function encodeRandom(len: number): string {
  */
 export function ulid(seedTime: number = Date.now()): string {
   const safeTime =
-    typeof seedTime === 'number' && Number.isFinite(seedTime) && seedTime > 0
+    typeof seedTime === 'number' && Number.isFinite(seedTime) && seedTime >= 0
       ? seedTime
       : Date.now();
   // The base-32 digit extraction needs an integer: a fractional timestamp

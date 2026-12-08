@@ -404,6 +404,29 @@ describe('groupQuotaSnapshots', () => {
     expect(groups[0]?.snapshot.providerId).toBe('opencode');
   });
 
+  it.each([
+    { usedPercent: 23, expected: [['first', 'second']] },
+    { usedPercent: 24, expected: [['first'], ['second']] },
+  ])(
+    'groups reversed windows only when their readings match ($usedPercent%)',
+    ({ usedPercent, expected }) => {
+      const primary = { id: 'primary', usedPercent: 12, resetsAt: 2_000 };
+      const secondary = { id: 'secondary', usedPercent: 23, resetsAt: 9_000 };
+      const first = { ...snap('first', 12, 2_000), windows: [primary, secondary] };
+      const second = {
+        ...first,
+        providerId: 'second',
+        windows: [{ ...secondary, usedPercent }, primary],
+      };
+      const groups = groupQuotaSnapshots([first, second]);
+      expect(groups.map((group) => group.providerIds)).toEqual(expected);
+      expect(groups[0]?.snapshot.windows.map((window) => window.id)).toEqual([
+        'primary',
+        'secondary',
+      ]);
+    },
+  );
+
   it('keeps readings apart when any window differs or has no reset clock', () => {
     expect(
       groupQuotaSnapshots([snap('a', 12, 2_000), snap('b', 13, 2_000)]).map((g) => g.providerIds),

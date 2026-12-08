@@ -97,7 +97,7 @@ export class TaskTracker {
   }
 
   async createGraph(specId: string, title: string): Promise<TaskGraph> {
-    this.graph = {
+    const graph: TaskGraph = {
       id: crypto.randomUUID(),
       specId,
       title,
@@ -107,8 +107,9 @@ export class TaskTracker {
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
-    await this.opts.store.saveGraph(this.graph);
-    return this.graph;
+    this.graph = graph;
+    await this.opts.store.saveGraph(graph);
+    return graph;
   }
 
   async loadGraph(id: string): Promise<TaskGraph | null> {

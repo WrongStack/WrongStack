@@ -227,6 +227,20 @@ describe('ReplayLogStore', () => {
     expect(typeof entry!.ts).toBe('string');
   });
 
+  it.each(['low', 'high'] as const)(
+    'looks up a low-effort response only for a matching request (%s)',
+    async (effort) => {
+      const request = makeRequest({ model: 'o3', reasoning: { effort: 'low' } });
+      const response = makeResponse({ model: 'o3' });
+      await store.record({ sessionId: 's1', request, response });
+
+      const reader = new ReplayLogStore({ dir });
+      const hash = hashRequest({ ...request, reasoning: { effort } });
+      const entry = await reader.lookup('s1', hash);
+      expect(entry?.response ?? null).toEqual(effort === 'low' ? response : null);
+    },
+  );
+
   it('record is idempotent on hash — second call for same hash is a no-op', async () => {
     const req = makeRequest();
     const res1 = makeResponse({ content: [{ type: 'text', text: 'first' }] });

@@ -66,9 +66,16 @@ function resolveOtlpExport(
   if (protocol !== 'http:' && protocol !== 'https:') {
     throw new Error(`observability.otlp endpoint must be http(s): ${endpoint}`);
   }
+  // HTTP header names are case-insensitive; config entries override environment entries.
+  const headers = Object.fromEntries(
+    [
+      ...Object.entries(parseOtelHeaders(env['OTEL_EXPORTER_OTLP_HEADERS'])),
+      ...Object.entries(otlp.headers ?? {}),
+    ].map(([name, value]) => [name.toLowerCase(), value]),
+  );
   return {
     endpoint,
-    headers: { ...parseOtelHeaders(env['OTEL_EXPORTER_OTLP_HEADERS']), ...(otlp.headers ?? {}) },
+    headers,
     serviceName: otlp.serviceName?.trim() || env['OTEL_SERVICE_NAME']?.trim() || 'wrongstack',
     traces: otlp.traces !== false,
     metrics: otlp.metrics !== false,

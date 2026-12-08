@@ -1137,7 +1137,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or Providers",
       "sourceFiles": 19,
-      "sourceLines": 4549
+      "sourceLines": 4550
     },
     {
       "directory": "notifications",
@@ -1151,7 +1151,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "preferred Runtime pilot",
       "sourceFiles": 15,
-      "sourceLines": 2434
+      "sourceLines": 2441
     },
     {
       "directory": "performance",
@@ -1179,7 +1179,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or Providers",
       "sourceFiles": 1,
-      "sourceLines": 512
+      "sourceLines": 511
     },
     {
       "directory": "registry",
@@ -1235,14 +1235,14 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "repositories over dependency-free persistence",
       "sourceFiles": 130,
-      "sourceLines": 30644
+      "sourceLines": 30652
     },
     {
       "directory": "tasking",
       "classification": "agent-domain contract",
       "intendedOwner": "Core tasking subpath",
       "sourceFiles": 3,
-      "sourceLines": 737
+      "sourceLines": 738
     },
     {
       "directory": "typesafe",
@@ -1256,7 +1256,7 @@
       "classification": "kernel primitive",
       "intendedOwner": "split dependency-free primitives from concrete helpers",
       "sourceFiles": 98,
-      "sourceLines": 16561
+      "sourceLines": 16567
     },
     {
       "directory": "vcs",

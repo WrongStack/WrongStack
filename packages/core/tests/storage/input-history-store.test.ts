@@ -194,6 +194,21 @@ describe('InputHistoryStore', () => {
       ]);
     });
 
+    it('persists resubmission order while preserving peer entries', async () => {
+      const local = new InputHistoryStore(file, fakeScrubber);
+      const peer = new InputHistoryStore(file, fakeScrubber);
+      await local.save(['newer', 'older']);
+      const original = await local.load();
+      await peer.save(['peer', ...(await peer.load())]);
+
+      const resubmitted = ['older', ...original];
+      await local.save(resubmitted);
+      expect(await peer.load()).toEqual(['peer', 'older', 'newer']);
+
+      await local.save(['newer', ...resubmitted]);
+      expect(await peer.load()).toEqual(['peer', 'newer', 'older']);
+    });
+
     it("still honors an instance's own removals", async () => {
       const a = new InputHistoryStore(file, fakeScrubber);
       await a.load();

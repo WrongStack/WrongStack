@@ -144,9 +144,10 @@ export function formatTaskProgress(tasks: TaskItem[]): string {
   const filled = Math.round((p.percentComplete / 100) * barWidth);
   const empty = barWidth - filled;
   const bar = '█'.repeat(filled) + '░'.repeat(empty);
+  const review = p.review > 0 ? ` │ ${STATUS_ICON.review} ${p.review} in review` : '';
   return [
     `${color.bold('Tasks')} [${bar}] ${p.percentComplete}%`,
-    `  ${color.green('●')} ${p.completed} done │ ${color.yellow('◐')} ${p.inProgress} active │ ${color.dim('○')} ${p.pending} pending │ ⊘ ${p.blocked} blocked │ ✗ ${p.failed} failed`,
+    `  ${color.green('●')} ${p.completed} done │ ${color.yellow('◐')} ${p.inProgress} active │ ${color.dim('○')} ${p.pending} pending │ ⊘ ${p.blocked} blocked │ ✗ ${p.failed} failed${review}`,
     p.estimatedHours > 0 ? `  ${color.dim(`est. ${p.estimatedHours}h`)}` : '',
   ]
     .filter(Boolean)

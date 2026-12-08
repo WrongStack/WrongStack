@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   activateProjectStateGuard,
+  type ProjectStateGuard,
   startProjectStateGuard,
 } from '../../src/utils/project-state-guard.js';
 
@@ -128,6 +129,35 @@ describe('project state guard', () => {
     },
     10_000,
   );
+
+  it.each([
+    { latest: 'current', label: 'keeps the active guard when the latest request returns to it' },
+    { latest: 'next', label: 'installs a new guard when no request supersedes the switch' },
+  ] as const)('$label', async ({ latest }) => {
+    const root = await temporaryProject();
+    const guards = new Set<ProjectStateGuard>();
+    try {
+      const current = path.join(root, 'current');
+      const next = path.join(root, 'next');
+      const original = await activateProjectStateGuard(current);
+      guards.add(original);
+
+      const pending = activateProjectStateGuard(next);
+      // Request the current root before yielding to the pending switch's first await.
+      const stay = latest === 'current' ? activateProjectStateGuard(current) : undefined;
+      const switched = await pending;
+      guards.add(switched);
+      const requested = stay ? await stay : switched;
+      guards.add(requested);
+      const active = await activateProjectStateGuard(latest === 'current' ? current : next);
+      guards.add(active);
+
+      if (latest === 'current') expect(requested).toBe(original);
+      expect(active, 'The latest requested project must reuse its installed guard').toBe(requested);
+    } finally {
+      for (const guard of guards) guard.close();
+    }
+  });
 
   it('keeps the latest switch active when an earlier activation finishes last', async () => {
     // Gated order: A's setup is held until B is fully active, then released.

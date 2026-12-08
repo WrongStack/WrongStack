@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { generateSessionId } from '../../src/storage/session-id.js';
 import { isUlid, ulid } from '../../src/utils/ulid.js';
 
 describe('ulid', () => {
@@ -47,6 +48,21 @@ describe('ulid', () => {
     const id = ulid(ts);
     expect(id.length).toBe(26);
     expect(isUlid(id)).toBe(true);
+  });
+});
+
+describe('session ULID timestamp', () => {
+  it.each([
+    ['00.000', '0'],
+    ['00.001', '1'],
+  ])('encodes the requested session timestamp (%s)', (duration, tail) => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    try {
+      const id = generateSessionId(`1970-01-01T00:00:${duration}Z`);
+      expect(id.slice(0, 26)).toBe(`1970-01-01/sess_000000000${tail}`);
+    } finally {
+      clock.mockRestore();
+    }
   });
 });
 

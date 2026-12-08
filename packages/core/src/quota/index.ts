@@ -417,13 +417,12 @@ function accountReadingKey(snapshot: ProviderQuotaSnapshot): string | undefined 
     snapshot.reachedWindowId ?? null,
     snapshot.note ?? null,
     snapshot.credits ?? null,
-    snapshot.windows.map((w) => [
-      w.id,
-      w.label ?? null,
-      w.usedPercent,
-      w.windowMinutes ?? null,
-      w.resetsAt,
-    ]),
+    // Canonicalize the key without changing the first reading's display order.
+    snapshot.windows
+      .map((w) =>
+        JSON.stringify([w.id, w.label ?? null, w.usedPercent, w.windowMinutes ?? null, w.resetsAt]),
+      )
+      .sort(),
   ]);
 }
 

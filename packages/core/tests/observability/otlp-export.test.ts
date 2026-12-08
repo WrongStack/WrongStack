@@ -224,27 +224,30 @@ describe('startOtlpExport', () => {
     ).toBeUndefined();
   });
 
-  it('takes the endpoint and headers from OTEL_* when the config enables export', async () => {
-    const otel = await collector();
-    const handle = startOtlpExport(
-      { otlp: { enabled: true, headers: { 'x-team': 'mine' }, metrics: false } },
-      {
-        env: {
-          OTEL_EXPORTER_OTLP_ENDPOINT: otel.endpoint,
-          OTEL_EXPORTER_OTLP_HEADERS: 'x-team=theirs,x-key=a%20b',
-          OTEL_SERVICE_NAME: 'svc',
+  it.each(['x-team', 'X-Team'])(
+    'takes the endpoint from OTEL_* and overrides header %s',
+    async (key) => {
+      const otel = await collector();
+      const handle = startOtlpExport(
+        { otlp: { enabled: true, headers: { [key]: 'mine' }, metrics: false } },
+        {
+          env: {
+            OTEL_EXPORTER_OTLP_ENDPOINT: otel.endpoint,
+            OTEL_EXPORTER_OTLP_HEADERS: 'x-team=theirs,x-key=a%20b',
+            OTEL_SERVICE_NAME: 'svc',
+          },
         },
-      },
-    );
-    if (!handle?.tracer) throw new Error('not started');
-    expect(handle.wantsMetrics).toBe(false);
-    handle.tracer.startSpan('agent.run').end();
-    await handle.stop();
-    expect(otel.requests.at(-1)).toMatchObject({
-      path: '/v1/traces',
-      headers: { 'x-team': 'mine', 'x-key': 'a b' },
-    });
-  });
+      );
+      if (!handle?.tracer) throw new Error('not started');
+      expect(handle.wantsMetrics).toBe(false);
+      handle.tracer.startSpan('agent.run').end();
+      await handle.stop();
+      expect(otel.requests.at(-1)).toMatchObject({
+        path: '/v1/traces',
+        headers: { 'x-team': 'mine', 'x-key': 'a b' },
+      });
+    },
+  );
 
   it('warns about a bad endpoint instead of failing, and about the first failed push only', async () => {
     const warn = vi.fn();

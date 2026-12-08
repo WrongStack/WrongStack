@@ -277,6 +277,37 @@ describe('startCatalog', () => {
     );
   });
 
+  it.each([
+    { usable: false, mode: 'foreground', fetches: 1, context: 200_000 },
+    { usable: true, mode: 'cache+background', fetches: 0, context: 100_000 },
+  ] as const)(
+    'starts with the right catalog when recent cache usability is $usable',
+    async ({ usable, mode, fetches, context }) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-01-01T00:01:00Z'));
+      await writeCache(cacheFile, usable ? payload(100_000) : {}, 60_000);
+      const fetchImpl = Object.assign(
+        vi.fn(async () => jsonResponse(payload(200_000))),
+        {
+          preconnect: vi.fn(),
+        },
+      );
+      const registry = new DefaultModelsRegistry({ cacheFile, ttlSeconds: 0, fetchImpl });
+
+      const result = await startCatalog({ registry, intervalMs: 0 });
+      await result.settled;
+
+      expect(result.mode).toBe(mode);
+      expect(
+        fetchImpl,
+        'Boot must fetch before returning when a recent cache is unusable',
+      ).toHaveBeenCalledTimes(fetches);
+      expect((await registry.getModel('anthropic', 'model-a'))?.capabilities.maxContext).toBe(
+        context,
+      );
+    },
+  );
+
   it('fetches in the foreground when there is no cache', async () => {
     const fetchImpl = vi.fn(async () => jsonResponse(payload(200_000)));
     const registry = new DefaultModelsRegistry({ cacheFile, fetchImpl });

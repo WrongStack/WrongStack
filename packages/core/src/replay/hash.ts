@@ -17,10 +17,9 @@ import type { Tool } from '@wrongstack/contracts/types/tool';
  *     Without this, two semantically identical requests that differ
  *     only in key insertion order would produce different hashes.
  *   - We hash ONLY the fields that affect the response: `model`,
- *     `system`, `messages`, `tools`, `maxTokens`, and the four
- *     sampling knobs (`temperature`, `topP`, `stopSequences`,
- *     `toolChoice`). Anything else on the `Request` (metadata,
- *     future extensions) is ignored so replay stays forward-compat.
+ *     `system`, `messages`, `tools`, `maxTokens`, `temperature`, `topP`,
+ *     `stopSequences`, `toolChoice`, and `reasoning`. Other request fields
+ *     are not currently part of the digest.
  *   - The same rule applies *inside* each message. `Request.messages`
  *     is the live `ctx.messages` array, whose entries carry local
  *     bookkeeping the provider adapters explicitly drop: `ts` (wall
@@ -127,6 +126,7 @@ export function hashRequest(request: Request): string {
     topP: request.topP,
     stopSequences: request.stopSequences,
     toolChoice: request.toolChoice,
+    reasoning: request.reasoning,
   };
   const json = stableStringify(payload);
   const digest = createHash('sha256').update(json, 'utf8').digest('hex');

@@ -307,6 +307,29 @@ describe('getRequestResidency with copied messages', () => {
     });
   });
 
+  it.each(['alpha', 'beta'])('compares underscore-prefixed tool arguments (%s)', (value) => {
+    const toolMessage = (label: string, hostFormat?: 'data'): Message => ({
+      role: 'assistant',
+      content: [
+        {
+          type: 'tool_use',
+          id: 'tool-1',
+          name: 'lookup',
+          input: { _label: label },
+          _resultFormat: hostFormat,
+        },
+      ],
+    });
+    const ctx = { messages: [toolMessage('alpha')] };
+    send(ctx, input(ctx.messages), 1_000);
+    ctx.messages = [toolMessage(value, 'data')];
+    const changed = value !== 'alpha';
+    expect(getRequestResidency(ctx)?.next.rewritten).toBe(changed);
+    send(ctx, input(ctx.messages), 2_000);
+    const residency = getRequestResidency(ctx);
+    expect(residency?.segments.some((segment) => segment.kind === 'history-prior')).toBe(!changed);
+  });
+
   it('still reports a real rewrite when the bytes changed', () => {
     const ctx = { messages: [msg('user', 'original')] as Message[] };
     send(ctx, input(ctx.messages), 1_000);

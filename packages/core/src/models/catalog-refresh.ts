@@ -129,9 +129,9 @@ export interface CatalogStartupResult {
  */
 export async function startCatalog(opts: CatalogStartupOptions): Promise<CatalogStartupResult> {
   const { registry, logger } = opts;
-  const refreshLogged = async (reason: string): Promise<void> => {
+  const refreshLogged = async (reason: string, maxAgeSeconds?: number): Promise<void> => {
     try {
-      const outcome = await refreshCatalogIfStale(registry);
+      const outcome = await refreshCatalogIfStale(registry, { maxAgeSeconds });
       if (outcome === 'refreshed') logger?.info(`models.dev catalog refreshed (${reason})`);
     } catch (err) {
       logger?.warn(`models.dev refresh failed (${toErrorMessage(err)}); using cached catalog`);
@@ -141,10 +141,11 @@ export async function startCatalog(opts: CatalogStartupOptions): Promise<Catalog
   const hasCache =
     typeof registry.loadCached === 'function'
       ? await registry.loadCached().catch(() => false)
-      : false;
+      : undefined;
 
   if (!hasCache || opts.shortLived) {
-    await refreshLogged('startup');
+    // A recent fetch timestamp cannot make a rejected cache usable.
+    await refreshLogged('startup', hasCache === false ? 0 : undefined);
     return { mode: 'foreground', settled: Promise.resolve(), stop: () => {} };
   }
 

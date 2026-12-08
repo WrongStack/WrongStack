@@ -73,6 +73,19 @@ describe('formatTaskProgress', () => {
     expect(out).toContain('est. 4h');
   });
 
+  it('shows tasks in review without counting them as done', () => {
+    const out = formatTaskProgress([mk({ id: '1', status: 'review' })]);
+    expect(out).toContain('1 in review');
+    expect(out).toContain('0%');
+    expect(out).toContain('0 done');
+  });
+
+  it('omits the review indicator when no tasks are in review', () => {
+    const out = formatTaskProgress([mk({ id: '1', status: 'pending' })]);
+    expect(out).toContain('1 pending');
+    expect(out).not.toContain('in review');
+  });
+
   it('omits the estimate line when there are no estimate hours', () => {
     const out = formatTaskProgress([mk({ id: '1', status: 'completed' })]);
     expect(out).not.toContain('est.');

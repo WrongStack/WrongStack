@@ -167,10 +167,11 @@ export async function activateProjectStateGuard(
   options: ProjectStateGuardOptions = {},
 ): Promise<ProjectStateGuard> {
   const root = normalizedRoot(projectRoot);
-  if (activeGuard.root === root && activeGuard.guard) return activeGuard.guard;
-
   const generation = (activeGuard.generation ?? 0) + 1;
   activeGuard.generation = generation;
+  // Reusing the current guard also supersedes any pending switch.
+  if (activeGuard.root === root && activeGuard.guard) return activeGuard.guard;
+
   const next = await startProjectStateGuard(projectRoot, options);
   if (activeGuard.generation !== generation) {
     // A later switch was requested while this one was starting; it owns the

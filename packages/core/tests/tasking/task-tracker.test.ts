@@ -52,6 +52,28 @@ describe('TaskTracker — graph lifecycle', () => {
     expect(g.nodes.size).toBe(0);
   });
 
+  it.each([false, true])(
+    'returns the saved graph for each call (overlapping=%s)',
+    async (overlapping) => {
+      const store = new DefaultTaskStore();
+      const tracker = makeTracker(store);
+      const pendingFirst = tracker.createGraph('spec-a', 'First');
+      const first = overlapping ? undefined : await pendingFirst;
+      const second = await tracker.createGraph('spec-b', 'Second');
+      const result = first ?? (await pendingFirst);
+
+      expect(second).toMatchObject({ specId: 'spec-b', title: 'Second' });
+      expect(await store.listGraphs()).toHaveLength(2);
+      expect(result).toMatchObject({ specId: 'spec-a', title: 'First' });
+      expect(result.id).not.toBe(second.id);
+      expect(await store.loadGraph(result.id)).toMatchObject({ specId: 'spec-a' });
+      const node = tracker.addNode(makeNode());
+      expect(second.nodes.get(node.id)).toBe(node);
+      expect(result.nodes.size).toBe(0);
+      await tracker.flushPersistence();
+    },
+  );
+
   it('loads a graph from the store', async () => {
     const store = makeStore();
     const t = makeTracker(store);
