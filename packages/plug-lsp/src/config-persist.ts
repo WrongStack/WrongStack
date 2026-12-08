@@ -1,6 +1,5 @@
 import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import { resolveWstackPaths, withFileLock } from '@wrongstack/core/utils';
+import { atomicWrite, resolveWstackPaths, withFileLock } from '@wrongstack/core/utils';
 import { PLUGIN_NAME } from './config.js';
 import type { ServerConfig } from './types.js';
 
@@ -61,15 +60,7 @@ export async function persistServerConfig(
     config.extensions = extensions;
     if (typeof config.version !== 'number') config.version = 1;
 
-    await fs.mkdir(path.dirname(target), { recursive: true });
-    const tmp = `${target}.${process.pid}.tmp`;
-    await fs.writeFile(
-      tmp,
-      `${JSON.stringify(config, null, 2)}
-`,
-      { encoding: 'utf8', mode: 0o600 },
-    );
-    await fs.rename(tmp, target);
+    await atomicWrite(target, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });
     return target;
   });
 }
