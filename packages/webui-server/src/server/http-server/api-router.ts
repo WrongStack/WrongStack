@@ -63,6 +63,7 @@ import {
 import { handleProjectAutomation } from './automation-handler.js';
 import { handleMemorySearchPage } from './memory-search-page.js';
 import { handleMemorySearchResolve, isWebuiSearchVisible } from './memory-search-resolve.js';
+import { handleApiPluginChangelog, handleApiPluginUpdates } from './plugin-updates-handler.js';
 import { decodeSessionId, strictDecodeParam } from './security-helpers.js';
 import {
   handleMemorySearch,
@@ -105,6 +106,8 @@ export interface ApiRouterDeps {
    * that don't wire a memory store stay on their existing surface.
    */
   getMemoryStore?: (() => import('@wrongstack/contracts/types').MemoryPort | undefined) | undefined;
+  /** Optional live config reader for plugin update/changelog routes. */
+  getConfig?: (() => import('@wrongstack/contracts/types').Config | undefined) | undefined;
 }
 
 /** Answer 401 for a route whose access-token gate failed; `true` = handled. */
@@ -196,6 +199,29 @@ export async function handleApiRoutes(
   if (url.pathname === '/api/sessions' && req.method === 'GET') {
     if (requireAccessToken && !accessTokenOk) return unauthorized(res);
     await handleApiSessions(res, deps.globalRoot);
+    return true;
+  }
+
+  if (url.pathname === '/api/plugins/updates' && req.method === 'GET') {
+    if (requireAccessToken && !accessTokenOk) return unauthorized(res);
+    await handleApiPluginUpdates(res, {
+      globalRoot: deps.globalRoot,
+      getConfig: deps.getConfig,
+    });
+    return true;
+  }
+
+  const pluginChangelogMatch = url.pathname.match(/^\/api\/plugins\/(.+)\/changelog$/);
+  if (pluginChangelogMatch && req.method === 'GET') {
+    if (requireAccessToken && !accessTokenOk) return unauthorized(res);
+    const decoded = strictDecodeParam(pluginChangelogMatch[1]!, res);
+    if (decoded === null) return true;
+    await handleApiPluginChangelog(res, decoded, {
+      globalRoot: deps.globalRoot,
+      getConfig: deps.getConfig,
+      fromVersion: url.searchParams.get('from') ?? undefined,
+      all: url.searchParams.get('all') === '1' || url.searchParams.get('all') === 'true',
+    });
     return true;
   }
 

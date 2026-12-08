@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T10:31:12.377Z",
+  "generatedAt": "2026-12-08T11:07:25.877Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6958,
-    "testFiles": 6871,
-    "sourceLines": 1438255,
+    "sourceFiles": 6959,
+    "testFiles": 6872,
+    "sourceLines": 1438405,
     "workspaceEdges": 273,
-    "moduleEdges": 20606,
+    "moduleEdges": 20607,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1281,8 +1281,8 @@
     {
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
-      "sourceFiles": 376,
-      "testFiles": 483,
+      "sourceFiles": 377,
+      "testFiles": 484,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1318,7 +1318,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 483
+          "testFiles": 484
         }
       ]
     },
@@ -35847,6 +35847,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/api-plugin-updates.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/api-router.gaps.test.ts",
         "projects": [
           "root-node"
@@ -44415,8 +44421,8 @@
     },
     {
       "file": "packages/webui-server/src/server/http-server/api-router.ts",
-      "lines": 712,
-      "relativeImports": 16
+      "lines": 738,
+      "relativeImports": 17
     },
     {
       "file": "packages/webui-server/src/server/kanban-supervisor.ts",
