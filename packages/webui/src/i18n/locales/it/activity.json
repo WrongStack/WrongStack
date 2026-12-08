@@ -3685,6 +3685,21 @@
     "continuity": "Continuità",
     "memory": "Memoria"
   },
+  "sessionBranch": {
+    "pillTitle": "Branch sessione: {{name}} ({{count}} totali)",
+    "treeHeadingOne": "Albero sessione ({{count}} branch)",
+    "treeHeadingOther": "Albero sessione ({{count}} branch)",
+    "keepFilesOnSwitch": "Mantieni i file al cambio",
+    "foldBranchTitle": "Unisci il riepilogo di \"{{name}}\" nel genitore",
+    "fold": "Unisci",
+    "foldInsightsInto": "Unisci i risultati in {{parent}}",
+    "parentFallback": "genitore",
+    "keepOpen": "Mantieni aperto",
+    "foldNotePlaceholder": "Nota di unione opzionale…",
+    "foldInsights": "Unisci risultati",
+    "newBranchPlaceholder": "Nome del nuovo branch…",
+    "branchAction": "Branch"
+  },
   "ctxDash": {
     "contextDashboard": "Dashboard del contesto",
     "contextPressure": "Pressione del contesto",

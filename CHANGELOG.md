@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.4] — 2026-12-08
+
+Interactive HTML session export, strict modern MCP, managed plugin updates,
+and a plain-text screen-reader mode. See the [full release notes](docs/releases/1.8.4.md).
+
 ### Added
 
 - **Strict stateless MCP (`protocolMode: "modern"`) & `.mcp.json` normalization:** Require `2026-07-28` (`server/discover`) without legacy `initialize` fallback; `.mcp.json` / `--mcp-config` now normalize `protocol` revisions (`2026-07-28` → `modern`, older revisions → `legacy`), `transport: "http"`, URL-only `streamable-http` inference, and top-level `$schema`.
@@ -19,6 +24,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **OpenRouter image generation:** `OpenAIProvider.generateImage()` now routes dedicated OpenRouter image models (`flux`, `recraft`, `seedream`, `ideogram`, `riverflow`) to `POST /api/v1/images`, routes multimodal chat image models (Gemini/GPT-5 image) to `POST /api/v1/chat/completions` with `modalities: ["image", "text"]`, and falls back automatically when `/images` is unsupported.
 - **Interactive session branching (`/fork`, alias `/clone`):** Flush and fork the active session into a non-destructive child branch via `SessionStore.fork()`, with optional branch naming, `--at <promptIndex>` / `--before` checkpoint targeting, and SHA-256 checkpoint hash reporting.
 - **Local GGUF `modelsDirs` discovery:** `ProviderConfig.modelsDirs` and `DiscoverOptions.modelsDirs` now flow end-to-end into unloaded `llamacpp` / `llama-cpp` GGUF model discovery.
+
+### Changed
+
+- MCP backgrounding can be configured per server with `autoBackgroundMs`.
+- The WebUI server exposes managed plugin update and changelog endpoints.
+- Desktop aligns chat cards, the transcript, and the composer in one column.
+
+### Fixed
+
+- Codex ACP sign-in supports headless device-code login.
+- Kanban preserves task prerequisites when starting a goal run, and WebUI
+  integration probes no longer apply superseded results.
+- Loom rejects overlong schema patterns during linting; Chronicle orders
+  custom-named journal partitions numerically for retention.
+- The website wraps install commands instead of clipping them on narrow screens.
 
 ## [1.8.3] — 2026-12-07
 

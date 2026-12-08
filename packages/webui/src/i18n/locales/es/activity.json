@@ -3685,6 +3685,21 @@
     "continuity": "Continuidad",
     "memory": "Memoria"
   },
+  "sessionBranch": {
+    "pillTitle": "Rama de sesión: {{name}} ({{count}} en total)",
+    "treeHeadingOne": "Árbol de sesión ({{count}} rama)",
+    "treeHeadingOther": "Árbol de sesión ({{count}} ramas)",
+    "keepFilesOnSwitch": "Conservar archivos al cambiar",
+    "foldBranchTitle": "Integrar el resumen de \"{{name}}\" en la rama padre",
+    "fold": "Integrar",
+    "foldInsightsInto": "Integrar hallazgos en {{parent}}",
+    "parentFallback": "rama padre",
+    "keepOpen": "Mantener abierta",
+    "foldNotePlaceholder": "Nota de integración opcional…",
+    "foldInsights": "Integrar hallazgos",
+    "newBranchPlaceholder": "Nombre de la nueva rama…",
+    "branchAction": "Crear rama"
+  },
   "ctxDash": {
     "contextDashboard": "Panel de contexto",
     "contextPressure": "Presión del contexto",

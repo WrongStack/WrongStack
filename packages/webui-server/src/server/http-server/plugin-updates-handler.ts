@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import type * as http from 'node:http';
 import * as path from 'node:path';
 import type { Config } from '@wrongstack/contracts/types';
+import { sanitizeApiError } from '@wrongstack/core/security';
 import {
   checkPluginUpdates,
   formatPluginUpdateNotice,
@@ -62,7 +63,7 @@ export async function handleApiPluginUpdates(
     res.end(JSON.stringify({ updates, notice }));
   } catch (err) {
     res.writeHead(500, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+    res.end(JSON.stringify({ error: sanitizeApiError(err) }));
   }
 }
 
@@ -118,6 +119,6 @@ export async function handleApiPluginChangelog(
     );
   } catch (err) {
     res.writeHead(500, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+    res.end(JSON.stringify({ error: sanitizeApiError(err) }));
   }
 }

@@ -3747,6 +3747,21 @@
     "continuity": "Süreklilik",
     "memory": "Bellek"
   },
+  "sessionBranch": {
+    "pillTitle": "Oturum dalı: {{name}} (toplam {{count}})",
+    "treeHeadingOne": "Oturum Ağacı ({{count}} dal)",
+    "treeHeadingOther": "Oturum Ağacı ({{count}} dal)",
+    "keepFilesOnSwitch": "Geçişte dosyaları koru",
+    "foldBranchTitle": "\"{{name}}\" özetini üst dala birleştir",
+    "fold": "Birleştir",
+    "foldInsightsInto": "Bulguları {{parent}} dalına birleştir",
+    "parentFallback": "üst dal",
+    "keepOpen": "Açık tut",
+    "foldNotePlaceholder": "İsteğe bağlı birleştirme notu…",
+    "foldInsights": "Bulguları birleştir",
+    "newBranchPlaceholder": "Yeni dal adı…",
+    "branchAction": "Dal aç"
+  },
   "ctxDash": {
     "contextDashboard": "Bağlam Panosu",
     "contextPressure": "Bağlam Baskısı",

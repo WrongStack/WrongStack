@@ -124,14 +124,14 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 314,
+      "files": 315,
       "typeOnly": 30,
-      "runtimeOrMixed": 287
+      "runtimeOrMixed": 288
     },
     "@wrongstack/core/session-catalog": {
-      "files": 19,
+      "files": 20,
       "typeOnly": 5,
-      "runtimeOrMixed": 15
+      "runtimeOrMixed": 16
     },
     "@wrongstack/core/skill-mentions": {
       "files": 5,
@@ -9545,6 +9545,12 @@
     },
     {
       "specifier": "@wrongstack/core/security",
+      "file": "packages/webui-server/src/server/http-server/plugin-updates-handler.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
       "file": "packages/webui-server/src/server/http-server/vector-memory-handlers.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -9978,6 +9984,12 @@
     {
       "specifier": "@wrongstack/core/session-catalog",
       "file": "packages/webui-server/src/server/connections/service-actions.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/session-catalog",
+      "file": "packages/webui-server/tests/api-session-export.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

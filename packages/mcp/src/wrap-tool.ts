@@ -6,7 +6,7 @@ import {
 } from '@wrongstack/contracts/types';
 import { createSandboxMcpGate } from '@wrongstack/core/sandbox';
 import { ToolCapabilities } from '@wrongstack/core/security';
-import { mcpQualifiedToolName } from '@wrongstack/core/utils';
+import { mcpQualifiedToolName, toErrorMessage } from '@wrongstack/core/utils';
 import {
   defaultMcpBackgroundCalls,
   type MCPBackgroundCallRecord,
@@ -173,7 +173,7 @@ export function wrapMCPTool(
                     if (done) backgroundOpts?.onBackgroundComplete?.(done);
                   },
                   (err: unknown) => {
-                    const msg = err instanceof Error ? err.message : String(err);
+                    const msg = toErrorMessage(err);
                     registry.fail(rec.id, msg);
                     observer?.onFinish({ durationMs: Date.now() - startedAt, ok: false }, ctx);
                     const done = registry.get(rec.id);

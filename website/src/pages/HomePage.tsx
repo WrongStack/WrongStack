@@ -89,10 +89,8 @@ function HeroInstall() {
         {message}
       </span>
       <section
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: this horizontal scrollport must be keyboard scrollable.
-        tabIndex={0}
         aria-label="Install command"
-        className="col-span-2 row-start-2 mx-2 my-2 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs font-bold text-fg sm:mx-3 sm:my-0 sm:flex-1 sm:text-sm"
+        className="col-span-2 row-start-2 mx-2 my-2 min-w-0 wrap-anywhere whitespace-pre-wrap font-mono text-xs font-bold text-fg sm:mx-3 sm:my-0 sm:flex-1 sm:text-sm"
       >
         <code>{command}</code>
       </section>

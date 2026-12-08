@@ -8,10 +8,11 @@ import {
 } from '../src/compact-signature.js';
 
 describe('ToolFlow / codemode per-tool options', () => {
-  const tools = [
+  const tools: Parameters<typeof formatToolCatalogSignatures>[0] = [
     {
       name: 'git_diff',
       description: 'Long verbose default description for direct tool calls',
+      mutating: false,
       inputSchema: {
         type: 'object' as const,
         properties: {
@@ -32,6 +33,7 @@ describe('ToolFlow / codemode per-tool options', () => {
     {
       name: 'db_query',
       description: 'Default DB query description',
+      mutating: false,
       inputSchema: { type: 'object' as const, properties: { sql: { type: 'string' } } },
       codemode: {
         description: 'Run parameterized SQL in ToolFlow',
@@ -41,6 +43,7 @@ describe('ToolFlow / codemode per-tool options', () => {
     {
       name: 'internal_ui_only',
       description: 'Hidden from ToolFlow scripts',
+      mutating: false,
       inputSchema: { type: 'object' as const, properties: {} },
       toolflow: { hidden: true },
     },

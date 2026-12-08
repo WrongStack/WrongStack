@@ -5,6 +5,7 @@ import type {
 import { Check, ChevronDown, GitBranch, GitMerge, Plus } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAppTranslation } from '../lib/i18n';
 
 export interface SessionBranchRow {
   branch: SessionBranchDescriptor;
@@ -95,6 +96,7 @@ export function SessionBranchPill({
   onFoldBranch,
   placement = 'down',
 }: SessionBranchPillProps): React.ReactElement | null {
+  const { t } = useAppTranslation();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -180,7 +182,11 @@ export function SessionBranchPill({
         }}
         disabled={busy}
         className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/35 px-1.5 py-0.5 text-[11px] font-medium text-foreground/85 hover:bg-muted/70 transition-colors tabular-nums"
-        title={`Session branch: ${activeName} (${branchCount} total)`}
+        title={t('activity:sessionBranch.pillTitle', {
+          name: activeName,
+          count: branchCount,
+          defaultValue: `Session branch: ${activeName} (${branchCount} total)`,
+        })}
       >
         <GitBranch className="h-3 w-3 text-primary shrink-0" />
         <span className="truncate max-w-[7rem]">{activeName}</span>
@@ -197,7 +203,15 @@ export function SessionBranchPill({
         >
           <div className="flex items-center justify-between border-b border-border/60 pb-1.5">
             <span className="text-[11px] font-semibold">
-              Session Tree ({branchCount} {branchCount === 1 ? 'branch' : 'branches'})
+              {branchCount === 1
+                ? t('activity:sessionBranch.treeHeadingOne', {
+                    count: branchCount,
+                    defaultValue: `Session Tree (${branchCount} branch)`,
+                  })
+                : t('activity:sessionBranch.treeHeadingOther', {
+                    count: branchCount,
+                    defaultValue: `Session Tree (${branchCount} branches)`,
+                  })}
             </span>
             <label className="flex items-center gap-1 text-[10px] text-muted-foreground cursor-pointer">
               <input
@@ -206,7 +220,9 @@ export function SessionBranchPill({
                 onChange={(e) => setKeepFiles(e.target.checked)}
                 className="h-3 w-3"
               />
-              Keep files on switch
+              {t('activity:sessionBranch.keepFilesOnSwitch', {
+                defaultValue: 'Keep files on switch',
+              })}
             </label>
           </div>
 
@@ -251,11 +267,14 @@ export function SessionBranchPill({
                     type="button"
                     disabled={busy}
                     onClick={() => triggerFold(branch.id)}
-                    title={`Fold "${branch.name}" summary into parent`}
+                    title={t('activity:sessionBranch.foldBranchTitle', {
+                      name: branch.name,
+                      defaultValue: `Fold "${branch.name}" summary into parent`,
+                    })}
                     className="inline-flex items-center gap-0.5 rounded border border-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground hover:text-foreground hover:bg-muted"
                   >
                     <GitMerge className="h-2.5 w-2.5" />
-                    <span>Fold</span>
+                    <span>{t('activity:sessionBranch.fold', { defaultValue: 'Fold' })}</span>
                   </button>
                 ) : null}
               </div>
@@ -269,7 +288,12 @@ export function SessionBranchPill({
             >
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[10px] font-medium text-foreground/90 truncate">
-                  Fold insights into {activeParentName ?? 'parent'}
+                  {t('activity:sessionBranch.foldInsightsInto', {
+                    parent:
+                      activeParentName ??
+                      t('activity:sessionBranch.parentFallback', { defaultValue: 'parent' }),
+                    defaultValue: `Fold insights into ${activeParentName ?? 'parent'}`,
+                  })}
                 </span>
                 <label className="flex items-center gap-1 text-[10px] text-muted-foreground cursor-pointer shrink-0">
                   <input
@@ -278,7 +302,7 @@ export function SessionBranchPill({
                     onChange={(e) => setKeepOpenOnFold(e.target.checked)}
                     className="h-3 w-3"
                   />
-                  Keep open
+                  {t('activity:sessionBranch.keepOpen', { defaultValue: 'Keep open' })}
                 </label>
               </div>
               <div className="flex items-center gap-1">
@@ -286,7 +310,9 @@ export function SessionBranchPill({
                   type="text"
                   value={foldNote}
                   onChange={(e) => setFoldNote(e.target.value)}
-                  placeholder="Optional fold note…"
+                  placeholder={t('activity:sessionBranch.foldNotePlaceholder', {
+                    defaultValue: 'Optional fold note…',
+                  })}
                   className="h-6 flex-1 rounded border border-border/70 bg-background px-2 text-[11px] outline-none focus:border-primary"
                 />
                 <button
@@ -297,7 +323,7 @@ export function SessionBranchPill({
                   className="inline-flex h-6 items-center gap-1 rounded border border-primary/40 bg-primary/15 px-2 text-[10px] font-medium text-primary hover:bg-primary/25 disabled:opacity-50"
                 >
                   <GitMerge className="h-3 w-3" />
-                  Fold insights
+                  {t('activity:sessionBranch.foldInsights', { defaultValue: 'Fold insights' })}
                 </button>
               </div>
             </div>
@@ -312,7 +338,9 @@ export function SessionBranchPill({
                 type="text"
                 value={newBranchName}
                 onChange={(e) => setNewBranchName(e.target.value)}
-                placeholder="New branch name…"
+                placeholder={t('activity:sessionBranch.newBranchPlaceholder', {
+                  defaultValue: 'New branch name…',
+                })}
                 className="h-6 flex-1 rounded border border-border/70 bg-background px-2 text-[11px] outline-none focus:border-primary"
               />
               <button
@@ -321,7 +349,7 @@ export function SessionBranchPill({
                 className="inline-flex h-6 items-center gap-1 rounded bg-primary px-2 text-[10px] font-medium text-primary-foreground disabled:opacity-50"
               >
                 <Plus className="h-3 w-3" />
-                Branch
+                {t('activity:sessionBranch.branchAction', { defaultValue: 'Branch' })}
               </button>
             </form>
           ) : null}

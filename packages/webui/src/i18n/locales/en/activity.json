@@ -3747,6 +3747,21 @@
     "continuity": "Continuity",
     "memory": "Memory"
   },
+  "sessionBranch": {
+    "pillTitle": "Session branch: {{name}} ({{count}} total)",
+    "treeHeadingOne": "Session Tree ({{count}} branch)",
+    "treeHeadingOther": "Session Tree ({{count}} branches)",
+    "keepFilesOnSwitch": "Keep files on switch",
+    "foldBranchTitle": "Fold \"{{name}}\" summary into parent",
+    "fold": "Fold",
+    "foldInsightsInto": "Fold insights into {{parent}}",
+    "parentFallback": "parent",
+    "keepOpen": "Keep open",
+    "foldNotePlaceholder": "Optional fold note…",
+    "foldInsights": "Fold insights",
+    "newBranchPlaceholder": "New branch name…",
+    "branchAction": "Branch"
+  },
   "ctxDash": {
     "contextDashboard": "Context Dashboard",
     "contextPressure": "Context Pressure",

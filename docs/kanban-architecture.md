@@ -11,9 +11,7 @@ manager ownership across CLI/TUI and WebUI hosts.
 policy, v11 the caller-scoped System One judge relay, [§19](#19-completion-verification)).
 Whole-board `writeBoard` / `deleteBoard` accept an expected revision, and HQ sync
 uses it ([§4](#4-storage-and-consistency)). The verifier set is listed as
-registered in production in [§19](#19-completion-verification). The dated
-architecture review is
-[docs/reports/kanban-architecture-2026-12-01.md](reports/kanban-architecture-2026-12-01.md).
+registered in production in [§19](#19-completion-verification).
 
 **Status as of 2026-08-11**: the Kanban system runs as one detached,
 project-scoped IPC service with an authoritative SQLite database. It supports multiple boards per

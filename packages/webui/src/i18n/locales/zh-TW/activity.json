@@ -3747,6 +3747,21 @@
     "continuity": "連續性",
     "memory": "記憶"
   },
+  "sessionBranch": {
+    "pillTitle": "工作階段分支：{{name}}（共 {{count}} 個）",
+    "treeHeadingOne": "工作階段樹（{{count}} 個分支）",
+    "treeHeadingOther": "工作階段樹（{{count}} 個分支）",
+    "keepFilesOnSwitch": "切換時保留檔案",
+    "foldBranchTitle": "將「{{name}}」摘要合併至父分支",
+    "fold": "合併",
+    "foldInsightsInto": "將結論合併至 {{parent}}",
+    "parentFallback": "父分支",
+    "keepOpen": "保持開啟",
+    "foldNotePlaceholder": "選填合併備註…",
+    "foldInsights": "合併結論",
+    "newBranchPlaceholder": "新分支名稱…",
+    "branchAction": "建立分支"
+  },
   "ctxDash": {
     "contextDashboard": "內容脈絡儀表板",
     "contextPressure": "環境壓力",

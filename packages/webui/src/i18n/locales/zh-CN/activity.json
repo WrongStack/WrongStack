@@ -3747,6 +3747,21 @@
     "continuity": "连续性",
     "memory": "记忆"
   },
+  "sessionBranch": {
+    "pillTitle": "会话分支：{{name}}（共 {{count}} 个）",
+    "treeHeadingOne": "会话树（{{count}} 个分支）",
+    "treeHeadingOther": "会话树（{{count}} 个分支）",
+    "keepFilesOnSwitch": "切换时保留文件",
+    "foldBranchTitle": "将“{{name}}”摘要合并到父分支",
+    "fold": "合并",
+    "foldInsightsInto": "将结论合并到 {{parent}}",
+    "parentFallback": "父分支",
+    "keepOpen": "保持打开",
+    "foldNotePlaceholder": "可选合并说明…",
+    "foldInsights": "合并结论",
+    "newBranchPlaceholder": "新分支名称…",
+    "branchAction": "新建分支"
+  },
   "ctxDash": {
     "contextDashboard": "上下文仪表板",
     "contextPressure": "环境压力",

@@ -3685,6 +3685,21 @@
     "continuity": "Kontinuität",
     "memory": "Speicher"
   },
+  "sessionBranch": {
+    "pillTitle": "Sitzungs-Branch: {{name}} ({{count}} gesamt)",
+    "treeHeadingOne": "Sitzungsbaum ({{count}} Branch)",
+    "treeHeadingOther": "Sitzungsbaum ({{count}} Branches)",
+    "keepFilesOnSwitch": "Dateien beim Wechsel behalten",
+    "foldBranchTitle": "Zusammenfassung von „{{name}}“ in übergeordneten Branch übernehmen",
+    "fold": "Übernehmen",
+    "foldInsightsInto": "Erkenntnisse in {{parent}} übernehmen",
+    "parentFallback": "übergeordneten Branch",
+    "keepOpen": "Offen lassen",
+    "foldNotePlaceholder": "Optionale Notiz…",
+    "foldInsights": "Erkenntnisse übernehmen",
+    "newBranchPlaceholder": "Neuer Branch-Name…",
+    "branchAction": "Branch"
+  },
   "ctxDash": {
     "contextDashboard": "Kontext-Dashboard",
     "contextPressure": "Kontextauslastung",

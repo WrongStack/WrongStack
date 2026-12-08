@@ -1,5 +1,27 @@
 import { expect, test } from '@playwright/test';
-import { siteRoutes } from '../../src/data/content';
+import { installCommand, installCommandWindows, siteRoutes } from '../../src/data/content';
+
+test('hero shows the complete install command for either platform', async ({ page }) => {
+  await page.goto('/');
+  const command = page.getByRole('region', { name: 'Install command' }).locator('code');
+
+  for (const [platform, expected] of [
+    ['macOS / Linux', installCommand],
+    ['Windows', installCommandWindows],
+  ] as const) {
+    await page.getByRole('button', { name: platform, exact: true }).click();
+    await expect(command).toHaveText(expected);
+    await page.evaluate(() => document.fonts.ready);
+    const layout = await command.evaluate((element) => {
+      const container = element.closest('section');
+      if (!container) throw new Error('Missing install command section');
+      return { available: container.clientWidth, content: container.scrollWidth };
+    });
+    expect
+      .soft(layout.content, `${platform} command is clipped`)
+      .toBeLessThanOrEqual(layout.available);
+  }
+});
 
 const detailRoutes = [
   '/commands/help',
