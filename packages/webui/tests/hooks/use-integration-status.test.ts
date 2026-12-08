@@ -3,6 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useHqStatus, useWrongProxyStatus } from '../../src/hooks/useIntegrationStatus';
 import { useLocalPrefs } from '../../src/stores/local-prefs';
 
+function deferredResponse() {
+  let resolve!: (response: Response) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<Response>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
 describe('useWrongProxyStatus and useHqStatus hooks', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -19,6 +29,7 @@ describe('useWrongProxyStatus and useHqStatus hooks', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('returns disabled status when wrongProxyEnabled is false', () => {
@@ -94,6 +105,49 @@ describe('useWrongProxyStatus and useHqStatus hooks', () => {
           accept: 'application/json',
         }),
       }),
+    );
+  });
+
+  describe.each([
+    { name: 'HQ', useStatus: useHqStatus, enable: { hqEnabled: true } },
+    { name: 'WrongProxy', useStatus: useWrongProxyStatus, enable: { wrongProxyEnabled: true } },
+  ])('$name visibility refresh', ({ useStatus, enable }) => {
+    it.each(['HTTP error', 'network rejection'])(
+      'keeps the newer success after an older %s',
+      async (failure) => {
+        useLocalPrefs.setState(enable);
+        vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+        const older = deferredResponse();
+        const newer = deferredResponse();
+        vi.mocked(fetch).mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+
+        const { result } = renderHook(useStatus);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        act(() => {
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+        expect(fetch).toHaveBeenCalledTimes(2);
+
+        await act(async () => {
+          newer.resolve(Response.json({ connected: true, latencyMs: 4 }));
+        });
+        expect(result.current).toMatchObject({ status: 'connected', latencyMs: 4 });
+
+        await act(async () => {
+          if (failure === 'HTTP error') {
+            older.resolve(
+              Response.json({ connected: false, error: 'Old failure' }, { status: 503 }),
+            );
+          } else {
+            older.reject(new Error('Old failure'));
+          }
+        });
+        expect(result.current, 'older probe must not overwrite newer probe status').toMatchObject({
+          status: 'connected',
+          latencyMs: 4,
+          error: undefined,
+        });
+      },
     );
   });
 });

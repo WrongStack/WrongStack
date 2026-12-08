@@ -57,7 +57,10 @@ export function useWrongProxyStatus(): IntegrationProbeState {
 
     setState({ status: 'checking', latencyMs: null, url: url.trim().replace(/\/+$/, '') });
     let disposed = false;
+    // Visibility changes can start a fresh probe while the last one is still pending.
+    let latestProbeId = 0;
     const probe = async () => {
+      const probeId = ++latestProbeId;
       const trimmed = url.trim().replace(/\/+$/, '');
       const start = Date.now();
       const controller = new AbortController();
@@ -66,7 +69,7 @@ export function useWrongProxyStatus(): IntegrationProbeState {
       try {
         const result = await probeIntegration('wrong-proxy', controller.signal);
         clearTimeout(timer);
-        if (disposed) return;
+        if (disposed || probeId !== latestProbeId) return;
         const ok = result.connected;
         setState({
           status: ok ? 'connected' : 'error',
@@ -76,7 +79,7 @@ export function useWrongProxyStatus(): IntegrationProbeState {
         });
       } catch (err) {
         clearTimeout(timer);
-        if (disposed) return;
+        if (disposed || probeId !== latestProbeId) return;
         setState({
           status: 'error',
           latencyMs: Date.now() - start,
@@ -128,7 +131,10 @@ export function useHqStatus(): IntegrationProbeState {
 
     setState({ status: 'checking', latencyMs: null, url: url.trim().replace(/\/+$/, '') });
     let disposed = false;
+    // Visibility changes can start a fresh probe while the last one is still pending.
+    let latestProbeId = 0;
     const probe = async () => {
+      const probeId = ++latestProbeId;
       const trimmed = url.trim().replace(/\/+$/, '');
       const start = Date.now();
       const controller = new AbortController();
@@ -137,7 +143,7 @@ export function useHqStatus(): IntegrationProbeState {
       try {
         const result = await probeIntegration('hq', controller.signal);
         clearTimeout(timer);
-        if (disposed) return;
+        if (disposed || probeId !== latestProbeId) return;
         const ok = result.connected;
         setState({
           status: ok ? 'connected' : 'error',
@@ -147,7 +153,7 @@ export function useHqStatus(): IntegrationProbeState {
         });
       } catch (err) {
         clearTimeout(timer);
-        if (disposed) return;
+        if (disposed || probeId !== latestProbeId) return;
         setState({
           status: 'error',
           latencyMs: Date.now() - start,
