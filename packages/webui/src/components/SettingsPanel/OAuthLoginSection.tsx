@@ -120,8 +120,7 @@ export function OAuthLoginSection({
         toast.success(
           p.message ?? i18n.t('settings:oauth.signedInToast', { provider: p.providerId ?? p.kind }),
         );
-        setNewAccountFor(null);
-        setNewAccountAlias('');
+        setNewAccountFor((current) => (current === p.kind ? null : current));
         if (p.providerId) onConnected?.(p.providerId);
       } else if (p.phase === 'error') {
         toast.error(p.message ?? i18n.t('settings:oauth.signInFailed'));

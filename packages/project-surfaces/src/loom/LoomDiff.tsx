@@ -29,7 +29,7 @@ export function LoomDiff({ before, after }: { before: string; after: string }) {
         <div
           key={i}
           className={cn(
-            'whitespace-pre-wrap px-2',
+            'px-2 wrap-anywhere whitespace-pre-wrap',
             row.kind === 'add' && 'bg-success/15',
             row.kind === 'remove' && 'bg-destructive/15 line-through decoration-destructive/40',
             row.kind === 'fold' && 'text-muted-foreground',

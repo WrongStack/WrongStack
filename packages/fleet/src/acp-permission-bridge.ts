@@ -186,7 +186,9 @@ function mcpToolName(
   }
 
   // `<knownServer>-<tool>` (format used by GitHub Copilot CLI, e.g. `wrongstack-index-codebase_stats`)
-  for (const server of knownServers) {
+  // Match longest server prefix first so `github` does not steal `github-enterprise-create_issue`.
+  const serversByLongest = [...knownServers].sort((a, b) => b.length - a.length);
+  for (const server of serversByLongest) {
     const prefix = `${server}-`;
     if (trimmed.startsWith(prefix)) {
       const toolPart = trimmed.slice(prefix.length);
@@ -426,9 +428,11 @@ export function wrongstackAcpPermissionPolicy(
     if ('safe' in translated) return pick(req, true);
     if ('refuse' in translated) return refuse(req, translated.call, translated.refuse);
     for (const call of translated.calls) {
+      if (translated.mcp && opts.allowMcp === false) {
+        return refuse(req, call, 'MCP tools are off in this run');
+      }
       let tool = opts.getTool(call.tool);
       if (!tool && translated.mcp) {
-        if (opts.allowMcp === false) return refuse(req, call, 'MCP tools are off in this run');
         tool = mcpToolFor(call.tool);
       }
       // A tool the host left out of its registry (`--restricted`, a launch

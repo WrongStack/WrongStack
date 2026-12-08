@@ -124,8 +124,8 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 315,
-      "typeOnly": 30,
+      "files": 316,
+      "typeOnly": 31,
       "runtimeOrMixed": 288
     },
     "@wrongstack/core/session-catalog": {
@@ -154,8 +154,8 @@
       "runtimeOrMixed": 206
     },
     "@wrongstack/core/tasking": {
-      "files": 49,
-      "typeOnly": 20,
+      "files": 50,
+      "typeOnly": 21,
       "runtimeOrMixed": 31
     },
     "@wrongstack/core/typesafe": {
@@ -9755,6 +9755,12 @@
     },
     {
       "specifier": "@wrongstack/core/security",
+      "file": "packages/webui-server/tests/auto-healer-dispose-drain.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/security",
       "file": "packages/webui-server/tests/auto-healer-nan-options.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -12056,6 +12062,12 @@
       "file": "packages/sdd/src/task-visualizer.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
+      "file": "packages/sdd/tests/auto-executor-stop-retry.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
     },
     {
       "specifier": "@wrongstack/core/tasking",

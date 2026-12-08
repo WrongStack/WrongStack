@@ -3,7 +3,7 @@ import { ConfirmModalHost, confirmModalChoice } from '@/components/ConfirmModal'
 import { SessionInspectView } from '@/components/SessionInspectView';
 import { Button } from '@/components/ui/button';
 import { getWSClient } from '@/lib/ws-client';
-import { useUIStore } from '@/stores';
+import { useConfigStore, useUIStore } from '@/stores';
 import type { useSessionInspectStore } from '@/stores/session-inspect-store';
 
 type InspectData = Parameters<ReturnType<typeof useSessionInspectStore.getState>['setPayload']>[0];
@@ -55,6 +55,7 @@ function inspection(id: string): InspectData {
 
 export function seedInspectionReview() {
   const client = getWSClient();
+  useConfigStore.setState({ wsUrl: 'ws://fixture.invalid' });
   const handlers = new Map<string, Set<(message: unknown) => void>>();
   client.on = ((type: string, handler: (message: unknown) => void) => {
     const set = handlers.get(type) ?? new Set();

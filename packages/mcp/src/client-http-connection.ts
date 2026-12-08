@@ -46,8 +46,10 @@ export async function connectSSE(host: ClientHttpConnectionHost): Promise<void> 
     allowPrivateNetworks: host.opts.allowPrivateNetworks,
     serverRequests: host.serverRequests,
   };
-  host.sseTransport = new SSETransport(httpOpts);
-  host.sseTransport.onDisconnect(() => {
+  const transport = new SSETransport(httpOpts);
+  host.sseTransport = transport;
+  transport.onDisconnect(() => {
+    if (host.sseTransport !== transport) return;
     host.state = 'disconnected';
     for (const cb of host.disconnectListeners) {
       try {
@@ -57,7 +59,8 @@ export async function connectSSE(host: ClientHttpConnectionHost): Promise<void> 
       }
     }
   });
-  host.sseTransport.onToolsChanged((tools) => {
+  transport.onToolsChanged((tools) => {
+    if (host.sseTransport !== transport) return;
     const version = host.toolCatalogVersion;
     host._tools = tools;
     // Keep the reconnect-recovery cache in sync. Without this, an empty
@@ -74,13 +77,23 @@ export async function connectSSE(host: ClientHttpConnectionHost): Promise<void> 
       }
     }
   });
-  host.sseTransport.onResourcesChanged(() => host.emitCapabilityChanged('resources'));
-  host.sseTransport.onResourceUpdated((uri) => host.emitResourceUpdated(uri));
-  host.sseTransport.onPromptsChanged(() => host.emitCapabilityChanged('prompts'));
-  host.sseTransport.onProgress((progress) => host.emitProgress(progress));
-  host.sseTransport.onLogMessage((log) => host.emitLogMessage(log));
+  transport.onResourcesChanged(() => {
+    if (host.sseTransport === transport) host.emitCapabilityChanged('resources');
+  });
+  transport.onResourceUpdated((uri) => {
+    if (host.sseTransport === transport) host.emitResourceUpdated(uri);
+  });
+  transport.onPromptsChanged(() => {
+    if (host.sseTransport === transport) host.emitCapabilityChanged('prompts');
+  });
+  transport.onProgress((progress) => {
+    if (host.sseTransport === transport) host.emitProgress(progress);
+  });
+  transport.onLogMessage((log) => {
+    if (host.sseTransport === transport) host.emitLogMessage(log);
+  });
   try {
-    await host.sseTransport.connect();
+    await transport.connect();
   } catch (err) {
     // Tear down the partial transport deterministically: its SSE read
     // loop is async-running on a `ReadableStreamDefaultReader`, and its
@@ -88,17 +101,26 @@ export async function connectSSE(host: ClientHttpConnectionHost): Promise<void> 
     // Without this close(), the reader can keep the response body alive
     // until GC. The transport is fresh (never reached the success
     // path), so close() is safe and idempotent.
-    const t = host.sseTransport;
-    host.sseTransport = undefined;
-    await t.close().catch(() => {
+    if (host.sseTransport === transport) {
+      host.sseTransport = undefined;
+    }
+    await transport.close().catch(() => {
       /* best-effort cleanup */
     });
-    host.state = 'failed';
+    if (host.state === 'connecting') {
+      host.state = 'failed';
+    }
     throw err;
   }
-  host._tools = host.sseTransport.listTools();
+  if (host.state !== 'connecting' || host.sseTransport !== transport) {
+    await transport.close().catch(() => {
+      /* best-effort cleanup */
+    });
+    throw new Error(`MCP "${host.opts.name}" connection ended during SSE connect`);
+  }
+  host._tools = transport.listTools();
   host._toolsCache = host._tools;
-  host._serverMetadata = host.sseTransport.getServerMetadata();
+  host._serverMetadata = transport.getServerMetadata();
   host.state = 'connected';
 }
 
@@ -118,8 +140,10 @@ export async function connectStreamableHTTP(host: ClientHttpConnectionHost): Pro
     allowPrivateNetworks: host.opts.allowPrivateNetworks,
     serverRequests: host.serverRequests,
   };
-  host.httpTransport = new StreamableHTTPTransport(httpOpts);
-  host.httpTransport.onDisconnect(() => {
+  const transport = new StreamableHTTPTransport(httpOpts);
+  host.httpTransport = transport;
+  transport.onDisconnect(() => {
+    if (host.httpTransport !== transport) return;
     host.state = 'disconnected';
     for (const cb of host.disconnectListeners) {
       try {
@@ -129,7 +153,8 @@ export async function connectStreamableHTTP(host: ClientHttpConnectionHost): Pro
       }
     }
   });
-  host.httpTransport.onToolsChanged((tools) => {
+  transport.onToolsChanged((tools) => {
+    if (host.httpTransport !== transport) return;
     const version = host.toolCatalogVersion;
     host._tools = tools;
     // Same cache-sync reasoning as the SSE branch above — keep
@@ -146,27 +171,46 @@ export async function connectStreamableHTTP(host: ClientHttpConnectionHost): Pro
       }
     }
   });
-  host.httpTransport.onResourcesChanged(() => host.emitCapabilityChanged('resources'));
-  host.httpTransport.onResourceUpdated((uri) => host.emitResourceUpdated(uri));
-  host.httpTransport.onPromptsChanged(() => host.emitCapabilityChanged('prompts'));
-  host.httpTransport.onProgress((progress) => host.emitProgress(progress));
-  host.httpTransport.onLogMessage((log) => host.emitLogMessage(log));
+  transport.onResourcesChanged(() => {
+    if (host.httpTransport === transport) host.emitCapabilityChanged('resources');
+  });
+  transport.onResourceUpdated((uri) => {
+    if (host.httpTransport === transport) host.emitResourceUpdated(uri);
+  });
+  transport.onPromptsChanged(() => {
+    if (host.httpTransport === transport) host.emitCapabilityChanged('prompts');
+  });
+  transport.onProgress((progress) => {
+    if (host.httpTransport === transport) host.emitProgress(progress);
+  });
+  transport.onLogMessage((log) => {
+    if (host.httpTransport === transport) host.emitLogMessage(log);
+  });
   try {
-    await host.httpTransport.connect();
+    await transport.connect();
   } catch (err) {
     // Same teardown reasoning as the SSE branch — the partial transport's
     // `AbortController` and any in-flight header/state would otherwise
     // outlive this client instance until GC.
-    const t = host.httpTransport;
-    host.httpTransport = undefined;
-    await t.close().catch(() => {
+    if (host.httpTransport === transport) {
+      host.httpTransport = undefined;
+    }
+    await transport.close().catch(() => {
       /* best-effort cleanup */
     });
-    host.state = 'failed';
+    if (host.state === 'connecting') {
+      host.state = 'failed';
+    }
     throw err;
   }
-  host._tools = host.httpTransport.listTools();
+  if (host.state !== 'connecting' || host.httpTransport !== transport) {
+    await transport.close().catch(() => {
+      /* best-effort cleanup */
+    });
+    throw new Error(`MCP "${host.opts.name}" connection ended during streamable-http connect`);
+  }
+  host._tools = transport.listTools();
   host._toolsCache = host._tools;
-  host._serverMetadata = host.httpTransport.getServerMetadata();
+  host._serverMetadata = transport.getServerMetadata();
   host.state = 'connected';
 }

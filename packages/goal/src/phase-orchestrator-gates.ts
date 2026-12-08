@@ -152,42 +152,49 @@ export async function runPhaseVerifyGate(
     // rather than spiraling deeper on broken edits.
     if (attempt >= 1 && int.ctx.brain) {
       const consecutiveFailures = attempt + 1;
-      const decision = await int.ctx.brain.decide({
-        id: `goal-verify-regression-${phase.id}-${attempt}`,
-        sessionId: int.ctx.sessionId,
-        source: 'goal',
-        question: `Phase "${phase.name}" hit ${consecutiveFailures} consecutive verification regressions. Fold failed attempt back via session_branch or continue repairing?`,
-        context: [
-          `Phase id: ${phase.id}`,
-          `Consecutive verification failures: ${consecutiveFailures}`,
-          // keepTail, not slice(): a raw cut could open on a lone low surrogate.
-          `Latest verifier output:\n${keepTail(verdict.output ?? 'verification failed', 1200)}`,
-        ].join('\n'),
-        risk: 'low',
-        fallback: 'continue',
-        options: [
-          {
-            id: 'continue_repair',
-            label: 'Continue in-place repair pass',
-            consequence: 'Runs another repair attempt on the current working tree.',
-            risk: 'low',
-            recommended: true,
-          },
-          {
-            id: 'fold_back',
-            label: 'Fold failed attempt back to last passing checkpoint',
-            consequence:
-              'Stops spiraling repair edits and folds failure insights back via session_branch.',
-            risk: 'medium',
-          },
-        ],
-      });
+      let decision: Awaited<ReturnType<typeof int.ctx.brain.decide>> | undefined;
+      try {
+        decision = await int.ctx.brain.decide({
+          id: `goal-verify-regression-${phase.id}-${attempt}`,
+          sessionId: int.ctx.sessionId,
+          source: 'goal',
+          question: `Phase "${phase.name}" hit ${consecutiveFailures} consecutive verification regressions. Fold failed attempt back via session_branch or continue repairing?`,
+          context: [
+            `Phase id: ${phase.id}`,
+            `Consecutive verification failures: ${consecutiveFailures}`,
+            // keepTail, not slice(): a raw cut could open on a lone low surrogate.
+            `Latest verifier output:\n${keepTail(verdict.output ?? 'verification failed', 1200)}`,
+          ].join('\n'),
+          risk: 'low',
+          fallback: 'continue',
+          options: [
+            {
+              id: 'continue_repair',
+              label: 'Continue in-place repair pass',
+              consequence: 'Runs another repair attempt on the current working tree.',
+              risk: 'low',
+              recommended: true,
+            },
+            {
+              id: 'fold_back',
+              label: 'Fold failed attempt back to last passing checkpoint',
+              consequence:
+                'Stops spiraling repair edits and folds failure insights back via session_branch.',
+              risk: 'medium',
+            },
+          ],
+        });
+      } catch {
+        // Advisory consultation: fall back to continuing repair when Brain fails.
+        decision = undefined;
+      }
       // The consultation can take long (council, a person): a stop meanwhile ends the gate.
       if (isStopped()) return { ok: false, output: 'stopped before verification completed' };
 
       const foldAdvised =
-        decision.type === 'deny' ||
-        (decision.type === 'answer' && decision.optionId === 'fold_back');
+        decision !== undefined &&
+        (decision.type === 'deny' ||
+          (decision.type === 'answer' && decision.optionId === 'fold_back'));
       phase.metadata = {
         ...phase.metadata,
         brainRegressionDecision: foldAdvised ? 'fold_back' : 'continue_repair',

@@ -93,6 +93,15 @@ describe('Tailscale launch discovery', () => {
       addresses: [],
     });
   });
+
+  it('offers the local IPv6 address when the daemon and interface spell it differently', async () => {
+    const daemonAddress = 'fd7a:115c:a1e0::321';
+    const result = await detectLaunchTailscale(
+      async () => JSON.stringify({ BackendState: 'Running', TailscaleIPs: [daemonAddress] }),
+      () => ({ utun7: [interfaceAt('fd7a:115c:a1e0:0:0:0:0:0321', 'IPv6')] }),
+    );
+    expect(result.bindAddress).toBe(daemonAddress);
+  });
 });
 
 // ── Renderer / reader mocks ─────────────────────────────────────────────

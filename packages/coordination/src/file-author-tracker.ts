@@ -141,6 +141,39 @@ const AUTHORED_TOOLS: Readonly<Record<string, FileAuthorEntry['action']>> = {
   patch: 'edit',
 };
 
+const AUTHORED_PATH_INPUT_KEYS = ['file_path', 'path', 'filePath', 'file', 'files'] as const;
+
+/**
+ * Tool events carry the real destinations in `writeTargets` when the tool declares them
+ * (`patch` names its files inside the diff body). Other write tools put them in input keys
+ * such as `replace.files`; reading only `input.path` silently dropped both cases.
+ */
+function authoredFilePaths(event: {
+  input?: unknown;
+  writeTargets?: readonly string[] | undefined;
+}): string[] {
+  const paths: string[] = [];
+  const add = (value: unknown): void => {
+    if (typeof value !== 'string') return;
+    const filePath = value.trim();
+    if (filePath && !paths.includes(filePath)) paths.push(filePath);
+  };
+
+  for (const target of event.writeTargets ?? []) add(target);
+  if (paths.length > 0) return paths;
+  if (!event.input || typeof event.input !== 'object' || Array.isArray(event.input)) return paths;
+  const input = event.input as Record<string, unknown>;
+  for (const key of AUTHORED_PATH_INPUT_KEYS) {
+    const value = input[key];
+    if (Array.isArray(value)) {
+      for (const item of value) add(item);
+    } else {
+      add(value);
+    }
+  }
+  return paths;
+}
+
 /**
  * Records a finished `tool.executed` call in the file-author log when it wrote a file, as every
  * host does for its leader (the CLI, and the standalone engine behind the desktop), so commit
@@ -152,6 +185,7 @@ export function recordToolFileAuthor(
     name: string;
     ok?: boolean | undefined;
     input?: unknown;
+    writeTargets?: readonly string[] | undefined;
     sessionId?: string | undefined;
   },
   sessionId: string,
@@ -159,17 +193,26 @@ export function recordToolFileAuthor(
 ): Promise<void> | undefined {
   const action = AUTHORED_TOOLS[event.name];
   if (!event.ok || !action) return undefined;
-  const filePath = (event.input as Record<string, unknown> | undefined)?.['path'];
-  if (typeof filePath !== 'string' || !filePath) return undefined;
-  return record(opts, {
-    filePath,
-    action,
-    agentId: 'leader',
-    agentName: 'Leader',
-    sessionId,
-  }).catch(() => {
-    /* best-effort */
-  });
+  const paths = authoredFilePaths(event);
+  if (paths.length === 0) return undefined;
+
+  // Keep entries in the order the event declared them, and keep a failed write
+  // from aborting the remaining paths in a multi-file patch/replace.
+  let pending: Promise<void> | undefined;
+  for (const filePath of paths) {
+    const write = (): Promise<void> =>
+      record(opts, {
+        filePath,
+        action,
+        agentId: 'leader',
+        agentName: 'Leader',
+        sessionId,
+      }).catch(() => {
+        /* best-effort */
+      });
+    pending = pending ? pending.then(write) : write();
+  }
+  return pending;
 }
 
 /** The project's file-author log directory (`~/.wrongstack/projects/<slug>`). */

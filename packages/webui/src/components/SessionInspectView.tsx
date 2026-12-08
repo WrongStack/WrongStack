@@ -260,90 +260,88 @@ export function SessionInspectView() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-[hsl(var(--surface-2)/0.45)] overflow-y-auto overscroll-contain">
       {/* ── Header ──────────────────────────────────────────────────── */}
-      <header className="ws-page-header sticky top-0 z-10 shrink-0 border-b border-border/70 backdrop-blur-sm">
+      <header className="ws-page-header sticky top-0 z-10 shrink-0 border-b border-border/70 py-2 backdrop-blur-sm sm:py-4">
         <PageMotif kind="scan" />
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={handleBack}
-              className="mb-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {t('activity:sessionInspect.backToSessions')}
-            </button>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="max-w-full truncate tracking-tight" title={displayName}>
-                {displayName}
-              </h1>
-              {payload.outcome ? (
-                <span
-                  className={cn(
-                    'inline-flex shrink-0 items-center border px-1.5 py-0.5 text-[10px] font-semibold uppercase',
-                    badge.cls,
-                  )}
-                >
-                  {badge.label}
-                </span>
-              ) : null}
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-              <span
-                className="min-w-0 max-w-full truncate font-mono"
-                title={`${payload.provider}/${payload.model}`}
-              >
-                {payload.provider}/{payload.model}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <CalendarClock className="h-3 w-3" />
-                {formatRelative(payload.startedAt)}
-              </span>
-              <span>
-                {formatSessionDuration({
-                  id: payload.id,
-                  title: payload.title,
-                  startedAt: payload.startedAt,
-                  endedAt: payload.endedAt,
-                  model: payload.model,
-                  provider: payload.provider,
-                  tokenTotal: payload.tokenTotal,
-                  isCurrent: false,
-                })}
-              </span>
-              <span className="font-mono text-[10px]">ID: {payload.id.slice(0, 12)}…</span>
-            </div>
-            {payload.lastUserMessage ? (
-              <p
-                className="mt-2 truncate text-xs text-muted-foreground"
-                title={payload.lastUserMessage}
-              >
-                "{payload.lastUserMessage}"
-              </p>
-            ) : null}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-ring pointer-coarse:min-h-11"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            {t('activity:sessionInspect.backToSessions')}
+          </button>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <a
               href={`/api/sessions/${encodeURIComponent(payload.id)}/export?format=html`}
               download={`session-${payload.id.slice(0, 12).replace(/[^a-zA-Z0-9_-]/g, '_')}.html`}
-              className="inline-flex h-8 shrink-0 items-center gap-1 border border-border/70 px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-muted pointer-coarse:min-h-11"
-              title={t('activity:sessionInspect.exportHtml', {
-                defaultValue: 'Export offline HTML report',
-              })}
+              className="inline-flex h-8 shrink-0 items-center gap-1 border border-border/70 px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-muted focus-visible:outline-ring pointer-coarse:min-h-11"
+              title={t('activity:sessionInspect.exportHtmlHint')}
             >
               <Download className="h-3.5 w-3.5" />
-              {t('activity:sessionInspect.exportHtml', { defaultValue: 'Export HTML' })}
+              {t('activity:sessionInspect.exportHtml')}
             </a>
             <button
               type="button"
               onClick={handleRefresh}
               disabled={!wsConnected}
-              className="inline-flex h-8 shrink-0 items-center gap-1 border border-border/70 px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-muted disabled:opacity-40 pointer-coarse:min-h-11"
+              className="inline-flex h-8 shrink-0 items-center gap-1 border border-border/70 px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-muted focus-visible:outline-ring disabled:opacity-40 pointer-coarse:min-h-11"
               title={t('activity:sessionInspect.refresh')}
             >
               <RotateCw className="h-3.5 w-3.5" />
               {t('activity:sessionInspect.refresh')}
             </button>
           </div>
+        </div>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="max-w-full truncate tracking-tight" title={displayName}>
+              {displayName}
+            </h1>
+            {payload.outcome ? (
+              <span
+                className={cn(
+                  'inline-flex shrink-0 items-center border px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+                  badge.cls,
+                )}
+              >
+                {badge.label}
+              </span>
+            ) : null}
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+            <span
+              className="min-w-0 max-w-full truncate font-mono"
+              title={`${payload.provider}/${payload.model}`}
+            >
+              {payload.provider}/{payload.model}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <CalendarClock className="h-3 w-3" />
+              {formatRelative(payload.startedAt)}
+            </span>
+            <span>
+              {formatSessionDuration({
+                id: payload.id,
+                title: payload.title,
+                startedAt: payload.startedAt,
+                endedAt: payload.endedAt,
+                model: payload.model,
+                provider: payload.provider,
+                tokenTotal: payload.tokenTotal,
+                isCurrent: false,
+              })}
+            </span>
+            <span className="font-mono text-[10px]">ID: {payload.id.slice(0, 12)}…</span>
+          </div>
+          {payload.lastUserMessage ? (
+            <p
+              className="mt-2 truncate text-xs text-muted-foreground"
+              title={payload.lastUserMessage}
+            >
+              "{payload.lastUserMessage}"
+            </p>
+          ) : null}
         </div>
       </header>
 

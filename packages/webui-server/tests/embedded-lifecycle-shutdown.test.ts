@@ -120,4 +120,39 @@ describe('createWebuiShutdown (issue #322)', () => {
     expect(stopOwnedChildren).toHaveBeenCalledOnce();
     expect(onStopped).toHaveBeenCalledOnce();
   });
+
+  it('finishes teardown when an event unsubscriber throws', async () => {
+    const enteredChildren = Promise.withResolvers<void>();
+    const releaseChildren = Promise.withResolvers<void>();
+    const stopped = Promise.withResolvers<void>();
+    const closeHttpServer = vi.fn();
+    const unregisterFn = vi.fn(async () => {});
+    const shutdown = createWebuiShutdown({
+      abortInFlight: () => {},
+      unsubscribeEvents: () => {
+        throw new Error('injected unsubscribe error');
+      },
+      stopOwnedChildren: async () => {
+        enteredChildren.resolve();
+        await releaseChildren.promise;
+      },
+      closeClients: () => {},
+      closeHttpServer,
+      wss: makeWss(),
+      pid: 1,
+      registryBaseDir: undefined,
+      unregisterFn,
+      onStopped: stopped.resolve,
+      log: () => {},
+      debug: () => {},
+    });
+
+    expect(shutdown).not.toThrow();
+    await enteredChildren.promise;
+    expect(closeHttpServer).not.toHaveBeenCalled();
+    releaseChildren.resolve();
+    await stopped.promise;
+    expect(closeHttpServer).toHaveBeenCalledOnce();
+    expect(unregisterFn).toHaveBeenCalledOnce();
+  });
 });

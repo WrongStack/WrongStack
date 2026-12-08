@@ -405,11 +405,10 @@ describe('auto-healer', () => {
     // vacuously if the loop never got there.
     expect(boundary.evaluate).toHaveBeenCalledOnce();
 
-    // Disposal begins while authorization is still pending...
-    await healer.dispose();
-    // ...then the authorization resolves as allowed.
+    // Let disposal start draining the tick before releasing its authorization.
+    const disposing = healer.dispose();
     resolveAuth({ kind: 'allow', reason: 'allowed' });
-    await ticking;
+    await Promise.all([disposing, ticking]);
 
     expect(execute).not.toHaveBeenCalled();
     expect(events).toEqual([]);

@@ -3,14 +3,14 @@
  * parseContinueDirective(), makeContinueToNextIterationTool().
  */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Context } from '../../src/core/context.js';
 import {
-  parseContinueDirective,
-  makeContinueToNextIterationTool,
-  setAutonomousContinue,
   clearAutonomousContinue,
   consumeAutonomousContinue,
+  makeContinueToNextIterationTool,
+  parseContinueDirective,
+  setAutonomousContinue,
 } from '../../src/core/continue-to-next-iteration.js';
-import { Context } from '../../src/core/context.js';
 
 // ---------------------------------------------------------------------------
 // parseContinueDirective()
@@ -78,6 +78,61 @@ Proceeding to step 2.`;
     expect(parseContinueDirective('Step 1 complete.\n[continue]\nStep 2 starting.')).toBe(
       'continue',
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// parseContinueDirective() — responses longer than the scan window
+// ---------------------------------------------------------------------------
+
+describe('parseContinueDirective: long responses', () => {
+  // A response longer than 2 048 characters is scanned through a window over
+  // its end. The first character of that window is not a line start unless it
+  // sits right after a newline, and nothing may treat it as one.
+  const WINDOW = 2_048;
+
+  /** Lines that end with a marker which does not occupy the line on its own. */
+  const INLINE_MARKER_LINES = [
+    'Reply with [continue]\n',
+    'When finished, say [done]\n',
+    'then [next step]\n',
+    'or [proceed]\n',
+  ];
+
+  /** `body` followed by enough filler for the scan window to open `cut` characters into the text. */
+  const windowOpeningAt = (body: string, cut: number): string =>
+    body + 'x'.repeat(WINDOW - body.length + cut);
+
+  it('ignores an inline marker wherever the window opens on its line', () => {
+    for (const body of INLINE_MARKER_LINES) {
+      // From the second character of the line to just past the marker.
+      const lastCut = body.indexOf('[') + 12;
+      for (let cut = 1; cut <= lastCut; cut++) {
+        const text = windowOpeningAt(body, cut);
+        expect(text.length).toBe(WINDOW + cut);
+        expect(parseContinueDirective(text), `${JSON.stringify(body)} window opens at ${cut}`).toBe(
+          'none',
+        );
+      }
+    }
+  });
+
+  it('still detects a marker on its own line when the window opens on a line start', () => {
+    const body = 'Step 1 complete.\n[continue]\n';
+    // The marker line begins right after the newline: the window opens there.
+    expect(parseContinueDirective(windowOpeningAt(body, body.indexOf('[')))).toBe('continue');
+  });
+
+  it('detects a marker that only whitespace precedes in a response without line breaks', () => {
+    const text = `${' '.repeat(2_044)}[continue]`;
+    expect(text.length).toBeGreaterThan(WINDOW);
+    expect(parseContinueDirective(text)).toBe('continue');
+  });
+
+  it('ignores an inline marker in a response without line breaks', () => {
+    const text = `Reply with [continue]${'x'.repeat(2_100)}`;
+    expect(text.length).toBeGreaterThan(WINDOW);
+    expect(parseContinueDirective(text)).toBe('none');
   });
 });
 

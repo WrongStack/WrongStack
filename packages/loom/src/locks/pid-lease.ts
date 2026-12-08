@@ -146,10 +146,9 @@ export async function acquireLease(
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const handle = await fsp.open(file, 'wx', 0o600);
+      const mine: LeaseBody = { ownerId, pid, acquiredAt: Date.now() };
       try {
-        await handle.writeFile(
-          JSON.stringify({ ownerId, pid, acquiredAt: Date.now() } satisfies LeaseBody),
-        );
+        await handle.writeFile(JSON.stringify(mine));
       } finally {
         await handle.close();
       }
@@ -158,7 +157,7 @@ export async function acquireLease(
         if (released) return;
         released = true;
         const current = await readLease(file);
-        if (current && (current.ownerId !== ownerId || current.pid !== pid)) return;
+        if (!current || !sameLease(current, mine)) return;
         await fsp.unlink(file).catch(() => undefined);
       };
     } catch (err) {

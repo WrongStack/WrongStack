@@ -54,24 +54,26 @@ export function ProviderOAuth({
     operation = useRef(0);
   live.current = attempt;
   useEffect(() => {
+    let cancelled = false;
     mounted.current = true;
     void Promise.all([
       command('auth.oauth.list', {}, ['auth.oauth.providers']),
       command('providers.saved', {}, ['providers.saved']),
     ])
       .then(([catalog, accounts]) => {
-        if (!mounted.current) return;
+        if (cancelled) return;
         const values = entries(catalog['providers']);
         setStrategies(values);
         setKind(String(values[0]?.['id'] ?? ''));
         setSaved(entries(accounts['providers']));
       })
       .catch((error) => {
-        if (!mounted.current) return;
+        if (cancelled) return;
         setStrategies([]);
         setError(String(error));
       });
     return () => {
+      cancelled = true;
       mounted.current = false;
       const current = live.current;
       if (oauthActive(current) && current)

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T22:17:34.322Z",
+  "generatedAt": "2026-12-08T22:44:07.857Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,14 +13,14 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6961,
-    "testFiles": 6873,
-    "sourceLines": 1440572,
+    "testFiles": 6885,
+    "sourceLines": 1440832,
     "workspaceEdges": 273,
     "moduleEdges": 20628,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 28,
+    "testsWithoutTypecheck": 29,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1124
   },
@@ -314,7 +314,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 115,
-      "testFiles": 27,
+      "testFiles": 28,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 667,
-      "testFiles": 882,
+      "testFiles": 883,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 882
+          "testFiles": 883
         }
       ]
     },
@@ -429,7 +429,7 @@
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
       "sourceFiles": 626,
-      "testFiles": 435,
+      "testFiles": 436,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 435
+          "testFiles": 436
         }
       ]
     },
@@ -456,7 +456,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 48,
+      "testFiles": 49,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 48
+          "testFiles": 49
         }
       ]
     },
@@ -492,7 +492,7 @@
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
       "sourceFiles": 24,
-      "testFiles": 47,
+      "testFiles": 48,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -507,7 +507,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 47
+          "testFiles": 48
         }
       ]
     },
@@ -633,7 +633,7 @@
       "name": "@wrongstack/loom",
       "dir": "packages/loom",
       "sourceFiles": 57,
-      "testFiles": 20,
+      "testFiles": 21,
       "workspaceDependencies": [
         "@wrongstack/primitives"
       ],
@@ -646,7 +646,7 @@
         {
           "path": "packages/loom/tsconfig.test.json",
           "error": null,
-          "testFiles": 20
+          "testFiles": 21
         }
       ]
     },
@@ -677,7 +677,7 @@
       "name": "@wrongstack/mcp",
       "dir": "packages/mcp",
       "sourceFiles": 77,
-      "testFiles": 130,
+      "testFiles": 131,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -691,7 +691,7 @@
         {
           "path": "packages/mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 130
+          "testFiles": 131
         }
       ]
     },
@@ -809,7 +809,7 @@
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
       "sourceFiles": 342,
-      "testFiles": 69,
+      "testFiles": 70,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -828,7 +828,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 69
+          "testFiles": 70
         }
       ]
     },
@@ -996,7 +996,7 @@
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
       "sourceFiles": 45,
-      "testFiles": 69,
+      "testFiles": 70,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 69
+          "testFiles": 70
         }
       ]
     },
@@ -1225,7 +1225,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 830,
-      "testFiles": 629,
+      "testFiles": 630,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1251,7 +1251,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 629
+          "testFiles": 630
         }
       ]
     },
@@ -1282,7 +1282,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 377,
-      "testFiles": 484,
+      "testFiles": 485,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1318,7 +1318,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 484
+          "testFiles": 485
         }
       ]
     },
@@ -1326,7 +1326,7 @@
       "name": "@wrongstack/worktree",
       "dir": "packages/worktree",
       "sourceFiles": 10,
-      "testFiles": 13,
+      "testFiles": 14,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -1340,7 +1340,7 @@
         {
           "path": "packages/worktree/tsconfig.test.json",
           "error": null,
-          "testFiles": 13
+          "testFiles": 14
         }
       ]
     },
@@ -3262,6 +3262,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/provider-key-replace.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/provider-oauth-catalog.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -11019,6 +11025,12 @@
         ]
       },
       {
+        "file": "packages/codebase/tests/background-indexer-state-isolation.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/codebase/tests/bm25-snippet-radius.test.ts",
         "projects": [
           "root-node"
@@ -14140,6 +14152,12 @@
       },
       {
         "file": "packages/core/tests/execution/compaction-core.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/execution/compaction-dedup-savings.test.ts",
         "projects": [
           "root-node"
         ]
@@ -18069,6 +18087,12 @@
         ]
       },
       {
+        "file": "packages/fleet/tests/acp-permission-bridge-security.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/fleet/tests/acp-permission-multi-location-abort.test.ts",
         "projects": [
           "root-node"
@@ -18580,6 +18604,12 @@
       },
       {
         "file": "packages/goal/tests/phase-verification-record.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/phase-verify-gate-brain-fallback.test.ts",
         "projects": [
           "root-node"
         ]
@@ -21123,6 +21153,12 @@
         ]
       },
       {
+        "file": "packages/loom/tests/lease-journal-invariants.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/loom/tests/library.test.ts",
         "projects": [
           "root-node"
@@ -21304,6 +21340,12 @@
       },
       {
         "file": "packages/mcp/tests/client-http-catalog-callbacks.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/client-http-close-ownership.test.ts",
         "projects": [
           "root-node"
         ]
@@ -24364,6 +24406,12 @@
       },
       {
         "file": "packages/project-surfaces/tests/loom-library-store.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/loom-run-selection.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -27820,6 +27868,12 @@
       },
       {
         "file": "packages/sage/tests/wrongmemory-worktree.integration.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sdd/tests/auto-executor-stop-retry.test.ts",
         "projects": [
           "root-node"
         ]
@@ -35931,6 +35985,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/auto-healer-dispose-drain.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/auto-healer-nan-options.test.ts",
         "projects": [
           "root-node"
@@ -39957,6 +40017,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/components/oauth-alias-draft.test.tsx",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/components/oauth-login-section.test.tsx",
         "projects": [
           "webui-jsdom"
@@ -42477,6 +42543,12 @@
         ]
       },
       {
+        "file": "packages/worktree/tests/remove-one-slug-ownership.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/worktree/tests/windows-drive-case.test.ts",
         "projects": [
           "root-node"
@@ -42743,6 +42815,13 @@
       },
       {
         "file": "packages/codebase/tests/background-indexer-lifecycle.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
+        "file": "packages/codebase/tests/background-indexer-state-isolation.test.ts",
         "runtimeProjects": [
           "root-node"
         ],
@@ -44087,7 +44166,7 @@
     },
     {
       "file": "packages/codebase/src/background-indexer.ts",
-      "lines": 726,
+      "lines": 732,
       "relativeImports": 17
     },
     {
@@ -44307,7 +44386,7 @@
     },
     {
       "file": "packages/toolflow/src/compact-signature.ts",
-      "lines": 737,
+      "lines": 736,
       "relativeImports": 0
     },
     {

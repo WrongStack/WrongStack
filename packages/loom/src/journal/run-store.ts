@@ -121,14 +121,15 @@ export class RunStore {
     const text = await readTextOrNull(path.join(this.runDir(runId), 'events.jsonl'));
     if (!text) return [];
     const out: LoomEvent[] = [];
+    const hasTrailingNewline = text.endsWith('\n');
     const lines = text.split('\n');
     lines.forEach((line, i) => {
       if (!line.trim()) return;
       try {
         out.push(JSON.parse(line) as LoomEvent);
       } catch {
-        // Only a torn LAST line (crash mid-append) is tolerated.
-        if (i < lines.length - 2)
+        // Only a torn LAST line (crash mid-append, no trailing newline) is tolerated.
+        if (hasTrailingNewline || i < lines.length - 1)
           throw new LoomError('parse', `Corrupt journal line ${i + 1} in run ${runId}`);
       }
     });

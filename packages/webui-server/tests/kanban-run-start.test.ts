@@ -113,4 +113,22 @@ describe('kanban.run.start', () => {
     });
     expect(h.goalMessages).toEqual([]);
   });
+
+  it('does not leave a stale bindGoalNext when PhaseGraphBuilder.fromTaskGraph fails', async () => {
+    const h = await setup();
+    const orig = PhaseGraphBuilder.fromTaskGraph;
+    PhaseGraphBuilder.fromTaskGraph = async () => {
+      throw new Error('Cycle detected in task graph');
+    };
+    try {
+      await h.run({ boardId: h.boardId, engine: 'goal' });
+    } finally {
+      PhaseGraphBuilder.fromTaskGraph = orig;
+    }
+    expect(h.bound).toEqual([]);
+    expect(h.sent.at(-1)).toEqual({
+      type: 'kanban.run.start',
+      payload: { success: false, error: 'Cycle detected in task graph' },
+    });
+  });
 });

@@ -49,6 +49,16 @@ export async function checkInspectionLayout(browser, base, output, errors) {
           await check('short inspection control', () =>
             fit(panel.locator('header').first(), 'short inspection header'),
           );
+          await check('HTML export presents a localized download action', async () => {
+            const download = panel.getByRole('link', { name: l.exportHtml, exact: true });
+            await expect(download).toBeVisible();
+            await expect(download).toHaveAttribute('title', l.exportHtmlHint);
+            await expect(download).toHaveAttribute(
+              'href',
+              '/api/sessions/inspection-short/export?format=html',
+            );
+            await expect(download).toHaveAttribute('download', 'session-inspection-s.html');
+          });
           await check('metric icons retain their dimensions', async () => {
             const widths = await panel
               .locator('.grid-cols-2')

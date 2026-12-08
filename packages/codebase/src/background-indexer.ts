@@ -174,7 +174,13 @@ export function onIndexStateChange(listener: IndexStateListener): () => void {
 
 function emitState() {
   const state = getIndexState();
-  for (const l of _listeners) l(state);
+  for (const l of [..._listeners]) {
+    try {
+      l(state);
+    } catch {
+      /* listeners are best-effort */
+    }
+  }
 }
 
 // Server lifecycle changes are part of index state even while no indexing job
@@ -345,9 +351,9 @@ export async function runStartupIndex(opts: {
 
   _activeIndexRuns += 1;
   _indexing = true;
-  emitState();
 
   try {
+    emitState();
     let result: IndexResult;
     try {
       result = await runIndexPass(opts);

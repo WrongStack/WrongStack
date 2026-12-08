@@ -102,7 +102,11 @@ export async function closeClient(self: MCPClientInternals): Promise<void> {
   self.serverRequests.dispose();
   // Awaited so close() resolves only once the transport has released its
   // connection pool and aborted its in-flight requests.
-  await Promise.allSettled([self.sseTransport?.close(), self.httpTransport?.close()]);
+  const sse = self.sseTransport;
+  const http = self.httpTransport;
+  self.sseTransport = undefined;
+  self.httpTransport = undefined;
+  await Promise.allSettled([sse?.close(), http?.close()]);
   self.state = 'disconnected';
 }
 

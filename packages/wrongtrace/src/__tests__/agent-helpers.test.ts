@@ -171,6 +171,47 @@ describe('getCrossAgentRisk', () => {
     expect(r.reasons[0]).toMatch(/no expiry/);
   });
 
+  it('reports a live foreign lock without waiting on friction', async () => {
+    const base = stubWith({
+      fileHealth: {
+        health_score: 100,
+        is_fragile: false,
+        recent_thrashing_count: 0,
+        is_locked: true,
+        lock_owner: 'agent-x',
+        lock_reason: 'active refactor',
+      },
+    });
+    const wt: WrongTraceClient = {
+      ...base,
+      getFrictionMatrix: () => new Promise<never>(() => undefined),
+    };
+    let settled: Awaited<ReturnType<typeof getCrossAgentRisk>> | undefined;
+    void getCrossAgentRisk(wt, 'src/foo.ts', 50, 'this-session').then((value) => {
+      settled = value;
+    });
+    for (let tick = 0; tick < 10; tick++) await Promise.resolve();
+    expect(settled, 'live lock verdict must not await the friction matrix').toBeDefined();
+    expect(settled?.band).toBe('locked');
+    expect(settled?.risk).toBe(100);
+    expect(settled?.reasons.join(' ')).toContain('locked by agent-x');
+  });
+
+  it('exempts a live lock owned by the caller and still scores it', async () => {
+    const wt = stubWith({
+      fileHealth: {
+        health_score: 100,
+        is_fragile: false,
+        recent_thrashing_count: 0,
+        is_locked: true,
+        lock_owner: 'this-session',
+      },
+    });
+    const r = await getCrossAgentRisk(wt, 'src/foo.ts', 50, 'this-session');
+    expect(r.band).not.toBe('locked');
+    expect(r.reasons.join(' ')).toMatch(/own lock held.*exempted/);
+  });
+
   it('escalates fragile files to band:fragile', async () => {
     const wt = stubWith({
       fileHealth: {

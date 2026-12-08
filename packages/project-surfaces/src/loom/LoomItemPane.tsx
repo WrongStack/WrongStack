@@ -6,7 +6,7 @@ import type {
   LoomResultView,
 } from '@wrongstack/webui-protocol';
 import { Copy, Download, History, Pencil, Save, Trash2, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSurfaceHost } from '../host';
 import { displayLocale, useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
@@ -63,12 +63,18 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
   const [copyId, setCopyId] = useState('');
   const [writeToken, setWriteToken] = useState<string | null>(null);
   const [historyToken, setHistoryToken] = useState<string | null>(null);
+  const historyHeadingId = useId();
+  const historyHeadingRef = useRef<HTMLHeadingElement>(null);
   const [exportToken, setExportToken] = useState<string | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
   const result = useResult(writeToken);
   const historyReply = useLoomReply(historyToken);
   const history =
     historyReply?.type === 'loom.history' ? (historyReply.payload as LoomHistoryView) : null;
+  const historyError =
+    historyReply?.type === 'loom.error'
+      ? (historyReply.payload as { message: string }).message
+      : null;
   const exportReply = useLoomReply(exportToken);
 
   useEffect(() => {
@@ -110,10 +116,18 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
   }, [kind, draft.text]);
 
   if (draft.loadError) {
-    return <p className="p-3 text-destructive text-sm">{draft.loadError}</p>;
+    return (
+      <p role="alert" className="p-3 wrap-anywhere text-sm text-destructive">
+        {draft.loadError}
+      </p>
+    );
   }
   if (draft.text === null) {
-    return <p className="p-3 text-muted-foreground text-sm">{t('loom.loading')}</p>;
+    return (
+      <p role="status" className="p-3 text-sm text-muted-foreground">
+        {t('loom.loading')}
+      </p>
+    );
   }
   const text = draft.text;
   const readOnly = !draft.editable;
@@ -140,18 +154,27 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
     );
   };
   const revision = history?.revisions.find((r) => r.hash === viewing);
+  const readHistory = () => {
+    if (draft.tier === 'bundled') return;
+    setHistoryToken(requestLoom('loom.item.history', { kind, tier: draft.tier, id: draft.id }));
+    historyHeadingRef.current?.scrollIntoView({ block: 'start' });
+    historyHeadingRef.current?.focus({ preventScroll: true });
+  };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2" data-testid="loom-item">
-      <header className="flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold text-base">
+    <div
+      className="@container flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-y-auto overscroll-contain"
+      data-testid="loom-item"
+    >
+      <header className="flex shrink-0 flex-wrap items-center gap-2">
+        <h2 className="min-w-0 wrap-anywhere text-base font-semibold">
           {itemRef}
           {draft.dirty ? <span className="ml-1 text-warning">•</span> : null}
         </h2>
         <span className="rounded bg-muted px-2 py-0.5 text-muted-foreground text-xs">
           {t(`loom.library.kind.${kind}`)}
         </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2 pointer-coarse:[&_button]:min-h-11">
           {kind === 'pipeline' ? (
             <Button size="sm" variant="outline" onClick={() => onOpen({ edit: { ref: itemRef } })}>
               <Pencil className="h-3.5 w-3.5" />
@@ -169,8 +192,9 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
             </Button>
           ) : null}
           <input
-            className={cn(INPUT_CLASS, 'h-9 w-36 font-mono text-xs')}
+            className={cn(INPUT_CLASS, 'h-9 w-36 max-w-full font-mono text-xs pointer-coarse:h-11')}
             placeholder={t('loom.editor.copyId')}
+            aria-label={t('loom.editor.copyId')}
             value={copyId}
             onChange={(e) => setCopyId(e.target.value.trim().toLowerCase())}
           />
@@ -205,15 +229,7 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
           ) : null}
           {!readOnly ? (
             <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setHistoryToken(
-                    requestLoom('loom.item.history', { kind, tier: draft.tier, id: draft.id }),
-                  )
-                }
-              >
+              <Button size="sm" variant="outline" onClick={readHistory}>
                 <History className="h-3.5 w-3.5" />
                 {t('loom.library.history')}
               </Button>
@@ -231,7 +247,7 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
           ) : null}
           <button
             type="button"
-            className="p-1 text-muted-foreground hover:text-foreground"
+            className="inline-flex min-w-8 items-center justify-center rounded px-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-w-11"
             aria-label={t('loom.editor.close')}
             onClick={onClose}
           >
@@ -242,7 +258,7 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
       {result || draft.result ? (
         <p
           className={cn(
-            'text-xs',
+            'shrink-0 wrap-anywhere text-xs',
             (result ?? draft.result)?.ok ? 'text-success' : 'text-destructive',
           )}
         >
@@ -259,7 +275,7 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
         </p>
       ) : null}
       {errors.length ? (
-        <ul className="rounded-md border border-destructive/40 bg-destructive/5 px-2 py-1 text-xs">
+        <ul className="shrink-0 rounded-md border border-destructive/40 bg-destructive/5 px-2 py-1 wrap-anywhere text-xs">
           {errors.map((e) => (
             <li key={`${e.path}:${e.message}`}>
               <span className="font-mono">{e.path}</span> {e.message}
@@ -267,12 +283,12 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
           ))}
         </ul>
       ) : null}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex min-h-[320px] flex-col gap-2 overflow-auto">
+      <div className="grid min-w-0 flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] gap-2 @3xl:min-h-0 @3xl:auto-rows-fr @3xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+        <div className="flex min-h-80 min-w-0 flex-col gap-2 @3xl:overflow-auto">
           {kind === 'profile' && values ? (
             <fieldset
               disabled={readOnly}
-              className="grid grid-cols-1 gap-3 rounded-lg border border-border/60 p-3 md:grid-cols-2"
+              className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-lg border border-border/60 p-3 wrap-anywhere @3xl:grid-cols-2"
             >
               {PROFILE_FIELDS.map((spec) => (
                 <FieldEditor
@@ -291,7 +307,7 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
               ))}
             </fieldset>
           ) : null}
-          <div className="min-h-[240px] flex-1">
+          <div className="min-h-80 min-w-0 flex-1">
             <CodeText
               value={text}
               onChange={(next) => draft.setText(next)}
@@ -300,21 +316,33 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
             />
           </div>
         </div>
-        <aside className="min-h-0 overflow-auto rounded-lg border border-border/60 p-3 text-xs">
+        <aside
+          aria-labelledby={historyHeadingId}
+          className="min-h-0 min-w-0 rounded-lg border border-border/60 p-3 wrap-anywhere text-xs @3xl:overflow-auto"
+        >
+          <h3
+            ref={historyHeadingRef}
+            id={historyHeadingId}
+            tabIndex={-1}
+            className="mb-2 scroll-mt-2 rounded-sm font-semibold tracking-wide text-muted-foreground uppercase focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {t('loom.library.revisions')}
+          </h3>
           {history ? (
             <div className="flex flex-col gap-2">
-              <h3 className="font-semibold text-muted-foreground uppercase tracking-wide">
-                {t('loom.library.revisions')}
-              </h3>
               {history.revisions.length === 0 ? (
                 <p className="text-muted-foreground">{t('loom.library.noRevisions')}</p>
               ) : null}
               {history.revisions.map((rev) => (
-                <div key={`${rev.hash}:${rev.savedAt}`} className="flex items-center gap-2">
+                <div
+                  key={`${rev.hash}:${rev.savedAt}`}
+                  className="flex min-w-0 flex-wrap items-center gap-2"
+                >
                   <button
                     type="button"
+                    aria-pressed={viewing === rev.hash}
                     className={cn(
-                      'flex-1 rounded px-1 py-0.5 text-left font-mono hover:bg-accent/60',
+                      'min-w-0 flex-1 rounded px-1 py-1 text-left wrap-anywhere font-mono hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11',
                       viewing === rev.hash && 'bg-accent',
                     )}
                     onClick={() => setViewing(viewing === rev.hash ? null : rev.hash)}
@@ -328,7 +356,7 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
                   {rev.hash !== draft.base ? (
                     <button
                       type="button"
-                      className="text-primary hover:underline disabled:opacity-50"
+                      className="shrink-0 rounded px-1 text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 pointer-coarse:min-h-11"
                       disabled={!available}
                       onClick={() =>
                         setWriteToken(
@@ -353,6 +381,25 @@ export function LoomItemPane({ kind, itemRef, available, onClose, onOpen }: Prop
                 </>
               ) : null}
             </div>
+          ) : historyError !== null ? (
+            <div className="space-y-2">
+              <p role="alert" className="text-destructive">
+                {historyError}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="pointer-coarse:min-h-11"
+                onClick={readHistory}
+              >
+                {t('common:action.retry')}
+              </Button>
+            </div>
+          ) : historyToken ? (
+            <p role="status" className="text-muted-foreground">
+              {t('loom.loading')}
+            </p>
           ) : (
             <p className="text-muted-foreground">
               {readOnly ? t('loom.library.bundledHint') : t('loom.library.historyHint')}

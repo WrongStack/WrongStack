@@ -104,7 +104,7 @@ useSessionStore.getState().setEnv({ projectName: 'WrongStack', cwd: 'D:/Codebox/
 useLocalPrefs.getState().set({ chromeLevel: 'calm' });
 const params = new URLSearchParams(location.search);
 if (params.has('views')) {
-  for (const type of ['specs.list', 'specs.detail', 'loom.state', 'loom.run.snapshot', 'loom.pipeline']) client.on(type, WS_HANDLERS[type]);
+  for (const type of ['specs.list', 'specs.detail', 'loom.state', 'loom.run.snapshot', 'loom.pipeline', 'loom.item', 'loom.history', 'loom.triggers', 'loom.error']) client.on(type, WS_HANDLERS[type]);
 }
 if (params.has('changes-review')) {
   for (const type of ['git.changes', 'git.diff']) client.on(type, WS_HANDLERS[type]);

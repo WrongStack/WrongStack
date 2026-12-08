@@ -1095,7 +1095,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core",
       "sourceFiles": 82,
-      "sourceLines": 17782
+      "sourceLines": 17803
     },
     {
       "directory": "design",
@@ -1109,7 +1109,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime pilot candidate after R2/R3",
       "sourceFiles": 112,
-      "sourceLines": 31648
+      "sourceLines": 31656
     },
     {
       "directory": "extension",

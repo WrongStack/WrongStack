@@ -222,7 +222,7 @@ export class AutoExecutor {
         }
 
         const failError = new Error(result.error ?? 'Task failed');
-        if (result.retry && retryCount < maxRetries) {
+        if (!this.stopped && result.retry && retryCount < maxRetries) {
           retryCount++;
           this.retryMap.set(task.id, retryCount);
           this.opts.tracker.updateNodeStatus(task.id, 'pending');
@@ -234,7 +234,7 @@ export class AutoExecutor {
         return { result, retries: retryCount };
       } catch (error) {
         const errObj = error instanceof Error ? error : new Error(String(error));
-        if (retryCount < maxRetries) {
+        if (!this.stopped && retryCount < maxRetries) {
           retryCount++;
           this.retryMap.set(task.id, retryCount);
           this.opts.tracker.updateNodeStatus(task.id, 'pending');

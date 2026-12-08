@@ -37,6 +37,14 @@ function tailscaleCommand(): string {
   return installed && existsSync(installed) ? installed : 'tailscale';
 }
 
+function addressKey(address: string): string {
+  // The daemon and the OS can use different valid spellings of the same IPv6 address.
+  // A scoped address cannot be parsed as a URL host.
+  return isIP(address) === 6 && !address.includes('%')
+    ? new URL(`http://[${address}]`).hostname
+    : address.toLowerCase();
+}
+
 export async function detectLaunchTailscale(
   getStatus: () => Promise<string> = () => readStatus(tailscaleCommand()),
   getInterfaces: typeof networkInterfaces = networkInterfaces,
@@ -52,7 +60,7 @@ export async function detectLaunchTailscale(
       .filter(({ address, internal }) => !internal && isIP(address))
       .map(({ address }) => ({ name, address })),
   );
-  const local = new Set(interfaces.map(({ address }) => address.toLowerCase()));
+  const local = new Set(interfaces.map(({ address }) => addressKey(address)));
   const observed = interfaces
     .filter(({ name, address }) => {
       if (!/^tailscale(?:\b|\d)/i.test(name)) return false;
@@ -85,7 +93,7 @@ export async function detectLaunchTailscale(
     // for binding, but it does not prove a live connection to the tailnet.
   }
 
-  const bindable = addresses.filter((address) => local.has(address.toLowerCase()));
+  const bindable = addresses.filter((address) => local.has(addressKey(address)));
   const bindAddress = bindable.find((address) => isIP(address) === 4) ?? bindable[0];
   return { state, addresses, ...(bindAddress ? { bindAddress } : {}) };
 }

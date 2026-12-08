@@ -55,7 +55,7 @@
       "relativeImports": 4
     },
     "packages/codebase/src/background-indexer.ts": {
-      "lines": 726,
+      "lines": 732,
       "relativeImports": 17
     },
     "packages/codebase/src/infra-parser.ts": {
@@ -231,7 +231,7 @@
       "relativeImports": 12
     },
     "packages/toolflow/src/compact-signature.ts": {
-      "lines": 737,
+      "lines": 736,
       "relativeImports": 0
     },
     "packages/tools/src/bash-kill-guard.ts": {

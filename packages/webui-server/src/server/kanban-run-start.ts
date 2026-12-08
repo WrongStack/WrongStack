@@ -81,8 +81,6 @@ export function createKanbanRunStart(
       if (!exported) return failRun(`Board not found: ${boardId}`);
       if (exported.graph.nodes.size === 0) return failRun('Board has no tasks to run');
       if (engine === 'goal') {
-        // Launch-from-board: the next Goal projection reuses THIS board for phase 0.
-        deps.kanbanRunMirror?.bindGoalNext(boardId);
         const graph = await PhaseGraphBuilder.fromTaskGraph(exported.graph, {
           title: exported.board.title,
           description: exported.board.description ?? exported.board.title,
@@ -120,6 +118,9 @@ export function createKanbanRunStart(
             }),
           };
         });
+        // Launch-from-board: bind only after phase graph build succeeds so a
+        // build failure cannot leave a stale binding for a later unrelated Goal.
+        deps.kanbanRunMirror?.bindGoalNext(boardId);
         await deps.goalHandler.handleMessage(ws, {
           type: 'goal.start',
           payload: {

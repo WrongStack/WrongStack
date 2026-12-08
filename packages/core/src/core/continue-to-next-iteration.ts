@@ -85,8 +85,14 @@ export function parseContinueDirective(text: string): ContinueDirective {
   // a marker anywhere in the last 2 KB will still be detected, and a
   // marker *before* that range is by definition not the directive
   // (the model is supposed to end its response with the marker).
+  //
+  // The window opens on a line start, never at an arbitrary offset: with the
+  // `m` flag, `^` also matches the start of the scanned string (see
+  // `lineStartAt`).
   const tail =
-    text.length <= DIRECTIVE_SCAN_WINDOW ? text : text.slice(text.length - DIRECTIVE_SCAN_WINDOW);
+    text.length <= DIRECTIVE_SCAN_WINDOW
+      ? text
+      : text.slice(lineStartAt(text, text.length - DIRECTIVE_SCAN_WINDOW));
 
   let match: RegExpExecArray | null;
   let lastDirective: ContinueDirective = 'none';
@@ -113,6 +119,21 @@ export function parseContinueDirective(text: string): ContinueDirective {
  * scan misses nothing in practice.
  */
 const DIRECTIVE_SCAN_WINDOW = 2_048;
+
+/**
+ * Offset of the start of the line that contains `index`, so that a scan begun
+ * there treats `index` as a line start only when it really is one.
+ *
+ * Slicing the scan window at an arbitrary offset made `^` (multiline) match at
+ * the window's first character, which read the remainder of a cut line as a
+ * whole one: when the window opened inside `Reply with [continue]`, that inline
+ * marker was taken for a directive, so an autonomous run continued — or, for
+ * `[done]`, stopped — on prose. Opening the window on the line's real start
+ * keeps every `^` position honest and still finds a marker the window opens on.
+ */
+function lineStartAt(text: string, index: number): number {
+  return text.lastIndexOf('\n', index - 1) + 1;
+}
 
 /** Meta key used to communicate the directive from tool → agent loop. */
 const META_KEY = '_autonomousContinue';

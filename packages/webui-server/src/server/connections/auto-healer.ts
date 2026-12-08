@@ -203,146 +203,142 @@ export function createAutoHealer(options: AutoHealerOptions): AutoHealer {
     if (ticking) return snapshot(); // single-flight: never run two ticks concurrently
 
     ticking = true;
-    try {
-      const report = await collect();
-      const now = Date.now();
-      const projectRoot = options.projectRoot();
-      const indexDir = options.indexDir();
+    const run = (async (): Promise<AutoHealSnapshot> => {
+      try {
+        const report = await collect();
+        const now = Date.now();
+        const projectRoot = options.projectRoot();
+        const indexDir = options.indexDir();
 
-      for (const service of report.services) {
-        // Once disposed, never start (or wait to authorize) another restart.
-        if (disposed) break;
-        const state = stateFor(service.id);
+        for (const service of report.services) {
+          // Once disposed, never start (or wait to authorize) another restart.
+          if (disposed) break;
+          const state = stateFor(service.id);
 
-        // A service back to non-error (manual restart, respawn on use, or a
-        // transient fault) re-arms the watchdog: clear the failure streak.
-        if (service.status !== 'error') {
-          state.consecutiveFailures = 0;
-          state.escalated = false;
-          continue;
-        }
-
-        if (!RESTARTABLE_SERVICE_IDS.has(service.id) || service.control === 'none') {
-          continue;
-        }
-        if (state.lastAttemptAt !== null && now - state.lastAttemptAt < cooldownMs) continue;
-        if (state.consecutiveFailures >= maxAttempts) {
-          state.escalated = true;
-          options.logger?.warn?.(
-            `[AutoHeal] ${service.id} left to manual intervention after ${state.consecutiveFailures} failed auto-restart(s): ${state.lastMessage ?? 'unknown'}`,
-          );
-          continue;
-        }
-        if (state.inFlight) continue;
-
-        const authorization = await authorizeWebUIAction(
-          options.trustBoundary,
-          {
-            capability: 'connections.service.restart',
-            subject: { kind: 'process', id: `${service.id}@${projectRoot}` },
-            risk: 'elevated',
-            cwd: projectRoot,
-            metadata: { transport: 'auto-heal', serviceId: service.id, action: 'restart' },
-          },
-          options.logger,
-        );
-        // Disposal can begin while the authorization await was pending;
-        // never start (or emit) a new restart once shutdown has begun.
-        if (disposed) break;
-        if (!authorization.allowed) {
-          state.lastAttemptAt = now;
-          state.lastMessage = `refused by policy: ${authorization.reason}`;
-          emitStatus({
-            serviceId: service.id,
-            phase: 'refused',
-            message: `refused by policy: ${authorization.reason}`,
-            attempt: state.consecutiveFailures + 1,
-          });
-          options.logger?.warn?.(
-            `[AutoHeal] ${service.id} restart refused by policy: ${authorization.reason}`,
-          );
-          continue;
-        }
-
-        state.inFlight = true;
-        const attempt = state.consecutiveFailures + 1;
-        emitStatus({
-          serviceId: service.id,
-          phase: 'restarting',
-          message: `Auto-restarting ${service.id}`,
-          attempt,
-        });
-        try {
-          const result = await execute(service.id, 'restart', projectRoot, indexDir);
-          state.consecutiveFailures = result.success ? 0 : state.consecutiveFailures + 1;
-          state.lastSuccess = result.success;
-          state.lastMessage = result.message;
-          emitStatus({
-            serviceId: service.id,
-            phase: result.success ? 'restarted' : 'failed',
-            message: result.message,
-            attempt,
-          });
-          if (!result.success && state.consecutiveFailures >= maxAttempts) {
-            state.escalated = true;
-            emitStatus({
-              serviceId: service.id,
-              phase: 'escalated',
-              message: `left to manual intervention after ${state.consecutiveFailures} failed auto-restart(s): ${result.message}`,
-              attempt,
-            });
-            options.logger?.warn?.(
-              `[AutoHeal] ${service.id} escalated after ${state.consecutiveFailures} failed auto-restart(s): ${result.message}`,
-            );
+          // A service back to non-error (manual restart, respawn on use, or a
+          // transient fault) re-arms the watchdog: clear the failure streak.
+          if (service.status !== 'error') {
+            state.consecutiveFailures = 0;
+            state.escalated = false;
+            continue;
           }
-          options.logger?.[result.success ? 'info' : 'warn']?.(
-            `[AutoHeal] ${service.id} auto-restart ${result.success ? 'succeeded' : 'failed'}: ${result.message}`,
-          );
-        } catch (error) {
-          state.consecutiveFailures += 1;
-          state.lastSuccess = false;
-          state.lastMessage = errMessage(error);
-          emitStatus({
-            serviceId: service.id,
-            phase: 'failed',
-            message: state.lastMessage,
-            attempt,
-          });
+
+          if (!RESTARTABLE_SERVICE_IDS.has(service.id) || service.control === 'none') {
+            continue;
+          }
+          if (state.lastAttemptAt !== null && now - state.lastAttemptAt < cooldownMs) continue;
           if (state.consecutiveFailures >= maxAttempts) {
             state.escalated = true;
+            options.logger?.warn?.(
+              `[AutoHeal] ${service.id} left to manual intervention after ${state.consecutiveFailures} failed auto-restart(s): ${state.lastMessage ?? 'unknown'}`,
+            );
+            continue;
+          }
+          if (state.inFlight) continue;
+
+          const authorization = await authorizeWebUIAction(
+            options.trustBoundary!,
+            {
+              capability: 'connections.service.restart',
+              subject: { kind: 'process', id: `${service.id}@${projectRoot}` },
+              risk: 'elevated',
+              cwd: projectRoot,
+              metadata: { transport: 'auto-heal', serviceId: service.id, action: 'restart' },
+            },
+            options.logger,
+          );
+          // Disposal can begin while the authorization await was pending;
+          // never start (or emit) a new restart once shutdown has begun.
+          if (disposed) break;
+          if (!authorization.allowed) {
+            state.lastAttemptAt = now;
+            state.lastMessage = `refused by policy: ${authorization.reason}`;
             emitStatus({
               serviceId: service.id,
-              phase: 'escalated',
-              message: `left to manual intervention after ${state.consecutiveFailures} failed auto-restart(s): ${state.lastMessage}`,
-              attempt,
+              phase: 'refused',
+              message: `refused by policy: ${authorization.reason}`,
+              attempt: state.consecutiveFailures + 1,
             });
             options.logger?.warn?.(
-              `[AutoHeal] ${service.id} escalated after ${state.consecutiveFailures} failed auto-restart(s): ${state.lastMessage}`,
+              `[AutoHeal] ${service.id} restart refused by policy: ${authorization.reason}`,
             );
+            continue;
           }
-          options.logger?.warn?.(
-            `[AutoHeal] ${service.id} auto-restart threw: ${state.lastMessage}`,
-          );
-        } finally {
-          state.lastAttemptAt = Date.now();
-          state.inFlight = false;
+
+          state.inFlight = true;
+          const attempt = state.consecutiveFailures + 1;
+          emitStatus({
+            serviceId: service.id,
+            phase: 'restarting',
+            message: `Auto-restarting ${service.id}`,
+            attempt,
+          });
+          try {
+            const result = await execute(service.id, 'restart', projectRoot, indexDir);
+            state.consecutiveFailures = result.success ? 0 : state.consecutiveFailures + 1;
+            state.lastSuccess = result.success;
+            state.lastMessage = result.message;
+            emitStatus({
+              serviceId: service.id,
+              phase: result.success ? 'restarted' : 'failed',
+              message: result.message,
+              attempt,
+            });
+            if (!result.success && state.consecutiveFailures >= maxAttempts) {
+              state.escalated = true;
+              emitStatus({
+                serviceId: service.id,
+                phase: 'escalated',
+                message: `left to manual intervention after ${state.consecutiveFailures} failed auto-restart(s): ${result.message}`,
+                attempt,
+              });
+              options.logger?.warn?.(
+                `[AutoHeal] ${service.id} escalated after ${state.consecutiveFailures} failed auto-restart(s): ${result.message}`,
+              );
+            }
+            options.logger?.[result.success ? 'info' : 'warn']?.(
+              `[AutoHeal] ${service.id} auto-restart ${result.success ? 'succeeded' : 'failed'}: ${result.message}`,
+            );
+          } catch (error) {
+            state.consecutiveFailures += 1;
+            state.lastSuccess = false;
+            state.lastMessage = errMessage(error);
+            emitStatus({
+              serviceId: service.id,
+              phase: 'failed',
+              message: state.lastMessage,
+              attempt,
+            });
+            if (state.consecutiveFailures >= maxAttempts) {
+              state.escalated = true;
+              emitStatus({
+                serviceId: service.id,
+                phase: 'escalated',
+                message: `left to manual intervention after ${state.consecutiveFailures} failed auto-restart(s): ${state.lastMessage}`,
+                attempt,
+              });
+              options.logger?.warn?.(
+                `[AutoHeal] ${service.id} escalated after ${state.consecutiveFailures} failed auto-restart(s): ${state.lastMessage}`,
+              );
+            }
+            options.logger?.warn?.(
+              `[AutoHeal] ${service.id} auto-restart threw: ${state.lastMessage}`,
+            );
+          } finally {
+            state.lastAttemptAt = Date.now();
+            state.inFlight = false;
+          }
         }
+
+        lastTickAt = Date.now();
+      } catch (error) {
+        options.logger?.warn?.(`[AutoHeal] health collect failed: ${errMessage(error)}`);
+      } finally {
+        ticking = false;
       }
-
-      lastTickAt = Date.now();
-    } catch (error) {
-      options.logger?.warn?.(`[AutoHeal] health collect failed: ${errMessage(error)}`);
-    } finally {
-      ticking = false;
-    }
-    return snapshot();
-  }
-
-  /** Run a tick and remember it so `dispose()` can drain it. */
-  function runTick(): void {
-    if (!enabled || disposed || running === false || ticking) return;
-    const pending = tick();
-    const tracked: Promise<unknown> = pending.then(
+      return snapshot();
+    })();
+    const tracked: Promise<unknown> = run.then(
       () => undefined,
       () => undefined,
     );
@@ -350,6 +346,13 @@ export function createAutoHealer(options: AutoHealerOptions): AutoHealer {
     void tracked.finally(() => {
       if (inFlightTick === tracked) inFlightTick = null;
     });
+    return run;
+  }
+
+  /** Run a tick on the interval schedule. */
+  function runTick(): void {
+    if (!enabled || disposed || running === false || ticking) return;
+    void tick();
   }
 
   function stopInternal(): void {
@@ -378,17 +381,22 @@ export function createAutoHealer(options: AutoHealerOptions): AutoHealer {
       // daemon cannot hang the process teardown forever.
       const pending = inFlightTick;
       if (pending) {
-        await Promise.race([
-          pending,
-          new Promise<void>((resolve) => {
-            const t = setTimeout(resolve, 30_000);
-            // Referenced timeouts keep the Node process alive; hosts bound
-            // their disposal window tighter than our drain deadline (the CLI
-            // embedded host allows ~5s), so this safety net must never
-            // outlive the process it is failing to drain.
-            t.unref?.();
-          }),
-        ]);
+        let drainTimer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([
+            pending,
+            new Promise<void>((resolve) => {
+              drainTimer = setTimeout(resolve, 30_000);
+              // Referenced timeouts keep the Node process alive; hosts bound
+              // their disposal window tighter than our drain deadline (the CLI
+              // embedded host allows ~5s), so this safety net must never
+              // outlive the process it is failing to drain.
+              drainTimer.unref?.();
+            }),
+          ]);
+        } finally {
+          if (drainTimer !== undefined) clearTimeout(drainTimer);
+        }
       }
       disposed = true;
     },

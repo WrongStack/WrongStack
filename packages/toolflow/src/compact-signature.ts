@@ -267,15 +267,18 @@ export function formatToolCatalogSignatures(
 }
 
 function formatParam(
-  tool: Pick<Tool, 'inputSchema'>,
+  tool: Pick<Tool, 'inputSchema'> & {
+    toolflow?: ToolFlowToolOptions | undefined;
+    codemode?: ToolFlowToolOptions | undefined;
+  },
   maxDepth: number,
   maxProperties: number,
 ): string {
+  const effectiveSchema = resolveToolFlowOptions(tool)?.inputSchema ?? tool.inputSchema;
   const hasProps =
-    tool.inputSchema?.properties !== undefined &&
-    Object.keys(tool.inputSchema.properties).length > 0;
-  const hasRequired = (tool.inputSchema?.required?.length ?? 0) > 0;
-  const inputType = schemaToCompactType(tool.inputSchema, 0, maxDepth, maxProperties);
+    effectiveSchema?.properties !== undefined && Object.keys(effectiveSchema.properties).length > 0;
+  const hasRequired = (effectiveSchema?.required?.length ?? 0) > 0;
+  const inputType = schemaToCompactType(effectiveSchema, 0, maxDepth, maxProperties);
   return hasProps
     ? `input${hasRequired ? '' : '?'}: ${inputType}`
     : 'input?: Record<string, unknown>';
@@ -287,15 +290,13 @@ function formatParam(
  * and typed `tools.data` shortcuts for tools declaring `outputSchema`.
  */
 export function formatToolFlowDeclarations(
-  tools: readonly Pick<
-    Tool,
-    'name' | 'inputSchema' | 'outputSchema' | 'description' | 'mutating'
-  >[],
+  tools: readonly ToolWithFlowOptions[],
   opts: CompactSignatureOptions = {},
 ): string {
+  const visible = visibleToolFlowTools(tools);
   const maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
   const maxProperties = opts.maxProperties ?? DEFAULT_MAX_PROPERTIES;
-  const allNames = new Set(tools.map((t) => t.name));
+  const allNames = new Set(visible.map((t) => t.name));
   const occupiedTop = new Set<string>([...RESERVED_HELPERS, ...allNames]);
 
   const topLines: string[] = [
@@ -306,8 +307,8 @@ export function formatToolFlowDeclarations(
     '  describe(name: string): unknown;',
   ];
 
-  const namespaces = new Map<string, Array<{ method: string; tool: (typeof tools)[number] }>>();
-  for (const tool of tools) {
+  const namespaces = new Map<string, Array<{ method: string; tool: (typeof visible)[number] }>>();
+  for (const tool of visible) {
     const parsed = splitNamespace(tool.name);
     if (parsed && !occupiedTop.has(parsed.namespace)) {
       let bucket = namespaces.get(parsed.namespace);
@@ -337,7 +338,7 @@ export function formatToolFlowDeclarations(
   }
 
   // Typed `tools.data` surface for tools declaring `outputSchema`.
-  const structured = tools.filter((t) => t.outputSchema !== undefined);
+  const structured = visible.filter((t) => t.outputSchema !== undefined);
   if (structured.length > 0) {
     const structuredNames = new Set(structured.map((t) => t.name));
     const occupiedData = new Set<string>([...RESERVED_FN_PROPS, ...structuredNames]);
@@ -384,7 +385,7 @@ export function formatToolFlowDeclarations(
 
   const declarations = ['declare const tools: {', ...topLines, '};'];
 
-  const byName = new Map(tools.map((t) => [t.name, t]));
+  const byName = new Map(visible.map((t) => [t.name, t]));
   const jevTool = byName.get('jev');
   const llmTool = byName.get('llm');
   const councilTool = byName.get('council');
@@ -398,16 +399,14 @@ export function formatToolFlowDeclarations(
       );
     }
     if (llmTool) {
-      const llmInputType = schemaToCompactType(llmTool.inputSchema, 0, maxDepth, maxProperties);
+      const llmSchema = resolveToolFlowOptions(llmTool)?.inputSchema ?? llmTool.inputSchema;
+      const llmInputType = schemaToCompactType(llmSchema, 0, maxDepth, maxProperties);
       modelLines.push(`  complete(input: string | ${llmInputType}): Promise<unknown>;`);
     }
     if (councilTool) {
-      const councilInputType = schemaToCompactType(
-        councilTool.inputSchema,
-        0,
-        maxDepth,
-        maxProperties,
-      );
+      const councilSchema =
+        resolveToolFlowOptions(councilTool)?.inputSchema ?? councilTool.inputSchema;
+      const councilInputType = schemaToCompactType(councilSchema, 0, maxDepth, maxProperties);
       modelLines.push(`  council(input: string | ${councilInputType}): Promise<unknown>;`);
     }
     declarations.push('declare const models: {', ...modelLines, '};');

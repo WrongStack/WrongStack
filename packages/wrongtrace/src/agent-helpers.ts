@@ -66,14 +66,17 @@ export async function getCrossAgentRisk(
   }
 
   const health = await wt.getFileHealth(path);
-  const friction = await wt.getFrictionMatrix(frictionLimit);
 
   if (health?.is_locked) {
+    // A live foreign lock is decided by file health alone. Fetching the
+    // unrelated friction matrix first let a slow endpoint consume the
+    // caller's hook budget and turn a hard block into a fail-open verdict.
     // Self-owner exemption: a live lock claimed by THIS session is not a
     // foreign conflict. The acquire happens in preToolUse, so a retry or a
     // leaked own lock must fall through to health scoring instead of
     // hard-blocking the session's own edit path.
     if (selfOwner !== undefined && health.lock_owner === selfOwner) {
+      const friction = await wt.getFrictionMatrix(frictionLimit);
       const exempted = await scoreFromHealth(path, health, friction);
       exempted.reasons.unshift(`own lock held (owner ${selfOwner}) — exempted`);
       return exempted;
@@ -87,6 +90,7 @@ export async function getCrossAgentRisk(
     // so a dead lock can never block an edit forever.
     if (hasExpiry && expiresAt <= Date.now()) {
       // fall through to normal scoring below; note the stale lock.
+      const friction = await wt.getFrictionMatrix(frictionLimit);
       const staleReason = `stale lock ignored (expired at ${health.lock_expires_at})`;
       const base = await scoreFromHealth(path, health, friction);
       base.reasons.unshift(staleReason);
@@ -106,6 +110,7 @@ export async function getCrossAgentRisk(
     };
   }
 
+  const friction = await wt.getFrictionMatrix(frictionLimit);
   if (health) {
     return scoreFromHealth(path, health, friction);
   }

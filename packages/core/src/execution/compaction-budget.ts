@@ -324,14 +324,22 @@ export function dedupStaleReads(
         if (isElidedResultContent(b.content)) continue;
         const tokens = estimateToolResultTokens(b.content);
         if (tokens < 1) continue;
-        saved += tokens;
+        const receipt = `[stale read of ${key} — superseded by a later read; see session log]`;
+        const receiptTokens = estimateToolResultTokens(receipt);
+        // Same contract as the elision writers (eliseOldToolResults /
+        // elideMessageToolIo): never rewrite a result into something larger,
+        // and report `saved` as the NET delta. A tiny stale result (a
+        // near-empty file read) costs less than the fixed receipt, so
+        // collapsing it grew the prompt while reporting relief.
+        if (receiptTokens >= tokens) continue;
+        saved += tokens - receiptTokens;
         deduped++;
         newContent ??= m.content.slice();
         newContent[j] = {
           type: 'tool_result',
           tool_use_id: b.tool_use_id,
           ...(b.name !== undefined && { name: b.name }),
-          content: `[stale read of ${key} — superseded by a later read; see session log]`,
+          content: receipt,
           is_error: b.is_error,
         };
       }

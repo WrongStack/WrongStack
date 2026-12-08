@@ -293,7 +293,8 @@ export async function removeOne(
     if (ctx.handles.get(ownerId) === h) {
       ctx.handles.delete(ownerId);
     }
-    ctx.usedSlugs.delete(h.slug);
+    const slugStillLive = [...ctx.handles.values()].some((other) => other.slug === h.slug);
+    if (!slugStillLive) ctx.usedSlugs.delete(h.slug);
   }
   return { removed };
 }

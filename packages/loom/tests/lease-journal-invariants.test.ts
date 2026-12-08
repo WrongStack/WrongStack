@@ -1,0 +1,79 @@
+import { promises as fsp } from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { LoomError } from '../src/errors.js';
+import { RunStore } from '../src/journal/run-store.js';
+import { acquireLease } from '../src/locks/pid-lease.js';
+
+const dirs: string[] = [];
+
+afterEach(async () => {
+  while (dirs.length > 0) {
+    const dir = dirs.pop();
+    if (dir) await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
+
+describe('loom lease ownership and journal corruption invariants', () => {
+  it('fails closed on release when lease file is unwritten or replaced by a newer generation', async () => {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'loom-lease-reg-'));
+    dirs.push(dir);
+
+    const emptyRace = path.join(dir, 'empty.lock');
+    const releaseA = await acquireLease(emptyRace, 'owner-a', { pid: 11111, isAlive: () => false });
+    await fsp.writeFile(emptyRace, '');
+    await releaseA();
+    expect(
+      await fsp.stat(emptyRace).then(
+        () => true,
+        () => false,
+      ),
+    ).toBe(true);
+
+    const genRace = path.join(dir, 'gen.lock');
+    const releaseB = await acquireLease(genRace, 'same', { pid: 11111, isAlive: () => false });
+    await fsp.writeFile(
+      genRace,
+      JSON.stringify({ ownerId: 'same', pid: 11111, acquiredAt: Date.now() + 60_000 }),
+    );
+    await releaseB();
+    expect(
+      await fsp.stat(genRace).then(
+        () => true,
+        () => false,
+      ),
+    ).toBe(true);
+  });
+
+  it('rejects corrupt non-torn journal lines instead of silently dropping them', async () => {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'loom-journal-reg-'));
+    dirs.push(dir);
+    const store = new RunStore(dir);
+    const runId = 'lr_20261208000002_abcdef';
+    await fsp.mkdir(path.join(dir, runId, 'nodes'), { recursive: true });
+    const eventsPath = path.join(dir, runId, 'events.jsonl');
+
+    await fsp.writeFile(
+      eventsPath,
+      '{"seq":1,"type":"run.started","at":"2026-01-01T00:00:00Z"}\n{CORRUPT\n{"seq":3,"type":"run.finished","status":"succeeded","at":"2026-01-01T00:00:01Z"}',
+      'utf8',
+    );
+    await expect(store.events(runId)).rejects.toThrow(LoomError);
+
+    await fsp.writeFile(
+      eventsPath,
+      '{"seq":1,"type":"run.started","at":"2026-01-01T00:00:00Z"}\n{CORRUPT_COMPLETE\n',
+      'utf8',
+    );
+    await expect(store.events(runId)).rejects.toThrow(LoomError);
+
+    // Genuine torn final line (no trailing newline) remains tolerated.
+    await fsp.writeFile(
+      eventsPath,
+      '{"seq":1,"type":"run.started","at":"2026-01-01T00:00:00Z"}\n{"seq":2,"type":"node.sta',
+      'utf8',
+    );
+    expect(await store.events(runId)).toHaveLength(1);
+  });
+});

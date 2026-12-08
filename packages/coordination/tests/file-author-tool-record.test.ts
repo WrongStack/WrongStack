@@ -40,6 +40,56 @@ describe('recording the leader’s file writes from tool.executed', () => {
     ]);
   });
 
+  it('records every declared write target of a patch', async () => {
+    const opts = options();
+    await recordToolFileAuthor(
+      opts,
+      {
+        name: 'patch',
+        ok: true,
+        input: {
+          patch:
+            '--- a/src/patched.ts\n+++ b/src/patched.ts\n@@ -1 +1 @@\n-old\n+new\n--- a/src/second.ts\n+++ b/src/second.ts\n@@ -1 +1 @@\n-old\n+new\n',
+        },
+        writeTargets: ['src/patched.ts', 'src/second.ts', 'src/patched.ts'],
+      },
+      's2',
+    );
+    expect(
+      (await getFullLog(opts)).entries.map(({ filePath, action, agentId, sessionId }) => ({
+        filePath,
+        action,
+        agentId,
+        sessionId,
+      })),
+    ).toEqual([
+      { filePath: 'src/patched.ts', action: 'edit', agentId: 'leader', sessionId: 's2' },
+      { filePath: 'src/second.ts', action: 'edit', agentId: 'leader', sessionId: 's2' },
+    ]);
+  });
+
+  it('records the files argument of a replace call', async () => {
+    const opts = options();
+    await recordToolFileAuthor(
+      opts,
+      {
+        name: 'replace',
+        ok: true,
+        input: {
+          files: ['src/replaced.ts', 'src/other.ts', 'src/replaced.ts'],
+          pattern: 'old',
+          replacement: 'new',
+          dry_run: false,
+        },
+      },
+      's2',
+    );
+    expect((await getFullLog(opts)).entries.map((entry) => entry.filePath)).toEqual([
+      'src/replaced.ts',
+      'src/other.ts',
+    ]);
+  });
+
   it('ignores failed calls, tools that write nothing and calls without a path', async () => {
     const opts = options();
     expect(

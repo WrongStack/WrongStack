@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatToolCatalogSignatures,
+  formatToolFlowDeclarations,
   formatToolFlowNamespaceSummary,
   formatToolSignature,
   primeToolFlowApisForTask,
@@ -78,5 +79,12 @@ describe('ToolFlow / codemode per-tool options', () => {
 
     const dbOut = queryToolFlowApi(tools, 'db_query');
     expect(dbOut).toContain('Example: await tools.db.query({ sql: "SELECT 1" })');
+  });
+
+  it('applies hidden and inputSchema overrides in formatToolFlowDeclarations', () => {
+    const decls = formatToolFlowDeclarations(tools);
+    expect(decls).not.toContain('internal');
+    expect(decls).not.toContain('verboseDebug');
+    expect(decls).toContain('ref: string');
   });
 });

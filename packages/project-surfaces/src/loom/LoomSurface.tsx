@@ -446,6 +446,7 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
               />
             ) : openRun ? (
               <LoomRunView
+                key={openRun.snapshot.run.runId}
                 snapshot={openRun.snapshot}
                 view={openRun.view}
                 live={summary?.live ?? openRun.snapshot.run.live}

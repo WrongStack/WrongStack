@@ -52,8 +52,17 @@ export class MCPBackgroundCallRegistry {
     };
     this.records.set(id, record);
     if (this.records.size > MAX_RECORDS) {
-      const oldest = this.records.keys().next().value;
-      if (oldest !== undefined) this.records.delete(oldest);
+      let victim: string | undefined;
+      for (const [key, entry] of this.records) {
+        if (entry.status !== 'running') {
+          victim = key;
+          break;
+        }
+      }
+      if (victim === undefined) {
+        victim = this.records.keys().next().value;
+      }
+      if (victim !== undefined) this.records.delete(victim);
     }
     return record;
   }

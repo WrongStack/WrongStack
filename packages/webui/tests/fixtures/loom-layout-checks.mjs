@@ -6,10 +6,29 @@ const pipeline = 'workspace-documentation-review-'.repeat(5);
 const runId = 'docs-run-'.repeat(13);
 const pipelineRef = `bundled:${pipeline}`;
 const metadata = 'documentReviewMetadata'.repeat(5);
+const promptId = 'documentationreviewreference'.repeat(2);
+const promptRef = `user:${promptId}`;
+const priorText = 'documentationReference'.repeat(14);
+const historyError = 'Revision storage is temporarily unavailable.';
+const triggerRef = `user:${'documentationreviewreference'.repeat(2)}`;
+const schedule = 'documentation-schedule-fixture-'.repeat(8);
+const triggerError = 'Trigger status could not be read.';
 
 export async function checkLoom({ page, check, openView, width, theme, output }) {
   const restore = await page.evaluateHandle(
-    ({ pipeline, runId, pipelineRef, metadata }) => {
+    ({
+      pipeline,
+      runId,
+      pipelineRef,
+      metadata,
+      promptId,
+      promptRef,
+      priorText,
+      historyError,
+      triggerRef,
+      schedule,
+      triggerError,
+    }) => {
       const { client } = window.fixture;
       const send = client.send;
       const when = '2026-11-27T00:00:00Z';
@@ -28,6 +47,8 @@ export async function checkLoom({ page, check, openView, width, theme, output })
         events: [{ seq: 1, at: when, type: 'node.started', node: 'read-docs', attempt: 1 }],
         truncated: false,
       };
+      let historyRequests = 0;
+      let triggerRequests = 0;
       client.send = (message) => {
         if (message.type === 'loom.state.get') {
           queueMicrotask(() =>
@@ -52,6 +73,13 @@ export async function checkLoom({ page, check, openView, width, theme, output })
                     ref: pipelineRef,
                     id: pipeline,
                     title: 'Documentation review',
+                  },
+                  {
+                    kind: 'prompt',
+                    tier: 'user',
+                    id: promptId,
+                    ref: promptRef,
+                    title: 'Documentation prompt',
                   },
                 ],
                 approvals: [],
@@ -80,6 +108,72 @@ export async function checkLoom({ page, check, openView, width, theme, output })
               },
             }),
           );
+        } else if (message.type === 'loom.item.get' && message.payload.ref === promptRef) {
+          queueMicrotask(() =>
+            client.emit({
+              type: 'loom.item',
+              payload: {
+                token: message.payload.token,
+                kind: 'prompt',
+                tier: 'user',
+                id: promptId,
+                ref: promptRef,
+                text: 'Review the documentation links.',
+                hash: 'a'.repeat(40),
+                editable: true,
+              },
+            }),
+          );
+        } else if (message.type === 'loom.item.history' && message.payload.id === promptId) {
+          historyRequests++;
+          const token = message.payload.token;
+          queueMicrotask(() =>
+            client.emit(
+              historyRequests === 1
+                ? { type: 'loom.error', payload: { token, message: historyError } }
+                : {
+                    type: 'loom.history',
+                    payload: {
+                      token,
+                      kind: 'prompt',
+                      tier: 'user',
+                      id: promptId,
+                      revisions: [{ hash: 'b'.repeat(40), savedAt: when, text: priorText }],
+                    },
+                  },
+            ),
+          );
+        } else if (message.type === 'loom.triggers.get') {
+          triggerRequests++;
+          const token = message.payload.token;
+          queueMicrotask(() =>
+            client.emit(
+              triggerRequests === 1
+                ? { type: 'loom.error', payload: { token, message: triggerError } }
+                : {
+                    type: 'loom.triggers',
+                    payload: {
+                      token,
+                      serve: { running: false },
+                      pipelines: [
+                        {
+                          ref: triggerRef,
+                          triggers: [
+                            {
+                              index: 0,
+                              kind: 'cron',
+                              summary: schedule,
+                              armed: true,
+                              stale: false,
+                              next: when,
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  },
+            ),
+          );
         } else {
           return send.call(client, message);
         }
@@ -89,7 +183,19 @@ export async function checkLoom({ page, check, openView, width, theme, output })
         client.send = send;
       };
     },
-    { pipeline, runId, pipelineRef, metadata },
+    {
+      pipeline,
+      runId,
+      pipelineRef,
+      metadata,
+      promptId,
+      promptRef,
+      priorText,
+      historyError,
+      triggerRef,
+      schedule,
+      triggerError,
+    },
   );
   try {
     const loom = await openView('loom');
@@ -241,6 +347,104 @@ export async function checkLoom({ page, check, openView, width, theme, output })
       await page.screenshot({
         animations: 'disabled',
         path: path.join(output, `loom-editor-settings-${theme}-${width}.png`),
+      });
+    });
+    if (await back.isVisible()) await back.press('Enter');
+    await loom.getByRole('tab', { name: 'Library', exact: true }).click();
+    const library = loom.getByTestId('loom-library');
+    await library.getByRole('button', { name: 'Prompts', exact: true }).click();
+    const search = library.getByRole('textbox', { name: 'Search title, id or tag' });
+    await search.fill('documentation');
+    const item = library.getByRole('button', { name: /Documentation prompt/ });
+    await item.press('Enter');
+    const detail = loom.getByTestId('loom-item');
+    await check('Loom library detail fits long item references', async () => {
+      const heading = detail.getByRole('heading', { name: promptRef, exact: true });
+      await expect(heading).toBeVisible();
+      const size = await heading.evaluate((el) => ({
+        width: el.clientWidth,
+        content: el.scrollWidth,
+      }));
+      const container = await detail.boundingBox();
+      const title = await heading.boundingBox();
+      assert(
+        container &&
+          title &&
+          title.x + title.width <= container.x + container.width + 1 &&
+          size.content <= size.width + 1,
+        'Item reference fits without clipping',
+      );
+    });
+    await check(
+      'Loom library history focuses revisions, reports failures and retries',
+      async () => {
+        await detail.getByRole('button', { name: 'History', exact: true }).press('Enter');
+        const revisions = detail.getByRole('complementary', { name: 'Revisions' });
+        const heading = revisions.getByRole('heading', { name: 'Revisions' });
+        await expect(heading).toBeFocused();
+        await expect(revisions.getByRole('alert')).toHaveText(historyError);
+        await revisions.getByRole('button', { name: 'Retry', exact: true }).press('Enter');
+        await expect(heading).toBeFocused();
+        await expect(revisions.getByRole('alert')).toHaveCount(0);
+        const revision = revisions.getByRole('button', { name: /^bbbbbbbb/ });
+        await revision.press('Enter');
+        await expect(revision).toHaveAttribute('aria-pressed', 'true');
+        const line = revisions.getByText(priorText, { exact: false });
+        const size = await line.evaluate((el) => ({
+          width: el.clientWidth,
+          content: el.scrollWidth,
+        }));
+        assert(size.content <= size.width + 1, 'Revision diff wraps long lines');
+        await line.scrollIntoViewIfNeeded();
+        await page.screenshot({
+          animations: 'disabled',
+          path: path.join(output, `loom-library-history-${theme}-${width}.png`),
+        });
+        if (await back.isVisible()) {
+          await back.press('Enter');
+          await expect(item).toBeFocused();
+          await expect(search).toHaveValue('documentation');
+        }
+      },
+    );
+    if (await back.isVisible()) await back.press('Enter');
+    await loom.getByRole('tab', { name: 'Triggers', exact: true }).click();
+    const triggers = loom.getByTestId('loom-triggers');
+    await check(
+      'Loom Triggers reports a failed read without claiming the service stopped',
+      async () => {
+        await expect(
+          triggers.getByText('wstack loom serve is not running', { exact: true }),
+        ).toHaveCount(0);
+        await expect(triggers.getByRole('alert')).toHaveText(triggerError);
+        await expect(
+          triggers.getByRole('button', { name: 'Start serve', exact: true }),
+        ).toHaveCount(0);
+      },
+    );
+    await check('Loom Triggers refreshes and fits long schedule details', async () => {
+      const refresh = triggers.getByRole('button', { name: 'Refresh', exact: true });
+      await refresh.press('Enter');
+      await expect(triggers.getByRole('alert')).toHaveCount(0);
+      await expect(
+        triggers.getByText('wstack loom serve is not running', { exact: true }),
+      ).toBeVisible();
+      const summary = triggers.getByText(schedule, { exact: true });
+      await expect(summary).toBeVisible();
+      const size = await summary.evaluate((el) => ({
+        width: el.clientWidth,
+        content: el.scrollWidth,
+      }));
+      const box = await summary.boundingBox();
+      assert(
+        box && box.x >= 0 && box.x + box.width <= width + 1 && size.content <= size.width + 1,
+        'Schedule details fit without horizontal scrolling',
+      );
+      await expect(triggers.getByText(/^next /)).toBeVisible();
+      await summary.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        animations: 'disabled',
+        path: path.join(output, `loom-triggers-${theme}-${width}.png`),
       });
     });
   } finally {

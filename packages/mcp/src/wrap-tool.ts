@@ -134,9 +134,11 @@ export function wrapMCPTool(
           throw new Error(errText || `MCP tool "${qualifiedName}" failed`);
         }
         ok = true;
-        const images = extractMcpToolImages(res.content);
-        if (images.length > 0) {
-          stageToolCallImages(ctx, opts?.toolUseId, images);
+        if (!backgrounded) {
+          const images = extractMcpToolImages(res.content);
+          if (images.length > 0) {
+            stageToolCallImages(ctx, opts?.toolUseId, images);
+          }
         }
         return renderMcpToolResult(mcpTool, res);
       };

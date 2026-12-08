@@ -255,8 +255,16 @@ export function createWebuiShutdown(res: WebuiShutdownResources): () => void {
     if (started) return;
     started = true;
     log('[WebUI] Shutting down...');
-    res.abortInFlight();
-    res.unsubscribeEvents();
+    try {
+      res.abortInFlight();
+    } catch (err) {
+      debug(`[webui-server] abortInFlight failed: ${err}`);
+    }
+    try {
+      res.unsubscribeEvents();
+    } catch (err) {
+      debug(`[webui-server] unsubscribeEvents failed: ${err}`);
+    }
 
     void (async () => {
       if (res.stopOwnedChildren) {
