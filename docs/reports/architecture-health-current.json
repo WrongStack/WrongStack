@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T08:48:30.759Z",
+  "generatedAt": "2026-12-08T08:56:12.295Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6957,
-    "testFiles": 6868,
-    "sourceLines": 1437938,
+    "sourceFiles": 6958,
+    "testFiles": 6869,
+    "sourceLines": 1438109,
     "workspaceEdges": 273,
-    "moduleEdges": 20604,
+    "moduleEdges": 20606,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -676,8 +676,8 @@
     {
       "name": "@wrongstack/mcp",
       "dir": "packages/mcp",
-      "sourceFiles": 76,
-      "testFiles": 129,
+      "sourceFiles": 77,
+      "testFiles": 130,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -691,7 +691,7 @@
         {
           "path": "packages/mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 129
+          "testFiles": 130
         }
       ]
     },
@@ -21280,6 +21280,12 @@
       },
       {
         "file": "packages/mcp/tests/authorization.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/background-calls.test.ts",
         "projects": [
           "root-node"
         ]

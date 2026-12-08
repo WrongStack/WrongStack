@@ -7,6 +7,12 @@ import {
 import { createSandboxMcpGate } from '@wrongstack/core/sandbox';
 import { ToolCapabilities } from '@wrongstack/core/security';
 import { mcpQualifiedToolName } from '@wrongstack/core/utils';
+import {
+  defaultMcpBackgroundCalls,
+  type MCPBackgroundCallRecord,
+  type MCPBackgroundCallRegistry,
+  resolveMcpAutoBackgroundMs,
+} from './background-calls.js';
 import type { MCPClient } from './client.js';
 import type { MCPTool, ToolCallResult } from './contracts.js';
 import type { ElicitationRequester } from './elicitation.js';
@@ -51,6 +57,15 @@ export interface MCPToolCallObserver {
   ): void;
 }
 
+export interface MCPToolBackgroundOptions {
+  /** Move calls exceeding this duration (ms) to the background. Defaults to env (`WRONGSTACK_MCP_AUTO_BACKGROUND_MS`). */
+  autoBackgroundMs?: number | undefined;
+  /** Registry tracking backgrounded calls (defaults to `defaultMcpBackgroundCalls`). */
+  registry?: MCPBackgroundCallRegistry | undefined;
+  /** Optional callback fired when a backgrounded call finishes or fails. */
+  onBackgroundComplete?: ((record: MCPBackgroundCallRecord) => void) | undefined;
+}
+
 export function wrapMCPTool(
   serverName: string,
   mcpTool: MCPTool,
@@ -67,6 +82,7 @@ export function wrapMCPTool(
         signal?: AbortSignal,
       ) => Promise<ToolCallResult>)
     | undefined,
+  backgroundOpts?: MCPToolBackgroundOptions | undefined,
 ): Tool {
   // Sandbox gate (plan 28): MCP tool calls are DENIED under enforced tiers —
   // their effects run in the server process and cannot be routed (SDD
@@ -91,7 +107,8 @@ export function wrapMCPTool(
       const startedAt = Date.now();
       observer?.onStart(ctx);
       let ok = false;
-      try {
+      let backgrounded = false;
+      const runCall = async (): Promise<string> => {
         // For a dormant lazy server this spawns the process + handshakes before
         // the first call; for an eager server it resolves to the fixed client.
         const live = typeof client === 'function' ? await client() : client;
@@ -122,8 +139,61 @@ export function wrapMCPTool(
           stageToolCallImages(ctx, opts?.toolUseId, images);
         }
         return renderMcpToolResult(mcpTool, res);
+      };
+
+      const thresholdMs =
+        backgroundOpts?.autoBackgroundMs !== undefined
+          ? backgroundOpts.autoBackgroundMs
+          : resolveMcpAutoBackgroundMs();
+
+      try {
+        if (!Number.isFinite(thresholdMs) || thresholdMs <= 0) {
+          return await runCall();
+        }
+        const registry = backgroundOpts?.registry ?? defaultMcpBackgroundCalls;
+        const inFlight = runCall();
+        let bgTimer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          return await Promise.race([
+            inFlight,
+            new Promise<string>((resolve) => {
+              bgTimer = setTimeout(() => {
+                backgrounded = true;
+                const rec = registry.register({
+                  serverName,
+                  toolName: mcpTool.name,
+                  qualifiedName,
+                  startedAt,
+                });
+                void inFlight.then(
+                  (output) => {
+                    registry.complete(rec.id, output);
+                    observer?.onFinish({ durationMs: Date.now() - startedAt, ok: true }, ctx);
+                    const done = registry.get(rec.id);
+                    if (done) backgroundOpts?.onBackgroundComplete?.(done);
+                  },
+                  (err: unknown) => {
+                    const msg = err instanceof Error ? err.message : String(err);
+                    registry.fail(rec.id, msg);
+                    observer?.onFinish({ durationMs: Date.now() - startedAt, ok: false }, ctx);
+                    const done = registry.get(rec.id);
+                    if (done) backgroundOpts?.onBackgroundComplete?.(done);
+                  },
+                );
+                resolve(
+                  `MCP tool "${qualifiedName}" exceeded ${thresholdMs}ms and moved to background (callId: ${rec.id}). The call continues running in the background.`,
+                );
+              }, thresholdMs);
+              bgTimer.unref?.();
+            }),
+          ]);
+        } finally {
+          if (bgTimer) clearTimeout(bgTimer);
+        }
       } finally {
-        observer?.onFinish({ durationMs: Date.now() - startedAt, ok }, ctx);
+        if (!backgrounded) {
+          observer?.onFinish({ durationMs: Date.now() - startedAt, ok }, ctx);
+        }
       }
     },
   };

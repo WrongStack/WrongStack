@@ -48,6 +48,13 @@ export {
   registerMcpOAuthClient,
 } from './authorization-registration.js';
 export {
+  defaultMcpBackgroundCalls,
+  type MCPBackgroundCallRecord,
+  MCPBackgroundCallRegistry,
+  type MCPBackgroundCallStatus,
+  resolveMcpAutoBackgroundMs,
+} from './background-calls.js';
+export {
   MCPClient,
   type MCPClientOptions,
   type MCPListChangedListener,
