@@ -249,6 +249,7 @@
   margin-top: 1px;
 }
 .engine-workspace .failed-run {
+  margin-inline: var(--composer-inline);
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
@@ -265,6 +266,62 @@
 .engine-workspace .failed-run > div > span {
   color: var(--muted);
   font: 12px / 1.5 var(--user-font-code, Consolas, monospace);
+}
+/* Every card stacked between the transcript and the composer (notices, model fallback, provider
+   availability, schedules, plan, browser, approvals, a waiting question) sits in the composer's
+   column, so the stack reads as one edge instead of each card keeping its own side margin. */
+.engine-workspace
+  .session-leader-column
+  > :is(
+    .conversation-notices,
+    .fallback-picker,
+    .waiting-room,
+    .scheduled-jobs,
+    .session-todos,
+    .session-approval-queue,
+    .input-waiting-controls
+  ) {
+  width: auto;
+  max-width: none;
+  margin-inline: var(--composer-inline);
+}
+/* Above the transcript the same column holds: the find bar stays a full-width strip with its
+   controls on the column's edge, the pinned-messages list is a card like the plan, and the
+   saved-questions button sits at the column's start instead of the pane's corner. */
+.engine-workspace .session-leader-column > .editor-find-bar {
+  padding-inline: var(--composer-inline);
+}
+.engine-workspace .session-leader-column > .button {
+  align-self: flex-start;
+  margin: 8px var(--composer-inline) 0;
+}
+.engine-workspace .session-leader-column > .transcript-pins {
+  margin: 8px var(--composer-inline) 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-lg);
+  background: var(--raised);
+  font-size: 13px;
+}
+.transcript-pins > summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.transcript-pins > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.transcript-pins > div > .button:first-child {
+  flex: 1;
+  min-width: 0;
+  /* Block, not the button's flex row: a bare text node only ellipsizes in a block box. */
+  display: block;
+  overflow: hidden;
+  text-align: start;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .engine-workspace .waiting-room {
   border: 1px solid color-mix(in oklch, hsl(var(--ws-warning)) 45%, var(--border));

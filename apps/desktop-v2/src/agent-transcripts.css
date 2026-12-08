@@ -60,6 +60,11 @@
   flex: 1;
   min-height: 100px;
   max-height: none;
+  /* The transcript shares the composer's column: the same left edge, and a right edge that
+     leaves the always-reserved 10 px scrollbar out of the margin, so messages, the cards above
+     the composer and the composer itself end on one line. */
+  scrollbar-gutter: stable;
+  padding-inline: var(--composer-inline) max(0px, calc(var(--composer-inline) - 10px));
 }
 .session-agent-rail {
   display: flex;

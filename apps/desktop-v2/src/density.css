@@ -1,6 +1,6 @@
 /* Compact conversation density (Appearance): tighter messages and text, as the WebUI's compact view. */
 :root[data-density="compact"] .native-chat-messages {
-  padding: 14px;
+  padding-block: 14px;
 }
 :root[data-density="compact"] .chat-message {
   padding: 8px 0;

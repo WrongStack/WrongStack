@@ -3,9 +3,10 @@
 @import "./composer-acp.css";
 
 /* The composer's centred side margin, shared by the panels stacked above it so they line up
-   with it and the transcript (a narrow box, like a dialog, keeps 18 px). */
+   with it and the transcript (a narrow box, like a dialog, keeps 18 px). 850 px is the reading
+   column every transcript card already caps at, so the composer and its cards end on its edge. */
 :root {
-  --composer-inline: max(18px, calc((100% - 860px) / 2));
+  --composer-inline: max(18px, calc((100% - 850px) / 2));
 }
 
 .composer-effort-hint {
