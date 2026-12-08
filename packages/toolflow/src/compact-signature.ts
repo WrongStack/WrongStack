@@ -181,6 +181,41 @@ function truncateDescription(text: string | undefined): string {
   return `${singleLine.slice(0, end).trimEnd()}…`;
 }
 
+export interface ToolFlowToolOptions {
+  /** Override the tool description when rendered in ToolFlow (`api()`, declarations, priming). */
+  description?: string | undefined;
+  /** Optional compact inputSchema tailored for `tool_script` callers. */
+  inputSchema?: Tool['inputSchema'] | undefined;
+  /** One-line JavaScript usage example surfaced by `api("tool_name")`. */
+  example?: string | undefined;
+  /** Exclude this tool from ToolFlow discovery (`api()`, namespace index, task-priming). */
+  hidden?: boolean | undefined;
+}
+
+type ToolWithFlowOptions = Pick<
+  Tool,
+  'name' | 'inputSchema' | 'outputSchema' | 'description' | 'mutating'
+> & {
+  toolflow?: ToolFlowToolOptions | undefined;
+  codemode?: ToolFlowToolOptions | undefined;
+};
+
+function resolveToolFlowOptions(tool: {
+  toolflow?: ToolFlowToolOptions | undefined;
+  codemode?: ToolFlowToolOptions | undefined;
+}): ToolFlowToolOptions | undefined {
+  return tool.toolflow ?? tool.codemode;
+}
+
+function visibleToolFlowTools<
+  T extends {
+    toolflow?: ToolFlowToolOptions | undefined;
+    codemode?: ToolFlowToolOptions | undefined;
+  },
+>(tools: readonly T[]): T[] {
+  return tools.filter((tool) => resolveToolFlowOptions(tool)?.hidden !== true);
+}
+
 /**
  * Format a single tool into a compact TypeScript call signature.
  *
@@ -188,16 +223,17 @@ function truncateDescription(text: string | undefined): string {
  * `read(input: { path: string; offset?: number; limit?: number }): Promise<string> // data: { raw_text?: string; truncated?: boolean }`
  */
 export function formatToolSignature(
-  tool: Pick<Tool, 'name' | 'inputSchema' | 'outputSchema' | 'description' | 'mutating'>,
+  tool: ToolWithFlowOptions,
   opts: CompactSignatureOptions = {},
 ): string {
   const maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
   const maxProperties = opts.maxProperties ?? DEFAULT_MAX_PROPERTIES;
+  const flowOpts = resolveToolFlowOptions(tool);
+  const effectiveSchema = flowOpts?.inputSchema ?? tool.inputSchema;
   const hasProps =
-    tool.inputSchema?.properties !== undefined &&
-    Object.keys(tool.inputSchema.properties).length > 0;
-  const hasRequired = (tool.inputSchema?.required?.length ?? 0) > 0;
-  const inputType = schemaToCompactType(tool.inputSchema, 0, maxDepth, maxProperties);
+    effectiveSchema?.properties !== undefined && Object.keys(effectiveSchema.properties).length > 0;
+  const hasRequired = (effectiveSchema?.required?.length ?? 0) > 0;
+  const inputType = schemaToCompactType(effectiveSchema, 0, maxDepth, maxProperties);
   const param = hasProps
     ? `input${hasRequired ? '' : '?'}: ${inputType}`
     : 'input?: Record<string, unknown>';
@@ -211,7 +247,7 @@ export function formatToolSignature(
     tags.push('mutating');
   }
   if (opts.includeDescription) {
-    const desc = truncateDescription(tool.description);
+    const desc = truncateDescription(flowOpts?.description ?? tool.description);
     if (desc) tags.push(desc);
   }
   const suffix = tags.length > 0 ? ` // ${tags.join(' | ')}` : '';
@@ -222,13 +258,12 @@ export function formatToolSignature(
  * Format a catalog of tools into a compact multi-line signature block.
  */
 export function formatToolCatalogSignatures(
-  tools: readonly Pick<
-    Tool,
-    'name' | 'inputSchema' | 'outputSchema' | 'description' | 'mutating'
-  >[],
+  tools: readonly ToolWithFlowOptions[],
   opts: CompactSignatureOptions = {},
 ): string {
-  return tools.map((tool) => formatToolSignature(tool, opts)).join('\n');
+  return visibleToolFlowTools(tools)
+    .map((tool) => formatToolSignature(tool, opts))
+    .join('\n');
 }
 
 function formatParam(
@@ -388,7 +423,10 @@ export function formatToolFlowDeclarations(
 type ToolSummaryEntry = Pick<
   Tool,
   'name' | 'aliases' | 'inputSchema' | 'outputSchema' | 'description' | 'usageHint' | 'mutating'
->;
+> & {
+  toolflow?: ToolFlowToolOptions | undefined;
+  codemode?: ToolFlowToolOptions | undefined;
+};
 
 /**
  * Render an ultra-compact namespace index (~98% smaller than raw JSON Schema)
@@ -396,12 +434,13 @@ type ToolSummaryEntry = Pick<
  * `api("namespace")` or `api("query")` for exact signatures on demand.
  */
 export function formatToolFlowNamespaceSummary(tools: readonly ToolSummaryEntry[]): string {
-  const allNames = new Set(tools.map((t) => t.name));
+  const visible = visibleToolFlowTools(tools);
+  const allNames = new Set(visible.map((t) => t.name));
   const occupiedTop = new Set<string>([...RESERVED_HELPERS, ...allNames]);
   const namespaces = new Map<string, string[]>();
   const topLevel: string[] = [];
 
-  for (const tool of tools) {
+  for (const tool of visible) {
     const parsed = splitNamespace(tool.name);
     if (parsed && !occupiedTop.has(parsed.namespace)) {
       let bucket = namespaces.get(parsed.namespace);
@@ -418,7 +457,7 @@ export function formatToolFlowNamespaceSummary(tools: readonly ToolSummaryEntry[
   }
 
   const lines: string[] = [
-    `ToolFlow API (${tools.length} tools). Call api("namespace") or api("query") for exact signatures:`,
+    `ToolFlow API (${visible.length} tools). Call api("namespace") or api("query") for exact signatures:`,
   ];
   if (topLevel.length > 0) {
     lines.push(`- core (${topLevel.length}): ${topLevel.sort().join(', ')}`);
@@ -450,28 +489,29 @@ export function queryToolFlowApi(
   query?: string | readonly string[] | undefined,
   opts: CompactSignatureOptions = {},
 ): string {
+  const visible = visibleToolFlowTools(tools);
   const sigOpts: CompactSignatureOptions = { includeDescription: true, ...opts };
   if (query === undefined || (typeof query === 'string' && query.trim() === '')) {
-    return formatToolFlowNamespaceSummary(tools);
+    return formatToolFlowNamespaceSummary(visible);
   }
 
-  const allNames = new Set(tools.map((t) => t.name));
+  const allNames = new Set(visible.map((t) => t.name));
   const occupiedTop = new Set<string>([...RESERVED_HELPERS, ...allNames]);
 
   const matchOne = (raw: string): ToolSummaryEntry[] => {
     const q = raw.trim().toLowerCase();
     if (!q) return [];
     if (q === 'models') {
-      return tools.filter((t) => t.name === 'jev' || t.name === 'llm' || t.name === 'council');
+      return visible.filter((t) => t.name === 'jev' || t.name === 'llm' || t.name === 'council');
     }
-    const exact = tools.find(
+    const exact = visible.find(
       (t) =>
         t.name.toLowerCase() === q ||
         (t.aliases?.some((alias) => alias.toLowerCase() === q) ?? false),
     );
     if (exact) return [exact];
 
-    const nsMatches = tools.filter((t) => {
+    const nsMatches = visible.filter((t) => {
       const parsed = splitNamespace(t.name);
       return Boolean(
         parsed && !occupiedTop.has(parsed.namespace) && parsed.namespace.toLowerCase() === q,
@@ -479,10 +519,11 @@ export function queryToolFlowApi(
     });
     if (nsMatches.length > 0) return nsMatches;
 
-    return tools.filter(
+    return visible.filter(
       (t) =>
         t.name.toLowerCase().includes(q) ||
         (t.aliases?.some((alias) => alias.toLowerCase().includes(q)) ?? false) ||
+        (resolveToolFlowOptions(t)?.description?.toLowerCase().includes(q) ?? false) ||
         (t.description?.toLowerCase().includes(q) ?? false),
     );
   };
@@ -506,9 +547,13 @@ export function queryToolFlowApi(
 
   if (matched.length === 1 && !Array.isArray(query)) {
     const single = matched[0]!;
+    const flowOpts = resolveToolFlowOptions(single);
     const lines = [formatToolSignature(single, sigOpts)];
     if (single.usageHint) {
       lines.push(`Usage: ${single.usageHint.replace(/\s+/g, ' ').trim().slice(0, 240)}`);
+    }
+    if (flowOpts?.example) {
+      lines.push(`Example: ${flowOpts.example.replace(/\s+/g, ' ').trim().slice(0, 240)}`);
     }
     return lines.join('\n');
   }
@@ -570,6 +615,7 @@ export function primeToolFlowApisForTask(
   taskText: string,
   opts: PrimeToolFlowApisOptions = {},
 ): PrimedToolFlowApis {
+  const visible = visibleToolFlowTools(tools);
   const maxPrimed = Math.max(0, opts.maxPrimedTools ?? 8);
   const includeSummary = opts.includeNamespaceSummary !== false;
   const tokens = new Set(
@@ -581,7 +627,7 @@ export function primeToolFlowApisForTask(
 
   const scored: Array<{ tool: ToolSummaryEntry; score: number; ns?: string | undefined }> = [];
   if (tokens.size > 0 && maxPrimed > 0) {
-    for (const tool of tools) {
+    for (const tool of visible) {
       let score = 0;
       const lowerName = tool.name.toLowerCase();
       const parsed = splitNamespace(tool.name);

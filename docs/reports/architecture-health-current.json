@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T09:02:51.345Z",
+  "generatedAt": "2026-12-08T09:14:11.443Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6958,
-    "testFiles": 6869,
-    "sourceLines": 1438138,
+    "testFiles": 6871,
+    "sourceLines": 1438226,
     "workspaceEdges": 273,
     "moduleEdges": 20606,
     "nonCommandSlashImports": 0,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 671,
-      "testFiles": 776,
+      "testFiles": 777,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 776
+          "testFiles": 777
         }
       ]
     },
@@ -1092,7 +1092,7 @@
       "name": "@wrongstack/toolflow",
       "dir": "packages/toolflow",
       "sourceFiles": 6,
-      "testFiles": 4,
+      "testFiles": 5,
       "workspaceDependencies": [
         "@wrongstack/contracts"
       ],
@@ -1105,7 +1105,7 @@
         {
           "path": "packages/toolflow/tsconfig.test.json",
           "error": null,
-          "testFiles": 4
+          "testFiles": 5
         }
       ]
     },
@@ -9652,6 +9652,12 @@
       },
       {
         "file": "packages/cli/tests/slash-mailbox.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/slash-mcp-bg.test.ts",
         "projects": [
           "root-node"
         ]
@@ -29319,6 +29325,12 @@
         ]
       },
       {
+        "file": "packages/toolflow/tests/toolflow-codemode-options.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tools/tests/_concurrency.test.ts",
         "projects": [
           "root-node"
@@ -44275,6 +44287,11 @@
       "file": "packages/sage/src/types.ts",
       "lines": 708,
       "relativeImports": 12
+    },
+    {
+      "file": "packages/toolflow/src/compact-signature.ts",
+      "lines": 737,
+      "relativeImports": 0
     },
     {
       "file": "packages/tools/src/bash-kill-guard.ts",

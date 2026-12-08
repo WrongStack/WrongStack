@@ -226,6 +226,10 @@
       "lines": 708,
       "relativeImports": 12
     },
+    "packages/toolflow/src/compact-signature.ts": {
+      "lines": 737,
+      "relativeImports": 0
+    },
     "packages/tools/src/bash-kill-guard.ts": {
       "lines": 740,
       "relativeImports": 5
