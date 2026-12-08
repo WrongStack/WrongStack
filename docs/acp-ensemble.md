@@ -139,6 +139,13 @@ Integration levels:
 | `cursor` | Cursor | Community | experimental | `cursor-agent acp` |
 | `kimi` | Kimi Code CLI | Moonshot | native | `kimi acp` |
 
+For **Codex CLI** sign-in, enable device code login in your ChatGPT security
+settings or ask your workspace admin to enable it. The ACP sign-in action opens
+a terminal running `codex login --device-auth`. Open the URL printed there and
+enter the one-time code, then check `codex login status` on the same host.
+On a headless host, run the same command directly in your terminal.
+See [Codex authentication](https://learn.chatgpt.com/docs/auth#login-on-headless-devices).
+
 **Bundled fallback + live sync.** `agents.catalog.ts` is the *offline
 fallback*. The official [`agentclientprotocol/registry`](https://github.com/agentclientprotocol/registry)
 (hourly-updated, 37+ agents) is fetched on demand by `wstack acp sync` /

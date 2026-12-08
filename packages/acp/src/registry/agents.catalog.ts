@@ -118,7 +118,7 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
       fs: true,
     },
     integration: 'adapter',
-    loginCommand: 'codex login',
+    loginCommand: 'codex login --device-auth',
     install: {
       method: 'npm',
       command: 'npm',

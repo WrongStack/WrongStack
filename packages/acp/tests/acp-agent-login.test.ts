@@ -1,4 +1,4 @@
-import type { ChildProcess } from 'node:child_process';
+import type { ChildProcess, spawn } from 'node:child_process';
 import { describe, expect, it, vi } from 'vitest';
 import { launchAcpAgentLogin } from '../src/index.js';
 
@@ -45,5 +45,25 @@ describe('launchAcpAgentLogin', () => {
       expect.objectContaining({ detached: true, windowsHide: false }),
     );
     expect(unref).toHaveBeenCalledOnce();
+  });
+
+  it('starts Codex device-code sign-in from the ACP registry alias', () => {
+    const spawnProcess = vi.fn(() => ({ unref: vi.fn() }) as unknown as ChildProcess);
+
+    const result = launchAcpAgentLogin('codex-acp', {
+      platform: 'linux',
+      env: {},
+      live: null,
+      resolveCommandPath: (command) =>
+        ['codex', 'npx', 'x-terminal-emulator'].includes(command) ? `/usr/bin/${command}` : null,
+      spawnProcess: spawnProcess as typeof spawn,
+    });
+
+    expect(result).toMatchObject({ ok: true, command: 'codex login --device-auth' });
+    expect(spawnProcess).toHaveBeenCalledWith(
+      'x-terminal-emulator',
+      ['-e', '/usr/bin/codex', 'login', '--device-auth'],
+      expect.objectContaining({ detached: true }),
+    );
   });
 });
