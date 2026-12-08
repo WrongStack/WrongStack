@@ -228,19 +228,25 @@ const domainMethods = {
     this.send({ type: 'auth.oauth.list' });
   },
 
-  startOAuth(this: WsClientDomainHost, kind: string, providerId?: string) {
-    this.send({
+  startOAuth(this: WsClientDomainHost, kind: string, providerId?: string, attemptId?: string) {
+    return this.send({
       type: 'auth.oauth.start',
-      payload: providerId ? { kind, providerId } : { kind },
+      payload: { kind, ...(providerId ? { providerId } : {}), ...(attemptId ? { attemptId } : {}) },
     });
   },
 
-  submitOAuthCode(this: WsClientDomainHost, kind: string, input: string) {
-    this.send({ type: 'auth.oauth.code', payload: { kind, input } });
+  submitOAuthCode(this: WsClientDomainHost, kind: string, input: string, attemptId?: string) {
+    return this.send({
+      type: 'auth.oauth.code',
+      payload: { kind, input, ...(attemptId ? { attemptId } : {}) },
+    });
   },
 
-  cancelOAuth(this: WsClientDomainHost, kind: string) {
-    this.send({ type: 'auth.oauth.cancel', payload: { kind } });
+  cancelOAuth(this: WsClientDomainHost, kind: string, attemptId?: string) {
+    this.send({
+      type: 'auth.oauth.cancel',
+      payload: { kind, ...(attemptId ? { attemptId } : {}) },
+    });
   },
 
   hqStatus(this: WsClientDomainHost) {

@@ -34,6 +34,8 @@ interface JournalFilters {
 }
 
 const DEFAULT_LIMIT = 200;
+const FILTER_CONTROL =
+  'h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:h-11';
 /**
  * Categories the WebUI Prompt Journal surfaces. Per product scope, the page
  * is intentionally narrowed to ONLY the manually-entered user prompt
@@ -44,8 +46,8 @@ const DEFAULT_LIMIT = 200;
  * retries, clarify interactions, subagent delegations — is filtered out here
  * so the page stays strictly a record of what the user actually submitted.
  */
-const TRACKED_CATEGORIES: ReadonlySet<string> = new Set(['raw_user', 'refined_user']);
 const CATEGORY_ORDER = ['raw_user', 'refined_user'] as const;
+const TRACKED_CATEGORIES: ReadonlySet<string> = new Set(CATEGORY_ORDER);
 
 function categoryLabel(t: TFunction, category: string): string {
   return t(`activity:promptJournal.cat.${category}`, category);
@@ -131,26 +133,23 @@ export function PromptJournalView() {
     });
   };
 
-  const categories = useMemo(
-    () => CATEGORY_ORDER.filter((c) => entries.some((e) => e.category === c)),
-    [entries],
-  );
+  const hasFilters = Boolean(filters.category || filters.session.trim());
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
       {/* ── Header ── */}
-      <div className="ws-page-header border-b border-border/70">
+      <header className="ws-page-header border-b border-border/70">
         <PageMotif kind="library" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <ScrollText className="h-5 w-5 text-primary" />
-            <h1 className="">{t('activity:promptJournal.title')}</h1>
+            <ScrollText className="size-5 shrink-0 text-primary" />
+            <h1>{t('activity:promptJournal.title')}</h1>
           </div>
           <button
             type="button"
             onClick={load}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 pointer-coarse:min-h-11"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
             {t('activity:promptJournal.refresh')}
@@ -165,60 +164,60 @@ export function PromptJournalView() {
             </span>
           </div>
         )}
-      </div>
+      </header>
 
       {/* ── Filters ── */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-4 py-2 sm:px-6">
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,6rem)] gap-2 border-b border-border/70 px-4 py-3 sm:grid-cols-[minmax(0,11rem)_minmax(0,6rem)_minmax(0,18rem)] sm:px-6">
+        <label className="grid min-w-0 gap-1 text-xs text-muted-foreground">
           <span>{t('activity:promptJournal.filterCategory')}</span>
           <select
             value={filters.category}
             onChange={(e) => setFilters((f) => ({ ...f, category: e.target.value }))}
-            className="rounded border border-border bg-background px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-primary"
+            className={FILTER_CONTROL}
           >
             <option value="">{t('activity:promptJournal.filterAll')}</option>
-            {categories.map((c) => (
+            {CATEGORY_ORDER.map((c) => (
               <option key={c} value={c}>
                 {categoryLabel(t, c)}
               </option>
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span>{t('activity:promptJournal.filterSession')}</span>
-          <input
-            type="text"
-            value={filters.session}
-            onChange={(e) => setFilters((f) => ({ ...f, session: e.target.value }))}
-            placeholder="sess_…"
-            className="w-40 rounded border border-border bg-background px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-primary"
-          />
-        </label>
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <label className="grid min-w-0 gap-1 text-xs text-muted-foreground">
           <span>{t('activity:promptJournal.filterLimit')}</span>
           <select
             value={filters.limit}
             onChange={(e) => setFilters((f) => ({ ...f, limit: Number(e.target.value) }))}
-            className="rounded border border-border bg-background px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-primary"
+            className={FILTER_CONTROL}
           >
             <option value={50}>50</option>
             <option value={200}>200</option>
             <option value={1000}>1000</option>
           </select>
         </label>
+        <label className="col-span-2 grid min-w-0 gap-1 text-xs text-muted-foreground sm:col-span-1">
+          <span>{t('activity:promptJournal.filterSession')}</span>
+          <input
+            type="text"
+            value={filters.session}
+            onChange={(e) => setFilters((f) => ({ ...f, session: e.target.value }))}
+            placeholder="sess_…"
+            className={FILTER_CONTROL}
+          />
+        </label>
       </div>
 
       {/* ── Body ── */}
       <div className="min-h-0 flex-1 px-4 py-3 sm:px-6">
         {loading && (
-          <div className="py-10 text-center text-sm text-muted-foreground">
+          <div role="status" className="py-10 text-center text-sm text-muted-foreground">
             {t('activity:promptJournal.loading')}
           </div>
         )}
         {!loading && error && (
-          <div className="flex items-center justify-center gap-2 py-10 text-sm text-destructive">
-            <TriangleAlert className="h-4 w-4" />
-            {error}
+          <div role="alert" className="flex items-start gap-2 py-10 text-sm text-destructive">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            <span className="min-w-0 wrap-anywhere">{error}</span>
           </div>
         )}
         {!loading && !error && !enabled && (
@@ -227,14 +226,20 @@ export function PromptJournalView() {
           </div>
         )}
         {!loading && !error && enabled && grouped.length === 0 && (
-          <div className="py-10 text-center">
+          <div role="status" className="py-10 text-center">
             <FileText className="mx-auto h-8 w-8 text-muted-foreground/50" />
             <div className="mt-2 text-sm font-medium text-foreground">
-              {t('activity:promptJournal.emptyTitle')}
+              {t(
+                hasFilters
+                  ? 'activity:promptJournal.noMatches'
+                  : 'activity:promptJournal.emptyTitle',
+              )}
             </div>
-            <div className="mt-1 text-xs text-muted-foreground">
-              {t('activity:promptJournal.emptyHint')}
-            </div>
+            {!hasFilters && (
+              <div className="mt-1 text-xs text-muted-foreground">
+                {t('activity:promptJournal.emptyHint')}
+              </div>
+            )}
           </div>
         )}
         {!loading && !error && enabled && grouped.length > 0 && (
@@ -291,8 +296,9 @@ function JournalEntryCard({
     <li className="rounded-lg border border-border/70 bg-card/60">
       <button
         type="button"
+        aria-expanded={expanded}
         onClick={onToggle}
-        className="flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left hover:bg-accent/40"
+        className="flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left hover:bg-accent/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11"
       >
         {expanded ? (
           <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -301,32 +307,35 @@ function JournalEntryCard({
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-            <span className="tabular text-muted-foreground">{time}</span>
+            <span className="text-muted-foreground tabular-nums">{time}</span>
             <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
               {categoryLabel(t, entry.category)}
             </span>
-            <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
-              {entry.role}
+            <span className="text-[11px] text-muted-foreground tabular-nums">
+              ~{meta.tokenEstimate} {t('activity:promptJournal.tokens')}
             </span>
-            <span className="font-mono text-[11px] text-muted-foreground">{entry.sessionId}</span>
+            <span className="min-w-0 max-w-full wrap-anywhere font-mono text-[11px] text-muted-foreground">
+              {entry.sessionId}
+            </span>
           </div>
           {!expanded && preview && (
-            <div className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-xs text-foreground/80">
+            <div className="mt-1 line-clamp-2 wrap-anywhere whitespace-pre-wrap text-xs text-foreground/80">
               {preview}
             </div>
           )}
         </div>
-        <span className="shrink-0 text-[11px] tabular text-muted-foreground">
-          ~{meta.tokenEstimate} {t('activity:promptJournal.tokens')}
-        </span>
       </button>
 
       {expanded && (
-        <div className="border-t border-border/60 px-3 py-2 pl-9">
+        <div className="border-t border-border/60 px-3 py-2 sm:pl-9">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {t('activity:promptJournal.refinedBody')}
+            {t(
+              entry.category === 'raw_user'
+                ? 'activity:promptJournal.rawInput'
+                : 'activity:promptJournal.refinedBody',
+            )}
           </div>
-          <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/50 p-2 text-xs text-foreground">
+          <pre className="mt-1 max-h-72 overflow-y-auto rounded bg-muted/50 p-2 wrap-anywhere whitespace-pre-wrap text-xs text-foreground">
             {entry.content}
           </pre>
           {hasRefinedDiff && (
@@ -334,7 +343,7 @@ function JournalEntryCard({
               <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                 {t('activity:promptJournal.rawInput')}
               </div>
-              <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/30 p-2 text-xs text-muted-foreground">
+              <pre className="mt-1 max-h-40 overflow-y-auto rounded bg-muted/30 p-2 wrap-anywhere whitespace-pre-wrap text-xs text-muted-foreground">
                 {entry.rawContent}
               </pre>
             </div>

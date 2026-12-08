@@ -24,6 +24,7 @@ export function useProjectKit() {
   const sessionId = useActiveSessionId();
   const connected = useConfigStore((s) => s.wsConnected);
   const [generation, setGeneration] = useState(0);
+  const [detailGeneration, setDetailGeneration] = useState(0);
   const scope = `${sessionId ?? 'host'}:${connected}:${generation}`;
   const [selected, setSelected] = useState('');
   const [catalogState, setCatalog] = useState<{ scope: string; data: KitCatalog } | null>(null);
@@ -62,7 +63,7 @@ export function useProjectKit() {
           setDetailError({ scope, name: selected, text: error.message });
       });
     return () => controller.abort();
-  }, [catalog, scope, selected, sessionId]);
+  }, [catalog, detailGeneration, scope, selected, sessionId]);
   return {
     sessionId,
     selected,
@@ -74,5 +75,6 @@ export function useProjectKit() {
     detailError:
       detailError?.scope === scope && detailError.name === selected ? detailError.text : null,
     refresh: () => setGeneration((g) => g + 1),
+    retryDetail: () => setDetailGeneration((g) => g + 1),
   };
 }

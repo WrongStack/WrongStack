@@ -1,0 +1,53 @@
+{
+  "placeholder": "コマンド、セッション、設定を検索…",
+  "title": "コマンドパレット",
+  "noMatches": "「{{query}}」に一致する項目がありません",
+  "footer": {
+    "navigate": "↑↓ 移動",
+    "select": "↵ 選択",
+    "dismiss": "Esc 閉じる"
+  },
+  "cat": {
+    "Command": "コマンド",
+    "Session": "セッション",
+    "Theme": "テーマ",
+    "Tool": "ツール",
+    "Slash": "スラッシュコマンド"
+  },
+  "cmd": {
+    "help": "スラッシュコマンドを表示",
+    "tools": "ツール一覧を表示",
+    "memory": "メモリを表示",
+    "mailboxCompose": "メールボックスのメッセージを作成",
+    "skills": "スキル一覧を表示",
+    "diag": "ランタイム診断",
+    "stats": "セッション統計（トークン、キャッシュ、費用）",
+    "clear": "コンテキストを消去",
+    "clearHint": "セッション ID は保持し、メモリ内のコンテキストを消去します",
+    "new": "新しいセッション",
+    "newHint": "ディスク上にもメモリ内にも新しいセッションを作成します",
+    "compact": "コンテキストを圧縮",
+    "repairContext": "コンテキストを修復",
+    "repairContextHint": "対応する相手のないツールプロトコルブロックを削除します",
+    "export": "チャットを Markdown としてエクスポート",
+    "exportHtml": "チャットを HTML としてエクスポート",
+    "exportHtmlHint": "単独で利用でき、どのブラウザーでも開けます",
+    "history": "履歴パネルを開く",
+    "settings": "設定を開く",
+    "model": "プロバイダーまたはモデルを変更",
+    "themeLight": "テーマ：ライト",
+    "themeDark": "テーマ：ダーク",
+    "themeSystem": "テーマ：システム設定に従う",
+    "compactToggle": "コンパクト表示を切り替え",
+    "soundOn": "完了音：オン — オフにする",
+    "soundOff": "完了音：オフ — オンにする",
+    "soundHint": "実行が完了すると通知音を鳴らします",
+    "goalOpen": "目標ビューを開く",
+    "autoOn": "自律モード：オン — オフにする",
+    "autoOff": "自律モード：オフ — オンにする",
+    "autoHint": "フェーズの自律実行を切り替えます",
+    "goalStop": "目標の実行を停止",
+    "resume": "再開：{{title}}",
+    "emptyTitle": "（空）"
+  }
+}

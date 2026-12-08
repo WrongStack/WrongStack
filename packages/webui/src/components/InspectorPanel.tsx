@@ -247,30 +247,30 @@ export function InspectorPanel() {
           event.preventDefault();
           document.querySelector<HTMLElement>('[data-testid="inspector-trigger"]')?.focus();
         }}
-        className="flex w-[calc(100vw-3rem)] max-w-none flex-col gap-0 overflow-hidden border-l border-border/80 bg-card/96 p-0 shadow-[-24px_0_64px_-36px_hsl(var(--shadow-color)/0.65)] backdrop-blur-xl sm:w-[min(680px,48vw)] sm:max-w-[680px]"
+        className="@container/inspector flex w-[calc(100vw-3rem)] max-w-none flex-col gap-0 overflow-hidden border-l border-border/80 bg-card/96 p-0 shadow-[-24px_0_64px_-36px_hsl(var(--shadow-color)/0.65)] backdrop-blur-xl sm:w-[min(680px,48vw)] sm:max-w-[680px]"
       >
         {inspectorTarget?.kind === 'task' ? (
           <>
-            <SheetHeader className="relative gap-1 border-b border-border/70 bg-muted/20 px-4 py-3 pr-12">
-              <div className="flex items-center gap-2">
+            <SheetHeader className="relative gap-1 border-b border-border/70 bg-muted/20 px-4 py-3 pr-16 md:pointer-fine:pr-12">
+              <div className="flex items-start gap-2">
                 <button
                   type="button"
                   onClick={() => openInspectorTarget({ kind: 'fleet', tab: 'fleet' })}
-                  className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                  className="inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                   title={t('activity:inspector.backToFleet')}
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   <span>Fleet</span>
                 </button>
                 <span className="text-muted-foreground/40">/</span>
-                <SheetTitle className="flex items-center gap-1.5 text-sm font-semibold truncate">
+                <SheetTitle className="flex min-w-0 items-start gap-1.5 text-sm font-semibold">
                   <Columns3 className="h-4 w-4 text-primary shrink-0" />
-                  <span className="truncate">
+                  <span className="line-clamp-2 min-w-0 wrap-anywhere">
                     {inspectorTarget.title || inspectorTarget.taskId}
                   </span>
                 </SheetTitle>
               </div>
-              <SheetDescription className="text-[11px] font-mono text-muted-foreground truncate">
+              <SheetDescription className="line-clamp-2 wrap-anywhere font-mono text-[11px] text-muted-foreground">
                 Task ID: {inspectorTarget.taskId}{' '}
                 {inspectorTarget.boardId ? `· Board: ${inspectorTarget.boardId}` : ''}
               </SheetDescription>
@@ -278,7 +278,7 @@ export function InspectorPanel() {
                 <button
                   type="button"
                   data-testid="inspector-close"
-                  className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="absolute right-3 top-3 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:pointer-fine:size-8"
                   aria-label={t('activity:inspector.collapseAria')}
                   title={t('activity:inspector.collapseTitle')}
                 >
@@ -295,7 +295,7 @@ export function InspectorPanel() {
           </>
         ) : (
           <>
-            <SheetHeader className="relative gap-1 border-b border-border/70 bg-muted/20 px-4 py-3 pr-12">
+            <SheetHeader className="relative gap-1 border-b border-border/70 bg-muted/20 px-4 py-3 pr-16 md:pointer-fine:pr-12">
               <SheetTitle className="flex items-center gap-2 text-sm">
                 <PanelRightOpen className="h-4 w-4 text-primary" />
                 {t('activity:inspector.label')}
@@ -326,7 +326,7 @@ export function InspectorPanel() {
                 <button
                   type="button"
                   data-testid="inspector-close"
-                  className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="absolute right-3 top-3 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:pointer-fine:size-8"
                   aria-label={t('activity:inspector.collapseAria')}
                   title={t('activity:inspector.collapseTitle')}
                 >
@@ -341,7 +341,7 @@ export function InspectorPanel() {
               className="flex min-h-0 flex-1 flex-col"
             >
               <TabsList
-                className="flex h-10 min-h-10 shrink-0 justify-start gap-1 border-x-0 border-t-0 border-b border-border/70 bg-muted/30 p-2 shadow-none"
+                className="grid h-auto shrink-0 grid-cols-2 items-stretch gap-1 overflow-visible border-x-0 border-t-0 border-b border-border/70 bg-muted/30 p-2 shadow-none @min-[24rem]/inspector:grid-cols-4"
                 aria-label={t('activity:inspector.label')}
               >
                 <TabButton
@@ -507,16 +507,18 @@ function TabButton({
     <TabsTrigger
       value={value}
       className={cn(
-        'flex h-6 items-center gap-1.5 rounded-md px-2.5 py-0 text-[11px] font-medium text-muted-foreground shadow-none transition-colors scroll-mt-12',
+        'flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium whitespace-normal text-muted-foreground shadow-none transition-colors @min-[24rem]/inspector:pointer-fine:min-h-8',
         'hover:bg-background/60 hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-border',
       )}
     >
-      {icon}
-      {label}
+      <span className="shrink-0" aria-hidden>
+        {icon}
+      </span>
+      <span className="min-w-0 wrap-anywhere">{label}</span>
       {count > 0 && (
         <span
           className={cn(
-            'tabular-nums text-[10px] px-1 rounded-full',
+            'shrink-0 rounded-full px-1 text-[10px] tabular-nums',
             running && running > 0
               ? 'bg-success/15 text-success'
               : 'bg-muted text-muted-foreground',

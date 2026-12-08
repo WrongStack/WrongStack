@@ -5,6 +5,7 @@ import { Tabs } from 'radix-ui';
 import { useEffect, useRef, useState } from 'react';
 import { clientId } from '../lib/ids';
 import { record, rows, text } from '../lib/session';
+import { useCopyText } from '../lib/use-copy-text';
 import type { SessionController } from '../lib/use-session';
 import { Modal } from './dialogs';
 import { HqBadge, HqImportPanel } from './hq-import';
@@ -25,6 +26,13 @@ interface Strategy {
   providerId: string;
   label: string;
   description: string;
+}
+function availableName(base: string, saved: readonly SavedProvider[]): string {
+  let name = base;
+  for (let suffix = 2; saved.some((provider) => provider.id === name); suffix++) {
+    name = `${base}-${suffix}`;
+  }
+  return name;
 }
 const safeLoginUrl = (value: unknown) => {
   try {
@@ -54,7 +62,14 @@ export function ProviderManager({
   const [code, setCode] = useState('');
   const [alias, setAlias] = useState('');
   const [query, setQuery] = useState('');
-  const activeKind = useRef('');
+  const deviceCode = text(login?.userCode);
+  const codeField = useRef<HTMLInputElement>(null);
+  const clipboard = useCopyText(deviceCode);
+  const activeLogin = useRef<{
+    kind: string;
+    attemptId: string;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
   const pending = useRef<{
     id: string;
     resolve: (ok: boolean) => void;
@@ -123,12 +138,20 @@ export function ProviderManager({
         } else setError(text(p.message) || 'The operation failed.');
         request.resolve(p.success === true);
       }
-      if (frame.type === 'auth.oauth.status' && p.kind === activeKind.current) {
+      const active = activeLogin.current;
+      if (
+        frame.type === 'auth.oauth.status' &&
+        active &&
+        p.kind === active.kind &&
+        (p.attemptId === undefined || p.attemptId === active.attemptId)
+      ) {
+        clearTimeout(active.timer);
         if (p.phase === 'success' || p.phase === 'error' || p.phase === 'cancelled') {
-          activeKind.current = '';
+          activeLogin.current = null;
           setLogin(null);
           setCode('');
           if (p.phase === 'success') {
+            setAlias('');
             setStatus(text(p.message) || 'Signed in.');
             setTab('saved');
             send('providers.saved');
@@ -143,7 +166,12 @@ export function ProviderManager({
     return () => {
       off();
       clearTimeout(timer);
-      if (activeKind.current) send('auth.oauth.cancel', { kind: activeKind.current });
+      const active = activeLogin.current;
+      activeLogin.current = null;
+      if (active) {
+        clearTimeout(active.timer);
+        send('auth.oauth.cancel', { kind: active.kind, attemptId: active.attemptId });
+      }
       if (pending.current) {
         clearTimeout(pending.current.timer);
         pending.current.resolve(false);
@@ -152,7 +180,7 @@ export function ProviderManager({
     };
   }, [send, subscribe]);
   const mutate = (type: string, payload: Record<string, unknown>): Promise<boolean> => {
-    if (pending.current || activeKind.current || connection !== 'open')
+    if (pending.current || activeLogin.current || connection !== 'open')
       return Promise.resolve(false);
     const requestId = clientId();
     setBusy(true);
@@ -177,12 +205,8 @@ export function ProviderManager({
     });
   };
   const signIn = (strategy: Strategy, existing?: string) => {
-    if (activeKind.current || busy || connection !== 'open') return;
-    let id = existing || alias.trim() || strategy.providerId;
-    if (!existing && !alias.trim()) {
-      let n = 2;
-      while (saved.some((p) => p.id === id)) id = `${strategy.providerId}-${n++}`;
-    }
+    if (activeLogin.current || busy || connection !== 'open') return;
+    const id = existing || alias.trim() || availableName(strategy.providerId, saved);
     if (!existing && saved.some((p) => p.id === id)) {
       setError(
         'That alias already exists. Use its Sign in button to reconnect it, or choose another alias.',
@@ -192,10 +216,20 @@ export function ProviderManager({
     setError('');
     setStatus('');
     setCode('');
-    activeKind.current = strategy.id;
-    setLogin({ kind: strategy.id, phase: 'starting', providerId: id });
-    if (!send('auth.oauth.start', { kind: strategy.id, providerId: id })) {
-      activeKind.current = '';
+    const kind = strategy.id;
+    const attemptId = clientId();
+    const timer = setTimeout(() => {
+      if (activeLogin.current?.attemptId !== attemptId) return;
+      activeLogin.current = null;
+      send('auth.oauth.cancel', { kind, attemptId });
+      setLogin(null);
+      setError('The server did not start sign-in. Check the connection and try again.');
+    }, 30_000);
+    activeLogin.current = { kind, attemptId, timer };
+    setLogin({ kind, phase: 'starting', providerId: id });
+    if (!send('auth.oauth.start', { kind, providerId: id, attemptId })) {
+      clearTimeout(timer);
+      activeLogin.current = null;
       setLogin(null);
       setError('Reconnect to sign in.');
     }
@@ -239,9 +273,44 @@ export function ProviderManager({
           </strong>
           <p>
             {text(login.message) ||
-              'Complete authorization with the provider. Credentials are stored by the backend.'}
+              (login.phase === 'starting'
+                ? 'Preparing the sign-in page…'
+                : login.phase === 'exchanging' || login.phase === 'fetching_models'
+                  ? 'Finishing sign-in…'
+                  : 'Complete sign-in on the provider’s website, then return here.')}
           </p>
-          {text(login.userCode) && <code>{text(login.userCode)}</code>}
+          {deviceCode && (
+            <div className="provider-toolbar">
+              <input
+                ref={codeField}
+                aria-label="Device code"
+                className="provider-device-code"
+                readOnly
+                value={deviceCode}
+                size={deviceCode.length + 2}
+              />
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() =>
+                  void clipboard.copy(deviceCode, () => {
+                    const field = codeField.current;
+                    if (!field) return false;
+                    field.focus({ preventScroll: true });
+                    field.select();
+                    return document.execCommand('copy');
+                  })
+                }
+              >
+                Copy code
+              </button>
+              {clipboard.status !== 'idle' && (
+                <span role="status">
+                  {clipboard.status === 'copied' ? 'Copied' : 'Copy the selected code manually.'}
+                </span>
+              )}
+            </div>
+          )}
           {loginUrl && (
             <a href={loginUrl} target="_blank" rel="noopener noreferrer">
               Open sign-in page <ExternalLink size={13} />
@@ -251,13 +320,31 @@ export function ProviderManager({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                send('auth.oauth.code', { kind: activeKind.current, input: code.trim() });
+                const active = activeLogin.current;
+                const input = code.trim();
+                if (!active || !input) return;
+                if (
+                  !send('auth.oauth.code', {
+                    kind: active.kind,
+                    attemptId: active.attemptId,
+                    input,
+                  })
+                ) {
+                  setError('Reconnect to finish sign-in.');
+                } else {
+                  setError('');
+                  setCode('');
+                  setLogin((previous) => ({ ...previous, phase: 'exchanging' }));
+                }
               }}
             >
+              <p className="panel-hint">
+                If the sign-in tab cannot reach localhost, paste its full address below.
+              </p>
               <label>
-                Redirect URL or authorization code
+                Address after sign-in
                 <input
-                  aria-label="Authorization code"
+                  aria-label="Address after sign-in"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   autoComplete="off"
@@ -269,7 +356,7 @@ export function ProviderManager({
                 className="secondary-button"
                 disabled={!code.trim() || connection !== 'open'}
               >
-                Submit code
+                Finish sign-in
               </button>
             </form>
           )}
@@ -277,8 +364,11 @@ export function ProviderManager({
             type="button"
             className="secondary-button"
             onClick={() => {
-              send('auth.oauth.cancel', { kind: activeKind.current });
-              activeKind.current = '';
+              const active = activeLogin.current;
+              if (!active) return;
+              clearTimeout(active.timer);
+              activeLogin.current = null;
+              send('auth.oauth.cancel', { kind: active.kind, attemptId: active.attemptId });
               setLogin(null);
               setCode('');
             }}
@@ -307,10 +397,17 @@ export function ProviderManager({
             <div className="provider-empty">
               <EmptyArtwork kind="providers" />
               <h3>Connect your first provider</h3>
-              <p className="panel-hint">
-                No accounts yet. Add an API key, sign in with a subscription, or connect a local
-                endpoint.
-              </p>
+              <div className="provider-toolbar">
+                <button type="button" className="primary-button" onClick={() => setTab('oauth')}>
+                  Sign in with an account
+                </button>
+                <button type="button" className="secondary-button" onClick={() => setTab('key')}>
+                  Add an API key
+                </button>
+                <button type="button" className="secondary-button" onClick={() => setTab('custom')}>
+                  Connect a local server
+                </button>
+              </div>
             </div>
           )}
           {loaded &&
@@ -363,18 +460,15 @@ export function ProviderManager({
           />
         </Tabs.Content>
         <Tabs.Content value="oauth">
-          <p className="panel-hint">
-            Use an existing subscription, including OpenAI / ChatGPT when offered by this backend.
-          </p>
-          <label className="provider-form">
-            Account alias (optional)
+          <details className="provider-form">
+            <summary>Name this account (optional)</summary>
             <input
               aria-label="Account alias"
               value={alias}
               onChange={(e) => setAlias(e.target.value)}
-              placeholder="A unique name for this account"
+              placeholder="For example, work"
             />
-          </label>
+          </details>
           <div className="provider-cards">
             {strategies.map((strategy) => (
               <article key={strategy.id}>
@@ -617,13 +711,21 @@ function ProviderForm({
   onSaved: () => void;
 }) {
   const [providerId, setProviderId] = useState('');
+  const [providerQuery, setProviderQuery] = useState('');
   const [alias, setAlias] = useState('');
   const [secret, setSecret] = useState('');
   const [baseUrl, setBaseUrl] = useState('http://127.0.0.1:11434/v1');
   const [family, setFamily] = useState('openai-compatible');
   const [models, setModels] = useState('');
   const selected = controller.state.providers.find((p) => p.id === providerId);
-  const id = alias.trim() || (custom ? '' : providerId);
+  const suggestion = providerId ? availableName(providerId, saved) : '';
+  const id = alias.trim() || (custom ? '' : suggestion);
+  const search = providerQuery.trim().toLowerCase();
+  const choices = controller.state.providers.filter(
+    (provider) =>
+      provider.id === providerId ||
+      `${provider.name} ${provider.id}`.toLowerCase().includes(search),
+  );
   const taken = saved.some((p) => p.id === id);
   return (
     <form
@@ -652,30 +754,41 @@ function ProviderForm({
       }}
     >
       {!custom && (
-        <label>
-          Provider
-          <select
-            aria-label="API key provider"
-            value={providerId}
-            onChange={(e) => setProviderId(e.target.value)}
-            required
-          >
-            <option value="">Choose a provider</option>
-            {controller.state.providers.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <>
+          <label>
+            Find a provider
+            <input
+              type="search"
+              value={providerQuery}
+              onChange={(e) => setProviderQuery(e.target.value)}
+              placeholder="Search by name"
+            />
+          </label>
+          <label>
+            Provider
+            <select
+              aria-label="API key provider"
+              value={providerId}
+              onChange={(e) => setProviderId(e.target.value)}
+              required
+            >
+              <option value="">Choose a provider</option>
+              {choices.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
       )}
       <label>
-        Provider alias
+        {custom ? 'Account name' : 'Account name (optional)'}
         <input
           aria-label="Provider alias"
           value={alias}
           onChange={(e) => setAlias(e.target.value)}
-          placeholder={custom ? 'my-local-models' : providerId || 'A unique account name'}
+          placeholder={custom ? 'my-local-models' : suggestion || 'Choose a provider first'}
           required={custom}
         />
       </label>

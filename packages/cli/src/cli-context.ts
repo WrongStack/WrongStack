@@ -70,7 +70,7 @@ export async function initializeCli(
   if (earlyExit !== null) return earlyExit;
 
   // Interactive launch menu — asks the user to pick TUI/REPL · WebUI ·
-  // VibeUI · HQ when no surface flag was given and stdin is a TTY.
+  // VibeUI · HQ · Desktop when no surface flag was given and stdin is a TTY.
   // No-op when:
   //   - any surface flag is present (--webui/--vibeui/--hq)
   //   - --no-menu is set, or --no-interactive/--skip already opt out
@@ -113,6 +113,11 @@ export async function initializeCli(
     if (menuResult.cancelled) {
       // User typed `q` — exit gracefully, no error.
       return 0;
+    }
+    if (menuResult.mode === 'desktop') {
+      options.onNonTuiLaunch?.();
+      const { runDesktopMenuAction } = await import('./subcommands/handlers/desktop.js');
+      return runDesktopMenuAction(menuResult.action, { renderer: new TerminalRenderer() });
     }
     effectiveArgv = applyLaunchMenuToArgv(argv, menuResult);
     // Release TUI startup capture before entering a server's lifetime wait.

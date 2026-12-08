@@ -78,7 +78,7 @@ describe('AuthPanel feedback rendering', () => {
   });
 
   it('shows an empty state instead of a bare action list when nothing is configured', () => {
-    expect(frameOf(panel({ view: 'list', providers: [] }))).toContain('No providers configured');
+    expect(frameOf(panel({ view: 'list', providers: [] }))).toContain('Connect a provider');
     expect(frameOf(panel({ view: 'list', providers: [], busy: true }))).toContain('Loading');
   });
 });

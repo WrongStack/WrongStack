@@ -10,12 +10,41 @@ import {
   Server,
   TrendingUp,
 } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { surfaceFetch, useSurfaceHost } from '../host';
 import { displayDecimal, displayLocale, useAppTranslation } from '../lib/i18n';
+import { cn } from '../lib/utils';
 import { PageMotif } from '../ui/PageMotif';
 import type { DebugData, FileWatcherMetrics, SystemMetrics } from './DebugDashboardParts.js';
 import { formatByteRate, formatBytes, formatUptime, MetricCard } from './DebugDashboardParts.js';
+
+function ProcessCell({
+  label,
+  children,
+  className,
+}: {
+  label?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <td
+      // biome-ignore lint/a11y/noRedundantRoles: Compact layout changes the cell display; retain its table role.
+      role="cell"
+      className={cn(
+        'block min-w-0 border-b border-border/50 px-3 py-2 wrap-anywhere @5xl:table-cell @5xl:border-0 @5xl:py-3',
+        className,
+      )}
+    >
+      {label && (
+        <div aria-hidden="true" className="mb-1 font-medium text-foreground @5xl:hidden">
+          {label}
+        </div>
+      )}
+      {children}
+    </td>
+  );
+}
 
 /**
  * `after` is a host's own section, shown under the engine's diagnostics. `heading` and
@@ -31,6 +60,9 @@ export function DebugDashboard({
   subtitle?: string | undefined;
 } = {}) {
   const { t } = useAppTranslation();
+  const processesHeading = useId();
+  const indexHeading = useId();
+  const watcherHeading = useId();
   const scrollRef = useSurfaceHost().useScrollRestore<HTMLDivElement>('debug');
   const [data, setData] = useState<DebugData>({
     fileWatcher: null,
@@ -125,6 +157,16 @@ export function DebugDashboard({
     watcher ? (reading ?? 0) : t('activity:debug.unavailable');
   const watcherValueColor = (healthy: string): string =>
     watcher ? healthy : 'text-muted-foreground';
+  const indexConnection = data.system?.codebaseIndexServer;
+  const indexHealth = indexConnection?.connected ? indexConnection.health : undefined;
+  const indexSample = indexHealth?.server;
+  const unavailableReading = t('activity:debug.unavailable');
+  const indexConnectionDetails = [
+    indexConnection?.connected && indexConnection.pid ? `PID ${indexConnection.pid}` : null,
+    indexHealth?.latencyMs != null ? `RTT ${indexHealth.latencyMs}ms` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <div
@@ -138,8 +180,10 @@ export function DebugDashboard({
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
               <h1 className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-primary" />
-                {heading ?? t('activity:debug.heading')}
+                <BarChart3 className="size-5 shrink-0 text-primary" />
+                <span className="min-w-0 wrap-anywhere">
+                  {heading ?? t('activity:debug.heading')}
+                </span>
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 {subtitle ?? t('activity:debug.subtitle')}
@@ -154,7 +198,7 @@ export function DebugDashboard({
                 <select
                   value={refreshInterval}
                   onChange={(e) => setRefreshInterval(Number(e.target.value))}
-                  className="h-9 rounded-md border border-border/70 bg-background/70 px-2 text-sm"
+                  className="h-9 rounded-md border border-border/70 bg-background/70 px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:h-11"
                 >
                   <option value={1000}>1s</option>
                   <option value={2000}>2s</option>
@@ -166,7 +210,7 @@ export function DebugDashboard({
                 type="button"
                 onClick={handleRefresh}
                 disabled={isLoading}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/15 hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/15 hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 pointer-coarse:min-h-11"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
                 {t('common:action.refresh')}
@@ -187,9 +231,12 @@ export function DebugDashboard({
 
         {/* Error Display */}
         {data.error && (
-          <div className="flex items-center gap-3 rounded-xl border border-destructive/25 bg-destructive/10 p-4 text-destructive">
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/10 p-4 text-destructive"
+          >
             <AlertCircle className="w-5 h-5 flex-shrink-0" />
-            <div>
+            <div className="min-w-0 wrap-anywhere">
               <p className="font-medium">{t('activity:debug.fetchFailed')}</p>
               {data.error !== t('activity:debug.fetchFailed') && (
                 <p className="text-sm opacity-80">{data.error}</p>
@@ -207,8 +254,11 @@ export function DebugDashboard({
         {!data.system && !data.fileWatcher ? null : (
           <>
             {/* File Watcher Section */}
-            <section>
-              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+            <section aria-labelledby={watcherHeading}>
+              <h2
+                id={watcherHeading}
+                className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground"
+              >
                 <Eye className="h-4 w-4 text-primary" />
                 {t('activity:debug.fileWatcher')}
               </h2>
@@ -324,30 +374,50 @@ export function DebugDashboard({
             </section>
 
             {/* Cross-process flight recorder: newest heap sample per PID. */}
-            <section>
-              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+            <section className="@container">
+              <h2
+                id={processesHeading}
+                className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground"
+              >
                 <Activity className="h-4 w-4 text-primary" />
                 {t('activity:debugDash.liveWrongstackProcesses')}
               </h2>
-              <div className="overflow-x-auto rounded-xl border border-border/70 bg-card/75 shadow-sm">
-                <table className="w-full min-w-[980px] text-left text-xs">
-                  <thead className="border-b border-border/70 bg-muted/35 text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">{t('activity:debugDash.surface')}</th>
-                      <th className="px-3 py-2 font-medium">{t('activity:debugDash.memory')}</th>
-                      <th className="px-3 py-2 font-medium">
+              <div className="@5xl:overflow-hidden @5xl:rounded-xl @5xl:border @5xl:border-border/70 @5xl:bg-card/75 @5xl:shadow-sm">
+                {/* biome-ignore-start lint/a11y/noRedundantRoles: Keep table navigation when a compact layout changes element display. */}
+                <table
+                  role="table"
+                  aria-labelledby={processesHeading}
+                  className={cn(
+                    'w-full text-left text-xs',
+                    data.system?.processes?.length ? 'block @5xl:table' : 'hidden',
+                  )}
+                >
+                  <thead
+                    role="rowgroup"
+                    className="sr-only border-b border-border/70 bg-muted/35 text-muted-foreground @5xl:not-sr-only @5xl:table-header-group"
+                  >
+                    <tr role="row" className="@5xl:table-row">
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        {t('activity:debugDash.surface')}
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        {t('activity:debugDash.memory')}
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-medium">
                         {t('activity:debugDash.growthSignal')}
                       </th>
-                      <th className="px-3 py-2 font-medium">{t('activity:debugDash.workload')}</th>
-                      <th className="px-3 py-2 font-medium">
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        {t('activity:debugDash.workload')}
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-medium">
                         {t('activity:debugDash.hqOfflineQueue')}
                       </th>
-                      <th className="px-3 py-2 font-medium">
+                      <th scope="col" className="px-3 py-2 font-medium">
                         {t('activity:debugDash.resourcesHotspot')}
                       </th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup" className="grid gap-3 @5xl:table-row-group">
                     {(data.system?.processes ?? []).map((processSample) => {
                       const workload = [
                         processSample.workload.messages !== undefined
@@ -390,9 +460,10 @@ export function DebugDashboard({
                       return (
                         <tr
                           key={processSample.pid}
-                          className="border-b border-border/50 align-top last:border-b-0"
+                          role="row"
+                          className="grid min-w-0 grid-cols-1 rounded-xl border border-border/70 bg-card/75 align-top @lg:grid-cols-2 @5xl:table-row @5xl:rounded-none @5xl:border-x-0 @5xl:border-t-0 @5xl:bg-transparent @5xl:last:border-b-0"
                         >
-                          <td className="px-3 py-3">
+                          <ProcessCell className="col-span-full">
                             <div className="font-medium text-foreground">
                               {processSample.surface}
                             </div>
@@ -402,8 +473,11 @@ export function DebugDashboard({
                             <div className="text-muted-foreground">
                               {new Date(processSample.ts).toLocaleTimeString(displayLocale())}
                             </div>
-                          </td>
-                          <td className="px-3 py-3 tabular-nums">
+                          </ProcessCell>
+                          <ProcessCell
+                            label={t('activity:debugDash.memory')}
+                            className="tabular-nums"
+                          >
                             <div>RSS {formatBytes(processSample.memory.rss)}</div>
                             <div className="text-muted-foreground">
                               heap {formatBytes(processSample.memory.heapUsed)}
@@ -424,8 +498,11 @@ export function DebugDashboard({
                                   : ''}
                               </div>
                             ) : null}
-                          </td>
-                          <td className="px-3 py-3 tabular-nums">
+                          </ProcessCell>
+                          <ProcessCell
+                            label={t('activity:debugDash.growthSignal')}
+                            className="tabular-nums"
+                          >
                             <div
                               className={
                                 processSample.signal === 'stable'
@@ -443,9 +520,17 @@ export function DebugDashboard({
                             <div className="text-muted-foreground">
                               RSS {formatByteRate(processSample.rssGrowthBytesPerHour)}
                             </div>
-                          </td>
-                          <td className="px-3 py-3 text-muted-foreground">{workload || '—'}</td>
-                          <td className="px-3 py-3 tabular-nums">
+                          </ProcessCell>
+                          <ProcessCell
+                            label={t('activity:debugDash.workload')}
+                            className="text-muted-foreground"
+                          >
+                            {workload || '—'}
+                          </ProcessCell>
+                          <ProcessCell
+                            label={t('activity:debugDash.hqOfflineQueue')}
+                            className="tabular-nums"
+                          >
                             {processSample.hqQueue ? (
                               <>
                                 <div>
@@ -484,8 +569,11 @@ export function DebugDashboard({
                             ) : (
                               <span className="text-muted-foreground">—</span>
                             )}
-                          </td>
-                          <td className="max-w-[360px] px-3 py-3 text-muted-foreground">
+                          </ProcessCell>
+                          <ProcessCell
+                            label={t('activity:debugDash.resourcesHotspot')}
+                            className="col-span-full border-b-0 text-muted-foreground @5xl:max-w-[360px]"
+                          >
                             <div>
                               {processSample.resources.active ?? 0} active
                               {processSample.resources.types
@@ -493,88 +581,94 @@ export function DebugDashboard({
                                 : ''}
                             </div>
                             {processSample.profileTopStack ? (
-                              <div className="mt-1 truncate" title={processSample.profileTopStack}>
+                              <div className="mt-1 font-mono">
                                 {processSample.profileTopStackBytes !== undefined
                                   ? `${formatBytes(processSample.profileTopStackBytes)} · `
                                   : ''}
                                 {processSample.profileTopStack}
                               </div>
                             ) : null}
-                          </td>
+                          </ProcessCell>
                         </tr>
                       );
                     })}
-                    {(data.system?.processes?.length ?? 0) === 0 ? (
-                      <tr>
-                        <td className="px-3 py-5 text-muted-foreground" colSpan={6}>
-                          {t('activity:debugDash.waitingForHeapFlightRecorderSamples')}
-                        </td>
-                      </tr>
-                    ) : null}
                   </tbody>
                 </table>
+                {/* biome-ignore-end lint/a11y/noRedundantRoles: End responsive metrics table. */}
+                {!data.system?.processes?.length && (
+                  <p className="rounded-xl border border-border/70 bg-card/75 px-3 py-5 text-xs text-muted-foreground @5xl:rounded-none @5xl:border-0 @5xl:bg-transparent">
+                    {t('activity:debugDash.waitingForHeapFlightRecorderSamples')}
+                  </p>
+                )}
               </div>
             </section>
 
             {/* Detached codebase-index process section */}
-            <section>
-              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+            <section aria-labelledby={indexHeading}>
+              <h2
+                id={indexHeading}
+                className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground"
+              >
                 <Server className="h-4 w-4 text-primary" />
                 {t('activity:debugDash.codebaseIndexServer')}
               </h2>
+              {indexSample && (indexHealth?.status !== 'healthy' || data.error) && (
+                <p className="mb-3 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+                  {t('activity:debugDash.lastIndexSample')}
+                </p>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <MetricCard
                   title={t('activity:debugDash.connection')}
-                  value={
-                    data.system?.codebaseIndexServer?.health?.status ??
-                    data.system?.codebaseIndexServer?.status ??
-                    'unknown'
-                  }
-                  subtitle={
-                    data.system?.codebaseIndexServer?.pid
-                      ? `PID ${data.system.codebaseIndexServer.pid} · RTT ${data.system.codebaseIndexServer.health?.latencyMs ?? '—'}ms`
-                      : 'No connected project server'
-                  }
+                  value={indexHealth?.status ?? indexConnection?.status ?? unavailableReading}
+                  subtitle={indexConnectionDetails || undefined}
                   icon={Activity}
                   color={
-                    data.system?.codebaseIndexServer?.health?.status === 'healthy'
+                    indexHealth?.status === 'healthy'
                       ? 'text-success'
-                      : data.system?.codebaseIndexServer?.status === 'unresponsive' ||
-                          data.system?.codebaseIndexServer?.status === 'error'
+                      : indexConnection?.status === 'unresponsive' ||
+                          indexConnection?.status === 'error'
                         ? 'text-destructive'
                         : 'text-warning'
                   }
                 />
                 <MetricCard
                   title={t('activity:debugDash.indexRamRss')}
-                  value={formatBytes(
-                    data.system?.codebaseIndexServer?.health?.server?.memory.rss ?? 0,
-                  )}
-                  subtitle={`Heap ${formatBytes(data.system?.codebaseIndexServer?.health?.server?.memory.heapUsed ?? 0)} / ${formatBytes(data.system?.codebaseIndexServer?.health?.server?.memory.heapTotal ?? 0)}`}
+                  value={indexSample ? formatBytes(indexSample.memory.rss) : unavailableReading}
+                  subtitle={
+                    indexSample &&
+                    `Heap ${formatBytes(indexSample.memory.heapUsed)} / ${formatBytes(indexSample.memory.heapTotal)}`
+                  }
                   icon={BarChart3}
-                  color="text-primary"
+                  color={indexSample ? 'text-primary' : 'text-muted-foreground'}
                 />
                 <MetricCard
                   title={t('activity:debugDash.indexWorkload')}
-                  value={`${data.system?.codebaseIndexServer?.health?.server?.activeRequests ?? 0} requests`}
-                  subtitle={`${data.system?.codebaseIndexServer?.health?.server?.activeWrites ?? 0} writes · ${data.system?.codebaseIndexServer?.health?.server?.queuedWrites ?? 0} queued`}
+                  value={
+                    indexSample ? `${indexSample.activeRequests} requests` : unavailableReading
+                  }
+                  subtitle={
+                    indexSample &&
+                    `${indexSample.activeWrites} writes · ${indexSample.queuedWrites} queued`
+                  }
                   icon={Gauge}
-                  color="text-primary"
+                  color={indexSample ? 'text-primary' : 'text-muted-foreground'}
                 />
                 <MetricCard
                   title={t('activity:debugDash.indexWatcher')}
                   value={
-                    data.system?.codebaseIndexServer?.health?.server?.watchingExternal
-                      ? 'Active'
-                      : 'Off'
+                    indexSample
+                      ? indexSample.watchingExternal
+                        ? 'Active'
+                        : 'Off'
+                      : unavailableReading
                   }
-                  subtitle={`${data.system?.codebaseIndexServer?.health?.server?.watchingClients ?? 0} owners · ${data.system?.codebaseIndexServer?.health?.server?.pendingExternalFiles ?? 0} pending`}
+                  subtitle={
+                    indexSample &&
+                    `${indexSample.watchingClients ?? '—'} owners · ${indexSample.pendingExternalFiles} pending`
+                  }
                   icon={Eye}
-                  color={
-                    data.system?.codebaseIndexServer?.health?.server?.watchingExternal
-                      ? 'text-success'
-                      : 'text-muted-foreground'
-                  }
+                  color={indexSample?.watchingExternal ? 'text-success' : 'text-muted-foreground'}
                 />
               </div>
             </section>

@@ -42,16 +42,19 @@ export function setupPipelines(params: {
   if (params.modelRuntime) {
     const modelRuntimeOpts = params.modelRuntime;
     pipelines.request.use(createModelRuntimeMiddleware(modelRuntimeOpts));
-    pipelines.request.use(async (req, next) => {
-      const summary = modelRuntimeOpts.getSettings()?.reasoning?.summary;
-      if (summary && req.reasoning?.summary === undefined) {
-        return next({
-          ...req,
-          reasoning: { ...(req.reasoning ?? {}), summary },
-        });
-      }
-      return next(req);
-    });
+    pipelines.request.use({
+      name: 'ModelReasoningSummary',
+      handler: async (req, next) => {
+        const summary = modelRuntimeOpts.getSettings()?.reasoning?.summary;
+        if (summary && req.reasoning?.summary === undefined) {
+          return next({
+            ...req,
+            reasoning: { ...(req.reasoning ?? {}), summary },
+          });
+        }
+        return next(req);
+      },
+    } satisfies ReturnType<typeof createModelRuntimeMiddleware>);
   }
 
   installPipelineErrorBoundaries(pipelines, { events, logger });

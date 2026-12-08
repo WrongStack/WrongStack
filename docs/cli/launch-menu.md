@@ -1,6 +1,6 @@
 # Launch Menu
 
-The `wstack` CLI shows a five-option interactive launch menu when invoked
+The `wstack` CLI shows a six-option interactive launch menu when invoked
 on a TTY with no surface flag. This document explains the menu, its
 fallback rules, and how to opt out.
 
@@ -32,10 +32,11 @@ In every other case the menu is silently skipped and the historical
     3) WebUI   (browser-based project UI; port 3456)
     4) VibeUI  (focused coding workspace; port 3476)
     5) HQ      (project-independent HQ dashboard; port 3499)
-  [1-5, q to quit] (auto 1 in 8s)
+    6) Desktop (installed · open the app)
+  [1-6, q to quit] (auto 1 in 8s)
 ```
 
-- A numeric answer (`1`–`5`) picks the surface.
+- A numeric answer (`1`–`6`) picks the surface.
 
 SimpleUI was retired and replaced by VibeUI; `wstack simpleui` / `--simpleui` now open VibeUI.
 The menu no longer lists SimpleUI; VibeUI moved to option 4.
@@ -45,6 +46,9 @@ The menu no longer lists SimpleUI; VibeUI moved to option 4.
   (TUI).
 - For modes 3/4/5 the menu then prompts for an optional port (Enter
   uses the surface's documented default) and host.
+- Option 6 opens the installed Desktop app. If Desktop is missing or its
+  engine is missing, the CLI asks before installing or repairing it and
+  opens the app after it finds a complete installation.
 
 ### Default ports
 
@@ -53,11 +57,25 @@ The menu no longer lists SimpleUI; VibeUI moved to option 4.
 | WebUI    | 3456         | `packages/webui-server/src/server/port-utils.ts` (`SURFACE_DEFAULT_PORTS.webui`) |
 | VibeUI   | 3476         | `packages/webui-server/src/server/port-utils.ts` (`SURFACE_DEFAULT_PORTS.vibeui`) |
 | HQ       | 3499         | `packages/cli/src/hq-server.ts` (`DEFAULT_PORT`) |
-| Host     | 127.0.0.1    | `launch-menu.ts` (`DEFAULT_HOST`) |
 
 Port validation mirrors the existing `handleHqShortCircuit` logic: an
 integer in `1–65535`. Invalid input is re-prompted up to three times;
 on exhaustion the surface default is used.
+
+### Network access
+
+- **Local only** binds to `127.0.0.1` and is the default for WebUI and VibeUI.
+- **All interfaces** binds to `0.0.0.0` and is the default for HQ.
+  Open the browser using the server's actual LAN or Tailscale address.
+- **Tailscale only** binds to a Tailscale address assigned to this machine.
+  The menu reports connection status and shows the address and browser URL
+  when it can bind. If only a Tailscale interface is visible, the menu labels
+  the connection status as unverified.
+
+You can also enter a specific IP address. Remote WebUI and VibeUI access
+requires the server's access token. To resolve the Tailscale address when
+launching directly, use `wstack --webui --host tailscale` or
+`wstack --vibeui --host tailscale`.
 
 ## Summary gate
 
@@ -137,6 +155,6 @@ in the help text.
 - `packages/cli/src/arg-parser.ts` — adds `'no-menu'` to `BOOLEAN_FLAGS`.
 - `packages/contracts/src/types/config.ts` — adds `LaunchMenuChoice` and
   `LaunchConfig.menuChoice`.
-- `packages/cli/tests/launch-menu.test.ts` — 39 unit tests covering
+- `packages/cli/tests/launch-menu.test.ts` — tests covering
   the skip predicate, argv transformation, persistence shape, and the
   prompt flow.

@@ -8,7 +8,7 @@
 import { DiffEditor, loader } from '@monaco-editor/react';
 import { Check, Loader2, Save } from 'lucide-react';
 import * as monaco from 'monaco-editor';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFontSettings } from '@/hooks/use-font-settings';
 import { useAppTranslation } from '@/i18n';
 import { subscribeFontLoads } from '@/lib/fonts';
@@ -67,8 +67,23 @@ export function MonacoDiffView({
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const stopWrite = useRef<(() => void) | null>(null);
   const { editor: editorFont } = useFontSettings();
   useEffect(() => subscribeFontLoads(() => monaco.editor.remeasureFonts()), []);
+  useLayoutEffect(
+    () => () => {
+      stopWrite.current?.();
+      const editor = editorRef.current;
+      const model = editor?.getModel();
+      // Detach before the React wrapper's passive cleanup disposes its models.
+      editor?.setModel(null);
+      model?.original.dispose();
+      model?.modified.dispose();
+      editorRef.current = null;
+    },
+    [],
+  );
 
   // Reset transient state when switching files.
   useEffect(() => {
@@ -85,42 +100,61 @@ export function MonacoDiffView({
   }, []);
 
   const apply = useCallback(() => {
-    const content = editorRef.current?.getModifiedEditor().getValue();
-    if (content == null) return;
+    const modified = editorRef.current?.getModifiedEditor();
+    if (!modified || stopWrite.current) return;
+    const content = modified.getValue();
     setSaving(true);
+    setSaveError(null);
     const ws = getWSClient(useConfigStore.getState().wsUrl);
+    const { sessionId } = ws.withSession({});
 
     // Resolve when the server acknowledges the write (or time out).
     const off = ws.on('files.written', (msg: WSServerMessage) => {
-      if (msg.type === 'files.written' && msg.payload.filePath === path) {
-        off();
-        clearTimeout(timer);
+      if (
+        msg.type === 'files.written' &&
+        msg.payload.filePath === path &&
+        (!msg.payload.sessionId || msg.payload.sessionId === sessionId)
+      ) {
+        stopWrite.current?.();
         setSaving(false);
         if (msg.payload.success) {
-          setDirty(false);
+          setDirty(modified.getValue() !== content);
           setSavedAt(Date.now());
-        }
+        } else setSaveError(msg.payload.error || t('activity:monacoDiff.saveFailed'));
       }
     });
     const timer = setTimeout(() => {
-      off();
+      stopWrite.current?.();
       setSaving(false);
+      setSaveError(t('activity:monacoDiff.saveFailed'));
     }, 5000);
-
-    ws.send({ type: 'files.write', payload: ws.withSession({ filePath: path, content }) });
-  }, [path]);
+    stopWrite.current = () => {
+      off();
+      clearTimeout(timer);
+      stopWrite.current = null;
+    };
+    if (!ws.send({ type: 'files.write', payload: { filePath: path, content, sessionId } })) {
+      stopWrite.current?.();
+      setSaving(false);
+      setSaveError(t('common:status.notConnectedRetry'));
+    }
+  }, [path, t]);
 
   const language = guessLanguage(path);
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex min-w-0 items-center justify-between gap-2 px-2 py-1.5 border-b border-border/40">
-        <span className="text-xs font-mono text-muted-foreground truncate">{path}</span>
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-b border-border/40 px-2 py-1.5">
+        {saveError && (
+          <p role="alert" className="min-w-0 flex-1 wrap-anywhere text-xs text-destructive">
+            {saveError}
+          </p>
+        )}
         <button
           type="button"
           onClick={apply}
           disabled={!dirty || saving}
-          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border text-xs font-medium disabled:opacity-40 enabled:hover:bg-muted transition-colors"
+          className="inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium transition-colors enabled:hover:bg-muted disabled:opacity-40 pointer-coarse:min-h-11"
           title={t('activity:monacoDiff.applyTitle')}
         >
           {saving ? (
@@ -146,6 +180,9 @@ export function MonacoDiffView({
           onMount={handleMount}
           options={{
             renderSideBySide: true,
+            useInlineViewWhenSpaceIsLimited: true,
+            renderSideBySideInlineBreakpoint: 560,
+            diffWordWrap: 'on',
             readOnly: false,
             originalEditable: false,
             minimap: { enabled: false },

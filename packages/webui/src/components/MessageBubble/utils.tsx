@@ -17,18 +17,23 @@ async function copyToClipboard(text: string): Promise<boolean> {
   } catch {
     /* fall through */
   }
+  if (typeof document === 'undefined') return false;
+  const previous = document.activeElement;
+  const ta = document.createElement('textarea');
   try {
-    const ta = document.createElement('textarea');
     ta.value = text;
     ta.style.position = 'fixed';
     ta.style.opacity = '0';
-    document.body.appendChild(ta);
+    ta.readOnly = true;
+    (previous?.closest('[role="dialog"]') ?? document.body).appendChild(ta);
+    ta.focus({ preventScroll: true });
     ta.select();
-    const ok = document.execCommand('copy');
-    document.body.removeChild(ta);
-    return ok;
+    return document.execCommand('copy');
   } catch {
     return false;
+  } finally {
+    ta.remove();
+    if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
   }
 }
 

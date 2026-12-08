@@ -724,7 +724,7 @@
   },
   "refresh": {
     "heading": "Verificatore di resilienza F5",
-    "subtitle": "Conferma che l'ultima sessione attiva, la trascrizione e lo stato UI sopravvivono a un aggiornamento della pagina. Apri questa vista, poi premi F5 — ogni riga verde dovrebbe restare verde.",
+    "subtitle": "Premi F5 per ricaricare la pagina e controllare la sessione, la conversazione e l’area di lavoro ripristinate.",
     "recordProbe": "Registra sondaggio",
     "latestSession": "Ultima sessione attiva",
     "restoredLocal": "Ripristinato da localStorage",
@@ -745,8 +745,10 @@
     "noneValue": "(nessuno)",
     "payloadSize": "Carico utile localStorage (4 chiavi): {{count}} caratteri",
     "probeLog": "Registro sondaggi",
-    "noProbes": "Nessun sondaggio ancora — premi il pulsante \"Registra sondaggio\" in alto, oppure F5 in questa vista, per registrare un controllo di reidratazione.",
-    "simulatedF5": "F5 simulato: riesecuzione di persist rehydrate"
+    "noProbes": "Registra una verifica per salvare lo stato di ripristino attuale.",
+    "probeMarkersPresent": "Entrambi gli indicatori di ripristino sono presenti.",
+    "probeMarkersMissing": "Manca almeno un indicatore di ripristino.",
+    "probeSessionMismatch": "La conversazione è associata a un’altra sessione."
   },
   "board": {
     "status": {
@@ -1458,6 +1460,7 @@
     "noAgents": "Nessun agente"
   },
   "monacoDiff": {
+    "saveFailed": "Impossibile salvare le modifiche.",
     "applyTitle": "Scrivi la versione modificata sul disco",
     "applying": "Applicazione…",
     "applied": "Applicato",
@@ -1882,6 +1885,7 @@
     "skeletonLoading": "Estrazione dello scheletro AST…"
   },
   "analytics": {
+    "eventsUnavailable": "Impossibile caricare gli eventi recenti.",
     "loading": "Caricamento analytics…",
     "heading": "Dashboard Analytics",
     "autoRefresh": "aggiornamento ogni 10 s",
@@ -3784,6 +3788,7 @@
     "indexRamRss": "RAM dell'indice (RSS)",
     "indexWorkload": "Carico dell'indice",
     "indexWatcher": "Watcher dell'indice",
+    "lastIndexSample": "Ultima misurazione riuscita",
     "oldSpaceCeiling": "Tetto old-space configurato",
     "sinceProcessStart": "Dall'avvio del processo"
   },
@@ -4329,6 +4334,7 @@
     "loading": "Caricamento del registro dei prompt…",
     "disabled": "Il registro dei prompt non è disponibile per questo progetto.",
     "emptyTitle": "Nessun prompt registrato finora",
+    "noMatches": "Nessun prompt corrisponde a questi filtri",
     "emptyHint": "I prompt che invii appariranno qui quando il registro avrà voci.",
     "tokens": "token",
     "rawInput": "Input originale",
@@ -4969,6 +4975,10 @@
     "filterBySession": "Filtra per sessione",
     "filterByStatus": "Filtra per stato",
     "searchReportsAria": "Cerca rapporti",
+    "backToReports": "Torna ai rapporti",
+    "detailUnavailable": "I dettagli del rapporto non sono disponibili.",
+    "checkPassed": "Superato",
+    "checkFailed": "Non superato",
     "rawReportMarkdown": "Markdown del report grezzo",
     "notePlaceholder": "Registra un'osservazione, un link alla PR di correzione o una nota di triage...",
     "selectReportTitle": "Seleziona un report di revisione Chimera",
@@ -6416,6 +6426,7 @@
     "start": {
       "run": "Esegui",
       "noInputs": "Questa pipeline non accetta input.",
+      "invalidInput": "Inserisci un valore valido di tipo {{type}}.",
       "advanced": "Permessi degli strumenti",
       "allow": "Capacità extra per i nodi script",
       "allowHint": "Separate da virgole, ad es. fs.write. Senza di esse i nodi script possono solo leggere.",

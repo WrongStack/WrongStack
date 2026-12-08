@@ -150,11 +150,11 @@ export function ContextXRay({
 
   return (
     <section className={cn('space-y-2', className)}>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <span className="text-xs font-bold uppercase tracking-wider text-foreground/80">
           {t('activity:ctxXray.title')}
         </span>
-        <span className="ml-auto font-mono text-[10px] tabular-nums text-muted-foreground">
+        <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
           {fmtTok(total)} / {fmtTok(window)} · {pct(total)}
         </span>
       </div>
@@ -225,7 +225,7 @@ export function ContextXRay({
               onClick={() => toggle(s.id)}
               aria-expanded={open === s.id}
               className={cn(
-                'flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[11px]',
+                'flex min-h-7 w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[11px] pointer-coarse:min-h-11',
                 'transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                 open === s.id && 'bg-muted/60',
               )}
@@ -235,21 +235,23 @@ export function ContextXRay({
                 style={{ backgroundColor: SECTION_COLORS[s.id] }}
                 aria-hidden
               />
-              <span className="font-medium text-foreground/90">{s.label}</span>
+              <span className="min-w-0 wrap-anywhere font-medium text-foreground/90">
+                {s.label}
+              </span>
               {s.count && <span className="text-[10px] text-muted-foreground">({s.count})</span>}
-              <span className="ml-auto font-mono text-muted-foreground tabular-nums">
+              <span className="ms-auto shrink-0 font-mono text-muted-foreground tabular-nums">
                 {fmtTok(s.tokens)} · {pct(s.tokens)}
               </span>
             </button>
             {open === s.id && s.rows.length > 0 && (
-              <ul className="mt-0.5 space-y-0.5 pl-6">
+              <ul className="mt-0.5 space-y-1 ps-6 pe-1.5">
                 {s.rows.map((row) => (
                   <li
                     key={`${s.id}-${row.label}`}
-                    className="flex items-center gap-2 text-[10px] text-muted-foreground"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 text-[11px] leading-4 text-muted-foreground"
                   >
-                    <span className="truncate">{row.label}</span>
-                    <span className="ml-auto shrink-0 font-mono tabular-nums">
+                    <span className="wrap-anywhere">{row.label}</span>
+                    <span className="font-mono tabular-nums">
                       {fmtTok(row.tokens)} · {pct(row.tokens)}
                     </span>
                   </li>

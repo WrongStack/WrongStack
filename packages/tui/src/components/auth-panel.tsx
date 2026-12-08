@@ -24,7 +24,7 @@ interface AuthPanelProps {
 }
 
 const LIST_ACTION_LABEL: Record<string, string> = {
-  catalog: '＋ Add account / auth profile (catalog)',
+  catalog: '＋ Add an API key',
   local: '＋ Add local server (OmniRoute / Ollama / vLLM / LM Studio)',
   custom: '＋ Add custom provider',
   oauth: '⚡ Sign in with provider OAuth',
@@ -325,7 +325,7 @@ function viewLegend(panel: AuthPanelState): string {
   if (panel.confirm) return 'y/Enter confirm · n/Esc cancel';
   switch (panel.view) {
     case 'list':
-      return '↑/↓ select · Enter open · Esc close';
+      return 'a add API key · s sign in · ↑/↓ select · Enter open · Esc close';
     case 'provider':
       return '↑/↓ select · Enter activate/run · u update key · d delete key · Esc back';
     case 'models':
@@ -407,7 +407,11 @@ export function AuthPanel({ panel, maxRows, columns }: AuthPanelProps): React.Re
         {viewTitle(panel)}
       </Text>
       <Text dimColor wrap="truncate-end">
-        {(columns ?? size.columns) < 80 && !panel.input && !panel.confirm && panel.view !== 'flow'
+        {(columns ?? size.columns) < 80 &&
+        !panel.input &&
+        !panel.confirm &&
+        panel.view !== 'flow' &&
+        panel.view !== 'list'
           ? 'Esc back · ↑↓ select · Enter'
           : viewLegend(panel)}
       </Text>
@@ -441,7 +445,7 @@ export function AuthPanel({ panel, maxRows, columns }: AuthPanelProps): React.Re
           <Text dimColor wrap="truncate-end">
             {panel.busy
               ? 'Loading saved providers…'
-              : 'No providers configured yet — pick an action below to add one.'}
+              : 'Connect a provider with an API key or sign in with an account.'}
           </Text>
         </Box>
       ) : null}

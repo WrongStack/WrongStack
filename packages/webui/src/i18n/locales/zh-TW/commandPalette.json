@@ -1,0 +1,53 @@
+{
+  "placeholder": "搜尋命令、工作階段與設定…",
+  "title": "命令面板",
+  "noMatches": "沒有符合“{{query}}”",
+  "footer": {
+    "navigate": "↑↓ 導航",
+    "select": "↵ 選擇",
+    "dismiss": "Esc 關閉"
+  },
+  "cat": {
+    "Command": "命令",
+    "Session": "工作階段",
+    "Theme": "主題",
+    "Tool": "工具",
+    "Slash": "斜線"
+  },
+  "cmd": {
+    "help": "顯示斜槓命令",
+    "tools": "列出工具",
+    "memory": "顯示記憶",
+    "mailboxCompose": "撰寫郵件訊息",
+    "skills": "列出技能",
+    "diag": "執行階段診斷",
+    "stats": "工作階段統計資料（token、快取、成本）",
+    "clear": "清除內容脈絡",
+    "clearHint": "清除記憶體中的內容脈絡，但保留工作階段 ID",
+    "new": "新工作階段",
+    "newHint": "在磁碟與記憶體中建立全新工作階段",
+    "compact": "壓縮內容脈絡",
+    "repairContext": "修復內容脈絡",
+    "repairContextHint": "刪除孤立工具協定區塊",
+    "export": "將聊天匯出為 markdown",
+    "exportHtml": "將聊天匯出為 HTML",
+    "exportHtmlHint": "獨立，可在任何瀏覽器中開啟",
+    "history": "開啟歷史記錄面板",
+    "settings": "開啟設定",
+    "model": "更改供應商/模型",
+    "themeLight": "主題：淺色",
+    "themeDark": "主題：深色",
+    "themeSystem": "主題：跟隨系統",
+    "compactToggle": "切換緊湊密度",
+    "soundOn": "完成提示音：已開啟 — 關閉",
+    "soundOff": "完成提示音：已關閉 — 開啟",
+    "soundHint": "執行結束時發出提示音",
+    "goalOpen": "開啟目標檢視",
+    "autoOn": "自主模式：已開啟 — 停用",
+    "autoOff": "自主模式：已關閉 — 啟用",
+    "autoHint": "切換自主階段執行",
+    "goalStop": "停止目標",
+    "resume": "繼續：{{title}}",
+    "emptyTitle": "（空）"
+  }
+}

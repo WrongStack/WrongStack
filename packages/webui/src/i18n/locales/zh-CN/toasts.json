@@ -1,0 +1,40 @@
+{
+  "session": {
+    "saved": "会话已保存",
+    "loaded": "会话已加载",
+    "deleted": "会话已删除"
+  },
+  "error": {
+    "generic": "出了点问题。",
+    "connectionLost": "连接已断开。正在重新连接…",
+    "reconnected": "已重新连接。"
+  },
+  "menu": {
+    "title": "通知",
+    "unreadCount": "{{count}} 未读",
+    "unreadIndicator": "未读指示器",
+    "allRead": "已全部读完",
+    "markAllRead": "全部标记为已读",
+    "clearAll": "全部清除",
+    "tabAll": "全部",
+    "tabUnread": "未读",
+    "filterType": "显示类型",
+    "filterImportant": "警告和错误",
+    "filterAll": "所有类型",
+    "filterErrors": "错误",
+    "filterWarnings": "警告",
+    "filterSuccess": "成功",
+    "filterInfo": "信息",
+    "emptyFiltered": "没有匹配的通知",
+    "emptyFilteredHint": "选择其他类型以查看更多通知。",
+    "empty": "无通知",
+    "emptyHint": "提示消息和系统通知会显示在此处。",
+    "markAsRead": "标记为已读",
+    "remove": "删除通知",
+    "justNow": "刚才",
+    "secondsAgo": "{{count}} 秒前",
+    "minutesAgo": "{{count}}m 前",
+    "hoursAgo": "{{count}} 小时前",
+    "daysAgo": "{{count}}d 前"
+  }
+}

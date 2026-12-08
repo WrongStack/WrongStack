@@ -54,7 +54,7 @@ export function DeadCodeFilters({
           value={minConfidence}
           onChange={(e) => setMinConfidence(e.target.value as ConfidenceFilter)}
           aria-label={t('activity:deadCode.confidenceLabel')}
-          className="h-8 border border-input bg-card px-2"
+          className="h-9 max-w-full rounded-md border border-input bg-card px-2 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:h-11"
         >
           <option value="high">{t('activity:deadCode.confidenceHigh')}</option>
           <option value="medium">{t('activity:deadCode.confidenceMediumUp')}</option>
@@ -65,9 +65,9 @@ export function DeadCodeFilters({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('activity:deadCode.searchPlaceholder')}
           aria-label={t('activity:deadCode.searchPlaceholder')}
-          className="h-8 w-56 border border-input bg-card px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11 sm:w-56"
         />
-        <label className="flex items-center gap-1.5 text-muted-foreground">
+        <label className="flex items-center gap-1.5 text-muted-foreground pointer-coarse:min-h-11">
           <input
             type="checkbox"
             checked={onlyFixable}
@@ -77,7 +77,7 @@ export function DeadCodeFilters({
         </label>
         <button
           type="button"
-          className="text-primary underline-offset-4 hover:underline"
+          className="rounded px-1 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
           onClick={() =>
             toggle(
               filtered.filter((f) => f.fix).map((f) => f.id),
@@ -112,38 +112,43 @@ export function DeadCodeFindingsList({
 }) {
   const { t } = useAppTranslation();
   return filtered.length === 0 ? (
-    <div className="py-8 text-center text-sm text-muted-foreground">
+    <div role="status" className="py-8 text-center text-sm text-muted-foreground">
       {t('activity:deadCode.noFindings')}
     </div>
   ) : (
     <div className="flex flex-col border border-border">
       {groups.map((g) => {
         const fixable = g.items.filter((f) => f.fix).map((f) => f.id);
-        const allOn = fixable.length > 0 && fixable.every((id) => selected.has(id));
+        const selectedCount = fixable.filter((id) => selected.has(id)).length;
+        const allOn = fixable.length > 0 && selectedCount === fixable.length;
         return (
           <div key={g.file} className="border-b border-border last:border-b-0">
-            <label className="flex items-center gap-2 bg-card/60 px-3 py-1.5 font-mono text-xs">
+            <label className="flex items-center gap-2 bg-card/60 px-3 py-2 font-mono text-xs pointer-coarse:min-h-11">
               <input
                 type="checkbox"
+                className="shrink-0"
                 checked={allOn}
+                ref={(input) => {
+                  if (input) input.indeterminate = selectedCount > 0 && !allOn;
+                }}
                 disabled={fixable.length === 0}
                 onChange={(e) => toggle(fixable, e.target.checked)}
                 aria-label={g.file}
               />
-              <span className="truncate">{g.file}</span>
-              <span className="ml-auto text-muted-foreground">{g.items.length}</span>
+              <span className="min-w-0 flex-1 wrap-anywhere">{g.file}</span>
+              <span className="shrink-0 text-muted-foreground">{g.items.length}</span>
             </label>
             {g.items.map((f) => (
               <label
                 key={f.id}
                 className={cn(
-                  'flex items-start gap-2 px-3 py-1.5 text-xs hover:bg-accent/40',
+                  'flex items-start gap-2 px-3 py-2 text-xs hover:bg-accent/40 pointer-coarse:min-h-11',
                   !f.fix && 'cursor-default',
                 )}
               >
                 <input
                   type="checkbox"
-                  className="mt-0.5"
+                  className="mt-0.5 shrink-0"
                   checked={selected.has(f.id)}
                   onChange={(e) => toggle([f.id], e.target.checked)}
                   aria-label={`${f.category} ${f.name ?? f.file}`}
@@ -156,7 +161,7 @@ export function DeadCodeFindingsList({
                 >
                   {t(`activity:deadCode.confidence.${f.confidence}`)}
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 wrap-anywhere">
                   <span className="font-medium">
                     {t(`activity:deadCode.categories.${CATEGORY_KEY[f.category]}`)}
                   </span>
@@ -184,7 +189,7 @@ export function DeadCodeFindingsList({
       {filtered.length > visible && (
         <button
           type="button"
-          className="px-3 py-2 text-xs text-primary hover:bg-accent/40"
+          className="px-3 py-2 text-xs text-primary hover:bg-accent/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11"
           onClick={() => setVisible((v) => v + PAGE)}
         >
           {t('activity:deadCode.showMore', { count: filtered.length - visible })}
@@ -209,7 +214,7 @@ function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'border px-2 py-0.5 text-xs transition-colors',
+        'rounded-md border px-2 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11',
         active
           ? 'border-primary bg-primary/10 text-foreground'
           : 'border-border text-muted-foreground hover:bg-accent/40',

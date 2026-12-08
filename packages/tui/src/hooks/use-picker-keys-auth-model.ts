@@ -123,8 +123,9 @@ export function tryAuthModelPickerKeys(
       }
     }
     if (
-      (ap.view === 'provider' || ap.view === 'models') &&
-      (input === 'u' || input === 'd' || input === 'x' || input === 'r' || input === 'a')
+      (ap.view === 'list' && (input === 'a' || input === 's')) ||
+      ((ap.view === 'provider' || ap.view === 'models') &&
+        (input === 'u' || input === 'd' || input === 'x' || input === 'r' || input === 'a'))
     ) {
       host.onAuthShortcut?.(input);
       return true;

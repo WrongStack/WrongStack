@@ -553,7 +553,7 @@ export function KanbanView({ onClose }: { onClose?: (() => void) | undefined }) 
         {/* Focusable so the columns scroll from the keyboard; named after the board it shows. */}
         <section
           ref={boardScrollRef}
-          className="kanban-scroll-area min-h-64 flex-1 overflow-x-auto overflow-y-hidden overscroll-contain md:min-h-0"
+          className="kanban-scroll-area @container min-h-64 flex-1 overflow-x-auto overflow-y-hidden overscroll-contain md:min-h-0"
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region needs keyboard focus (WCAG 2.1.1).
           tabIndex={0}
           aria-label={activeBoard?.title ?? t('activity:kanban.noBoardSelected')}

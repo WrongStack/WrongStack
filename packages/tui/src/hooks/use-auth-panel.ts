@@ -505,6 +505,11 @@ export function useAuthPanel(opts: UseAuthPanelOptions): AuthPanelController {
     (input: string) => {
       if (!authHost) return;
       const panel = stateRef.current.authPanel;
+      if (panel.view === 'list') {
+        if (input === 'a') openCatalog();
+        else if (input === 's') dispatch({ type: 'authView', view: 'oauth' });
+        return;
+      }
       if (panel.view !== 'provider' && panel.view !== 'models') return;
       if (!panel.providerId) return;
       const providerId = panel.providerId;
@@ -558,7 +563,7 @@ export function useAuthPanel(opts: UseAuthPanelOptions): AuthPanelController {
         return;
       }
     },
-    [authHost, stateRef, dispatch, runFlow, reloadProviders],
+    [authHost, stateRef, dispatch, openCatalog, runFlow, reloadProviders],
   );
 
   const onAuthPromptSubmit = useCallback(() => {

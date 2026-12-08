@@ -67,6 +67,7 @@ import { ThemeProvider } from '/src/components/ThemeProvider.tsx';
 import { ActivityBar } from '/src/components/activity-bar/index.tsx';
 import { WorkbenchTopbar } from '/src/components/WorkbenchTopbar.tsx';
 import { WelcomeScreen } from '/src/components/WelcomeScreen.tsx';
+import { FileExplorer } from '/src/components/FileExplorer.tsx';
 import { ViewRouter } from '/src/components/ViewRouter.tsx';
 import { VIEW_REGISTRY } from '/src/components/view-registry.ts';
 import { seedWorkbenchVisualData } from '/tests/fixtures/workbench-visual.ts';
@@ -78,15 +79,19 @@ import { NavigationReviewWorkbench, seedNavigationReview } from '/tests/fixtures
 import { PromptReviewWorkbench, seedPromptReview } from '/tests/fixtures/PromptReviewWorkbench.tsx';
 import { HistoryReviewWorkbench, seedHistoryReview } from '/tests/fixtures/HistoryReviewWorkbench.tsx';
 import { InspectionReviewWorkbench, seedInspectionReview } from '/tests/fixtures/InspectionReviewWorkbench.tsx';
+import { ChangesPanel } from '/src/components/SidePanel/ChangesPanel.tsx';
+import { OfficeMapPanel } from '/src/components/OfficeMapPanel.tsx';
 import { ChatInput } from '/src/components/ChatInput.tsx';
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from '/src/components/ui/dialog.tsx';
 import { Button } from '/src/components/ui/button.tsx';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '/src/components/ui/tabs.tsx';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '/src/components/ui/dropdown-menu.tsx';
 import { PanelSuspense } from '/src/components/PanelSuspense.tsx';
-import { useChatStore, useConfigStore, useSessionStore, useUIStore } from '/src/stores/index.ts';
+import { useChatStore, useConfigStore, useFileStore, useFleetStore, useSessionStore, useUIStore } from '/src/stores/index.ts';
 import { useLocalPrefs } from '/src/stores/local-prefs.ts';
+import { useSessionLanes } from '/src/stores/session-lanes.ts';
 import { getWSClient } from '/src/lib/ws-client.ts';
+import { WS_HANDLERS } from '/src/hooks/ws-handlers.ts';
 import { useProviderQuotaStore } from '/src/stores/provider-quota-store.ts';
 await i18n.changeLanguage(new URLSearchParams(location.search).get('lang') || 'en');
 await i18n.loadNamespaces(['activity', 'common', 'setup', 'chat', 'settings']);
@@ -98,6 +103,18 @@ useConfigStore.setState({ provider: 'WrongForge', model: 'workspace-model', wsCo
 useSessionStore.getState().setEnv({ projectName: 'WrongStack', cwd: 'D:/Codebox/PROJECTS/WrongStack' });
 useLocalPrefs.getState().set({ chromeLevel: 'calm' });
 const params = new URLSearchParams(location.search);
+if (params.has('views')) {
+  for (const type of ['specs.list', 'specs.detail', 'loom.state', 'loom.run.snapshot', 'loom.pipeline']) client.on(type, WS_HANDLERS[type]);
+}
+if (params.has('changes-review')) {
+  for (const type of ['git.changes', 'git.diff']) client.on(type, WS_HANDLERS[type]);
+}
+if (params.has('file-tree')) useFileStore.setState({ tree: [
+  { path: 'src', name: 'src', type: 'directory', children: [
+    { path: 'src/config.ts', name: 'config.ts', type: 'file' },
+  ] },
+  { path: 'README.md', name: 'README.md', type: 'file' },
+] });
 if (params.has('composer') || params.has('nextsteps')) Object.defineProperty(client, 'isConnected', { get: () => useConfigStore.getState().wsConnected });
 if (params.has('interactions')) seedInteractionWorkbench();
 if (params.has('nextsteps')) seedNextStepsWorkbench();
@@ -107,7 +124,7 @@ const promptReview = params.has('prompt-review') ? seedPromptReview() : {};
 const historyReview = params.has('history-review') ? seedHistoryReview() : {};
 if (params.has('inspection-review')) seedInspectionReview();
 useUIStore.setState({ currentView: params.get('view') || 'chat', sidebarOpen: false });
-window.fixture = { ui: useUIStore, prefs: useLocalPrefs, config: useConfigStore, chat: useChatStore, session: useSessionStore, quota: useProviderQuotaStore, client, sent, ...promptReview, ...historyReview, views: ['chat', ...Object.keys(VIEW_REGISTRY)], ...(params.has('dense') ? seedWorkbenchVisualData() : {}) };
+window.fixture = { ui: useUIStore, prefs: useLocalPrefs, config: useConfigStore, chat: useChatStore, session: useSessionStore, lanes: useSessionLanes, fleet: useFleetStore, quota: useProviderQuotaStore, client, sent, ...promptReview, ...historyReview, views: ['chat', ...Object.keys(VIEW_REGISTRY)], ...(params.has('dense') ? seedWorkbenchVisualData() : {}) };
 const theme = params.get('theme') || 'dark';
 function Fixture() {
   const currentView = useUIStore(s => s.currentView);
@@ -116,7 +133,10 @@ function Fixture() {
       <ActivityBar />
       <main id="main-content" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <WorkbenchTopbar currentView={currentView} projectName="WrongStack" isLoading={false} iteration={null} onPalette={() => {}} onSettings={() => useUIStore.getState().setCurrentView('settings')} />
-        {params.has('inspection-review') ? <InspectionReviewWorkbench /> : params.has('history-review') ? <HistoryReviewWorkbench /> : params.has('prompt-review') ? <PromptReviewWorkbench /> : params.has('navigation-review') && !params.has('views') ? <NavigationReviewWorkbench /> : params.has('overlay-review') && !params.has('views') ? <OverlayReviewWorkbench /> : params.has('nextsteps') ? <NextStepsWorkbench /> : params.has('provider-brands') ? <ProviderBrandWorkbench /> : params.has('interactions') ? <InteractionWorkbench /> : params.has('views') ? <div className="relative flex min-h-0 min-w-0 flex-1 flex-col"><ViewRouter sessionId={null} /></div> : <>
+        {params.has('campus-review') ? <div className="min-h-0 flex-1"><OfficeMapPanel /></div> : params.has('changes-review') ? <div className="flex min-h-0 min-w-0 flex-1 flex-col sm:flex-row">
+          <aside className="h-52 min-h-0 shrink-0 border-b sm:h-auto sm:w-68 sm:border-r" data-testid="changes-file-list"><ChangesPanel /></aside>
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col"><ViewRouter sessionId={null} /></div>
+        </div> : params.has('file-tree') ? <div className="m-2 h-80 w-auto max-w-[320px] border" data-testid="compact-file-explorer"><FileExplorer /></div> : params.has('inspection-review') ? <InspectionReviewWorkbench /> : params.has('history-review') ? <HistoryReviewWorkbench /> : params.has('prompt-review') ? <PromptReviewWorkbench /> : params.has('navigation-review') && !params.has('views') ? <NavigationReviewWorkbench /> : params.has('overlay-review') && !params.has('views') ? <OverlayReviewWorkbench /> : params.has('nextsteps') ? <NextStepsWorkbench /> : params.has('provider-brands') ? <ProviderBrandWorkbench /> : params.has('interactions') ? <InteractionWorkbench /> : params.has('views') ? <div className="relative flex min-h-0 min-w-0 flex-1 flex-col"><ViewRouter sessionId={null} /></div> : <>
         <div className="ws-chat-surface mx-3 mt-3 flex-1 min-h-0 overflow-auto border border-border">
           <WelcomeScreen />
           <div className="mx-auto flex max-w-4xl flex-wrap gap-3 px-6 pb-6" data-testid="primitives">

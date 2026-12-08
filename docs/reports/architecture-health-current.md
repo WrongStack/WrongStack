@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-08T12:00:53.045Z
+**Generated:** 2026-12-08T19:30:55.765Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 6959 |
-| Production source lines | 1438424 |
-| Test files | 6872 |
+| Production source files | 6961 |
+| Production source lines | 1440154 |
+| Test files | 6873 |
 | Workspace dependency edges | 273 |
-| Relative module edges | 20607 |
+| Relative module edges | 20625 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
@@ -33,7 +33,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/browser-tools | 14 | 28 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/builtin-plugins | 49 | 56 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/primitives |
 | @wrongstack/chronicle | 54 | 70 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
-| @wrongstack/cli | 671 | 777 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/bench, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/codebase-index-mcp, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/hq-next, @wrongstack/kanban, @wrongstack/kanban-mcp, @wrongstack/loom, @wrongstack/mailbox-mcp, @wrongstack/mcp, @wrongstack/persistence, @wrongstack/plug-lsp, @wrongstack/plugins, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/requirement-intake-mcp, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sage-mcp, @wrongstack/sdd, @wrongstack/security-scanner, @wrongstack/techstack, @wrongstack/telegram, @wrongstack/tools, @wrongstack/tui, @wrongstack/vector-memory, @wrongstack/vibeui, @wrongstack/webui, @wrongstack/webui-protocol, @wrongstack/webui-server, @wrongstack/worktree, @wrongstack/wrongtrace |
+| @wrongstack/cli | 672 | 777 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/bench, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/codebase-index-mcp, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/hq-next, @wrongstack/kanban, @wrongstack/kanban-mcp, @wrongstack/loom, @wrongstack/mailbox-mcp, @wrongstack/mcp, @wrongstack/persistence, @wrongstack/plug-lsp, @wrongstack/plugins, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/requirement-intake-mcp, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sage-mcp, @wrongstack/sdd, @wrongstack/security-scanner, @wrongstack/techstack, @wrongstack/telegram, @wrongstack/tools, @wrongstack/tui, @wrongstack/vector-memory, @wrongstack/vibeui, @wrongstack/webui, @wrongstack/webui-protocol, @wrongstack/webui-server, @wrongstack/worktree, @wrongstack/wrongtrace |
 | @wrongstack/client | 7 | 13 | @wrongstack/webui-protocol |
 | @wrongstack/codebase | 115 | 27 | @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/codebase-index-mcp | 6 | 6 | @wrongstack/contracts, @wrongstack/core, @wrongstack/mcp, @wrongstack/tools |
@@ -57,7 +57,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/plugins | 171 | 178 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/primitives | 27 | 58 | — |
 | @wrongstack/project-surfaces | 342 | 69 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
-| @wrongstack/providers | 163 | 171 | @wrongstack/contracts, @wrongstack/core |
+| @wrongstack/providers | 164 | 172 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/requirement-intake | 18 | 25 | @wrongstack/core |
 | @wrongstack/requirement-intake-mcp | 6 | 5 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |
 | @wrongstack/runtime | 149 | 116 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/governance, @wrongstack/hq, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/plug-lsp, @wrongstack/plugins, @wrongstack/primitives, @wrongstack/sage, @wrongstack/security-scanner, @wrongstack/telegram, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/wrongtrace |
@@ -101,9 +101,9 @@ None.
 | 1133 | `packages/webui/src/components/ToolResult.tsx` |
 | 1118 | `packages/project-surfaces/src/atlas/codemap-model.ts` |
 | 1102 | `apps/desktop-v2/src/ProjectGoals.tsx` |
+| 1097 | `packages/webui/src/components/ChimeraReviewsView.tsx` |
 | 1062 | `packages/project-surfaces/src/acp/AcpClientsPage.tsx` |
 | 1060 | `apps/desktop-v2/src/SessionComposer.tsx` |
-| 1042 | `packages/webui/src/components/ChimeraReviewsView.tsx` |
 | 966 | `packages/project-surfaces/src/office/campus/three/campus-scene.ts` |
 | 965 | `apps/desktop-v2/src/ProjectChimera.tsx` |
 | 961 | `apps/desktop-v2/src/ProjectRequirements.tsx` |
@@ -118,8 +118,9 @@ None.
 | 870 | `packages/runtime/src/chimera/execution-chimera-review.ts` |
 | 859 | `packages/plugins/src/adversary-mode/evaluator.ts` |
 | 858 | `packages/tools/src/design-reference.ts` |
+| 858 | `packages/webui/src/components/DesignGalleryView.tsx` |
 | 853 | `apps/desktop-v2/src/AutomationWorkspace.tsx` |
-| 848 | `packages/webui/src/components/DesignGalleryView.tsx` |
+| 853 | `packages/vibeui/src/components/provider-manager.tsx` |
 | 839 | `apps/desktop-v2/src/ProjectMailbox.tsx` |
 | 836 | `packages/runtime/src/acp-leader/acp-leader-provider.ts` |
 | 831 | `packages/core/src/execution/design-draw.ts` |
@@ -139,11 +140,10 @@ None.
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |
 | 763 | `packages/plugins/src/adversary-mode/index.ts` |
 | 763 | `packages/plugins/src/adversary-mode/policy.ts` |
+| 763 | `packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx` |
 | 763 | `packages/tools/src/read.ts` |
 | 762 | `packages/tui/src/reducers/panel-pickers.ts` |
 | 761 | `packages/coordination/src/agent-monitor.ts` |
-| 761 | `packages/coordination/src/multi-agent-coordinator.ts` |
-| 759 | `packages/coordination/src/sqlite-mailbox.ts` |
 
 ## Exports only tests reference
 

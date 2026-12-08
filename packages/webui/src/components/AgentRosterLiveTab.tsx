@@ -112,6 +112,8 @@ export function LiveFleetTab({ nowTick }: { nowTick: number }) {
   // `useActiveSessionId` yields null pre-session; the hook takes undefined.
   const leaderId = useSessionLeaderId(currentSessionId ?? undefined);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const agentTrigger = useRef<HTMLButtonElement>(null);
+  const backToList = useRef<HTMLButtonElement>(null);
   const [filter, setFilter] = useState<'all' | 'running' | 'done' | 'failed'>('all');
   const chromeSessionRef = useRef<string>(currentSessionId ?? LIVE_FLEET_NO_SESSION);
 
@@ -166,6 +168,15 @@ export function LiveFleetTab({ nowTick }: { nowTick: number }) {
   const clearFinished = useFleetStore((s) => s.clearFinishedAgents);
 
   const selected = selectedId ? list.find((a) => a.id === selectedId) : null;
+  const detailOpen = Boolean(selected);
+  useLayoutEffect(() => {
+    if (detailOpen) {
+      if (backToList.current?.getClientRects().length) backToList.current.focus();
+    } else {
+      agentTrigger.current?.focus();
+      agentTrigger.current = null;
+    }
+  }, [detailOpen]);
 
   useLayoutEffect(() => {
     if (selectedId && !sessionAgents.some((agent) => agent.id === selectedId)) {
@@ -202,7 +213,7 @@ export function LiveFleetTab({ nowTick }: { nowTick: number }) {
         className={cn(
           'flex flex-col min-h-0 min-w-0 overflow-hidden',
           selected
-            ? 'max-h-[38%] min-h-40 w-full shrink-0 border-b border-border/50 md:max-h-none md:min-h-0 md:w-80 md:border-r md:border-b-0'
+            ? 'hidden shrink-0 md:flex md:w-64 md:border-r md:border-border/50 xl:w-80'
             : 'flex-1',
         )}
       >
@@ -254,7 +265,11 @@ export function LiveFleetTab({ nowTick }: { nowTick: number }) {
             <button
               key={agent.id}
               type="button"
-              onClick={() => setSelectedId(selectedId === agent.id ? null : agent.id)}
+              aria-pressed={selectedId === agent.id}
+              onClick={(event) => {
+                agentTrigger.current = event.currentTarget;
+                setSelectedId(selectedId === agent.id ? null : agent.id);
+              }}
               className={cn(
                 'w-full text-left rounded-lg border px-3 py-2 transition-colors flex flex-wrap items-center gap-2',
                 selectedId === agent.id
@@ -338,8 +353,20 @@ export function LiveFleetTab({ nowTick }: { nowTick: number }) {
 
       {/* Right: selected agent detail */}
       {selected && (
-        <div className="flex-1 min-h-0 min-w-0 overflow-y-auto p-4">
-          <AgentDetailCard agent={selected} nowTick={nowTick} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="shrink-0 border-b border-border/50 px-3 md:hidden">
+            <button
+              ref={backToList}
+              type="button"
+              onClick={() => setSelectedId(null)}
+              className="min-h-11 rounded px-2 text-sm focus-visible:outline-ring"
+            >
+              {t('common:action.back')}
+            </button>
+          </div>
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4">
+            <AgentDetailCard agent={selected} nowTick={nowTick} />
+          </div>
         </div>
       )}
     </div>
@@ -359,14 +386,14 @@ function AgentDetailCard({ agent, nowTick }: { agent: SubagentView; nowTick: num
   const leaderId = useSessionLeaderId(agent.sessionId);
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 wrap-anywhere">
       {/* Identity header */}
       <div className="flex items-center gap-3">
-        <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
           <Bot className="h-5 w-5 text-primary" />
         </div>
-        <div>
-          <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-base font-semibold">{agent.name}</span>
             {agent.id === leaderId && (
               <span className="inline-flex items-center gap-1 rounded border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-[10px] sm:text-[9px] font-medium text-warning">
@@ -374,7 +401,7 @@ function AgentDetailCard({ agent, nowTick }: { agent: SubagentView; nowTick: num
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
             <span
               className={cn(
                 'led',

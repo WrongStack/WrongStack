@@ -1,0 +1,202 @@
+{
+  "welcome": {
+    "title": "Selamat datang di WrongStack",
+    "subtitle": "Hubungkan penyedia untuk memulai.",
+    "heroTitle": "Dari mana Anda ingin memulai?",
+    "heroTitleInProject": "Dari mana Anda ingin memulai di {{name}}?",
+    "heroSubtitle": "Agen terhubung ke proyek Anda dan siap membaca, menyunting, menjalankan perintah, mencari dalam basis kode, melacak tugas, dan mengingat konteks antarsesi. Pilih prompt awal di bawah, tulis prompt sendiri, atau ketik / untuk membuka palet perintah lengkap.",
+    "heroSubtitleDisconnected": "WebUI tidak terhubung ke server WrongStack. Hubungkan kembali untuk memulai sesi, atau tinjau pengaturan penyedia saat luring.",
+    "heroSubtitleNeedsProvider": "Server terhubung, tetapi belum ada penyedia model yang dikonfigurasi. Tambahkan penyedia di Pengaturan untuk mulai bekerja dengan agen.",
+    "reconnect": "Hubungkan kembali ke server",
+    "workingDirectory": "Direktori kerja: {{cwd}}",
+    "noKeyTitle": "Belum ada kunci API yang dikonfigurasi",
+    "noKeyBody": "Daftarkan penyedia di Pengaturan sebelum mengirim pesan. Tanpa penyedia, agen tidak bisa menghubungi model. Anda bisa menggunakan Anthropic, OpenAI, Google, atau titik akhir apa pun yang kompatibel dengan OpenAI.",
+    "openSettings": "Buka Pengaturan",
+    "bugHunterTitle": "Mulai Pemburu Bug Berbasis Bukti",
+    "bugHunterBody": "Temukan satu bug nyata, buktikan, perbaiki, verifikasi hasilnya, lalu berhenti untuk peninjauan.",
+    "bugHunterScope": "Cakupan",
+    "bugHunterMode": "Mode perburuan",
+    "bugHunterWholeProject": "Seluruh proyek",
+    "bugHunterDirectoryScope": "{{path}} dan subdirektorinya",
+    "bugHunterMaxBugs": "Jumlah bug maksimum",
+    "bugHunterStart": "Mulai perburuan",
+    "soloSessionTitle": "Sesi solo",
+    "soloSessionBody": "Memblokir Chimera, delegasi, dan semua subagen latar belakang. Pengaturan terkunci setelah pesan pertama Anda.",
+    "on": "Aktif",
+    "off": "Nonaktif",
+    "bugHunterError": "Prompt Pemburu Bug Berbasis Bukti tidak dapat dimuat. Periksa pustaka prompt dan coba lagi.",
+    "perfTitle": "Mulai Peningkatan Kinerja Terukur",
+    "perfBody": "Ukur kinerja awal, buat satu perubahan, ukur kembali, lalu batalkan perubahan yang tidak memberi peningkatan terukur.",
+    "perfScope": "Cakupan",
+    "perfWholeProject": "Seluruh proyek",
+    "perfDirectoryScope": "{{path}} dan subdirektorinya",
+    "perfMode": "Mode",
+    "perfMetric": "Metrik",
+    "perfMetricAuto": "Metrik: biarkan agen memilih",
+    "perfStart": "Mulai putaran",
+    "perfError": "Prompt Peningkatan Kinerja Terukur tidak dapat dimuat. Periksa pustaka prompt dan coba lagi.",
+    "pickBackUp": "Lanjutkan pekerjaan",
+    "recentPrompts": "Prompt terbaru",
+    "quickCommands": "Perintah cepat",
+    "startingPrompts": "Prompt awal",
+    "shufflePrompts": "Acak",
+    "shufflePromptsHint": "Tampilkan pilihan prompt awal yang baru",
+    "empty": "(kosong)",
+    "card": {
+      "understand": {
+        "title": "Pahami",
+        "hint": "Jelajahi dan analisis basis kode"
+      },
+      "create": {
+        "title": "Buat",
+        "hint": "Bangun fitur dan fungsi baru"
+      },
+      "investigate": {
+        "title": "Selidiki",
+        "hint": "Debug masalah dan temukan akar penyebabnya"
+      },
+      "improve": {
+        "title": "Tingkatkan",
+        "hint": "Refaktor dan optimalkan kode yang ada"
+      }
+    },
+    "slashRef": {
+      "help": "tampilkan semua perintah garis miring",
+      "diag": "diagnostik runtime",
+      "stats": "token · cache · biaya · waktu berlalu",
+      "tools": "tampilkan alat yang terdaftar",
+      "memory": "tampilkan catatan yang diingat",
+      "compact": "padatkan konteks",
+      "clear": "hapus konteks saat ini",
+      "new": "sesi baru"
+    },
+    "design": {
+      "studioShortcut": "Studio Desain",
+      "title": "Sintesis DNA Desain dan DESIGN.md",
+      "body": "Ukur URL rujukan yang aktif atau berkas HTML pada 5 breakpoint dan hingga 8 subhalaman untuk menyusun spesifikasi DESIGN.md dengan 10 bagian.",
+      "stageCrawl": "Perayapan pada 5 breakpoint",
+      "stageSubpages": "Penemuan subhalaman",
+      "stageSynthesis": "Sintesis DNA",
+      "stageSpec": "DESIGN.md dengan 10 bagian",
+      "sourceLabel": "URL rujukan atau berkas HTML lokal",
+      "pagesLabel": "Halaman",
+      "workflowLabel": "Alur kerja",
+      "workflowExtract": "Ekstrak DESIGN.md",
+      "workflowMaterializeWeb": "Ekstrak dan buat tema web",
+      "workflowMaterializeRn": "Ekstrak dan buat tema React Native",
+      "presets": "Prasetel:",
+      "start": "Ekstrak DESIGN.md",
+      "openDesignMd": "Buka DESIGN.md",
+      "openStudio": "Studio Desain",
+      "panelQuickTitle": "Situs rujukan → DESIGN.md"
+    }
+  },
+  "provider": {
+    "heading": "Pilih penyedia",
+    "keyPlaceholder": "Tempel kunci API Anda",
+    "connect": "Hubungkan",
+    "connected": "Terhubung"
+  },
+  "screen": {
+    "header": {
+      "title": "Selamat datang di WrongStack",
+      "subtitle": "Tambahkan setidaknya satu kunci API untuk memulai",
+      "continue": "Lanjutkan"
+    },
+    "steps": {
+      "addKeys": "Tambahkan kunci API",
+      "pickModel": "Pilih model",
+      "start": "Mulai",
+      "keys": "Kunci"
+    },
+    "security": {
+      "title": "Kunci tetap disimpan di perangkat Anda",
+      "body": "Kunci API dienkripsi dan disimpan secara lokal. Kunci hanya dikirim ke titik akhir API penyedia, bukan kepada kami atau pihak ketiga mana pun."
+    },
+    "errors": {
+      "backendUnreachable": "Tidak dapat menjangkau backend",
+      "backendNotResponding": "Backend tidak merespons. Backend mungkin berhenti secara tidak normal atau koneksinya terputus.",
+      "retry": "Coba lagi",
+      "modelSwitchTimeout": "Waktu untuk mengganti model habis. Silakan coba lagi.",
+      "noModels": "Tidak ada model yang tersedia. Periksa kunci API Anda dan coba lagi."
+    },
+    "providers": {
+      "popular": "Penyedia populer",
+      "more": "Penyedia lainnya",
+      "selfHosted": "Dihosting sendiri",
+      "updating": "Sedang memperbarui…",
+      "refresh": "Segarkan",
+      "refreshTitle": "Segarkan daftar penyedia",
+      "modelsAvailable_one": "{{count}} model tersedia",
+      "modelsAvailable_other": "{{count}} model tersedia",
+      "catalogDescription": "{{family}} · {{count}} model"
+    },
+    "start": {
+      "pickAndStart": "Pilih model dan mulai",
+      "addMoreKeys": "← Tambahkan kunci lain",
+      "chooseProvider": "Pilih penyedia",
+      "chooseModel": "Pilih model",
+      "modelsFor": "Model yang tersedia untuk {{provider}}",
+      "activeKeys_one": "{{count}} kunci aktif",
+      "activeKeys_other": "{{count}} kunci aktif",
+      "startSession": "Mulai sesi",
+      "saveConfig": "Simpan konfigurasi",
+      "saveConfigHint": "Penyedia dan model telah disimpan. Mulai mengobrol saat Anda siap."
+    },
+    "card": {
+      "apiKeyLabel": "Kunci API untuk {{provider}}",
+      "keySaved": "Kunci disimpan",
+      "save": "Simpan",
+      "getKey": "Dapatkan kunci API Anda"
+    },
+    "contextWindow": "Konteks {{size}}",
+    "maxOutput": "Keluaran {{count}}",
+    "custom": {
+      "title": "Penyedia kustom atau dihosting sendiri",
+      "description": "Tambahkan titik akhir yang kompatibel dengan OpenAI (Ollama, vLLM, Together, dan lain-lain)",
+      "localServers": "Server lokal — klik untuk mengisi otomatis",
+      "providerId": "ID penyedia *",
+      "family": "Keluarga",
+      "familyOpenAiCompatible": "Kompatibel dengan OpenAI",
+      "baseUrl": "URL dasar (opsional)",
+      "apiKey": "Kunci API (opsional — beberapa penyedia lokal tidak memerlukannya)",
+      "apiKeyPlaceholder": "Kunci API (jika diperlukan)",
+      "add": "Tambahkan penyedia",
+      "models": "Model",
+      "addModel": "Tambahkan model",
+      "modelSearchPlaceholder": "Cari model di katalog…",
+      "noCatalogMatch": "Tidak ada kecocokan di katalog.",
+      "useCustomId": "Masukkan ID kustom",
+      "customModelIdPlaceholder": "ID model kustom",
+      "cancel": "Batal",
+      "modelSingular": "model",
+      "modelPlural": "model"
+    },
+    "time": {
+      "justNow": "baru saja",
+      "secondsAgo": "{{count}} dtk lalu",
+      "minutesAgo": "{{count}} mnt lalu",
+      "hoursAgo": "{{count}} jam lalu",
+      "daysAgo": "{{count}} hari lalu"
+    },
+    "probe": {
+      "checking": "Memeriksa koneksi…",
+      "connected": "Terhubung",
+      "models": "model",
+      "failed": "Pemeriksaan koneksi gagal",
+      "noBaseUrl": "URL dasar belum dikonfigurasi",
+      "unreachable": "Tidak dapat terhubung",
+      "httpStatus": "Status"
+    },
+    "toasts": {
+      "keySaved": "Kunci API {{name}} disimpan",
+      "keySaveFailed": "Gagal menyimpan kunci API {{name}}",
+      "providerAdded": "Penyedia “{{id}}” ditambahkan",
+      "providerAddFailed": "Gagal menambahkan penyedia",
+      "providersLoadedNew": "{{count}} penyedia dimuat ({{diff}} baru)",
+      "providersLoadedRemoved": "{{count}} penyedia dimuat ({{diff}} dihapus)",
+      "providersLoadedNoChanges": "{{count}} penyedia dimuat (tidak ada perubahan)",
+      "providersRefreshFailed": "Gagal menyegarkan daftar penyedia"
+    }
+  }
+}

@@ -1,19 +1,21 @@
 import {
   type AutomationJobInput,
+  automationRequest,
   type EnvironmentProfile,
   type EnvironmentReceipt,
-  automationRequest,
   exportEnvironmentProfile,
   parseEnvironmentProfile,
 } from '@wrongstack/webui-protocol';
-import { useEffect, useRef, useState } from 'react';
+import { type Ref, useEffect, useRef, useState } from 'react';
 
 export function AutomationJobFields({
   spec,
+  nameInputRef,
   onChange,
   onEnvironmentChange,
 }: {
   spec: AutomationJobInput;
+  nameInputRef: Ref<HTMLInputElement>;
   onChange<K extends keyof AutomationJobInput>(key: K, value: AutomationJobInput[K]): void;
   onEnvironmentChange(profile: EnvironmentProfile | undefined): void;
 }) {
@@ -44,6 +46,7 @@ export function AutomationJobFields({
       <label>
         Name
         <input
+          ref={nameInputRef}
           required
           maxLength={128}
           value={spec.name}

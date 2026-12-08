@@ -45,6 +45,8 @@ export function ProviderSettings({
   const [vision, setVision] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [label, setLabel] = useState('desktop');
+  const signInSection = useRef<HTMLDivElement>(null);
+  const keySection = useRef<HTMLElement>(null);
   const [pending, setPending] = useState(false);
   const managementBusy = useRef(false);
   const [confirmation, setConfirmation] = useState<{ providerId: string; label?: string } | null>(
@@ -89,7 +91,7 @@ export function ProviderSettings({
           mode,
           id: mode === 'preset' ? preset : id,
           apiKey,
-          label,
+          label: label.trim() || 'desktop',
           baseUrl,
           model: customModel,
           supportsTools: tools,
@@ -107,10 +109,10 @@ export function ProviderSettings({
       setStatus({ ok: false, text: error instanceof Error ? error.message : String(error) });
       return;
     }
-    setApiKey('');
     setPending(true);
     try {
       const reply = await command(message.type, message.payload, ['key.operation_result']);
+      setApiKey('');
       const providerId = mode === 'preset' ? preset : id.trim();
       selectionEdited.current = true;
       setSelected(providerId);
@@ -205,7 +207,17 @@ export function ProviderSettings({
           {status.ok && <Check size={14} />} {status.text}
         </p>
       )}
-      <ProviderOAuth command={command} send={send} status={state.results['auth.oauth.status']} />
+      <div className="provider-mode">
+        <Button type="button" onClick={() => signInSection.current?.focus()}>
+          {t('providerSettings.oauth.title')}
+        </Button>
+        <Button type="button" onClick={() => keySection.current?.focus()}>
+          {t('providerSettings.quickSetup.useKeyOrLocal')}
+        </Button>
+      </div>
+      <div ref={signInSection} tabIndex={-1}>
+        <ProviderOAuth command={command} send={send} status={state.results['auth.oauth.status']} />
+      </div>
       <div className="provider-grid">
         <section className="provider-card">
           <div className="provider-card-title">
@@ -446,7 +458,7 @@ export function ProviderSettings({
             </div>
           )}
         </section>
-        <section className="provider-card">
+        <section className="provider-card" ref={keySection} tabIndex={-1}>
           <div className="provider-card-title">
             <KeyRound size={18} />
             <h3>{t('providerSettings.addTitle')}</h3>
@@ -585,8 +597,8 @@ export function ProviderSettings({
                 {t('providerSettings.keyLabel')}
                 <input
                   aria-label={t('providerSettings.keyLabel')}
-                  required
                   value={label}
+                  placeholder="desktop"
                   onChange={(event) => setLabel(event.target.value)}
                   disabled={pending}
                 />

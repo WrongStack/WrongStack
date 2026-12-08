@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, FileText, LayoutList, Network, Play, X } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
@@ -47,6 +47,7 @@ export function SpecsView({
   const detail = useSpecsStore((s) => s.detail);
   const expandedSpecId = useSpecsStore((s) => s.expandedSpecId);
   const setExpanded = useSpecsStore((s) => s.setExpanded);
+  const disclosureId = useId();
   const [mode, setMode] = useState<'list' | 'graph'>('graph');
 
   // Launch the spec's tasks as a live Goal run (phases = topological
@@ -112,14 +113,20 @@ export function SpecsView({
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col bg-background">
       <header className="flex shrink-0 items-center justify-between border-b bg-card px-4 py-2">
-        <div className="flex items-center gap-2">
-          <FileText className="h-5 w-5 text-warning" />
-          <div>
+        <div className="flex min-w-0 items-center gap-2">
+          <FileText className="h-5 w-5 shrink-0 text-warning" />
+          <div className="min-w-0 wrap-anywhere">
             <h1 className="text-lg font-semibold">{t('activity:specs.heading')}</h1>
             <p className="text-xs text-muted-foreground">{t('activity:specs.subtitle')}</p>
           </div>
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('common:action.close')}
+          className="shrink-0 pointer-coarse:size-11"
+          onClick={onClose}
+        >
           <X className="h-4 w-4" />
         </Button>
       </header>
@@ -133,32 +140,38 @@ export function SpecsView({
           <div className="space-y-3">
             {specs.map((spec) => {
               const expanded = expandedSpecId === spec.id;
+              const detailsId = `${disclosureId}-${encodeURIComponent(spec.id)}`;
               const pct = spec.total > 0 ? Math.round((spec.completed / spec.total) * 100) : 0;
               return (
                 <div key={spec.id} className="rounded-lg border border-border bg-card/60">
                   <button
                     type="button"
+                    aria-expanded={expanded}
+                    aria-controls={expanded ? detailsId : undefined}
                     onClick={() => toggle(spec)}
-                    className="flex w-full items-start gap-3 p-4 text-left"
+                    className="flex w-full items-start gap-2 rounded-lg p-3 text-left hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:gap-3 sm:p-4"
                   >
-                    <span className="mt-1 text-muted-foreground">
+                    <span className="mt-1 shrink-0 text-muted-foreground" aria-hidden="true">
                       {expanded ? (
                         <ChevronDown className="h-4 w-4" />
                       ) : (
                         <ChevronRight className="h-4 w-4" />
                       )}
                     </span>
-                    <FileText className="mt-0.5 h-4 w-4 text-muted-foreground" />
+                    <FileText
+                      className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="min-w-0 wrap-anywhere font-mono text-xs text-muted-foreground">
                           {spec.displayId}
                         </span>
                         <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] capitalize text-muted-foreground">
                           {spec.status}
                         </span>
                       </div>
-                      <h2 className="mt-1 text-base font-semibold">{spec.title}</h2>
+                      <h2 className="mt-1 wrap-anywhere text-base font-semibold">{spec.title}</h2>
                       {/* Progress */}
                       <div className="mt-2 flex items-center gap-2">
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
@@ -175,9 +188,9 @@ export function SpecsView({
                   </button>
 
                   {expanded && (
-                    <div className="border-t border-border p-4">
+                    <div id={detailsId} className="min-w-0 border-t border-border p-3 sm:p-4">
                       {/* Tasks header + List/Graph toggle */}
-                      <div className="mb-3 flex items-center justify-between">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div className="text-sm font-medium">
                           {t('activity:specs.tasks', { count: detail?.total ?? spec.total })}
                           {detail && (
@@ -194,12 +207,12 @@ export function SpecsView({
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => runSpecAsSdd(spec)}
                             title={t('activity:specs.runAsSddTitle')}
-                            className="inline-flex items-center gap-1 rounded-md bg-success/15 px-2.5 py-1 text-xs font-medium text-success transition-colors hover:bg-success/25"
+                            className="inline-flex items-center gap-1 rounded-md bg-success/15 px-2.5 py-1 text-xs font-medium text-success transition-colors hover:bg-success/25 pointer-coarse:min-h-11"
                           >
                             <Play className="h-3.5 w-3.5" /> {t('activity:specs.runAsSdd')}
                           </button>
@@ -208,16 +221,17 @@ export function SpecsView({
                             disabled={!detail || detail.specId !== spec.id}
                             onClick={() => runSpecAsGoal(spec)}
                             title={t('activity:specs.runAsGoalTitle')}
-                            className="inline-flex items-center gap-1 rounded-md bg-warning/15 px-2.5 py-1 text-xs font-medium text-warning transition-colors hover:bg-warning/25 disabled:opacity-40"
+                            className="inline-flex items-center gap-1 rounded-md bg-warning/15 px-2.5 py-1 text-xs font-medium text-warning transition-colors hover:bg-warning/25 disabled:opacity-40 pointer-coarse:min-h-11"
                           >
                             <Play className="h-3.5 w-3.5" /> {t('activity:specs.runAsGoal')}
                           </button>
                           <div className="flex items-center gap-1 rounded-md border border-border p-0.5">
                             <button
                               type="button"
+                              aria-pressed={mode === 'list'}
                               onClick={() => setMode('list')}
                               className={cn(
-                                'inline-flex items-center gap-1 rounded px-2 py-1 text-xs',
+                                'inline-flex items-center gap-1 rounded px-2 py-1 text-xs pointer-coarse:min-h-11',
                                 mode === 'list'
                                   ? 'bg-primary/15 text-primary'
                                   : 'text-muted-foreground',
@@ -227,9 +241,10 @@ export function SpecsView({
                             </button>
                             <button
                               type="button"
+                              aria-pressed={mode === 'graph'}
                               onClick={() => setMode('graph')}
                               className={cn(
-                                'inline-flex items-center gap-1 rounded px-2 py-1 text-xs',
+                                'inline-flex items-center gap-1 rounded px-2 py-1 text-xs pointer-coarse:min-h-11',
                                 mode === 'graph'
                                   ? 'bg-primary/15 text-primary'
                                   : 'text-muted-foreground',
@@ -257,7 +272,9 @@ export function SpecsView({
                               <span className="font-mono text-xs text-muted-foreground">
                                 {t.shortId}
                               </span>
-                              <span className="flex-1 text-sm">{t.title}</span>
+                              <span className="min-w-0 flex-1 wrap-anywhere text-sm">
+                                {t.title}
+                              </span>
                               <span className="text-xs capitalize text-muted-foreground">
                                 {t.displayStatus.replace('_', ' ')}
                               </span>

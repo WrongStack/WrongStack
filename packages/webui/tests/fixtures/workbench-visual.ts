@@ -13,7 +13,7 @@ export function seedWorkbenchVisualData() {
   ];
   const tasks = [
     ['Theme tokens and surfaces', 'ready', 'high'],
-    ['Responsive workspace navigation', 'ready', 'medium'],
+    ['Workspace_release_evidence_'.repeat(8), 'ready', 'medium'],
     ['Accessible motion system', 'doing', 'high'],
     ['SVG illustration library', 'doing', 'medium'],
     ['Keyboard and touch review', 'review', 'low'],

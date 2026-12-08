@@ -1,0 +1,40 @@
+{
+  "session": {
+    "saved": "Sesi disimpan",
+    "loaded": "Sesi dimuat",
+    "deleted": "Sesi dihapus"
+  },
+  "error": {
+    "generic": "Terjadi kesalahan.",
+    "connectionLost": "Koneksi terputus. Menghubungkan kembali…",
+    "reconnected": "Terhubung kembali."
+  },
+  "menu": {
+    "title": "Notifikasi",
+    "unreadCount": "{{count}} belum dibaca",
+    "unreadIndicator": "Penanda belum dibaca",
+    "allRead": "Tidak ada notifikasi yang belum dibaca",
+    "markAllRead": "Tandai semua sebagai sudah dibaca",
+    "clearAll": "Hapus semua",
+    "tabAll": "Semua",
+    "tabUnread": "Belum dibaca",
+    "filterType": "Tampilkan",
+    "filterImportant": "Peringatan dan galat",
+    "filterAll": "Semua jenis",
+    "filterErrors": "Galat",
+    "filterWarnings": "Peringatan",
+    "filterSuccess": "Berhasil",
+    "filterInfo": "Informasi",
+    "emptyFiltered": "Tidak ada notifikasi yang cocok",
+    "emptyFilteredHint": "Pilih jenis lain untuk melihat lebih banyak notifikasi.",
+    "empty": "Tidak ada notifikasi",
+    "emptyHint": "Notifikasi singkat dan notifikasi sistem akan muncul di sini.",
+    "markAsRead": "Tandai sebagai sudah dibaca",
+    "remove": "Hapus notifikasi",
+    "justNow": "Baru saja",
+    "secondsAgo": "{{count}} dtk lalu",
+    "minutesAgo": "{{count}} mnt lalu",
+    "hoursAgo": "{{count}} jam lalu",
+    "daysAgo": "{{count}} hari lalu"
+  }
+}

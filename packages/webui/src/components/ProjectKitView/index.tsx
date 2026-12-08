@@ -9,7 +9,7 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PageMotif } from '@/components/PageMotif';
 import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
@@ -30,7 +30,19 @@ function JsonBlock({ value }: { value: unknown }) {
 export function ProjectKitView() {
   const { t } = useAppTranslation();
   const state = useProjectKit();
+  const { selected } = state;
+  const selectedRowRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
+  useLayoutEffect(() => {
+    if (selected) {
+      if (backRef.current?.getClientRects().length) backRef.current.focus();
+    } else {
+      selectedRowRef.current?.focus();
+      selectedRowRef.current = null;
+    }
+  }, [selected]);
   const filtered = useMemo(
     () =>
       state.catalog?.tools.filter((kit) =>
@@ -91,7 +103,7 @@ export function ProjectKitView() {
           className="m-6 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm"
         >
           {t('activity:projectKit.loadFailed')}
-          <p className="mt-2 break-words text-muted-foreground">{state.error}</p>
+          <p className="mt-2 wrap-anywhere text-muted-foreground">{state.error}</p>
         </div>
       ) : !state.catalog ? (
         <p role="status" className="p-6 text-sm text-muted-foreground">
@@ -128,7 +140,10 @@ export function ProjectKitView() {
                   key={kit.name}
                   type="button"
                   aria-pressed={state.selected === kit.name}
-                  onClick={() => state.setSelected(kit.name)}
+                  onClick={(event) => {
+                    selectedRowRef.current = event.currentTarget;
+                    state.setSelected(kit.name);
+                  }}
                   className={cn(
                     'mb-1 w-full rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     state.selected === kit.name
@@ -140,7 +155,7 @@ export function ProjectKitView() {
                     <span className="break-all text-sm font-semibold">{kit.name}</span>
                     <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                   </span>
-                  <span className="mt-1 block line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                  <span className="mt-1 block line-clamp-2 wrap-anywhere text-xs leading-relaxed text-muted-foreground">
                     {kit.description}
                   </span>
                   <span className="mt-2 inline-block rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
@@ -163,9 +178,9 @@ export function ProjectKitView() {
                   role="alert"
                   className="m-1 rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs"
                 >
-                  <p className="font-semibold">{entry.name}</p>
+                  <p className="wrap-anywhere font-semibold">{entry.name}</p>
                   <p className="mt-1">{t('activity:projectKit.invalid')}</p>
-                  <p className="mt-1 break-words text-muted-foreground">{entry.error}</p>
+                  <p className="mt-1 wrap-anywhere text-muted-foreground">{entry.error}</p>
                 </div>
               ))}
             </div>
@@ -196,20 +211,36 @@ export function ProjectKitView() {
                 </p>
               </div>
             ) : (
-              <div className="p-4 md:p-6">
+              <div ref={detailRef} tabIndex={-1} className="p-4 md:p-6">
                 <Button
+                  ref={backRef}
                   variant="ghost"
                   size="sm"
-                  className="mb-4 md:hidden"
+                  className="mb-4 pointer-coarse:min-h-11 md:hidden"
                   onClick={() => state.setSelected('')}
                 >
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   {t('activity:projectKit.catalog')}
                 </Button>
                 {state.detailError ? (
-                  <p role="alert" className="text-sm text-destructive">
-                    {state.detailError}
-                  </p>
+                  <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+                    <p role="alert" className="wrap-anywhere text-sm text-destructive">
+                      {state.detailError}
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-3 pointer-coarse:min-h-11"
+                      onClick={() => {
+                        const back = backRef.current;
+                        if (back?.getClientRects().length) back.focus();
+                        else detailRef.current?.focus();
+                        state.retryDetail();
+                      }}
+                    >
+                      {t('common:action.retry')}
+                    </Button>
+                  </div>
                 ) : state.detail ? (
                   <KitContent
                     key={`${state.sessionId}:${state.detail.name}:${state.detail.revision}`}
@@ -270,7 +301,7 @@ function KitContent({
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="break-all text-xl font-semibold">{kit.name}</h2>
+          <h2 className="min-w-0 wrap-anywhere text-xl font-semibold">{kit.name}</h2>
           <span
             className={cn(
               'rounded-full border px-2 py-0.5 text-xs',
@@ -283,7 +314,9 @@ function KitContent({
             {t(kit.verified ? 'activity:projectKit.verified' : 'activity:projectKit.unverified')}
           </span>
         </div>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{kit.description}</p>
+        <p className="mt-2 wrap-anywhere text-sm leading-relaxed text-muted-foreground">
+          {kit.description}
+        </p>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
           <span>{t(`activity:projectKit.effects.${kit.effects}`)}</span>
           <span>{kit.timeoutMs / 1000}s</span>
@@ -295,7 +328,7 @@ function KitContent({
       </div>
       <section className="rounded-xl border border-border p-4">
         <h3 className="mb-3 text-sm font-semibold">{t('activity:projectKit.guide')}</h3>
-        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
+        <p className="wrap-anywhere whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
           {kit.guide}
         </p>
       </section>

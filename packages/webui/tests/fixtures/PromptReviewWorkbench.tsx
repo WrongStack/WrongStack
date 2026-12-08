@@ -5,6 +5,11 @@ import { getWSClient } from '@/lib/ws-client';
 import { useUIStore } from '@/stores';
 
 const longName = 'Workspace_review_evidence_'.repeat(6);
+const extraCategories = Array.from({ length: 16 }, (_, index) => ({
+  id: `category-${index}`,
+  label: index === 0 ? 'ReviewEvidence_'.repeat(12) : `Workspace topic ${index}`,
+  count: 1,
+}));
 const prompts: PromptMeta[] = [
   {
     id: 'prompt-control',
@@ -28,6 +33,17 @@ const prompts: PromptMeta[] = [
     favorite: false,
     variables: [{ name: 'workspace', description: 'Project to inspect', required: true }],
   },
+  ...extraCategories.map(({ id }, index) => ({
+    id: `template-${index}`,
+    slug: `workspace-template-${index}`,
+    title: `Workspace template ${index}`,
+    description: 'A template for a separate workspace topic.',
+    category: id,
+    tags: [],
+    source: 'user',
+    favorite: false,
+    variables: [],
+  })),
 ];
 
 /** Only the WebSocket boundary is replaced; the dialog and stores are production code. */
@@ -52,7 +68,7 @@ export function seedPromptReview() {
     if (message.type === 'prompts.list') {
       reply(message.type, {
         prompts,
-        categories: [{ id: 'review', label: 'Workspace review', count: prompts.length }],
+        categories: [{ id: 'review', label: 'Workspace review', count: 2 }, ...extraCategories],
       });
     }
     if (message.type === 'prompts.content') {

@@ -75,7 +75,13 @@ export function WindowRow({
           roomy ? 'text-xs' : 'text-[11px]',
         )}
       >
-        <span className="min-w-0 truncate font-medium text-foreground/80" title={label}>
+        <span
+          className={cn(
+            'min-w-0 font-medium text-foreground/80',
+            roomy ? 'wrap-anywhere' : 'truncate',
+          )}
+          title={label}
+        >
           {label}
         </span>
         <span className={cn('shrink-0 tabular-nums', colors.text)}>
@@ -212,32 +218,42 @@ export function QuotaCardView({
   return (
     <div
       className={cn(
-        'rounded-lg border bg-card/65 shadow-sm',
+        'min-w-0 rounded-lg border bg-card/65 shadow-sm',
         roomy ? 'space-y-3 p-3' : 'space-y-1.5 p-2',
         // Not `primary`: in the red palette a primary outline reads as an alarm.
         inUse ? 'border-info/60' : 'border-border/60',
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className={cn('truncate font-semibold', roomy ? 'text-sm' : 'text-xs')}>
-            {title ?? cardTitle(card)}
-            {!roomy && sub && (
-              <span className="ml-1 font-normal text-muted-foreground/70">{sub}</span>
-            )}
+      <div className={roomy ? 'space-y-1.5' : 'flex items-start justify-between gap-2'}>
+        {roomy ? (
+          <div>
+            <h3 className="wrap-anywhere text-sm font-semibold">{title ?? cardTitle(card)}</h3>
+            {sub && <div className="wrap-anywhere text-[11px] text-muted-foreground/80">{sub}</div>}
           </div>
-          {roomy && sub && (
-            <div className="truncate text-[11px] text-muted-foreground/80">{sub}</div>
+        ) : (
+          <div className="min-w-0 truncate text-xs font-semibold">
+            {title ?? cardTitle(card)}
+            {sub && <span className="ml-1 font-normal text-muted-foreground/70">{sub}</span>}
+          </div>
+        )}
+        <div
+          className={cn(
+            'flex items-center gap-1.5 text-[10px] text-muted-foreground/70',
+            roomy ? 'flex-wrap' : 'shrink-0',
           )}
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5 text-[10px] text-muted-foreground/70">
+        >
           {inUse && roomy && (
             <span className="rounded bg-info/15 px-1.5 py-px font-medium text-info">
               {t('activity:quotaPage.inUseBadge')}
             </span>
           )}
           {plan && (
-            <span className="max-w-[10rem] truncate rounded border border-border/60 px-1 py-px uppercase">
+            <span
+              className={cn(
+                'rounded border border-border/60 px-1 py-px uppercase',
+                roomy ? 'max-w-full wrap-anywhere' : 'max-w-[10rem] truncate',
+              )}
+            >
               {plan}
             </span>
           )}

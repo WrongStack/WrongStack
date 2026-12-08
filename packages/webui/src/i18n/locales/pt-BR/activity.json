@@ -724,7 +724,7 @@
   },
   "refresh": {
     "heading": "Verificador de resiliência F5",
-    "subtitle": "Confirma que a última sessão ativa, a transcrição e o estado da UI sobrevivem a um atualizar de página. Abra esta vista e pressione F5 — cada linha verde deve continuar verde.",
+    "subtitle": "Pressione F5 para recarregar a página e conferir a sessão, a conversa e o espaço de trabalho restaurados.",
     "recordProbe": "Registrar sonda",
     "latestSession": "Última sessão ativa",
     "restoredLocal": "Restaurado do localStorage",
@@ -745,8 +745,10 @@
     "noneValue": "(nenhum)",
     "payloadSize": "Carga do localStorage (4 chaves): {{count}} caracteres",
     "probeLog": "Registro de sondas",
-    "noProbes": "Nenhuma sonda ainda — pressione o botão \"Registrar sonda\" no topo, ou F5 nesta vista, para registrar uma verificação de reidratação.",
-    "simulatedF5": "F5 simulado: reexecutar persist rehydrate"
+    "noProbes": "Registre uma verificação para capturar o estado de restauração atual.",
+    "probeMarkersPresent": "Os dois indicadores de restauração estão presentes.",
+    "probeMarkersMissing": "Um ou mais indicadores de restauração estão ausentes.",
+    "probeSessionMismatch": "A conversa está vinculada a outra sessão."
   },
   "board": {
     "status": {
@@ -1458,6 +1460,7 @@
     "noAgents": "Nenhum agente"
   },
   "monacoDiff": {
+    "saveFailed": "Não foi possível salvar as alterações.",
     "applyTitle": "Escrever a versão editada no disco",
     "applying": "Aplicando…",
     "applied": "Aplicado",
@@ -1882,6 +1885,7 @@
     "skeletonLoading": "Extraindo o esqueleto AST…"
   },
   "analytics": {
+    "eventsUnavailable": "Não foi possível carregar os eventos recentes.",
     "loading": "Carregando analytics…",
     "heading": "Painel de analytics",
     "autoRefresh": "atualização a cada 10 s",
@@ -3784,6 +3788,7 @@
     "indexRamRss": "RAM do índice (RSS)",
     "indexWorkload": "Carga do índice",
     "indexWatcher": "Observador do índice",
+    "lastIndexSample": "Última medição recebida",
     "oldSpaceCeiling": "Teto de old-space configurado",
     "sinceProcessStart": "Desde o início do processo"
   },
@@ -4329,6 +4334,7 @@
     "loading": "Carregando o diário de prompts…",
     "disabled": "O diário de prompts não está disponível para este projeto.",
     "emptyTitle": "Nenhum prompt registrado ainda",
+    "noMatches": "Nenhum prompt corresponde a estes filtros",
     "emptyHint": "Os prompts que você enviar aparecerão aqui quando o diário tiver entradas.",
     "tokens": "tokens",
     "rawInput": "Entrada bruta",
@@ -4969,6 +4975,10 @@
     "filterBySession": "Filtrar por sessão",
     "filterByStatus": "Filtrar por status",
     "searchReportsAria": "Pesquisar relatórios",
+    "backToReports": "Voltar aos relatórios",
+    "detailUnavailable": "Os detalhes do relatório não estão disponíveis.",
+    "checkPassed": "Aprovado",
+    "checkFailed": "Reprovado",
     "rawReportMarkdown": "Markdown do relatório bruto",
     "notePlaceholder": "Registre uma observação, link de PR de correção ou nota de triagem...",
     "selectReportTitle": "Selecione um relatório de revisão do Chimera",
@@ -6416,6 +6426,7 @@
     "start": {
       "run": "Executar",
       "noInputs": "Este pipeline não recebe entradas.",
+      "invalidInput": "Insira um valor válido do tipo {{type}}.",
       "advanced": "Permissões de ferramentas",
       "allow": "Capacidades extras para nós de script",
       "allowHint": "Separadas por vírgula, ex.: fs.write. Sem elas, nós de script só leem.",

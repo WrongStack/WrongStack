@@ -460,6 +460,23 @@ export function installedDesktopNeedsCheck(system: DesktopSystem = systemDesktop
   return location.status !== 'not-installed' && location.install.source === 'installed';
 }
 
+export function locateDesktopForMenu(): DesktopLocation {
+  return systemDesktop().locate();
+}
+
+export async function runDesktopMenuAction(
+  action: 'open' | 'install',
+  deps: { renderer: Output; system?: DesktopSystem | undefined },
+): Promise<number> {
+  if (action === 'open') return runDesktopCommand([], deps);
+  const result = await runDesktopCommand(['install'], deps);
+  if (result !== 0) return result;
+  const refreshed = deps.system ?? systemDesktop();
+  return refreshed.locate().status === 'found'
+    ? runDesktopCommand([], { ...deps, system: refreshed })
+    : result;
+}
+
 /** Run `wstack desktop <args>`. */
 export async function runDesktopCommand(
   args: readonly string[],

@@ -6,9 +6,10 @@ to this application; the project surfaces it shares with the WebUI (SAGE memory,
 Atlas, agent office, Session Story, context and analytics dashboards, engine diagnostics, setup)
 are compiled in from `@wrongstack/project-surfaces` and fed by desktop host adapters. Every screen
 follows the profile's display language (`uiLocale`): English, Turkish, German, French, Italian,
-Spanish or Brazilian Portuguese. The composer runs the engine's command catalog, so the TUI's
-slash commands (`/git`, `/commit`, `/spawn`, `/acp`, `/tuneup` and more) work here; a command
-that changes or deletes data runs only when the same draft is sent again.
+Spanish, Brazilian Portuguese, Simplified Chinese or Traditional Chinese. The composer runs the
+engine's command catalog, so the TUI's slash commands (`/git`, `/commit`, `/spawn`, `/acp`,
+`/tuneup` and more) work here; a command that changes or deletes data runs only when the same draft
+is sent again.
 
 ## Install
 

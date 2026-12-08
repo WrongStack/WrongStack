@@ -260,7 +260,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-border/40 py-1 text-[11px] last:border-b-0">
       <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className="min-w-0 truncate text-right font-mono text-foreground">{children}</span>
+      <span className="min-w-0 wrap-anywhere text-right font-mono text-foreground">{children}</span>
     </div>
   );
 }
@@ -417,7 +417,7 @@ function AgentBody({
         </div>
       ) : (
         agent.task && (
-          <p className="mb-2 line-clamp-3 text-[11px] leading-snug text-foreground/90">
+          <p className="mb-2 wrap-anywhere text-[11px] leading-snug text-foreground/90">
             {agent.task}
           </p>
         )

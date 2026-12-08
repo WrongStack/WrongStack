@@ -163,6 +163,19 @@ describe('PromptJournalView', () => {
     });
     expect(screen.getByText('refined prompt')).toBeTruthy();
     expect(screen.queryByText('raw prompt')).toBeNull();
+
+    const category = screen.getByRole('combobox', { name: 'Category' });
+    expect(screen.getByRole('option', { name: 'Raw user' })).toBeTruthy();
+    fireEvent.change(category, { target: { value: 'raw_user' } });
+    expect(sendMock).toHaveBeenLastCalledWith({
+      type: 'prompts.journal',
+      payload: { filter: { category: 'raw_user', limit: 200 } },
+    });
+
+    deliverJournal({ enabled: true, entries: [] });
+    expect(screen.getByText('No prompts match these filters')).toBeTruthy();
+    expect(category).toHaveProperty('value', 'raw_user');
+    expect(screen.getByRole('option', { name: 'Refined user' })).toBeTruthy();
   });
 
   it('filters entries client-side by a session substring', () => {
@@ -242,10 +255,7 @@ describe('PromptJournalView', () => {
     expect(screen.getByText('Refined copy')).toBeTruthy();
     expect(screen.getByText('Raw input')).toBeTruthy();
 
-    // The category filter dropdown is populated only from the entries that
-    // survived the filter, so it offers Raw user and Refined user — nothing
-    // else. (The page also has a Limit dropdown, so scope the assertion to
-    // the category select.)
+    // The dropdown exposes the two user prompt categories supported by the view.
     const categorySelect = screen.getByLabelText('Category') as HTMLSelectElement;
     const categoryOptions = Array.from(categorySelect.options).map((o) => o.textContent);
     expect(categoryOptions).toEqual(['All', 'Raw user', 'Refined user']);

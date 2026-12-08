@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RefreshDebugView } from '../../src/components/RefreshDebugView';
 import { useChatStore } from '../../src/stores/chat-store';
 import { useSessionStore } from '../../src/stores/session-store';
@@ -89,6 +89,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -103,6 +104,18 @@ describe('RefreshDebugView — F5 resilience verifier', () => {
   it('renders the page heading', () => {
     render(<RefreshDebugView />);
     expect(screen.getByText(/F5 Resilience Verifier/i)).toBeTruthy();
+  });
+
+  it.each([
+    [true, true, 'Both restoration markers are present.'],
+    [true, false, 'One or more restoration markers are missing.'],
+  ])('reports the observed restoration markers when recording a probe', (session, chat, result) => {
+    vi.stubGlobal('__wrongstackSessionRehydrated', session);
+    vi.stubGlobal('__wrongstackChatRehydrated', chat);
+    render(<RefreshDebugView />);
+    fireEvent.click(screen.getByRole('button', { name: 'Record probe' }));
+    expect(screen.getByRole('status').textContent).toBe(result);
+    expect(screen.getByRole('listitem').textContent).toContain(result);
   });
 
   it('shows the no-session state when nothing is bound', () => {
@@ -157,6 +170,10 @@ describe('RefreshDebugView — F5 resilience verifier', () => {
     render(<RefreshDebugView />);
     expect(screen.getByText(/No cross-session bleed/i)).toBeTruthy();
     expect(screen.getByText(/bound=sess-DIFFERENT vs active=sess-LIVE/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Record probe' }));
+    expect(screen.getByRole('status').textContent).toBe(
+      'The transcript is bound to a different session.',
+    );
   });
 
   it('does NOT flag bleed when bound matches active', () => {

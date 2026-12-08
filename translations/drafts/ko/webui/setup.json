@@ -1,0 +1,202 @@
+{
+  "welcome": {
+    "title": "WrongStack에 오신 것을 환영합니다",
+    "subtitle": "시작하려면 공급자에 연결하세요.",
+    "heroTitle": "어디서 시작할까요?",
+    "heroTitleInProject": "{{name}}에서 어디부터 시작할까요?",
+    "heroSubtitle": "에이전트가 프로젝트에 연결되었습니다. 파일 읽기와 편집, 명령 실행, 코드 검색, 할 일 추적, 세션 간 컨텍스트 기억을 할 수 있습니다. 아래에서 프롬프트를 고르거나 직접 작성하세요. /를 입력하면 전체 명령 팔레트가 열립니다.",
+    "heroSubtitleDisconnected": "WebUI가 WrongStack 서버에 연결되어 있지 않습니다. 다시 연결하여 세션을 시작하거나 오프라인 상태에서 공급자 설정을 확인하세요.",
+    "heroSubtitleNeedsProvider": "서버에 연결되어 있지만 설정된 모델 공급자가 없습니다. 설정에서 공급자를 추가하여 에이전트를 사용하세요.",
+    "reconnect": "서버에 다시 연결",
+    "workingDirectory": "작업 디렉터리: {{cwd}}",
+    "noKeyTitle": "아직 API 키가 설정되지 않았습니다",
+    "noKeyBody": "메시지를 보내기 전에 설정에서 공급자를 등록하세요. 등록하지 않으면 에이전트가 모델과 통신할 수 없습니다. Anthropic, OpenAI, Google 및 모든 OpenAI 호환 엔드포인트를 사용할 수 있습니다.",
+    "openSettings": "설정 열기",
+    "bugHunterTitle": "증거 기반 버그 헌터 시작",
+    "bugHunterBody": "실제 버그 하나를 찾고 증거를 확보한 뒤 수정하고 검증합니다. 검토를 위해 그 지점에서 멈춥니다.",
+    "bugHunterScope": "범위",
+    "bugHunterMode": "조사 모드",
+    "bugHunterWholeProject": "전체 프로젝트",
+    "bugHunterDirectoryScope": "{{path}} 및 하위 경로",
+    "bugHunterMaxBugs": "최대 버그 수",
+    "bugHunterStart": "조사 시작",
+    "soloSessionTitle": "단독 세션",
+    "soloSessionBody": "Chimera, 위임, 모든 백그라운드 하위 에이전트를 차단합니다. 첫 메시지를 보내면 변경할 수 없습니다.",
+    "on": "켜짐",
+    "off": "꺼짐",
+    "bugHunterError": "증거 기반 버그 헌터 프롬프트를 불러올 수 없습니다. 프롬프트 라이브러리를 확인한 후 다시 시도하세요.",
+    "perfTitle": "측정 기반 성능 개선 시작",
+    "perfBody": "기준 성능을 측정한 뒤 하나를 변경하고 다시 측정합니다. 측정 가능한 개선이 없으면 변경을 되돌립니다.",
+    "perfScope": "범위",
+    "perfWholeProject": "전체 프로젝트",
+    "perfDirectoryScope": "{{path}} 및 하위 경로",
+    "perfMode": "모드",
+    "perfMetric": "지표",
+    "perfMetricAuto": "지표: 에이전트가 선택",
+    "perfStart": "개선 라운드 시작",
+    "perfError": "측정 기반 성능 개선 프롬프트를 불러올 수 없습니다. 프롬프트 라이브러리를 확인한 후 다시 시도하세요.",
+    "pickBackUp": "이어서 작업",
+    "recentPrompts": "최근 프롬프트",
+    "quickCommands": "빠른 명령",
+    "startingPrompts": "시작 프롬프트",
+    "shufflePrompts": "다른 추천 보기",
+    "shufflePromptsHint": "새로운 시작 프롬프트 목록 표시",
+    "empty": "(비어 있음)",
+    "card": {
+      "understand": {
+        "title": "이해하기",
+        "hint": "코드베이스 탐색 및 분석"
+      },
+      "create": {
+        "title": "만들기",
+        "hint": "새 기능 구현"
+      },
+      "investigate": {
+        "title": "조사하기",
+        "hint": "문제를 디버깅하고 근본 원인 찾기"
+      },
+      "improve": {
+        "title": "개선하기",
+        "hint": "기존 코드 리팩터링 및 최적화"
+      }
+    },
+    "slashRef": {
+      "help": "모든 슬래시 명령 목록 보기",
+      "diag": "런타임 진단",
+      "stats": "토큰 · 캐시 · 비용 · 경과 시간",
+      "tools": "등록된 도구 보기",
+      "memory": "저장된 메모 보기",
+      "compact": "컨텍스트 압축",
+      "clear": "현재 컨텍스트 지우기",
+      "new": "새 세션"
+    },
+    "design": {
+      "studioShortcut": "디자인 스튜디오",
+      "title": "디자인 DNA 및 DESIGN.md 생성",
+      "body": "실제 참조 URL이나 HTML 파일을 5개 브레이크포인트와 최대 8개 하위 페이지에서 측정해 10개 섹션의 DESIGN.md 사양을 생성합니다.",
+      "stageCrawl": "5개 브레이크포인트 탐색",
+      "stageSubpages": "하위 페이지 찾기",
+      "stageSynthesis": "디자인 DNA 생성",
+      "stageSpec": "10개 섹션의 DESIGN.md",
+      "sourceLabel": "참조 URL 또는 로컬 HTML 파일",
+      "pagesLabel": "페이지",
+      "workflowLabel": "워크플로",
+      "workflowExtract": "DESIGN.md 추출",
+      "workflowMaterializeWeb": "추출하여 웹 테마 만들기",
+      "workflowMaterializeRn": "추출하여 React Native 테마 만들기",
+      "presets": "프리셋:",
+      "start": "DESIGN.md 추출",
+      "openDesignMd": "DESIGN.md 열기",
+      "openStudio": "디자인 스튜디오",
+      "panelQuickTitle": "참조 사이트 → DESIGN.md"
+    }
+  },
+  "provider": {
+    "heading": "공급자 선택",
+    "keyPlaceholder": "API 키 붙여넣기",
+    "connect": "연결",
+    "connected": "연결됨"
+  },
+  "screen": {
+    "header": {
+      "title": "WrongStack에 오신 것을 환영합니다",
+      "subtitle": "시작하려면 API 키를 하나 이상 추가하세요",
+      "continue": "계속"
+    },
+    "steps": {
+      "addKeys": "API 키 추가",
+      "pickModel": "모델 선택",
+      "start": "시작",
+      "keys": "키"
+    },
+    "security": {
+      "title": "키는 사용자 기기에 저장됩니다",
+      "body": "API 키는 암호화되어 로컬에 저장됩니다. 공급자의 API 엔드포인트로만 전송되며 당사나 다른 제삼자에게는 전송되지 않습니다."
+    },
+    "errors": {
+      "backendUnreachable": "백엔드에 연결할 수 없습니다",
+      "backendNotResponding": "백엔드가 응답하지 않습니다. 비정상 종료되었거나 연결이 끊겼을 수 있습니다.",
+      "retry": "다시 시도",
+      "modelSwitchTimeout": "모델 전환 시간이 초과되었습니다. 다시 시도하세요.",
+      "noModels": "사용 가능한 모델이 없습니다. API 키를 확인하고 다시 시도하세요."
+    },
+    "providers": {
+      "popular": "인기 공급자",
+      "more": "더 많은 공급자",
+      "selfHosted": "자체 호스팅",
+      "updating": "업데이트 중…",
+      "refresh": "새로고침",
+      "refreshTitle": "공급자 목록 새로고침",
+      "modelsAvailable_one": "사용 가능한 모델 {{count}}개",
+      "modelsAvailable_other": "사용 가능한 모델 {{count}}개",
+      "catalogDescription": "{{family}} · 모델 {{count}}개"
+    },
+    "start": {
+      "pickAndStart": "모델을 선택하고 시작",
+      "addMoreKeys": "← 키 더 추가",
+      "chooseProvider": "공급자 선택",
+      "chooseModel": "모델 선택",
+      "modelsFor": "{{provider}}에서 사용 가능한 모델",
+      "activeKeys_one": "활성 키 {{count}}개",
+      "activeKeys_other": "활성 키 {{count}}개",
+      "startSession": "세션 시작",
+      "saveConfig": "설정 저장",
+      "saveConfigHint": "공급자와 모델을 저장했습니다. 준비되면 대화를 시작하세요."
+    },
+    "card": {
+      "apiKeyLabel": "{{provider}}의 API 키",
+      "keySaved": "키를 저장했습니다",
+      "save": "저장",
+      "getKey": "API 키 받기"
+    },
+    "contextWindow": "컨텍스트 {{size}}",
+    "maxOutput": "출력 {{count}}",
+    "custom": {
+      "title": "사용자 지정 또는 자체 호스팅 공급자",
+      "description": "OpenAI 호환 엔드포인트를 추가합니다(Ollama, vLLM, Together 등)",
+      "localServers": "로컬 서버 — 클릭하면 자동 입력",
+      "providerId": "공급자 ID *",
+      "family": "제품군",
+      "familyOpenAiCompatible": "OpenAI 호환",
+      "baseUrl": "기본 URL(선택 사항)",
+      "apiKey": "API 키(선택 사항 — 일부 로컬 공급자는 필요하지 않음)",
+      "apiKeyPlaceholder": "API 키(필요한 경우)",
+      "add": "공급자 추가",
+      "models": "모델",
+      "addModel": "모델 추가",
+      "modelSearchPlaceholder": "카탈로그 모델 검색…",
+      "noCatalogMatch": "일치하는 카탈로그 항목이 없습니다.",
+      "useCustomId": "사용자 지정 ID 입력",
+      "customModelIdPlaceholder": "사용자 지정 모델 ID",
+      "cancel": "취소",
+      "modelSingular": "모델",
+      "modelPlural": "모델"
+    },
+    "time": {
+      "justNow": "방금",
+      "secondsAgo": "{{count}}초 전",
+      "minutesAgo": "{{count}}분 전",
+      "hoursAgo": "{{count}}시간 전",
+      "daysAgo": "{{count}}일 전"
+    },
+    "probe": {
+      "checking": "연결을 확인하는 중…",
+      "connected": "연결됨",
+      "models": "모델",
+      "failed": "연결 확인 실패",
+      "noBaseUrl": "기본 URL이 설정되지 않았습니다",
+      "unreachable": "연결할 수 없습니다",
+      "httpStatus": "상태"
+    },
+    "toasts": {
+      "keySaved": "{{name}} API 키를 저장했습니다",
+      "keySaveFailed": "{{name}} API 키를 저장하지 못했습니다",
+      "providerAdded": "공급자 ‘{{id}}’을(를) 추가했습니다",
+      "providerAddFailed": "공급자를 추가하지 못했습니다",
+      "providersLoadedNew": "공급자 {{count}}개를 불러왔습니다(새로 추가: {{diff}}개)",
+      "providersLoadedRemoved": "공급자 {{count}}개를 불러왔습니다(삭제: {{diff}}개)",
+      "providersLoadedNoChanges": "공급자 {{count}}개를 불러왔습니다(변경 없음)",
+      "providersRefreshFailed": "공급자 목록을 새로고침하지 못했습니다"
+    }
+  }
+}

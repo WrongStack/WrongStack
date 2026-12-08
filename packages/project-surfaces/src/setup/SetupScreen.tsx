@@ -50,7 +50,7 @@ export function SetupScreen({
   showKeyProviders = true,
 }: {
   connectionText?: { subtitle: string; step: string; back: string; noModels: string };
-  renderSignIn?: (onConnected: (providerId: string) => void) => ReactNode;
+  renderSignIn?: (onConnected: (providerId: string) => void, saved: SavedProvider[]) => ReactNode;
   showKeyProviders?: boolean;
 } = {}) {
   const { t } = useAppTranslation();
@@ -381,7 +381,7 @@ export function SetupScreen({
             </div>
           </div>
 
-          {!selectedProvider && renderSignIn?.(handleSignedIn)}
+          {!selectedProvider && renderSignIn?.(handleSignedIn, savedProviders)}
 
           {/* Security note */}
           {showProviderOptions && (

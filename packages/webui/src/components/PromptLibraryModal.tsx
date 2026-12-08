@@ -244,7 +244,7 @@ export function PromptLibraryModal() {
                 setCreating(false);
                 setCreateError(null);
               }}
-              className="h-8 w-8 shrink-0 border border-border text-muted-foreground hover:bg-accent sm:hidden"
+              className="size-11 shrink-0 border border-border text-muted-foreground hover:bg-accent sm:hidden"
             >
               ←
             </button>
@@ -266,7 +266,7 @@ export function PromptLibraryModal() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('activity:promptLib.searchPlaceholder')}
                 aria-label={t('activity:promptLib.searchPlaceholder')}
-                className="w-full rounded border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary"
+                className="w-full rounded border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary pointer-coarse:min-h-11 pointer-coarse:text-base"
               />
               <button
                 type="button"
@@ -276,13 +276,14 @@ export function PromptLibraryModal() {
                   setCreateError(null);
                   setDraft(emptyDraft);
                 }}
-                className="mt-2 w-full rounded border border-dashed border-border px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="mt-2 min-h-7 w-full rounded border border-dashed border-border px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:min-h-11"
               >
                 {t('activity:promptLib.newPrompt')}
               </button>
-              <div className="mt-2 flex flex-wrap gap-1">
+              <div className="mt-2 flex max-h-24 flex-wrap items-start gap-1 overflow-y-auto overscroll-contain p-1 [&>button]:min-h-7 [&>button]:max-w-full [&>button]:wrap-anywhere">
                 <button
                   type="button"
+                  aria-pressed={activeCat === null && !favoritesOnly && !recentOnly}
                   onClick={() => {
                     setActiveCat(null);
                     setFavoritesOnly(false);
@@ -294,6 +295,7 @@ export function PromptLibraryModal() {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={recentOnly}
                   onClick={() => {
                     setRecentOnly((v) => !v);
                     setFavoritesOnly(false);
@@ -305,6 +307,7 @@ export function PromptLibraryModal() {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={favoritesOnly}
                   onClick={() => {
                     setFavoritesOnly((v) => !v);
                     setRecentOnly(false);
@@ -318,6 +321,7 @@ export function PromptLibraryModal() {
                   <button
                     type="button"
                     key={c.id}
+                    aria-pressed={activeCat === c.id}
                     onClick={() => {
                       setActiveCat(c.id);
                       setRecentOnly(false);
@@ -340,12 +344,15 @@ export function PromptLibraryModal() {
                 >
                   <div className="flex w-full items-center gap-1 text-sm">
                     <span className="shrink-0">{SOURCE_GLYPH[p.source] ?? '•'}</span>
-                    <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">
+                    <span
+                      className="line-clamp-2 min-w-0 flex-1 wrap-anywhere font-medium"
+                      title={p.title}
+                    >
                       {p.title}
                     </span>
                     {p.favorite && <span className="shrink-0 text-warning">★</span>}
                   </div>
-                  <div className="line-clamp-1 w-full text-xs text-muted-foreground">
+                  <div className="line-clamp-1 w-full wrap-anywhere text-xs text-muted-foreground">
                     {p.description}
                   </div>
                 </button>
@@ -569,10 +576,12 @@ export function PromptLibraryModal() {
                   <button
                     type="button"
                     onClick={() => toggleFavorite(selected.slug, !selectedFavorite)}
-                    className="text-lg"
+                    className="inline-flex size-11 shrink-0 items-center justify-center border border-border text-lg text-muted-foreground hover:bg-accent aria-pressed:text-warning sm:pointer-fine:size-8"
+                    aria-label={t('activity:promptLib.toggleFavoriteTitle')}
+                    aria-pressed={selectedFavorite}
                     title={t('activity:promptLib.toggleFavoriteTitle')}
                   >
-                    {selectedFavorite ? '★' : '☆'}
+                    <span aria-hidden>{selectedFavorite ? '★' : '☆'}</span>
                   </button>
                 </div>
                 <div className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain p-3">

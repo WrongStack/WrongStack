@@ -13,8 +13,8 @@
  * is wired yet.
  */
 
-import { Brain, Loader2, Sparkles, Zap } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Brain, ChevronDown, Loader2, Sparkles, Zap } from 'lucide-react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
@@ -73,6 +73,8 @@ export function AnalyzeControls({ busy, onAnalyze, onInventory }: AnalyzeControl
 
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsAttempted, setModelsAttempted] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const controlsId = useId();
 
   const refreshModels = useCallback(async () => {
     setModelsLoading(true);
@@ -99,97 +101,112 @@ export function AnalyzeControls({ busy, onAnalyze, onInventory }: AnalyzeControl
   const inventoryDisabled = busy;
 
   return (
-    <div className="shrink-0 border-b border-border/70 bg-card/45 p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-          {t('activity:techStack.runControls')}
-        </p>
-      </div>
-
-      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        <fieldset
-          className="flex flex-wrap items-center gap-1.5"
-          aria-label={t('activity:techStack.depthPicker')}
-        >
-          {DEPTH_OPTIONS.map((option) => {
-            const selected = selectedDepth === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setSelectedDepth(option.value)}
-                aria-pressed={selected}
-                disabled={busy}
-                className={cn(
-                  'inline-flex h-7 items-center gap-1 border px-2 text-[10px] font-medium',
-                  selected
-                    ? 'border-info/55 bg-info/15 text-info'
-                    : 'border-border/70 bg-background text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <DepthIcon depth={option.value} />
-                {t(option.labelKey)}
-              </button>
-            );
-          })}
-        </fieldset>
-
-        <div className="flex items-center gap-1.5">
-          <label htmlFor="techstack-model-picker" className="sr-only">
-            {t('activity:techStack.modelPicker')}
-          </label>
-          <select
-            id="techstack-model-picker"
-            value={selectedModel ?? availableModels?.model ?? ''}
-            onChange={(event) => setSelectedModel(event.target.value || null)}
-            disabled={aiDisabled || modelsLoading}
-            className="h-7 w-full min-w-0 border border-border/70 bg-background px-2 text-[10px]"
+    <div className="shrink-0 border-b border-border/70 bg-card/45 md:p-3">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={controlsId}
+        onClick={() => setExpanded((value) => !value)}
+        className="flex min-h-10 w-full items-center justify-between gap-2 px-3 text-xs font-medium focus-visible:-outline-offset-2 pointer-coarse:min-h-11 md:hidden"
+      >
+        {t('activity:techStack.runControls')}
+        <ChevronDown className={cn('size-4', expanded && 'rotate-180')} aria-hidden="true" />
+      </button>
+      <p className="hidden text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground md:block">
+        {t('activity:techStack.runControls')}
+      </p>
+      <div id={controlsId} className={cn('px-3 pb-3 md:block md:p-0', !expanded && 'hidden')}>
+        <div className="grid gap-2 sm:grid-cols-2 md:mt-2">
+          <fieldset
+            className="flex flex-wrap items-center gap-1.5"
+            aria-label={t('activity:techStack.depthPicker')}
           >
-            {!availableModels ? (
-              <option value="">{t('activity:techStack.loadingModels')}</option>
-            ) : !availableModels.available ? (
-              <option value="">{t('activity:techStack.noModelConfigured')}</option>
-            ) : (
-              <>
-                <option value="">
-                  {t('activity:techStack.useActiveModel', { model: availableModels.model ?? '?' })}
-                </option>
-                {availableModels.candidates.map((candidate) => (
-                  <option key={candidate.id} value={candidate.id}>
-                    {candidate.id}
+            {DEPTH_OPTIONS.map((option) => {
+              const selected = selectedDepth === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setSelectedDepth(option.value)}
+                  aria-pressed={selected}
+                  disabled={busy}
+                  className={cn(
+                    'inline-flex h-7 items-center gap-1 border px-2 text-[10px] font-medium',
+                    selected
+                      ? 'border-info/55 bg-info/15 text-info'
+                      : 'border-border/70 bg-background text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <DepthIcon depth={option.value} />
+                  {t(option.labelKey)}
+                </button>
+              );
+            })}
+          </fieldset>
+
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="techstack-model-picker" className="sr-only">
+              {t('activity:techStack.modelPicker')}
+            </label>
+            <select
+              id="techstack-model-picker"
+              value={selectedModel ?? availableModels?.model ?? ''}
+              onChange={(event) => setSelectedModel(event.target.value || null)}
+              disabled={aiDisabled || modelsLoading}
+              className="h-7 w-full min-w-0 border border-border/70 bg-background px-2 text-[10px]"
+            >
+              {!availableModels ? (
+                <option value="">{t('activity:techStack.loadingModels')}</option>
+              ) : !availableModels.available ? (
+                <option value="">{t('activity:techStack.noModelConfigured')}</option>
+              ) : (
+                <>
+                  <option value="">
+                    {t('activity:techStack.useActiveModel', {
+                      model: availableModels.model ?? '?',
+                    })}
                   </option>
-                ))}
-              </>
-            )}
-          </select>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => void refreshModels()}
-            disabled={modelsLoading}
-            aria-label={t('activity:techStack.refreshModels')}
-            title={t('activity:techStack.refreshModels')}
-            className="h-7 w-7 shrink-0"
-          >
-            <Loader2 className={cn('size-3.5', modelsLoading && 'animate-spin')} />
-          </Button>
+                  {availableModels.candidates.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {candidate.id}
+                    </option>
+                  ))}
+                </>
+              )}
+            </select>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => void refreshModels()}
+              disabled={modelsLoading}
+              aria-label={t('activity:techStack.refreshModels')}
+              title={t('activity:techStack.refreshModels')}
+              className="h-7 w-7 shrink-0"
+            >
+              <Loader2 className={cn('size-3.5', modelsLoading && 'animate-spin')} />
+            </Button>
+          </div>
         </div>
-      </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" onClick={onInventory} disabled={inventoryDisabled}>
-          <Zap className="size-3.5" />
-          {t('activity:techStack.runInventory')}
-        </Button>
-        <Button size="sm" onClick={onAnalyze} disabled={aiDisabled}>
-          {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
-          {t('activity:techStack.runAnalyze')}
-        </Button>
-        {!availableModels?.available && !modelsLoading && (
-          <p className="text-[10px] text-muted-foreground">
-            {t('activity:techStack.aiRequiresModel')}
-          </p>
-        )}
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={onInventory} disabled={inventoryDisabled}>
+            <Zap className="size-3.5" />
+            {t('activity:techStack.runInventory')}
+          </Button>
+          <Button size="sm" onClick={onAnalyze} disabled={aiDisabled}>
+            {busy ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="size-3.5" />
+            )}
+            {t('activity:techStack.runAnalyze')}
+          </Button>
+          {!availableModels?.available && !modelsLoading && (
+            <p className="text-[10px] text-muted-foreground">
+              {t('activity:techStack.aiRequiresModel')}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

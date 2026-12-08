@@ -275,7 +275,7 @@ export function KanbanColumnView({
   return (
     <section
       className={cn(
-        'ws-kanban-column flex h-full shrink-0 flex-col border',
+        'ws-kanban-column flex h-full max-w-[calc(100cqi_-_2rem)] shrink-0 flex-col border',
         dragOver && 'border-primary/70 bg-primary/5',
         empty ? 'w-[180px]' : 'w-[310px]',
       )}
@@ -392,10 +392,12 @@ export function KanbanColumnView({
                               enumLabel(t, ATOMICITY_VERDICT_KEYS, intelligence.atomicityVerdict)}
                       </span>
                     )}
-                    <span className="line-clamp-2 text-sm font-medium leading-5">{task.title}</span>
+                    <span className="line-clamp-2 min-w-0 wrap-anywhere text-sm font-medium leading-5">
+                      {task.title}
+                    </span>
                   </div>
                   {task.description && (
-                    <div className="mt-1 line-clamp-2 text-xs leading-4 text-muted-foreground">
+                    <div className="mt-1 line-clamp-2 wrap-anywhere text-xs leading-4 text-muted-foreground">
                       {task.description}
                     </div>
                   )}
@@ -424,7 +426,7 @@ export function KanbanColumnView({
                     setPendingDeleteTaskId((value) => (value === task.id ? null : value))
                   }
                   className={cn(
-                    'pointer-events-auto relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors',
+                    'pointer-events-auto relative flex size-7 shrink-0 items-center justify-center rounded-md transition-colors pointer-coarse:size-11',
                     pendingDeleteTaskId === task.id
                       ? 'bg-destructive/15 text-destructive ring-1 ring-destructive/40'
                       : 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive',
@@ -448,7 +450,7 @@ export function KanbanColumnView({
                       if (event.target.value !== task.columnId)
                         onMoveTask(task.id, event.target.value);
                     }}
-                    className="pointer-events-auto relative min-h-0 max-w-28 cursor-pointer rounded border-0 bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground shadow-none outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
+                    className="pointer-events-auto relative min-h-0 max-w-28 cursor-pointer rounded border-0 bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground shadow-none outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary pointer-coarse:min-h-11 pointer-coarse:text-base"
                   >
                     {board.columns.map((columnOption) => (
                       <option key={columnOption.id} value={columnOption.id}>

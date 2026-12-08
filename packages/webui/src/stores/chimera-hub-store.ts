@@ -212,6 +212,8 @@ export function ensureChimeraHubHandlersInstalled(): void {
 
   client.on('chimera.report.detail', (msg: unknown) => {
     const payload = (msg as { payload: ChimeraReportFullDetail & { error?: string } }).payload;
+    const { selectedReportId } = useChimeraHubStore.getState();
+    if (!selectedReportId || (payload.report && payload.report.id !== selectedReportId)) return;
     useChimeraHubStore.setState({
       detail: payload.error ? null : payload,
       error: payload.error ?? null,
@@ -277,7 +279,7 @@ export const useChimeraHubStore = create<ChimeraHubState>((set, get) => ({
     ensureChimeraHubHandlersInstalled();
     set({ selectedReportId: reportId });
     if (!reportId) {
-      set({ detail: null, detailLoading: false });
+      set({ detail: null, detailLoading: false, error: null });
       return;
     }
     const client = getWSClient();

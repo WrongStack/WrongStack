@@ -1,0 +1,53 @@
+{
+  "placeholder": "Tìm lệnh, phiên, cài đặt…",
+  "title": "Bảng lệnh",
+  "noMatches": "Không có kết quả cho “{{query}}”",
+  "footer": {
+    "navigate": "↑↓ di chuyển",
+    "select": "↵ chọn",
+    "dismiss": "Esc đóng"
+  },
+  "cat": {
+    "Command": "Lệnh",
+    "Session": "Phiên",
+    "Theme": "Giao diện",
+    "Tool": "Công cụ",
+    "Slash": "Lệnh dấu gạch chéo"
+  },
+  "cmd": {
+    "help": "Hiển thị lệnh dấu gạch chéo",
+    "tools": "Liệt kê công cụ",
+    "memory": "Hiển thị bộ nhớ",
+    "mailboxCompose": "Soạn tin nhắn hộp thư",
+    "skills": "Liệt kê kỹ năng",
+    "diag": "Chẩn đoán môi trường chạy",
+    "stats": "Thống kê phiên (token, bộ nhớ đệm, chi phí)",
+    "clear": "Xóa ngữ cảnh",
+    "clearHint": "Xóa ngữ cảnh trong bộ nhớ nhưng giữ ID phiên",
+    "new": "Phiên mới",
+    "newHint": "Tạo phiên mới cả trên ổ đĩa lẫn trong bộ nhớ",
+    "compact": "Nén ngữ cảnh",
+    "repairContext": "Sửa ngữ cảnh",
+    "repairContextHint": "Xóa các khối giao thức công cụ không có cặp tương ứng",
+    "export": "Xuất cuộc trò chuyện dưới dạng Markdown",
+    "exportHtml": "Xuất cuộc trò chuyện dưới dạng HTML",
+    "exportHtmlHint": "Tệp độc lập, mở được trong mọi trình duyệt",
+    "history": "Mở bảng Lịch sử",
+    "settings": "Mở Cài đặt",
+    "model": "Đổi nhà cung cấp hoặc mô hình",
+    "themeLight": "Giao diện: Sáng",
+    "themeDark": "Giao diện: Tối",
+    "themeSystem": "Giao diện: Theo hệ thống",
+    "compactToggle": "Bật hoặc tắt chế độ hiển thị gọn",
+    "soundOn": "Âm báo khi hoàn tất: ĐANG BẬT — tắt",
+    "soundOff": "Âm báo khi hoàn tất: ĐANG TẮT — bật",
+    "soundHint": "Phát âm báo khi lượt chạy kết thúc",
+    "goalOpen": "Mở màn hình Mục tiêu",
+    "autoOn": "Chế độ tự chủ: ĐANG BẬT — tắt",
+    "autoOff": "Chế độ tự chủ: ĐANG TẮT — bật",
+    "autoHint": "Bật hoặc tắt chế độ tự chủ khi thực hiện các giai đoạn",
+    "goalStop": "Dừng thực hiện Mục tiêu",
+    "resume": "Tiếp tục: {{title}}",
+    "emptyTitle": "(trống)"
+  }
+}

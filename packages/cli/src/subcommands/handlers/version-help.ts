@@ -146,10 +146,12 @@ export const helpCmd: SubcommandHandler = async (_args, deps) => {
         'Browser UI (+ --webui-token, --webui-public-url, ...)',
       ],
       ['--vibeui [same browser flags]', 'Focused coding workspace (default port 3476)'],
+      ['--host tailscale', 'Bind WebUI or VibeUI to this machine’s Tailscale address'],
       [
         '--hq [--host <h>] [--port <n>] [--password <p>] [--tunnel] [--open]',
         'HQ server (+ --hq-allowlist, --hq-public-url)',
       ],
+      ['desktop', 'Open Desktop, or choose Desktop in the launch menu to install it'],
     ]),
     ...section('Startup & tuning', [
       ['--skip', 'Skip every startup prompt; use saved choices'],

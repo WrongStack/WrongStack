@@ -57,10 +57,10 @@ export function ReviewTray({
       aria-label={t('activity:review.trayTitle')}
       className="flex max-h-[40%] shrink-0 flex-col border-t border-border/70 bg-card/60"
     >
-      <div className="flex shrink-0 items-center gap-2 px-3 py-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
         <MessageSquareText className="h-3.5 w-3.5 text-muted-foreground" />
         <span className="text-xs font-semibold">{t('activity:review.trayTitle')}</span>
-        <span className="ml-auto flex items-center gap-1.5">
+        <span className="ml-auto flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={clearAll}
@@ -89,7 +89,7 @@ export function ReviewTray({
               <button
                 type="button"
                 onClick={() => onOpenFile(path)}
-                className="truncate rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] text-foreground hover:bg-primary/20 hover:underline"
+                className="max-w-full wrap-anywhere rounded bg-primary/10 px-1.5 py-0.5 text-left font-mono text-[11px] text-foreground hover:bg-primary/20 hover:underline"
                 title={path}
               >
                 {path}
@@ -100,7 +100,7 @@ export function ReviewTray({
                     <span className="w-14 shrink-0 text-right font-mono text-[10px] text-muted-foreground">
                       {c.side === 'old' ? `-${c.line}` : c.line}
                     </span>
-                    <span className="min-w-0 flex-1 truncate" title={c.body}>
+                    <span className="min-w-0 flex-1 wrap-anywhere whitespace-pre-wrap">
                       {c.body}
                     </span>
                   </li>

@@ -19,7 +19,7 @@ import { dirname, resolve } from 'node:path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const LOCALES = resolve(__dirname, '../src/i18n/locales');
-const LANGS = ['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR'];
+const LANGS = ['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR', 'zh-CN', 'zh-TW'];
 
 const specPath = process.argv[2];
 const dryRun = process.argv.includes('--dry-run');

@@ -28,6 +28,7 @@
  * Run: `bun run test:context-xray-browser` (or `bun tests/context-xray-browser-smoke.mjs`).
  * Exit code is non-zero on any failure, so CI can gate on it.
  */
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -35,6 +36,8 @@ import { createServer } from 'vite';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const webuiRoot = path.resolve(here, '..');
+const screenshots = path.resolve(webuiRoot, '../../.temp_files/context-xray-polish');
+const longServer = 'workspaceartifactregistry'.repeat(6);
 
 /**
  * A 1M-window route with a published 2x step-up at 200K: the case the feature
@@ -67,7 +70,7 @@ const XRAY = {
     builtin: 12_100,
     mcp: 6_300,
     count: 34,
-    mcpByServer: { kanban: 2_400, mailbox: 1_900, sage: 2_000 },
+    mcpByServer: { kanban: 2_400, mailbox: 1_900, [longServer]: 2_000 },
   },
   history: {
     total: 121_000,
@@ -379,7 +382,10 @@ try {
     ['dark', 'terminal'],
   ]) {
     for (const [width, height] of VIEWPORTS) {
-      const context = await browser.newContext({ viewport: { width, height } });
+      const context = await browser.newContext({
+        viewport: { width, height },
+        hasTouch: width < 640,
+      });
       const page = await context.newPage();
       const pageErrors = [];
       page.on('pageerror', (e) => pageErrors.push(String(e).slice(0, 200)));
@@ -438,6 +444,42 @@ try {
           if (interaction.ariaOpen !== 'true') problems.push('aria-expanded did not become true');
           if (interaction.after !== 0) problems.push('second click did not collapse the section');
         }
+        const dialog = page.getByRole('dialog');
+        const tools = dialog.getByRole('button', { name: /^Tools\b/ });
+        if (width < 640 && (await tools.boundingBox()).height < 44) {
+          problems.push('Tools section needs a 44px touch target');
+        }
+        await tools.focus();
+        await tools.press('Enter');
+        const serverLabel = dialog.getByText(`mcp:${longServer}`, { exact: true });
+        const server = await serverLabel.evaluate((el) => {
+          const value = el.nextElementSibling;
+          return {
+            height: el.clientHeight,
+            line: Number.parseFloat(getComputedStyle(el).lineHeight),
+            width: el.clientWidth,
+            content: el.scrollWidth,
+            valueFits: value.scrollWidth <= value.clientWidth + 1,
+          };
+        });
+        if (
+          server.content > server.width + 1 ||
+          !server.valueFits ||
+          (width < 640 && server.height <= server.line)
+        ) {
+          problems.push(`MCP name and token count must fit together: ${JSON.stringify(server)}`);
+        }
+        if (width === 320) {
+          await mkdir(screenshots, { recursive: true });
+          await serverLabel.scrollIntoViewIfNeeded();
+          await dialog.screenshot({
+            animations: 'disabled',
+            path: path.join(screenshots, `${theme}-320.png`),
+          });
+        }
+        await tools.press('Space');
+        if ((await tools.getAttribute('aria-expanded')) !== 'false')
+          problems.push('Space did not collapse the Tools section');
         if (textFailures.length) problems.push(`${textFailures.length} text node(s) below 4.5:1`);
         if (graphicFailures.length) problems.push(`${graphicFailures.length} fill(s) below 3:1`);
         if (pageErrors.length) problems.push(`${pageErrors.length} page error(s)`);

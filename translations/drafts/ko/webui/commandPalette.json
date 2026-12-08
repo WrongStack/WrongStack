@@ -1,0 +1,53 @@
+{
+  "placeholder": "명령, 세션, 설정 검색…",
+  "title": "명령 팔레트",
+  "noMatches": "‘{{query}}’에 일치하는 항목이 없습니다",
+  "footer": {
+    "navigate": "↑↓ 이동",
+    "select": "↵ 선택",
+    "dismiss": "Esc 닫기"
+  },
+  "cat": {
+    "Command": "명령",
+    "Session": "세션",
+    "Theme": "테마",
+    "Tool": "도구",
+    "Slash": "슬래시 명령"
+  },
+  "cmd": {
+    "help": "슬래시 명령 보기",
+    "tools": "도구 목록 보기",
+    "memory": "메모리 보기",
+    "mailboxCompose": "메일함 메시지 작성",
+    "skills": "스킬 목록 보기",
+    "diag": "런타임 진단",
+    "stats": "세션 통계(토큰, 캐시, 비용)",
+    "clear": "컨텍스트 지우기",
+    "clearHint": "세션 ID는 유지하고 메모리의 컨텍스트를 지웁니다",
+    "new": "새 세션",
+    "newHint": "디스크와 메모리에 새 세션을 만듭니다",
+    "compact": "컨텍스트 압축",
+    "repairContext": "컨텍스트 복구",
+    "repairContextHint": "짝이 없는 도구 프로토콜 블록을 제거합니다",
+    "export": "채팅을 Markdown으로 내보내기",
+    "exportHtml": "채팅을 HTML로 내보내기",
+    "exportHtmlHint": "독립 파일이며 모든 브라우저에서 열 수 있습니다",
+    "history": "기록 패널 열기",
+    "settings": "설정 열기",
+    "model": "공급자 또는 모델 변경",
+    "themeLight": "테마: 밝게",
+    "themeDark": "테마: 어둡게",
+    "themeSystem": "테마: 시스템 설정 따르기",
+    "compactToggle": "조밀한 보기 전환",
+    "soundOn": "완료 알림음: 켜짐 — 끄기",
+    "soundOff": "완료 알림음: 꺼짐 — 켜기",
+    "soundHint": "실행이 끝나면 알림음을 재생합니다",
+    "goalOpen": "목표 보기 열기",
+    "autoOn": "자율 모드: 켜짐 — 끄기",
+    "autoOff": "자율 모드: 꺼짐 — 켜기",
+    "autoHint": "단계의 자율 실행을 전환합니다",
+    "goalStop": "목표 실행 중지",
+    "resume": "재개: {{title}}",
+    "emptyTitle": "(비어 있음)"
+  }
+}

@@ -85,6 +85,13 @@ function makeHost(panel: AuthPanelState): { host: PickerKeysHost; actions: Actio
 
 const noDebounce = () => false;
 
+it.each(['a', 's'])('opens a provider connection action with %s from the account list', (key) => {
+  const { host } = makeHost({ ...AUTH_PANEL_INITIAL, open: true, view: 'list' });
+  host.onAuthShortcut = vi.fn();
+  expect(tryAuthModelPickerKeys(host, key, keyEvt(), false, noDebounce)).toBe(true);
+  expect(host.onAuthShortcut).toHaveBeenCalledWith(key);
+});
+
 describe('auth form key routing — text fields', () => {
   it('appends printable input to the selected field', () => {
     // Setup rows: 0 type · 1 name · 2 family · 3 baseUrl · 4 alias …

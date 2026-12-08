@@ -109,7 +109,7 @@ describe('DesignGalleryView', () => {
     render(<DesignGalleryView />);
     emit('design.list', { kits: [KIT], activeKit: 'kit-one', overrides: {} });
     emit('design.verify', { ok: true, score: 0.8, violationCount: 3, filesScanned: 5 });
-    expect(screen.getByText(/80% on-palette/)).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toMatch(/80% on-palette/);
     emit('design.verify', { ok: true, score: 1, violationCount: 0, filesScanned: 5 });
     expect(screen.getByText(/clean/)).toBeTruthy();
   });

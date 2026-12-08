@@ -37,9 +37,7 @@ function savedProviders(providers: Array<Record<string, unknown>>) {
 
 /** Card titles in page order (the bold line of every card). */
 function cardTitles(): string[] {
-  return [...document.querySelectorAll('section .font-semibold.truncate')].map(
-    (el) => el.textContent ?? '',
-  );
+  return [...document.querySelectorAll('section h3')].map((el) => el.textContent ?? '');
 }
 
 function section(name: string): HTMLElement {

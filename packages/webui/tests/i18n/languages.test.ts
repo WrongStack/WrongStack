@@ -17,8 +17,8 @@ describe('SUPPORTED_LNGS', () => {
     expect(SUPPORTED_LNGS[0]).toBe('en');
   });
 
-  it('has en, tr, de, fr, it, es, pt-BR', () => {
-    expect(SUPPORTED_LNGS).toEqual(['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR']);
+  it('registers both Chinese variants alongside the existing locales', () => {
+    expect(SUPPORTED_LNGS).toEqual(['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR', 'zh-CN', 'zh-TW']);
   });
 });
 
@@ -30,7 +30,7 @@ describe('FALLBACK_LNG', () => {
 
 describe('LANGUAGES', () => {
   it('has the correct number of entries', () => {
-    expect(LANGUAGES).toHaveLength(7);
+    expect(LANGUAGES.map(({ code }) => code)).toEqual([...SUPPORTED_LNGS]);
   });
 
   it('each entry has code and name', () => {
@@ -148,8 +148,22 @@ describe('normalizeLocale', () => {
     expect(normalizeLocale('pt-PT')).toBe('pt-BR');
   });
 
+  it.each([
+    ['zh', 'zh-CN'],
+    ['ZH_CN', 'zh-CN'],
+    ['zh-MY', 'zh-CN'],
+    ['zh-Hans-TW', 'zh-CN'],
+    ['zh-Hant-CN', 'zh-TW'],
+    ['zh_HK', 'zh-TW'],
+    ['zh-TW-u-nu-hanidec', 'zh-TW'],
+    ['zh-HK-u-ca-chinese', 'zh-TW'],
+    ['zh-MO-x-local', 'zh-TW'],
+  ])('normalizes %s to %s', (input, expected) => {
+    expect(normalizeLocale(input)).toBe(expected);
+  });
+
   it('returns en for completely unsupported locale', () => {
-    expect(normalizeLocale('zh-CN')).toBe('en');
+    expect(normalizeLocale('ja-JP')).toBe('en');
   });
 
   it('trims whitespace around the tag', () => {

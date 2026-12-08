@@ -126,6 +126,66 @@ export async function checkWorkbenchInteractions(browser, base, output, errors) 
       await expect(dialog).toHaveCount(0);
       await page.getByRole('button', { name: 'Open inspector', exact: true }).click();
       await expect(page.getByTestId('inspector-close')).toBeVisible();
+      const inspector = page.getByRole('dialog');
+      const tabs = inspector.getByRole('tab');
+      await expect(tabs).toHaveCount(4);
+      const strip = inspector.getByRole('tablist');
+      const covered = await strip.evaluate((el) => {
+        const outer = el.getBoundingClientRect();
+        return [...el.querySelectorAll('[role="tab"]')]
+          .filter((tab) => {
+            const bounds = tab.getBoundingClientRect();
+            return bounds.left < outer.left - 1 || bounds.right > outer.right + 1;
+          })
+          .map((tab) => tab.textContent.trim());
+      });
+      assert.deepEqual(covered, [], `Inspector tabs must fit the panel at ${width}px`);
+      await tabs.first().focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(tabs.nth(1)).toBeFocused();
+      await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+      if (width < 640) {
+        const rows = await tabs.evaluateAll(
+          (elements) =>
+            new Set(elements.map((el) => Math.round(el.getBoundingClientRect().top))).size,
+        );
+        assert.equal(rows, 2, 'The four tabs must remain visible together in a narrow inspector');
+        const close = await page.getByTestId('inspector-close').boundingBox();
+        assert(
+          close.width >= 44 && close.height >= 44,
+          'Inspector close needs a 44px touch target',
+        );
+        await inspector.screenshot({
+          animations: 'disabled',
+          path: path.join(output, `interaction-inspector-${theme}-${width}.png`),
+        });
+        const title = 'Workspace_release_evidence_'.repeat(8);
+        await page.evaluate(
+          (title) =>
+            window.fixture.ui
+              .getState()
+              .openInspectorTarget({ kind: 'task', taskId: 'visual-long-task', title }),
+          title,
+        );
+        const heading = inspector.getByRole('heading', { name: title, exact: true });
+        const titleSize = await heading
+          .locator('span')
+          .last()
+          .evaluate((el) => ({
+            height: el.clientHeight,
+            line: Number.parseFloat(getComputedStyle(el).lineHeight),
+            width: el.clientWidth,
+            content: el.scrollWidth,
+          }));
+        assert(
+          titleSize.height > titleSize.line && titleSize.content <= titleSize.width + 1,
+          'Long task titles must wrap inside the inspector',
+        );
+        await inspector.screenshot({
+          animations: 'disabled',
+          path: path.join(output, `interaction-inspector-task-${theme}-${width}.png`),
+        });
+      }
       await assertSquareCorners(page);
       await page.getByTestId('inspector-close').click();
       await expect(page.getByTestId('inspector-close')).toHaveCount(0);

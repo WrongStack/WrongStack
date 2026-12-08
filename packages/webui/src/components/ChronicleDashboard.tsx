@@ -306,9 +306,9 @@ export function ChronicleDashboard() {
           type="button"
           onClick={closeDetail}
           aria-label={t('common:action.close')}
-          className="flex h-8 w-8 shrink-0 items-center justify-center border border-transparent hover:border-border hover:bg-muted"
+          className="flex size-11 shrink-0 items-center justify-center border border-transparent hover:border-border hover:bg-muted md:pointer-fine:size-8"
         >
-          <X className="h-4 w-4" />
+          <X className="size-4" aria-hidden />
         </button>
       </div>
       <Detail event={selected} graph={graph} />

@@ -26,7 +26,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PageMotif } from '@/components/PageMotif';
 import { Button } from '@/components/ui/button';
 import {
@@ -83,6 +83,9 @@ export function TechStackView() {
   const [directOnly, setDirectOnly] = useState(false);
   const [sort, setSort] = useState<DependencySort>('attention');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedRowRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [deepDiveFindings, setDeepDiveFindings] = useState<readonly TechStackFinding[]>([]);
   const [deepDive, setDeepDive] = useState<{
     status: 'idle' | 'loading' | 'error';
@@ -261,6 +264,14 @@ export function TechStackView() {
   }, [dependencies, searchQuery, ecosystemFilter, statusFilter, directOnly, sort]);
 
   const selected = selectedId ? dependenciesById.get(selectedId) : undefined;
+  const visibleDetailId = tab === 'dependencies' ? selected?.id : undefined;
+  useLayoutEffect(() => {
+    if (visibleDetailId && backRef.current?.getClientRects().length) backRef.current.focus();
+    if (selectedId === null) {
+      selectedRowRef.current?.focus();
+      selectedRowRef.current = null;
+    }
+  }, [selectedId, visibleDetailId]);
 
   const selectedFindings = useMemo(() => {
     if (!selected) return [];
@@ -295,6 +306,7 @@ export function TechStackView() {
   );
 
   const selectDependencyById = useCallback((dependencyId: string) => {
+    selectedRowRef.current = null;
     setSelectedId(dependencyId);
     setTab('dependencies');
   }, []);
@@ -303,12 +315,19 @@ export function TechStackView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="ws-page-header shrink-0 border-b border-border/70">
+      <header
+        className={cn(
+          'ws-page-header shrink-0 border-b border-border/70',
+          visibleDetailId && 'hidden md:block',
+        )}
+      >
         <PageMotif kind="system" />
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1 basis-48">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="">{t('activity:techStack.techstack')}</h1>
+              <h1 ref={headingRef} tabIndex={-1}>
+                {t('activity:techStack.techstack')}
+              </h1>
               <span className="border border-info/35 bg-info/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-info">
                 {snapshot
                   ? t('activity:techStack.workspaceCount', { count: snapshot.workspaces.length })
@@ -336,6 +355,7 @@ export function TechStackView() {
               size="sm"
               onClick={() => void startJob('inventory')}
               disabled={jobRunning}
+              aria-label={t('activity:techStack.refresh')}
               title={t('activity:techStack.offlineReReadManifestsAndLockfiles')}
             >
               <RefreshCw className={cn('size-3.5', jobRunning && 'animate-spin')} />
@@ -399,7 +419,12 @@ export function TechStackView() {
 
       {/* Metrics */}
       {snapshot && (
-        <div className="ws-metric-grid grid shrink-0 grid-cols-2 border-b border-border/70 sm:grid-cols-4">
+        <div
+          className={cn(
+            'ws-metric-grid shrink-0 grid-cols-2 border-b border-border/70 sm:grid-cols-4',
+            visibleDetailId ? 'hidden md:grid' : 'grid',
+          )}
+        >
           <MetricCard
             label={t('activity:techStack.dependencies')}
             value={dependencies.length}
@@ -441,9 +466,20 @@ export function TechStackView() {
             </div>
           )}
           {error && (
-            <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
-              <span className="min-w-0 flex-1 truncate">{error}</span>
-              <button type="button" onClick={() => void fetchSnapshot()} className="underline">
+            <div className="flex items-center gap-2 text-xs text-destructive">
+              <p role="alert" className="max-h-24 min-w-0 flex-1 overflow-y-auto wrap-anywhere">
+                {error}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  const back = backRef.current;
+                  if (back?.getClientRects().length) back.focus();
+                  else headingRef.current?.focus();
+                  void fetchSnapshot();
+                }}
+                className="shrink-0 rounded px-2 underline underline-offset-2 pointer-coarse:min-h-11"
+              >
                 {t('activity:techStack.retry')}
               </button>
             </div>
@@ -458,12 +494,19 @@ export function TechStackView() {
         <EmptyState onScan={() => void startJob('inventory')} disabled={jobRunning} />
       ) : (
         <>
-          <AnalyzeControls
-            busy={jobRunning}
-            onAnalyze={() => void startJob('analyze')}
-            onInventory={() => void startJob('inventory')}
-          />
-          <nav className="flex shrink-0 gap-1 border-b border-border/70 px-2">
+          <div className={cn('shrink-0', visibleDetailId && 'hidden md:block')}>
+            <AnalyzeControls
+              busy={jobRunning}
+              onAnalyze={() => void startJob('analyze')}
+              onInventory={() => void startJob('inventory')}
+            />
+          </div>
+          <nav
+            className={cn(
+              'shrink-0 gap-1 overflow-x-auto border-b border-border/70 px-2',
+              visibleDetailId ? 'hidden md:flex' : 'flex',
+            )}
+          >
             {TABS.map((entry) => (
               <button
                 key={entry.id}
@@ -471,7 +514,7 @@ export function TechStackView() {
                 onClick={() => setTab(entry.id)}
                 aria-current={tab === entry.id}
                 className={cn(
-                  'border-b-2 px-3 py-2 text-xs font-medium transition-colors',
+                  'shrink-0 border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:-outline-offset-2 pointer-coarse:min-h-11',
                   tab === entry.id
                     ? 'border-primary text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -488,10 +531,10 @@ export function TechStackView() {
           </nav>
 
           {tab === 'dependencies' && (
-            <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(340px,1fr)_minmax(0,1.15fr)]">
+            <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(340px,1fr)_minmax(0,1.15fr)]">
               <section
                 className={cn(
-                  'min-h-0 border-r border-border/70',
+                  'min-h-0 min-w-0 border-r border-border/70',
                   selected ? 'hidden md:flex md:flex-col' : 'flex flex-col',
                 )}
                 aria-label={t('activity:techStack.dependencyList')}
@@ -519,11 +562,17 @@ export function TechStackView() {
                   selectedId={selectedId}
                   hasDependencies={dependencies.length > 0}
                   coverageByWorkspaceId={coverageByWorkspaceId}
-                  onSelect={(dep) => setSelectedId(dep.id)}
+                  onSelect={(dependency, trigger) => {
+                    selectedRowRef.current = trigger;
+                    setSelectedId(dependency.id);
+                  }}
                 />
               </section>
               <section
-                className={cn('min-h-0', selected ? 'flex flex-col' : 'hidden md:flex md:flex-col')}
+                className={cn(
+                  'min-h-0 min-w-0',
+                  selected ? 'flex flex-col' : 'hidden md:flex md:flex-col',
+                )}
                 aria-label={t('activity:techStack.dependencyDetail')}
               >
                 {selected ? (
@@ -532,6 +581,7 @@ export function TechStackView() {
                     findings={selectedFindings}
                     deepDive={deepDive}
                     onDeepDive={runDeepDive}
+                    backRef={backRef}
                     onBack={() => setSelectedId(null)}
                     coverage={coverageByWorkspaceId.get(selected.workspaceId)}
                   />

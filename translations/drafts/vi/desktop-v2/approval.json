@@ -1,0 +1,48 @@
+{
+  "approval": {
+    "label": "Phê duyệt cho {{tool}}",
+    "eyebrow": "CẦN PHÊ DUYỆT",
+    "review": "Xem công cụ này sẽ làm gì trước khi cho phép chạy.",
+    "risk": {
+      "destructive": "Có tính phá hủy",
+      "safe": "An toàn",
+      "standard": "Thông thường"
+    },
+    "rule": "Một quy tắc của người dùng yêu cầu xác nhận này. Quy tắc cho phép đã ghi nhớ không thể ghi đè quy tắc đó.",
+    "window": "Thời gian quyết định: {{time}}",
+    "waitingDecision": "Đang chờ quyết định từ hệ thống thực thi…",
+    "commandLabel": "Lệnh sẽ chạy",
+    "command": "Lệnh",
+    "diffLabel": "Đề xuất chỉnh sửa tệp",
+    "diff": "Chỉnh sửa được đề xuất",
+    "file": "Tệp",
+    "args": "Đối số của công cụ",
+    "pattern": "Đối tượng đối chiếu",
+    "remember": "Ghi nhớ phê duyệt cho",
+    "scopeLabel": "Phạm vi phê duyệt được ghi nhớ",
+    "scope": {
+      "exact": "Chỉ yêu cầu giống hệt yêu cầu này",
+      "command": "Tệp thực thi này với mọi đối số",
+      "tool": "Mọi yêu cầu đối với {{tool}}"
+    },
+    "saved": "Nếu có thể, phê duyệt được lưu trong 24 giờ. Các thao tác được bảo vệ vẫn có thể yêu cầu xác nhận.",
+    "notConfirmed": "Hệ thống thực thi chưa xác nhận quyết định này. Hãy kiểm tra kết nối trước khi thử lại.",
+    "sending": "Đang gửi quyết định và chờ hệ thống thực thi phản hồi…",
+    "hint": "“Từ chối” chặn yêu cầu này và những lần thử lại giống hệt trong phiên này. “Ghi nhớ từ chối” chặn cả về sau; lựa chọn phía trên xác định phạm vi phê duyệt được ghi nhớ.",
+    "rememberDenialTitle": "Từ chối yêu cầu này và các yêu cầu sau này khớp với đối tượng được hiển thị",
+    "rememberDenial": "Ghi nhớ từ chối",
+    "denyTitle": "Từ chối yêu cầu này và những lần thử lại giống hệt trong phiên này",
+    "deny": "Từ chối",
+    "allowRemember": "Cho phép và ghi nhớ",
+    "allowOnce": "Cho phép một lần",
+    "ask": {
+      "command": "Cho phép chạy lệnh?",
+      "edit": "Cho phép chỉnh sửa tệp?",
+      "write": "Cho phép ghi tệp?",
+      "web": "Cho phép gửi yêu cầu web?",
+      "tool": "Cho phép {{tool}}?"
+    },
+    "details": "Chi tiết",
+    "shortcuts": "Y: cho phép một lần · N: từ chối"
+  }
+}

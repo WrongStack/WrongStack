@@ -26,6 +26,128 @@ beforeEach(() => {
 });
 
 describe('OAuth account UI', () => {
+  it('offers the setup account and advances when its sign-in completes', () => {
+    const handlers = new Map<string, (message: WSServerMessage) => void>();
+    const startOAuth = vi.fn();
+    const onConnected = vi.fn();
+    const ws = {
+      on: (type: string, handler: (message: WSServerMessage) => void) => {
+        handlers.set(type, handler);
+        return () => handlers.delete(type);
+      },
+      listOAuthProviders: vi.fn(),
+      startOAuth,
+      cancelOAuth: vi.fn(),
+    } as unknown as WrongStackWebSocketClient;
+    render(<OAuthLoginSection ws={ws} strategyId="chatgpt-api" onConnected={onConnected} />);
+    act(() =>
+      handlers.get('auth.oauth.providers')?.({
+        type: 'auth.oauth.providers',
+        payload: {
+          providers: [
+            {
+              id: 'chatgpt-api',
+              providerId: 'openai-chatgpt',
+              label: 'Continue with ChatGPT',
+              interactionTypes: ['browser'],
+            },
+            {
+              id: 'copilot',
+              providerId: 'github-copilot',
+              label: 'GitHub Copilot',
+              interactionTypes: ['device_code'],
+            },
+          ],
+        },
+      }),
+    );
+    expect(screen.queryByText('GitHub Copilot')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'settings:oauth.signIn' }));
+    expect(startOAuth).toHaveBeenCalledWith('chatgpt-api', undefined, expect.any(String));
+    act(() => {
+      const receive = handlers.get('auth.oauth.status');
+      receive?.({
+        type: 'auth.oauth.status',
+        payload: { kind: 'chatgpt-api', phase: 'success', providerId: 'stale', attemptId: 'old' },
+      });
+      receive?.({
+        type: 'auth.oauth.status',
+        payload: { kind: 'copilot', phase: 'success', providerId: 'github-copilot' },
+      });
+      receive?.({
+        type: 'auth.oauth.status',
+        payload: { kind: 'chatgpt-api', phase: 'success', providerId: 'openai-chatgpt' },
+      });
+    });
+    expect(onConnected).toHaveBeenCalledExactlyOnceWith('openai-chatgpt');
+  });
+
+  it('keeps callback drafts separate for browser sign-ins on a remote WebUI', () => {
+    const dom = (window as Window & { jsdom: { reconfigure(options: { url: string }): void } })
+      .jsdom;
+    const originalUrl = window.location.href;
+    dom.reconfigure({ url: 'http://100.64.10.20:3456/' });
+    try {
+      const handlers = new Map<string, (message: WSServerMessage) => void>();
+      const submitOAuthCode = vi.fn();
+      const ws = {
+        on: (type: string, fn: (message: WSServerMessage) => void) => {
+          handlers.set(type, fn);
+          return () => handlers.delete(type);
+        },
+        listOAuthProviders: vi.fn(),
+        startOAuth: vi.fn(),
+        cancelOAuth: vi.fn(),
+        submitOAuthCode,
+      } as unknown as WrongStackWebSocketClient;
+      render(<OAuthLoginSection ws={ws} />);
+      act(() => {
+        handlers.get('auth.oauth.providers')?.({
+          type: 'auth.oauth.providers',
+          payload: {
+            providers: [
+              {
+                id: 'chatgpt-api',
+                providerId: 'openai-chatgpt',
+                label: 'Continue with ChatGPT',
+                interactionTypes: ['browser'],
+              },
+              {
+                id: 'openrouter',
+                providerId: 'openrouter',
+                label: 'OpenRouter',
+                interactionTypes: ['browser'],
+              },
+            ],
+          },
+        });
+      });
+      for (const button of screen.getAllByRole('button', { name: 'settings:oauth.signIn' })) {
+        fireEvent.click(button);
+      }
+      act(() => {
+        for (const kind of ['chatgpt-api', 'openrouter']) {
+          handlers.get('auth.oauth.status')?.({
+            type: 'auth.oauth.status',
+            payload: { kind, phase: 'awaiting_browser', bound: true },
+          });
+        }
+      });
+      const callback = 'http://127.0.0.1:49152/auth/callback?code=example&state=state';
+      const otherCallback = 'http://127.0.0.1:49153/oauth/callback?code=other';
+      const [chatgpt, openrouter] = screen.getAllByLabelText('settings:oauth.callbackUrl');
+      fireEvent.change(chatgpt!, { target: { value: callback } });
+      fireEvent.change(openrouter!, { target: { value: otherCallback } });
+      fireEvent.click(screen.getAllByRole('button', { name: 'settings:oauth.submit' })[0]!);
+      expect(submitOAuthCode).toHaveBeenCalledWith('chatgpt-api', callback, expect.any(String));
+      expect((screen.getByLabelText('settings:oauth.callbackUrl') as HTMLInputElement).value).toBe(
+        otherCallback,
+      );
+    } finally {
+      dom.reconfigure({ url: originalUrl });
+    }
+  });
+
   it('shows the new registry flows and starts the selected account method', () => {
     const handlers = new Map<string, (message: WSServerMessage) => void>();
     const startOAuth = vi.fn();
@@ -74,10 +196,18 @@ describe('OAuth account UI', () => {
     );
     expect(screen.getByText('Continue with ChatGPT')).toBeTruthy();
     expect(screen.queryByText('settings:oauth.termsWarning')).toBeNull();
-    const buttons = screen.getAllByText('settings:oauth.signIn');
-    for (const [index, id] of ['xai', 'kimi', 'meta', 'chatgpt-api'].entries()) {
-      fireEvent.click(buttons[index]!);
-      expect(startOAuth).toHaveBeenLastCalledWith(id);
+    vi.useFakeTimers();
+    try {
+      const buttons = screen.getAllByText('settings:oauth.signIn');
+      for (const [index, id] of ['xai', 'kimi', 'meta', 'chatgpt-api'].entries()) {
+        fireEvent.click(buttons[index]!);
+        expect(startOAuth).toHaveBeenLastCalledWith(id, undefined, expect.any(String));
+      }
+      act(() => vi.advanceTimersByTime(30_000));
+      expect(screen.getAllByText('settings:provider.operationTimeout')).toHaveLength(4);
+      expect(screen.getAllByText('settings:oauth.signIn')).toHaveLength(4);
+    } finally {
+      vi.useRealTimers();
     }
   });
   it('groups arbitrary aliases by provider metadata and cancels sign-in on unmount', () => {
@@ -115,13 +245,16 @@ describe('OAuth account UI', () => {
         },
       }),
     );
+    fireEvent.click(screen.getByText('settings:oauth.newAccount'));
+    expect(screen.getByDisplayValue('openrouter-2')).toBeTruthy();
+    fireEvent.click(screen.getByText('common:action.cancel'));
     expect(screen.getByText('settings:oauth.accountCount')).toBeTruthy();
     fireEvent.click(screen.getByText('settings:oauth.accountCount'));
     expect(screen.getByText('personal-account')).toBeTruthy();
     fireEvent.click(screen.getByText('settings:oauth.retry'));
-    expect(startOAuth).toHaveBeenCalledWith('openrouter', 'personal-account');
+    expect(startOAuth).toHaveBeenCalledWith('openrouter', 'personal-account', expect.any(String));
     ui.unmount();
-    expect(cancelOAuth).toHaveBeenCalledWith('openrouter');
+    expect(cancelOAuth).toHaveBeenCalledWith('openrouter', startOAuth.mock.calls[0]?.[2]);
     expect(handlers.size).toBe(0);
   });
 

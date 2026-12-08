@@ -173,8 +173,9 @@ describe('announceWebuiReady', () => {
     expect(opened).toEqual(['http://127.0.0.1:3456?token=abc%2Bdef%2Fghi%3D']);
   });
 
-  it('prints wildcard binds as a navigable local URL', () => {
+  it('distinguishes the wildcard bind from the navigable local URL', () => {
     const server = fakeServer();
+    const logs: string[] = [];
     const opened: string[] = [];
     announceWebuiReady({
       server,
@@ -183,10 +184,12 @@ describe('announceWebuiReady', () => {
       httpPort: 8080,
       open: true,
       wsToken: 'abc123',
-      log: () => {},
+      log: (message) => logs.push(message),
       openBrowserFn: (u) => opened.push(u),
     });
     server.fire();
+    expect(logs.join('\n')).toContain('listening on 0.0.0.0:8080');
+    expect(logs.join('\n')).toContain('http://127.0.0.1:8080');
     expect(opened).toEqual(['http://127.0.0.1:8080?token=abc123']);
   });
 

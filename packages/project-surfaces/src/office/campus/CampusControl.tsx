@@ -190,8 +190,8 @@ export function CampusDirectory({
         {matches.map((agent) => (
           <li key={agent.id} className="campus-directory-item">
             <button type="button" onClick={() => onAgent(agent.id)}>
-              <span className="campus-data-row justify-between">
-                <strong className="break-words">{agent.name}</strong>
+              <span className="campus-data-row flex-wrap justify-between">
+                <strong className="min-w-0 wrap-anywhere">{agent.name}</strong>
                 <span className={`campus-agent-status is-${agent.activity}`}>
                   {t(`activity:campus.activity.${agent.activity}`)}
                 </span>
@@ -200,7 +200,7 @@ export function CampusDirectory({
                 {agentModelLabel(agent.provider, agent.model)}
               </span>
               {(agent.tool || agent.task) && (
-                <span className="block truncate">{agent.tool ?? agent.task}</span>
+                <span className="block wrap-anywhere">{agent.tool ?? agent.task}</span>
               )}
             </button>
           </li>

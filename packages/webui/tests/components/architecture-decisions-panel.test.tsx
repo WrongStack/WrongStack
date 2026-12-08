@@ -114,7 +114,7 @@ describe('architecture decision review panel', () => {
     expect(screen.getByText('activity:adr.docs.written')).toBeTruthy();
 
     // Hand-written ADRs: listed with what the file says, proposed only on request, never reviewed.
-    expect(screen.getByText('Layer instead of split')).toBeTruthy();
+    expect(await screen.findByText('Layer instead of split')).toBeTruthy();
     expect(fixture.rpc.mock.calls.some(([, args]) => args.startsWith('docs-import-json'))).toBe(
       false,
     );

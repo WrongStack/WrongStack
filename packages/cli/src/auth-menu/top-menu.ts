@@ -34,7 +34,7 @@ export async function runTopMenu(deps: AuthMenuDeps): Promise<number> {
     }
 
     // Add from catalog
-    if (choice === 'a' || choice === 'add') {
+    if (choice === 'a' || choice === 'add' || choice === 'key') {
       await addFromCatalog(deps);
       continue;
     }

@@ -732,7 +732,7 @@
   },
   "refresh": {
     "heading": "F5 Resilience Verifier",
-    "subtitle": "Confirms the latest active session, transcript, and UI state survive a page refresh. Open this view, then press F5 — every green row should remain green.",
+    "subtitle": "Press F5 to reload the page and inspect the restored session, transcript, and workspace state.",
     "recordProbe": "Record probe",
     "latestSession": "Latest active session",
     "restoredLocal": "Restored from localStorage",
@@ -753,8 +753,10 @@
     "noneValue": "(none)",
     "payloadSize": "localStorage payload (4 keys): {{count}} chars",
     "probeLog": "Probe log",
-    "noProbes": "No probes yet — press the \"Record probe\" button at the top, or press F5 in this view, to record a rehydration check.",
-    "simulatedF5": "simulated F5: re-running persist rehydrate"
+    "noProbes": "Record a probe to capture the current restoration status.",
+    "probeMarkersPresent": "Both restoration markers are present.",
+    "probeMarkersMissing": "One or more restoration markers are missing.",
+    "probeSessionMismatch": "The transcript is bound to a different session."
   },
   "board": {
     "status": {
@@ -1525,6 +1527,7 @@
     "noAgents": "No agents"
   },
   "monacoDiff": {
+    "saveFailed": "Could not save changes.",
     "applyTitle": "Write the edited version back to disk",
     "applying": "Applying…",
     "applied": "Applied",
@@ -1949,6 +1952,7 @@
     "skeletonLoading": "Extracting AST Skeleton…"
   },
   "analytics": {
+    "eventsUnavailable": "Recent events could not be loaded.",
     "loading": "Loading analytics…",
     "heading": "Analytics Dashboard",
     "autoRefresh": "Auto-refresh every 10 s",
@@ -3846,6 +3850,7 @@
     "indexRamRss": "Index RAM (RSS)",
     "indexWorkload": "Index Workload",
     "indexWatcher": "Index Watcher",
+    "lastIndexSample": "Last successful sample",
     "oldSpaceCeiling": "Configured old-space ceiling",
     "sinceProcessStart": "Since process start"
   },
@@ -4391,6 +4396,7 @@
     "loading": "Loading prompt journal…",
     "disabled": "The prompt journal is not available for this project.",
     "emptyTitle": "No prompts recorded yet",
+    "noMatches": "No prompts match these filters",
     "emptyHint": "Prompts you send will appear here once the journal has entries.",
     "tokens": "tokens",
     "rawInput": "Raw input",
@@ -4969,6 +4975,10 @@
     "filterBySession": "Filter by session",
     "filterByStatus": "Filter by status",
     "searchReportsAria": "Search reports",
+    "backToReports": "Back to reports",
+    "detailUnavailable": "Report details are unavailable.",
+    "checkPassed": "Passed",
+    "checkFailed": "Failed",
     "rawReportMarkdown": "Raw Report Markdown",
     "notePlaceholder": "Record an observation, fix PR link, or triage note...",
     "selectReportTitle": "Select a Chimera Review Report",
@@ -6416,6 +6426,7 @@
     "start": {
       "run": "Run",
       "noInputs": "This pipeline takes no inputs.",
+      "invalidInput": "Enter a valid {{type}} value.",
       "advanced": "Tool grants",
       "allow": "Extra capabilities for script nodes",
       "allowHint": "Comma-separated, e.g. fs.write. Script nodes are read-only without them.",

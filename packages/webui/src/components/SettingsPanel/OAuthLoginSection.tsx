@@ -1,5 +1,6 @@
 import { CheckCircle2, ExternalLink, Loader2, Plus, RefreshCw, User, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CopyButton } from '@/components/MessageBubble/CopyButton';
 import { ProviderLogo } from '@/components/ProviderLogo';
 import { toast } from '@/components/Toaster';
 import { i18n, useAppTranslation } from '@/i18n';
@@ -12,6 +13,7 @@ type OAuthKind = string;
 
 type OAuthPhase =
   | 'idle'
+  | 'starting'
   | 'awaiting_browser'
   | 'awaiting_code'
   | 'exchanging'
@@ -27,6 +29,8 @@ interface OAuthState {
   userCode?: string | undefined;
   bound?: boolean | undefined;
   message?: string | undefined;
+  callbackDraft?: string;
+  callbackOpen?: boolean;
 }
 
 interface ProviderMeta {
@@ -39,6 +43,7 @@ interface ProviderMeta {
 }
 
 const ACTIVE_PHASES: OAuthPhase[] = [
+  'starting',
   'awaiting_browser',
   'awaiting_code',
   'exchanging',
@@ -57,6 +62,8 @@ interface OAuthLoginSectionProps {
   ws: WrongStackWebSocketClient;
   /** Existing saved provider profiles; strategy metadata determines the grouping. */
   savedProviders?: SavedProfileInfo[] | undefined;
+  strategyId?: string;
+  onConnected?: (providerId: string) => void;
 }
 
 /**
@@ -64,13 +71,20 @@ interface OAuthLoginSectionProps {
  * and offers "Retry" (re-authenticate an existing profile) and "New account"
  * (log in with a different ChatGPT/Claude/Copilot account) actions per provider.
  */
-export function OAuthLoginSection({ ws, savedProviders = [] }: OAuthLoginSectionProps) {
+export function OAuthLoginSection({
+  ws,
+  savedProviders = [],
+  strategyId,
+  onConnected,
+}: OAuthLoginSectionProps) {
   const { t } = useAppTranslation();
+  const hostname = typeof window === 'undefined' ? '' : window.location.hostname;
+  const remoteAccess = hostname !== '' && !['localhost', '127.0.0.1', '[::1]'].includes(hostname);
   const [states, setStates] = useState<Record<OAuthKind, OAuthState>>({});
-  const activeKinds = useRef(new Set<OAuthKind>());
+  const activeKinds = useRef(
+    new Map<OAuthKind, { id: string; timer: ReturnType<typeof setTimeout> }>(),
+  );
   const [providers, setProviders] = useState<ProviderMeta[]>([]);
-  const [pasteValue, setPasteValue] = useState('');
-  const [showPaste, setShowPaste] = useState<OAuthKind | null>(null);
   // "New account" alias input state
   const [newAccountFor, setNewAccountFor] = useState<OAuthKind | null>(null);
   const [newAccountAlias, setNewAccountAlias] = useState('');
@@ -92,58 +106,61 @@ export function OAuthLoginSection({ ws, savedProviders = [] }: OAuthLoginSection
     });
     const off = ws.on('auth.oauth.status', (msg: WSServerMessage) => {
       if (msg.type !== 'auth.oauth.status') return;
-      const p = msg.payload as { kind: OAuthKind; phase: OAuthPhase } & OAuthState;
+      const p = msg.payload;
+      if (strategyId && p.kind !== strategyId) return;
+      const active = activeKinds.current.get(p.kind);
+      if (!active || (p.attemptId !== undefined && p.attemptId !== active.id)) return;
+      clearTimeout(active.timer);
       if (p.phase === 'success' || p.phase === 'error') activeKinds.current.delete(p.kind);
-      setStates((prev) => ({ ...prev, [p.kind]: { ...p } }));
+      setStates((prev) => ({
+        ...prev,
+        [p.kind]: p.phase === 'awaiting_browser' ? { ...prev[p.kind], ...p } : p,
+      }));
       if (p.phase === 'success') {
         toast.success(
           p.message ?? i18n.t('settings:oauth.signedInToast', { provider: p.providerId ?? p.kind }),
         );
-        setShowPaste(null);
-        setPasteValue('');
         setNewAccountFor(null);
         setNewAccountAlias('');
+        if (p.providerId) onConnected?.(p.providerId);
       } else if (p.phase === 'error') {
         toast.error(p.message ?? i18n.t('settings:oauth.signInFailed'));
       }
     });
     ws.listOAuthProviders();
     return () => {
-      for (const kind of activeKinds.current) ws.cancelOAuth(kind);
+      for (const [kind, { id, timer }] of activeKinds.current) {
+        clearTimeout(timer);
+        ws.cancelOAuth(kind, id);
+      }
       activeKinds.current.clear();
       off?.();
       offProviders?.();
     };
-  }, [ws]);
+  }, [ws, strategyId, onConnected]);
 
-  /** Start a standard sign-in (creates/overwrites the default profile). */
   const start = useCallback(
-    (kind: OAuthKind) => {
-      activeKinds.current.add(kind);
-      setPasteValue('');
-      setShowPaste(null);
-      setStates((prev) => ({
-        ...prev,
-        [kind]: { phase: 'exchanging' },
-      }));
-      ws.startOAuth(kind);
+    (kind: OAuthKind, providerId?: string) => {
+      if (activeKinds.current.has(kind)) return;
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join('');
+      setStates((prev) => ({ ...prev, [kind]: { phase: 'starting' } }));
+      const failedToStart = () => {
+        if (activeKinds.current.get(kind)?.id !== id) return;
+        clearTimeout(timer);
+        activeKinds.current.delete(kind);
+        ws.cancelOAuth(kind, id);
+        setStates((prev) => ({
+          ...prev,
+          [kind]: { phase: 'error', message: t('settings:provider.operationTimeout') },
+        }));
+      };
+      const timer = setTimeout(failedToStart, 30_000);
+      activeKinds.current.set(kind, { id, timer });
+      if (ws.startOAuth(kind, providerId, id) === false) failedToStart();
     },
-    [ws],
-  );
-
-  /** Retry login for a specific existing profile alias. */
-  const retryLogin = useCallback(
-    (kind: OAuthKind, providerId: string) => {
-      activeKinds.current.add(kind);
-      setPasteValue('');
-      setShowPaste(null);
-      setStates((prev) => ({
-        ...prev,
-        [kind]: { phase: 'exchanging' },
-      }));
-      ws.startOAuth(kind, providerId);
-    },
-    [ws],
+    [ws, t],
   );
 
   /** Start a new-account sign-in with a custom alias. */
@@ -155,47 +172,60 @@ export function OAuthLoginSection({ ws, savedProviders = [] }: OAuthLoginSection
         toast.error(t('settings:provider.profileExists', { alias }));
         return;
       }
-      activeKinds.current.add(kind);
-      setPasteValue('');
-      setShowPaste(null);
-      setStates((prev) => ({
-        ...prev,
-        [kind]: { phase: 'exchanging' },
-      }));
-      ws.startOAuth(kind, alias);
+      start(kind, alias);
       setNewAccountFor(null);
       setNewAccountAlias('');
     },
-    [ws, newAccountAlias, savedProviders, t],
+    [start, newAccountAlias, savedProviders, t],
   );
 
   const cancel = useCallback(
     (kind: OAuthKind) => {
+      const active = activeKinds.current.get(kind);
+      if (!active) return;
+      clearTimeout(active.timer);
       activeKinds.current.delete(kind);
-      ws.cancelOAuth(kind);
-      setPasteValue('');
+      ws.cancelOAuth(kind, active.id);
       setStates((prev) => ({ ...prev, [kind]: { phase: 'idle' } }));
-      setShowPaste(null);
     },
     [ws],
   );
 
   const submitPaste = useCallback(
-    (kind: OAuthKind) => {
-      const input = pasteValue.trim();
-      if (!input) return;
-      ws.submitOAuthCode(kind, input);
-      setStates((prev) => ({ ...prev, [kind]: { ...prev[kind], phase: 'exchanging' } }));
+    (kind: OAuthKind, draft: string) => {
+      const input = draft.trim();
+      const active = activeKinds.current.get(kind);
+      if (!input || !active) return;
+      if (ws.submitOAuthCode(kind, input, active.id) === false) {
+        toast.error(t('settings:provider.operationTimeout'));
+        return;
+      }
+      setStates((prev) => ({ ...prev, [kind]: { phase: 'exchanging' } }));
     },
-    [pasteValue, ws],
+    [t, ws],
   );
+  const updateCallback = (
+    kind: OAuthKind,
+    patch: Pick<OAuthState, 'callbackDraft' | 'callbackOpen'>,
+  ) => {
+    setStates((prev) => {
+      const current = prev[kind];
+      return current?.phase === 'awaiting_browser'
+        ? { ...prev, [kind]: { ...current, ...patch } }
+        : prev;
+    });
+  };
+  const visibleProviders = strategyId
+    ? providers.filter((meta) => meta.id === strategyId)
+    : providers;
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
-        {providers.map((meta) => {
+      <div className={strategyId ? 'grid gap-2' : 'grid grid-cols-1 gap-2 lg:grid-cols-3'}>
+        {visibleProviders.map((meta) => {
           const st = states[meta.id] ?? { phase: 'idle' };
           const busy = ACTIVE_PHASES.includes(st.phase);
+          const needsCallbackPaste = remoteAccess || st.bound === false;
           const kindProfiles = savedProviders.filter(
             (profile) =>
               profile.type === meta.providerId ||
@@ -204,6 +234,7 @@ export function OAuthLoginSection({ ws, savedProviders = [] }: OAuthLoginSection
               profile.id.startsWith(`${meta.providerId}-`),
           );
           const accountCount = kindProfiles?.length ?? 0;
+          const defaultAccount = kindProfiles.find((profile) => profile.id === meta.providerId);
           const expanded = expandedKind === meta.id;
 
           // Localized copy wins when present; the registry `notes` remain the
@@ -230,7 +261,7 @@ export function OAuthLoginSection({ ws, savedProviders = [] }: OAuthLoginSection
                 </div>
                 {!busy ? (
                   <Button size="sm" onClick={() => start(meta.id)} className="shrink-0 lg:w-full">
-                    {t('settings:oauth.signIn')}
+                    {t(defaultAccount ? 'settings:oauth.retryLogin' : 'settings:oauth.signIn')}
                   </Button>
                 ) : (
                   <Button
@@ -279,34 +310,43 @@ export function OAuthLoginSection({ ws, savedProviders = [] }: OAuthLoginSection
                     </Button>
                   )}
                   <div>
-                    <button
-                      type="button"
-                      className="text-xs text-muted-foreground underline"
-                      onClick={() => setShowPaste(showPaste === meta.id ? null : meta.id)}
-                    >
-                      {st.bound === false
-                        ? t('settings:oauth.pasteLoopbackBusy')
-                        : t('settings:oauth.pasteCantReach')}
-                    </button>
-                    {showPaste === meta.id && (
-                      <div className="mt-2 flex gap-2">
+                    {needsCallbackPaste ? (
+                      <p className="text-xs text-muted-foreground">
+                        {t('settings:oauth.pasteCallbackInstructions')}
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        className="text-xs text-muted-foreground underline"
+                        aria-expanded={st.callbackOpen === true}
+                        onClick={() => updateCallback(meta.id, { callbackOpen: !st.callbackOpen })}
+                      >
+                        {t('settings:oauth.pasteCantReach')}
+                      </button>
+                    )}
+                    {(needsCallbackPaste || st.callbackOpen) && (
+                      <form
+                        className="mt-2 flex gap-2"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          submitPaste(meta.id, st.callbackDraft ?? '');
+                        }}
+                      >
                         <Input
+                          aria-label={t('settings:oauth.callbackUrl')}
                           placeholder={t('activity:oauth.httpLocalhostCallbackCode')}
-                          value={pasteValue}
-                          onChange={(e) => setPasteValue(e.target.value)}
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={st.callbackDraft ?? ''}
+                          onChange={(e) =>
+                            updateCallback(meta.id, { callbackDraft: e.target.value })
+                          }
                           className="font-mono text-xs"
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') submitPaste(meta.id);
-                          }}
                         />
-                        <Button
-                          size="sm"
-                          onClick={() => submitPaste(meta.id)}
-                          disabled={!pasteValue.trim()}
-                        >
+                        <Button type="submit" size="sm" disabled={!st.callbackDraft?.trim()}>
                           {t('settings:oauth.submit')}
                         </Button>
-                      </div>
+                      </form>
                     )}
                   </div>
                 </div>
@@ -315,8 +355,11 @@ export function OAuthLoginSection({ ws, savedProviders = [] }: OAuthLoginSection
               {st.phase === 'awaiting_code' && (
                 <div className="mt-3 space-y-2 border-t pt-3">
                   <p className="text-sm text-muted-foreground">{t('settings:oauth.enterCode')}</p>
-                  <div className="font-mono text-2xl font-bold tracking-widest">
-                    {st.userCode ?? '…'}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <code className="font-mono text-2xl font-bold tracking-widest">
+                      {st.userCode ?? '…'}
+                    </code>
+                    {st.userCode && <CopyButton key={st.userCode} text={st.userCode} />}
                   </div>
                   {st.verificationUri && (
                     <Button
@@ -337,13 +380,17 @@ export function OAuthLoginSection({ ws, savedProviders = [] }: OAuthLoginSection
                 </div>
               )}
 
-              {(st.phase === 'exchanging' || st.phase === 'fetching_models') && (
+              {(st.phase === 'starting' ||
+                st.phase === 'exchanging' ||
+                st.phase === 'fetching_models') && (
                 <div className="mt-3 flex items-center gap-2 border-t pt-3 text-sm">
                   <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                   <span>
-                    {st.phase === 'exchanging'
-                      ? t('settings:oauth.exchanging')
-                      : t('settings:oauth.fetchingModels')}
+                    {st.phase === 'starting'
+                      ? t('common:action.loading')
+                      : st.phase === 'exchanging'
+                        ? t('settings:oauth.exchanging')
+                        : t('settings:oauth.fetchingModels')}
                   </span>
                 </div>
               )}
@@ -399,7 +446,7 @@ export function OAuthLoginSection({ ws, savedProviders = [] }: OAuthLoginSection
                             <Button
                               size="sm"
                               variant="ghost"
-                              onClick={() => retryLogin(meta.id, profile.id)}
+                              onClick={() => start(meta.id, profile.id)}
                               className="h-6 px-1.5 text-[11px]"
                               title={t('settings:oauth.retryLogin')}
                             >
@@ -409,60 +456,12 @@ export function OAuthLoginSection({ ws, savedProviders = [] }: OAuthLoginSection
                           </div>
                         </div>
                       ))}
-
-                      {/* New account button */}
-                      <div className="pt-1">
-                        {newAccountFor === meta.id ? (
-                          <div className="flex gap-2">
-                            <Input
-                              autoFocus
-                              placeholder={t('settings:oauth.aliasPlaceholder', {
-                                default: `${meta.providerId}-2`,
-                              })}
-                              value={newAccountAlias}
-                              onChange={(e) => setNewAccountAlias(e.target.value)}
-                              className="text-xs font-mono"
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') startNewAccount(meta.id);
-                              }}
-                            />
-                            <Button
-                              size="sm"
-                              onClick={() => startNewAccount(meta.id)}
-                              disabled={!newAccountAlias.trim()}
-                            >
-                              {t('settings:oauth.signIn')}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => {
-                                setNewAccountFor(null);
-                                setNewAccountAlias('');
-                              }}
-                            >
-                              {t('common:action.cancel')}
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setNewAccountFor(meta.id)}
-                            className="w-full text-xs"
-                          >
-                            <Plus className="h-3.5 w-3.5 mr-1" />
-                            {t('settings:oauth.newAccount')}
-                          </Button>
-                        )}
-                      </div>
                     </div>
                   )}
                 </div>
               )}
 
-              {/* When no accounts yet, show a single "New account" button */}
-              {accountCount === 0 && !busy && (
+              {!busy && (
                 <div className="mt-3 border-t pt-3">
                   {newAccountFor === meta.id ? (
                     <div className="flex gap-2">
@@ -500,7 +499,15 @@ export function OAuthLoginSection({ ws, savedProviders = [] }: OAuthLoginSection
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => setNewAccountFor(meta.id)}
+                      onClick={() => {
+                        let number = 2;
+                        while (
+                          savedProviders.some(({ id }) => id === `${meta.providerId}-${number}`)
+                        )
+                          number++;
+                        setNewAccountAlias(`${meta.providerId}-${number}`);
+                        setNewAccountFor(meta.id);
+                      }}
                       className="w-full text-xs"
                     >
                       <Plus className="h-3.5 w-3.5 mr-1" />

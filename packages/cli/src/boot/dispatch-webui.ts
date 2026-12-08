@@ -37,6 +37,7 @@ import type { TerminalRenderer } from '../renderer.js';
 import type { AutonomyMode } from '../services/autonomy-mode.js';
 import { terminalLink, terminalText } from '../terminal-format.js';
 import type { CliWebUIOptions } from '../webui-server-options.js';
+import { detectLaunchTailscale } from './launch-tailscale.js';
 
 export interface WebUIDispatchContext {
   agent: Agent;
@@ -300,6 +301,11 @@ export async function runWebUIDispatch(ctx: WebUIDispatchContext): Promise<numbe
       process.env['WEBUI_HOST'] ??
       process.env['WS_HOST'] ??
       '127.0.0.1';
+    if (webuiHost.toLowerCase() === 'tailscale') {
+      const { bindAddress } = await detectLaunchTailscale();
+      if (!bindAddress) throw new Error('No local Tailscale address is available to bind.');
+      webuiHost = bindAddress;
+    }
     // HTTP and WebSocket upgrades share one listener. Keep the older
     // --http-port/--ws-port and environment names as aliases, but resolve
     // exactly one port so `--port` also controls the page users open.

@@ -141,7 +141,14 @@ export function OverlayReviewWorkbench() {
         <div className="border p-3" data-testid="review-picker-control">
           <ModelPicker
             value={model || undefined}
-            candidates={candidates}
+            candidates={[
+              ...candidates,
+              {
+                provider: 'workspaceartifactregistry'.repeat(4),
+                model: 'long-model',
+                label: 'LongArtifactReviewModel'.repeat(4),
+              },
+            ]}
             onPick={setModel}
             placeholder="Choose review model"
           />

@@ -319,6 +319,45 @@ export async function checkNavigationLayout(browser, base, output, errors) {
             });
             await expect(nav.getByRole('tab', { name: wrongLabel, exact: true })).toHaveCount(0);
           });
+          await check('clearing settings search returns focus to the search field', async () => {
+            const clearLabel = await page.evaluate(async () => {
+              const { i18n } = await import('/src/i18n/index.ts');
+              return i18n.t('settings:navigation.clearSearch');
+            });
+            await nav.getByRole('button', { name: clearLabel, exact: true }).click();
+            await expect(searchSettings).toHaveValue('');
+            await expect(searchSettings).toBeFocused({ timeout: 1500 });
+          });
+          if (width < 1024) {
+            await check(
+              'mobile settings keyboard navigation waits for explicit selection',
+              async () => {
+                const browse = nav.locator('button[aria-controls="settings-navigation-list"]');
+                const tabs = nav.getByRole('tab');
+                await tabs.first().focus();
+                await page.keyboard.press('ArrowDown');
+                await expect(browse).toHaveAttribute('aria-expanded', 'true', { timeout: 1500 });
+                await expect(tabs.nth(1)).toBeFocused();
+                await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+                await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'false');
+                await nav.screenshot({
+                  animations: 'disabled',
+                  path: path.join(
+                    output,
+                    `navigation-settings-keyboard-${theme}-${language}-${width}.png`,
+                  ),
+                });
+                await page.keyboard.press('Enter');
+                await expect(browse).toHaveAttribute('aria-expanded', 'false');
+                await expect(browse).toBeFocused();
+                await browse.press('Enter');
+                await expect(searchSettings).toBeFocused();
+                await searchSettings.press('Escape');
+                await expect(browse).toHaveAttribute('aria-expanded', 'false');
+                await expect(browse).toBeFocused();
+              },
+            );
+          }
         } finally {
           const nativeErrors = [
             ...(earlierNativeErrors ?? []),

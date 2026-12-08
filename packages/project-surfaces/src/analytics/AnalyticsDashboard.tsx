@@ -172,6 +172,7 @@ export function AnalyticsDashboard({
 
   const summarySeqRef = useRef(0);
   const eventsSeqRef = useRef(0);
+  const [eventsError, setEventsError] = useState(false);
   const sessionsSeqRef = useRef(0);
   const mountedRef = useRef(true);
 
@@ -207,13 +208,16 @@ export function AnalyticsDashboard({
     try {
       const res = await surfaceFetch('/api/analytics?limit=50');
       if (eventsSeqRef.current !== seq || !mountedRef.current) return;
-      if (res.ok) {
-        const data = (await res.json()) as { events: AnalyticsEvent[] };
-        if (eventsSeqRef.current !== seq || !mountedRef.current) return;
-        setEvents(data.events);
+      if (!res.ok) {
+        setEventsError(true);
+        return;
       }
+      const data = (await res.json()) as { events: AnalyticsEvent[] };
+      if (eventsSeqRef.current !== seq || !mountedRef.current) return;
+      setEvents(data.events);
+      setEventsError(false);
     } catch {
-      // silently fail
+      if (eventsSeqRef.current === seq && mountedRef.current) setEventsError(true);
     }
   }, []);
 
@@ -695,27 +699,45 @@ export function AnalyticsDashboard({
                 <Activity className="h-3.5 w-3.5 text-primary" />
                 {t('activity:analytics.recentEvents')}
               </h2>
+              {eventsError && (
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <p role="alert" className="text-destructive">
+                    {t('activity:analytics.eventsUnavailable')}
+                  </p>
+                  <button
+                    type="button"
+                    className="rounded border border-border px-2 py-1 focus-visible:outline-ring pointer-coarse:min-h-11"
+                    onClick={() => void fetchEvents()}
+                  >
+                    {t('common:action.retry')}
+                  </button>
+                </div>
+              )}
               {events.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  {uiEvents
-                    ? t('activity:analytics.noRecentEvents')
-                    : t('activity:analytics.noEvents')}
-                </p>
+                !eventsError && (
+                  <p className="text-xs text-muted-foreground">
+                    {uiEvents
+                      ? t('activity:analytics.noRecentEvents')
+                      : t('activity:analytics.noEvents')}
+                  </p>
+                )
               ) : (
                 <div className="max-h-64 space-y-1 overflow-y-auto">
                   {eventPage.pageItems.map((evt, i) => (
                     <div
                       key={`${evt.timestamp}-${i}`}
-                      className="grid grid-cols-[4rem_minmax(0,7rem)_minmax(0,6rem)_minmax(0,1fr)] items-start gap-2 rounded px-2 py-1 text-xs hover:bg-muted/60"
+                      className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1 rounded px-2 py-1 text-xs hover:bg-muted/60 md:grid-cols-[4rem_minmax(0,7rem)_minmax(0,6rem)_minmax(0,1fr)]"
                     >
                       <span className="tabular-nums text-muted-foreground/70">
                         {fmtTime(evt.timestamp)}
                       </span>
-                      <span className={`min-w-0 truncate ${eventColor(evt.event)}`}>
+                      <span className={`min-w-0 wrap-anywhere ${eventColor(evt.event)}`}>
                         {evt.event}
                       </span>
-                      <span className="min-w-0 truncate text-muted-foreground">{evt.category}</span>
-                      <span className="min-w-0 truncate text-foreground/80">
+                      <span className="col-start-2 min-w-0 wrap-anywhere text-muted-foreground md:col-start-auto">
+                        {evt.category}
+                      </span>
+                      <span className="col-start-2 min-w-0 wrap-anywhere text-foreground/80 md:col-start-auto">
                         {evt.label ?? evt.sessionId ?? ''}
                       </span>
                     </div>

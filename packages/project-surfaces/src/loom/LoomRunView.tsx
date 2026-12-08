@@ -65,7 +65,7 @@ function ProgressLines({ lines }: { lines: LoomProgressLine[] }) {
                   ? '■'
                   : '·'}
           </span>
-          <span className="whitespace-pre-wrap break-words">{line.text}</span>
+          <span className="min-w-0 wrap-anywhere whitespace-pre-wrap">{line.text}</span>
         </li>
       ))}
     </ul>
@@ -129,16 +129,21 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3" data-testid="loom-run-view">
+    <div
+      className="@container flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain"
+      data-testid="loom-run-view"
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold text-base">{snapshot.run.pipelineId}</h2>
-        <span className="font-mono text-muted-foreground text-xs">{runId}</span>
+        <h2 className="min-w-0 wrap-anywhere text-base font-semibold">{snapshot.run.pipelineId}</h2>
+        <span className="min-w-0 wrap-anywhere font-mono text-xs text-muted-foreground">
+          {runId}
+        </span>
         <span className={cn('rounded px-2 py-0.5 font-medium text-xs', STATUS_CLASS[status])}>
           {t(`loom.status.${status}`)}
         </span>
         {live ? <span className="text-muted-foreground text-xs">{t('loom.run.live')}</span> : null}
         <span className="text-muted-foreground text-xs">${displayDecimal(view.costUsd, 4)}</span>
-        <div className="ml-auto flex gap-1.5">
+        <div className="ml-auto flex min-w-0 flex-wrap gap-1.5">
           {canResume ? (
             <Button
               size="sm"
@@ -185,11 +190,14 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
       </div>
 
       {events.length > 1 ? (
-        <div className="flex items-center gap-2 text-xs" data-testid="loom-timeline">
+        <div
+          className="flex min-w-0 flex-wrap items-center gap-2 text-xs"
+          data-testid="loom-timeline"
+        >
           <span className="shrink-0 text-muted-foreground">{t('loom.timeline.label')}</span>
           <input
             type="range"
-            className="min-w-0 flex-1"
+            className="min-w-0 flex-1 basis-20"
             min={first}
             max={last}
             value={at ?? last}
@@ -247,13 +255,16 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
       ) : null}
 
       {!replaying && view.error ? (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-destructive text-sm">
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 wrap-anywhere text-sm text-destructive"
+        >
           {view.error.kind}: {view.error.message}
         </div>
       ) : null}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-h-[320px] overflow-hidden rounded-lg border border-border/60">
+      <div className="grid min-w-0 flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] gap-3 @3xl:min-h-0 @3xl:auto-rows-fr @3xl:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+        <div className="min-h-64 overflow-hidden rounded-lg border border-border/60 @3xl:min-h-80">
           <LoomGraph
             graph={snapshot.graph}
             view={view}
@@ -261,7 +272,7 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
             onSelect={(id) => setSelected((current) => (current === id ? null : id))}
           />
         </div>
-        <aside className="flex min-h-0 flex-col gap-2 overflow-auto rounded-lg border border-border/60 p-3 text-sm">
+        <aside className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg border border-border/60 p-3 wrap-anywhere text-sm @3xl:overflow-auto">
           {selected && node ? (
             <>
               <div className="flex items-center gap-2">
@@ -351,7 +362,7 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
                 </div>
               ) : null}
               {node.output !== undefined ? (
-                <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap rounded bg-muted/60 p-2 font-mono text-[11px]">
+                <pre className="max-h-[50vh] overflow-auto rounded bg-muted/60 p-2 wrap-anywhere whitespace-pre-wrap font-mono text-[11px]">
                   {pretty(node.output)}
                 </pre>
               ) : (

@@ -66,15 +66,37 @@ with `{ server: httpServer.server }` when the frontend is available
 (`packages/cli/src/webui-server.ts`). `--ws-port` and `WS_PORT` remain compatibility
 aliases for this same shared port; they do not configure a second listener.
 
-Bind host is `WEBUI_HOST` / `WS_HOST` (default `127.0.0.1`). Set
-`--webui-host 0.0.0.0` or `WEBUI_HOST=0.0.0.0` to expose on LAN/Tailscale (this
-requires the auth token for HTTP, API, and WS access — see Security).
+Bind host is `WEBUI_HOST` / `WS_HOST` (default `127.0.0.1`). In the
+[CLI launch menu](cli/launch-menu.md), the host prompt shows the Tailscale
+connection status and available addresses. Choose **Tailscale only** to bind
+the listener to the detected address. The direct CLI equivalent is
+`wstack --webui --host tailscale`. For LAN and Tailscale access, choose
+**All interfaces** or pass `--host 0.0.0.0`. Remote HTTP, API, and WebSocket
+access requires the access token.
 
 The frontend derives the WebSocket URL from the page origin in the normal same-port
 case. Behind a tunnel or reverse proxy, the browser-facing URL can differ from the
 local bind address. Set `WEBUI_PUBLIC_URL` / `--webui-public-url` for the HTTP URL
 printed to the user, and `WEBUI_PUBLIC_WS_URL` / `--webui-public-ws-url` when the
 browser must connect to a different WebSocket URL.
+
+With a wildcard bind, the ready banner shows the listener address and a usable
+loopback URL for the host browser. Open the listed Tailscale URL from a peer.
+Check the announced port if an existing WebUI already occupies the requested port.
+
+### Provider sign-in from another device
+
+Some providers redirect to a localhost OAuth callback after browser sign-in.
+When the browser runs on another device, that callback reaches the browser's
+device. If the sign-in tab shows a connection error, copy the full URL from its
+address bar and submit it in the provider card in WebUI. Keep the original URL,
+including its query parameters. The WebUI bind and public URL options configure
+WebUI access. The OAuth strategy still supplies the provider's callback URL.
+Providers that display a device code can be approved in a browser directly.
+
+For Codex, choose **ChatGPT / Codex (device code)** in provider sign-in.
+Open the verification page and enter the displayed code on either device.
+The WebUI finishes sign-in when OpenAI confirms approval.
 
 ### Running multiple instances
 
@@ -141,7 +163,7 @@ cleaned up on the next call. Writes are atomic. Instances launched via
 | Canonical invocation / flag | Effect |
 |---|---|
 | `wstack --webui` | start the server |
-| `--webui-host <h>` | bind host/interface (`0.0.0.0` for LAN/Tailscale) |
+| `--webui-host <h>` / `--host <h>` | bind address, `tailscale` for the detected Tailscale address, or `0.0.0.0` for all interfaces |
 | `--webui-port <n>` | shared HTTP + WebSocket port |
 | `--ws-port <n>` | legacy alias for the shared port |
 | `--webui-token <t>` | fixed access token/password instead of a random process token |

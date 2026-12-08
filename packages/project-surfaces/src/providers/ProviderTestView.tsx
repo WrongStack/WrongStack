@@ -300,16 +300,17 @@ export function ProviderTestView({
           {step === 'models' && (
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-lg font-semibold">
                     {t('activity:providerTest.chooseModels')}
                   </h2>
-                  <p className="text-sm text-muted-foreground">{providerId}</p>
+                  <p className="wrap-anywhere text-sm text-muted-foreground">{providerId}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     variant="outline"
                     size="sm"
+                    className="pointer-coarse:min-h-11"
                     onClick={() =>
                       setSelected(
                         new Set(
@@ -328,21 +329,28 @@ export function ProviderTestView({
                   <Button
                     variant="outline"
                     size="sm"
+                    className="pointer-coarse:min-h-11"
                     onClick={() => setSelected(new Set(models.map((model) => model.id)))}
                   >
                     {t('activity:providerTest.withDisabledModels')}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setSelected(new Set())}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="pointer-coarse:min-h-11"
+                    onClick={() => setSelected(new Set())}
+                  >
                     {t('activity:providerTest.clear')}
                   </Button>
                 </div>
               </div>
               <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  className="pl-9"
+                  className="pl-9 pointer-coarse:min-h-11"
+                  aria-label={t('activity:providerTest.filterModels')}
                   placeholder={t('activity:providerTest.filterModels')}
                 />
               </div>
@@ -359,7 +367,7 @@ export function ProviderTestView({
                     >
                       <input
                         type="checkbox"
-                        className="mt-1 h-4 w-4 accent-primary"
+                        className="mt-1 h-4 w-4 shrink-0 accent-primary"
                         checked={selected.has(model.id)}
                         onChange={() =>
                           setSelected((current) => {
@@ -372,7 +380,9 @@ export function ProviderTestView({
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-sm">{model.id}</span>
+                          <span className="min-w-0 wrap-anywhere font-mono text-sm">
+                            {model.id}
+                          </span>
                           {isModelDisabled(providerId, model.id, localPrefs.disabledModels) && (
                             <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
                               {t('activity:providerTest.disabled')}
@@ -380,7 +390,7 @@ export function ProviderTestView({
                           )}
                         </div>
                         {model.description && (
-                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                          <p className="mt-1 line-clamp-2 wrap-anywhere text-xs text-muted-foreground">
                             {model.description}
                           </p>
                         )}
@@ -401,11 +411,19 @@ export function ProviderTestView({
                   ))}
                 </div>
               )}
-              <div className="flex items-center justify-between">
-                <Button variant="ghost" onClick={() => setStep('provider')}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Button
+                  variant="ghost"
+                  className="pointer-coarse:min-h-11"
+                  onClick={() => setStep('provider')}
+                >
                   <ArrowLeft className="mr-1.5 h-4 w-4" /> {t('activity:providerTest.back')}
                 </Button>
-                <Button disabled={selected.size === 0 || loadingModels} onClick={runTests}>
+                <Button
+                  className="pointer-coarse:min-h-11"
+                  disabled={selected.size === 0 || loadingModels}
+                  onClick={runTests}
+                >
                   <Play className="mr-1.5 h-4 w-4" />{' '}
                   {t('activity:providerTest.testModels', { count: selected.size })}
                 </Button>
@@ -416,11 +434,11 @@ export function ProviderTestView({
           {step === 'results' && (
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-lg font-semibold">
                     {t('activity:providerTest.testResults')}
                   </h2>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="wrap-anywhere text-sm text-muted-foreground">
                     {t('activity:providerTest.resultsSummary', {
                       provider: providerId,
                       tested,
@@ -428,9 +446,14 @@ export function ProviderTestView({
                     })}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {running ? (
-                    <Button variant="destructive" size="sm" onClick={cancel}>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="pointer-coarse:min-h-11"
+                      onClick={cancel}
+                    >
                       <CircleStop className="mr-1.5 h-4 w-4" /> {t('activity:providerTest.stop')}
                     </Button>
                   ) : (
@@ -439,6 +462,7 @@ export function ProviderTestView({
                         <Button
                           variant="destructive"
                           size="sm"
+                          className="pointer-coarse:min-h-11"
                           onClick={() => setDisableTargets(disableCandidates)}
                         >
                           <Ban className="mr-1.5 h-4 w-4" />{' '}
@@ -447,7 +471,12 @@ export function ProviderTestView({
                           })}
                         </Button>
                       )}
-                      <Button variant="outline" size="sm" onClick={() => setStep('models')}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="pointer-coarse:min-h-11"
+                        onClick={() => setStep('models')}
+                      >
                         <RotateCcw className="mr-1.5 h-4 w-4" />{' '}
                         {t('activity:providerTest.testAgain')}
                       </Button>
@@ -455,32 +484,39 @@ export function ProviderTestView({
                   )}
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border p-4">
-                  <div className="text-2xl font-semibold">{tested}</div>
-                  <div className="text-xs text-muted-foreground">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="min-w-0 rounded-xl border p-2.5 sm:p-4">
+                  <div className="text-2xl font-semibold tabular-nums">{tested}</div>
+                  <div className="wrap-anywhere text-xs text-muted-foreground">
                     {t('activity:providerTest.completed')}
                   </div>
                 </div>
-                <div className="rounded-xl border border-success/30 bg-success/5 p-4">
-                  <div className="text-2xl font-semibold text-success">{passed}</div>
-                  <div className="text-xs text-muted-foreground">
+                <div className="min-w-0 rounded-xl border border-success/30 bg-success/5 p-2.5 sm:p-4">
+                  <div className="text-2xl font-semibold text-success tabular-nums">{passed}</div>
+                  <div className="wrap-anywhere text-xs text-muted-foreground">
                     {t('activity:providerTest.working')}
                   </div>
                 </div>
-                <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-                  <div className="text-2xl font-semibold text-destructive">{failed}</div>
-                  <div className="text-xs text-muted-foreground">
+                <div className="min-w-0 rounded-xl border border-destructive/30 bg-destructive/5 p-2.5 sm:p-4">
+                  <div className="text-2xl font-semibold text-destructive tabular-nums">
+                    {failed}
+                  </div>
+                  <div className="wrap-anywhere text-xs text-muted-foreground">
                     {t('activity:providerTest.failed')}
                   </div>
                 </div>
               </div>
               {runError && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                <div className="wrap-anywhere rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
                   {runError}
                 </div>
               )}
-              <div className="overflow-x-auto rounded-xl border">
+              <section
+                aria-label={t('activity:providerTest.testResults')}
+                className="overflow-x-auto rounded-xl border focus-visible:outline-ring"
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: the horizontally scrolling results need keyboard access.
+                tabIndex={0}
+              >
                 <table className="w-full min-w-[900px] text-left text-sm">
                   <thead className="bg-muted/50 text-xs text-muted-foreground">
                     <tr>
@@ -497,7 +533,9 @@ export function ProviderTestView({
                   <tbody>
                     {results.map((result) => (
                       <tr key={result.modelId} className="border-t align-top">
-                        <td className="p-3 font-mono text-xs">{result.modelId}</td>
+                        <td className="p-3 font-mono text-xs">
+                          <div className="max-w-60 wrap-anywhere">{result.modelId}</div>
+                        </td>
                         <td className="p-3">
                           {result.status === 'passed' ? (
                             <span className="inline-flex items-center gap-1 text-success">
@@ -555,7 +593,7 @@ export function ProviderTestView({
                               : diagnosisLabel(result.diagnosis, t)}
                           </div>
                           {result.error && (
-                            <div className="mt-1 break-words text-muted-foreground">
+                            <div className="mt-1 wrap-anywhere text-muted-foreground">
                               {result.httpStatus ? `HTTP ${result.httpStatus} · ` : ''}
                               {result.error}
                             </div>
@@ -640,7 +678,7 @@ export function ProviderTestView({
                     )}
                   </tbody>
                 </table>
-              </div>
+              </section>
             </section>
           )}
         </div>

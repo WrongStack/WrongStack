@@ -44,6 +44,7 @@ export async function runProviderAuthLogin(
   }
 
   const controller = new AbortController();
+  const remoteTerminal = Boolean(process.env['SSH_CONNECTION'] || process.env['SSH_TTY']);
   let sigintCount = 0;
   const onSigint = () => {
     sigintCount += 1;
@@ -91,7 +92,7 @@ export async function runProviderAuthLogin(
           color.bold(`  Code: ${userCode}\n`) +
           color.dim('  Waiting for authorization…\n'),
       );
-      openBrowser(verificationUri);
+      if (!remoteTerminal) openBrowser(verificationUri);
       outcome = await session.waitForCompletion(controller.signal);
     } else {
       const { authorizeUrl, bound } = session.interaction;
@@ -99,14 +100,17 @@ export async function runProviderAuthLogin(
         color.bold('\n  Open this URL in your browser to sign in:\n') +
           color.cyan(`  ${hyperlink(authorizeUrl)}\n`),
       );
-      if (bound) {
+      if (bound && !remoteTerminal) {
         openBrowser(authorizeUrl);
         deps.renderer.write(color.dim('  Waiting for browser authorization…\n'));
         outcome = await session.waitForCompletion(controller.signal);
       } else {
+        deps.renderer.write(
+          color.dim('  If the sign-in tab cannot reach localhost, copy its full address.\n'),
+        );
         const input = (
           await deps.reader.readLine(
-            `\n  ${color.amber('?')} Paste the redirect URL or code ${color.dim('(or q to cancel)')}: `,
+            `\n  ${color.amber('?')} Paste the full address after sign-in ${color.dim('(or q to cancel)')}: `,
           )
         ).trim();
         if (!input || input.toLowerCase() === 'q') return 1;

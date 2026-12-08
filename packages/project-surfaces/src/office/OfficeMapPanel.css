@@ -357,6 +357,22 @@
     display: none;
   }
 
+  .office-map-switcher__tab {
+    gap: 0.25rem;
+    padding-inline: 0.35rem;
+  }
+
+  .office-map-switcher__icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .office-map-switcher__tab strong {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
   .agent-office__header,
   .agent-office__floor {
     padding-inline: 12px;

@@ -21,7 +21,7 @@ interface ArrowPickResult {
 /**
  * Raw-mode arrow-key selector over {@link MODE_OPTIONS}.
  *
- * Keys: ↑/↓ (or k/j) move, Enter launches, 1–5 jump-launch, q/Esc/Ctrl+C
+ * Keys: ↑/↓ (or k/j) move, Enter launches, digits jump-launch, q/Esc/Ctrl+C
  * cancel. A live countdown auto-launches the highlighted option after
  * {@link MENU_TIMEOUT_MS}; any keypress stops the countdown. On settle the
  * whole block collapses to a single confirmation line so scrollback stays
@@ -30,7 +30,10 @@ interface ArrowPickResult {
  * Returns `null` when raw mode is unavailable or fails to engage —
  * the caller then runs the numbered readline prompt instead.
  */
-export async function promptModeArrow(deps: RunLaunchMenuDeps): Promise<ArrowPickResult | null> {
+export async function promptModeArrow(
+  deps: RunLaunchMenuDeps,
+  options = MODE_OPTIONS,
+): Promise<ArrowPickResult | null> {
   if (!canUseArrowMenu()) return null;
   const { renderer } = deps;
   const stdin = process.stdin;
@@ -48,8 +51,8 @@ export async function promptModeArrow(deps: RunLaunchMenuDeps): Promise<ArrowPic
 
     const rows = (): string[] => {
       const lines: string[] = [];
-      for (let i = 0; i < MODE_OPTIONS.length; i++) {
-        const opt = MODE_OPTIONS[i]!;
+      for (let i = 0; i < options.length; i++) {
+        const opt = options[i]!;
         const selected = i === index;
         const pointer = selected ? color.pink('❯') : ' ';
         const label = selected ? color.amber(color.bold(opt.label)) : color.bold(opt.label);
@@ -59,10 +62,10 @@ export async function promptModeArrow(deps: RunLaunchMenuDeps): Promise<ArrowPic
       }
       lines.push('');
       const auto = countdown
-        ? color.dim(` · auto-launches ${MODE_OPTIONS[index]!.label} in ${remaining}s`)
+        ? color.dim(` · auto-launches ${options[index]!.label} in ${remaining}s`)
         : '';
       lines.push(
-        `  ${color.dim(`↑↓ move · Enter launch · 1-${MODE_OPTIONS.length} jump · q quit`)}${auto}`,
+        `  ${color.dim(`↑↓ move · Enter launch · 1-${options.length} jump · q quit`)}${auto}`,
       );
       return lines;
     };
@@ -105,7 +108,7 @@ export async function promptModeArrow(deps: RunLaunchMenuDeps): Promise<ArrowPic
     };
 
     const pick = (): void => {
-      const opt = MODE_OPTIONS[index]!;
+      const opt = options[index]!;
       settle(
         { cancelled: false, mode: opt.mode },
         `  ${color.green('✔')} ${opt.icon}  ${color.bold(opt.label)}  ${color.dim(opt.hint)}\n`,
@@ -137,18 +140,18 @@ export async function promptModeArrow(deps: RunLaunchMenuDeps): Promise<ArrowPic
         return;
       }
       if (key === '\x1b[A' || key === '\x1bOA' || key === 'k') {
-        index = (index + MODE_OPTIONS.length - 1) % MODE_OPTIONS.length;
+        index = (index + options.length - 1) % options.length;
         paint();
         return;
       }
       if (key === '\x1b[B' || key === '\x1bOB' || key === 'j') {
-        index = (index + 1) % MODE_OPTIONS.length;
+        index = (index + 1) % options.length;
         paint();
         return;
       }
       if (/^[0-9]$/.test(key)) {
         const digit = Number.parseInt(key, 10);
-        if (digit >= 1 && digit <= MODE_OPTIONS.length) {
+        if (digit >= 1 && digit <= options.length) {
           index = digit - 1;
           pick();
           return;

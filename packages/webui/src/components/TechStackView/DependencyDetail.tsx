@@ -7,10 +7,11 @@
  */
 
 import { ArrowLeft, ExternalLink, Loader2, Sparkles } from 'lucide-react';
-import type { TechStackDependency, TechStackFinding } from '@/stores';
+import type { Ref } from 'react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { useAppTranslation } from '@/i18n';
+import { cn } from '@/lib/utils';
+import type { TechStackDependency, TechStackFinding } from '@/stores';
 import {
   ACTION_LABELS,
   Badge,
@@ -29,6 +30,7 @@ interface DependencyDetailProps {
   deepDive: { status: 'idle' | 'loading' | 'error'; error: string | null };
   onDeepDive: (dependency: TechStackDependency) => void;
   onBack: () => void;
+  backRef?: Ref<HTMLButtonElement>;
   coverage?: string | undefined;
 }
 
@@ -38,6 +40,7 @@ export function DependencyDetail({
   deepDive,
   onDeepDive,
   onBack,
+  backRef,
   coverage,
 }: DependencyDetailProps) {
   const { t } = useAppTranslation();
@@ -51,22 +54,23 @@ export function DependencyDetail({
       <header className="shrink-0 border-b border-border/70 bg-card/45 p-3">
         <div className="flex items-start gap-2">
           <Button
+            ref={backRef}
             variant="ghost"
             size="icon"
             onClick={onBack}
             aria-label={t('activity:techStack.backToDependencyList')}
-            className="shrink-0 md:hidden"
+            className="shrink-0 pointer-coarse:size-11 md:hidden"
           >
             <ArrowLeft className="size-4" />
           </Button>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="min-w-0 truncate font-mono text-sm font-bold text-foreground">
+              <h2 className="min-w-0 wrap-anywhere font-mono text-sm font-bold text-foreground">
                 {dependency.name}
               </h2>
               <Badge className={meta.badge}>{t(meta.labelKey)}</Badge>
             </div>
-            <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+            <p className="mt-0.5 wrap-anywhere text-[10px] text-muted-foreground">
               {ecosystemLabel(dependency.ecosystem, t)} ·{' '}
               {dependency.direct ? 'direct' : 'transitive'} · {dependency.scope} ·{' '}
               {dependency.sourceType}
@@ -220,13 +224,13 @@ export function DependencyDetail({
                       href={evidence.source}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="mt-1 flex min-w-0 items-center gap-1 truncate text-[10px] text-info underline-offset-2 hover:underline"
+                      className="mt-1 flex min-w-0 items-start gap-1 text-[10px] text-info underline-offset-2 hover:underline"
                     >
-                      <span className="truncate">{evidence.source}</span>
+                      <span className="min-w-0 wrap-anywhere">{evidence.source}</span>
                       <ExternalLink className="size-2.5 shrink-0" />
                     </a>
                   ) : (
-                    <p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">
+                    <p className="mt-1 wrap-anywhere font-mono text-[10px] text-muted-foreground">
                       {evidence.source}
                     </p>
                   )}
@@ -251,7 +255,7 @@ function Field({ label, value, mono }: { label: string; value: string; mono?: bo
       <dt className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
         {label}
       </dt>
-      <dd className={cn('mt-0.5 truncate text-[11px] text-foreground', mono && 'font-mono')}>
+      <dd className={cn('mt-0.5 wrap-anywhere text-[11px] text-foreground', mono && 'font-mono')}>
         {value}
       </dd>
     </div>

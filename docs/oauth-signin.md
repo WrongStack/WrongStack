@@ -39,6 +39,12 @@ select like any other.
 
 ## New account flows
 
+For Codex access from a remote browser or terminal, choose
+**ChatGPT / Codex (device code)** or run `wstack auth login chatgpt-device`.
+Follow the verification URL and enter the displayed code in the browser.
+OpenAI may require device-code authorization to be enabled in ChatGPT
+security settings or by your workspace administrator.
+
 ```bash
 wstack auth login xai --alias personal-grok
 wstack auth login kimi --alias personal-kimi

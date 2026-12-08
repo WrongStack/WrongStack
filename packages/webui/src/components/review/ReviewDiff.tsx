@@ -10,7 +10,7 @@
 
 import { computeLineDiff } from '@wrongstack/tools/tool-diff';
 import { MessageSquarePlus, Pencil, Trash2 } from 'lucide-react';
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { type ReviewComment, useReviewStore } from '@/stores/review-store';
@@ -46,13 +46,13 @@ function CommentEditor({
         placeholder={t('activity:review.placeholder')}
         aria-label={t('activity:review.placeholder')}
         rows={3}
-        className="w-full resize-y rounded border border-border bg-background px-2 py-1 text-xs text-foreground outline-none focus:border-primary/60"
+        className="w-full resize-y rounded border border-border bg-background px-2 py-1 text-xs text-foreground outline-none focus:border-primary/60 pointer-coarse:text-base"
       />
       <div className="mt-1.5 flex justify-end gap-1.5">
         <button
           type="button"
           onClick={onCancel}
-          className="h-7 rounded-md border border-border px-2 text-xs text-muted-foreground hover:bg-muted"
+          className="min-h-7 rounded-md border border-border px-2 text-xs text-muted-foreground hover:bg-muted pointer-coarse:min-h-11"
         >
           {t('common:action.cancel')}
         </button>
@@ -60,7 +60,7 @@ function CommentEditor({
           type="button"
           disabled={!body.trim()}
           onClick={() => onSave(body)}
-          className="h-7 rounded-md bg-primary px-2 text-xs text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+          className="min-h-7 rounded-md bg-primary px-2 text-xs text-primary-foreground hover:bg-primary/90 disabled:opacity-50 pointer-coarse:min-h-11"
         >
           {t('common:action.save')}
         </button>
@@ -157,6 +157,12 @@ export const ReviewDiff = memo(function ReviewDiff({
   const allComments = useReviewStore((s) => s.comments);
   const add = useReviewStore((s) => s.add);
   const [draftAt, setDraftAt] = useState<string | null>(null);
+  const draftTrigger = useRef<HTMLButtonElement>(null);
+  const closeDraft = () => {
+    setDraftAt(null);
+    draftTrigger.current?.focus();
+    draftTrigger.current = null;
+  };
 
   const fileComments = useMemo(
     () => allComments.filter((c) => c.scope === scope && c.path === path),
@@ -180,14 +186,18 @@ export const ReviewDiff = memo(function ReviewDiff({
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border bg-background/40 text-xs">
-      <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 font-mono text-[11px]">
-        <span className="truncate text-muted-foreground">{path}</span>
-        <span className="ml-auto flex items-center gap-2">
+      {(adds > 0 || dels > 0) && (
+        <div className="flex shrink-0 justify-end gap-2 border-b bg-muted/40 px-3 py-1.5 font-mono text-[11px]">
           {adds > 0 && <span className="text-success">+{adds}</span>}
           {dels > 0 && <span className="text-destructive">-{dels}</span>}
-        </span>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto font-mono leading-relaxed">
+        </div>
+      )}
+      <section
+        aria-label={t('activity:changes.unified')}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the diff scrolls independently of the page.
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-auto font-mono leading-relaxed focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
         {placed.outdated.length > 0 && (
           <div className="border-b border-warning/30 bg-warning/5 py-1">
             <div className="px-3 text-[10px] font-semibold uppercase text-warning">
@@ -224,16 +234,19 @@ export const ReviewDiff = memo(function ReviewDiff({
                 >
                   {r.newLine ?? ''}
                 </span>
-                <span className="flex w-5 shrink-0 justify-center">
+                <span className="flex w-5 shrink-0 justify-center pointer-coarse:w-8">
                   {anchor && (
                     <button
                       type="button"
-                      onClick={() => setDraftAt(key)}
+                      onClick={(event) => {
+                        draftTrigger.current = event.currentTarget;
+                        setDraftAt(key);
+                      }}
                       title={t('activity:review.addComment')}
                       aria-label={`${t('activity:review.addComment')}: ${
                         anchor.side === 'old' ? `${t('activity:review.removedLine')} ` : ''
                       }${anchor.line}`}
-                      className="mt-px rounded text-primary opacity-0 hover:bg-primary/15 focus:opacity-100 group-hover/row:opacity-100"
+                      className="mt-px grid place-items-center rounded text-primary opacity-0 hover:bg-primary/15 focus:opacity-100 focus-visible:outline-ring group-hover/row:opacity-100 pointer-coarse:size-8 pointer-coarse:opacity-100"
                     >
                       <MessageSquarePlus className="h-3.5 w-3.5" />
                     </button>
@@ -274,15 +287,15 @@ export const ReviewDiff = memo(function ReviewDiff({
                       lineText: r.text,
                       body,
                     });
-                    setDraftAt(null);
+                    closeDraft();
                   }}
-                  onCancel={() => setDraftAt(null)}
+                  onCancel={closeDraft}
                 />
               )}
             </div>
           );
         })}
-      </div>
+      </section>
     </div>
   );
 });

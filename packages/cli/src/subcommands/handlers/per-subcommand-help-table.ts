@@ -167,9 +167,13 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
           'Pre-fill Ollama / vLLM / LM Studio (--name, --base-url, --no-probe, --model, --audit …).',
       },
       {
-        name: 'login <chatgpt|copilot>',
+        name: 'login <strategy>',
         description:
           'Subscription OAuth login: chatgpt (→ openai-codex) or copilot (→ github-copilot). Claude has no third-party sign-in: use `wstack auth anthropic` with an API key (Max/Team plans include monthly API credits). Opens browser; no API key. ⚠ Using subscriptions outside official clients may violate provider ToS (account ban risk); an API key is the sanctioned path.',
+      },
+      {
+        name: 'login chatgpt-device',
+        description: 'Sign in to Codex with a device code from any browser.',
       },
     ],
     seeAlso: 'wstack auth local (pre-fill Ollama / vLLM / LM Studio)',

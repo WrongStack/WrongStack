@@ -8,13 +8,20 @@ import { runProviderAuthLogin } from '../src/auth-menu/provider-auth-login.js';
 
 const tempDirs: string[] = [];
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await Promise.all(tempDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })));
 });
 
 describe('runProviderAuthLogin', () => {
-  it.each([false, true])(
-    'drives a registry strategy and preserves cancellation before persistence (cancelled: %s)',
-    async (cancelled) => {
+  it.each([
+    { bound: false, remote: false, cancelled: false },
+    { bound: false, remote: false, cancelled: true },
+    { bound: true, remote: true, cancelled: false },
+  ])(
+    'accepts a pasted address (bound: $bound, remote: $remote, cancelled: $cancelled)',
+    async ({ bound, remote, cancelled }) => {
+      vi.stubEnv('SSH_CONNECTION', remote ? '100.64.0.2 50100 100.64.0.1 22' : '');
+      vi.stubEnv('SSH_TTY', '');
       const controller = new AbortController();
       const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-provider-auth-'));
       tempDirs.push(dir);
@@ -49,7 +56,7 @@ describe('runProviderAuthLogin', () => {
           interaction: {
             type: 'browser',
             authorizeUrl: 'https://company.test/authorize',
-            bound: false,
+            bound,
           },
           waitForCompletion: async () => null,
           completeWithCode,

@@ -1,24 +1,38 @@
 import type { LoomInputView, LoomPipelineView } from '@wrongstack/webui-protocol';
 import { Pencil, Play } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useAppTranslation } from '../lib/i18n';
 import { Button } from '../ui/button';
 import { LoomGraph } from './LoomGraph';
 import { sendLoom } from './LoomRunView';
 import { LoomTrustPanel } from './LoomTrustPanel';
 
-/** A form value as the pipeline input expects it; a JSON value for objects and arrays. */
+const INVALID_INPUT = Symbol('invalid input');
+const INPUT_CLASS =
+  'min-w-0 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring aria-invalid:border-destructive';
+
+/** Match the pipeline's input types before serializing a start request. */
 function inputValue(input: LoomInputView, raw: string | boolean): unknown {
   if (input.type === 'boolean') return raw === true;
   const text = String(raw);
-  if (input.type === 'integer' || input.type === 'number')
-    return text.trim() ? Number(text) : undefined;
+  if (input.type === 'integer' || input.type === 'number') {
+    if (!text.trim()) return undefined;
+    const number = Number(text);
+    return Number.isFinite(number) && (input.type !== 'integer' || Number.isInteger(number))
+      ? number
+      : INVALID_INPUT;
+  }
   if (input.type === 'object' || input.type === 'array') {
     if (!text.trim()) return undefined;
     try {
-      return JSON.parse(text);
+      const value: unknown = JSON.parse(text);
+      const matches =
+        input.type === 'array'
+          ? Array.isArray(value)
+          : value !== null && typeof value === 'object' && !Array.isArray(value);
+      return matches ? value : INVALID_INPUT;
     } catch {
-      return text;
+      return INVALID_INPUT;
     }
   }
   return text === '' ? undefined : text;
@@ -41,22 +55,30 @@ interface Props {
 
 export function LoomPipelinePane({ pipeline, available, trusted, onEdit }: Props) {
   const { t } = useAppTranslation('activity');
+  const formId = useId();
   const [values, setValues] = useState<Record<string, string | boolean>>({});
   const [allow, setAllow] = useState('');
   useEffect(() => {
     setValues(Object.fromEntries(pipeline.inputs.map((i) => [i.name, initial(i)])));
   }, [pipeline]);
-  const missing = pipeline.inputs.filter(
-    (i) => i.required && inputValue(i, values[i.name] ?? '') === undefined,
-  );
-  const errors = pipeline.issues.filter((i) => i.startsWith('error'));
+  const fields = pipeline.inputs.map((input) => {
+    const raw = values[input.name] ?? initial(input);
+    return { input, raw, value: inputValue(input, raw) };
+  });
+  const canRun =
+    available &&
+    trusted &&
+    !pipeline.issues.some((issue) => issue.startsWith('error')) &&
+    fields.every(
+      ({ input, value }) => value !== INVALID_INPUT && (!input.required || value !== undefined),
+    );
 
   const start = () => {
-    const inputs: Record<string, unknown> = {};
-    for (const input of pipeline.inputs) {
-      const value = inputValue(input, values[input.name] ?? '');
-      if (value !== undefined) inputs[input.name] = value;
-    }
+    const inputs = Object.fromEntries(
+      fields
+        .filter(({ value }) => value !== undefined)
+        .map(({ input, value }) => [input.name, value]),
+    );
     const grants = allow
       .split(',')
       .map((c) => c.trim())
@@ -69,74 +91,108 @@ export function LoomPipelinePane({ pipeline, available, trusted, onEdit }: Props
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3" data-testid="loom-pipeline">
-      <header className="flex items-center gap-2">
-        <h2 className="font-semibold text-base">{pipeline.ref}</h2>
+    <div
+      className="@container flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain"
+      data-testid="loom-pipeline"
+    >
+      <header className="flex shrink-0 flex-wrap items-start gap-2">
+        <h2 className="min-w-0 flex-1 basis-48 wrap-anywhere text-base font-semibold">
+          {pipeline.ref}
+        </h2>
         {onEdit ? (
-          <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={onEdit}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="ml-auto pointer-coarse:min-h-11"
+            onClick={onEdit}
+          >
             <Pencil className="h-3.5 w-3.5" />
             {t('loom.editor.edit')}
           </Button>
         ) : null}
       </header>
       {pipeline.issues.length ? (
-        <ul className="rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-xs">
+        <ul className="shrink-0 rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 wrap-anywhere text-xs">
           {pipeline.issues.map((issue) => (
             <li key={issue}>{issue}</li>
           ))}
         </ul>
       ) : null}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-h-[300px] overflow-hidden rounded-lg border border-border/60">
+      <div className="grid min-w-0 flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] gap-3 @3xl:min-h-0 @3xl:auto-rows-fr @3xl:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+        <div className="min-h-72 overflow-hidden rounded-lg border border-border/60">
           <LoomGraph graph={pipeline.graph} />
         </div>
         <form
-          className="flex flex-col gap-3 rounded-lg border border-border/60 p-3 text-sm"
+          className="flex min-w-0 flex-col gap-3 rounded-lg border border-border/60 p-3 wrap-anywhere text-sm @3xl:min-h-0 @3xl:overflow-y-auto"
           onSubmit={(event) => {
             event.preventDefault();
-            // Only the Run button starts a run, and only when it may.
-            if (!available || !trusted || missing.length > 0 || errors.length > 0) return;
-            start();
+            if (canRun) start();
           }}
         >
           {pipeline.inputs.length === 0 ? (
             <p className="text-muted-foreground text-xs">{t('loom.start.noInputs')}</p>
           ) : null}
-          {pipeline.inputs.map((input) => (
-            <div key={input.name} className="flex flex-col gap-1">
-              <label htmlFor={`loom-input-${input.name}`} className="font-medium text-xs">
-                {input.name}
-                {input.required ? ' *' : ''}
-                <span className="ml-1 font-normal text-muted-foreground">{input.type}</span>
-              </label>
-              {input.type === 'boolean' ? (
-                <input
-                  id={`loom-input-${input.name}`}
-                  type="checkbox"
-                  className="h-4 w-4"
-                  checked={values[input.name] === true}
-                  onChange={(e) => setValues((v) => ({ ...v, [input.name]: e.target.checked }))}
-                />
-              ) : input.type === 'string' && input.name === 'task' ? (
-                <textarea
-                  id={`loom-input-${input.name}`}
-                  className="min-h-[90px] rounded-md border border-input bg-background px-2 py-1 text-sm"
-                  value={String(values[input.name] ?? '')}
-                  onChange={(e) => setValues((v) => ({ ...v, [input.name]: e.target.value }))}
-                />
-              ) : (
-                <input
-                  id={`loom-input-${input.name}`}
-                  className="h-8 rounded-md border border-input bg-background px-2 text-sm"
-                  value={String(values[input.name] ?? '')}
-                  onChange={(e) => setValues((v) => ({ ...v, [input.name]: e.target.value }))}
-                />
-              )}
-              {input.description ? (
-                <span className="text-muted-foreground text-xs">{input.description}</span>
-              ) : null}
-            </div>
-          ))}
+          {fields.map(({ input, raw, value }, index) => {
+            const id = `${formId}-input-${index}`;
+            const invalid = value === INVALID_INPUT;
+            const descriptionId = input.description ? `${id}-description` : undefined;
+            const errorId = invalid ? `${id}-error` : undefined;
+            const fieldProps = {
+              id,
+              'aria-invalid': invalid || undefined,
+              'aria-describedby': [descriptionId, errorId].filter(Boolean).join(' ') || undefined,
+            };
+            const setValue = (next: string | boolean) =>
+              setValues((v) => ({ ...v, [input.name]: next }));
+            const structured = input.type === 'object' || input.type === 'array';
+            return (
+              <div key={input.name} className="flex flex-col gap-1">
+                <label htmlFor={id} className="text-xs font-medium">
+                  {input.name}
+                  {input.required ? ' *' : ''}
+                  <span className="ml-1 font-normal text-muted-foreground">{input.type}</span>
+                </label>
+                {input.type === 'boolean' ? (
+                  <input
+                    {...fieldProps}
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={raw === true}
+                    onChange={(e) => setValue(e.target.checked)}
+                  />
+                ) : structured || (input.type === 'string' && input.name === 'task') ? (
+                  <textarea
+                    {...fieldProps}
+                    aria-required={input.required || undefined}
+                    className={`${INPUT_CLASS} min-h-24 py-1.5${structured ? ' font-mono' : ''}`}
+                    placeholder={structured ? (input.type === 'object' ? '{}' : '[]') : undefined}
+                    spellCheck={structured ? false : undefined}
+                    value={String(raw)}
+                    onChange={(e) => setValue(e.target.value)}
+                  />
+                ) : (
+                  <input
+                    {...fieldProps}
+                    aria-required={input.required || undefined}
+                    className={`${INPUT_CLASS} h-9 pointer-coarse:h-11`}
+                    value={String(raw)}
+                    onChange={(e) => setValue(e.target.value)}
+                  />
+                )}
+                {input.description ? (
+                  <span id={descriptionId} className="text-xs text-muted-foreground">
+                    {input.description}
+                  </span>
+                ) : null}
+                {invalid ? (
+                  <p id={errorId} className="text-xs text-destructive">
+                    {t('loom.start.invalidInput', { type: input.type })}
+                  </p>
+                ) : null}
+              </div>
+            );
+          })}
           <details className="text-xs">
             <summary className="cursor-pointer text-muted-foreground">
               {t('loom.start.advanced')}
@@ -156,7 +212,8 @@ export function LoomPipelinePane({ pipeline, available, trusted, onEdit }: Props
           <Button
             type="submit"
             size="sm"
-            disabled={!available || !trusted || missing.length > 0 || errors.length > 0}
+            className="shrink-0 pointer-coarse:min-h-11"
+            disabled={!canRun}
           >
             <Play className="h-3.5 w-3.5" />
             {t('loom.start.run')}

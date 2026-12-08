@@ -37,7 +37,7 @@ import type { BeginOAuthDeps, OAuthLoginOutcome, OAuthSession } from './types.js
 
 // ── Outcome assembly ──────────────────────────────────────────────────────────
 
-async function buildOutcome(
+export async function buildCodexOAuthOutcome(
   deps: BeginOAuthDeps | undefined,
   tokens: CodexTokens,
   signal?: AbortSignal,
@@ -111,7 +111,7 @@ export async function beginChatGPTLogin(
         waitSignal ?? signal,
         server.port,
       );
-      return buildOutcome(deps, tokens, waitSignal ?? signal);
+      return buildCodexOAuthOutcome(deps, tokens, waitSignal ?? signal);
     },
     async completeWithCode(input: string, codeSignal?: AbortSignal): Promise<OAuthLoginOutcome> {
       const parsed = parseAuthorizationInput(input);
@@ -125,7 +125,7 @@ export async function beginChatGPTLogin(
         codeSignal ?? signal,
         server.port,
       );
-      return buildOutcome(deps, tokens, codeSignal ?? signal);
+      return buildCodexOAuthOutcome(deps, tokens, codeSignal ?? signal);
     },
     close(): void {
       server.close();

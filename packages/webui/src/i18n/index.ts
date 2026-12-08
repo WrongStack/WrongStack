@@ -124,8 +124,8 @@ void i18n.loadNamespaces(DEFERRED_NAMESPACES).catch((error: unknown) => {
 // cross-tab localStorage rehydrate) drives i18next + <html lang> from one place.
 let latestLocaleRequest: string | undefined;
 useLocalPrefs.subscribe((state, prev) => {
-  const next = state.uiLocale;
-  if (next && next !== prev.uiLocale) {
+  if (state.uiLocale && state.uiLocale !== prev.uiLocale) {
+    const next = normalizeLocale(state.uiLocale);
     // Sync <html lang> even when i18next already reports the requested
     // language: the attribute can lag behind i18n.language when an earlier
     // switch completes out of order, and a deduped changeLanguage emits no

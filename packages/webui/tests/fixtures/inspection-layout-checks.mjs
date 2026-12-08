@@ -13,6 +13,7 @@ export async function checkInspectionLayout(browser, base, output, errors) {
         const page = await browser.newPage({
           viewport: { width, height: 900 },
           colorScheme: theme,
+          hasTouch: width < 640,
         });
         page.on('pageerror', (error) => errors.push(error.message));
         await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -77,6 +78,18 @@ export async function checkInspectionLayout(browser, base, output, errors) {
           await check('timeline toolbar fits', () =>
             fit(timeline.locator('div').first(), 'timeline toolbar'),
           );
+          if (width < 640) {
+            await check('timeline touch controls have room to tap', async () => {
+              const filter = await panel
+                .getByRole('searchbox', { name: l.filterEvents })
+                .boundingBox();
+              const toggle = await timeline.getByRole('button').first().boundingBox();
+              assert(
+                filter.height >= 44 && toggle.width >= 44 && toggle.height >= 44,
+                'EXPECTED search and timeline toggle to provide 44px touch targets',
+              );
+            });
+          }
           await page.screenshot({
             animations: 'disabled',
             path: path.join(output, `inspection-short-${theme}-${lang}-${width}.png`),
@@ -114,6 +127,18 @@ export async function checkInspectionLayout(browser, base, output, errors) {
             await fit(panel.locator('aside'), 'long tools/files aside');
             await fit(panel.locator(':scope > div'), 'complete inspection view');
           });
+          await check('long timeline detail can be read in full', async () => {
+            const detail = `Workspace_review_evidence_`.repeat(6);
+            await fit(timeline.getByText(detail, { exact: true }), 'event detail');
+          });
+          await check('long file paths and tool names are readable', async () => {
+            const detail = `Workspace_review_evidence_`.repeat(6);
+            await fit(panel.getByText(`src/${detail}.ts`, { exact: true }), 'file path');
+            for (const tool of await panel
+              .getByText(`mcp__workspace__${detail}`, { exact: true })
+              .all())
+              await fit(tool, 'tool name');
+          });
           await page.screenshot({
             animations: 'disabled',
             path: path.join(output, `inspection-long-${theme}-${lang}-${width}.png`),
@@ -125,6 +150,38 @@ export async function checkInspectionLayout(browser, base, output, errors) {
                 name: 'Workspace_review_evidence_'.repeat(6),
                 exact: true,
               }),
+            ).toBeVisible();
+          });
+          await check('inspection error reflows and preserves the Back action', async () => {
+            await page.evaluate(() =>
+              window.fixture.ui.getState().setInspectSession('inspection-error'),
+            );
+            const message = panel.getByText(/^The session record could not be read:/);
+            await expect(message).toBeVisible();
+            const text = await message.boundingBox();
+            const bounds = await panel.boundingBox();
+            assert(
+              text.x >= bounds.x && text.x + text.width <= bounds.x + bounds.width + 1,
+              'EXPECTED long error within the inspection panel',
+            );
+            await fit(message, 'inspection error');
+            await expect(panel.getByRole('alert')).toContainText(
+              'The session record could not be read',
+            );
+            const back = panel.getByRole('button', { name: l.backToSessions });
+            if (width < 640)
+              assert((await back.boundingBox()).height >= 44, 'EXPECTED 44px Back target');
+            await page.screenshot({
+              animations: 'disabled',
+              path: path.join(output, `inspection-error-${theme}-${lang}-${width}.png`),
+            });
+            await back.press('Enter');
+            await expect
+              .poll(() => page.evaluate(() => window.fixture.ui.getState().currentView))
+              .toBe('chat');
+            await page.getByRole('button', { name: 'Inspect short content' }).click();
+            await expect(
+              panel.getByRole('heading', { name: 'Workspace inspection' }),
             ).toBeVisible();
           });
           for (const cancelDefault of [false, true]) {

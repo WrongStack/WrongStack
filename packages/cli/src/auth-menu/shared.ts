@@ -116,16 +116,12 @@ export function renderTopMenu(
   renderer: AuthMenuDeps['renderer'],
   providers: Record<string, ProviderConfig>,
 ): void {
-  renderer.write(`\n${color.bold('WrongStack')} ${color.dim('— API key manager')}\n\n`);
+  renderer.write(`\n${color.bold('WrongStack')} ${color.dim('— Provider accounts')}\n\n`);
 
   const ids = Object.keys(providers).sort();
   if (ids.length === 0) {
     renderer.write(color.dim('  No providers configured yet.\n'));
-    renderer.write(
-      color.dim(
-        '  Use (a) to add one from the models.dev catalog, (l) for a local server, or (c) for a custom provider.\n',
-      ),
-    );
+    renderer.write(color.dim('  Choose how to connect your first provider.\n'));
   } else {
     renderer.write(`  ${color.dim('Saved providers:')}\n`);
     let idx = 1;
@@ -138,12 +134,12 @@ export function renderTopMenu(
   }
 
   renderer.write(`\n  ${color.dim('Actions:')}\n`);
-  renderer.write(`    ${color.bold('a')}  Add a provider (from catalog)\n`);
+  renderer.write(`    ${color.bold('s')}  Sign in with an account\n`);
+  renderer.write(`    ${color.bold('a')}  Add an API key\n`);
   renderer.write(
     `    ${color.bold('l')}  Add a local server ${color.dim('(OmniRoute / Ollama / vLLM / LM Studio)')}\n`,
   );
   renderer.write(`    ${color.bold('c')}  Add a custom provider\n`);
-  renderer.write(`    ${color.bold('s')}  Login with provider OAuth\n`);
   renderer.write(
     `    ${color.bold('h')}  Import from HQ ${color.dim('(keys your HQ key vault grants this machine)')}\n`,
   );

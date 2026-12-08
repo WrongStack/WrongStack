@@ -14,36 +14,9 @@ import { useChatStore } from '@/stores/chat-store';
 import { useSessionStore } from '@/stores/session-store';
 import { useUIStore } from '@/stores/ui-store';
 
-/**
- * Refresh resilience verifier — the user-visible surface for the F5
- * recovery contract.
- *
- * What it shows, and why each row matters:
- *
- *   • Latest active session pointer
- *       Restored from localStorage? If yes, F5 is preserving the
- *       "most recently active session" pick across refreshes.
- *   • Persisted session/env fields
- *       Project name, cwd, mode, contextMode — the lightweight env that
- *       the topbar and the workspace dock rebuild from after F5.
- *   • Chat transcript count + first/last preview
- *       Number of bubbles rehydrated locally AND a server-replayed count
- *       so the user can confirm both layers match.
- *   • Cross-session bleed detection
- *       Compares chat-store.boundSessionId with useSessionStore.session.id
- *       and with the persisted lastVisitedAt; mismatches render red.
- *   • Persisted UI view + dock section
- *       Confirms that the chat/sessions/etc. view survives F5.
- *   • localStorage payload size
- *       If the persisted blob is over budget the migrate step would have
- *       dropped it; this surfaces the raw bytes consumed so the user
- *       knows if the cap is being approached.
- *
- * The component is intentionally read-only — it doesn't mutate state.
- * The companion "Resume latest session" button at the bottom routes
- * through the existing useWebSocket.resumeSessionById path so the test
- * covers the public API rather than private internals.
- */
+type ProbeResult = 'probeMarkersPresent' | 'probeMarkersMissing' | 'probeSessionMismatch';
+
+/** Displays local state after a page load and records observations for this visit. */
 export function RefreshDebugView() {
   const session = useSessionStore((s) => s.session);
   const { t } = useAppTranslation();
@@ -61,12 +34,7 @@ export function RefreshDebugView() {
   const currentView = useUIStore((s) => s.currentView);
   const dockSection = useUIStore((s) => s.dockSection);
 
-  /** Spurious bookkeeping: each F5 round-trip we record a probe. The
-   *  array is kept in component-local state (NOT persisted) so it
-   *  doesn't pollute localStorage — it exists only for the duration
-   *  the page is open and is wiped by the next refresh. */
-  const [probeLog, setProbeLog] = useState<Array<{ ts: number; note: string; ok: boolean }>>([]);
-  // Probe log is bounded (debug tool), show all without pagination.
+  const [probeLog, setProbeLog] = useState<Array<{ ts: number; result: ProbeResult }>>([]);
 
   const localStorageSize = useMemo(() => {
     if (typeof window === 'undefined') return 0;
@@ -95,22 +63,19 @@ export function RefreshDebugView() {
       (window as unknown as { __wrongstackChatRehydrated?: boolean }).__wrongstackChatRehydrated,
     );
 
-  /** Recording helpers used by the manual test buttons. */
-  function record(note: string, ok: boolean): void {
-    setProbeLog((prev) => [{ ts: Date.now(), note, ok }, ...prev].slice(0, 20));
-  }
-
-  function simulateRefresh(): void {
-    // We can't actually trigger browser F5 from inside a hook without a
-    // user gesture, so we go through the same path that rehydrate runs
-    // against: re-init the persist middleware via rehydrate().
-    record(t('activity:refresh.simulatedF5'), true);
-  }
-
   const bleed =
     boundSessionId !== null && persistedSessionId !== undefined
       ? boundSessionId !== persistedSessionId
       : false;
+  const latestProbe = probeLog[0];
+
+  function recordProbe(): void {
+    let result: ProbeResult = 'probeMarkersMissing';
+    if (bleed) result = 'probeSessionMismatch';
+    else if (sessionRehydrated && chatRehydrated) result = 'probeMarkersPresent';
+    const ts = Date.now();
+    setProbeLog((prev) => [{ ts, result }, ...prev].slice(0, 20));
+  }
 
   return (
     <div className="h-full min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-[hsl(var(--surface-2)/0.45)] p-4 sm:p-6">
@@ -121,18 +86,24 @@ export function RefreshDebugView() {
             <div className="min-w-0">
               <h1 className="flex min-w-0 items-center gap-2">
                 <RotateCw className="h-6 w-6 shrink-0 text-primary sm:h-7 sm:w-7" />
-                {t('activity:refresh.heading')}
+                <span className="wrap-anywhere">{t('activity:refresh.heading')}</span>
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">{t('activity:refresh.subtitle')}</p>
             </div>
             <button
               type="button"
-              onClick={simulateRefresh}
-              className="inline-flex h-9 w-full items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/15 hover:bg-primary/90 sm:w-auto"
+              onClick={recordProbe}
+              className="inline-flex min-h-9 w-full shrink-0 items-center justify-center rounded-md bg-primary px-3 py-1 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/15 hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11 sm:w-auto"
             >
               {t('activity:refresh.recordProbe')}
             </button>
           </div>
+          <p
+            role="status"
+            className={latestProbe ? 'mt-3 wrap-anywhere text-sm text-foreground' : 'sr-only'}
+          >
+            {latestProbe && t(`activity:refresh.${latestProbe.result}`)}
+          </p>
         </header>
 
         {/* ── Session pointer ─────────────────────────────────────── */}
@@ -209,7 +180,7 @@ export function RefreshDebugView() {
             warn={bleed}
           />
           {messages.length > 0 && (
-            <div className="space-y-1 rounded-lg border border-border/70 bg-card/65 p-3 text-xs font-mono">
+            <div className="space-y-1 rounded-lg border border-border/70 bg-card/65 p-3 wrap-anywhere font-mono text-xs">
               <div>
                 <span className="text-muted-foreground">first:</span> {previewMessage(messages[0])}
               </div>
@@ -248,16 +219,19 @@ export function RefreshDebugView() {
           ) : (
             <ul className="space-y-1 text-xs font-mono">
               {probeLog.map((p, i) => (
-                <li key={`${p.ts}-${i}`} className="flex items-center gap-2">
-                  {p.ok ? (
-                    <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
+                <li
+                  key={`${p.ts}-${i}`}
+                  className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-border/60 px-2 py-1.5"
+                >
+                  {p.result === 'probeMarkersPresent' ? (
+                    <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />
                   ) : (
-                    <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
+                    <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
                   )}
-                  <span className="text-muted-foreground">
+                  <time dateTime={new Date(p.ts).toISOString()} className="text-muted-foreground">
                     {new Date(p.ts).toLocaleTimeString()}
-                  </span>
-                  <span>{p.note}</span>
+                  </time>
+                  <span className="min-w-0 wrap-anywhere">{t(`activity:refresh.${p.result}`)}</span>
                 </li>
               ))}
             </ul>
@@ -292,9 +266,9 @@ function CardRow({
         ) : (
           <AlertTriangle className="h-4 w-4 shrink-0" />
         )}
-        <span className="min-w-0 break-words">{label}</span>
+        <span className="min-w-0 wrap-anywhere">{label}</span>
       </div>
-      <div className="text-xs font-mono mt-1 break-all">{extra}</div>
+      <div className="mt-1 wrap-anywhere font-mono text-xs">{extra}</div>
     </div>
   );
 }
@@ -311,7 +285,9 @@ function DataTile({
   return (
     <div className="min-w-0 rounded-lg border border-border/70 bg-card/75 p-3 shadow-sm">
       <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className={'mt-1 text-sm break-all ' + (mono ? 'font-mono' : 'font-medium')}>{value}</p>
+      <p className={'mt-1 wrap-anywhere text-sm ' + (mono ? 'font-mono' : 'font-medium')}>
+        {value}
+      </p>
     </div>
   );
 }

@@ -170,7 +170,24 @@ describe('locale switching applies instantly', () => {
     expect(i18n.resolvedLanguage).toBe('es');
   });
 
-  it('cycles every locale — each switch re-renders with the right label', async () => {
+  it.each([
+    ['zh-Hans-SG', 'zh-CN', '设置'],
+    ['zh-Hant-HK', 'zh-TW', '設定'],
+  ])('lazy-loads %s from a live preference update', async (uiLocale, locale, title) => {
+    expect(i18n.hasResourceBundle(locale, 'settings')).toBe(false);
+    render(<SettingsProbe />);
+
+    act(() => {
+      handlePrefsUpdated({ type: 'prefs.updated', payload: { uiLocale } });
+    });
+
+    await waitFor(() => expect(screen.getByTestId('settings-probe').textContent).toBe(title));
+    expect(i18n.hasResourceBundle(locale, 'settings')).toBe(true);
+    expect(i18n.resolvedLanguage).toBe(locale);
+    expect(document.documentElement.lang).toBe(locale);
+  });
+
+  it('cycles the original locales — each switch re-renders with the right label', async () => {
     render(<SettingsProbe />);
     const expected: Record<string, string> = {
       en: 'Settings',

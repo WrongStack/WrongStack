@@ -14,17 +14,23 @@ export function useCopyText(identity: string) {
       clearTimeout(timer.current);
     };
   }, [identity]);
-  const copy = useCallback(async (value: string) => {
+  const copy = useCallback(async (value: string, fallback?: () => boolean) => {
     const owner = ++generation.current;
     clearTimeout(timer.current);
+    let copied = false;
     try {
       await navigator.clipboard.writeText(value);
-      if (owner !== generation.current) return;
-      setStatus('copied');
+      copied = true;
     } catch {
       if (owner !== generation.current) return;
-      setStatus('error');
+      try {
+        copied = fallback?.() === true;
+      } catch {
+        // The user can still copy the selected text manually.
+      }
     }
+    if (owner !== generation.current) return;
+    setStatus(copied ? 'copied' : 'error');
     timer.current = setTimeout(() => {
       if (owner === generation.current) setStatus('idle');
     }, 4000);

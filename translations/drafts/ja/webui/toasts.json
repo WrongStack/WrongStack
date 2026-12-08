@@ -1,0 +1,40 @@
+{
+  "session": {
+    "saved": "セッションを保存しました",
+    "loaded": "セッションを読み込みました",
+    "deleted": "セッションを削除しました"
+  },
+  "error": {
+    "generic": "問題が発生しました。",
+    "connectionLost": "接続が切断されました。再接続中…",
+    "reconnected": "再接続しました。"
+  },
+  "menu": {
+    "title": "通知",
+    "unreadCount": "未読 {{count}} 件",
+    "unreadIndicator": "未読マーク",
+    "allRead": "未読の通知はありません",
+    "markAllRead": "すべて既読にする",
+    "clearAll": "すべて消去",
+    "tabAll": "すべて",
+    "tabUnread": "未読",
+    "filterType": "表示対象",
+    "filterImportant": "警告とエラー",
+    "filterAll": "すべての種類",
+    "filterErrors": "エラー",
+    "filterWarnings": "警告",
+    "filterSuccess": "成功",
+    "filterInfo": "情報",
+    "emptyFiltered": "条件に一致する通知はありません",
+    "emptyFilteredHint": "ほかの種類を選ぶと、別の通知が表示されます。",
+    "empty": "通知はありません",
+    "emptyHint": "トースト通知とシステム通知がここに表示されます。",
+    "markAsRead": "既読にする",
+    "remove": "通知を削除",
+    "justNow": "たった今",
+    "secondsAgo": "{{count}}秒前",
+    "minutesAgo": "{{count}}分前",
+    "hoursAgo": "{{count}}時間前",
+    "daysAgo": "{{count}}日前"
+  }
+}

@@ -25,12 +25,75 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   applyLaunchMenuToArgv,
-  runLaunchMenu,
+  runLaunchMenu as launchMenu,
   shouldSkipMenu,
   toPersistedMenuChoice,
 } from '../src/boot/launch-menu.js';
+import { detectLaunchTailscale } from '../src/boot/launch-tailscale.js';
 import type { ReadlineInputReader } from '../src/input-reader.js';
 import type { TerminalRenderer } from '../src/renderer.js';
+
+const runLaunchMenu = (deps: Parameters<typeof launchMenu>[0]) =>
+  launchMenu({
+    locateDesktop: () => ({ status: 'not-installed', searched: [] }),
+    detectTailscale: async () => ({ state: 'unavailable', addresses: [] }),
+    ...deps,
+  });
+
+describe('Tailscale launch discovery', () => {
+  const interfaceAt = (
+    address: string,
+    family: 'IPv4' | 'IPv6' = 'IPv4',
+  ): os.NetworkInterfaceInfo => {
+    const base = { address, internal: false, netmask: '', mac: '', cidr: null };
+    return family === 'IPv6' ? { ...base, family, scopeid: 0 } : { ...base, family };
+  };
+
+  it('uses the daemon status and only offers addresses present on the host', async () => {
+    const status = async () =>
+      JSON.stringify({
+        BackendState: 'Running',
+        TailscaleIPs: ['100.67.8.9', 'fd7a:115c:a1e0::321'],
+      });
+    expect(
+      await detectLaunchTailscale(status, () => ({
+        utun7: [interfaceAt('fd7a:115c:a1e0::321', 'IPv6')],
+      })),
+    ).toEqual({
+      state: 'connected',
+      addresses: ['100.67.8.9', 'fd7a:115c:a1e0::321'],
+      bindAddress: 'fd7a:115c:a1e0::321',
+    });
+    expect(await detectLaunchTailscale(status, () => ({}))).not.toHaveProperty('bindAddress');
+  });
+
+  it('distinguishes a stopped daemon from a detected interface without daemon status', async () => {
+    const interfaces = () => ({
+      Tailscale: [interfaceAt('100.67.8.9')],
+      eth0: [interfaceAt('100.70.1.1')],
+    });
+    const unavailable = async () => {
+      throw Error('Status unavailable');
+    };
+    expect(await detectLaunchTailscale(unavailable, interfaces)).toEqual({
+      state: 'unverified',
+      addresses: ['100.67.8.9'],
+      bindAddress: '100.67.8.9',
+    });
+    expect(
+      await detectLaunchTailscale(async () => '{"BackendState":"Stopped"}', interfaces),
+    ).toEqual({
+      state: 'disconnected',
+      addresses: [],
+    });
+    expect(
+      await detectLaunchTailscale(unavailable, () => ({ eth0: [interfaceAt('100.70.1.1')] })),
+    ).toEqual({
+      state: 'unavailable',
+      addresses: [],
+    });
+  });
+});
 
 // ── Renderer / reader mocks ─────────────────────────────────────────────
 
@@ -386,7 +449,7 @@ describe('runLaunchMenu', () => {
     expect(result!.cancelled).toBe(false);
   });
 
-  it('treats the retired desktop entry as an unknown choice', async () => {
+  it('opens the installed Desktop from the menu without asking to install', async () => {
     const renderer = makeRenderer();
     const reader = makeReader(['desktop']);
     const result = await runLaunchMenu({
@@ -395,10 +458,76 @@ describe('runLaunchMenu', () => {
       positional: [],
       renderer,
       reader,
+      locateDesktop: () => ({
+        status: 'found',
+        install: { source: 'installed', app: '/opt/app', engine: '/opt/engine' },
+      }),
     });
-    expect(result).not.toBeNull();
-    expect(result!.mode).toBe('tui');
-    expect(result!.cancelled).toBe(false);
+    expect(result).toEqual({ mode: 'desktop', action: 'open', cancelled: false });
+    expect(renderer.write).toHaveBeenCalledWith(
+      expect.stringContaining('installed · open the app'),
+    );
+    expect(reader.readLine).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['y', false],
+    ['', true],
+    ['q', true],
+  ] as const)('asks before installing Desktop (%s)', async (answer, cancelled) => {
+    const reader = makeReader(['6', answer]);
+    const result = await runLaunchMenu({
+      argv: [],
+      flags: {},
+      positional: [],
+      renderer: makeRenderer(),
+      reader,
+    });
+    expect(result).toEqual({ mode: 'desktop', action: 'install', cancelled });
+    expect(reader.readLine).toHaveBeenLastCalledWith(
+      expect.stringContaining('Install and open'),
+      expect.objectContaining({ defaultAnswer: 'n' }),
+    );
+    expect(toPersistedMenuChoice(result!)).toBeUndefined();
+  });
+
+  it.each([
+    ['1', '127.0.0.1'],
+    ['2', '0.0.0.0'],
+    ['3', '100.64.5.6'],
+    ['tailscale', '100.64.5.6'],
+  ])('offers local, wildcard and Tailscale addresses (%s)', async (answer, host) => {
+    const renderer = makeRenderer();
+    const result = await runLaunchMenu({
+      argv: [],
+      flags: {},
+      positional: [],
+      renderer,
+      reader: makeReader(['3', '3457', answer]),
+      detectTailscale: async () => ({
+        state: 'connected',
+        addresses: ['100.64.5.6'],
+        bindAddress: '100.64.5.6',
+      }),
+    });
+    expect(result).toEqual({ mode: 'webui', port: 3457, host, cancelled: false });
+    expect(renderer.write).toHaveBeenCalledWith(expect.stringContaining('http://100.64.5.6:3457'));
+  });
+
+  it('does not offer a Tailscale binding without a local address and honors cancel', async () => {
+    const renderer = makeRenderer();
+    const result = await runLaunchMenu({
+      argv: [],
+      flags: {},
+      positional: [],
+      renderer,
+      reader: makeReader(['4', '', '3', 'q']),
+      detectTailscale: async () => ({ state: 'disconnected', addresses: [] }),
+    });
+    expect(result).toEqual({ mode: 'vibeui', cancelled: true });
+    expect(renderer.writeWarning).toHaveBeenCalledWith(
+      expect.stringContaining('No Tailscale address'),
+    );
   });
 
   it('skips port/host prompts for tui and repl', async () => {

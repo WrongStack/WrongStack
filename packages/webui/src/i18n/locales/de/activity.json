@@ -724,7 +724,7 @@
   },
   "refresh": {
     "heading": "F5-Resilienz-Prüfer",
-    "subtitle": "Bestätigt, dass die letzte aktive Sitzung, das Transkript und der UI-Zustand einen Page-Refresh überstehen. Öffne diese Ansicht und drücke F5 — jede grüne Zeile sollte grün bleiben.",
+    "subtitle": "Drücke F5, um die Seite neu zu laden und die wiederhergestellte Sitzung, den Gesprächsverlauf und den Arbeitsbereich zu prüfen.",
     "recordProbe": "Probe aufzeichnen",
     "latestSession": "Letzte aktive Sitzung",
     "restoredLocal": "Aus localStorage wiederhergestellt",
@@ -745,8 +745,10 @@
     "noneValue": "(keine)",
     "payloadSize": "localStorage-Payload (4 Schlüssel): {{count}} Zeichen",
     "probeLog": "Probe-Protokoll",
-    "noProbes": "Noch keine Probes — drücke oben \"Probe aufzeichnen\" oder F5 in dieser Ansicht, um einen Rehydratations-Check aufzuzeichnen.",
-    "simulatedF5": "simuliertes F5: persist rehydrate erneut ausführen"
+    "noProbes": "Zeichne den aktuellen Wiederherstellungsstatus auf.",
+    "probeMarkersPresent": "Beide Wiederherstellungsmarkierungen sind vorhanden.",
+    "probeMarkersMissing": "Mindestens eine Wiederherstellungsmarkierung fehlt.",
+    "probeSessionMismatch": "Der Gesprächsverlauf gehört zu einer anderen Sitzung."
   },
   "board": {
     "status": {
@@ -1458,6 +1460,7 @@
     "noAgents": "Keine Agents"
   },
   "monacoDiff": {
+    "saveFailed": "Änderungen konnten nicht gespeichert werden.",
     "applyTitle": "Die bearbeitete Version auf die Festplatte schreiben",
     "applying": "Anwenden…",
     "applied": "Angewandt",
@@ -1882,6 +1885,7 @@
     "skeletonLoading": "AST-Skelett wird extrahiert…"
   },
   "analytics": {
+    "eventsUnavailable": "Aktuelle Ereignisse konnten nicht geladen werden.",
     "loading": "Analytics werden geladen…",
     "heading": "Analytics-Dashboard",
     "autoRefresh": "Auto-Aktualisierung alle 10 s",
@@ -3784,6 +3788,7 @@
     "indexRamRss": "Index-RAM (RSS)",
     "indexWorkload": "Index-Arbeitslast",
     "indexWatcher": "Index-Watcher",
+    "lastIndexSample": "Letzte erfolgreiche Messung",
     "oldSpaceCeiling": "Konfigurierte Old-Space-Obergrenze",
     "sinceProcessStart": "Seit Prozessstart"
   },
@@ -4329,6 +4334,7 @@
     "loading": "Prompt-Protokoll wird geladen…",
     "disabled": "Das Prompt-Protokoll ist für dieses Projekt nicht verfügbar.",
     "emptyTitle": "Noch keine Prompts aufgezeichnet",
+    "noMatches": "Keine Prompts entsprechen diesen Filtern",
     "emptyHint": "Von dir gesendete Prompts erscheinen hier, sobald das Protokoll Einträge hat.",
     "tokens": "Tokens",
     "rawInput": "Roheingabe",
@@ -4969,6 +4975,10 @@
     "filterBySession": "Nach Sitzung filtern",
     "filterByStatus": "Nach Status filtern",
     "searchReportsAria": "Berichte durchsuchen",
+    "backToReports": "Zurück zu den Berichten",
+    "detailUnavailable": "Keine Berichtsdetails verfügbar.",
+    "checkPassed": "Bestanden",
+    "checkFailed": "Fehlgeschlagen",
     "rawReportMarkdown": "Roher Bericht als Markdown",
     "notePlaceholder": "Eine Beobachtung, einen Fix-PR-Link oder eine Triage-Notiz erfassen...",
     "selectReportTitle": "Chimera-Review-Bericht auswählen",
@@ -6416,6 +6426,7 @@
     "start": {
       "run": "Ausführen",
       "noInputs": "Diese Pipeline hat keine Eingaben.",
+      "invalidInput": "Gib einen gültigen Wert vom Typ {{type}} ein.",
       "advanced": "Werkzeugrechte",
       "allow": "Zusätzliche Fähigkeiten für Skriptknoten",
       "allowHint": "Kommagetrennt, z. B. fs.write. Ohne sie dürfen Skriptknoten nur lesen.",

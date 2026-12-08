@@ -207,12 +207,19 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
     <div className="flex h-full min-h-0 min-w-0 flex-col bg-background">
       <MyGoals sessionId={sessionId} onSelect={handleSelectBoard} onNew={handleNew} />
       {/* Header */}
-      <header className="ws-page-header flex shrink-0 flex-col gap-2 border-b sm:flex-row sm:items-center sm:justify-between">
+      <header
+        className={cn(
+          'ws-page-header flex shrink-0 justify-between gap-2 border-b',
+          hasPhases || graphs.length > 0 || isLive
+            ? 'flex-col sm:flex-row sm:items-center'
+            : 'items-center',
+        )}
+      >
         <PageMotif kind="flow" />
         <div className="flex min-w-0 items-center gap-2">
-          <Layers className="h-5 w-5 text-muted-foreground" />
-          <div>
-            <h1 className="">{hasPhases ? title || 'Goal' : 'Goal'}</h1>
+          <Layers className="h-5 w-5 shrink-0 text-muted-foreground" />
+          <div className="min-w-0">
+            <h1 className="wrap-anywhere">{hasPhases ? title || 'Goal' : 'Goal'}</h1>
             {hasPhases && (
               <p className="text-xs text-muted-foreground">
                 {t('activity:goalRun.summary', { count: phases.length, pct: overallPercent })}
@@ -348,7 +355,13 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
               )}
             </>
           )}
-          <Button variant="ghost" size="icon" onClick={onClose}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('common:action.close')}
+            className="pointer-coarse:size-11"
+            onClick={onClose}
+          >
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -374,8 +387,8 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
         </div>
       ) : planning ? (
         /* ── Planning state — goal accepted, phases not built yet ── */
-        <div className="flex-1 flex items-center justify-center p-8">
-          <div className="max-w-lg w-full space-y-5 text-center">
+        <div className="flex min-h-0 flex-1 overflow-y-auto p-4 sm:p-8">
+          <div className="m-auto w-full max-w-lg space-y-5 text-center">
             <Loader2 className="h-10 w-10 mx-auto animate-spin text-primary/70" />
             <div className="space-y-1">
               <h2 className="text-xl font-semibold">{t('activity:goalRun.planning')}</h2>
@@ -385,19 +398,23 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
               <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 <Rocket className="h-3 w-3" /> {t('activity:goalRun.goal')}
               </div>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
+              <p className="wrap-anywhere whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
                 {planningGoal}
               </p>
             </div>
-            <Button variant="outline" onClick={handleCancelPlanning} className="gap-2">
+            <Button
+              variant="outline"
+              onClick={handleCancelPlanning}
+              className="gap-2 pointer-coarse:min-h-11"
+            >
               <Square className="h-4 w-4 fill-current" /> {t('common:action.cancel')}
             </Button>
           </div>
         </div>
       ) : (
         /* ── Start screen ── */
-        <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-          <div className="ws-goal-launch max-w-2xl w-full space-y-6">
+        <div className="flex min-h-0 flex-1 overflow-y-auto p-4 sm:p-8">
+          <div className="ws-goal-launch m-auto w-full max-w-2xl space-y-6">
             <PageMotif kind="flow" />
             <div className="text-center space-y-2">
               <Rocket className="h-10 w-10 mx-auto text-primary/60" />
@@ -411,7 +428,7 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
               placeholder={t('activity:goalRun.startPlaceholder')}
               aria-label={t('activity:goalRun.goal')}
               rows={5}
-              className="w-full rounded-lg border border-border bg-card px-4 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 placeholder:text-muted-foreground/70"
+              className="w-full resize-none rounded-lg border border-border bg-card px-4 py-3 text-sm placeholder:text-muted-foreground/70 focus:ring-2 focus:ring-primary/30 focus:outline-none pointer-coarse:text-base"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
@@ -430,7 +447,7 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
             {!assessLoading && assessResult && !assessResult.parseFailed && (
               <div
                 className={cn(
-                  'rounded-lg border px-3 py-2 text-xs space-y-1.5',
+                  'space-y-1.5 wrap-anywhere rounded-lg border px-3 py-2 text-xs',
                   assessResult.realistic
                     ? 'border-success/40 bg-success/10'
                     : 'border-warning/40 bg-warning/10',
@@ -520,7 +537,7 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
               </label>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               {!assessLoading &&
                 assessResult &&
                 !assessResult.realistic &&
@@ -528,7 +545,7 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
                   <button
                     type="button"
                     onClick={() => useGoalAssessStore.getState().clear()}
-                    className="shrink-0 rounded border border-border px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    className="rounded border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11"
                     title={t('activity:goalRun.assess.overrideTitle')}
                   >
                     {t('activity:goalRun.assess.override')}
@@ -545,7 +562,7 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
                     !assessResult.parseFailed &&
                     !assessResult.realistic)
                 }
-                className="flex-1 gap-2"
+                className="flex-1 gap-2 pointer-coarse:min-h-11"
                 title={
                   !goal.trim()
                     ? ''

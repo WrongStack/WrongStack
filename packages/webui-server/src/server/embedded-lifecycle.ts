@@ -7,6 +7,7 @@ import {
 import { formatExternalAccessUrls } from './network-info.js';
 import { openBrowser } from './open-browser.js';
 import type { SurfaceKind } from './port-utils.js';
+import { isWildcardBind } from './ws-auth.js';
 import { buildWebUIAccessUrl } from './ws-utils.js';
 
 /**
@@ -145,9 +146,11 @@ export function announceWebuiReady(p: AnnounceWebuiReadyParams): void {
     const authHint = p.wsToken
       ? ' (authentication required; use automatic browser launch or a separately provisioned WEBUI_TOKEN)'
       : '';
+    const bindAddress = p.host === '::' ? '[::]' : p.host;
+    const bindHint = isWildcardBind(p.host) ? ` (listening on ${bindAddress}:${p.httpPort})` : '';
     log(
       `\n  ▸ ${p.surface === 'vibeui' ? 'VibeUI' : 'WebUI'} ready at \x1b[1m${displayUrl}\x1b[0m${authHint}` +
-        `    (same agent as this terminal)\n${extraBlock}`,
+        `${bindHint}    (same agent as this terminal)\n${extraBlock}`,
     );
     if (p.open) launch(openUrl);
   };

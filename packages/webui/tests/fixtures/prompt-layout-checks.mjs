@@ -5,6 +5,7 @@ import { expect } from '@playwright/test';
 const labels = {
   en: {
     search: 'Search prompts…',
+    all: 'All',
     add: '＋ New prompt',
     variable: '＋ var',
     name: 'name',
@@ -19,6 +20,7 @@ const labels = {
   },
   tr: {
     search: 'Promptları ara…',
+    all: 'Tümü',
     add: '＋ Yeni prompt',
     variable: '＋ değişken',
     name: 'ad',
@@ -42,6 +44,7 @@ export async function checkPromptLayout(browser, base, output, errors) {
         const page = await browser.newPage({
           viewport: { width, height: 640 },
           colorScheme: theme,
+          hasTouch: width < 640,
         });
         page.on('pageerror', (error) => errors.push(error.message));
         await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -71,6 +74,30 @@ export async function checkPromptLayout(browser, base, output, errors) {
           await expect(dialog.getByRole('textbox', { name: l.search })).toBeFocused();
           await page.evaluate(() => document.fonts.ready);
           const control = dialog.getByRole('button', { name: /Review workspace/ });
+          await check('category choices keep room for prompt results', async () => {
+            const category = dialog.getByRole('button', { name: /ReviewEvidence_/ });
+            const group = category.locator('..');
+            await fit(group, 'category choices');
+            const height = await group.evaluate((el) => el.getBoundingClientRect().height);
+            assert(
+              height <= 100,
+              'Categories must leave room for the results at short viewport heights',
+            );
+            await expect(control).toBeInViewport();
+            const lastCategory = group.getByRole('button', {
+              name: 'Workspace topic 15 (1)',
+              exact: true,
+            });
+            await lastCategory.focus();
+            await lastCategory.press('Enter');
+            await expect(lastCategory).toHaveAttribute('aria-pressed', 'true');
+            await expect(
+              dialog.getByRole('button', { name: /Workspace template 15/ }),
+            ).toBeVisible();
+            await expect(control).toHaveCount(0);
+            await group.getByRole('button', { name: l.all, exact: true }).click();
+            await expect(control).toBeVisible();
+          });
           await check('short list control', () => fit(control, 'short list item'));
           await check('long list item', () =>
             fit(
@@ -88,8 +115,14 @@ export async function checkPromptLayout(browser, base, output, errors) {
           await check('favorite toggles in preview', async () => {
             const star = dialog.getByTitle(l.favorite);
             await expect(star).toHaveText('☆');
+            await expect(star).toHaveAttribute('aria-pressed', 'false');
+            if (width < 640) {
+              const box = await star.boundingBox();
+              assert(box.width >= 44 && box.height >= 44, 'Favorite needs a 44px touch target');
+            }
             await star.click();
             await expect(star).toHaveText('★', { timeout: 1000 });
+            await expect(star).toHaveAttribute('aria-pressed', 'true');
             await star.click();
             await expect(star).toHaveText('☆');
           });

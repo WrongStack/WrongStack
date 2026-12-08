@@ -210,17 +210,24 @@ export function SessionInspectView() {
   // ═══════════ ERROR ═════════════════════════════════════════════════
   if (error) {
     return (
-      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-3 bg-[hsl(var(--surface-2)/0.45)] p-6">
-        <AlertTriangle className="h-8 w-8 text-destructive" />
-        <p className="text-sm font-medium text-destructive">{error}</p>
-        <button
-          type="button"
-          onClick={handleBack}
-          className="mt-2 inline-flex items-center gap-1.5 border border-border/60 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          {t('activity:sessionInspect.backToSessions')}
-        </button>
+      <div className="flex h-full min-h-0 overflow-y-auto bg-[hsl(var(--surface-2)/0.45)] p-4 sm:p-6">
+        <div className="m-auto flex w-full max-w-md min-w-0 flex-col items-center gap-3">
+          <AlertTriangle className="h-8 w-8 shrink-0 text-destructive" aria-hidden="true" />
+          <p
+            role="alert"
+            className="w-full wrap-anywhere text-center text-sm font-medium text-destructive"
+          >
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex items-center gap-1.5 border border-border/60 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted focus-visible:outline-ring pointer-coarse:min-h-11"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            {t('activity:sessionInspect.backToSessions')}
+          </button>
+        </div>
       </div>
     );
   }
@@ -390,7 +397,7 @@ export function SessionInspectView() {
                     onChange={(e) => setEventFilter(e.target.value)}
                     placeholder={t('activity:sessionInspect.filterEvents')}
                     aria-label={t('activity:sessionInspect.filterEvents')}
-                    className="h-7 w-full border border-border/60 bg-background pl-7 pr-2 text-[11px] outline-none focus:border-primary sm:w-36"
+                    className="h-7 w-full border border-border/60 bg-background pr-2 pl-7 text-[11px] outline-none focus:border-primary pointer-coarse:h-11 pointer-coarse:text-base sm:w-36"
                   />
                 </div>
                 <button
@@ -399,7 +406,7 @@ export function SessionInspectView() {
                   aria-expanded={!timelineCollapsed}
                   aria-controls={timelineCollapsed ? undefined : timelineId}
                   onClick={() => setTimelineCollapsed(!timelineCollapsed)}
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"
+                  className="inline-flex size-7 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline-ring pointer-coarse:size-11"
                 >
                   <ChevronDown className={cn('h-3.5 w-3.5', !timelineCollapsed && 'rotate-180')} />
                 </button>
@@ -424,9 +431,9 @@ export function SessionInspectView() {
                       >
                         <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <div className="min-w-0">
-                          <div className="truncate font-medium">{evt.label}</div>
+                          <div className="wrap-anywhere font-medium">{evt.label}</div>
                           {evt.detail ? (
-                            <div className="truncate font-mono text-[10px] opacity-70">
+                            <div className="wrap-anywhere whitespace-pre-wrap font-mono text-[10px] opacity-70">
                               {evt.detail}
                             </div>
                           ) : null}
@@ -459,7 +466,7 @@ export function SessionInspectView() {
                 <div className="divide-y divide-border/60">
                   {sortedTools.map(([name, count]) => (
                     <div key={name} className="flex items-center justify-between px-4 py-2 text-xs">
-                      <span className="truncate font-medium">{name}</span>
+                      <span className="min-w-0 wrap-anywhere font-medium">{name}</span>
                       <span className="ml-2 shrink-0 font-mono font-semibold tabular-nums">
                         {count}
                       </span>
@@ -488,13 +495,8 @@ export function SessionInspectView() {
                       className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 px-4 py-2 text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="truncate font-mono font-medium" title={fe.filePath}>
-                          {fe.filePath}
-                        </div>
-                        <div
-                          className="mt-0.5 truncate text-[10px] text-muted-foreground"
-                          title={fe.toolName}
-                        >
+                        <div className="wrap-anywhere font-mono font-medium">{fe.filePath}</div>
+                        <div className="mt-0.5 wrap-anywhere text-[10px] text-muted-foreground">
                           {fe.toolName}
                         </div>
                       </div>

@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ArrowLeft,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -15,7 +16,7 @@ import {
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { getWSClient } from '@/lib/ws-client';
@@ -58,10 +59,21 @@ export function ChimeraReviewsView() {
   const [noteText, setNoteText] = useState('');
   const [showRawText, setShowRawText] = useState(false);
   const [showSkippedFiles, setShowSkippedFiles] = useState(false);
+  const backToReportsRef = useRef<HTMLButtonElement>(null);
+  const selectedRowRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     fetchReports();
   }, [fetchReports]);
+  useEffect(() => {
+    if (selectedReportId) {
+      const back = backToReportsRef.current;
+      if (back?.getClientRects().length) back.focus();
+    } else {
+      selectedRowRef.current?.focus();
+      selectedRowRef.current = null;
+    }
+  }, [selectedReportId]);
 
   // Unique session list for the filter
   const sessionList = useMemo(() => {
@@ -141,6 +153,7 @@ export function ChimeraReviewsView() {
     <div className="flex h-full min-h-0 min-w-0 w-full flex-col overflow-hidden bg-background text-foreground [overflow-wrap:anywhere]">
       {/* Top Header / Filter Bar */}
       <ChimeraReviewsHeader
+        className={selectedReportId ? 'hidden md:flex' : undefined}
         sessionList={sessionList}
         filterSessionId={filterSessionId}
         setFilterSessionId={setFilterSessionId}
@@ -152,10 +165,29 @@ export function ChimeraReviewsView() {
         fetchReports={fetchReports}
       />
 
+      {selectedReportId && (
+        <div className="shrink-0 border-b border-border bg-card px-3 py-1 md:hidden">
+          <button
+            ref={backToReportsRef}
+            type="button"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium hover:bg-muted focus-visible:outline-ring"
+            onClick={() => selectReport(null)}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {t('activity:chimeraReport.backToReports')}
+          </button>
+        </div>
+      )}
+
       {/* Main 3-column / Split View */}
-      <div className="flex flex-1 min-h-0 min-w-0 flex-col sm:flex-row">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
         {/* Left Pane: Reports List */}
-        <div className="flex w-full max-h-40 sm:max-h-none sm:w-80 flex-col border-b sm:border-b-0 sm:border-r border-border bg-card/20 shrink-0 overflow-y-auto">
+        <div
+          className={cn(
+            'min-h-0 w-full flex-1 flex-col overflow-y-auto bg-card/20 md:w-56 md:flex-none md:border-r md:border-border xl:w-80',
+            selectedReportId ? 'hidden md:flex' : 'flex',
+          )}
+        >
           <div className="border-b border-border px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
             <span>Reports ({filteredReports.length})</span>
             {loading && <Loader2 className="h-3 w-3 animate-spin" />}
@@ -202,9 +234,13 @@ export function ChimeraReviewsView() {
                   <button
                     key={r.reportId}
                     type="button"
-                    onClick={() => selectReport(r.reportId)}
+                    aria-pressed={isSelected}
+                    onClick={(event) => {
+                      selectedRowRef.current = event.currentTarget;
+                      selectReport(r.reportId);
+                    }}
                     className={cn(
-                      'flex w-full flex-col gap-1.5 px-3.5 py-3 text-left transition-colors hover:bg-muted/60',
+                      'flex w-full flex-col gap-1.5 px-3.5 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                       isSelected && 'bg-primary/10 border-l-2 border-primary',
                     )}
                   >
@@ -291,12 +327,12 @@ export function ChimeraReviewsView() {
         </div>
 
         {/* Middle & Right Pane: Report Detail, Findings & Journal */}
-        {selectedReportId && detail?.report ? (
-          <div className="flex-1 min-h-0 min-w-0 overflow-y-auto lg:flex lg:overflow-hidden">
+        {selectedReportId && detail?.report?.id === selectedReportId ? (
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto xl:flex xl:overflow-hidden">
             {/* Center Area: Findings and Overview */}
-            <div className="min-h-0 min-w-0 lg:flex-1 lg:overflow-y-auto p-4 sm:p-6 space-y-6">
+            <div className="min-h-0 min-w-0 space-y-6 p-3 sm:p-6 xl:flex-1 xl:overflow-y-auto">
               {/* Report Header Card */}
-              <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-sm">
+              <div className="space-y-4 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
@@ -551,7 +587,7 @@ export function ChimeraReviewsView() {
                           >
                             <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                               <FileCode2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                              <span className="font-mono text-[11px] font-medium text-foreground break-all">
+                              <span className="min-w-0 wrap-anywhere font-mono text-[11px] font-medium text-foreground">
                                 {f.path}
                               </span>
                               <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">
@@ -725,10 +761,22 @@ export function ChimeraReviewsView() {
                     {detail.report.evidenceChecks && detail.report.evidenceChecks.length > 0 && (
                       <div className="space-y-1 font-mono text-[11px] text-muted-foreground">
                         {detail.report.evidenceChecks.map((chk, i) => (
-                          <div key={i} className="flex items-center gap-2">
-                            <span>{chk.ok ? '✓' : '✗'}</span>
-                            <span className="font-semibold text-foreground">{chk.name}:</span>
-                            <span className="truncate">{chk.command}</span>
+                          <div
+                            key={i}
+                            className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1"
+                          >
+                            <span aria-hidden="true">{chk.ok ? '✓' : '✗'}</span>
+                            <span className="sr-only">
+                              {chk.ok
+                                ? t('activity:chimeraReport.checkPassed')
+                                : t('activity:chimeraReport.checkFailed')}
+                            </span>
+                            <span className="wrap-anywhere font-semibold text-foreground">
+                              {chk.name}
+                            </span>
+                            <code className="col-start-2 block min-w-0 wrap-anywhere whitespace-pre-wrap">
+                              {chk.command}
+                            </code>
                           </div>
                         ))}
                       </div>
@@ -944,7 +992,7 @@ export function ChimeraReviewsView() {
             </div>
 
             {/* Right Area: Event Journal & Timeline */}
-            <div className="w-full min-w-0 lg:w-80 border-t lg:border-t-0 lg:border-l border-border bg-card/30 shrink-0 lg:overflow-y-auto p-4 space-y-4">
+            <div className="w-full min-w-0 shrink-0 space-y-4 border-t border-border bg-card/30 p-4 xl:w-80 xl:overflow-y-auto xl:border-t-0 xl:border-l">
               <div className="flex items-center gap-2 border-b border-border pb-3">
                 <History className="h-4 w-4 text-primary" />
                 <h3 className="text-sm font-bold">Activity Journal</h3>
@@ -1020,12 +1068,19 @@ export function ChimeraReviewsView() {
             </div>
           </div>
         ) : detailLoading ? (
-          <div className="flex flex-1 items-center justify-center gap-2 p-8 text-sm text-muted-foreground">
+          <div
+            role="status"
+            className="flex flex-1 items-center justify-center gap-2 p-8 text-sm text-muted-foreground"
+          >
             <Loader2 className="h-4 w-4 animate-spin" />
             Loading report details…
           </div>
+        ) : selectedReportId ? (
+          <p role={error ? 'alert' : 'status'} className="p-4 text-sm text-muted-foreground">
+            {error || t('activity:chimeraReport.detailUnavailable')}
+          </p>
         ) : (
-          <div className="flex flex-1 items-center justify-center p-8">
+          <div className="hidden flex-1 items-center justify-center p-8 md:flex">
             <EmptyState
               icon={<ShieldAlert className="h-12 w-12 text-muted-foreground/40" />}
               title={t('activity:chimeraReport.selectReportTitle', {

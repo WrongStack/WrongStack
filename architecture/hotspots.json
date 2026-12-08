@@ -175,12 +175,16 @@
       "relativeImports": 2
     },
     "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx": {
-      "lines": 741,
+      "lines": 763,
       "relativeImports": 6
     },
     "packages/project-surfaces/src/atlas/codemap-model.ts": {
       "lines": 1118,
       "relativeImports": 0
+    },
+    "packages/project-surfaces/src/diagnostics/DebugDashboard.tsx": {
+      "lines": 707,
+      "relativeImports": 6
     },
     "packages/project-surfaces/src/office/campus/CampusStationContent.tsx": {
       "lines": 731,
@@ -279,8 +283,8 @@
       "relativeImports": 12
     },
     "packages/vibeui/src/components/provider-manager.tsx": {
-      "lines": 740,
-      "relativeImports": 7
+      "lines": 853,
+      "relativeImports": 8
     },
     "packages/vibeui/src/components/resource-hub.tsx": {
       "lines": 800,
@@ -291,7 +295,7 @@
       "relativeImports": 8
     },
     "packages/webui/src/components/ChimeraReviewsView.tsx": {
-      "lines": 1042,
+      "lines": 1097,
       "relativeImports": 3
     },
     "packages/webui/src/components/ChronicleDashboard.tsx": {
@@ -299,11 +303,11 @@
       "relativeImports": 5
     },
     "packages/webui/src/components/DesignGalleryView.tsx": {
-      "lines": 848,
+      "lines": 858,
       "relativeImports": 0
     },
     "packages/webui/src/components/SettingsPanel/index.tsx": {
-      "lines": 734,
+      "lines": 735,
       "relativeImports": 25
     },
     "packages/webui/src/components/ToolResult.tsx": {

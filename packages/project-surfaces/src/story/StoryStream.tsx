@@ -80,14 +80,14 @@ export function StoryStream({
         </span>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        <label className="flex min-w-40 flex-1 items-center gap-2 rounded-lg border px-3">
-          <Search size={14} />
+        <label className="flex min-w-40 flex-1 items-center gap-2 rounded-lg border px-3 focus-within:ring-2 focus-within:ring-ring pointer-coarse:min-h-11">
+          <Search size={14} className="shrink-0" aria-hidden="true" />
           <input
             aria-label={t('activity:story.searchEventsLabel')}
             value={search}
             onChange={(event) => onSearch(event.target.value)}
             placeholder={t('activity:story.searchPlaceholder')}
-            className="w-full bg-transparent py-2 text-xs outline-none"
+            className="w-full min-w-0 bg-transparent py-2 text-xs outline-none pointer-coarse:text-base"
           />
         </label>
         <select
@@ -136,8 +136,9 @@ export function StoryStream({
             <li key={event.id}>
               <button
                 type="button"
+                aria-pressed={selectedId === event.id}
                 onClick={() => onSelect(event)}
-                className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-muted/50 ${selectedId === event.id ? 'border-info/50 bg-info/5' : 'border-transparent'}`}
+                className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-ring ${selectedId === event.id ? 'border-info/50 bg-info/5' : 'border-transparent'}`}
               >
                 <span
                   className="mt-1 rounded-lg p-2"
@@ -149,7 +150,7 @@ export function StoryStream({
                   <Icon size={14} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{event.title}</span>
+                  <span className="block wrap-anywhere text-sm font-medium">{event.title}</span>
                   <span className="mt-1 block truncate text-xs text-muted-foreground">
                     {story.actors.find((lane) => lane.id === event.actor)?.name ?? event.actor} ·{' '}
                     {event.detail.split('\n')[0]}

@@ -71,6 +71,7 @@ export function SessionStoryView() {
   >('overview');
   const [motion, setMotion] = useState(true);
   const contextTarget = useRef<HTMLElement>(null);
+  const pendingContextFocus = useRef(false);
   const contextRequested = contextRequest.requested;
   const stats = useMemo(() => storyStats(story, projectRoot), [story, projectRoot]);
   const models = useMemo(() => sessionModelStats(story), [story]);
@@ -87,12 +88,14 @@ export function SessionStoryView() {
   }, [sessionId]);
   useEffect(() => {
     if (!contextRequested) return;
+    pendingContextFocus.current = true;
     contextRequest.clear();
     setTab('context');
     setPlaying(false);
   }, [contextRequested]);
   useEffect(() => {
-    if (tab !== 'context') return;
+    if (tab !== 'context' || !pendingContextFocus.current) return;
+    pendingContextFocus.current = false;
     contextTarget.current?.scrollIntoView?.({ block: 'start' });
     contextTarget.current?.focus({ preventScroll: true });
   }, [tab, contextRequested]);
@@ -278,7 +281,7 @@ export function SessionStoryView() {
                   setPlaying(false);
                   document.getElementById(`story-tab-${values[next]}`)?.focus();
                 }}
-                className={`shrink-0 rounded-xl px-4 py-2 text-sm capitalize transition-colors ${tab === value ? 'bg-info/15 font-semibold text-info' : 'text-muted-foreground hover:bg-muted'}`}
+                className={`shrink-0 rounded-xl px-3 py-2 text-sm capitalize transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11 sm:px-4 ${tab === value ? 'bg-info/15 font-semibold text-info' : 'text-muted-foreground hover:bg-muted'}`}
               >
                 {t(
                   (
@@ -301,7 +304,7 @@ export function SessionStoryView() {
           role="tabpanel"
           id={`story-panel-${tab}`}
           aria-labelledby={`story-tab-${tab}`}
-          className="space-y-5"
+          className="min-w-0 space-y-5"
         >
           {/* An engine without Chronicle is a known limit, not a failed read: a note, not an alarm. */}
           {history.error && !feed.supportsChronicle() && (
@@ -488,7 +491,7 @@ export function SessionStoryView() {
             <div
               className={
                 tab === 'timeline'
-                  ? 'grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.6fr)]'
+                  ? 'grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.6fr)]'
                   : ''
               }
             >
@@ -518,18 +521,22 @@ export function SessionStoryView() {
                 />
               )}
               <aside
-                className={tab === 'team' ? 'grid items-start gap-5 md:grid-cols-2' : 'space-y-5'}
+                className={
+                  tab === 'team'
+                    ? 'grid min-w-0 items-start gap-5 md:grid-cols-2'
+                    : 'min-w-0 space-y-5'
+                }
               >
                 {story.actors.length > 0 && (
                   <TeamConstellation actors={story.actors} selected={actor} onSelect={setActor} />
                 )}
                 {selectedActor && (
                   <section className="rounded-2xl border bg-card p-4">
-                    <h2 className="font-semibold">{selectedActor.name}</h2>
-                    <p className="mt-2 text-xs text-muted-foreground">
+                    <h2 className="wrap-anywhere font-semibold">{selectedActor.name}</h2>
+                    <p className="mt-2 wrap-anywhere text-xs text-muted-foreground">
                       {[selectedActor.model, selectedActor.status].filter(Boolean).join(' · ')}
                     </p>
-                    <p className="mt-3 whitespace-pre-wrap break-words text-sm">
+                    <p className="mt-3 wrap-anywhere whitespace-pre-wrap text-sm">
                       {selectedActor.task || t('activity:story.noAssignment')}
                     </p>
                   </section>
@@ -538,11 +545,11 @@ export function SessionStoryView() {
                   <h2 className="font-semibold">{t('activity:story.eventEvidence')}</h2>
                   {selected ? (
                     <div className="mt-4 space-y-3">
-                      <p className="break-words text-sm font-medium">{selected.title}</p>
+                      <p className="wrap-anywhere text-sm font-medium">{selected.title}</p>
                       <p className="text-xs text-muted-foreground">
                         {new Date(selected.at).toLocaleString(displayLocale())} · {selected.kind}
                       </p>
-                      <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-muted/40 p-3 text-xs">
+                      <pre className="max-h-72 overflow-auto wrap-anywhere whitespace-pre-wrap rounded-xl bg-muted/40 p-3 text-xs">
                         {selected.detail}
                       </pre>
                       {selected.raw && (
@@ -550,7 +557,7 @@ export function SessionStoryView() {
                           <summary className="cursor-pointer text-xs text-muted-foreground">
                             {t('activity:story.recordedMetadata')}
                           </summary>
-                          <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words text-[11px]">
+                          <pre className="mt-2 max-h-80 overflow-auto wrap-anywhere whitespace-pre-wrap text-[11px]">
                             {JSON.stringify(selected.raw, null, 2)}
                           </pre>
                         </details>

@@ -89,14 +89,19 @@ export function MemoryManager({
 
   if (state.loadError && state.memories.length === 0) {
     return (
-      <div className="flex h-full min-h-0 items-center justify-center bg-background p-6">
-        <div className="max-w-md border border-destructive/35 bg-card p-6 ws-dialog">
+      <div className="flex h-full min-h-0 overflow-y-auto bg-background p-4 sm:p-6">
+        <div
+          role="alert"
+          className="ws-dialog m-auto w-full max-w-md min-w-0 border border-destructive/35 bg-card p-4 sm:p-6"
+        >
           <span className="flex size-11 items-center justify-center border border-destructive/35 bg-destructive/10 text-destructive">
             <AlertTriangle className="size-5" />
           </span>
           <h2 className="mt-4 text-lg font-bold">{t('activity:memoryManager.storeUnavailable')}</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">{state.loadError}</p>
-          <div className="mt-5 flex gap-2">
+          <p className="mt-2 wrap-anywhere text-sm leading-6 text-muted-foreground">
+            {state.loadError}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
             <Button onClick={state.loadMemories}>
               <RefreshCw className="size-4" /> {t('common:action.retry')}
             </Button>
@@ -129,7 +134,10 @@ export function MemoryManager({
       />
 
       {(state.notice || state.loadError || state.mutationError || state.resolveError) && (
-        <div className="shrink-0 border-b border-border/70 px-4 py-2" aria-live="polite">
+        <div
+          className="max-h-28 shrink-0 overflow-y-auto wrap-anywhere border-b border-border/70 px-4 py-2"
+          aria-live="polite"
+        >
           {state.notice && (
             <div role="status" className="flex items-center gap-2 text-xs text-success">
               <Check className="size-3.5" /> {state.notice}

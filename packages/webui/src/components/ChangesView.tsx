@@ -112,7 +112,10 @@ export function ChangesView({ className }: { className?: string }) {
               <div className="text-[10px] font-semibold uppercase text-muted-foreground">
                 {t('activity:changesView.sourceControl')}
               </div>
-              <div className="truncate font-mono text-xs text-foreground" title={selectedPath}>
+              <div
+                className="max-h-20 overflow-y-auto wrap-anywhere font-mono text-xs text-foreground"
+                title={selectedPath}
+              >
                 {selectedPath}
               </div>
             </div>
@@ -192,6 +195,7 @@ export function ChangesView({ className }: { className?: string }) {
               <div className="flex items-center gap-1">
                 <button
                   type="button"
+                  aria-pressed={mode === 'unified'}
                   onClick={() => setMode('unified')}
                   title={t('activity:changes.unifiedTitle')}
                   className={cn(
@@ -205,6 +209,7 @@ export function ChangesView({ className }: { className?: string }) {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={mode === 'edit'}
                   onClick={() => setMode('edit')}
                   title={t('activity:changes.editTitle')}
                   className={cn(
@@ -239,8 +244,13 @@ export function ChangesView({ className }: { className?: string }) {
               </div>
             )
           ) : diff.error ? (
-            <div className="flex min-h-0 flex-1 items-center justify-center text-sm text-destructive">
-              {diff.error}
+            <div className="flex min-h-0 flex-1 overflow-y-auto p-4">
+              <p
+                role="alert"
+                className="m-auto w-full max-w-prose wrap-anywhere text-center text-sm text-destructive"
+              >
+                {diff.error}
+              </p>
             </div>
           ) : diff.image ? (
             <ImageDiffView key={diff.path} image={diff.image} path={diff.path} />

@@ -9,6 +9,7 @@
  *   3) WebUI   — browser-based project UI (port 3456 by default)
  *   4) VibeUI  — focused coding workspace (port 3476 by default)
  *   5) HQ      — project-independent HQ dashboard (port 3499)
+ *   6) Desktop — open or install the native application
  *
  * It returns either:
  *   - `null`         — caller should fall through to the historical
@@ -30,6 +31,7 @@
  * or session — those are owned by the post-boot phase.
  */
 import * as fs from 'node:fs/promises';
+import { isIPv6 } from 'node:net';
 import type { LaunchMenuChoice } from '@wrongstack/contracts/types';
 import { atomicWrite, color, isStdinTTY, withFileLock } from '@wrongstack/core/utils';
 import { HQ_CLI_DEFAULT_HOST } from '@wrongstack/hq';
@@ -39,22 +41,19 @@ import { launchBannerLines } from './launch-banner.js';
 import { promptModeArrow } from './launch-menu-arrow.js';
 import type { LaunchMenuMode, NetworkLaunchMode, RunLaunchMenuDeps } from './launch-menu-types.js';
 import { DEFAULT_PORTS, MENU_TIMEOUT_MS, MODE_OPTIONS } from './launch-menu-types.js';
+import { detectLaunchTailscale, type LaunchTailscale } from './launch-tailscale.js';
 
 /** Resolved menu result — the caller must act on this, not re-derive. */
-interface LaunchMenuResult extends LaunchMenuChoice {
-  /**
-   * True when the user typed `q` (or pressed Ctrl+C) at any prompt.
-   * Caller should exit gracefully with code 0.
-   */
-  cancelled: boolean;
-}
+type LaunchMenuResult =
+  | (LaunchMenuChoice & { cancelled: boolean })
+  | { mode: 'desktop'; action: 'open' | 'install'; cancelled: boolean; port?: never; host?: never };
 
 const DEFAULT_HOST = '127.0.0.1';
 /** Shared with the other HQ entry points so the two cannot drift apart. */
 const HQ_DEFAULT_HOST = HQ_CLI_DEFAULT_HOST;
 
 function bindsPort(mode: LaunchMenuMode): mode is NetworkLaunchMode {
-  return mode !== 'tui' && mode !== 'repl' && mode !== 'tui-repl';
+  return mode === 'webui' || mode === 'vibeui' || mode === 'hq';
 }
 
 function defaultHostFor(mode: NetworkLaunchMode): string {
@@ -139,21 +138,35 @@ export async function runLaunchMenu(deps: RunLaunchMenuDeps): Promise<LaunchMenu
   }
 
   renderer.write(`\n  ${color.amber('?')} Choose how to run WrongStack:\n\n`);
+  const locateDesktop =
+    deps.locateDesktop ?? (await import('../subcommands/handlers/desktop.js')).locateDesktopForMenu;
+  const desktop = locateDesktop();
+  const desktopHint =
+    desktop.status === 'found'
+      ? desktop.install.source === 'installed'
+        ? 'installed · open the app'
+        : 'available · open the app'
+      : desktop.status === 'engine-missing'
+        ? 'installation incomplete · repair'
+        : 'not installed · install the app';
+  const options = MODE_OPTIONS.map((item) =>
+    item.mode === 'desktop' ? { ...item, hint: desktopHint } : item,
+  );
 
   // Preferred path: raw-mode arrow-key selector. Falls back to the
   // numbered readline prompt when raw mode is unavailable (piped stdin,
   // tests, exotic terminals) — the two paths MUST stay behaviorally
   // equivalent: same options, same timeout default, same cancel keys.
-  const arrowPick = await promptModeArrow(deps);
+  const arrowPick = await promptModeArrow(deps, options);
 
-  let choice: LaunchMenuChoice;
+  let mode: LaunchMenuMode;
   if (arrowPick) {
     if (arrowPick.cancelled) {
       return { mode: 'tui', cancelled: true };
     }
-    choice = { mode: arrowPick.mode };
+    mode = arrowPick.mode;
   } else {
-    for (const opt of MODE_OPTIONS) {
+    for (const opt of options) {
       renderer.write(
         `    ${color.bold(String(opt.key))}) ${opt.icon}  ${color.bold(opt.label)}  ${color.dim(opt.hint)}\n`,
       );
@@ -176,15 +189,30 @@ export async function runLaunchMenu(deps: RunLaunchMenuDeps): Promise<LaunchMenu
     const picked = MODE_OPTIONS.find((o) => String(o.key) === answer || o.mode === answer);
     // Anything unrecognized falls back to the first option (TUI),
     // matching the timeout default — the menu is best-effort.
-    choice = picked ? { mode: picked.mode } : { mode: 'tui' };
+    mode = picked?.mode ?? 'tui';
   }
 
+  if (mode === 'desktop') {
+    if (desktop.status === 'found') return { mode, action: 'open', cancelled: false };
+    const answer = (
+      await reader.readLine(
+        `  ${color.amber('?')} ${desktop.status === 'engine-missing' ? 'Repair' : 'Install'} and open WrongStack Desktop? ${color.dim('[y/N]')} `,
+        { timeoutMs: MENU_TIMEOUT_MS, defaultAnswer: 'n' },
+      )
+    ).trim();
+    return { mode, action: 'install', cancelled: !/^y(?:es)?$/i.test(answer) };
+  }
+
+  const choice: LaunchMenuChoice = { mode };
   // For modes that bind a port/host, ask once and persist the answer.
-  if (bindsPort(choice.mode)) {
-    const port = await promptPort(deps, ports[choice.mode]);
+  if (bindsPort(mode)) {
+    const port = await promptPort(deps, ports[mode]);
+    if (port === null) return { mode, cancelled: true };
     choice.port = port;
-    const defaultHost = defaultHostFor(choice.mode);
-    const host = await promptHost(deps, defaultHost);
+    const defaultHost = defaultHostFor(mode);
+    const tailscale = await (deps.detectTailscale ?? detectLaunchTailscale)();
+    const host = await promptHost(deps, defaultHost, port, tailscale);
+    if (host === null) return { mode, cancelled: true };
     if (host !== defaultHost) choice.host = host;
   }
 
@@ -253,7 +281,7 @@ async function promptSummaryGate(
  * invalid input, re-prompts until the user quits or supplies a valid
  * integer (capped at a small bounded retry to keep the menu snappy).
  */
-async function promptPort(deps: RunLaunchMenuDeps, defaultPort: number): Promise<number> {
+async function promptPort(deps: RunLaunchMenuDeps, defaultPort: number): Promise<number | null> {
   const { renderer, reader } = deps;
   const maxRetries = 3;
   for (let attempt = 0; attempt < maxRetries; attempt++) {
@@ -265,7 +293,7 @@ async function promptPort(deps: RunLaunchMenuDeps, defaultPort: number): Promise
     ).trim();
 
     if (answer === '' || answer === '\n') return defaultPort;
-    if (answer === 'q' || answer === 'quit') return defaultPort;
+    if (answer.toLowerCase() === 'q' || answer.toLowerCase() === 'quit') return null;
 
     const parsed = /^\d+$/.test(answer) ? Number(answer) : Number.NaN;
     if (Number.isFinite(parsed) && parsed > 0 && parsed < 65536) {
@@ -283,20 +311,63 @@ async function promptPort(deps: RunLaunchMenuDeps, defaultPort: number): Promise
  * — node's `net.createServer().listen(port, host)` will surface any
  * DNS failure at bind time.
  */
-async function promptHost(deps: RunLaunchMenuDeps, defaultHost: string): Promise<string> {
+async function promptHost(
+  deps: RunLaunchMenuDeps,
+  defaultHost: string,
+  port: number,
+  tailscale: LaunchTailscale,
+): Promise<string | null> {
   const { renderer, reader } = deps;
-  renderer.write(
-    `  ${color.dim('ℹ')} Press Enter to bind to ${color.bold(defaultHost)}${defaultHost === HQ_DEFAULT_HOST ? ' (all interfaces)' : ' (loopback)'}.\n`,
-  );
-  const answer = (
-    await reader.readLine(
-      `  ${color.amber('?')} Host ${color.dim(`[${defaultHost}]`)} ${color.dim('(Enter = default, q = cancel)')} `,
-      { timeoutMs: PORT_TIMEOUT_MS, defaultAnswer: '' },
-    )
-  ).trim();
+  const tailscaleAddress = tailscale.bindAddress;
+  if (tailscale.state === 'connected') {
+    renderer.write(
+      `  Tailscale connected${tailscale.addresses.length ? ` · ${tailscale.addresses.join(' · ')}` : ''}\n`,
+    );
+  } else if (tailscale.state === 'unverified') {
+    renderer.write(`  Tailscale interface detected · connection unverified\n`);
+  } else {
+    renderer.write(
+      `  Tailscale ${tailscale.state === 'disconnected' ? 'disconnected' : 'not detected'}\n`,
+    );
+  }
+  renderer.write(`    1) This machine only (${DEFAULT_HOST})\n`);
+  renderer.write(`    2) All interfaces (0.0.0.0) · LAN and any connected Tailscale peers\n`);
+  if (tailscaleAddress) {
+    const authority = isIPv6(tailscaleAddress) ? `[${tailscaleAddress}]` : tailscaleAddress;
+    renderer.write(`    3) Tailscale only (${tailscaleAddress}) · http://${authority}:${port}\n`);
+  } else if (tailscale.state === 'connected') {
+    renderer.write(`    No local Tailscale address is available to bind.\n`);
+  }
 
-  if (answer === '' || answer === 'q' || answer === 'quit') return defaultHost;
-  return answer;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const answer = (
+      await reader.readLine(
+        `  ${color.amber('?')} Host ${color.dim(`[${defaultHost}]`)} ${color.dim('(option, IP or hostname, q to cancel)')} `,
+        { timeoutMs: PORT_TIMEOUT_MS, defaultAnswer: '' },
+      )
+    ).trim();
+    switch (answer.toLowerCase()) {
+      case '':
+        return defaultHost;
+      case 'q':
+      case 'quit':
+        return null;
+      case '1':
+        return DEFAULT_HOST;
+      case '2':
+        return '0.0.0.0';
+      case '3':
+      case 'tailscale':
+        if (tailscaleAddress) return tailscaleAddress;
+        renderer.writeWarning(
+          '  No Tailscale address is available to bind. Choose another host.\n',
+        );
+        break;
+      default:
+        return answer;
+    }
+  }
+  return null;
 }
 
 /**
@@ -316,7 +387,7 @@ function finalize(choice: LaunchMenuChoice, ports: typeof DEFAULT_PORTS): Launch
   };
 }
 
-function describeMode(mode: LaunchMenuMode): string {
+function describeMode(mode: LaunchMenuChoice['mode']): string {
   switch (mode) {
     case 'tui':
       return 'TUI';
@@ -358,7 +429,10 @@ function describeMode(mode: LaunchMenuMode): string {
  * so unit tests can pin the transformation down without mocking
  * readers or renderers.
  */
-export function applyLaunchMenuToArgv(argv: string[], result: LaunchMenuResult): string[] {
+export function applyLaunchMenuToArgv(
+  argv: string[],
+  result: LaunchMenuChoice & { cancelled: boolean },
+): string[] {
   if (result.cancelled) return argv;
   const out = [...argv];
   switch (result.mode) {
@@ -406,7 +480,7 @@ export function applyLaunchMenuToArgv(argv: string[], result: LaunchMenuResult):
  * than a value that would crash the server.
  */
 export function toPersistedMenuChoice(result: LaunchMenuResult): LaunchMenuChoice | undefined {
-  if (result.cancelled) return undefined;
+  if (result.cancelled || result.mode === 'desktop') return undefined;
   if (result.mode === 'tui' || result.mode === 'repl' || result.mode === 'tui-repl')
     return undefined;
   const port =

@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAppTranslation } from '@/i18n';
 
@@ -11,6 +12,7 @@ export function DeadCodeSelectionBar({
   setVerify,
   applying,
   previewing,
+  previewActionRef,
   selectedCount,
   fixableCount,
   onApply,
@@ -28,6 +30,7 @@ export function DeadCodeSelectionBar({
   setVerify: (value: boolean) => void;
   applying: boolean;
   previewing: boolean;
+  previewActionRef: Ref<HTMLButtonElement>;
   selectedCount: number;
   fixableCount: number;
   onApply: () => void;
@@ -39,7 +42,7 @@ export function DeadCodeSelectionBar({
 }) {
   const { t } = useAppTranslation();
   return (
-    <div className="sticky bottom-0 border-t border-border bg-background/95 px-4 py-2 backdrop-blur sm:px-6">
+    <div className="sticky bottom-0 z-10 border-t border-border bg-background/95 px-4 py-2 backdrop-blur sm:px-6">
       {confirming && hasPlan ? (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span>
@@ -69,8 +72,10 @@ export function DeadCodeSelectionBar({
           </label>
           <div className="ml-auto flex flex-wrap gap-2">
             <Button
+              ref={previewActionRef}
               size="sm"
               variant="outline"
+              className="pointer-coarse:min-h-11"
               onClick={onPreview}
               disabled={previewing || applying || fixableCount === 0}
             >

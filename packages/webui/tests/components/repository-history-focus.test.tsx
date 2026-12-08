@@ -27,6 +27,40 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+it('moves focus from the focused commit and keeps it aligned with the selected revision', () => {
+  render(<RepositoryHistoryView />);
+  const hashes = ['a'.repeat(40), 'b'.repeat(40), 'c'.repeat(40)];
+  act(() =>
+    handlers.get('git.history')?.({
+      payload: {
+        commits: ['Newest revision', 'Middle revision', 'Oldest revision'].map(
+          (subject, index) => ({
+            hash: hashes[index],
+            parents: hashes.slice(index + 1, index + 2),
+            subject,
+            author: 'Ada',
+            email: 'ada@example.test',
+            authoredAt: '2026-09-15T10:00:00Z',
+            refs: [],
+          }),
+        ),
+        refs: [],
+        skip: 0,
+        hasMore: false,
+      },
+    }),
+  );
+  const middle = screen.getByRole('button', { name: /Middle revision/ });
+  const oldest = screen.getByRole('button', { name: /Oldest revision/ });
+  middle.focus();
+  fireEvent.keyDown(middle, { key: 'ArrowDown' });
+  expect(document.activeElement).toBe(oldest);
+  expect(client.getGitCommitDetail).toHaveBeenLastCalledWith(hashes[2]);
+  fireEvent.keyDown(oldest, { key: 'ArrowUp' });
+  expect(document.activeElement).toBe(middle);
+  expect(client.getGitCommitDetail).toHaveBeenLastCalledWith(hashes[1]);
+});
+
 it('restores keyboard focus to the changed file after closing its revision dialog', async () => {
   render(<RepositoryHistoryView />);
   const hash = 'a'.repeat(40);

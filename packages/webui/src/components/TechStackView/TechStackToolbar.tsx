@@ -7,9 +7,9 @@
 import { FilterX, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { ecosystemLabel, statusMeta } from './shared';
-import { useAppTranslation } from '@/i18n';
 
 export type DependencySort = 'attention' | 'name' | 'drift';
 
@@ -98,7 +98,7 @@ export function TechStackToolbar({
         )}
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <div>
           <label className="sr-only" htmlFor="techstack-ecosystem-filter">
             {t('activity:techStack.filterByEcosystem')}
@@ -135,7 +135,7 @@ export function TechStackToolbar({
             ))}
           </select>
         </div>
-        <div>
+        <div className="col-span-2 sm:col-span-1">
           <label className="sr-only" htmlFor="techstack-sort">
             {t('activity:techStack.sortDependencies')}
           </label>

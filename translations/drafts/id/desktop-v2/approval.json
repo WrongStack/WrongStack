@@ -1,0 +1,48 @@
+{
+  "approval": {
+    "label": "Persetujuan untuk {{tool}}",
+    "eyebrow": "PERSETUJUAN DIPERLUKAN",
+    "review": "Tinjau tindakan alat ini sebelum mengizinkannya berjalan.",
+    "risk": {
+      "destructive": "Destruktif",
+      "safe": "Aman",
+      "standard": "Standar"
+    },
+    "rule": "Aturan pengguna mewajibkan konfirmasi ini. Aturan izin yang diingat tidak dapat mengesampingkannya.",
+    "window": "Waktu untuk memutuskan: {{time}}",
+    "waitingDecision": "Menunggu keputusan mesin…",
+    "commandLabel": "Perintah yang akan dijalankan",
+    "command": "Perintah",
+    "diffLabel": "Suntingan berkas yang diusulkan",
+    "diff": "Suntingan yang diusulkan",
+    "file": "Berkas",
+    "args": "Argumen alat",
+    "pattern": "Subjek pencocokan",
+    "remember": "Ingat persetujuan untuk",
+    "scopeLabel": "Cakupan persetujuan yang diingat",
+    "scope": {
+      "exact": "Hanya permintaan yang persis sama",
+      "command": "Berkas yang dapat dijalankan ini dengan argumen apa pun",
+      "tool": "Semua permintaan untuk {{tool}}"
+    },
+    "saved": "Jika memungkinkan, persetujuan disimpan selama 24 jam. Operasi yang dilindungi mungkin tetap memerlukan konfirmasi.",
+    "notConfirmed": "Mesin belum mengonfirmasi keputusan ini. Periksa koneksi sebelum mencoba lagi.",
+    "sending": "Mengirim keputusan; menunggu tanggapan mesin…",
+    "hint": "“Tolak” menghentikan permintaan ini dan percobaan ulang yang identik dalam sesi ini. “Ingat penolakan” memblokirnya mulai sekarang; pilihan di atas menentukan cakupan persetujuan yang diingat.",
+    "rememberDenialTitle": "Tolak permintaan ini dan permintaan berikutnya yang cocok dengan subjek yang ditampilkan",
+    "rememberDenial": "Ingat penolakan",
+    "denyTitle": "Tolak permintaan ini dan percobaan ulang yang identik dalam sesi ini",
+    "deny": "Tolak",
+    "allowRemember": "Izinkan dan ingat",
+    "allowOnce": "Izinkan sekali",
+    "ask": {
+      "command": "Izinkan menjalankan perintah?",
+      "edit": "Izinkan menyunting berkas?",
+      "write": "Izinkan menulis berkas?",
+      "web": "Izinkan permintaan web?",
+      "tool": "Izinkan {{tool}}?"
+    },
+    "details": "Perincian",
+    "shortcuts": "Y: izinkan sekali · N: tolak"
+  }
+}

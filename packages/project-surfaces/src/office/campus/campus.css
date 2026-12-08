@@ -2,6 +2,7 @@
 .campus {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   width: 100%;
   height: 100%;
@@ -14,6 +15,7 @@
 .campus-header,
 .campus-dock {
   display: flex;
+  min-width: 0;
   align-items: center;
   background: hsl(var(--card));
   color: hsl(var(--foreground));
@@ -97,6 +99,7 @@
   position: relative;
   z-index: 4;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 0.25rem;
   padding: 0.22rem 0.4rem;
   border-top: 1px solid hsl(var(--border));
@@ -115,6 +118,17 @@
   font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.campus-dock-button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  .campus-dock-button {
+    min-height: 2.75rem;
+  }
 }
 
 .campus-dock-button > svg,
@@ -196,11 +210,9 @@
 .campus-inspector-header h3 {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   font-size: 0.85rem;
   font-weight: 700;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .campus-inspector-body {

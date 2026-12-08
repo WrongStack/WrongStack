@@ -80,9 +80,10 @@ function FileRow({
     >
       <button
         type="button"
+        aria-pressed={active}
         onClick={onSelect}
         title={file.path}
-        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left focus-visible:outline-ring pointer-coarse:min-h-8"
       >
         <span className={cn('w-3.5 shrink-0 text-center font-mono font-bold', meta?.cls)}>
           {meta?.label}
@@ -101,8 +102,7 @@ function FileRow({
         </span>
       </button>
 
-      {/* Row quick actions on hover */}
-      <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
         {file.staged ? (
           onUnstage && (
             <button
@@ -112,7 +112,7 @@ function FileRow({
                 onUnstage();
               }}
               title={t('activity:changes.unstageTitle')}
-              className="h-5 w-5 inline-flex items-center justify-center rounded hover:bg-background/80 text-muted-foreground hover:text-foreground"
+              className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-background/80 hover:text-foreground focus-visible:outline-ring pointer-coarse:size-8"
             >
               <Minus className="h-3 w-3" />
             </button>
@@ -127,7 +127,7 @@ function FileRow({
                   onStage();
                 }}
                 title={t('activity:changes.stageTitle')}
-                className="h-5 w-5 inline-flex items-center justify-center rounded hover:bg-background/80 text-muted-foreground hover:text-foreground"
+                className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-background/80 hover:text-foreground focus-visible:outline-ring pointer-coarse:size-8"
               >
                 <Plus className="h-3 w-3" />
               </button>
@@ -153,7 +153,7 @@ function FileRow({
                   }
                 }}
                 title={t('activity:changes.discardTitle')}
-                className="h-5 w-5 inline-flex items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+                className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-ring pointer-coarse:size-8"
               >
                 <Undo2 className="h-3 w-3" />
               </button>

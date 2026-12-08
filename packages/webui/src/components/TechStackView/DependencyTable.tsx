@@ -9,8 +9,10 @@
 
 import { VList } from 'virtua';
 import { usePagination } from '@/hooks/usePagination';
-import type { TechStackDependency } from '@/stores';
+import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
+import type { TechStackDependency } from '@/stores';
+import { Pagination } from '../ui/pagination';
 import {
   Badge,
   coverageMeta,
@@ -20,15 +22,13 @@ import {
   statusMeta,
   versionDrift,
 } from './shared';
-import { Pagination } from '../ui/pagination';
-import { useAppTranslation } from '@/i18n';
 
 interface DependencyTableProps {
   dependencies: readonly TechStackDependency[];
   selectedId: string | null;
   hasDependencies: boolean;
   coverageByWorkspaceId?: ReadonlyMap<string, string> | undefined;
-  onSelect: (dependency: TechStackDependency) => void;
+  onSelect: (dependency: TechStackDependency, trigger: HTMLButtonElement) => void;
 }
 
 const GRID = 'grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.6fr)_minmax(0,1.1fr)] gap-2';
@@ -102,7 +102,7 @@ function DependencyRow({
   dependency: TechStackDependency;
   selected: boolean;
   coverage: string | undefined;
-  onSelect: (dependency: TechStackDependency) => void;
+  onSelect: DependencyTableProps['onSelect'];
 }) {
   const { t } = useAppTranslation();
   const meta = statusMeta(dependency.status);
@@ -113,11 +113,11 @@ function DependencyRow({
   return (
     <button
       type="button"
-      onClick={() => onSelect(dependency)}
+      onClick={(event) => onSelect(dependency, event.currentTarget)}
       aria-current={selected}
       className={cn(
         GRID,
-        'w-full items-center border-b border-border/40 px-3 py-2 text-left transition-colors hover:bg-accent/40',
+        'w-full items-center border-b border-border/40 px-3 py-2 text-left transition-colors hover:bg-accent/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11',
         selected && 'bg-accent/60',
       )}
     >

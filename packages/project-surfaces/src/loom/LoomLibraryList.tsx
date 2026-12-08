@@ -16,8 +16,8 @@ export function LoomLibraryList({
 }: {
   library: LoomLibraryEntry[];
   selected: string | null;
-  onPick(kind: LoomItemKind, ref: string): void;
-  onImport(): void;
+  onPick(kind: LoomItemKind, ref: string, trigger: HTMLButtonElement): void;
+  onImport(trigger: HTMLButtonElement): void;
 }) {
   const { t } = useAppTranslation('activity');
   const [kind, setKind] = useState<LoomItemKind>('pipeline');
@@ -37,12 +37,16 @@ export function LoomLibraryList({
   }, [library, kind, tier, query]);
   return (
     <div className="flex flex-col gap-2 px-1" data-testid="loom-library">
-      <div className="flex gap-1 text-[11px]">
+      <div className="flex flex-wrap gap-1 text-xs">
         {KINDS.map((k) => (
           <button
             key={k}
             type="button"
-            className={cn('rounded px-1.5 py-0.5', kind === k ? 'bg-accent' : 'hover:bg-accent/60')}
+            aria-pressed={kind === k}
+            className={cn(
+              'rounded px-1.5 py-1 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11',
+              kind === k ? 'bg-accent' : 'hover:bg-accent/60',
+            )}
             onClick={() => setKind(k)}
           >
             {t(`loom.library.kinds.${k}`)}
@@ -50,8 +54,8 @@ export function LoomLibraryList({
         ))}
         <button
           type="button"
-          className="ml-auto flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-accent/60"
-          onClick={onImport}
+          className="ml-auto flex items-center gap-1 rounded px-1.5 py-1 hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
+          onClick={(event) => onImport(event.currentTarget)}
         >
           <Upload className="h-3 w-3" />
           {t('loom.library.import')}
@@ -61,6 +65,7 @@ export function LoomLibraryList({
         <input
           className="h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
           placeholder={t('loom.library.search')}
+          aria-label={t('loom.library.search')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -84,14 +89,17 @@ export function LoomLibraryList({
         <button
           key={entry.ref}
           type="button"
-          onClick={() => onPick(entry.kind, entry.ref)}
+          onClick={(event) => onPick(entry.kind, entry.ref, event.currentTarget)}
+          aria-pressed={selected === entry.ref}
           className={cn(
-            'flex w-full flex-col rounded-md px-2 py-1.5 text-left hover:bg-accent/60',
+            'flex w-full min-w-0 flex-col rounded-md px-2 py-2 text-left hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11',
             selected === entry.ref && 'bg-accent',
           )}
         >
-          <span className="flex items-center gap-1.5 text-sm">
-            <span className="truncate font-medium">{entry.title ?? entry.id}</span>
+          <span className="flex w-full min-w-0 flex-wrap items-start gap-1.5 text-sm">
+            <span className="min-w-0 flex-1 wrap-anywhere font-medium">
+              {entry.title ?? entry.id}
+            </span>
             {entry.trusted === false ? (
               <span className="text-[10px] text-warning">{t('loom.library.untrusted')}</span>
             ) : null}

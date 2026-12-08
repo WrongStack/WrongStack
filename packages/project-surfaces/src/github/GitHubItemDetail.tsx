@@ -4,7 +4,7 @@ import type {
   GitHubPullFile,
 } from '@wrongstack/webui-protocol';
 import { ArrowLeft, ArrowUpRight, Bot, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { useSurfaceHost } from '../host';
 import { useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
@@ -242,6 +242,11 @@ export function GitHubItemDetail({
   const github = useSurfaceHost().github;
   const HandOff = github?.HandOff;
   const [handing, setHanding] = useState<string | null>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const back = backRef.current;
+    if (back?.getClientRects().length) back.focus();
+  }, []);
   const handOff = (intent: AgentIntent) => {
     if (!view?.repository || !item) return;
     const prompt = agentPrompt(intent, view.repository, item.number);
@@ -269,25 +274,32 @@ export function GitHubItemDetail({
   return (
     <article
       aria-label={t('activity:github.detail')}
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain"
     >
-      <div className="flex items-center gap-2 border-b border-border/60 px-4 py-2">
-        <Button variant="ghost" size="sm" onClick={onBack} className="md:hidden">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-3 py-2 sm:px-4">
+        <Button
+          ref={backRef}
+          variant="ghost"
+          size="sm"
+          onClick={onBack}
+          className="pointer-coarse:min-h-11 md:hidden"
+        >
           <ArrowLeft className="h-4 w-4" />
           {t('activity:github.back')}
         </Button>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap justify-end gap-2">
           <Button
             variant="ghost"
             size="sm"
             onClick={state.reload}
             disabled={state.loading}
             aria-label={t('activity:github.refresh')}
+            className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           >
             <RefreshCw className={cn('h-4 w-4', state.loading && 'animate-spin')} />
           </Button>
           {href && (
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" size="sm" className="pointer-coarse:min-h-11" asChild>
               <a href={href} target="_blank" rel="noreferrer">
                 <ArrowUpRight className="h-4 w-4" />
                 {t('activity:github.openOnGitHub')}
@@ -297,7 +309,7 @@ export function GitHubItemDetail({
         </div>
       </div>
       {state.error ? (
-        <p role="alert" className="m-4 break-words text-sm text-destructive">
+        <p role="alert" className="m-4 wrap-anywhere text-sm text-destructive">
           {state.error}
         </p>
       ) : !view ? (
@@ -312,7 +324,7 @@ export function GitHubItemDetail({
         <PendingReviewProvider>
           <div className="space-y-5 p-4">
             <header className="space-y-2">
-              <h2 className="break-words text-lg font-semibold">
+              <h2 className="wrap-anywhere text-lg font-semibold">
                 {item.title}{' '}
                 <span className="font-normal text-muted-foreground">#{item.number}</span>
               </h2>
@@ -322,9 +334,11 @@ export function GitHubItemDetail({
                     {t(`activity:github.state.${status}`)}
                   </span>
                 )}
-                <span>{item.author ?? t('activity:github.unknownAuthor')}</span>
+                <span className="min-w-0 wrap-anywhere">
+                  {item.author ?? t('activity:github.unknownAuthor')}
+                </span>
                 {pull && (
-                  <span className="break-all font-mono">
+                  <span className="min-w-0 wrap-anywhere font-mono">
                     {pull.headRef} → {pull.baseRef}
                   </span>
                 )}
@@ -366,7 +380,7 @@ export function GitHubItemDetail({
             {handing && HandOff && <HandOff prompt={handing} onDone={() => setHanding(null)} />}
             <Section title={t('activity:github.description')}>
               {item.body ? (
-                <p className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-border/60 bg-muted/20 p-3 text-sm">
+                <p className="rounded-lg border border-border/60 bg-muted/20 p-3 wrap-anywhere whitespace-pre-wrap text-sm md:max-h-80 md:overflow-y-auto">
                   {item.body}
                 </p>
               ) : (

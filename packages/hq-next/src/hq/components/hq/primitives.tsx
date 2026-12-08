@@ -25,15 +25,19 @@ export function toneText(tone: HqTone): string {
   return TONE_TEXT[tone];
 }
 
-/** Copy-to-clipboard, flashing a tick. Silently does nothing without a clipboard. */
+/** Copy-to-clipboard with an optional fallback for HTTP or denied clipboard access. */
 export function CopyButton({
   value,
   label = 'Copy',
   className,
+  fallback,
+  onCopyFailure,
 }: {
   value: string;
   label?: string;
   className?: string;
+  fallback?: () => boolean;
+  onCopyFailure?: () => void;
 }): React.ReactElement {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -45,23 +49,33 @@ export function CopyButton({
     [],
   );
 
-  const copy = useCallback(() => {
-    void navigator.clipboard
-      ?.writeText(value)
-      .then(() => {
-        setCopied(true);
-        if (timer.current !== null) clearTimeout(timer.current);
-        timer.current = setTimeout(() => setCopied(false), 1_200);
-      })
-      .catch(() => undefined);
-  }, [value]);
+  const copy = useCallback(async () => {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(value);
+      ok = true;
+    } catch {
+      try {
+        ok = fallback?.() === true;
+      } catch {
+        // A selected value can still be copied manually.
+      }
+    }
+    if (!ok) {
+      onCopyFailure?.();
+      return;
+    }
+    setCopied(true);
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 1_200);
+  }, [fallback, onCopyFailure, value]);
 
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon-sm"
-      onClick={copy}
+      onClick={() => void copy()}
       aria-label={label}
       title={label}
       data-testid="copy-button"

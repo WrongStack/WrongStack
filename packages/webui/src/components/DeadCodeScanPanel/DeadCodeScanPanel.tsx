@@ -15,7 +15,7 @@ import type {
   DeadCodeFinding,
   DeadCodePlan,
 } from '@wrongstack/tools/dead-code';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/Toaster';
 import { Button } from '@/components/ui/button';
 import { useAppTranslation } from '@/i18n';
@@ -57,6 +57,9 @@ export function DeadCodeScanPanel() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const [plan, setPlan] = useState<DeadCodePlan | null>(null);
+  const previewHeadingRef = useRef<HTMLHeadingElement>(null);
+  const previewActionRef = useRef<HTMLButtonElement>(null);
+  const previewFocus = useRef<'heading' | 'action' | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [verify, setVerify] = useState(true);
@@ -161,22 +164,32 @@ export function DeadCodeScanPanel() {
     setConfirming(false);
   };
 
-  const runPreview = useCallback(async () => {
-    if (selectedFixable.length === 0) return;
-    setPreviewing(true);
-    setError(null);
-    try {
-      setPlan(
-        await postJson<DeadCodePlan>('/api/deadcode/preview', {
+  const runPreview = useCallback(
+    async (moveFocus = false) => {
+      if (selectedFixable.length === 0) return;
+      setPreviewing(true);
+      setError(null);
+      try {
+        const next = await postJson<DeadCodePlan>('/api/deadcode/preview', {
           ids: selectedFixable.map((f) => f.id),
-        }),
-      );
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setPreviewing(false);
-    }
-  }, [selectedFixable]);
+        });
+        previewFocus.current = moveFocus ? 'heading' : null;
+        setPlan(next);
+      } catch (err) {
+        setError(errorText(err));
+      } finally {
+        setPreviewing(false);
+      }
+    },
+    [selectedFixable],
+  );
+
+  useLayoutEffect(() => {
+    const target = previewFocus.current;
+    previewFocus.current = null;
+    if (target === 'heading') previewHeadingRef.current?.focus();
+    if (target === 'action') previewActionRef.current?.focus();
+  }, [plan]);
 
   const runApply = useCallback(async () => {
     setApplying(true);
@@ -246,16 +259,16 @@ export function DeadCodeScanPanel() {
   return (
     <div className="flex min-h-full flex-col bg-background text-foreground [overflow-wrap:anywhere]">
       {/* Header */}
-      <div className="ws-page-header border-b border-border">
+      <header className="ws-page-header border-b border-border">
         <PageMotif kind="scan" />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold">{t('activity:deadCode.title')}</h2>
+            <h1>{t('activity:deadCode.title')}</h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {t('activity:deadCode.subtitle')}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <input
               value={scope}
               onChange={(e) => setScope(e.target.value)}
@@ -264,9 +277,9 @@ export function DeadCodeScanPanel() {
               }}
               placeholder={t('activity:deadCode.scopePlaceholder')}
               aria-label={t('activity:deadCode.scopePlaceholder')}
-              className="h-9 w-56 border border-input bg-card px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11 sm:w-56"
             />
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <label className="flex items-center gap-1.5 text-xs text-muted-foreground pointer-coarse:min-h-11">
               <input
                 type="checkbox"
                 checked={includePublicApi}
@@ -274,7 +287,12 @@ export function DeadCodeScanPanel() {
               />
               {t('activity:deadCode.includePublicApi')}
             </label>
-            <Button size="sm" onClick={() => void runScan()} disabled={scanning}>
+            <Button
+              size="sm"
+              className="pointer-coarse:min-h-11"
+              onClick={() => void runScan()}
+              disabled={scanning}
+            >
               {scanning
                 ? t('activity:deadCode.scanning')
                 : report
@@ -283,7 +301,7 @@ export function DeadCodeScanPanel() {
             </Button>
           </div>
         </div>
-      </div>
+      </header>
 
       {error && (
         <div
@@ -383,7 +401,12 @@ export function DeadCodeScanPanel() {
               byId={byId}
               planEdits={planEdits}
               planDeletes={planDeletes}
-              onClose={() => setPlan(null)}
+              headingRef={previewHeadingRef}
+              onClose={() => {
+                previewFocus.current = 'action';
+                setConfirming(false);
+                setPlan(null);
+              }}
             />
           )}
           {/* Backups */}
@@ -407,11 +430,12 @@ export function DeadCodeScanPanel() {
           setVerify={setVerify}
           applying={applying}
           previewing={previewing}
+          previewActionRef={previewActionRef}
           selectedCount={selected.size}
           fixableCount={selectedFixable.length}
           onApply={() => void runApply()}
           onCancelConfirm={() => setConfirming(false)}
-          onPreview={() => void runPreview()}
+          onPreview={() => void runPreview(true)}
           onConfirm={() => {
             if (plan) setConfirming(true);
             else void runPreview().then(() => setConfirming(true));

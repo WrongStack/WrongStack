@@ -1,0 +1,40 @@
+{
+  "session": {
+    "saved": "Đã lưu phiên",
+    "loaded": "Đã tải phiên",
+    "deleted": "Đã xóa phiên"
+  },
+  "error": {
+    "generic": "Đã xảy ra lỗi.",
+    "connectionLost": "Mất kết nối. Đang kết nối lại…",
+    "reconnected": "Đã kết nối lại."
+  },
+  "menu": {
+    "title": "Thông báo",
+    "unreadCount": "{{count}} thông báo chưa đọc",
+    "unreadIndicator": "Dấu hiệu chưa đọc",
+    "allRead": "Không còn thông báo chưa đọc",
+    "markAllRead": "Đánh dấu tất cả là đã đọc",
+    "clearAll": "Xóa tất cả",
+    "tabAll": "Tất cả",
+    "tabUnread": "Chưa đọc",
+    "filterType": "Hiển thị",
+    "filterImportant": "Cảnh báo và lỗi",
+    "filterAll": "Mọi loại",
+    "filterErrors": "Lỗi",
+    "filterWarnings": "Cảnh báo",
+    "filterSuccess": "Thành công",
+    "filterInfo": "Thông tin",
+    "emptyFiltered": "Không có thông báo phù hợp",
+    "emptyFilteredHint": "Chọn loại khác để xem thêm thông báo.",
+    "empty": "Không có thông báo",
+    "emptyHint": "Thông báo nổi và thông báo hệ thống sẽ xuất hiện ở đây.",
+    "markAsRead": "Đánh dấu là đã đọc",
+    "remove": "Xóa thông báo",
+    "justNow": "Vừa xong",
+    "secondsAgo": "{{count}} giây trước",
+    "minutesAgo": "{{count}} phút trước",
+    "hoursAgo": "{{count}} giờ trước",
+    "daysAgo": "{{count}} ngày trước"
+  }
+}

@@ -4,6 +4,7 @@ import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
 
 interface ChimeraReviewsHeaderProps {
+  className?: string;
   sessionList: string[];
   filterSessionId: string;
   setFilterSessionId: (sessionId: string) => void;
@@ -17,6 +18,7 @@ interface ChimeraReviewsHeaderProps {
 
 /** Title plus the session / lifecycle / search filters of the Chimera hub. */
 export function ChimeraReviewsHeader({
+  className,
   sessionList,
   filterSessionId,
   setFilterSessionId,
@@ -29,7 +31,12 @@ export function ChimeraReviewsHeader({
 }: ChimeraReviewsHeaderProps) {
   const { t } = useAppTranslation();
   return (
-    <div className="ws-page-header flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border">
+    <header
+      className={cn(
+        'ws-page-header flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border',
+        className,
+      )}
+    >
       <PageMotif kind="scan" />
       <div className="flex items-center gap-2">
         <span className="ws-page-icon" aria-hidden>
@@ -102,6 +109,6 @@ export function ChimeraReviewsHeader({
           <span className="hidden sm:inline">Refresh</span>
         </button>
       </div>
-    </div>
+    </header>
   );
 }

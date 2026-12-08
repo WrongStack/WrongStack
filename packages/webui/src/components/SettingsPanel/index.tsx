@@ -548,6 +548,7 @@ export function SettingsPanel() {
             value={settingsActiveTab}
             onValueChange={selectTab}
             orientation="vertical"
+            activationMode="manual"
             className="grid items-start gap-4 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-6"
           >
             <SettingsNavigation tabs={TABS} activeTab={settingsActiveTab} onSelect={selectTab} />

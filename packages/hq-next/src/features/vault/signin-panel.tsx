@@ -9,6 +9,7 @@
  * sign-in opens the provider's page; when HQ is on another machine its
  * loopback callback cannot be reached, so the redirected URL is pasted here.
  */
+import { CopyButton } from '@hq/components/hq/primitives';
 import {
   cancelVaultSignIn,
   fetchVaultSignIn,
@@ -20,9 +21,9 @@ import {
 } from '@hq/data/vault-api';
 import { ExternalLink, LogIn, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
-import { profileIdError } from './model';
+import { nextProfileId, profileIdError } from './model';
 import { ProviderLogo } from './profile-card';
 import { field, label, MessageLine, primaryButton, smallButton, useVaultAction } from './shared';
 
@@ -142,10 +143,25 @@ function SignInFlow({
   onSaved: () => Promise<void>;
 }): ReactNode {
   const id = useId();
+  const suggestedName = nextProfileId(strategy.providerId, profiles);
   const [alias, setAlias] = useState('');
   const [attempt, setAttempt] = useState<VaultSignIn | null>(null);
   const [pasted, setPasted] = useState('');
+  const codeField = useRef<HTMLInputElement>(null);
   const { busy, message, setMessage, run } = useVaultAction();
+  const savedAccounts = profiles.filter((profile) => profile.type === strategy.providerId);
+  const begin = (profileId: string) => {
+    const problem = savedAccounts.some((profile) => profile.id === profileId)
+      ? null
+      : profileIdError(profileId, profiles);
+    if (problem) {
+      setMessage({ tone: 'error', text: problem });
+      return;
+    }
+    void run(async () => {
+      setAttempt(await startVaultSignIn({ strategyId: strategy.id, profileId }));
+    });
+  };
 
   // Poll while HQ waits for the provider (device code, or its own callback).
   const waiting =
@@ -155,12 +171,18 @@ function SignInFlow({
       (attempt.phase === 'awaiting_browser' && attempt.bound === true));
   useEffect(() => {
     if (!waiting || attempt === null) return;
+    let active = true;
     const timer = window.setInterval(() => {
       void fetchVaultSignIn(attempt.attemptId)
-        .then(setAttempt)
+        .then((response) => {
+          if (active) setAttempt((current) => (current === attempt ? response : current));
+        })
         .catch(() => undefined);
     }, 2000);
-    return () => window.clearInterval(timer);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, [waiting, attempt]);
 
   const done = attempt?.phase === 'success';
@@ -174,24 +196,7 @@ function SignInFlow({
         className="flex flex-col gap-3 border-t border-border bg-muted/20 p-4"
         onSubmit={(event) => {
           event.preventDefault();
-          const value = alias.trim();
-          // An existing alias of this provider is signed in again; a new one must be free.
-          const sameProvider = profiles.some(
-            (p) => p.id === value && p.type === strategy.providerId,
-          );
-          const problem = value && !sameProvider ? profileIdError(value, profiles) : null;
-          if (problem) {
-            setMessage({ tone: 'error', text: problem });
-            return;
-          }
-          void run(async () => {
-            setAttempt(
-              await startVaultSignIn({
-                strategyId: strategy.id,
-                ...(value ? { profileId: value } : {}),
-              }),
-            );
-          });
+          begin(alias.trim() || suggestedName);
         }}
       >
         {PERSONAL_PLANS.has(strategy.id) && (
@@ -208,15 +213,30 @@ function SignInFlow({
         ))}
         <div className="flex max-w-sm flex-col gap-1.5">
           <label htmlFor={`${id}-alias`} className={label}>
-            Save as (optional)
+            Account name (optional)
           </label>
           <input
             id={`${id}-alias`}
             className={field}
-            placeholder={strategy.providerId}
+            placeholder={suggestedName}
             value={alias}
             onChange={(event) => setAlias(event.target.value)}
           />
+          {savedAccounts.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {savedAccounts.map((profile) => (
+                <button
+                  key={profile.id}
+                  type="button"
+                  className={smallButton}
+                  disabled={busy}
+                  onClick={() => begin(profile.id)}
+                >
+                  Reconnect {profile.id}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="flex gap-2">
           <button type="submit" disabled={busy} className={primaryButton}>
@@ -247,7 +267,32 @@ function SignInFlow({
             </a>{' '}
             and enter this code:
           </p>
-          <p className="font-mono text-2xl font-semibold tracking-widest">{attempt.userCode}</p>
+          {attempt.userCode && (
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={codeField}
+                aria-label="Device code"
+                className="max-w-full border border-border bg-background px-2 py-1 font-mono text-xl font-semibold tracking-widest"
+                size={attempt.userCode.length + 2}
+                readOnly
+                value={attempt.userCode}
+              />
+              <CopyButton
+                value={attempt.userCode}
+                label="Copy code"
+                fallback={() => {
+                  const field = codeField.current;
+                  if (!field) return false;
+                  field.focus({ preventScroll: true });
+                  field.select();
+                  return document.execCommand('copy');
+                }}
+                onCopyFailure={() =>
+                  setMessage({ tone: 'error', text: 'Copy the selected code manually.' })
+                }
+              />
+            </div>
+          )}
           <p className="text-xs text-muted-foreground">Waiting for the provider…</p>
         </div>
       )}
@@ -274,17 +319,24 @@ function SignInFlow({
               if (pasted.trim() === '') return;
               void run(async () => {
                 setAttempt(await sendVaultSignInCode(attempt.attemptId, pasted.trim()));
+                setPasted('');
               });
             }}
           >
             <input
               aria-label="Redirected address or code"
+              autoComplete="off"
+              spellCheck={false}
               className={cn(field, 'font-mono')}
               placeholder="http://localhost:1455/auth/callback?code=…"
               value={pasted}
               onChange={(event) => setPasted(event.target.value)}
             />
-            <button type="submit" disabled={busy} className={cn(primaryButton, 'shrink-0')}>
+            <button
+              type="submit"
+              disabled={busy || !pasted.trim()}
+              className={cn(primaryButton, 'shrink-0')}
+            >
               {busy ? 'Finishing…' : 'Finish sign-in'}
             </button>
           </form>

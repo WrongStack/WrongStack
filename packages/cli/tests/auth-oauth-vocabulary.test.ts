@@ -14,6 +14,7 @@ describe('resolveOAuthKind', () => {
     ['kimi-coding', 'kimi'],
     ['muse', 'meta'],
     ['chatgpt-direct', 'chatgpt-api'],
+    ['codex-device', 'chatgpt-device'],
   ])('maps %s to the new %s strategy', (alias, strategy) => {
     expect(resolveOAuthKind(alias)).toBe(strategy);
   });

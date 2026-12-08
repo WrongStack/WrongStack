@@ -254,6 +254,7 @@ export function VaultView(): ReactNode {
                   now={now}
                   onChanged={load}
                   onAdd={() => setTab('add')}
+                  onSignIn={() => setTab('signin')}
                 />
               )}
               {tab === 'add' && (
@@ -312,6 +313,7 @@ function SavedPanel({
   now,
   onChanged,
   onAdd,
+  onSignIn,
 }: {
   profiles: readonly HqVaultProfileMeta[];
   devices: readonly HqVaultDeviceRecord[];
@@ -319,6 +321,7 @@ function SavedPanel({
   now: number;
   onChanged: () => Promise<void>;
   onAdd: () => void;
+  onSignIn: () => void;
 }): ReactNode {
   const sorted = useMemo(() => [...profiles].sort((a, b) => a.id.localeCompare(b.id)), [profiles]);
   if (sorted.length === 0) {
@@ -326,13 +329,19 @@ function SavedPanel({
       <div className="flex flex-col items-start gap-3 border border-dashed border-border p-6">
         <p className="font-medium">No provider on HQ yet</p>
         <p className="max-w-xl text-sm text-muted-foreground">
-          Add one from the catalog (OpenAI, Anthropic, Google, OpenRouter, …) or a custom endpoint,
-          then give it to the machines that should use it.
+          Connect an account or add a key, then choose which machines can use it.
         </p>
-        <button type="button" className={smallButton} onClick={onAdd}>
-          <Plus className="mr-1 size-3.5" aria-hidden />
-          Add provider
-        </button>
+        {canWrite && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={smallButton} onClick={onSignIn}>
+              Sign in with an account
+            </button>
+            <button type="button" className={smallButton} onClick={onAdd}>
+              <Plus className="mr-1 size-3.5" aria-hidden />
+              Add an API key
+            </button>
+          </div>
+        )}
       </div>
     );
   }

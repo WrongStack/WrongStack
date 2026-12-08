@@ -1,5 +1,5 @@
-import { ArrowDown, ChevronRight, GitCommitHorizontal, GitMerge, Loader2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight, GitCommitHorizontal, GitMerge, Loader2 } from 'lucide-react';
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
@@ -26,6 +26,8 @@ import {
 export { COMMIT_DETAIL_PANEL_CLASS, layoutCommitGraph } from './repository-history-model';
 
 const LANE_COLORS = ['#9b87f5', '#37c9a2', '#f2b95f', '#67a7ff', '#e879b8', '#f07178'];
+const COMMIT_COLUMNS =
+  'grid grid-cols-[minmax(0,1fr)_3.5rem] items-center sm:grid-cols-[minmax(0,1fr)_6rem_4rem_3rem] lg:grid-cols-[minmax(0,1fr)_9rem_5rem_4rem]';
 
 function GraphCanvas({ commits, layout }: { commits: HistoryCommit[]; layout: GraphLayout }) {
   const { t } = useAppTranslation();
@@ -101,6 +103,7 @@ export function RepositoryHistoryView() {
   const selectedHashRef = useRef<string | null>(null);
   const fileDiffTargetRef = useRef<string | null>(null);
   const fileDiffTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const commitRows = useRef(new Map<string, HTMLButtonElement>());
   selectedHashRef.current = selectedHash;
 
   const requestHistory = useCallback(
@@ -170,7 +173,7 @@ export function RepositoryHistoryView() {
     );
   }, [history?.commits, query]);
   const layout = useMemo(() => layoutCommitGraph(visibleCommits), [visibleCommits]);
-  const graphWidth = 22 + layout.laneCount * LANE_GAP;
+  const graphGutter = 32 + layout.laneCount * LANE_GAP;
   const selected = history?.commits.find((commit) => commit.hash === selectedHash) ?? null;
   const insights = useMemo(() => {
     const commits = history?.commits ?? [];
@@ -188,16 +191,12 @@ export function RepositoryHistoryView() {
     setDetail(null);
     requestHistory(ref);
   };
-  const moveSelection = (direction: number) => {
-    if (visibleCommits.length === 0) return;
-    const index = Math.max(
-      0,
-      visibleCommits.findIndex((commit) => commit.hash === selectedHash),
-    );
-    setSelectedHash(
-      visibleCommits[Math.max(0, Math.min(visibleCommits.length - 1, index + direction))]?.hash ??
-        null,
-    );
+  const moveSelection = (row: number, direction: number) => {
+    const target =
+      visibleCommits[Math.max(0, Math.min(visibleCommits.length - 1, row + direction))];
+    if (!target) return;
+    setSelectedHash(target.hash);
+    commitRows.current.get(target.hash)?.focus();
   };
   const openCommitFile = (
     file: NonNullable<DetailPayload['files']>[number],
@@ -231,18 +230,21 @@ export function RepositoryHistoryView() {
             onSelectRef={selectRef}
           />
 
-          <div className="grid h-10 shrink-0 grid-cols-4 divide-x divide-border/60 border-b border-border/70 bg-card/20">
+          <div className="grid min-h-10 shrink-0 grid-cols-4 divide-x divide-border/60 border-b border-border/70 bg-card/20">
             {[
               [t('activity:repositoryHistory.statCommits'), insights.commits],
               [t('activity:repositoryHistory.statBranches'), insights.branches],
               [t('activity:repositoryHistory.statContributors'), insights.contributors],
               [t('activity:repositoryHistory.statMerges'), insights.merges],
             ].map(([label, value]) => (
-              <div key={label} className="flex items-center justify-center gap-2 px-2">
+              <div
+                key={label}
+                className="flex min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1 text-center sm:flex-row sm:gap-2 sm:px-2"
+              >
                 <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
                   {value}
                 </span>
-                <span className="hidden text-[9px] font-semibold uppercase tracking-wider text-muted-foreground sm:inline">
+                <span className="min-w-0 wrap-anywhere text-[9px] leading-tight font-semibold text-muted-foreground sm:tracking-wide sm:uppercase">
                   {label}
                 </span>
               </div>
@@ -253,129 +255,158 @@ export function RepositoryHistoryView() {
             <button
               type="button"
               onClick={() => showPanel('changes')}
-              className="group flex h-10 shrink-0 items-center gap-3 border-b border-border/70 bg-primary/[0.055] px-4 text-left text-xs hover:bg-primary/[0.09]"
+              className="group flex min-h-10 shrink-0 items-center gap-2 border-b border-border/70 bg-primary/[0.055] px-3 py-1 text-left text-xs hover:bg-primary/[0.09] focus-visible:-outline-offset-2 pointer-coarse:min-h-11 sm:gap-3 sm:px-4"
             >
-              <span className="h-2 w-2 animate-pulse rounded-full border border-primary bg-background" />
+              <span className="size-2 shrink-0 rounded-full border border-primary bg-background" />
               <span className="font-medium">{t('activity:repositoryHistory.workingChanges')}</span>
               <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                 {changedFiles.length}
               </span>
-              <span className="text-muted-foreground">
+              <span className="hidden text-muted-foreground sm:inline">
                 {t('activity:repositoryHistory.nextChapter')}
               </span>
-              <ChevronRight className="ml-auto h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
             </button>
           )}
 
-          <div className="ws-history-columns grid h-7 shrink-0 grid-cols-[minmax(0,1fr)_120px_82px_48px] items-center border-b border-border/70 bg-muted/20 px-3 text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground sm:grid-cols-[minmax(0,1fr)_160px_92px_58px]">
-            <span className="truncate" style={{ paddingLeft: graphWidth + 10 }}>
-              {t('activity:repositoryHistory.colGraph')}
-            </span>
-            <span>{t('activity:repositoryHistory.colAuthor')}</span>
-            <span>{t('activity:repositoryHistory.colCommit')}</span>
-            <span>{t('activity:repositoryHistory.colWhen')}</span>
-          </div>
           <div className="min-h-0 flex-1 overflow-auto">
-            {loading && !history ? (
-              <div className="flex h-full items-center justify-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                {t('activity:repositoryHistory.loading')}
-              </div>
-            ) : history?.error ? (
-              <div className="flex h-full items-center justify-center p-8 text-sm text-destructive">
-                {history.error}
-              </div>
-            ) : visibleCommits.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-                <GitCommitHorizontal className="h-7 w-7 opacity-45" />
-                {t('activity:repositoryHistory.noCommits')}
-              </div>
-            ) : (
+            <div
+              className={cn(
+                'flex min-h-full flex-col',
+                visibleCommits.length > 0 &&
+                  'min-w-[calc(var(--history-graph-gutter)+9rem)] sm:min-w-[calc(var(--history-graph-gutter)+20rem)] lg:min-w-[calc(var(--history-graph-gutter)+25rem)]',
+              )}
+              style={{ '--history-graph-gutter': `${graphGutter}px` } as CSSProperties}
+            >
               <div
-                className="relative min-w-[700px]"
-                style={{ height: visibleCommits.length * ROW_HEIGHT }}
+                className={cn(
+                  COMMIT_COLUMNS,
+                  'sticky top-0 z-10 h-7 shrink-0 border-b border-border/70 bg-card pr-3 text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground',
+                )}
               >
-                <GraphCanvas commits={visibleCommits} layout={layout} />
-                {visibleCommits.map((commit, row) => {
-                  const active = commit.hash === selectedHash;
-                  return (
-                    <button
-                      key={commit.hash}
-                      type="button"
-                      onClick={() => setSelectedHash(commit.hash)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'ArrowDown' || event.key === 'j') {
-                          event.preventDefault();
-                          moveSelection(1);
-                        }
-                        if (event.key === 'ArrowUp' || event.key === 'k') {
-                          event.preventDefault();
-                          moveSelection(-1);
-                        }
-                      }}
-                      className={cn(
-                        'ws-history-columns absolute left-0 grid w-full grid-cols-[minmax(0,1fr)_120px_82px_48px] items-center border-b border-border/45 pr-3 text-left transition-colors sm:grid-cols-[minmax(0,1fr)_160px_92px_58px]',
-                        active
-                          ? 'bg-primary/[0.075] shadow-[inset_2px_0_hsl(var(--primary))]'
-                          : 'hover:bg-muted/35',
-                      )}
-                      style={{ top: row * ROW_HEIGHT, height: ROW_HEIGHT }}
-                    >
-                      <div
-                        className="flex min-w-0 items-center gap-2"
-                        style={{ paddingLeft: graphWidth + 10 }}
+                <span
+                  className="truncate"
+                  style={{ paddingLeft: visibleCommits.length ? graphGutter : 12 }}
+                >
+                  {t('activity:repositoryHistory.colGraph')}
+                </span>
+                <span className="hidden sm:block">{t('activity:repositoryHistory.colAuthor')}</span>
+                <span>{t('activity:repositoryHistory.colCommit')}</span>
+                <span className="hidden sm:block">{t('activity:repositoryHistory.colWhen')}</span>
+              </div>
+              {loading && !history ? (
+                <div
+                  role="status"
+                  className="flex flex-1 items-center justify-center gap-2 text-xs text-muted-foreground"
+                >
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  {t('activity:repositoryHistory.loading')}
+                </div>
+              ) : history?.error ? (
+                <div
+                  role="alert"
+                  className="flex flex-1 items-center justify-center p-8 wrap-anywhere text-sm text-destructive"
+                >
+                  {history.error}
+                </div>
+              ) : visibleCommits.length === 0 ? (
+                <div
+                  role="status"
+                  className="flex flex-1 flex-col items-center justify-center gap-2 text-sm text-muted-foreground"
+                >
+                  <GitCommitHorizontal className="h-7 w-7 opacity-45" />
+                  {t('activity:repositoryHistory.noCommits')}
+                </div>
+              ) : (
+                <div className="relative" style={{ height: visibleCommits.length * ROW_HEIGHT }}>
+                  <GraphCanvas commits={visibleCommits} layout={layout} />
+                  {visibleCommits.map((commit, row) => {
+                    const active = commit.hash === selectedHash;
+                    return (
+                      <button
+                        key={commit.hash}
+                        type="button"
+                        aria-current={active || undefined}
+                        ref={(button) => {
+                          if (button) commitRows.current.set(commit.hash, button);
+                          else commitRows.current.delete(commit.hash);
+                        }}
+                        onClick={() => setSelectedHash(commit.hash)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'ArrowDown' || event.key === 'j') {
+                            event.preventDefault();
+                            moveSelection(row, 1);
+                          }
+                          if (event.key === 'ArrowUp' || event.key === 'k') {
+                            event.preventDefault();
+                            moveSelection(row, -1);
+                          }
+                        }}
+                        className={cn(
+                          COMMIT_COLUMNS,
+                          'absolute left-0 w-full scroll-mt-7 border-b border-border/45 pr-3 text-left transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                          active
+                            ? 'bg-primary/[0.075] shadow-[inset_2px_0_hsl(var(--primary))]'
+                            : 'hover:bg-muted/35',
+                        )}
+                        style={{ top: row * ROW_HEIGHT, height: ROW_HEIGHT }}
                       >
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          {commit.refs.slice(0, 2).map((ref) => (
+                        <div
+                          className="flex min-w-0 items-center gap-2"
+                          style={{ paddingLeft: graphGutter }}
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-1.5 pr-2">
+                            {commit.refs.slice(0, 2).map((ref) => (
+                              <span
+                                key={ref}
+                                className={cn(
+                                  'hidden max-w-1/4 truncate rounded-md border px-1.5 py-0.5 text-[9px] font-medium lg:inline',
+                                  refTone(ref),
+                                )}
+                              >
+                                {ref.replace(/^tag: /, '')}
+                              </span>
+                            ))}
                             <span
-                              key={ref}
                               className={cn(
-                                'hidden max-w-[170px] shrink-0 truncate rounded-md border px-1.5 py-0.5 text-[9px] font-medium md:inline',
-                                refTone(ref),
+                                'truncate text-xs',
+                                active ? 'font-semibold text-foreground' : 'text-foreground/90',
                               )}
                             >
-                              {ref.replace(/^tag: /, '')}
+                              {commit.subject}
                             </span>
-                          ))}
-                          <span
-                            className={cn(
-                              'truncate text-xs',
-                              active ? 'font-semibold text-foreground' : 'text-foreground/90',
+                            {commit.parents.length > 1 && (
+                              <GitMerge className="h-3.5 w-3.5 shrink-0 text-violet-400" />
                             )}
-                          >
-                            {commit.subject}
-                          </span>
-                          {commit.parents.length > 1 && (
-                            <GitMerge className="h-3.5 w-3.5 shrink-0 text-violet-400" />
-                          )}
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-[8px] font-bold text-muted-foreground">
-                          {initials(commit.author)}
+                        <div className="hidden min-w-0 items-center gap-2 pr-2 sm:flex">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-[8px] font-bold text-muted-foreground">
+                            {initials(commit.author)}
+                          </span>
+                          <span className="truncate text-[10px] text-muted-foreground">
+                            {commit.author}
+                          </span>
+                        </div>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {shortHash(commit.hash)}
                         </span>
-                        <span className="truncate text-[10px] text-muted-foreground">
-                          {commit.author}
+                        <span className="hidden text-[10px] text-muted-foreground sm:block">
+                          {relativeTime(commit.authoredAt)}
                         </span>
-                      </div>
-                      <span className="font-mono text-[10px] text-muted-foreground">
-                        {shortHash(commit.hash)}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground">
-                        {relativeTime(commit.authoredAt)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
-          <footer className="flex h-7 shrink-0 items-center border-t border-border/70 bg-card/25 px-4 text-[9px] text-muted-foreground">
+          <footer className="flex min-h-7 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/70 bg-card/25 px-3 py-1 text-[9px] text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
               {t('activity:repositoryHistory.legendCommit')}
             </span>
-            <span className="ml-4 flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full border border-emerald-400" />
               {t('activity:repositoryHistory.legendMerge')}
             </span>
@@ -389,12 +420,11 @@ export function RepositoryHistoryView() {
                 type="button"
                 onClick={() => requestHistory(activeRef, history.commits.length)}
                 disabled={loading}
-                className="ml-3 rounded border border-border/70 px-1.5 py-0.5 font-sans text-[9px] font-semibold uppercase tracking-wider hover:border-primary/40 hover:bg-primary/10 disabled:opacity-50"
+                className="min-h-8 rounded border border-border/70 px-2 font-sans text-[9px] font-semibold uppercase tracking-wider hover:border-primary/40 hover:bg-primary/10 disabled:opacity-50 pointer-coarse:min-h-11"
               >
                 {t('activity:repositoryHistory.loadMore')}
               </button>
             )}
-            <ArrowDown className="ml-2 h-3 w-3" />
           </footer>
         </section>
       </div>

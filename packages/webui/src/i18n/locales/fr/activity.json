@@ -724,7 +724,7 @@
   },
   "refresh": {
     "heading": "Vérificateur de résilience F5",
-    "subtitle": "Confirme que la dernière session active, la transcription et l'état de l'UI survivent à un rafraîchissement de page. Ouvrez cette vue, puis appuyez sur F5 — chaque ligne verte doit rester verte.",
+    "subtitle": "Appuyez sur F5 pour recharger la page et examiner la session, la conversation et l’espace de travail restaurés.",
     "recordProbe": "Enregistrer une sonde",
     "latestSession": "Dernière session active",
     "restoredLocal": "Restauré depuis localStorage",
@@ -745,8 +745,10 @@
     "noneValue": "(aucun)",
     "payloadSize": "Charge utile localStorage (4 clés) : {{count}} caractères",
     "probeLog": "Journal des sondes",
-    "noProbes": "Aucune sonde pour le moment — appuyez sur le bouton « Enregistrer une sonde » en haut, ou sur F5 dans cette vue, pour enregistrer un contrôle de réhydratation.",
-    "simulatedF5": "F5 simulé : relance de persist rehydrate"
+    "noProbes": "Enregistrez une vérification pour consigner l’état de restauration actuel.",
+    "probeMarkersPresent": "Les deux indicateurs de restauration sont présents.",
+    "probeMarkersMissing": "Un ou plusieurs indicateurs de restauration sont absents.",
+    "probeSessionMismatch": "La conversation est associée à une autre session."
   },
   "board": {
     "status": {
@@ -1458,6 +1460,7 @@
     "noAgents": "Aucun agent"
   },
   "monacoDiff": {
+    "saveFailed": "Les modifications n’ont pas pu être enregistrées.",
     "applyTitle": "Écrire la version modifiée sur le disque",
     "applying": "Application…",
     "applied": "Appliqué",
@@ -1882,6 +1885,7 @@
     "skeletonLoading": "Extraction du squelette AST…"
   },
   "analytics": {
+    "eventsUnavailable": "Les événements récents n’ont pas pu être chargés.",
     "loading": "Chargement des analytics…",
     "heading": "Tableau Analytics",
     "autoRefresh": "actualisation toutes les 10 s",
@@ -3784,6 +3788,7 @@
     "indexRamRss": "RAM de l'index (RSS)",
     "indexWorkload": "Charge de l'index",
     "indexWatcher": "Observateur d'index",
+    "lastIndexSample": "Dernière mesure reçue",
     "oldSpaceCeiling": "Plafond old-space configuré",
     "sinceProcessStart": "Depuis le démarrage du processus"
   },
@@ -4329,6 +4334,7 @@
     "loading": "Chargement du journal des prompts…",
     "disabled": "Le journal des prompts n'est pas disponible pour ce projet.",
     "emptyTitle": "Aucun prompt enregistré pour l'instant",
+    "noMatches": "Aucune invite ne correspond à ces filtres",
     "emptyHint": "Les prompts que vous envoyez apparaîtront ici une fois le journal rempli.",
     "tokens": "tokens",
     "rawInput": "Entrée brute",
@@ -4969,6 +4975,10 @@
     "filterBySession": "Filtrer par session",
     "filterByStatus": "Filtrer par statut",
     "searchReportsAria": "Rechercher des rapports",
+    "backToReports": "Retour aux rapports",
+    "detailUnavailable": "Les détails du rapport sont indisponibles.",
+    "checkPassed": "Réussi",
+    "checkFailed": "Échec",
     "rawReportMarkdown": "Rapport brut en Markdown",
     "notePlaceholder": "Consignez une observation, un lien de PR de correction ou une note de triage...",
     "selectReportTitle": "Sélectionner un rapport de revue Chimera",
@@ -6416,6 +6426,7 @@
     "start": {
       "run": "Exécuter",
       "noInputs": "Ce pipeline ne prend aucune entrée.",
+      "invalidInput": "Saisissez une valeur valide de type {{type}}.",
       "advanced": "Droits des outils",
       "allow": "Capacités supplémentaires pour les nœuds de script",
       "allowHint": "Séparées par des virgules, p. ex. fs.write. Sans elles, les nœuds de script ne font que lire.",

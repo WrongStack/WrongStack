@@ -96,7 +96,7 @@ export function ModelPicker({
         />
         <span
           className={cn(
-            'min-w-0 flex-1 break-words',
+            'min-w-0 flex-1 wrap-anywhere',
             value ? 'text-foreground' : 'text-muted-foreground',
           )}
         >
@@ -125,13 +125,17 @@ export function ModelPicker({
               aria-label={t('activity:model.filterModelsAria')}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('activity:model.filterPlaceholder')}
-              className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
+              className="min-h-7 min-w-0 flex-1 rounded bg-transparent px-1 text-xs placeholder:text-muted-foreground focus-visible:outline-ring pointer-coarse:min-h-11 pointer-coarse:text-base"
             />
             {query && (
               <button
                 type="button"
-                onClick={() => setQuery('')}
-                className="text-muted-foreground hover:text-foreground"
+                aria-label={t('common:action.clear')}
+                onClick={() => {
+                  setQuery('');
+                  inputRef.current?.focus();
+                }}
+                className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring pointer-coarse:size-11"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -156,12 +160,13 @@ export function ModelPicker({
                 <button
                   key={`${c.provider}/${c.model}`}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => {
                     onPick(c.model, c.provider);
                     closeWithFocus();
                   }}
                   className={cn(
-                    'flex w-full items-start gap-1.5 px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted',
+                    'flex w-full items-start gap-1.5 px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted pointer-coarse:min-h-11',
                     selected ? 'bg-primary/8 text-primary' : 'text-foreground',
                   )}
                 >
@@ -179,20 +184,22 @@ export function ModelPicker({
                         executionRole="agent"
                         showName={false}
                       />
-                      <span className="break-words">{c.label}</span>
+                      <span className="min-w-0 wrap-anywhere">{c.label}</span>
                       {c.isFavorite && (
-                        <Star className="h-3 w-3 fill-warning text-warning shrink-0" />
+                        <Star className="h-3 w-3 shrink-0 fill-warning text-warning" />
                       )}
+                    </span>
+                    <span className="mt-0.5 block wrap-anywhere font-mono text-[10px] text-muted-foreground">
+                      {c.provider}
+                      {c.providerType && c.providerType !== c.provider
+                        ? ` · ${c.providerType}`
+                        : ''}
                     </span>
                     {c.description && (
                       <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
                         {c.description}
                       </span>
                     )}
-                  </span>
-                  <span className="mt-0.5 shrink-0 font-mono text-[9px] text-muted-foreground">
-                    {c.provider}
-                    {c.providerType && c.providerType !== c.provider ? ` · ${c.providerType}` : ''}
                   </span>
                 </button>
               );

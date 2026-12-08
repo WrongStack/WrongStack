@@ -724,7 +724,7 @@
   },
   "refresh": {
     "heading": "F5 Dayanıklılık Doğrulayıcı",
-    "subtitle": "En son etkin oturumun, transkriptin ve UI durumunun bir sayfa yenilemesinde kaldığını doğrular. Bu görünümü açın, sonra F5'e basın — her yeşil satır yeşil kalmalıdır.",
+    "subtitle": "Sayfayı yenilemek ve geri yüklenen oturum, konuşma ve çalışma alanı durumunu incelemek için F5'e basın.",
     "recordProbe": "Sonda kaydet",
     "latestSession": "En son etkin oturum",
     "restoredLocal": "localStorage'tan geri yüklendi",
@@ -745,8 +745,10 @@
     "noneValue": "(yok)",
     "payloadSize": "localStorage yükü (4 anahtar): {{count}} karakter",
     "probeLog": "Sonda günlüğü",
-    "noProbes": "Henüz sonda yok — yeniden doldurma kontrolü kaydetmek için üstteki \"Sonda kaydet\" düğmesine basın veya bu görünümde F5'e basın.",
-    "simulatedF5": "simüle F5: persist rehydrate yeniden çalıştırılıyor"
+    "noProbes": "Mevcut geri yükleme durumunu kaydetmek için kontrolü çalıştırın.",
+    "probeMarkersPresent": "Her iki geri yükleme işareti de mevcut.",
+    "probeMarkersMissing": "Bir veya daha fazla geri yükleme işareti eksik.",
+    "probeSessionMismatch": "Konuşma kaydı farklı bir oturuma bağlı."
   },
   "board": {
     "status": {
@@ -1520,6 +1522,7 @@
     "noAgents": "Aracı yok"
   },
   "monacoDiff": {
+    "saveFailed": "Değişiklikler kaydedilemedi.",
     "applyTitle": "Düzenlenen sürümü diske yaz",
     "applying": "Uygulanıyor…",
     "applied": "Uygulandı",
@@ -1944,6 +1947,7 @@
     "skeletonLoading": "AST iskeleti çıkarılıyor…"
   },
   "analytics": {
+    "eventsUnavailable": "Son etkinlikler yüklenemedi.",
     "loading": "Analitik yükleniyor…",
     "heading": "Analitik Panosu",
     "autoRefresh": "10 sn'de bir otomatik yenile",
@@ -3846,6 +3850,7 @@
     "indexRamRss": "Dizin RAM (RSS)",
     "indexWorkload": "Dizin İş Yükü",
     "indexWatcher": "Dizin İzleyici",
+    "lastIndexSample": "Son başarılı ölçüm",
     "oldSpaceCeiling": "Yapılandırılmış old-space tavanı",
     "sinceProcessStart": "Süreç başlangıcından beri"
   },
@@ -4391,6 +4396,7 @@
     "loading": "Prompt günlüğü yükleniyor…",
     "disabled": "Prompt günlüğü bu proje için kullanılamıyor.",
     "emptyTitle": "Henüz prompt kaydedilmedi",
+    "noMatches": "Bu filtrelere uyan prompt yok",
     "emptyHint": "Gönderdiğiniz promptlar, günlükte kayıt olduğunda burada görünecek.",
     "tokens": "token",
     "rawInput": "Ham girdi",
@@ -4969,6 +4975,10 @@
     "filterBySession": "Oturuma göre filtrele",
     "filterByStatus": "Duruma göre filtrele",
     "searchReportsAria": "Raporları ara",
+    "backToReports": "Raporlara dön",
+    "detailUnavailable": "Rapor ayrıntılarına ulaşılamıyor.",
+    "checkPassed": "Başarılı",
+    "checkFailed": "Başarısız",
     "rawReportMarkdown": "Ham Rapor Markdown",
     "notePlaceholder": "Bir gözlem, düzeltme PR bağlantısı veya triyaj notu kaydedin...",
     "selectReportTitle": "Bir Chimera İnceleme Raporu seçin",
@@ -6416,6 +6426,7 @@
     "start": {
       "run": "Çalıştır",
       "noInputs": "Bu pipeline girdi almıyor.",
+      "invalidInput": "Geçerli bir {{type}} değeri girin.",
       "advanced": "Araç yetkileri",
       "allow": "Script düğümleri için ek yetkiler",
       "allowHint": "Virgülle ayrılmış, ör. fs.write. Bunlar olmadan script düğümleri salt-okunurdur.",

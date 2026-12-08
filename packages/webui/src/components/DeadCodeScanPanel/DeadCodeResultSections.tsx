@@ -3,6 +3,7 @@ import type {
   DeadCodeFinding,
   DeadCodePlan,
 } from '@wrongstack/tools/dead-code';
+import { type Ref, useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
@@ -81,20 +82,30 @@ export function DeadCodePlanPreview({
   byId,
   planEdits,
   planDeletes,
+  headingRef,
   onClose,
 }: {
   plan: DeadCodePlan;
   byId: ReadonlyMap<string, DeadCodeFinding>;
   planEdits: number;
   planDeletes: number;
+  headingRef: Ref<HTMLHeadingElement>;
   onClose: () => void;
 }) {
   const { t } = useAppTranslation();
+  const headingId = useId();
   return (
-    <div className="border border-border">
+    <section aria-labelledby={headingId} className="min-w-0 border border-border">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/60 px-3 py-2 text-sm">
-        <b>{t('activity:deadCode.previewTitle', { edits: planEdits, deletes: planDeletes })}</b>
-        <Button size="sm" variant="ghost" onClick={onClose}>
+        <h2
+          ref={headingRef}
+          id={headingId}
+          tabIndex={-1}
+          className="scroll-mt-4 font-semibold focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {t('activity:deadCode.previewTitle', { edits: planEdits, deletes: planDeletes })}
+        </h2>
+        <Button size="sm" variant="ghost" className="pointer-coarse:min-h-11" onClick={onClose}>
           {t('activity:deadCode.close')}
         </Button>
       </div>
@@ -109,7 +120,7 @@ export function DeadCodePlanPreview({
           className="border-b border-border last:border-b-0"
           open={plan.changes.length <= 8}
         >
-          <summary className="cursor-pointer px-3 py-1.5 font-mono text-xs">
+          <summary className="cursor-pointer px-3 py-2 wrap-anywhere font-mono text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11">
             {c.action === 'delete' ? '🗑 ' : '✎ '}
             {c.file}
           </summary>
@@ -142,7 +153,7 @@ export function DeadCodePlanPreview({
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 

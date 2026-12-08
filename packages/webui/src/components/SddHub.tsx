@@ -63,8 +63,9 @@ export function SddHub(): React.ReactElement {
       {/* ── Tab bar ── */}
       <div
         role="tablist"
+        aria-label={t('activity:panels.sddHub')}
         aria-orientation="horizontal"
-        className="ws-sdd-tabs flex shrink-0 items-end border-b border-border/70 bg-card px-4"
+        className="ws-sdd-tabs grid shrink-0 grid-cols-2 border-b border-border/70 bg-card px-2 max-sm:py-1 sm:flex sm:items-end sm:px-4"
       >
         {TABS.map((tab, index) => {
           const isActive = activeTab === tab.id;
@@ -80,7 +81,7 @@ export function SddHub(): React.ReactElement {
               onClick={() => setActiveTab(tab.id)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={cn(
-                'relative px-4 py-2.5 text-sm font-medium transition-colors',
+                'relative min-w-0 wrap-anywhere px-2 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11 sm:px-4',
                 isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
               )}
             >

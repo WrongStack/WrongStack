@@ -221,6 +221,18 @@ describe('subscription OAuth', () => {
     expect(frame()).toEqual({ type: 'auth.oauth.cancel', payload: { kind: 'copilot' } });
   });
 
+  it('carries the same attempt id through start, callback and cancellation', () => {
+    const attemptId = 'this-login';
+    client.startOAuth('chatgpt', undefined, attemptId);
+    client.submitOAuthCode('chatgpt', 'code-123', attemptId);
+    client.cancelOAuth('chatgpt', attemptId);
+    expect(send.mock.calls.map(([message]) => message)).toEqual([
+      { type: 'auth.oauth.start', payload: { kind: 'chatgpt', attemptId } },
+      { type: 'auth.oauth.code', payload: { kind: 'chatgpt', input: 'code-123', attemptId } },
+      { type: 'auth.oauth.cancel', payload: { kind: 'chatgpt', attemptId } },
+    ]);
+  });
+
   it('accepts a plugin-defined strategy id without a client-side union edit', () => {
     client.startOAuth('company-sso');
     expect(frame()).toEqual({ type: 'auth.oauth.start', payload: { kind: 'company-sso' } });

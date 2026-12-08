@@ -22,7 +22,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useCallback } from 'react';
 import rehypeHighlight from 'rehype-highlight';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAppTranslation } from '@/i18n';
@@ -35,6 +35,8 @@ import { useSkillDetail } from './use-skill-detail.js';
 
 /** Lazy-loaded code editor — only needed when the user enters edit mode. */
 const TextareaCodeEditor = lazy(() => import('@uiw/react-textarea-code-editor'));
+const HEADER_ACTION =
+  'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 pointer-coarse:size-11';
 
 /**
  * WrongStack-managed (writable) skill sources: project + user. Bundled and
@@ -123,6 +125,9 @@ export function SkillDetailView(props0: { className?: string }) {
     uninstalling,
     handleUninstallSkill,
   } = useSkillDetail(props0);
+  const focusEditor = useCallback((editor: HTMLTextAreaElement | null) => {
+    editor?.focus();
+  }, []);
 
   if (!selectedSkill) {
     return (
@@ -139,7 +144,7 @@ export function SkillDetailView(props0: { className?: string }) {
   return (
     <div
       className={cn(
-        'flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-hidden bg-[hsl(var(--surface-2)/0.45)] p-3',
+        'flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-x-hidden overflow-y-auto overscroll-contain bg-[hsl(var(--surface-2)/0.45)] p-3 md:overflow-hidden',
         className,
       )}
     >
@@ -147,17 +152,23 @@ export function SkillDetailView(props0: { className?: string }) {
       <div className="shrink-0 rounded-xl border border-border/70 bg-card/75 p-4 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className="flex min-w-0 items-start gap-2">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Sparkles className="h-4 w-4" />
               </span>
-              <h1 className="min-w-0 truncate text-base font-semibold">{selectedSkill.name}</h1>
-              {selectedSkill.version && (
-                <span className="text-xs text-muted-foreground">v{selectedSkill.version}</span>
-              )}
-              <ScopeBadge source={selectedSkill.source} />
+              <div className="min-w-0 flex-1">
+                <h1 className="wrap-anywhere text-base font-semibold">{selectedSkill.name}</h1>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  {selectedSkill.version && (
+                    <span className="min-w-0 wrap-anywhere text-xs text-muted-foreground">
+                      v{selectedSkill.version}
+                    </span>
+                  )}
+                  <ScopeBadge source={selectedSkill.source} />
+                </div>
+              </div>
             </div>
-            <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+            <p className="mt-2 line-clamp-2 wrap-anywhere text-sm text-muted-foreground">
               {selectedSkill.description || selectedSkill.trigger}
             </p>
 
@@ -195,7 +206,7 @@ export function SkillDetailView(props0: { className?: string }) {
                 {selectedSkill.scope.map((s) => (
                   <span
                     key={s}
-                    className="px-1.5 py-0.5 text-[10px] rounded bg-muted text-muted-foreground"
+                    className="min-w-0 rounded bg-muted px-1.5 py-0.5 wrap-anywhere text-[10px] text-muted-foreground"
                   >
                     {s}
                   </span>
@@ -205,7 +216,7 @@ export function SkillDetailView(props0: { className?: string }) {
 
             {/* Update result */}
             {updateResult && (
-              <div className="mt-2 text-xs space-y-1">
+              <div role="status" className="mt-2 space-y-1 wrap-anywhere text-xs">
                 {updateResult.updated.length > 0 && (
                   <div className="text-success">
                     {t('activity:skillDetail.updatedLabel', {
@@ -243,7 +254,7 @@ export function SkillDetailView(props0: { className?: string }) {
                 type="button"
                 onClick={handleCheckForUpdates}
                 disabled={checkingForUpdates}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+                className={cn(HEADER_ACTION, 'hover:bg-accent hover:text-foreground')}
                 title={t('activity:skillDetail.checkUpdatesTitle')}
               >
                 {checkingForUpdates ? (
@@ -259,7 +270,7 @@ export function SkillDetailView(props0: { className?: string }) {
               <button
                 type="button"
                 onClick={handleExportSkill}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className={cn(HEADER_ACTION, 'hover:bg-accent hover:text-foreground')}
                 title={t('activity:skillDetail.exportTitle')}
               >
                 <Download className="h-3.5 w-3.5" />
@@ -270,7 +281,8 @@ export function SkillDetailView(props0: { className?: string }) {
               <button
                 type="button"
                 onClick={handleStartEdit}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                disabled={!skillContent}
+                className={cn(HEADER_ACTION, 'hover:bg-accent hover:text-foreground')}
                 title={t('activity:skillDetail.editTitle')}
               >
                 <Pencil className="h-3.5 w-3.5" />
@@ -282,7 +294,7 @@ export function SkillDetailView(props0: { className?: string }) {
               <button
                 type="button"
                 onClick={() => setUninstallConfirmSkill(selectedSkill)}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                className={cn(HEADER_ACTION, 'hover:bg-destructive/10 hover:text-destructive')}
                 title={t('activity:skillDetail.uninstallTitle')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -293,7 +305,7 @@ export function SkillDetailView(props0: { className?: string }) {
             <button
               type="button"
               onClick={handleClose}
-              className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              className={cn(HEADER_ACTION, 'hover:bg-accent hover:text-foreground')}
               title={t('activity:skillDetail.closeTitle')}
             >
               <X className="h-4 w-4" />
@@ -332,7 +344,7 @@ export function SkillDetailView(props0: { className?: string }) {
             >
               <ChevronRight className="h-4 w-4" />
             </button>
-            <div className="flex items-center gap-0.5 overflow-x-auto text-xs">
+            <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto text-xs">
               {navHistory.map((skill, idx) => (
                 <span key={skill.name + idx} className="flex items-center shrink-0">
                   {idx > 0 && (
@@ -387,16 +399,16 @@ export function SkillDetailView(props0: { className?: string }) {
                       key={file}
                       type="button"
                       onClick={() => handleNavigateToSkill(derivedName!)}
-                      className="inline-flex min-w-0 items-center gap-1 rounded-md border border-border/70 bg-background/60 px-1.5 py-0.5 text-[10px] text-foreground transition-colors hover:border-primary/40 hover:bg-primary/10"
+                      className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-md border border-border/70 bg-background/60 px-1.5 py-0.5 text-left text-[10px] text-foreground transition-colors hover:border-primary/40 hover:bg-primary/10"
                       title={t('activity:skillDetail.goToSkillTitle', { name: derivedName! })}
                     >
-                      <ArrowUpRight className="h-2.5 w-2.5" />
-                      {file}
+                      <ArrowUpRight className="size-2.5 shrink-0" />
+                      <span className="min-w-0 wrap-anywhere">{file}</span>
                     </button>
                   ) : (
                     <span
                       key={file}
-                      className="rounded-md border border-border/70 bg-background/60 px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                      className="min-w-0 rounded-md border border-border/70 bg-background/60 px-1.5 py-0.5 wrap-anywhere text-[10px] text-muted-foreground"
                     >
                       {file}
                     </span>
@@ -421,16 +433,16 @@ export function SkillDetailView(props0: { className?: string }) {
                       key={ref}
                       type="button"
                       onClick={() => handleNavigateToSkill(derivedName)}
-                      className="inline-flex min-w-0 items-center gap-1 rounded-md border border-primary/20 bg-primary/15 px-1.5 py-0.5 text-[10px] text-foreground transition-colors hover:border-primary/30 hover:bg-primary/20"
+                      className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-md border border-primary/20 bg-primary/15 px-1.5 py-0.5 text-left text-[10px] text-foreground transition-colors hover:border-primary/30 hover:bg-primary/20"
                       title={t('activity:skillDetail.goToSkillTitle', { name: derivedName })}
                     >
-                      <ArrowUpRight className="h-2.5 w-2.5" />
-                      {derivedName}
+                      <ArrowUpRight className="size-2.5 shrink-0" />
+                      <span className="min-w-0 wrap-anywhere">{derivedName}</span>
                     </button>
                   ) : (
                     <span
                       key={ref}
-                      className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                      className="min-w-0 rounded-md bg-muted px-1.5 py-0.5 wrap-anywhere text-[10px] text-muted-foreground"
                     >
                       {derivedName}
                     </span>
@@ -442,9 +454,12 @@ export function SkillDetailView(props0: { className?: string }) {
         )}
 
       {/* Content */}
-      <div className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-border/70 bg-card/70 shadow-sm">
+      <div className="min-w-0 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-card/70 shadow-sm md:min-h-0 md:flex-1">
         {contentLoading ? (
-          <div className="flex h-full min-h-[16rem] flex-col items-center justify-center p-8 text-center text-muted-foreground">
+          <div
+            role="status"
+            className="flex h-full min-h-40 flex-col items-center justify-center p-6 text-center text-muted-foreground md:min-h-0"
+          >
             <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin text-primary" />
             <p>{t('activity:skillDetail.loadingContent')}</p>
           </div>
@@ -453,7 +468,7 @@ export function SkillDetailView(props0: { className?: string }) {
             {/* Edit toolbar */}
             <div className="flex shrink-0 flex-col gap-2 border-b border-border/70 bg-muted/30 px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="text-xs text-muted-foreground">
+                <span className="min-w-0 wrap-anywhere text-xs text-muted-foreground">
                   {t('activity:skillDetail.editingLabel', { name: selectedSkill.name })}
                 </span>
                 <span className="text-xs text-muted-foreground tabular-nums">
@@ -488,13 +503,17 @@ export function SkillDetailView(props0: { className?: string }) {
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {editError && <span className="text-xs text-destructive">{editError}</span>}
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                {editError && (
+                  <span role="alert" className="basis-full wrap-anywhere text-xs text-destructive">
+                    {editError}
+                  </span>
+                )}
                 {draftRestored && (
                   <button
                     type="button"
                     onClick={handleDiscardDraft}
-                    className="rounded-md border border-warning/35 px-2 py-1 text-[10px] text-warning transition-colors hover:bg-warning/10"
+                    className="rounded-md border border-warning/35 px-2 py-1 text-[10px] text-warning transition-colors hover:bg-warning/10 pointer-coarse:min-h-11"
                   >
                     {t('activity:skillDetail.discardDraft')}
                   </button>
@@ -502,31 +521,34 @@ export function SkillDetailView(props0: { className?: string }) {
                 <button
                   type="button"
                   onClick={handleCancelEdit}
-                  className="rounded-md border border-border/70 px-2 py-1 text-xs transition-colors hover:bg-accent"
+                  className="rounded-md border border-border/70 px-2 py-1 text-xs transition-colors hover:bg-accent pointer-coarse:min-h-11"
                 >
                   {t('common:action.cancel')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setSplitPreview((v) => !v)}
+                  aria-label={t('activity:skillDetail.splitViewTitle')}
+                  aria-pressed={splitPreview}
                   title={
                     splitPreview
                       ? t('activity:skillDetail.hidePreviewTitle')
                       : t('activity:skillDetail.splitViewTitle')
                   }
-                  className={`rounded-md border px-2 py-1 text-xs transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors pointer-coarse:min-h-11 ${
                     splitPreview
                       ? 'border-primary/40 bg-primary/10 text-primary'
                       : 'border-border/70 text-muted-foreground hover:bg-accent'
                   }`}
                 >
-                  <PanelRight className="h-3 w-3 inline" />
+                  <PanelRight className="size-3" />
+                  {t('activity:skillDetail.splitViewTitle')}
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveEdit}
                   disabled={editSaving || !editContent.trim()}
-                  className="rounded-md bg-primary px-3 py-1 text-xs text-primary-foreground shadow-sm shadow-primary/15 transition-colors hover:bg-primary/90 disabled:opacity-50"
+                  className="rounded-md bg-primary px-3 py-1 text-xs text-primary-foreground shadow-sm shadow-primary/15 transition-colors hover:bg-primary/90 disabled:opacity-50 pointer-coarse:min-h-11"
                 >
                   {editSaving ? (
                     <Loader2 className="h-3 w-3 animate-spin inline" />
@@ -537,55 +559,39 @@ export function SkillDetailView(props0: { className?: string }) {
               </div>
             </div>
 
-            {/* Edit textarea */}
-            {splitPreview ? (
-              <div className="flex flex-1 min-h-0 gap-0.5">
-                <div className="flex-1 min-w-0 flex flex-col min-h-0">
-                  <Suspense fallback={null}>
-                    <TextareaCodeEditor
-                      value={editContent}
-                      onChange={(e) => setEditContent(e.target.value ?? '')}
-                      language="markdown"
-                      className="flex-1"
-                      style={{
-                        fontSize: scaledPx(12),
-                        fontFamily: 'var(--font-editor)',
-                        backgroundColor: 'transparent',
-                        minHeight: 0,
-                      }}
-                      placeholder={t('activity:skillDetail.contentPlaceholder')}
-                    />
-                  </Suspense>
-                </div>
-                <div className="w-px bg-border flex-shrink-0" />
-                <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-background/45 p-4 prose prose-sm dark:prose-invert max-w-none">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
+              <div className="flex min-h-64 min-w-0 flex-1 flex-col overflow-auto md:min-h-0">
+                <Suspense fallback={null}>
+                  <TextareaCodeEditor
+                    ref={focusEditor}
+                    value={editContent}
+                    onChange={(e) => setEditContent(e.target.value ?? '')}
+                    language="markdown"
+                    className="flex-1"
+                    style={{
+                      fontSize: scaledPx(12),
+                      fontFamily: 'var(--font-editor)',
+                      backgroundColor: 'transparent',
+                      minHeight: 0,
+                    }}
+                    aria-label={t('activity:skillDetail.contentPlaceholder')}
+                    placeholder={t('activity:skillDetail.contentPlaceholder')}
+                  />
+                </Suspense>
+              </div>
+              {splitPreview && (
+                <div className="prose prose-sm min-w-0 max-w-none border-t border-border/70 bg-background/45 p-4 wrap-anywhere md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:border-t-0 md:border-l dark:prose-invert">
                   <ReactMarkdown rehypePlugins={[rehypeHighlight]} components={markdownComponents}>
                     {editContent}
                   </ReactMarkdown>
                 </div>
-              </div>
-            ) : (
-              <Suspense fallback={null}>
-                <TextareaCodeEditor
-                  value={editContent}
-                  onChange={(e) => setEditContent(e.target.value ?? '')}
-                  language="markdown"
-                  className="flex-1"
-                  style={{
-                    fontSize: scaledPx(12),
-                    fontFamily: 'var(--font-editor)',
-                    backgroundColor: 'transparent',
-                    minHeight: 0,
-                  }}
-                  placeholder={t('activity:skillDetail.contentPlaceholder')}
-                />
-              </Suspense>
-            )}
+              )}
+            </div>
           </div>
         ) : skillContent ? (
           <div
             ref={skillScrollRef}
-            className="h-full min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 prose prose-sm dark:prose-invert max-w-none"
+            className="prose prose-sm max-w-none p-5 wrap-anywhere sm:p-6 md:h-full md:min-h-0 md:overflow-y-auto md:overscroll-contain dark:prose-invert"
           >
             <ReactMarkdown rehypePlugins={[rehypeHighlight]} components={markdownComponents}>
               {skillContent.body}
@@ -593,8 +599,10 @@ export function SkillDetailView(props0: { className?: string }) {
           </div>
         ) : contentError ? (
           <div className="flex h-full min-h-[16rem] flex-col items-center justify-center p-8 text-center">
-            <p className="text-destructive mb-2">{t('activity:skillDetail.loadFailed')}</p>
-            <p className="text-xs text-muted-foreground">{contentError}</p>
+            <p className="mb-2 text-destructive">{t('activity:skillDetail.loadFailed')}</p>
+            <p role="alert" className="max-w-full wrap-anywhere text-xs text-muted-foreground">
+              {contentError}
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -607,7 +615,7 @@ export function SkillDetailView(props0: { className?: string }) {
                   });
                 }
               }}
-              className="mt-4 rounded-md border border-border/70 px-3 py-1.5 text-xs transition-colors hover:bg-accent"
+              className="mt-4 rounded-md border border-border/70 px-3 py-1.5 text-xs transition-colors hover:bg-accent pointer-coarse:min-h-11"
             >
               {t('common:action.retry')}
             </button>

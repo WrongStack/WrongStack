@@ -341,6 +341,23 @@ export async function exchangeCodexAuthorizationCode(
   signal?: AbortSignal,
   port = CODEX_REDIRECT_PORT,
 ): Promise<CodexTokens> {
+  return exchangeCodexCode(code, verifier, codexRedirectUri(port), signal);
+}
+
+export async function exchangeCodexDeviceCode(
+  code: string,
+  verifier: string,
+  signal: AbortSignal,
+): Promise<CodexTokens> {
+  return exchangeCodexCode(code, verifier, `${CODEX_AUTH_BASE_URL}/deviceauth/callback`, signal);
+}
+
+async function exchangeCodexCode(
+  code: string,
+  verifier: string,
+  redirectUri: string,
+  signal?: AbortSignal,
+): Promise<CodexTokens> {
   const res = await fetch(CODEX_TOKEN_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -349,7 +366,7 @@ export async function exchangeCodexAuthorizationCode(
       client_id: CODEX_CLIENT_ID,
       code,
       code_verifier: verifier,
-      redirect_uri: codexRedirectUri(port),
+      redirect_uri: redirectUri,
     }).toString(),
     signal: withTimeout(signal, TOKEN_TIMEOUT_MS),
   });

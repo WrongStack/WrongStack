@@ -157,13 +157,17 @@ export function MetricCard({
   const { t } = useAppTranslation();
   return (
     <div className="rounded-xl border border-border/70 bg-card/75 p-4 shadow-sm">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground font-medium">{title}</p>
-          <p className={`mt-1 truncate text-xl font-semibold tabular-nums sm:text-2xl ${color}`}>
+          <p
+            className={`mt-1 wrap-anywhere text-xl font-semibold tabular-nums sm:text-2xl ${color}`}
+          >
             {value}
           </p>
-          {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
+          {subtitle && (
+            <p className="mt-1 wrap-anywhere text-xs text-muted-foreground">{subtitle}</p>
+          )}
         </div>
         <div className={`shrink-0 rounded-lg bg-muted/70 p-2 ${color}`}>
           <Icon className="w-5 h-5" />

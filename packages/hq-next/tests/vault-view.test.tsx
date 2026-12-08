@@ -249,8 +249,11 @@ describe('Vault subscription sign-in', () => {
     return within(await screen.findByTestId('vault-signin-card'));
   }
 
-  it('validates aliases and saves a browser sign-in after the redirected address is accepted', async () => {
+  it('validates aliases and keeps a browser sign-in saved after an earlier poll returns', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const status = unlocked();
+    const pending = { ...browserAttempt, bound: true };
+    const stalePoll = Promise.withResolvers<Response>();
     const callback = 'https://callback.example.test/complete?code=fixture-code';
     const expectedStart = { strategyId: strategy.id, profileId: profile.id };
     const saved = { ...profile, keys: [{ ...profile.keys[0]!, hint: 'c3d4' }] };
@@ -258,7 +261,8 @@ describe('Vault subscription sign-in', () => {
     let submissions = 0;
     fetchHq.mockImplementation(async (path, init) => {
       if (path === `${start}/strategies`) return Response.json({ strategies: [strategy] });
-      if (path === start && init?.method === 'POST') return Response.json(browserAttempt);
+      if (path === start && init?.method === 'POST') return Response.json(pending);
+      if (path === attemptPath) return stalePoll.promise;
       if (path === `${attemptPath}/code` && init?.method === 'POST') {
         if (++submissions === 1) {
           return Response.json({ error: 'Could not exchange code' }, { status: 503 });
@@ -277,15 +281,14 @@ describe('Vault subscription sign-in', () => {
     const card = await openSignIn();
     expect(card.getByText('Saved: ops-provider')).toBeVisible();
     fireEvent.click(card.getByRole('button', { name: 'Sign in' }));
-    const alias = card.getByLabelText('Save as (optional)');
+    const alias = card.getByLabelText('Account name (optional)');
     const submit = card.getByRole('button', { name: 'Sign in to Fixture subscription' });
     fireEvent.change(alias, { target: { value: 'bad alias' } });
     fireEvent.click(submit);
     expect(card.getByRole('alert')).toHaveTextContent('Alias: letters, digits');
     expect(fetchHq.mock.calls.some(([path]) => path === start)).toBe(false);
 
-    fireEvent.change(alias, { target: { value: ` ${profile.id} ` } });
-    fireEvent.click(submit);
+    fireEvent.click(card.getByRole('button', { name: `Reconnect ${profile.id}` }));
     const link = await card.findByRole('link', {
       name: 'Open the Fixture subscription sign-in page',
     });
@@ -298,6 +301,8 @@ describe('Vault subscription sign-in', () => {
     fireEvent.click(finish);
     expect(submissions).toBe(0);
     const redirect = card.getByLabelText('Redirected address or code');
+    await act(async () => vi.advanceTimersByTimeAsync(2000));
+    expect(fetchHq.mock.calls.some(([path]) => path === attemptPath)).toBe(true);
     fireEvent.change(redirect, { target: { value: ` ${callback} ` } });
     fireEvent.click(finish);
     expect(await card.findByRole('alert')).toHaveTextContent('Could not exchange code');
@@ -305,6 +310,8 @@ describe('Vault subscription sign-in', () => {
     fireEvent.click(finish);
 
     expect(await card.findByRole('status')).toHaveTextContent('Subscription saved.');
+    await act(async () => stalePoll.resolve(Response.json(pending)));
+    expect(card.getByRole('status')).toHaveTextContent('Subscription saved.');
     expect(card.queryByLabelText('Redirected address or code')).toBeNull();
     const codeRequest = [
       `${attemptPath}/code`,
@@ -351,18 +358,38 @@ describe('Vault subscription sign-in', () => {
     const card = await openSignIn();
     fireEvent.click(card.getByRole('button', { name: 'Sign in' }));
     fireEvent.click(card.getByRole('button', { name: 'Sign in to Fixture subscription' }));
-    expect(await card.findByText('TEST-CODE')).toBeVisible();
+    expect(await card.findByRole('textbox', { name: 'Device code' })).toHaveValue('TEST-CODE');
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const execCommand = Object.getOwnPropertyDescriptor(document, 'execCommand');
+    let selectedCode = '';
+    const copy = vi.fn(() => {
+      const field = document.activeElement as HTMLInputElement;
+      selectedCode = field.value.slice(field.selectionStart!, field.selectionEnd!);
+      return true;
+    });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: copy });
+    try {
+      await act(async () => fireEvent.click(card.getByRole('button', { name: 'Copy code' })));
+      expect(copy).toHaveBeenCalledExactlyOnceWith('copy');
+      expect(selectedCode).toBe('TEST-CODE');
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+      if (execCommand) Object.defineProperty(document, 'execCommand', execCommand);
+      else Reflect.deleteProperty(document, 'execCommand');
+    }
     expect(card.getByRole('link')).toHaveAttribute('href', pending.verificationUri);
     expect(fetchHq).toHaveBeenCalledWith(
       start,
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ strategyId: strategy.id }),
+        body: JSON.stringify({ strategyId: strategy.id, profileId: strategy.providerId }),
       }),
     );
     await act(async () => vi.advanceTimersByTimeAsync(2000));
     expect(polls).toBe(1);
-    expect(card.getByText('TEST-CODE')).toBeVisible();
+    expect(card.getByRole('textbox', { name: 'Device code' })).toHaveValue('TEST-CODE');
     await act(async () => vi.advanceTimersByTimeAsync(2000));
     expect(card.getByText('Finishing the sign-in…')).toBeVisible();
     await act(async () => vi.advanceTimersByTimeAsync(2000));

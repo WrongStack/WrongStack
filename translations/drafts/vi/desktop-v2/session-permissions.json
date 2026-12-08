@@ -1,0 +1,20 @@
+{
+  "sessionPermissions": {
+    "title": "Quy tắc quyền cho cuộc trò chuyện này",
+    "intro": "Các quy tắc này chỉ áp dụng cho cuộc trò chuyện này và được lưu cùng cuộc trò chuyện, không lưu trong tệp cấu hình. Quy tắc từ chối luôn được ưu tiên hơn mọi quy tắc cho phép. Quy tắc cho phép không bao giờ áp dụng cho lời gọi có tính phá hủy hoặc việc đọc thông tin xác thực.",
+    "empty": "Cuộc trò chuyện này chưa có quy tắc nào.",
+    "allow": "Cho phép",
+    "deny": "Từ chối",
+    "anyInput": "mọi đầu vào",
+    "effect": "Cho phép hoặc từ chối",
+    "tool": "Tên công cụ hoặc mẫu glob, ví dụ mcp__github__*",
+    "pattern": "Mẫu đầu vào (không bắt buộc)",
+    "add": "Thêm quy tắc",
+    "remove": "Xóa quy tắc {{n}}",
+    "showRules": "Tất cả quy tắc theo thứ tự kiểm tra",
+    "clear": "Xóa tất cả",
+    "toolInvalid": "Nhập tên công cụ hoặc mẫu glob không có dấu cách.",
+    "menu": "Quy tắc quyền",
+    "close": "Đóng quy tắc quyền"
+  }
+}

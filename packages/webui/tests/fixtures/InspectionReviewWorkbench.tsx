@@ -8,6 +8,7 @@ import type { useSessionInspectStore } from '@/stores/session-inspect-store';
 
 type InspectData = Parameters<ReturnType<typeof useSessionInspectStore.getState>['setPayload']>[0];
 const longName = 'Workspace_review_evidence_'.repeat(6);
+const unavailable = `The session record could not be read: ${'workspaceinspection'.repeat(12)}`;
 function inspection(id: string): InspectData {
   const long = id === 'inspection-long';
   return {
@@ -65,7 +66,10 @@ export function seedInspectionReview() {
     handlers.get(type)?.delete(handler)) as typeof client.off;
   client.send = ((message: { type: string; payload?: { id?: string } }) => {
     if (message.type === 'session.inspect' && message.payload?.id) {
-      const payload = inspection(message.payload.id);
+      const payload =
+        message.payload.id === 'inspection-error'
+          ? { id: message.payload.id, error: unavailable }
+          : inspection(message.payload.id);
       queueMicrotask(() => {
         for (const handler of handlers.get('session.inspect') ?? [])
           handler({ type: 'session.inspect', payload });

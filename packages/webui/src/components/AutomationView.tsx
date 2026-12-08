@@ -17,8 +17,8 @@ import { PageMotif } from '@/components/PageMotif';
 import { useAppTranslation } from '@/i18n';
 import { useActiveSessionId, useSessionStore } from '@/stores';
 import './automation.css';
+import { AutomationEnvironmentRun, AutomationJobFields } from './AutomationEnvironment';
 import { AutomationPullRequestPanel } from './AutomationPullRequestPanel';
-import { AutomationJobFields, AutomationEnvironmentRun } from './AutomationEnvironment';
 import { AutomationPreviewPanel, AutomationRunResult } from './AutomationRunParts';
 import { ToolDiffView } from './DiffView';
 
@@ -37,6 +37,7 @@ export function AutomationWorkspace({ sessionId }: { sessionId?: string | undefi
   const [portable, setPortable] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const alive = useRef(false);
   const previewSequence = useRef(0);
   const artifactSequence = useRef(0);
@@ -131,6 +132,11 @@ export function AutomationWorkspace({ sessionId }: { sessionId?: string | undefi
     secretEnv: 'GITHUB_WEBHOOK_SECRET',
   };
   const schedule = spec.schedule ? 'cron' : spec.intervalMs ? 'interval' : 'manual';
+  const openEditor = (job?: AutomationJobRecord) => {
+    edit(job);
+    nameInputRef.current?.focus({ preventScroll: true });
+    nameInputRef.current?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+  };
   return (
     <section className="automation-workspace" aria-label="Automations">
       <header className="ws-page-header">
@@ -143,7 +149,7 @@ export function AutomationWorkspace({ sessionId }: { sessionId?: string | undefi
             })}
           </p>
         </div>
-        <button type="button" disabled={busy} onClick={() => edit()}>
+        <button type="button" disabled={busy} onClick={() => openEditor()}>
           New job
         </button>
         <button type="button" disabled={busy} onClick={() => void perform(refresh)}>
@@ -213,7 +219,7 @@ export function AutomationWorkspace({ sessionId }: { sessionId?: string | undefi
                   {job.enabled ? 'Enabled' : 'Disabled'} ·{' '}
                   {job.nextRunAt ? new Date(job.nextRunAt).toLocaleString() : 'Manual / events'}
                 </p>
-                <button type="button" disabled={busy} onClick={() => edit(job)}>
+                <button type="button" disabled={busy} onClick={() => openEditor(job)}>
                   Edit
                 </button>
                 <button
@@ -300,6 +306,7 @@ export function AutomationWorkspace({ sessionId }: { sessionId?: string | undefi
           )}
           <AutomationJobFields
             spec={spec}
+            nameInputRef={nameInputRef}
             onChange={change}
             onEnvironmentChange={(environment) => {
               previewSequence.current++;

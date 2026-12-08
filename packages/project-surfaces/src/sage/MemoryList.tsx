@@ -189,19 +189,19 @@ function MemoryCard({ memory, isSelected, onClick }: MemoryCardProps) {
       </div>
       <p
         className={cn(
-          'mt-2 line-clamp-2 text-xs leading-5 text-foreground/90',
+          'mt-2 line-clamp-2 wrap-anywhere text-xs leading-5 text-foreground/90',
           memory.status === 'deleted' && 'line-through opacity-60',
         )}
       >
         {memoryPreview(memory.text)}
       </p>
-      <div className="mt-2 flex min-w-0 items-center gap-1.5">
+      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
         <span className="border border-border/60 bg-background/50 px-1.5 py-0.5 font-mono text-[9px] uppercase text-muted-foreground">
           {memory.scope}
         </span>
         {memory.audience && (
-          <span className="flex items-center gap-0.5 border border-primary/30 bg-primary/15 px-1.5 py-0.5 font-mono text-[9px] text-foreground">
-            <BrainCircuit className="size-2.5" />
+          <span className="flex min-w-0 max-w-full items-center gap-0.5 wrap-anywhere border border-primary/30 bg-primary/15 px-1.5 py-0.5 font-mono text-[9px] text-foreground">
+            <BrainCircuit className="size-2.5 shrink-0" />
             {(
               memory.audience.roles ??
               memory.audience.taskTypes ??

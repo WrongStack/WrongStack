@@ -20,8 +20,9 @@ export function ProviderTestSteps({ step }: { step: Step }) {
       {(['provider', 'models', 'results'] as const).map((item, index) => (
         <div
           key={item}
+          aria-current={step === item ? 'step' : undefined}
           className={cn(
-            'rounded-lg border px-3 py-2',
+            'wrap-anywhere rounded-lg border px-2 py-2 sm:px-3',
             step === item
               ? 'border-primary/50 bg-primary/10 text-primary'
               : 'text-muted-foreground',
@@ -67,29 +68,32 @@ export function ProviderTestProviderStep({
           {t('activity:providerTest.noAccounts')}
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {providers.map((provider) => {
             const activeKey = provider.apiKeys.find((key) => key.isActive);
             return (
               <button
                 key={provider.id}
                 type="button"
+                aria-pressed={providerId === provider.id}
                 onClick={() => setProviderId(provider.id)}
                 className={cn(
-                  'rounded-xl border p-4 text-left transition-colors hover:bg-accent/50',
+                  'min-w-0 rounded-xl border p-4 text-left transition-colors hover:bg-accent/50',
                   providerId === provider.id &&
                     'border-primary bg-primary/5 ring-1 ring-primary/30',
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
                   {/* The adapter family ("openai" under OpenRouter) is the engine's wiring. */}
-                  <div className="font-medium">{providerNames?.[provider.id] ?? provider.id}</div>
-                  <KeyRound className="h-4 w-4 text-muted-foreground" />
+                  <div className="min-w-0 wrap-anywhere font-medium">
+                    {providerNames?.[provider.id] ?? provider.id}
+                  </div>
+                  <KeyRound className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </div>
                 {/* A local server or an ACP agent needs no key: "0 saved credentials" read as
                     a missing one. */}
                 {provider.apiKeys.length > 0 && (
-                  <div className="mt-3 text-xs text-muted-foreground">
+                  <div className="mt-3 wrap-anywhere text-xs text-muted-foreground">
                     {activeKey
                       ? `${activeKey.label} · ${activeKey.maskedKey}`
                       : t('activity:providerTest.savedCredentials', {
@@ -103,7 +107,7 @@ export function ProviderTestProviderStep({
         </div>
       )}
       <div className="flex justify-end">
-        <Button disabled={!providerId} onClick={openModels}>
+        <Button className="pointer-coarse:min-h-11" disabled={!providerId} onClick={openModels}>
           {t('activity:providerTest.next')} <ChevronRight className="ml-1.5 h-4 w-4" />
         </Button>
       </div>

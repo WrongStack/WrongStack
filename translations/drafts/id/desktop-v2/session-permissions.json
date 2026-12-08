@@ -1,0 +1,20 @@
+{
+  "sessionPermissions": {
+    "title": "Aturan izin untuk percakapan ini",
+    "intro": "Aturan ini hanya berlaku untuk percakapan ini dan disimpan bersama percakapan, bukan di berkas konfigurasi. Aturan penolakan selalu mengalahkan aturan pemberian izin. Aturan pemberian izin tidak pernah mencakup pemanggilan destruktif atau pembacaan kredensial.",
+    "empty": "Belum ada aturan untuk percakapan ini.",
+    "allow": "Izinkan",
+    "deny": "Tolak",
+    "anyInput": "masukan apa pun",
+    "effect": "Izinkan atau tolak",
+    "tool": "Nama alat atau pola glob, mis. mcp__github__*",
+    "pattern": "Pola masukan (opsional)",
+    "add": "Tambah aturan",
+    "remove": "Hapus aturan {{n}}",
+    "showRules": "Semua aturan sesuai urutan pemeriksaan",
+    "clear": "Hapus semua",
+    "toolInvalid": "Masukkan nama alat atau pola glob tanpa spasi.",
+    "menu": "Aturan izin",
+    "close": "Tutup aturan izin"
+  }
+}

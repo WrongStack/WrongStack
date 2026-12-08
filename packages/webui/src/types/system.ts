@@ -467,6 +467,7 @@ export interface WSAuthOAuthStatus {
   type: 'auth.oauth.status';
   payload: {
     kind: OAuthKind;
+    attemptId?: string | undefined;
     phase:
       | 'awaiting_browser'
       | 'awaiting_code'

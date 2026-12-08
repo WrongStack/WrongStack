@@ -14,6 +14,7 @@ import {
   argsAfterDesktop,
   type DesktopSystem,
   runDesktopCommand,
+  runDesktopMenuAction,
 } from '../src/subcommands/handlers/desktop.js';
 
 const INSTALL: DesktopInstall = {
@@ -91,6 +92,36 @@ async function run(args: string[], system: DesktopSystem): Promise<{ code: numbe
 
 afterEach(() => {
   spawnMock.mockReset();
+});
+
+describe('Desktop launch menu action', () => {
+  it('opens an existing installation without starting an installer', async () => {
+    const system = fakeSystem();
+    await expect(
+      runDesktopMenuAction('open', { system, renderer: { write: vi.fn() } }),
+    ).resolves.toBe(0);
+    expect(system.calls).toEqual([`launch ${INSTALL.app}`]);
+  });
+
+  it.each([true, false])('opens only after the installer succeeded (%s)', async (success) => {
+    let installed = false;
+    const system = fakeSystem({
+      platform: 'win32',
+      locate: () =>
+        installed
+          ? { status: 'found', install: INSTALL }
+          : { status: 'not-installed', searched: [] },
+      runWindowsInstaller: async () => {
+        installed = success;
+        return success ? 0 : 1;
+      },
+    });
+    await expect(
+      runDesktopMenuAction('install', { system, renderer: { write: vi.fn() } }),
+    ).resolves.toBe(success ? 0 : 1);
+    expect(system.calls.some((call) => call.startsWith('download '))).toBe(true);
+    expect(system.calls.includes(`launch ${INSTALL.app}`)).toBe(success);
+  });
 });
 
 describe('wstack desktop — arguments', () => {

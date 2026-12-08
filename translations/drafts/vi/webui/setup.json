@@ -1,0 +1,202 @@
+{
+  "welcome": {
+    "title": "Chào mừng đến với WrongStack",
+    "subtitle": "Kết nối một nhà cung cấp để bắt đầu.",
+    "heroTitle": "Bạn muốn bắt đầu từ đâu?",
+    "heroTitleInProject": "Bạn muốn bắt đầu từ đâu trong {{name}}?",
+    "heroSubtitle": "Tác nhân đã kết nối với dự án và sẵn sàng đọc, chỉnh sửa, chạy lệnh, tìm kiếm trong mã nguồn, theo dõi việc cần làm và ghi nhớ ngữ cảnh giữa các phiên. Hãy chọn một lời nhắc bên dưới, tự viết hoặc gõ / để mở bảng lệnh đầy đủ.",
+    "heroSubtitleDisconnected": "WebUI chưa kết nối với máy chủ WrongStack. Hãy kết nối lại để bắt đầu một phiên hoặc kiểm tra cài đặt nhà cung cấp khi ngoại tuyến.",
+    "heroSubtitleNeedsProvider": "Đã kết nối với máy chủ nhưng chưa cấu hình nhà cung cấp mô hình. Hãy thêm nhà cung cấp trong Cài đặt để bắt đầu làm việc với tác nhân.",
+    "reconnect": "Kết nối lại với máy chủ",
+    "workingDirectory": "Thư mục làm việc: {{cwd}}",
+    "noKeyTitle": "Chưa cấu hình khóa API",
+    "noKeyBody": "Hãy đăng ký nhà cung cấp trong Cài đặt trước khi gửi tin nhắn. Nếu không, tác nhân không thể liên lạc với mô hình. Có thể dùng Anthropic, OpenAI, Google hoặc bất kỳ điểm cuối nào tương thích với OpenAI.",
+    "openSettings": "Mở Cài đặt",
+    "bugHunterTitle": "Bắt đầu tìm lỗi dựa trên bằng chứng",
+    "bugHunterBody": "Tìm một lỗi thực tế, chứng minh, sửa và xác minh kết quả, sau đó dừng để xem xét.",
+    "bugHunterScope": "Phạm vi",
+    "bugHunterMode": "Chế độ tìm lỗi",
+    "bugHunterWholeProject": "Toàn bộ dự án",
+    "bugHunterDirectoryScope": "{{path}} và các thư mục con",
+    "bugHunterMaxBugs": "Số lỗi tối đa",
+    "bugHunterStart": "Bắt đầu tìm lỗi",
+    "soloSessionTitle": "Phiên độc lập",
+    "soloSessionBody": "Chặn Chimera, việc ủy quyền và mọi tác nhân phụ chạy nền. Sau khi gửi tin nhắn đầu tiên, bạn không thể thay đổi cài đặt này.",
+    "on": "Bật",
+    "off": "Tắt",
+    "bugHunterError": "Không thể tải lời nhắc tìm lỗi dựa trên bằng chứng. Hãy kiểm tra thư viện lời nhắc rồi thử lại.",
+    "perfTitle": "Bắt đầu cải thiện hiệu năng có đo lường",
+    "perfBody": "Đo mốc ban đầu, thực hiện một thay đổi rồi đo lại. Hoàn tác những thay đổi không mang lại cải thiện đo được.",
+    "perfScope": "Phạm vi",
+    "perfWholeProject": "Toàn bộ dự án",
+    "perfDirectoryScope": "{{path}} và các thư mục con",
+    "perfMode": "Chế độ",
+    "perfMetric": "Chỉ số",
+    "perfMetricAuto": "Chỉ số: để tác nhân chọn",
+    "perfStart": "Bắt đầu lượt cải thiện",
+    "perfError": "Không thể tải lời nhắc cải thiện hiệu năng có đo lường. Hãy kiểm tra thư viện lời nhắc rồi thử lại.",
+    "pickBackUp": "Tiếp tục công việc",
+    "recentPrompts": "Lời nhắc gần đây",
+    "quickCommands": "Lệnh nhanh",
+    "startingPrompts": "Lời nhắc khởi đầu",
+    "shufflePrompts": "Đổi gợi ý",
+    "shufflePromptsHint": "Hiển thị một bộ lời nhắc khởi đầu khác",
+    "empty": "(trống)",
+    "card": {
+      "understand": {
+        "title": "Tìm hiểu",
+        "hint": "Khám phá và phân tích mã nguồn"
+      },
+      "create": {
+        "title": "Tạo mới",
+        "hint": "Xây dựng tính năng và chức năng mới"
+      },
+      "investigate": {
+        "title": "Điều tra",
+        "hint": "Gỡ lỗi và tìm nguyên nhân gốc"
+      },
+      "improve": {
+        "title": "Cải thiện",
+        "hint": "Tái cấu trúc và tối ưu mã hiện có"
+      }
+    },
+    "slashRef": {
+      "help": "liệt kê mọi lệnh dấu gạch chéo",
+      "diag": "chẩn đoán môi trường chạy",
+      "stats": "token · bộ nhớ đệm · chi phí · thời gian đã qua",
+      "tools": "hiển thị công cụ đã đăng ký",
+      "memory": "hiển thị ghi chú đã lưu",
+      "compact": "nén ngữ cảnh",
+      "clear": "xóa ngữ cảnh hiện tại",
+      "new": "phiên mới"
+    },
+    "design": {
+      "studioShortcut": "Xưởng thiết kế",
+      "title": "Tổng hợp DNA thiết kế và DESIGN.md",
+      "body": "Đo một URL tham chiếu đang hoạt động hoặc tệp HTML ở 5 breakpoint và tối đa 8 trang con để tổng hợp bản đặc tả DESIGN.md gồm 10 phần.",
+      "stageCrawl": "Khảo sát ở 5 breakpoint",
+      "stageSubpages": "Tìm trang con",
+      "stageSynthesis": "Tổng hợp DNA thiết kế",
+      "stageSpec": "DESIGN.md gồm 10 phần",
+      "sourceLabel": "URL tham chiếu hoặc tệp HTML cục bộ",
+      "pagesLabel": "Trang",
+      "workflowLabel": "Quy trình",
+      "workflowExtract": "Trích xuất DESIGN.md",
+      "workflowMaterializeWeb": "Trích xuất và tạo giao diện web",
+      "workflowMaterializeRn": "Trích xuất và tạo giao diện React Native",
+      "presets": "Thiết lập sẵn:",
+      "start": "Trích xuất DESIGN.md",
+      "openDesignMd": "Mở DESIGN.md",
+      "openStudio": "Xưởng thiết kế",
+      "panelQuickTitle": "Trang tham chiếu → DESIGN.md"
+    }
+  },
+  "provider": {
+    "heading": "Chọn nhà cung cấp",
+    "keyPlaceholder": "Dán khóa API của bạn",
+    "connect": "Kết nối",
+    "connected": "Đã kết nối"
+  },
+  "screen": {
+    "header": {
+      "title": "Chào mừng đến với WrongStack",
+      "subtitle": "Thêm ít nhất một khóa API để bắt đầu",
+      "continue": "Tiếp tục"
+    },
+    "steps": {
+      "addKeys": "Thêm khóa API",
+      "pickModel": "Chọn mô hình",
+      "start": "Bắt đầu",
+      "keys": "Khóa"
+    },
+    "security": {
+      "title": "Khóa được giữ trên thiết bị của bạn",
+      "body": "Khóa API được mã hóa và lưu cục bộ. Khóa chỉ được gửi đến điểm cuối API của nhà cung cấp, không bao giờ gửi cho chúng tôi hay bên thứ ba nào khác."
+    },
+    "errors": {
+      "backendUnreachable": "Không thể kết nối với phần phụ trợ",
+      "backendNotResponding": "Phần phụ trợ không phản hồi. Có thể đã gặp sự cố hoặc mất kết nối.",
+      "retry": "Thử lại",
+      "modelSwitchTimeout": "Đã hết thời gian chờ chuyển mô hình. Hãy thử lại.",
+      "noModels": "Không có mô hình khả dụng. Hãy kiểm tra khóa API rồi thử lại."
+    },
+    "providers": {
+      "popular": "Nhà cung cấp phổ biến",
+      "more": "Nhà cung cấp khác",
+      "selfHosted": "Tự lưu trữ",
+      "updating": "Đang cập nhật…",
+      "refresh": "Làm mới",
+      "refreshTitle": "Làm mới danh sách nhà cung cấp",
+      "modelsAvailable_one": "Có {{count}} mô hình",
+      "modelsAvailable_other": "Có {{count}} mô hình",
+      "catalogDescription": "{{family}} · {{count}} mô hình"
+    },
+    "start": {
+      "pickAndStart": "Chọn mô hình và bắt đầu",
+      "addMoreKeys": "← Thêm khóa khác",
+      "chooseProvider": "Chọn nhà cung cấp",
+      "chooseModel": "Chọn mô hình",
+      "modelsFor": "Mô hình khả dụng của {{provider}}",
+      "activeKeys_one": "{{count}} khóa đang hoạt động",
+      "activeKeys_other": "{{count}} khóa đang hoạt động",
+      "startSession": "Bắt đầu phiên",
+      "saveConfig": "Lưu cấu hình",
+      "saveConfigHint": "Đã lưu nhà cung cấp và mô hình. Hãy bắt đầu trò chuyện khi bạn sẵn sàng."
+    },
+    "card": {
+      "apiKeyLabel": "Khóa API của {{provider}}",
+      "keySaved": "Đã lưu khóa",
+      "save": "Lưu",
+      "getKey": "Lấy khóa API của bạn"
+    },
+    "contextWindow": "Ngữ cảnh {{size}}",
+    "maxOutput": "Đầu ra {{count}}",
+    "custom": {
+      "title": "Nhà cung cấp tùy chỉnh hoặc tự lưu trữ",
+      "description": "Thêm điểm cuối tương thích với OpenAI (Ollama, vLLM, Together, v.v.)",
+      "localServers": "Máy chủ cục bộ — nhấp để điền sẵn",
+      "providerId": "ID nhà cung cấp *",
+      "family": "Họ mô hình",
+      "familyOpenAiCompatible": "Tương thích OpenAI",
+      "baseUrl": "URL cơ sở (không bắt buộc)",
+      "apiKey": "Khóa API (không bắt buộc — một số nhà cung cấp cục bộ không cần khóa)",
+      "apiKeyPlaceholder": "Khóa API (nếu cần)",
+      "add": "Thêm nhà cung cấp",
+      "models": "Mô hình",
+      "addModel": "Thêm mô hình",
+      "modelSearchPlaceholder": "Tìm mô hình trong danh mục…",
+      "noCatalogMatch": "Không có kết quả phù hợp trong danh mục.",
+      "useCustomId": "Nhập ID tùy chỉnh",
+      "customModelIdPlaceholder": "ID mô hình tùy chỉnh",
+      "cancel": "Hủy",
+      "modelSingular": "mô hình",
+      "modelPlural": "mô hình"
+    },
+    "time": {
+      "justNow": "vừa xong",
+      "secondsAgo": "{{count}} giây trước",
+      "minutesAgo": "{{count}} phút trước",
+      "hoursAgo": "{{count}} giờ trước",
+      "daysAgo": "{{count}} ngày trước"
+    },
+    "probe": {
+      "checking": "Đang kiểm tra kết nối…",
+      "connected": "Đã kết nối",
+      "models": "mô hình",
+      "failed": "Kiểm tra kết nối thất bại",
+      "noBaseUrl": "Chưa cấu hình URL cơ sở",
+      "unreachable": "Không thể kết nối",
+      "httpStatus": "Trạng thái"
+    },
+    "toasts": {
+      "keySaved": "Đã lưu khóa API của {{name}}",
+      "keySaveFailed": "Không lưu được khóa API của {{name}}",
+      "providerAdded": "Đã thêm nhà cung cấp “{{id}}”",
+      "providerAddFailed": "Không thêm được nhà cung cấp",
+      "providersLoadedNew": "Đã tải {{count}} nhà cung cấp ({{diff}} mới)",
+      "providersLoadedRemoved": "Đã tải {{count}} nhà cung cấp (đã xóa {{diff}})",
+      "providersLoadedNoChanges": "Đã tải {{count}} nhà cung cấp (không thay đổi)",
+      "providersRefreshFailed": "Không làm mới được danh sách nhà cung cấp"
+    }
+  }
+}

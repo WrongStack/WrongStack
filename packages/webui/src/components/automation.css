@@ -3,6 +3,8 @@
   overflow: auto;
   min-height: 0;
   height: 100%;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
   color: inherit;
   background: radial-gradient(
     ellipse at top right,
@@ -21,7 +23,8 @@
   flex-wrap: wrap;
 }
 .automation-workspace header > div {
-  flex: 1;
+  flex: 1 1 14rem;
+  min-width: 0;
 }
 .automation-workspace h1 {
   font-size: 1.4rem;
@@ -69,7 +72,7 @@
 }
 .automation-columns {
   display: grid;
-  grid-template-columns: minmax(14rem, 1fr) minmax(20rem, 2fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   margin: 1rem 0;
 }
@@ -77,7 +80,7 @@
 .automation-workspace form {
   border: 1px solid hsl(var(--border) / 0.75);
   border-radius: 1rem;
-  padding: 1.25rem;
+  padding: clamp(0.75rem, 4cqi, 1.25rem);
   margin-bottom: 0.85rem;
   background: linear-gradient(140deg, hsl(var(--card)), hsl(var(--card) / 0.65));
   box-shadow:
@@ -132,6 +135,9 @@
   border-color: hsl(var(--primary) / 0.65);
   box-shadow: 0 0 0 3px hsl(var(--primary) / 0.09);
 }
+.automation-workspace input {
+  scroll-margin-block: 0.75rem;
+}
 .automation-workspace select option {
   color: CanvasText;
   background: Canvas;
@@ -160,9 +166,17 @@
 .automation-workspace li {
   margin-left: 1.25rem;
 }
-@media (max-width: 760px) {
+@container (min-width: 40rem) {
   .automation-columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+@media (pointer: coarse) {
+  .automation-workspace button {
+    min-height: 2.75rem;
+  }
+  .automation-workspace :is(input:not([type="checkbox"]), textarea, select) {
+    font-size: 1rem;
   }
 }
 .automation-pr {

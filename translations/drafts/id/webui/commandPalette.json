@@ -1,0 +1,53 @@
+{
+  "placeholder": "Cari perintah, sesi, pengaturan…",
+  "title": "Palet perintah",
+  "noMatches": "Tidak ada hasil untuk “{{query}}”",
+  "footer": {
+    "navigate": "↑↓ navigasi",
+    "select": "↵ pilih",
+    "dismiss": "Esc tutup"
+  },
+  "cat": {
+    "Command": "Perintah",
+    "Session": "Sesi",
+    "Theme": "Tema",
+    "Tool": "Alat",
+    "Slash": "Perintah garis miring"
+  },
+  "cmd": {
+    "help": "Tampilkan perintah garis miring",
+    "tools": "Tampilkan daftar alat",
+    "memory": "Tampilkan memori",
+    "mailboxCompose": "Tulis pesan kotak surat",
+    "skills": "Tampilkan daftar keterampilan",
+    "diag": "Diagnostik runtime",
+    "stats": "Statistik sesi (token, cache, biaya)",
+    "clear": "Kosongkan konteks",
+    "clearHint": "Hapus konteks dari memori tanpa mengubah ID sesi",
+    "new": "Sesi baru",
+    "newHint": "Buat sesi baru di disk dan memori",
+    "compact": "Padatkan konteks",
+    "repairContext": "Perbaiki konteks",
+    "repairContextHint": "Hapus blok protokol alat yang tidak berpasangan",
+    "export": "Ekspor obrolan sebagai Markdown",
+    "exportHtml": "Ekspor obrolan sebagai HTML",
+    "exportHtmlHint": "Berkas mandiri yang dapat dibuka di peramban apa pun",
+    "history": "Buka panel Riwayat",
+    "settings": "Buka Pengaturan",
+    "model": "Ganti penyedia atau model",
+    "themeLight": "Tema: Terang",
+    "themeDark": "Tema: Gelap",
+    "themeSystem": "Tema: Ikuti sistem",
+    "compactToggle": "Alihkan tampilan ringkas",
+    "soundOn": "Bunyi saat selesai: AKTIF — nonaktifkan",
+    "soundOff": "Bunyi saat selesai: NONAKTIF — aktifkan",
+    "soundHint": "Bunyikan nada saat proses selesai",
+    "goalOpen": "Buka tampilan Sasaran",
+    "autoOn": "Mode otonom: AKTIF — nonaktifkan",
+    "autoOff": "Mode otonom: NONAKTIF — aktifkan",
+    "autoHint": "Aktifkan atau nonaktifkan eksekusi fase secara otonom",
+    "goalStop": "Hentikan pelaksanaan Sasaran",
+    "resume": "Lanjutkan: {{title}}",
+    "emptyTitle": "(kosong)"
+  }
+}

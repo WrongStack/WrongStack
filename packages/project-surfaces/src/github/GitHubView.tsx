@@ -12,11 +12,12 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { Button } from '../ui/button';
 import { PageMotif } from '../ui/PageMotif';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { GitHubCreateForm } from './GitHubCreateForm';
 import { GitHubItemDetail } from './GitHubItemDetail';
 import { GitHubListFilters } from './GitHubListFilters';
@@ -45,7 +46,7 @@ function ItemRow({
   item: GitHubIssueSummary | GitHubPullSummary;
   locale: string;
   selected: boolean;
-  onSelect: () => void;
+  onSelect: (trigger: HTMLButtonElement) => void;
 }) {
   const { t } = useAppTranslation();
   const pull = 'headRef' in item ? item : null;
@@ -88,7 +89,9 @@ function ItemRow({
       )}
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="break-words text-sm font-medium text-foreground">{item.title}</span>
+          <span className="min-w-0 wrap-anywhere text-sm font-medium text-foreground">
+            {item.title}
+          </span>
           {pull?.draft && (
             <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
               {t('activity:github.draft')}
@@ -99,7 +102,7 @@ function ItemRow({
             return (
               <span
                 key={label.name}
-                className="inline-flex items-center gap-1 rounded-full border border-border/70 px-2 py-0.5 text-[11px] text-muted-foreground"
+                className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-border/70 px-2 py-0.5 text-[11px] text-muted-foreground"
               >
                 {color && (
                   <span
@@ -108,7 +111,7 @@ function ItemRow({
                     aria-hidden="true"
                   />
                 )}
-                {label.name}
+                <span className="min-w-0 wrap-anywhere">{label.name}</span>
               </span>
             );
           })}
@@ -148,7 +151,7 @@ function ItemRow({
       <button
         type="button"
         aria-pressed={selected}
-        onClick={onSelect}
+        onClick={(event) => onSelect(event.currentTarget)}
         className={cn(
           'flex w-full items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           selected
@@ -192,6 +195,12 @@ export function GitHubView() {
     picked && view?.repository === picked.repository && state.session === picked.session
       ? picked
       : null;
+  const selectedRowRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (selected) return;
+    selectedRowRef.current?.focus();
+    selectedRowRef.current = null;
+  }, [selected]);
   const setSelected = (next: GitHubSelection | null) =>
     setPicked(
       next && view?.repository
@@ -248,7 +257,12 @@ export function GitHubView() {
         : t('activity:github.tokenNone');
   return (
     <section className="flex h-full min-h-0 flex-col bg-background" aria-label="GitHub">
-      <header className="ws-page-header flex flex-wrap items-center justify-between gap-3 border-b border-border">
+      <header
+        className={cn(
+          'ws-page-header flex-wrap items-center justify-between gap-3 border-b border-border',
+          selected ? 'hidden md:flex' : 'flex',
+        )}
+      >
         <PageMotif kind="network" />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -314,18 +328,18 @@ export function GitHubView() {
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <div
+          <Tabs
+            value={tab}
+            onValueChange={(value) => {
+              if (value === 'pulls' || value === 'issues') setTab(value);
+            }}
             className={cn(
               'min-h-0 min-w-0 flex-1 flex-col md:flex md:max-w-[min(46rem,55%)] md:border-r md:border-border',
               selected || creating ? 'hidden' : 'flex',
             )}
           >
             <div className="flex flex-wrap items-center gap-3 border-b border-border/60 px-4 py-3 sm:px-6">
-              <div
-                role="tablist"
-                aria-label="GitHub"
-                className="flex gap-1 rounded-lg bg-muted/40 p-1"
-              >
+              <TabsList aria-label="GitHub" className="rounded-lg bg-muted/40">
                 {(['pulls', 'issues'] as const).map((id) => {
                   // The other tab's count is known only for its open first page.
                   const count =
@@ -335,27 +349,20 @@ export function GitHubView() {
                         ? `${view[id].length}${view.truncated[id] ? '+' : ''}`
                         : '';
                   return (
-                    <button
+                    <TabsTrigger
                       key={id}
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === id}
+                      value={id}
                       onClick={() => setTab(id)}
-                      className={cn(
-                        'rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        tab === id
-                          ? 'bg-background font-medium text-foreground shadow-sm'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
+                      className="gap-2 rounded-md text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm pointer-coarse:min-h-11"
                     >
                       {t(`activity:github.${id}`)}
-                      {count && <span className="ml-2 text-xs text-muted-foreground">{count}</span>}
-                    </button>
+                      {count && <span className="text-xs text-muted-foreground">{count}</span>}
+                    </TabsTrigger>
                   );
                 })}
-              </div>
+              </TabsList>
               <form
-                className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-md"
+                className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-2 sm:max-w-md"
                 onSubmit={(event) => {
                   // Enter searches GitHub: an explicit submit, never per keystroke
                   // (search has a small rate limit).
@@ -363,7 +370,7 @@ export function GitHubView() {
                   if (query.trim()) setFilter({ ...filter, q: query.trim() });
                 }}
               >
-                <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-input bg-background px-3 py-1.5">
+                <label className="flex min-w-[min(100%,9.25rem)] flex-1 items-center gap-2 rounded-lg border border-input bg-background px-3 py-1.5 focus-within:ring-2 focus-within:ring-ring pointer-coarse:min-h-11">
                   <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <input
                     aria-label={t('activity:github.filter')}
@@ -371,11 +378,16 @@ export function GitHubView() {
                     value={query}
                     maxLength={256}
                     onChange={(event) => setQuery(event.target.value)}
-                    className="w-full min-w-0 bg-transparent text-sm outline-none"
+                    className="w-full min-w-0 bg-transparent text-sm outline-none pointer-coarse:text-base"
                   />
                 </label>
                 {query.trim() && query.trim() !== searching && (
-                  <Button type="submit" size="sm" variant="outline">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="outline"
+                    className="pointer-coarse:min-h-11"
+                  >
                     {t('activity:github.searchGitHub')}
                   </Button>
                 )}
@@ -410,7 +422,10 @@ export function GitHubView() {
                 </Button>
               </div>
             )}
-            <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto px-2 py-2 sm:px-4">
+            <TabsContent
+              value={tab}
+              className="mt-0 min-h-0 flex-1 overflow-y-auto px-2 py-2 sm:px-4"
+            >
               {list.problem ? (
                 <div
                   role="alert"
@@ -448,7 +463,8 @@ export function GitHubView() {
                       item={item}
                       locale={i18n.language}
                       selected={selected?.kind === kind && selected.number === item.number}
-                      onSelect={() => {
+                      onSelect={(trigger) => {
+                        selectedRowRef.current = trigger;
                         setCreatingIn(null);
                         setSelected({ kind, number: item.number });
                       }}
@@ -475,8 +491,8 @@ export function GitHubView() {
                   )}
                 </div>
               )}
-            </div>
-          </div>
+            </TabsContent>
+          </Tabs>
           {creating && view.repository ? (
             <GitHubCreateForm
               key={creating}

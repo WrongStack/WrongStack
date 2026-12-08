@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DebugDashboard } from '../../src/components/DebugDashboard';
 
@@ -32,12 +32,71 @@ const watcherPayload = {
   timestamp: Date.now(),
 };
 
+const idleIndexSample = {
+  uptimeMs: 12000,
+  memory: { rss: 0, heapUsed: 0, heapTotal: 0 },
+  clients: 1,
+  activeRequests: 0,
+  activeWrites: 0,
+  queuedWrites: 0,
+  pendingExternalFiles: 0,
+  watchingExternal: false,
+  watchingClients: 0,
+};
+
+function serveIndexState(index: object) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes('/debug/watcher-metrics')
+        ? { ok: true, headers: { get: () => 'application/json' }, json: async () => watcherPayload }
+        : { ok: true, json: async () => ({ ...systemPayload(), codebaseIndexServer: index }) },
+    ),
+  );
+}
+
+async function indexReadings() {
+  return within(await screen.findByRole('region', { name: 'Codebase Index Server' }));
+}
+
 describe('DebugDashboard codebase index health', () => {
   // Pin the language before rendering: the component renders t()-derived
   // labels, and an unpinned translator can race initialization into raw keys.
   beforeEach(async () => {
     await i18n.changeLanguage('en');
   });
+  it.each([
+    ['offline', false],
+    ['connected', true],
+  ])(
+    'shows no synthetic readings when the index server is %s without a sample',
+    async (status, connected) => {
+      serveIndexState({ status, connected });
+      render(<DebugDashboard />);
+      const index = await indexReadings();
+      expect(index.queryByText('0 requests')).toBeNull();
+      expect(index.queryByText('Off')).toBeNull();
+      expect(index.queryByText('0 B')).toBeNull();
+      expect(index.getAllByText('Unavailable')).toHaveLength(3);
+    },
+  );
+
+  it('keeps zero readings from a healthy sample and labels retained readings after a missed heartbeat', async () => {
+    serveIndexState({
+      status: 'degraded',
+      connected: true,
+      pid: 72,
+      health: { status: 'degraded', latencyMs: null, missedHeartbeats: 1, server: idleIndexSample },
+    });
+    render(<DebugDashboard />);
+    const index = await indexReadings();
+    expect(index.getByText('Last successful sample')).toBeTruthy();
+    expect(index.getByText('0 requests')).toBeTruthy();
+    expect(index.getByText('0 B')).toBeTruthy();
+    expect(index.getByText('Off')).toBeTruthy();
+    expect(index.queryByText(/—ms/)).toBeNull();
+  });
+
   it('renders detached server health and memory from the system endpoint', async () => {
     vi.stubGlobal(
       'fetch',
@@ -179,8 +238,9 @@ describe('DebugDashboard codebase index health', () => {
     render(<DebugDashboard />);
 
     // All four File Watcher cards report the unavailable state together.
-    await waitFor(() => expect(screen.getAllByText('Unavailable')).toHaveLength(4));
-    expect(screen.queryByText('Stopped')).toBeNull();
+    const watcher = within(await screen.findByRole('region', { name: 'File Watcher' }));
+    expect(watcher.getAllByText('Unavailable')).toHaveLength(4);
+    expect(watcher.queryByText('Stopped')).toBeNull();
   });
 
   it('renders the watcher status as unavailable when the metrics endpoint returns non-JSON', async () => {
@@ -203,8 +263,9 @@ describe('DebugDashboard codebase index health', () => {
     render(<DebugDashboard />);
 
     // All four File Watcher cards report the unavailable state together.
-    await waitFor(() => expect(screen.getAllByText('Unavailable')).toHaveLength(4));
-    expect(screen.queryByText('Stopped')).toBeNull();
+    const watcher = within(await screen.findByRole('region', { name: 'File Watcher' }));
+    expect(watcher.getAllByText('Unavailable')).toHaveLength(4);
+    expect(watcher.queryByText('Stopped')).toBeNull();
   });
 
   it('still renders the watcher status as stopped when the watcher reports itself inactive', async () => {
@@ -225,7 +286,9 @@ describe('DebugDashboard codebase index health', () => {
     render(<DebugDashboard />);
 
     await waitFor(() => expect(screen.getByText('Stopped')).toBeTruthy());
-    expect(screen.queryByText('Unavailable')).toBeNull();
+    expect(
+      within(screen.getByRole('region', { name: 'File Watcher' })).queryByText('Unavailable'),
+    ).toBeNull();
   });
 
   // The three numeric cards had the same conflation as the status card: `?? 0`
@@ -251,8 +314,9 @@ describe('DebugDashboard codebase index health', () => {
 
     // All four cards in the File Watcher section share the failure: watcher
     // status, active projects, file changes, files processed.
-    await waitFor(() => expect(screen.getAllByText('Unavailable')).toHaveLength(4));
-    expect(screen.queryByText('Stopped')).toBeNull();
+    const watcher = within(await screen.findByRole('region', { name: 'File Watcher' }));
+    expect(watcher.getAllByText('Unavailable')).toHaveLength(4);
+    expect(watcher.queryByText('Stopped')).toBeNull();
   });
 
   it('renders the File Watcher counters with real readings when metrics arrive', async () => {
@@ -281,7 +345,9 @@ describe('DebugDashboard codebase index health', () => {
     expect(screen.getByText('3')).toBeTruthy();
     expect(screen.getByText('42')).toBeTruthy();
     expect(screen.getByText('7')).toBeTruthy();
-    expect(screen.queryByText('Unavailable')).toBeNull();
+    expect(
+      within(screen.getByRole('region', { name: 'File Watcher' })).queryByText('Unavailable'),
+    ).toBeNull();
   });
 
   // A failed read used to leave sixteen cards of "Unavailable" and invented zeros under the
@@ -319,7 +385,8 @@ describe('DebugDashboard codebase index health', () => {
 
     render(<DebugDashboard />);
 
-    await waitFor(() => expect(screen.getAllByText('Unavailable')).toHaveLength(4));
-    expect(screen.queryByText('Broadcasts Sent')).toBeNull();
+    const watcher = within(await screen.findByRole('region', { name: 'File Watcher' }));
+    expect(watcher.getAllByText('Unavailable')).toHaveLength(4);
+    expect(watcher.queryByText('Broadcasts Sent')).toBeNull();
   });
 });

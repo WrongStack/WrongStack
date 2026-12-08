@@ -47,6 +47,8 @@ export function ProviderSection({
   setCatalogQuery,
 }: ProviderSectionProps) {
   const { t } = useAppTranslation();
+  const signInHeading = useRef<HTMLHeadingElement>(null);
+  const apiKeyHeading = useRef<HTMLHeadingElement>(null);
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const save = useCallback(
@@ -246,9 +248,28 @@ export function ProviderSection({
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={() => signInHeading.current?.focus()}>
+          {t('settings:oauth.signIn')}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setProviderTab('catalog');
+            apiKeyHeading.current?.focus();
+          }}
+        >
+          {t('settings:provider.addApiKey')}
+        </Button>
+      </div>
       {/* Registry-driven provider sign-in */}
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
+        <h3
+          ref={signInHeading}
+          tabIndex={-1}
+          className="text-sm font-semibold flex items-center gap-2"
+        >
           <Key className="h-4 w-4 text-muted-foreground" />
           {t('settings:provider.subscriptionHeading')}
         </h3>
@@ -266,7 +287,11 @@ export function ProviderSection({
       <ProviderHqImport ws={ws} />
 
       <div className="pt-2 border-t">
-        <h3 className="text-sm font-semibold mb-1 flex items-center gap-2">
+        <h3
+          ref={apiKeyHeading}
+          tabIndex={-1}
+          className="text-sm font-semibold mb-1 flex items-center gap-2"
+        >
           <Globe className="h-4 w-4 text-muted-foreground" />
           {t('settings:provider.apiKeysHeading')}
         </h3>
@@ -417,6 +442,8 @@ export function ProviderSection({
                                   <div className="flex gap-2">
                                     <Input
                                       autoFocus
+                                      autoComplete="off"
+                                      spellCheck={false}
                                       type={inlineKeyReveal ? 'text' : 'password'}
                                       placeholder={t('settings:provider.keyPlaceholder', {
                                         name: p.name,

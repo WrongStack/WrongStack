@@ -59,7 +59,7 @@ export function CommitDetail({
           <CircleDot className="h-3.5 w-3.5 text-primary" />{' '}
           {t('activity:repositoryHistory.commitDetails')}
         </div>
-        <h2 className="mt-3 break-words text-sm font-semibold leading-5 text-foreground">
+        <h2 className="mt-3 wrap-anywhere text-sm font-semibold leading-5 text-foreground">
           {commit.subject}
         </h2>
         <div className="mt-3 flex items-center gap-2">
@@ -117,7 +117,7 @@ export function CommitDetail({
           </div>
         )}
         {body && (
-          <p className="mt-4 whitespace-pre-wrap rounded-lg border border-border/60 bg-background/45 px-3 py-2.5 text-[11px] leading-5 text-muted-foreground">
+          <p className="mt-4 rounded-lg border border-border/60 bg-background/45 px-3 py-2.5 wrap-anywhere whitespace-pre-wrap text-[11px] leading-5 text-muted-foreground">
             {body}
           </p>
         )}
@@ -126,7 +126,10 @@ export function CommitDetail({
             {commit.refs.map((ref) => (
               <span
                 key={ref}
-                className={cn('rounded-md border px-1.5 py-0.5 text-[9px]', refTone(ref))}
+                className={cn(
+                  'min-w-0 rounded-md border px-1.5 py-0.5 wrap-anywhere text-[9px]',
+                  refTone(ref),
+                )}
               >
                 {ref.replace(/^tag: /, '')}
               </span>
@@ -144,7 +147,9 @@ export function CommitDetail({
             {t('activity:repositoryHistory.loadingChanges')}
           </div>
         ) : detail?.error ? (
-          <div className="py-5 text-xs text-destructive">{detail.error}</div>
+          <div role="alert" className="py-5 wrap-anywhere text-xs text-destructive">
+            {detail.error}
+          </div>
         ) : (
           <div className="mt-2 space-y-1">
             {files.map((file) => (
@@ -152,7 +157,7 @@ export function CommitDetail({
                 key={file.path}
                 type="button"
                 onClick={(event) => onOpenFile(file, event.currentTarget)}
-                className="group w-full rounded-lg border border-transparent px-2 py-2 text-left transition-colors hover:border-primary/30 hover:bg-primary/[0.055]"
+                className="group w-full rounded-lg border border-transparent px-2 py-2 text-left transition-colors hover:border-primary/30 hover:bg-primary/[0.055] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
                 <div className="flex items-center gap-2">
                   <FileCode2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -160,7 +165,7 @@ export function CommitDetail({
                     <span className="block truncate text-xs font-medium">
                       {file.path.split('/').at(-1)}
                     </span>
-                    <span className="block truncate text-[10px] text-muted-foreground">
+                    <span className="block wrap-anywhere text-[10px] text-muted-foreground">
                       {file.path}
                     </span>
                   </span>

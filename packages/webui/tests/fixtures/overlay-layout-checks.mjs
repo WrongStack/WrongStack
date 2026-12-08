@@ -7,7 +7,11 @@ export async function checkOverlayLayout(browser, base, output, errors) {
   const failures = [];
   for (const theme of ['light', 'dark']) {
     for (const width of [1440, 768, 390, 320]) {
-      const page = await browser.newPage({ viewport: { width, height: 640 }, colorScheme: theme });
+      const page = await browser.newPage({
+        viewport: { width, height: 640 },
+        colorScheme: theme,
+        hasTouch: width < 640,
+      });
       page.on('pageerror', (error) => errors.push(error.message));
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const check = async (name, run) => {
@@ -85,15 +89,14 @@ export async function checkOverlayLayout(browser, base, output, errors) {
                 reachable,
                 'EXPECTED model option pointer reachable; ACTUAL popup clipped or covered',
               );
-              const lastReachable = await popup
-                .getByRole('button')
-                .last()
-                .evaluate((el) => {
-                  const rect = el.getBoundingClientRect();
-                  return el.contains(
-                    document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
-                  );
-                });
+              const lastOption = popup.getByRole('button').last();
+              await lastOption.scrollIntoViewIfNeeded();
+              const lastReachable = await lastOption.evaluate((el) => {
+                const rect = el.getBoundingClientRect();
+                return el.contains(
+                  document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+                );
+              });
               assert(
                 lastReachable,
                 'EXPECTED last model option pointer reachable; ACTUAL menu bottom clipped',
@@ -113,6 +116,47 @@ export async function checkOverlayLayout(browser, base, output, errors) {
           );
           await page.keyboard.press('Escape');
         }
+        await check('model picker long identifiers and keyboard clear', async () => {
+          const trigger = page.getByTestId('review-picker-control').getByRole('button');
+          await trigger.click();
+          const popup = page.locator('.ws-picker-popover');
+          const input = popup.getByRole('textbox');
+          try {
+            await expect(input).toBeFocused();
+            await input.fill('LongArtifactReviewModel');
+            const option = popup.getByRole('button', { name: /LongArtifactReviewModel/ });
+            const size = await option.evaluate((el) => ({
+              width: el.clientWidth,
+              content: el.scrollWidth,
+            }));
+            assert(
+              size.content <= size.width + 1,
+              `EXPECTED model and provider inside option; ACTUAL ${JSON.stringify(size)}`,
+            );
+            await page.screenshot({
+              animations: 'disabled',
+              path: path.join(output, `overlay-picker-long-${theme}-${width}.png`),
+            });
+            await input.fill('no matching visual fixture');
+            const clear = popup.getByRole('button', { name: 'Clear', exact: true });
+            if (width < 640) {
+              const box = await clear.boundingBox({ timeout: 1000 });
+              assert(box.width >= 44 && box.height >= 44, 'EXPECTED 44 px touch target for Clear');
+            }
+            await page.keyboard.press('Tab');
+            await expect(clear).toBeFocused({ timeout: 1000 });
+            await page.keyboard.press('Enter');
+            await expect(input).toHaveValue('');
+            await expect(input).toBeFocused();
+            await expect(option).toBeVisible();
+            await expect(
+              popup.getByRole('button', { name: /Workspace review model/, pressed: true }),
+            ).toBeVisible();
+          } finally {
+            await page.keyboard.press('Escape');
+          }
+          await expect(trigger).toBeFocused();
+        });
         for (const height of [640, 420]) {
           await page.setViewportSize({ width, height });
           await check(`notification menu at height ${height}`, async () => {
@@ -150,8 +194,21 @@ export async function checkOverlayLayout(browser, base, output, errors) {
               'EXPECTED last notification action reachable; ACTUAL menu list clipped',
             );
             const count = await items.count();
-            await button.click();
-            await expect(items).toHaveCount(count - 1);
+            if (height === 420) {
+              await button.focus();
+              await page.keyboard.press('Enter');
+            } else {
+              if (width < 640) {
+                const target = await button.boundingBox();
+                assert(
+                  target.width >= 44 && target.height >= 44,
+                  'Notification actions need 44px touch targets',
+                );
+              }
+              await button.click();
+            }
+            await expect(items).toHaveCount(count - 1, { timeout: 1500 });
+            if (height === 420) await expect(items.last()).toBeFocused();
           });
           await page.keyboard.press('Escape');
         }
@@ -199,7 +256,29 @@ export async function checkOverlayLayout(browser, base, output, errors) {
             `EXPECTED event ID and Close inside detail; ACTUAL ${JSON.stringify(size)}`,
           );
           assert(box.x >= 0 && box.x + box.width <= width + 1, 'Detail leaves viewport');
-          await detail.getByRole('button', { name: 'Close', exact: true }).focus();
+          await expect(detail.getByText('success', { exact: true })).toBeVisible();
+          const evidence = detail.locator('pre').filter({ hasText: 'src/evidence/' });
+          const evidenceSize = await evidence.evaluate((el) => ({
+            width: el.clientWidth,
+            content: el.scrollWidth,
+          }));
+          assert(
+            evidenceSize.content <= evidenceSize.width + 1,
+            `Evidence JSON must fit its panel: ${JSON.stringify(evidenceSize)}`,
+          );
+          const close = detail.getByRole('button', { name: 'Close', exact: true });
+          if (width < 640) {
+            const closeBox = await close.boundingBox();
+            assert(
+              closeBox.width >= 44 && closeBox.height >= 44,
+              'Close needs a 44px touch target',
+            );
+            await evidence.screenshot({
+              animations: 'disabled',
+              path: path.join(output, `overlay-chronicle-evidence-${theme}-${width}.png`),
+            });
+          }
+          await close.focus();
           await page.keyboard.press('Escape');
           await expect(detail).toHaveCount(0, { timeout: 1500 });
           await expect(row).toBeFocused({ timeout: 1500 });

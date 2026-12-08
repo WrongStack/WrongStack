@@ -1,16 +1,18 @@
 import type { LaunchMenuChoice } from '@wrongstack/contracts/types';
+import type { DesktopLocation } from '../desktop/desktop-locate.js';
 import { DEFAULT_PORT as HQ_DEFAULT_PORT } from '../hq-server.js';
 import type { ReadlineInputReader } from '../input-reader.js';
 import type { TerminalRenderer } from '../renderer.js';
+import type { LaunchTailscale } from './launch-tailscale.js';
 
 /** Top-level surfaces the user can launch from the menu. */
-export type LaunchMenuMode = LaunchMenuChoice['mode'];
+export type LaunchMenuMode = LaunchMenuChoice['mode'] | 'desktop';
 
 // Default ports — keep in sync with the rest of the codebase.
 //   WebUI / VibeUI:   packages/webui-server/src/server/port-utils.ts
 //   HQ:               packages/cli/src/hq-server.ts (DEFAULT_PORT)
 /** Surfaces that bind a TCP listener and therefore need a port/host prompt. */
-export type NetworkLaunchMode = Exclude<LaunchMenuMode, 'tui' | 'repl' | 'tui-repl'>;
+export type NetworkLaunchMode = Extract<LaunchMenuMode, 'webui' | 'vibeui' | 'hq'>;
 
 export const DEFAULT_PORTS: Record<NetworkLaunchMode, number> = {
   webui: 3456,
@@ -61,6 +63,7 @@ export const MODE_OPTIONS: ReadonlyArray<{
     hint: `project-independent dashboard (port ${HQ_DEFAULT_PORT})`,
     icon: '📊',
   },
+  { key: 6, mode: 'desktop', label: 'Desktop', hint: 'open or install the native app', icon: '▣' },
 ];
 
 export const MENU_TIMEOUT_MS = 8_000;
@@ -82,4 +85,6 @@ export interface RunLaunchMenuDeps {
    * should leave this unset.
    */
   defaultPorts?: Partial<typeof DEFAULT_PORTS> | undefined;
+  locateDesktop?: () => DesktopLocation;
+  detectTailscale?: () => Promise<LaunchTailscale>;
 }

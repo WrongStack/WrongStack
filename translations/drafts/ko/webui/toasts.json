@@ -1,0 +1,40 @@
+{
+  "session": {
+    "saved": "세션을 저장했습니다",
+    "loaded": "세션을 불러왔습니다",
+    "deleted": "세션을 삭제했습니다"
+  },
+  "error": {
+    "generic": "문제가 발생했습니다.",
+    "connectionLost": "연결이 끊겼습니다. 다시 연결하는 중…",
+    "reconnected": "다시 연결되었습니다."
+  },
+  "menu": {
+    "title": "알림",
+    "unreadCount": "읽지 않은 알림 {{count}}개",
+    "unreadIndicator": "읽지 않음 표시",
+    "allRead": "읽지 않은 알림이 없습니다",
+    "markAllRead": "모두 읽음으로 표시",
+    "clearAll": "모두 지우기",
+    "tabAll": "전체",
+    "tabUnread": "읽지 않음",
+    "filterType": "표시할 유형",
+    "filterImportant": "경고 및 오류",
+    "filterAll": "모든 유형",
+    "filterErrors": "오류",
+    "filterWarnings": "경고",
+    "filterSuccess": "성공",
+    "filterInfo": "정보",
+    "emptyFiltered": "조건에 맞는 알림이 없습니다",
+    "emptyFilteredHint": "다른 유형을 선택하면 더 많은 알림을 볼 수 있습니다.",
+    "empty": "알림이 없습니다",
+    "emptyHint": "토스트 알림과 시스템 알림이 여기에 표시됩니다.",
+    "markAsRead": "읽음으로 표시",
+    "remove": "알림 제거",
+    "justNow": "방금",
+    "secondsAgo": "{{count}}초 전",
+    "minutesAgo": "{{count}}분 전",
+    "hoursAgo": "{{count}}시간 전",
+    "daysAgo": "{{count}}일 전"
+  }
+}

@@ -61,6 +61,9 @@ function NotificationIcon({ variant }: { variant: NotificationVariant }) {
   return <Info className="h-4 w-4 text-info shrink-0" />;
 }
 
+const itemActionClass =
+  'inline-flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors pointer-coarse:size-11';
+
 function NotificationItem({
   item,
   onMarkAsRead,
@@ -86,13 +89,14 @@ function NotificationItem({
         if (!item.read) onMarkAsRead();
       }}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           if (!item.read) onMarkAsRead();
         }
       }}
       className={cn(
-        'ws-notification-item group relative flex items-start gap-2.5 px-3 py-2.5 text-xs transition-colors cursor-pointer outline-none select-none',
+        'ws-notification-item group relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-1 px-3 py-2.5 text-xs transition-colors select-none focus-visible:-outline-offset-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]',
         'hover:bg-accent/50 focus-visible:bg-accent/60',
         item.read ? 'opacity-85' : 'bg-primary/[0.04]',
       )}
@@ -104,7 +108,7 @@ function NotificationItem({
       <div className="flex-1 min-w-0 pr-1">
         <div
           className={cn(
-            'whitespace-pre-wrap break-words leading-relaxed text-foreground',
+            'whitespace-pre-wrap wrap-anywhere leading-relaxed text-foreground',
             !item.read && 'font-medium',
           )}
         >
@@ -125,7 +129,7 @@ function NotificationItem({
                 item.action?.onClick();
                 onMarkAsRead();
               }}
-              className="font-medium text-primary hover:underline"
+              className="min-w-0 wrap-anywhere text-left font-medium text-primary hover:underline"
             >
               {item.action.label}
             </button>
@@ -133,7 +137,7 @@ function NotificationItem({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="col-start-2 flex items-center justify-end gap-1 sm:col-start-3">
         {!item.read && (
           <button
             type="button"
@@ -141,7 +145,7 @@ function NotificationItem({
               e.stopPropagation();
               onMarkAsRead();
             }}
-            className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            className={cn(itemActionClass, 'hover:bg-accent hover:text-foreground')}
             title={t('toasts:menu.markAsRead', { defaultValue: 'Mark as read' })}
             aria-label={t('toasts:menu.markAsRead', { defaultValue: 'Mark as read' })}
           >
@@ -153,9 +157,15 @@ function NotificationItem({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
+            if (document.activeElement === e.currentTarget) {
+              const row = e.currentTarget.closest<HTMLElement>('[role="menuitem"]');
+              const next = row?.nextElementSibling ?? row?.previousElementSibling;
+              if (next instanceof HTMLElement) next.focus();
+              else row?.closest('[role="menu"]')?.querySelector('select')?.focus();
+            }
             onRemove();
           }}
-          className="rounded p-0.5 text-muted-foreground opacity-60 hover:opacity-100 hover:bg-destructive/10 hover:text-destructive transition-opacity"
+          className={cn(itemActionClass, 'hover:bg-destructive/10 hover:text-destructive')}
           title={t('toasts:menu.remove', { defaultValue: 'Remove notification' })}
           aria-label={t('toasts:menu.remove', { defaultValue: 'Remove notification' })}
         >

@@ -252,20 +252,17 @@ export function Detail({
   return (
     <div className="p-4">
       <div className="mb-4 rounded-lg border border-border bg-background/60 p-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-start gap-2">
+          <span className="min-w-0 wrap-anywhere font-mono text-xs font-semibold">
+            {event.eventType}
+          </span>
           <span
-            className={cn(
-              'h-2 w-2 rounded-full',
-              event.outcome === 'failure'
-                ? 'bg-destructive'
-                : event.outcome === 'success'
-                  ? 'bg-success'
-                  : 'bg-primary',
-            )}
-          />
-          <span className="font-mono text-xs font-semibold">{event.eventType}</span>
+            className={cn('ms-auto rounded px-1.5 py-0.5 text-[10px]', outcomeClass(event.outcome))}
+          >
+            {event.outcome ?? 'unknown'}
+          </span>
         </div>
-        <div className="mt-2 flex gap-4 text-[9px] text-muted-foreground">
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
           <span>{new Date(event.occurredAt ?? event.observedAt).toLocaleString()}</span>
           <span>{formatDuration(Number(event.durationNs ?? 0))}</span>
         </div>
@@ -328,7 +325,7 @@ export function Detail({
               <h3 className="mb-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {label}
               </h3>
-              <pre className="overflow-auto rounded-md border border-border bg-background/70 p-3 font-mono text-[9px] leading-relaxed">
+              <pre className="rounded-md border border-border bg-background/70 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap wrap-anywhere">
                 {JSON.stringify(value, null, 2)}
               </pre>
             </section>

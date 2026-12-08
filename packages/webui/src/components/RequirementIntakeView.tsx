@@ -7,7 +7,7 @@
  * The submitted text is preserved verbatim as the record's original request.
  */
 import { Check, ChevronDown, ChevronRight, Copy, Wand2 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { PageMotif } from '@/components/PageMotif';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -89,6 +89,7 @@ export function RequirementIntakeView({
   onStartSdd,
 }: RequirementIntakeViewProps = {}): React.ReactElement {
   const { t } = useAppTranslation();
+  const disclosureId = useId();
   const [projectId, setProjectId] = useState<string | null>(null);
   const [intakes, setIntakes] = useState<IntakeRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -418,6 +419,7 @@ export function RequirementIntakeView({
               {intakes.map((intake) => {
                 const isExpanded = expandedId === intake.id;
                 const isCopied = copiedId === intake.id;
+                const panelId = `${disclosureId}-${encodeURIComponent(intake.id)}`;
                 return (
                   <li
                     key={intake.id}
@@ -425,26 +427,21 @@ export function RequirementIntakeView({
                   >
                     <button
                       type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={panelId}
                       onClick={() => setExpandedId(isExpanded ? null : intake.id)}
-                      className="flex w-full items-start justify-between gap-2 p-3 text-left transition-colors hover:bg-accent/40"
+                      className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5 p-3 text-left transition-colors hover:bg-accent/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[auto_minmax(0,1fr)_auto]"
                     >
-                      <div className="flex min-w-0 items-start gap-2">
-                        <span className="mt-0.5 shrink-0 text-muted-foreground">
-                          {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        </span>
-                        <div className="min-w-0">
-                          <div
-                            className="truncate text-sm font-medium text-foreground"
-                            title={intake.title}
-                          >
-                            {intake.title}
-                          </div>
-                          <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-                            {intake.id}
-                          </div>
+                      <span className="mt-0.5 text-muted-foreground" aria-hidden="true">
+                        {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      </span>
+                      <div className="min-w-0 wrap-anywhere">
+                        <div className="text-sm font-medium text-foreground">{intake.title}</div>
+                        <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                          {intake.id}
                         </div>
                       </div>
-                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                      <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-start-3 sm:max-w-56 sm:justify-end">
                         {intake.isVibeMode ? (
                           <Badge
                             variant="outline"
@@ -453,12 +450,12 @@ export function RequirementIntakeView({
                             🌊 VIBE
                           </Badge>
                         ) : null}
-                        <Badge variant="secondary" className="text-[10px]">
+                        <Badge variant="secondary" className="max-w-full wrap-anywhere text-[10px]">
                           {intake.requestType}
                         </Badge>
                         <Badge
                           className={cn(
-                            'text-[10px]',
+                            'max-w-full wrap-anywhere text-[10px]',
                             STATUS_STYLE[intake.status] ?? 'bg-muted text-muted-foreground',
                           )}
                         >
@@ -467,85 +464,96 @@ export function RequirementIntakeView({
                       </div>
                     </button>
 
-                    {isExpanded ? (
-                      <div className="space-y-3 border-t border-border/40 bg-muted/20 px-3 py-3 text-xs">
-                        {intake.originalRequest ? (
-                          <div>
-                            <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-muted-foreground">
-                              <span>{t('activity:reqIntake.originalRequest')}</span>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-5 gap-1 px-1.5 text-[10px]"
-                                onClick={() => copyRequest(intake.id, intake.originalRequest!)}
+                    <div
+                      id={panelId}
+                      hidden={!isExpanded}
+                      className="space-y-3 wrap-anywhere border-t border-border/40 bg-muted/20 px-3 py-3 text-xs"
+                    >
+                      {isExpanded && (
+                        <>
+                          {intake.originalRequest ? (
+                            <div>
+                              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 text-[11px] font-medium text-muted-foreground">
+                                <span>{t('activity:reqIntake.originalRequest')}</span>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-7 gap-1 px-1.5 text-[11px] pointer-coarse:min-h-11"
+                                  onClick={() => copyRequest(intake.id, intake.originalRequest!)}
+                                >
+                                  {isCopied ? (
+                                    <Check size={10} className="text-success" />
+                                  ) : (
+                                    <Copy size={10} />
+                                  )}
+                                  <span>
+                                    {isCopied
+                                      ? t('activity:reqIntake.copied')
+                                      : t('activity:reqIntake.copyRequest')}
+                                  </span>
+                                </Button>
+                              </div>
+                              <section
+                                aria-label={t('activity:reqIntake.originalRequest')}
+                                className="max-h-48 overflow-y-auto wrap-anywhere whitespace-pre-wrap rounded border border-border/60 bg-background p-2 font-mono text-xs text-foreground focus-visible:outline-ring"
+                                // biome-ignore lint/a11y/noNoninteractiveTabindex: long requests need a keyboard-scrollable region.
+                                tabIndex={0}
                               >
-                                {isCopied ? (
-                                  <Check size={10} className="text-success" />
-                                ) : (
-                                  <Copy size={10} />
-                                )}
-                                <span>
-                                  {isCopied
-                                    ? t('activity:reqIntake.copied')
-                                    : t('activity:reqIntake.copyRequest')}
-                                </span>
-                              </Button>
+                                {intake.originalRequest}
+                              </section>
                             </div>
-                            <div className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded border border-border/60 bg-background p-2 font-mono text-xs text-foreground">
-                              {intake.originalRequest}
+                          ) : null}
+
+                          {intake.businessGoal ? (
+                            <div>
+                              <span className="font-semibold text-muted-foreground">
+                                Business Goal:{' '}
+                              </span>
+                              <span className="text-foreground">{intake.businessGoal}</span>
                             </div>
-                          </div>
-                        ) : null}
+                          ) : null}
 
-                        {intake.businessGoal ? (
-                          <div>
-                            <span className="font-semibold text-muted-foreground">
-                              Business Goal:{' '}
-                            </span>
-                            <span className="text-foreground">{intake.businessGoal}</span>
-                          </div>
-                        ) : null}
+                          {intake.expectedOutcome ? (
+                            <div>
+                              <span className="font-semibold text-muted-foreground">
+                                Expected Outcome:{' '}
+                              </span>
+                              <span className="text-foreground">{intake.expectedOutcome}</span>
+                            </div>
+                          ) : null}
 
-                        {intake.expectedOutcome ? (
-                          <div>
-                            <span className="font-semibold text-muted-foreground">
-                              Expected Outcome:{' '}
-                            </span>
-                            <span className="text-foreground">{intake.expectedOutcome}</span>
-                          </div>
-                        ) : null}
+                          {intake.targetUsers && intake.targetUsers.length > 0 ? (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-semibold text-muted-foreground">
+                                Target Users:
+                              </span>
+                              {intake.targetUsers.map((u, i) => (
+                                <Badge key={i} variant="outline" className="text-[10px]">
+                                  {u}
+                                </Badge>
+                              ))}
+                            </div>
+                          ) : null}
 
-                        {intake.targetUsers && intake.targetUsers.length > 0 ? (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-semibold text-muted-foreground">
-                              Target Users:
-                            </span>
-                            {intake.targetUsers.map((u, i) => (
-                              <Badge key={i} variant="outline" className="text-[10px]">
-                                {u}
-                              </Badge>
-                            ))}
-                          </div>
-                        ) : null}
-
-                        {intake.constraints && intake.constraints.length > 0 ? (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-semibold text-muted-foreground">
-                              Constraints:
-                            </span>
-                            {intake.constraints.map((c, i) => (
-                              <Badge
-                                key={i}
-                                variant="outline"
-                                className="border-destructive/30 text-[10px] text-destructive/80"
-                              >
-                                {c}
-                              </Badge>
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : null}
+                          {intake.constraints && intake.constraints.length > 0 ? (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-semibold text-muted-foreground">
+                                Constraints:
+                              </span>
+                              {intake.constraints.map((c, i) => (
+                                <Badge
+                                  key={i}
+                                  variant="outline"
+                                  className="border-destructive/30 text-[10px] text-destructive/80"
+                                >
+                                  {c}
+                                </Badge>
+                              ))}
+                            </div>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
 
                     <div className="flex items-center justify-between gap-2 border-t border-border/40 px-3 py-2 text-[11px] text-muted-foreground">
                       <div>

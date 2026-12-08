@@ -175,13 +175,13 @@ export function MailboxDetailView({ className }: { className?: string }) {
         className,
       )}
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/70 bg-card/75 shadow-sm">
+      <div className="@container/mail-detail flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/70 bg-card/75 shadow-sm">
         {/* ── Header bar ── */}
-        <div className="flex items-center gap-3 border-b border-border/70 px-3 py-3 sm:px-4 shrink-0">
+        <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/70 px-3 py-3 @min-[30rem]/mail-detail:flex-nowrap @min-[30rem]/mail-detail:gap-3 @min-[30rem]/mail-detail:px-4">
           <button
             type="button"
             onClick={handleClose}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border/70 bg-background/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md border border-border/70 bg-background/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground @min-[30rem]/mail-detail:pointer-fine:size-8"
             title={t('activity:mailbox.backToChat')}
           >
             <ArrowLeft className="h-4 w-4" />
@@ -189,16 +189,19 @@ export function MailboxDetailView({ className }: { className?: string }) {
 
           <div
             className={cn(
-              'hidden h-9 w-9 shrink-0 items-center justify-center sm:flex',
+              'hidden size-9 shrink-0 items-center justify-center @min-[30rem]/mail-detail:flex',
               msg.completed ? 'bg-success/10' : 'bg-primary/10',
             )}
           >
             <Icon className={cn('h-4 w-4', msg.completed ? 'text-success' : 'text-primary')} />
           </div>
 
-          <div className="min-w-0 flex-1">
+          <div className="order-last w-full min-w-0 @min-[30rem]/mail-detail:order-none @min-[30rem]/mail-detail:w-auto @min-[30rem]/mail-detail:flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground truncate" title={msg.subject}>
+              <h2
+                className="line-clamp-2 min-w-0 wrap-anywhere text-sm font-semibold text-foreground"
+                title={msg.subject}
+              >
                 {msg.subject}
               </h2>
               {msg.completed && (
@@ -253,7 +256,7 @@ export function MailboxDetailView({ className }: { className?: string }) {
           <button
             type="button"
             onClick={handleReplyCompose}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border/70 bg-background/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="ms-auto flex size-11 shrink-0 items-center justify-center rounded-md border border-border/70 bg-background/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground @min-[30rem]/mail-detail:ms-0 @min-[30rem]/mail-detail:pointer-fine:size-8"
             title={t('activity:mailbox.replyAction')}
             aria-label={t('activity:mailbox.replyAction')}
           >
@@ -262,12 +265,12 @@ export function MailboxDetailView({ className }: { className?: string }) {
           <button
             type="button"
             onClick={handleClose}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground @min-[30rem]/mail-detail:pointer-fine:size-8"
             title={t('activity:mailbox.closeTitle')}
           >
             <X className="h-4 w-4" />
           </button>
-        </div>
+        </header>
 
         {/* ── Body ── */}
         <article
@@ -275,7 +278,7 @@ export function MailboxDetailView({ className }: { className?: string }) {
           className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain"
         >
           <div className="mx-auto w-full max-w-4xl px-4 py-5">
-            <div className="markdown-content prose prose-sm dark:prose-invert max-w-none text-sm leading-relaxed">
+            <div className="markdown-content prose prose-sm dark:prose-invert max-w-none wrap-anywhere text-sm leading-relaxed">
               <ReactMarkdown components={markdownComponents}>{msg.body}</ReactMarkdown>
             </div>
           </div>

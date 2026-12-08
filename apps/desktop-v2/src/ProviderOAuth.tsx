@@ -182,7 +182,6 @@ export function ProviderOAuth({
     if (!attempt || !input.trim() || busy) return;
     const action = ++operation.current;
     const value = input.trim();
-    setInput('');
     setBusy(true);
     setError('');
     try {
@@ -192,8 +191,10 @@ export function ProviderOAuth({
         ['auth.oauth.status'],
         { timeoutMs: 90000 },
       );
-      if (mounted.current && operation.current === action)
+      if (mounted.current && operation.current === action) {
+        setInput('');
         setAttempt((current) => acceptOAuthStatus(current, reply));
+      }
     } catch (error) {
       if (mounted.current && operation.current === action) setError(String(error));
     } finally {
@@ -410,7 +411,7 @@ export function ProviderOAuth({
               >
                 {t('providerSettings.oauth.paste')}
               </button>
-              {paste && (
+              {(paste || attempt['bound'] === false) && (
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
@@ -422,6 +423,8 @@ export function ProviderOAuth({
                     <input
                       type="password"
                       autoComplete="off"
+                      spellCheck={false}
+                      disabled={busy}
                       aria-label={t('providerSettings.oauth.callbackLabel')}
                       value={input}
                       onChange={(event) => setInput(event.target.value)}

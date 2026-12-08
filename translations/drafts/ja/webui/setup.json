@@ -1,0 +1,202 @@
+{
+  "welcome": {
+    "title": "WrongStack へようこそ",
+    "subtitle": "プロバイダーに接続して始めましょう。",
+    "heroTitle": "どこから始めますか？",
+    "heroTitleInProject": "{{name}} のどこから始めますか？",
+    "heroSubtitle": "エージェントはプロジェクトに接続済みです。ファイルの読み取りと編集、コマンド実行、コード検索、タスク管理、セッションをまたぐコンテキストの記憶ができます。下からプロンプトを選ぶか、自分で入力するか、/ を入力して全コマンドを表示してください。",
+    "heroSubtitleDisconnected": "WebUI は WrongStack サーバーに接続されていません。再接続してセッションを始めるか、オフラインのままプロバイダー設定を確認してください。",
+    "heroSubtitleNeedsProvider": "サーバーには接続されていますが、モデルプロバイダーが未設定です。設定でプロバイダーを追加すると、エージェントを使えます。",
+    "reconnect": "サーバーに再接続",
+    "workingDirectory": "作業ディレクトリ：{{cwd}}",
+    "noKeyTitle": "API キーが未設定です",
+    "noKeyBody": "メッセージを送信する前に、設定でプロバイダーを登録してください。未登録のままではエージェントはモデルと通信できません。Anthropic、OpenAI、Google、および OpenAI 互換のエンドポイントを使えます。",
+    "openSettings": "設定を開く",
+    "bugHunterTitle": "検証型バグハンターを開始",
+    "bugHunterBody": "実際のバグを1件発見し、証拠を示して修正し、検証したらレビューのために停止します。",
+    "bugHunterScope": "対象範囲",
+    "bugHunterMode": "調査モード",
+    "bugHunterWholeProject": "プロジェクト全体",
+    "bugHunterDirectoryScope": "{{path}} 以下",
+    "bugHunterMaxBugs": "バグの上限数",
+    "bugHunterStart": "調査開始",
+    "soloSessionTitle": "ソロセッション",
+    "soloSessionBody": "Chimera、委任、バックグラウンドのすべてのサブエージェントを無効にします。最初のメッセージ送信後は変更できません。",
+    "on": "オン",
+    "off": "オフ",
+    "bugHunterError": "検証型バグハンターのプロンプトを読み込めませんでした。プロンプトライブラリを確認して再試行してください。",
+    "perfTitle": "計測型パフォーマンス改善を開始",
+    "perfBody": "基準値を計測し、変更を1つ加えて再計測します。測定できる改善がなければ変更を元に戻します。",
+    "perfScope": "対象範囲",
+    "perfWholeProject": "プロジェクト全体",
+    "perfDirectoryScope": "{{path}} 以下",
+    "perfMode": "モード",
+    "perfMetric": "指標",
+    "perfMetricAuto": "指標：エージェントに任せる",
+    "perfStart": "改善ラウンドを開始",
+    "perfError": "計測型パフォーマンス改善のプロンプトを読み込めませんでした。プロンプトライブラリを確認して再試行してください。",
+    "pickBackUp": "続きから始める",
+    "recentPrompts": "最近のプロンプト",
+    "quickCommands": "クイックコマンド",
+    "startingPrompts": "開始用プロンプト",
+    "shufflePrompts": "入れ替え",
+    "shufflePromptsHint": "新しい開始用プロンプトの候補を表示",
+    "empty": "（空）",
+    "card": {
+      "understand": {
+        "title": "理解する",
+        "hint": "コードベースを探索・分析する"
+      },
+      "create": {
+        "title": "作る",
+        "hint": "新しい機能を実装する"
+      },
+      "investigate": {
+        "title": "調査する",
+        "hint": "問題をデバッグして根本原因を特定する"
+      },
+      "improve": {
+        "title": "改善する",
+        "hint": "既存コードをリファクタリングし、最適化する"
+      }
+    },
+    "slashRef": {
+      "help": "スラッシュコマンドをすべて表示",
+      "diag": "ランタイム診断",
+      "stats": "トークン · キャッシュ · コスト · 経過時間",
+      "tools": "登録済みツールを表示",
+      "memory": "保存したメモを表示",
+      "compact": "コンテキストを圧縮",
+      "clear": "現在のコンテキストを消去",
+      "new": "新しいセッション"
+    },
+    "design": {
+      "studioShortcut": "デザインスタジオ",
+      "title": "デザイン DNA と DESIGN.md の生成",
+      "body": "公開中の参照 URL または HTML ファイルを、5つのブレークポイントと最大8つの下位ページで計測し、10セクションの DESIGN.md 仕様書を生成します。",
+      "stageCrawl": "5つのブレークポイントで巡回",
+      "stageSubpages": "下位ページを検出",
+      "stageSynthesis": "デザイン DNA の生成",
+      "stageSpec": "10セクションの DESIGN.md",
+      "sourceLabel": "参照 URL またはローカル HTML ファイル",
+      "pagesLabel": "ページ数",
+      "workflowLabel": "ワークフロー",
+      "workflowExtract": "DESIGN.md を抽出",
+      "workflowMaterializeWeb": "抽出して Web テーマを生成",
+      "workflowMaterializeRn": "抽出して React Native テーマを生成",
+      "presets": "プリセット：",
+      "start": "DESIGN.md を抽出",
+      "openDesignMd": "DESIGN.md を開く",
+      "openStudio": "デザインスタジオ",
+      "panelQuickTitle": "参照サイト → DESIGN.md"
+    }
+  },
+  "provider": {
+    "heading": "プロバイダーを選択",
+    "keyPlaceholder": "API キーを貼り付け",
+    "connect": "接続",
+    "connected": "接続済み"
+  },
+  "screen": {
+    "header": {
+      "title": "WrongStack へようこそ",
+      "subtitle": "始めるには API キーを1つ以上追加してください",
+      "continue": "続行"
+    },
+    "steps": {
+      "addKeys": "API キーを追加",
+      "pickModel": "モデルを選択",
+      "start": "開始",
+      "keys": "キー"
+    },
+    "security": {
+      "title": "キーはお使いの端末に保存されます",
+      "body": "API キーは暗号化してローカルに保存します。送信先はプロバイダーの API エンドポイントのみで、当社やその他の第三者には送信しません。"
+    },
+    "errors": {
+      "backendUnreachable": "バックエンドに接続できません",
+      "backendNotResponding": "バックエンドから応答がありません。異常終了したか、接続が切れた可能性があります。",
+      "retry": "再試行",
+      "modelSwitchTimeout": "モデルの切り替えがタイムアウトしました。再試行してください。",
+      "noModels": "利用できるモデルがありません。API キーを確認して再試行してください。"
+    },
+    "providers": {
+      "popular": "人気のプロバイダー",
+      "more": "その他のプロバイダー",
+      "selfHosted": "セルフホスト",
+      "updating": "更新中…",
+      "refresh": "更新",
+      "refreshTitle": "プロバイダー一覧を更新",
+      "modelsAvailable_one": "利用可能なモデル {{count}} 件",
+      "modelsAvailable_other": "利用可能なモデル {{count}} 件",
+      "catalogDescription": "{{family}} · モデル {{count}} 件"
+    },
+    "start": {
+      "pickAndStart": "モデルを選んで開始",
+      "addMoreKeys": "← キーを追加",
+      "chooseProvider": "プロバイダーを選択",
+      "chooseModel": "モデルを選択",
+      "modelsFor": "{{provider}} で利用可能なモデル",
+      "activeKeys_one": "有効なキー {{count}} 件",
+      "activeKeys_other": "有効なキー {{count}} 件",
+      "startSession": "セッションを開始",
+      "saveConfig": "設定を保存",
+      "saveConfigHint": "プロバイダーとモデルを保存しました。準備ができたらチャットを始めてください。"
+    },
+    "card": {
+      "apiKeyLabel": "{{provider}} の API キー",
+      "keySaved": "キーを保存しました",
+      "save": "保存",
+      "getKey": "API キーを取得"
+    },
+    "contextWindow": "コンテキスト {{size}}",
+    "maxOutput": "出力 {{count}}",
+    "custom": {
+      "title": "カスタム／セルフホストのプロバイダー",
+      "description": "任意の OpenAI 互換エンドポイントを追加します（Ollama、vLLM、Together など）",
+      "localServers": "ローカルサーバー — クリックして自動入力",
+      "providerId": "プロバイダー ID *",
+      "family": "ファミリー",
+      "familyOpenAiCompatible": "OpenAI 互換",
+      "baseUrl": "ベース URL（任意）",
+      "apiKey": "API キー（任意、一部のローカルプロバイダーでは不要）",
+      "apiKeyPlaceholder": "API キー（必要な場合）",
+      "add": "プロバイダーを追加",
+      "models": "モデル",
+      "addModel": "モデルを追加",
+      "modelSearchPlaceholder": "カタログ内のモデルを検索…",
+      "noCatalogMatch": "一致するモデルがカタログにありません。",
+      "useCustomId": "カスタム ID を入力",
+      "customModelIdPlaceholder": "カスタムモデル ID",
+      "cancel": "キャンセル",
+      "modelSingular": "モデル",
+      "modelPlural": "モデル"
+    },
+    "time": {
+      "justNow": "たった今",
+      "secondsAgo": "{{count}}秒前",
+      "minutesAgo": "{{count}}分前",
+      "hoursAgo": "{{count}}時間前",
+      "daysAgo": "{{count}}日前"
+    },
+    "probe": {
+      "checking": "接続を確認中…",
+      "connected": "接続済み",
+      "models": "モデル",
+      "failed": "接続確認に失敗しました",
+      "noBaseUrl": "ベース URL が未設定です",
+      "unreachable": "接続できませんでした",
+      "httpStatus": "ステータス"
+    },
+    "toasts": {
+      "keySaved": "{{name}} の API キーを保存しました",
+      "keySaveFailed": "{{name}} の API キーを保存できませんでした",
+      "providerAdded": "プロバイダー「{{id}}」を追加しました",
+      "providerAddFailed": "プロバイダーを追加できませんでした",
+      "providersLoadedNew": "プロバイダー {{count}} 件を読み込みました（新規 {{diff}} 件）",
+      "providersLoadedRemoved": "プロバイダー {{count}} 件を読み込みました（削除 {{diff}} 件）",
+      "providersLoadedNoChanges": "プロバイダー {{count}} 件を読み込みました（変更なし）",
+      "providersRefreshFailed": "プロバイダーを更新できませんでした"
+    }
+  }
+}

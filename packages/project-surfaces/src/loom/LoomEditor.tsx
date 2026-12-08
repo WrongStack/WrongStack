@@ -8,11 +8,12 @@ import {
 } from '@wrongstack/loom/edit';
 import type { LoomIssueView, LoomWritableTier } from '@wrongstack/webui-protocol';
 import { Copy, Play, Save, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSurfaceHost } from '../host';
 import { useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { Button } from '../ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { type CanvasSelection, LoomEditorCanvas } from './LoomEditorCanvas';
 import { EdgeInspector, type EditOp, NodeInspector, PipelineInspector } from './LoomInspector';
 import { sendLoom } from './LoomRunView';
@@ -135,6 +136,8 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
   const state = useLoomStore((s) => s.state);
   const catalog = useLoomStore((s) => s.catalog);
   const [tab, setTab] = useState<'graph' | 'yaml'>('graph');
+  const inspectorId = useId();
+  const inspectorRef = useRef<HTMLElement>(null);
   const [selection, setSelection] = useState<CanvasSelection>(null);
   const [opError, setOpError] = useState<string | null>(null);
   const [saveTier, setSaveTier] = useState<LoomWritableTier>(
@@ -232,7 +235,9 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
   if (draft.loadError) {
     return (
       <div className="flex flex-col gap-2 p-3 text-sm">
-        <p className="text-destructive">{draft.loadError}</p>
+        <p role="alert" className="wrap-anywhere text-destructive">
+          {draft.loadError}
+        </p>
         <Button type="button" variant="outline" size="sm" className="w-fit" onClick={onClose}>
           {t('loom.editor.close')}
         </Button>
@@ -240,7 +245,11 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
     );
   }
   if (draft.text === null || !model) {
-    return <p className="p-3 text-muted-foreground text-sm">{t('loom.loading')}</p>;
+    return (
+      <p role="status" className="p-3 text-sm text-muted-foreground">
+        {t('loom.loading')}
+      </p>
+    );
   }
 
   const isNew = draft.base === 'new';
@@ -262,14 +271,21 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
     selection?.kind === 'edge' ? model.edges.find((e) => e.index === selection.index) : undefined;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2" data-testid="loom-editor">
+    <Tabs
+      value={tab}
+      onValueChange={(value) => {
+        if (value === 'graph' || value === 'yaml') setTab(value);
+      }}
+      className="@container flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-y-auto overscroll-contain"
+      data-testid="loom-editor"
+    >
       <datalist id="loom-scope">
         {ctx.scope.map((name) => (
           <option key={name} value={`{{ ${name} }}`} />
         ))}
       </datalist>
-      <header className="flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold text-base">
+      <header className="flex shrink-0 flex-wrap items-center gap-2">
+        <h2 className="min-w-0 wrap-anywhere text-base font-semibold">
           {ref ?? t('loom.editor.newPipeline')}
           {draft.dirty ? <span className="ml-1 text-warning">•</span> : null}
         </h2>
@@ -278,11 +294,12 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
             {t('loom.editor.readOnly')}
           </span>
         ) : null}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2 pointer-coarse:[&_button]:min-h-11">
           {readOnly ? (
             <>
               <input
-                className={cn(INPUT_CLASS, 'w-40 font-mono text-xs')}
+                className={cn(INPUT_CLASS, 'w-40 max-w-full font-mono text-xs')}
+                aria-label={t('loom.editor.copyId')}
                 placeholder={t('loom.editor.copyId')}
                 value={copyId}
                 onChange={(e) => setCopyId(e.target.value.trim())}
@@ -343,7 +360,7 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
           </Button>
           <button
             type="button"
-            className="p-1 text-muted-foreground hover:text-foreground"
+            className="inline-flex min-w-8 items-center justify-center rounded px-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-w-11"
             aria-label={t('loom.editor.close')}
             onClick={onClose}
           >
@@ -352,40 +369,68 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
         </div>
       </header>
       {draft.result ? (
-        <p className={cn('text-xs', draft.result.ok ? 'text-success' : 'text-destructive')}>
+        <p
+          role={draft.result.ok ? 'status' : 'alert'}
+          className={cn(
+            'shrink-0 wrap-anywhere text-xs',
+            draft.result.ok ? 'text-success' : 'text-destructive',
+          )}
+        >
           {draft.result.message}
         </p>
       ) : null}
       {idMismatch ? (
-        <p className="text-destructive text-xs">{t('loom.editor.idMismatch', { id: draft.id })}</p>
+        <p role="alert" className="shrink-0 wrap-anywhere text-xs text-destructive">
+          {t('loom.editor.idMismatch', { id: draft.id })}
+        </p>
       ) : null}
       {opError || parsed.error ? (
-        <p className="whitespace-pre-wrap text-destructive text-xs">{opError ?? parsed.error}</p>
+        <p
+          role="alert"
+          className="shrink-0 wrap-anywhere whitespace-pre-wrap text-xs text-destructive"
+        >
+          {opError ?? parsed.error}
+        </p>
       ) : null}
-      <div className="flex gap-1 text-xs" role="tablist">
-        {(['graph', 'yaml'] as const).map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={cn(
-              'rounded-md px-2 py-1',
-              tab === id ? 'bg-primary text-primary-foreground' : 'hover:bg-accent',
-            )}
-            onClick={() => setTab(id)}
-          >
-            {t(`loom.editor.tab.${id}`)}
-          </button>
-        ))}
-        <span className="ml-auto self-center text-muted-foreground">
+      <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 text-xs">
+        <TabsList
+          aria-label={ref ?? t('loom.editor.newPipeline')}
+          className="min-h-0 rounded-lg bg-muted/40"
+        >
+          {(['graph', 'yaml'] as const).map((id) => (
+            <TabsTrigger
+              key={id}
+              value={id}
+              className="rounded-md px-2 py-1 text-xs pointer-coarse:min-h-11"
+            >
+              {t(`loom.editor.tab.${id}`)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-controls={inspectorId}
+          className="pointer-coarse:min-h-11 @3xl:hidden"
+          onClick={() => {
+            inspectorRef.current?.scrollIntoView({ block: 'start' });
+            inspectorRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          {t('loom.editor.settings')}
+        </Button>
+        <span role="status" className="ml-auto text-muted-foreground">
           {errors.length
             ? t('loom.editor.errors', { count: errors.length })
             : t('loom.editor.valid')}
         </span>
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex min-h-[360px] flex-col overflow-hidden rounded-lg border border-border/60">
+      <div className="grid min-w-0 flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] gap-2 @3xl:min-h-0 @3xl:auto-rows-fr @3xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+        <TabsContent
+          value={tab}
+          className="mt-0 flex min-h-80 min-w-0 flex-col overflow-hidden rounded-lg border border-border/60"
+        >
           {tab === 'graph' ? (
             <>
               {!readOnly ? (
@@ -397,7 +442,7 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
                     <button
                       key={type}
                       type="button"
-                      className="rounded border border-border px-2 py-0.5 text-xs hover:bg-accent"
+                      className="rounded border border-border px-2 py-1 text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
                       title={t(`loom.nodeType.${type}`)}
                       onClick={() => addNode(type)}
                     >
@@ -406,7 +451,7 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
                   ))}
                 </div>
               ) : null}
-              <div className="min-h-0 flex-1">
+              <div className="min-h-80 min-w-0 flex-1 @3xl:min-h-0">
                 <LoomEditorCanvas
                   model={model}
                   selection={selection}
@@ -429,8 +474,14 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
               />
             </div>
           )}
-        </div>
-        <aside className="min-h-0 overflow-auto rounded-lg border border-border/60 p-3 text-sm">
+        </TabsContent>
+        <aside
+          id={inspectorId}
+          ref={inspectorRef}
+          tabIndex={-1}
+          aria-label={t('loom.editor.settings')}
+          className="min-h-0 min-w-0 scroll-mt-2 rounded-lg border border-border/60 p-3 wrap-anywhere text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @3xl:overflow-auto"
+        >
           {selectedNode ? (
             <NodeInspector
               key={selectedNode}
@@ -457,6 +508,6 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
           )}
         </aside>
       </div>
-    </div>
+    </Tabs>
   );
 }

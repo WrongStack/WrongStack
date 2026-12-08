@@ -77,7 +77,7 @@ function Section({
         <span className="text-xs tabular-nums text-muted-foreground">{entries.length}</span>
       </div>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {entries.map((entry) => (
           <QuotaCardView
             key={entry.key}
@@ -193,7 +193,7 @@ export function ProviderQuotaView({ heading }: { heading?: string | undefined } 
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-[12rem] flex-1 sm:max-w-sm">
+                <div className="relative min-w-0 flex-1 basis-full sm:max-w-sm sm:basis-48">
                   <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                   <input
                     type="search"
@@ -201,7 +201,7 @@ export function ProviderQuotaView({ heading }: { heading?: string | undefined } 
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={t('activity:quotaPage.search')}
                     aria-label={t('activity:quotaPage.search')}
-                    className="h-8 w-full rounded-md border border-border/70 bg-background pl-8 pr-2 text-xs outline-none focus:border-primary/60"
+                    className="min-h-9 w-full rounded-md border border-border/70 bg-background pl-8 pr-2 text-sm focus-visible:outline-ring pointer-coarse:min-h-11 pointer-coarse:text-base"
                   />
                 </div>
                 <button
@@ -209,7 +209,7 @@ export function ProviderQuotaView({ heading }: { heading?: string | undefined } 
                   aria-pressed={attentionOnly}
                   onClick={() => setAttentionOnly((v) => !v)}
                   className={cn(
-                    'h-8 rounded-md border px-3 text-xs',
+                    'min-h-9 rounded-md border px-3 text-xs pointer-coarse:min-h-11',
                     attentionOnly
                       ? 'border-warning/60 bg-warning/10 text-warning'
                       : 'border-border/70 text-muted-foreground hover:text-foreground',

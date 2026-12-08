@@ -17,6 +17,7 @@ await mkdir(output, { recursive: true });
 const server = createHttpServer({ host: '127.0.0.1', distDir, apiToken: 'vibeui-smoke-token' });
 const wss = new WebSocketServer({ server });
 const received = [];
+let completeOAuth;
 /** Frames the fixture sent to the page (for deterministic ordering waits). */
 const fixtureSent = [];
 const clients = new Set();
@@ -559,22 +560,31 @@ wss.on('connection', (socket) => {
             label: 'OpenAI / ChatGPT',
             description: 'Sign in with your existing subscription',
           },
+          { id: 'fixture-device', providerId: 'fixture-device', label: 'Device login' },
         ],
       });
     if (message.type === 'auth.oauth.start')
       frame(socket, 'auth.oauth.status', {
         kind: p.kind,
+        attemptId: p.attemptId,
         providerId: p.providerId,
-        phase: 'awaiting_browser',
-        authorizeUrl: 'https://example.com/oauth',
-        bound: false,
+        ...(p.kind === 'fixture-device'
+          ? {
+              phase: 'awaiting_code',
+              verificationUri: 'https://example.com/device',
+              userCode: 'TEST-CODE',
+            }
+          : { phase: 'awaiting_browser', authorizeUrl: 'https://example.com/oauth', bound: false }),
       });
-    if (message.type === 'auth.oauth.code')
-      frame(socket, 'auth.oauth.status', {
-        kind: p.kind,
-        phase: 'success',
-        message: 'Fixture account signed in.',
-      });
+    if (message.type === 'auth.oauth.code') {
+      completeOAuth = () =>
+        frame(socket, 'auth.oauth.status', {
+          kind: p.kind,
+          attemptId: p.attemptId,
+          phase: 'success',
+          message: 'Fixture account signed in.',
+        });
+    }
     if (message.type === 'provider.add') {
       if (p.id !== 'bad-provider')
         providerAccounts.push({
@@ -1952,11 +1962,35 @@ try {
     'https://example.com/oauth',
   );
   await accounts
-    .getByRole('textbox', { name: 'Authorization code', exact: true })
+    .getByRole('textbox', { name: 'Address after sign-in', exact: true })
     .fill('fixture-code');
-  await accounts.getByRole('button', { name: 'Submit code', exact: true }).click();
+  await accounts.getByRole('button', { name: 'Finish sign-in', exact: true }).click();
+  await expect(accounts.getByText('Finishing sign-in…', { exact: true })).toBeVisible();
+  await expect(accounts.getByRole('textbox', { name: 'Address after sign-in' })).toHaveCount(0);
+  await expect.poll(() => typeof completeOAuth).toBe('function');
+  completeOAuth();
   await accounts.getByText('Fixture account signed in.', { exact: true }).waitFor();
   await accounts.getByRole('tab', { name: 'Subscription login', exact: true }).click();
+  await accounts.getByRole('button', { name: 'Sign in to Device login', exact: true }).click();
+  await expect(accounts.getByRole('textbox', { name: 'Device code' })).toHaveValue('TEST-CODE');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    document.execCommand = (command) => {
+      const active = document.activeElement;
+      window.__copiedDeviceCode = active.value.slice(active.selectionStart, active.selectionEnd);
+      return command === 'copy';
+    };
+  });
+  await accounts.getByRole('button', { name: 'Copy code', exact: true }).click();
+  await expect(accounts.getByText('Copied', { exact: true })).toBeVisible();
+  assert.equal(await page.evaluate(() => window.__copiedDeviceCode), 'TEST-CODE');
+  await page.evaluate(() => {
+    delete navigator.clipboard;
+    delete document.execCommand;
+    delete window.__copiedDeviceCode;
+  });
+  await accounts.getByRole('button', { name: 'Cancel sign-in', exact: true }).click();
+  await accounts.getByText('Name this account (optional)', { exact: true }).click();
   await accounts
     .getByRole('textbox', { name: 'Account alias', exact: true })
     .fill('cancelled-sign-in');
