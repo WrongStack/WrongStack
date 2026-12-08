@@ -83,8 +83,9 @@ describe('OAuth account UI', () => {
   });
 
   it('keeps callback drafts separate for browser sign-ins on a remote WebUI', () => {
-    const dom = (window as Window & { jsdom: { reconfigure(options: { url: string }): void } })
-      .jsdom;
+    const dom = (
+      window as unknown as Window & { jsdom: { reconfigure(options: { url: string }): void } }
+    ).jsdom;
     const originalUrl = window.location.href;
     dom.reconfigure({ url: 'http://100.64.10.20:3456/' });
     try {

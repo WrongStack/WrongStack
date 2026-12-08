@@ -325,7 +325,7 @@ function viewLegend(panel: AuthPanelState): string {
   if (panel.confirm) return 'y/Enter confirm · n/Esc cancel';
   switch (panel.view) {
     case 'list':
-      return 'a add API key · s sign in · ↑/↓ select · Enter open · Esc close';
+      return '↑/↓ select · Enter open · Esc close · a add API key · s sign in';
     case 'provider':
       return '↑/↓ select · Enter activate/run · u update key · d delete key · Esc back';
     case 'models':

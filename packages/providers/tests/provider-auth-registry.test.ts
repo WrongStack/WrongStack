@@ -33,6 +33,7 @@ describe('built-in provider auth strategies', () => {
       'kiro',
       'kiro-builder-id',
       'kiro-idc',
+      'chatgpt-device',
     ]);
     expect(registry.resolveId('kiro-builder-id')).toBe('kiro-builder-id');
     expect(registry.resolveId('kiro-idc')).toBe('kiro-idc');

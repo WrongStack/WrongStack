@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { isIP } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import * as path from 'node:path';
+import { buildChildEnv } from '@wrongstack/core/utils';
 
 export interface LaunchTailscale {
   state: 'connected' | 'disconnected' | 'unverified' | 'unavailable';
@@ -16,7 +17,7 @@ function readStatus(command: string): Promise<string> {
     execFile(
       command,
       ['status', '--json', '--peers=false'],
-      { timeout: 1_500, maxBuffer: 128 * 1024, windowsHide: true },
+      { env: buildChildEnv(), timeout: 1_500, maxBuffer: 128 * 1024, windowsHide: true },
       (error, stdout) => {
         // The CLI can emit valid status JSON and exit nonzero when disconnected.
         if (stdout.trim()) resolve(stdout);

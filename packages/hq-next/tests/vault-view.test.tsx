@@ -253,7 +253,13 @@ describe('Vault subscription sign-in', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const status = unlocked();
     const pending = { ...browserAttempt, bound: true };
-    const stalePoll = Promise.withResolvers<Response>();
+    let resolveStalePoll!: (response: Response) => void;
+    const stalePoll = {
+      promise: new Promise<Response>((resolve) => {
+        resolveStalePoll = resolve;
+      }),
+      resolve: (response: Response) => resolveStalePoll(response),
+    };
     const callback = 'https://callback.example.test/complete?code=fixture-code';
     const expectedStart = { strategyId: strategy.id, profileId: profile.id };
     const saved = { ...profile, keys: [{ ...profile.keys[0]!, hint: 'c3d4' }] };

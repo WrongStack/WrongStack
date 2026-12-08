@@ -226,7 +226,7 @@ describe('subscription OAuth', () => {
     client.startOAuth('chatgpt', undefined, attemptId);
     client.submitOAuthCode('chatgpt', 'code-123', attemptId);
     client.cancelOAuth('chatgpt', attemptId);
-    expect(send.mock.calls.map(([message]) => message)).toEqual([
+    expect(send.mock.calls.map(([message]: unknown[]) => message)).toEqual([
       { type: 'auth.oauth.start', payload: { kind: 'chatgpt', attemptId } },
       { type: 'auth.oauth.code', payload: { kind: 'chatgpt', input: 'code-123', attemptId } },
       { type: 'auth.oauth.cancel', payload: { kind: 'chatgpt', attemptId } },

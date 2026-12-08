@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1073,
+      "files": 1074,
       "typeOnly": 80,
-      "runtimeOrMixed": 1029
+      "runtimeOrMixed": 1030
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -13062,6 +13062,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/boot/launch-menu.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/boot/launch-tailscale.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

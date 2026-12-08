@@ -40,7 +40,9 @@ describe('shared.ts — render helpers', () => {
     const r = renderer();
     renderTopMenu(r, {});
     expect(r.write).toHaveBeenCalledWith(expect.stringContaining('No providers configured yet'));
-    expect(r.write).toHaveBeenCalledWith(expect.stringContaining('(a) to add one'));
+    expect(r.write).toHaveBeenCalledWith(
+      expect.stringContaining('Choose how to connect your first provider'),
+    );
 
     const r2 = renderer();
     renderTopMenu(r2, { openai: cfg({ family: 'openai' }) });
