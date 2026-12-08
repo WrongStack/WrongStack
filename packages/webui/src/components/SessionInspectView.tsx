@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Cpu,
+  Download,
   FileCode2,
   History,
   Loader2,
@@ -320,16 +321,29 @@ export function SessionInspectView() {
               </p>
             ) : null}
           </div>
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={!wsConnected}
-            className="inline-flex h-8 shrink-0 items-center gap-1 border border-border/70 px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-muted disabled:opacity-40"
-            title={t('activity:sessionInspect.refresh')}
-          >
-            <RotateCw className="h-3.5 w-3.5" />
-            {t('activity:sessionInspect.refresh')}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <a
+              href={`/api/sessions/${encodeURIComponent(payload.id)}/export?format=html`}
+              download={`session-${payload.id.slice(0, 12).replace(/[^a-zA-Z0-9_-]/g, '_')}.html`}
+              className="inline-flex h-8 shrink-0 items-center gap-1 border border-border/70 px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-muted pointer-coarse:min-h-11"
+              title={t('activity:sessionInspect.exportHtml', {
+                defaultValue: 'Export offline HTML report',
+              })}
+            >
+              <Download className="h-3.5 w-3.5" />
+              {t('activity:sessionInspect.exportHtml', { defaultValue: 'Export HTML' })}
+            </a>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={!wsConnected}
+              className="inline-flex h-8 shrink-0 items-center gap-1 border border-border/70 px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-muted disabled:opacity-40 pointer-coarse:min-h-11"
+              title={t('activity:sessionInspect.refresh')}
+            >
+              <RotateCw className="h-3.5 w-3.5" />
+              {t('activity:sessionInspect.refresh')}
+            </button>
+          </div>
         </div>
       </header>
 
