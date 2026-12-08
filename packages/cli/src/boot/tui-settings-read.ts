@@ -99,7 +99,7 @@ export function readTuiSettings(configStore: ConfigStore): Omit<
   const modelRuntime = (
     cfg as {
       modelRuntime?: {
-        reasoning?: { mode?: string; effort?: string; preserve?: boolean };
+        reasoning?: { mode?: string; effort?: string; preserve?: boolean; summary?: string };
         cache?: { ttl?: string };
       };
     }
@@ -232,6 +232,12 @@ export function readTuiSettings(configStore: ConfigStore): Omit<
         : 'auto',
     reasoningEffort,
     reasoningPreserve: modelRuntime?.reasoning?.preserve === true,
+    reasoningSummary:
+      modelRuntime?.reasoning?.summary === 'concise' ||
+      modelRuntime?.reasoning?.summary === 'detailed' ||
+      modelRuntime?.reasoning?.summary === 'none'
+        ? modelRuntime.reasoning.summary
+        : 'auto',
     cacheTtl:
       modelRuntime?.cache?.ttl === '5m' || modelRuntime?.cache?.ttl === '1h'
         ? modelRuntime.cache.ttl

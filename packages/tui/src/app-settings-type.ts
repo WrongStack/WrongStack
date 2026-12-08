@@ -98,6 +98,8 @@ export type Settings = {
   reasoningEffort: ReasoningEffort;
   /** Preserve thinking across turns. */
   reasoningPreserve: boolean;
+  /** Reasoning summary verbosity (`auto` | `concise` | `detailed` | `none`). */
+  reasoningSummary?: 'auto' | 'concise' | 'detailed' | 'none' | undefined;
   /** Single word shown in the TUI rainbow working-state chip. */
   thinkingWord: string;
   showModelReasoning: boolean;

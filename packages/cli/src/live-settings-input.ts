@@ -80,6 +80,8 @@ export interface LiveSettingsInput {
   reasoningEffort?: string | undefined;
   /** Preserve thinking blocks across turns when supported. */
   reasoningPreserve?: boolean | undefined;
+  /** Provider-runtime reasoning summary verbosity (`auto` | `concise` | `detailed` | `none`). */
+  reasoningSummary?: 'auto' | 'concise' | 'detailed' | 'none' | undefined;
   /** Prompt-cache TTL, or default to clear the explicit override. */
   cacheTtl?: 'default' | '5m' | '1h' | undefined;
   /** Show "Model Reasoning" blocks in chat history. Default: true. */

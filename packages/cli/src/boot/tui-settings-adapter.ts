@@ -157,6 +157,7 @@ export function createSettingsAdapter(ctx: SettingsAdapterContext): SettingsAdap
         s.reasoningMode !== undefined ||
         s.reasoningEffort !== undefined ||
         s.reasoningPreserve !== undefined ||
+        s.reasoningSummary !== undefined ||
         s.cacheTtl !== undefined ||
         s.breakerEnabled !== undefined ||
         s.breakerAutoKillResetMs !== undefined ||
@@ -378,18 +379,21 @@ export function createSettingsAdapter(ctx: SettingsAdapterContext): SettingsAdap
             s.reasoningMode !== undefined ||
             s.reasoningEffort !== undefined ||
             s.reasoningPreserve !== undefined ||
+            s.reasoningSummary !== undefined ||
             s.cacheTtl !== undefined
           ) {
             const modelRuntime = (decrypted.modelRuntime as Record<string, unknown>) ?? {};
             if (
               s.reasoningMode !== undefined ||
               s.reasoningEffort !== undefined ||
-              s.reasoningPreserve !== undefined
+              s.reasoningPreserve !== undefined ||
+              s.reasoningSummary !== undefined
             ) {
               const reasoning = (modelRuntime.reasoning as Record<string, unknown>) ?? {};
               if (s.reasoningMode !== undefined) reasoning.mode = s.reasoningMode;
               if (s.reasoningEffort !== undefined) reasoning.effort = s.reasoningEffort;
               if (s.reasoningPreserve !== undefined) reasoning.preserve = s.reasoningPreserve;
+              if (s.reasoningSummary !== undefined) reasoning.summary = s.reasoningSummary;
               modelRuntime.reasoning = reasoning;
             }
             if (s.cacheTtl !== undefined) {
@@ -609,6 +613,7 @@ export function createSettingsAdapter(ctx: SettingsAdapterContext): SettingsAdap
           ...(s.reasoningMode !== undefined ||
           s.reasoningEffort !== undefined ||
           s.reasoningPreserve !== undefined ||
+          s.reasoningSummary !== undefined ||
           s.cacheTtl !== undefined
             ? {
                 modelRuntime: nextModelRuntime as Config['modelRuntime'],
