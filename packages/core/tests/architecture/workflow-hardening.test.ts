@@ -106,11 +106,9 @@ describe('release workflow (WS-040)', () => {
     expect(workflowFiles()).toContain('release.yml');
   });
 
-  it('is tag-triggered, not push-to-branch', () => {
-    const text = release();
-    expect(text).toMatch(/tags:\s*\[\s*(['"])v\*\.\*\.\*\1\s*\]/);
-    // A branch push must never be able to publish.
-    expect(text).not.toMatch(/^\s*branches:\s*\[main\]/m);
+  it('publishes only from tag pushes, the event the standalone updater trusts', () => {
+    const triggers = withoutComments(release()).split(/^on:\r?\n/m)[1]?.split(/^\S/m)[0];
+    expect(triggers?.trimEnd()).toMatch(/^ {2}push:\r?\n {4}tags: \[(['"])v\*\.\*\.\*\1\]$/);
   });
 
   it('neither publishes to nor reads from npm — GitHub Releases are the only channel', () => {

@@ -107,8 +107,12 @@ the whole release; nothing is published anywhere else.
       `install.sh`, and `install.ps1`
 - [ ] `SHA256SUMS` verifies every uploaded standalone binary
 
-A failed binary job is re-run for the same tag through the
-workflow's manual `workflow_dispatch` input; never bump the version to recover.
+If the release build fails, re-run the original tag-push workflow in GitHub
+Actions. A re-run preserves the original event, tag ref, and commit. Do not
+start a new manual dispatch, even from the release tag: the standalone updater
+requires `push` provenance for the exact tag and rejects `workflow_dispatch`
+artifacts. After recovery, verify the replacement binaries against `SHA256SUMS`
+and confirm that `wrongstack update` can install the release.
 
 ## Post-release
 

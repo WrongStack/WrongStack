@@ -10,16 +10,11 @@ name: Release
 # are. The maintainer runs `bun run release:check` locally, pushes main, then
 # pushes the annotated `vX.Y.Z` tag that triggers this workflow.
 
+# The standalone updater requires tag-push provenance. Retry the original run
+# to preserve its event and ref; a manual dispatch would not be trusted.
 on:
   push:
     tags: ["v*.*.*"]
-  # Manual re-run for an existing tag (for example after a failed binary build).
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "Existing tag to release (e.g. v1.1.2)"
-        required: true
-        type: string
 
 # Read-only by default. Only the jobs that attest the binaries or upload
 # release assets opt into more.
@@ -48,7 +43,8 @@ jobs:
           bun-version: 1.4.5
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0 (Node 24 runtime, pinned 2026-09-06)
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          # Use the commit from the triggering push, not the current tag target.
+          ref: ${{ github.sha }}
           # Need history to prove the tag is an ancestor of main.
           fetch-depth: 0
           # Do not leave GITHUB_TOKEN in .git/config: workspace postinstall
@@ -65,7 +61,7 @@ jobs:
         # trigger glob — so this ran before both safety checks below, with the
         # cross-job bun run cache as a path into the `id-token: write` job (WS-089).
         env:
-          RAW_TAG: ${{ inputs.tag || github.ref_name }}
+          RAW_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           raw="$RAW_TAG"
@@ -187,7 +183,7 @@ jobs:
       - name: Create or update GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           # Every asset this job uploads must be covered by the manifest, and
@@ -255,7 +251,7 @@ jobs:
       - name: Upload installers to the release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           bun scripts/desktop-updater.mjs manifest desktop-dist "${RELEASE_TAG#v}" "$GITHUB_REPOSITORY"
