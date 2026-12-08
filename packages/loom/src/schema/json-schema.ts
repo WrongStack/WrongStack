@@ -8,6 +8,14 @@ import type { JsonSchema } from '../types.js';
  * anyOf. Unknown keywords are ignored (annotations such as `description`).
  */
 
+/**
+ * Longest `pattern` source {@link validateJsonSchema} will compile. A longer
+ * one is skipped rather than risking a pathological (ReDoS) regex on the run
+ * path, so {@link lintJsonSchema} rejects it at authoring time instead of
+ * letting a pipeline load with a pattern that is never enforced.
+ */
+export const MAX_PATTERN_LENGTH = 256;
+
 const SUPPORTED_TYPES = new Set([
   'string',
   'number',
@@ -67,7 +75,7 @@ export function validateJsonSchema(value: unknown, schema: JsonSchema, path = '$
     const pattern = schema['pattern'];
     if (
       typeof pattern === 'string' &&
-      pattern.length <= 256 &&
+      pattern.length <= MAX_PATTERN_LENGTH &&
       !new RegExp(pattern, 'u').test(value)
     ) {
       errors.push(`${path}: does not match /${pattern}/`);
@@ -138,10 +146,16 @@ export function lintJsonSchema(schema: unknown, path = '$'): string[] {
     problems.push(`${path}.enum: must be a list`);
   }
   if (typeof schema['pattern'] === 'string') {
-    try {
-      new RegExp(schema['pattern'], 'u');
-    } catch {
-      problems.push(`${path}.pattern: invalid regular expression`);
+    if (schema['pattern'].length > MAX_PATTERN_LENGTH) {
+      problems.push(
+        `${path}.pattern: longer than ${MAX_PATTERN_LENGTH} characters, so it would never be enforced`,
+      );
+    } else {
+      try {
+        new RegExp(schema['pattern'], 'u');
+      } catch {
+        problems.push(`${path}.pattern: invalid regular expression`);
+      }
     }
   }
   if (isSchema(schema['properties'])) {

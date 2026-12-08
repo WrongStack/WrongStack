@@ -299,4 +299,17 @@ describe('JSON schema subset', () => {
       '$.properties.a: schema must be an object',
     ]);
   });
+  it('rejects a pattern the validator would silently skip instead of enforcing', () => {
+    // validateJsonSchema only compiles patterns up to MAX_PATTERN_LENGTH; a
+    // longer one was accepted by lint and then never enforced at run time.
+    const longPattern = `^${'a'.repeat(300)}$`;
+    expect(lintJsonSchema({ type: 'string', pattern: longPattern })).toEqual([
+      '$.pattern: longer than 256 characters, so it would never be enforced',
+    ]);
+    // At the boundary the pattern is still linted (and enforced) normally.
+    expect(lintJsonSchema({ type: 'string', pattern: `^${'a'.repeat(254)}$` })).toEqual([]);
+    expect(
+      validateJsonSchema('b', { type: 'string', pattern: `^${'a'.repeat(254)}$` }),
+    ).toHaveLength(1);
+  });
 });
