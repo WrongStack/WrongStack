@@ -47,6 +47,13 @@ export interface MCPServerConfig {
   startupTimeoutMs?: number | undefined;
   requestTimeoutMs?: number | undefined;
   /**
+   * Optional threshold (ms) after which a long-running tool call on this server
+   * automatically moves to the background (`MCPBackgroundCallRegistry`) without
+   * cancelling the remote request. Set to `0` to disable per-server even when
+   * `WRONGSTACK_MCP_AUTO_BACKGROUND_MS` is configured globally.
+   */
+  autoBackgroundMs?: number | undefined;
+  /**
    * Lazy connect: when true, the server process is NOT spawned at boot. Its
    * tools are registered from a cached manifest (discovered on the first ever
    * connect) and the server only spawns when one of its tools is actually

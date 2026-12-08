@@ -126,6 +126,9 @@ export function applySlotTools(
         },
       },
       ctx.taskRecovery ? (...args) => ctx.taskRecovery!.execute(...args) : undefined,
+      slot.cfg.autoBackgroundMs !== undefined
+        ? { autoBackgroundMs: slot.cfg.autoBackgroundMs }
+        : undefined,
     ),
   );
   for (let i = 0; i < wrapped.length; i += 1) {

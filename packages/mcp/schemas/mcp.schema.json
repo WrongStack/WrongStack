@@ -88,6 +88,11 @@
           "minimum": 100,
           "description": "Maximum startup/handshake time in milliseconds."
         },
+        "autoBackgroundMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Move long-running tool calls on this server to the background after this many milliseconds (0 disables)."
+        },
         "maxRestarts": {
           "type": "integer",
           "minimum": 0,
