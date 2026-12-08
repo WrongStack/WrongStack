@@ -28,6 +28,9 @@ export interface PatchOutput {
 export const patchTool: Tool<PatchInput, PatchOutput> = {
   name: 'patch',
   category: 'Filesystem',
+  toolflow: {
+    example: 'await tools.patch({ diff: unifiedDiffText, dry_run: true })',
+  },
   description:
     'Apply a unified diff (patch) to the project. This is the correct tool when you have a diff that needs to be applied precisely, including handling of rejects.',
   usageHint:

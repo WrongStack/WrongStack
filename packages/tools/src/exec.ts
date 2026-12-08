@@ -162,6 +162,9 @@ export interface ExecOutput {
 export const execTool: Tool<ExecInput, ExecOutput> = {
   name: 'exec',
   category: 'Shell',
+  toolflow: {
+    example: 'await tools.exec({ command: "bun", args: ["run", "typecheck"] })',
+  },
   description:
     'Execute a command directly with argument validation and permission gating. Outside YOLO, the curated command roster applies; YOLO/YOLO+ accept other executables while explicit tools.exec.deny entries still refuse. ' +
     'This is the **preferred** alternative to the `bash` tool for running development tools (git, cargo, go, pytest, python, node, bun, npm, pnpm, tsc, tests, linters, etc.). ' +

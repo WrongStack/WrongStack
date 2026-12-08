@@ -46,6 +46,9 @@ export interface DiffOutput {
 export const diffTool: Tool<DiffInput, DiffOutput> = {
   name: 'diff',
   category: 'Filesystem',
+  toolflow: {
+    example: 'await tools.diff({ staged: true, mode: "stat" })',
+  },
   description:
     'Show git diffs (working tree by default, staged, or between commits/branches) or dump files with line numbers. A safer and more structured alternative to raw `git diff` via shell.',
   usageHint:

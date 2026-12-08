@@ -54,6 +54,9 @@ const cache = new Map<string, CacheEntry>();
 export const searchTool: Tool<SearchInput, SearchOutput> = {
   name: 'search',
   category: 'Search',
+  toolflow: {
+    example: 'await tools.search({ query: "vitest mock module", max_results: 5 })',
+  },
   description:
     'Perform a web search and return results with title, URL, and snippet. Use this when you need up-to-date external information that is not in the local codebase. Results are cached (5 min TTL) and deduplicated by URL. ' +
     'google and bing are best-effort HTML scrapes that fall back to duckduckgo when they return nothing usable.',

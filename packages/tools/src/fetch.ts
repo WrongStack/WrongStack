@@ -67,6 +67,9 @@ export const fetchTool: Tool<FetchInput, FetchOutput> = {
   name: 'fetch',
   aliases: ['read_url_content'],
   category: 'Network',
+  toolflow: {
+    example: 'await tools.fetch({ url: "https://example.com/docs" })',
+  },
   description:
     'Fetch a URL and return its content. HTML pages are automatically converted to clean markdown. ' +
     'This tool has strong SSRF protections (private IPs, localhost, and cloud metadata endpoints are blocked by default).',

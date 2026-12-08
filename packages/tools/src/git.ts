@@ -71,6 +71,9 @@ const MAX_OUTPUT = 100_000;
 export const gitTool = {
   name: 'git',
   category: 'Git',
+  toolflow: {
+    example: 'await tools.git({ command: "status" })',
+  },
   description:
     'Safe wrapper around common git operations. Supports status, log, diff, commit, branch, checkout, stash, push, pull, fetch, reset, worktree, etc. ' +
     'This is the preferred way to interact with git instead of using the raw `bash` or `exec` tools.',

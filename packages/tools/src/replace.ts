@@ -51,6 +51,10 @@ export interface ReplaceOutput {
 export const replaceTool: Tool<ReplaceInput, ReplaceOutput> = {
   name: 'replace',
   category: 'Transform',
+  toolflow: {
+    example:
+      'await tools.replace({ pattern: "oldFn", replacement: "newFn", glob: "src/**/*.ts", dry_run: true })',
+  },
   description:
     'Perform a search-and-replace across multiple files using a regex pattern. ' +
     'This is a powerful bulk transformation tool. Dry-run is ON by default — set `dry_run: false` to apply changes.',
