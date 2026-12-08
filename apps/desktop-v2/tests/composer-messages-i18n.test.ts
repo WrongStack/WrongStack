@@ -39,7 +39,7 @@ describe('composer messages in the display language', () => {
   });
 
   it('turns every English line back into its display-language line, values included', async () => {
-    for (const language of ['tr', 'de', 'fr', 'it', 'es', 'pt-BR']) {
+    for (const language of ['tr', 'de', 'fr', 'it', 'es', 'pt-BR', 'zh-CN', 'zh-TW']) {
       await surfaceI18n.changeLanguage(language);
       const t = surfaceI18n.getFixedT(language, 'desktop');
       const say = (key: string, values: Record<string, string | number>) => t(key, values);

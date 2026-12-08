@@ -11,6 +11,16 @@ describe('Windows installer hooks', () => {
   );
   const macroBody = (name: string) => hooks.split(`!macro ${name}`)[1]?.split('!macroend')[0] ?? '';
 
+  it('ships Simplified and Traditional Chinese NSIS catalogs', () => {
+    expect(overlay.bundle.windows.nsis.languages).toEqual(
+      expect.arrayContaining(['SimpChinese', 'TradChinese']),
+    );
+    expect(hooks).toContain('LangString WrongStackEngineUnwritable 2052');
+    expect(hooks).toContain('LangString WrongStackEngineUnwritable 1028');
+    expect(hooks).toContain('LangString WrongStackEngineHeld 2052');
+    expect(hooks).toContain('LangString WrongStackEngineHeld 1028');
+  });
+
   it('closes an installed engine still run by an older session host before replacing it', () => {
     // Hosts from 1.5.2 and earlier run the installed engine, and Windows will not replace a
     // running executable. Tauri only checks the main executable, so the hooks check the engine.

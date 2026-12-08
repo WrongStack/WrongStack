@@ -241,7 +241,7 @@ describe('PromptRail', () => {
 
 describe('prompt rail wording', () => {
   it('names the rail in every desktop language', () => {
-    for (const language of ['de', 'en', 'es', 'fr', 'it', 'pt-BR', 'tr']) {
+    for (const language of ['de', 'en', 'es', 'fr', 'it', 'pt-BR', 'tr', 'zh-CN', 'zh-TW']) {
       const catalog = JSON.parse(
         readFileSync(
           resolve(import.meta.dirname, `../src/locales/${language}/desktop.json`),

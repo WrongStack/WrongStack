@@ -1,0 +1,53 @@
+{
+  "placeholder": "搜索命令、会话和设置…",
+  "title": "命令面板",
+  "noMatches": "没有匹配“{{query}}”",
+  "footer": {
+    "navigate": "↑↓ 导航",
+    "select": "↵ 选择",
+    "dismiss": "Esc 关闭"
+  },
+  "cat": {
+    "Command": "命令",
+    "Session": "会话",
+    "Theme": "主题",
+    "Tool": "工具",
+    "Slash": "斜线"
+  },
+  "cmd": {
+    "help": "显示斜杠命令",
+    "tools": "列出工具",
+    "memory": "显示记忆",
+    "mailboxCompose": "撰写邮箱消息",
+    "skills": "列出技能",
+    "diag": "运行时诊断",
+    "stats": "会话统计信息（token、缓存、成本）",
+    "clear": "清除上下文",
+    "clearHint": "清除内存中的上下文，但保留会话 ID",
+    "new": "新会话",
+    "newHint": "在磁盘和内存中创建全新会话",
+    "compact": "压缩上下文",
+    "repairContext": "修复上下文",
+    "repairContextHint": "删除孤立工具协议块",
+    "export": "将聊天导出为 markdown",
+    "exportHtml": "将聊天导出为 HTML",
+    "exportHtmlHint": "独立，可在任何浏览器中打开",
+    "history": "打开历史记录面板",
+    "settings": "打开设置",
+    "model": "更改提供商/模型",
+    "themeLight": "主题：浅色",
+    "themeDark": "主题：深色",
+    "themeSystem": "主题：跟随系统",
+    "compactToggle": "切换紧凑密度",
+    "soundOn": "完成提示音：已开启 — 关闭",
+    "soundOff": "完成提示音：已关闭 — 开启",
+    "soundHint": "运行结束时发出提示音",
+    "goalOpen": "打开目标视图",
+    "autoOn": "自主模式：已开启 — 停用",
+    "autoOff": "自主模式：已关闭 — 启用",
+    "autoHint": "切换自主阶段执行",
+    "goalStop": "停止目标",
+    "resume": "继续：{{title}}",
+    "emptyTitle": "（空）"
+  }
+}

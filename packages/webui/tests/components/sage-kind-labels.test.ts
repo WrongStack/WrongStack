@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { SAGE_MEMORY_KINDS } from '@wrongstack/core/utils/sage-kinds';
 import { describe, expect, it } from 'vitest';
 
-const LANGUAGES = ['en', 'tr', 'de', 'es', 'fr', 'it', 'pt-BR'];
+const LANGUAGES = ['en', 'tr', 'de', 'es', 'fr', 'it', 'pt-BR', 'zh-CN', 'zh-TW'];
 const MATCHED_VIA = [
   'scope_file',
   'scope_symbol',

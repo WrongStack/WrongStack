@@ -131,7 +131,7 @@ describe('prompt rail model', () => {
   });
 
   it('names the rail in every WebUI language', () => {
-    for (const language of ['de', 'en', 'es', 'fr', 'it', 'pt-BR', 'tr']) {
+    for (const language of ['de', 'en', 'es', 'fr', 'it', 'pt-BR', 'tr', 'zh-CN', 'zh-TW']) {
       const catalog = JSON.parse(
         readFileSync(
           resolve(import.meta.dirname, `../../src/i18n/locales/${language}/chat.json`),

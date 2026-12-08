@@ -9,7 +9,7 @@
  * signals. `applyPalette` toggles the `data-palette` attribute on `<html>`.
  *
  * To add a palette: add a CSS token block in `index.css`, an entry here, and
- * an i18n label key in all 7 locale files. The base "signal" palette needs no
+ * an i18n label key in every locale file. The base "signal" palette needs no
  * CSS block — it is the token set on the bare `:root` / `.dark` selectors.
  * The base palette and the default one are different things: see below.
  */

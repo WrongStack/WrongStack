@@ -1,0 +1,202 @@
+{
+  "welcome": {
+    "title": "欢迎使用 WrongStack",
+    "subtitle": "连接提供商即可开始。",
+    "heroTitle": "您想从哪里开始？",
+    "heroTitleInProject": "您想从 {{name}} 的哪里开始？",
+    "heroSubtitle": "该智能体已连接到您的项目，并准备好读取、编辑、运行命令、搜索代码库、跟踪待办事项并记住跨会话的上下文。在下面选择一个启动提示词，编写您自己的提示词，或键入 / 以获得完整的命令面板。",
+    "heroSubtitleDisconnected": "WebUI 未连接到 WrongStack 服务器。重新连接以开始会话，或在离线状态下查看您的提供商设置。",
+    "heroSubtitleNeedsProvider": "服务器已连接，但尚未配置模型提供商。在“设置”中添加提供商以开始使用智能体。",
+    "reconnect": "重新连接到服务器",
+    "workingDirectory": "工作目录：{{cwd}}",
+    "noKeyTitle": "尚未配置 API 密钥",
+    "noKeyBody": "发送消息前，请先在“设置”中注册提供商，否则智能体没有可用的模型。支持 Anthropic、OpenAI、Google 及任何 OpenAI 兼容端点。",
+    "openSettings": "打开设置",
+    "bugHunterTitle": "启动证据驱动的缺陷猎手",
+    "bugHunterBody": "发现、证明并修复一个真实缺陷，完成验证后停止并等待审核。",
+    "bugHunterScope": "范围",
+    "bugHunterMode": "缺陷猎手模式",
+    "bugHunterWholeProject": "整个项目",
+    "bugHunterDirectoryScope": "{{path}} 及以下",
+    "bugHunterMaxBugs": "最多缺陷数",
+    "bugHunterStart": "开始排查",
+    "soloSessionTitle": "单人会话",
+    "soloSessionBody": "阻止 Chimera、委托和每个后台子智能体。在您发出第一条消息后锁定。",
+    "on": "开",
+    "off": "关闭",
+    "bugHunterError": "无法加载证据驱动的缺陷猎手提示词。请检查提示词库并重试。",
+    "perfTitle": "启动性能棘轮",
+    "perfBody": "先建立基线，只改一项，再重新测量；无法量化改善的改动一律还原。",
+    "perfScope": "范围",
+    "perfWholeProject": "整个项目",
+    "perfDirectoryScope": "{{path}} 及以下",
+    "perfMode": "模式",
+    "perfMetric": "指标",
+    "perfMetricAuto": "指标：让智能体选择",
+    "perfStart": "开始回合",
+    "perfError": "无法加载性能棘轮提示词。检查提示词库并重试。",
+    "pickBackUp": "继续上次工作",
+    "recentPrompts": "最近的提示词",
+    "quickCommands": "快速命令",
+    "startingPrompts": "启动提示词",
+    "shufflePrompts": "换一批",
+    "shufflePromptsHint": "显示一组新的起始提示词",
+    "empty": "（空）",
+    "card": {
+      "understand": {
+        "title": "了解",
+        "hint": "探索和分析代码库"
+      },
+      "create": {
+        "title": "创建",
+        "hint": "构建新特性和功能"
+      },
+      "investigate": {
+        "title": "调查",
+        "hint": "调试问题并查找根本原因"
+      },
+      "improve": {
+        "title": "改善",
+        "hint": "重构和优化现有代码"
+      }
+    },
+    "slashRef": {
+      "help": "列出每个斜杠命令",
+      "diag": "运行时诊断",
+      "stats": "token·缓存·成本·已用",
+      "tools": "显示已注册的工具",
+      "memory": "显示记住的笔记",
+      "compact": "压缩上下文",
+      "clear": "擦除当前上下文",
+      "new": "新会话"
+    },
+    "design": {
+      "studioShortcut": "设计工作室",
+      "title": "设计 DNA 和 DESIGN.md 综合",
+      "body": "在 5 个响应式断点和最多 8 个子页面上测量实时参考 URL 或 HTML 文件，生成包含 10 个章节的 DESIGN.md 规范。",
+      "stageCrawl": "5 断点采集",
+      "stageSubpages": "子页面发现",
+      "stageSynthesis": "DNA 合成",
+      "stageSpec": "10 节 DESIGN.md",
+      "sourceLabel": "引用 URL 或本地 HTML 文件",
+      "pagesLabel": "页数",
+      "workflowLabel": "工作流程",
+      "workflowExtract": "提取DESIGN.md",
+      "workflowMaterializeWeb": "提取 + 实现 Web 主题",
+      "workflowMaterializeRn": "提取 + 生成 React Native 主题",
+      "presets": "预设：",
+      "start": "提取DESIGN.md",
+      "openDesignMd": "打开DESIGN.md",
+      "openStudio": "设计工作室",
+      "panelQuickTitle": "参考站点 → DESIGN.md"
+    }
+  },
+  "provider": {
+    "heading": "选择提供商",
+    "keyPlaceholder": "粘贴您的 API 密钥",
+    "connect": "连接",
+    "connected": "已连接"
+  },
+  "screen": {
+    "header": {
+      "title": "欢迎使用 WrongStack",
+      "subtitle": "添加至少一个 API 密钥以开始使用",
+      "continue": "继续"
+    },
+    "steps": {
+      "addKeys": "添加 API 密钥",
+      "pickModel": "选择模型",
+      "start": "开始",
+      "keys": "密钥"
+    },
+    "security": {
+      "title": "您的密钥仅保留在本机",
+      "body": "API 密钥已加密并存储在本地。它们仅发送到提供商的 API 端点，而不会发送到我们或任何第三方。"
+    },
+    "errors": {
+      "backendUnreachable": "无法到达后端",
+      "backendNotResponding": "后端没有响应，可能已崩溃或连接中断。",
+      "retry": "重试",
+      "modelSwitchTimeout": "模型切换超时。请再试一次。",
+      "noModels": "无可用模型。检查您的 API 密钥并重试。"
+    },
+    "providers": {
+      "popular": "热门提供商",
+      "more": "更多提供商",
+      "selfHosted": "自托管",
+      "updating": "更新中…",
+      "refresh": "刷新",
+      "refreshTitle": "刷新提供商列表",
+      "modelsAvailable_one": "{{count}} 模型可用",
+      "modelsAvailable_other": "{{count}} 模型可用",
+      "catalogDescription": "{{family}} · {{count}} 模型"
+    },
+    "start": {
+      "pickAndStart": "选择模型并开始",
+      "addMoreKeys": "← 添加更多密钥",
+      "chooseProvider": "选择提供商",
+      "chooseModel": "选择模型",
+      "modelsFor": "适用于 {{provider}} 的模型",
+      "activeKeys_one": "{{count}} 个有效密钥",
+      "activeKeys_other": "{{count}} 个有效密钥",
+      "startSession": "开始会话",
+      "saveConfig": "保存配置",
+      "saveConfigHint": "提供商和模型已保存。准备好后即可开始对话。"
+    },
+    "card": {
+      "apiKeyLabel": "{{provider}} 的 API 密钥",
+      "keySaved": "密钥已保存",
+      "save": "保存",
+      "getKey": "获取您的 API 密钥"
+    },
+    "contextWindow": "{{size}} 上下文",
+    "maxOutput": "{{count}} 输出",
+    "custom": {
+      "title": "定制/自托管提供商",
+      "description": "添加任何 OpenAI 兼容端点（Ollama、vLLM、Together 等）",
+      "localServers": "本地服务器——点击预填",
+      "providerId": "提供商 ID *",
+      "family": "系列",
+      "familyOpenAiCompatible": "OpenAI 兼容",
+      "baseUrl": "基础 URL （可选）",
+      "apiKey": "API 密钥（可选 — 某些本地提供商不需要）",
+      "apiKeyPlaceholder": "API 密钥（如果需要）",
+      "add": "添加提供商",
+      "models": "模型",
+      "addModel": "添加模型",
+      "modelSearchPlaceholder": "搜索目录中的模型…",
+      "noCatalogMatch": "没有目录匹配。",
+      "useCustomId": "输入自定义 ID",
+      "customModelIdPlaceholder": "自定义模型 ID",
+      "cancel": "取消",
+      "modelSingular": "模型",
+      "modelPlural": "模型"
+    },
+    "time": {
+      "justNow": "刚才",
+      "secondsAgo": "{{count}} 秒前",
+      "minutesAgo": "{{count}}m 前",
+      "hoursAgo": "{{count}}小时前",
+      "daysAgo": "{{count}}d 前"
+    },
+    "probe": {
+      "checking": "正在检查连接…",
+      "connected": "已连接",
+      "models": "模型",
+      "failed": "探测失败",
+      "noBaseUrl": "未配置基础 URL",
+      "unreachable": "无法连接",
+      "httpStatus": "状态"
+    },
+    "toasts": {
+      "keySaved": "{{name}} API 密钥已保存",
+      "keySaveFailed": "无法保存 {{name}} API 密钥",
+      "providerAdded": "添加了提供商“{{id}}”",
+      "providerAddFailed": "添加提供商失败",
+      "providersLoadedNew": "已加载 {{count}} 提供商（{{diff}} 新）",
+      "providersLoadedRemoved": "{{count}} 提供商已加载（{{diff}} 已删除）",
+      "providersLoadedNoChanges": "{{count}} 提供商已加载（无变化）",
+      "providersRefreshFailed": "无法刷新提供商"
+    }
+  }
+}

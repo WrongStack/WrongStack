@@ -14,12 +14,12 @@
 // Existing keys keep their position; new keys/groups are appended.
 // Files are rewritten with 2-space indent + trailing newline (matches biome).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const LOCALES = resolve(__dirname, '../src/i18n/locales');
-const LANGS = ['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR'];
+const LANGS = ['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR', 'zh-CN', 'zh-TW'];
 
 const specPath = process.argv[2];
 const dryRun = process.argv.includes('--dry-run');

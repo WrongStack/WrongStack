@@ -1,5 +1,5 @@
 /**
- * Catalog integrity guards for the 7 shipped WebUI locales.
+ * Catalog integrity guards for every shipped WebUI locale.
  *
  * These three invariants are what actually break i18n in practice, and each one
  * has already regressed at least once:

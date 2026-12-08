@@ -220,8 +220,8 @@ describe('conversation notices in the display language', () => {
     expect(notice('model.tier_proposed', cases.at(-1)![1]).action?.label).toBe('Switch to budget');
   });
 
-  it('words every notice from keys present in all seven languages', () => {
-    for (const language of ['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR']) {
+  it('words every notice from keys present in all nine languages', () => {
+    for (const language of ['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR', 'zh-CN', 'zh-TW']) {
       const t = surfaceI18n.getFixedT(language, 'desktop');
       for (const [type, payload] of cases) {
         const made = notice(type, payload);

@@ -10,13 +10,15 @@ describe('display language', () => {
     expect(displayLanguage({ uiLocale: 'TR' })).toBe('tr');
     expect(displayLanguage({ uiLocale: 'de-AT' })).toBe('de');
     expect(displayLanguage({ uiLocale: 'pt-PT' })).toBe('pt-BR');
+    expect(displayLanguage({ uiLocale: 'zh-Hans-SG' })).toBe('zh-CN');
+    expect(displayLanguage({ uiLocale: 'zh-Hant-HK' })).toBe('zh-TW');
     expect(displayLanguage({ uiLocale: 'xx' })).toBe('en');
     expect(displayLanguage({ uiLocale: 7 })).toBe('en');
   });
 
   it('lets the shared surfaces switch to every language the WebUI catalogs ship', () => {
     expect(surfaceI18n.options.supportedLngs).toEqual(
-      expect.arrayContaining(['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR']),
+      expect.arrayContaining(['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR', 'zh-CN', 'zh-TW']),
     );
   });
 });

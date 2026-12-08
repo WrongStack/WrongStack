@@ -1,0 +1,40 @@
+{
+  "session": {
+    "saved": "工作階段已儲存",
+    "loaded": "工作階段已載入",
+    "deleted": "工作階段已刪除"
+  },
+  "error": {
+    "generic": "出了點問題。",
+    "connectionLost": "連線已中斷。正在重新連線…",
+    "reconnected": "已重新連線。"
+  },
+  "menu": {
+    "title": "通知",
+    "unreadCount": "{{count}} 未讀",
+    "unreadIndicator": "未讀指示器",
+    "allRead": "已全部讀完",
+    "markAllRead": "全部標記為已讀",
+    "clearAll": "全部清除",
+    "tabAll": "全部",
+    "tabUnread": "未讀",
+    "filterType": "顯示類型",
+    "filterImportant": "警告和錯誤",
+    "filterAll": "所有類型",
+    "filterErrors": "錯誤",
+    "filterWarnings": "警告",
+    "filterSuccess": "成功",
+    "filterInfo": "資訊",
+    "emptyFiltered": "沒有符合的通知",
+    "emptyFilteredHint": "選擇其他類型以查看更多通知。",
+    "empty": "無通知",
+    "emptyHint": "快顯訊息與系統通知會顯示在此。",
+    "markAsRead": "標記為已讀",
+    "remove": "刪除通知",
+    "justNow": "剛才",
+    "secondsAgo": "{{count}} 秒前",
+    "minutesAgo": "{{count}}m 前",
+    "hoursAgo": "{{count}} 小時前",
+    "daysAgo": "{{count}}d 前"
+  }
+}

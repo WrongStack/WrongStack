@@ -17,8 +17,8 @@ describe('SUPPORTED_LNGS', () => {
     expect(SUPPORTED_LNGS[0]).toBe('en');
   });
 
-  it('has en, tr, de, fr, it, es, pt-BR', () => {
-    expect(SUPPORTED_LNGS).toEqual(['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR']);
+  it('has every shipped locale', () => {
+    expect(SUPPORTED_LNGS).toEqual(['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR', 'zh-CN', 'zh-TW']);
   });
 });
 
@@ -30,7 +30,7 @@ describe('FALLBACK_LNG', () => {
 
 describe('LANGUAGES', () => {
   it('has the correct number of entries', () => {
-    expect(LANGUAGES).toHaveLength(7);
+    expect(LANGUAGES).toHaveLength(9);
   });
 
   it('each entry has code and name', () => {
@@ -146,10 +146,23 @@ describe('normalizeLocale', () => {
 
   it('maps pt-* to pt-BR', () => {
     expect(normalizeLocale('pt-PT')).toBe('pt-BR');
+    expect(normalizeLocale('PT-br')).toBe('pt-BR');
   });
 
-  it('returns en for completely unsupported locale', () => {
-    expect(normalizeLocale('zh-CN')).toBe('en');
+  it('maps Simplified Chinese aliases to zh-CN', () => {
+    for (const locale of ['zh', 'zh-cn', 'zh-SG', 'zh-Hans', 'zh-Hans-US']) {
+      expect(normalizeLocale(locale)).toBe('zh-CN');
+    }
+  });
+
+  it('maps Traditional Chinese aliases to zh-TW', () => {
+    for (const locale of ['zh-TW', 'zh-hk', 'zh-MO', 'zh-Hant', 'zh-Hant-CN']) {
+      expect(normalizeLocale(locale)).toBe('zh-TW');
+    }
+  });
+
+  it('returns en for a completely unsupported locale', () => {
+    expect(normalizeLocale('ja-JP')).toBe('en');
   });
 
   it('trims whitespace around the tag', () => {

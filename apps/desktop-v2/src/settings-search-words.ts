@@ -27,6 +27,8 @@ const searchWords = {
     clear: 'Limpar a busca de configurações',
     empty: 'Nenhuma configuração encontrada. Tente outra busca.',
   },
+  'zh-CN': { clear: '清除设置搜索', empty: '未找到设置。请尝试其他搜索词。' },
+  'zh-TW': { clear: '清除設定搜尋', empty: '找不到設定。請嘗試其他搜尋詞。' },
 } satisfies Record<AppLocaleCode, { clear: string; empty: string }>;
 
 export function settingsSearchWords(language: string) {

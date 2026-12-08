@@ -12,7 +12,17 @@
 export type AppLocaleCode = (typeof SUPPORTED_LNGS)[number];
 
 /** BCP-47 codes the WebUI ships translations for. `en` is the source + fallback. */
-export const SUPPORTED_LNGS = ['en', 'tr', 'de', 'fr', 'it', 'es', 'pt-BR'] as const;
+export const SUPPORTED_LNGS = [
+  'en',
+  'tr',
+  'de',
+  'fr',
+  'it',
+  'es',
+  'pt-BR',
+  'zh-CN',
+  'zh-TW',
+] as const;
 
 /** Source language + fallback target for any missing key. */
 export const FALLBACK_LNG = 'en';
@@ -37,14 +47,16 @@ export const LANGUAGES: AppLocale[] = [
   { code: 'it', name: 'Italiano' },
   { code: 'es', name: 'Español' },
   { code: 'pt-BR', name: 'Português (Brasil)' },
+  { code: 'zh-CN', name: '简体中文' },
+  { code: 'zh-TW', name: '繁體中文' },
 ];
 
-const SUPPORTED_SET: ReadonlySet<string> = new Set(SUPPORTED_LNGS);
+const SUPPORTED_BY_LOWER = new Map(SUPPORTED_LNGS.map((locale) => [locale.toLowerCase(), locale]));
 
 /**
  * Map the browser's preferred language to the closest shipped locale.
  * Strategy (lower-cased): exact match → primary subtag match (`de-AT`→`de`,
- * `pt-PT`→`pt-BR`) → `en`.
+ * `pt-PT`→`pt-BR`, Chinese script/region aliases→`zh-CN`/`zh-TW`) → `en`.
  */
 export function detectLocale(): string {
   if (typeof navigator === 'undefined' || !navigator.language) return FALLBACK_LNG;
@@ -63,11 +75,30 @@ export function normalizeLocale(raw?: string | null): string {
 }
 
 function matchLocale(tag: string): string {
-  const lower = tag.trim().toLowerCase();
+  const lower = tag.trim().toLowerCase().replaceAll('_', '-');
   if (!lower) return FALLBACK_LNG;
-  if (SUPPORTED_SET.has(lower)) return lower;
+  const exact = SUPPORTED_BY_LOWER.get(lower);
+  if (exact) return exact;
+  if (
+    lower === 'zh-tw' ||
+    lower === 'zh-hk' ||
+    lower === 'zh-mo' ||
+    lower === 'zh-hant' ||
+    lower.startsWith('zh-hant-')
+  )
+    return 'zh-TW';
+  if (
+    lower === 'zh' ||
+    lower === 'zh-cn' ||
+    lower === 'zh-sg' ||
+    lower === 'zh-hans' ||
+    lower.startsWith('zh-hans-')
+  )
+    return 'zh-CN';
   const primary = lower.split('-')[0];
-  if (primary && SUPPORTED_SET.has(primary)) return primary;
+  if (primary === 'zh') return 'zh-CN';
+  const primaryMatch = primary ? SUPPORTED_BY_LOWER.get(primary) : undefined;
+  if (primaryMatch) return primaryMatch;
   // `pt-PT`, `pt-*-...` → Brazilian Portuguese catalog (closest shipped).
   if (primary === 'pt') return 'pt-BR';
   return FALLBACK_LNG;

@@ -6,7 +6,7 @@ import { useAppTranslation } from '../../src/i18n';
 
 /**
  * Regression guard for the scanner-redaction artifact that had replaced the
- * `provider.addApiKey` label in ALL seven settings catalogs
+ * `provider.addApiKey` label in every settings catalog
  * (`[REDACTED:json_credential_key]` was rendered literally by the
  * "Add API key" button in ProviderSection). Pins three layers of the render
  * chain: the raw catalog values, the absence of any leftover redaction
@@ -14,7 +14,7 @@ import { useAppTranslation } from '../../src/i18n';
  * (useAppTranslation → t) that ProviderSection.tsx resolves the label with.
  */
 
-const LOCALES = ['en', 'tr', 'de', 'es', 'fr', 'it', 'pt-BR'] as const;
+const LOCALES = ['en', 'tr', 'de', 'es', 'fr', 'it', 'pt-BR', 'zh-CN', 'zh-TW'] as const;
 
 function catalogPath(locale: string): string {
   // jsdom sets `import.meta.url` to an HTTP origin, so file URLs cannot be

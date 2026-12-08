@@ -30,7 +30,9 @@
           "French",
           "Italian",
           "Spanish",
-          "PortugueseBR"
+          "PortugueseBR",
+          "SimpChinese",
+          "TradChinese"
         ],
         "displayLanguageSelector": false
       }

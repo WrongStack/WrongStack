@@ -41,7 +41,7 @@ export function coerceActivity(value: unknown): Activity {
  *
  * `lib/view-navigation.ts` used to carry its own `AppView` union, assembled by
  * hand from three subsets. The two lists drifted: `deadcode` was in this array
- * and had a `ViewRouter` branch, a backend, and labels in all seven locales,
+ * and had a `ViewRouter` branch, a backend, and labels in every locale,
  * but was missing from `AppView`, so no navigation helper could reach it and
  * the whole panel was unreachable. `AppView` is now derived from this array and
  * an exhaustiveness assertion pins every entry to exactly one navigation

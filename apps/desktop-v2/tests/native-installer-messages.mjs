@@ -68,6 +68,20 @@ const locales = [
     text: 'Não é possível substituir o mecanismo do WrongStack instalado. Execute este instalador com as mesmas permissões usadas na instalação.',
     held: 'ainda está em execução',
   },
+  {
+    code: 'zh-CN',
+    id: 2052,
+    file: 'SimpChinese',
+    text: '无法替换已安装的 WrongStack 引擎。请使用安装该引擎时的相同权限运行此安装程序。',
+    held: '仍在运行',
+  },
+  {
+    code: 'zh-TW',
+    id: 1028,
+    file: 'TradChinese',
+    text: '無法取代已安裝的 WrongStack 引擎。請使用安裝該引擎時的相同權限執行此安裝程式。',
+    held: '仍在執行',
+  },
 ];
 await mkdir(join(work, 'fixture'), { recursive: true });
 const hook = join(work, 'observed-hooks.nsh');

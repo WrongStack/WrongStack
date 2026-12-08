@@ -188,7 +188,7 @@ export function AppearanceSettingsTab() {
         />
         {/* G3: autoCollapseInput — persisted in `LocalPrefs` (v15 add), migrated,
             but no UI surface existed. Reuses `settings:general.autoCollapseInput*`
-            keys shipped in all 7 locale files in this patch. */}
+            keys shipped in every locale file in this patch. */}
         <PreferenceToggle
           label={t('settings:general.autoCollapseInputLabel')}
           hint={t('settings:general.autoCollapseInputHint')}

@@ -16,6 +16,8 @@ LangString WrongStackEngineUnwritable 1036 "Le moteur WrongStack installé ne pe
 LangString WrongStackEngineUnwritable 1040 "Il motore WrongStack installato non può essere sostituito. Esegui questo programma di installazione con gli stessi permessi usati per installarlo."
 LangString WrongStackEngineUnwritable 1034 "No se puede reemplazar el motor de WrongStack instalado. Ejecuta este instalador con los mismos permisos usados durante la instalación."
 LangString WrongStackEngineUnwritable 1046 "Não é possível substituir o mecanismo do WrongStack instalado. Execute este instalador com as mesmas permissões usadas na instalação."
+LangString WrongStackEngineUnwritable 2052 "无法替换已安装的 WrongStack 引擎。请使用安装该引擎时的相同权限运行此安装程序。"
+LangString WrongStackEngineUnwritable 1028 "無法取代已安裝的 WrongStack 引擎。請使用安裝該引擎時的相同權限執行此安裝程式。"
 LangString WrongStackEngineHeld 1033 "The WrongStack engine is still running and could not be closed. Close it and run the installer again."
 LangString WrongStackEngineHeld 1055 "WrongStack motoru hâlâ çalışıyor ve kapatılamadı. Motoru kapatıp yükleyiciyi yeniden çalıştırın."
 LangString WrongStackEngineHeld 1031 "Die WrongStack-Engine läuft noch und konnte nicht beendet werden. Beenden Sie sie und starten Sie das Installationsprogramm erneut."
@@ -23,6 +25,8 @@ LangString WrongStackEngineHeld 1036 "Le moteur WrongStack est toujours en cours
 LangString WrongStackEngineHeld 1040 "Il motore WrongStack è ancora in esecuzione e non è stato possibile chiuderlo. Chiudilo ed esegui di nuovo il programma di installazione."
 LangString WrongStackEngineHeld 1034 "El motor de WrongStack sigue en ejecución y no se pudo cerrar. Ciérralo y vuelve a ejecutar el instalador."
 LangString WrongStackEngineHeld 1046 "O mecanismo do WrongStack ainda está em execução e não pôde ser encerrado. Encerre-o e execute o instalador novamente."
+LangString WrongStackEngineHeld 2052 "WrongStack 引擎仍在运行且无法关闭。请将其关闭后重新运行安装程序。"
+LangString WrongStackEngineHeld 1028 "WrongStack 引擎仍在執行且無法關閉。請將其關閉後重新執行安裝程式。"
 
 ; The suffix keeps the labels unique: NSIS expands macros textually, and Tauri's installer
 ; script inserts this body twice (once for the install section, once for the uninstall

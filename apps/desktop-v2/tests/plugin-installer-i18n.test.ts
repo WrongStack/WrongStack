@@ -10,6 +10,8 @@ import fr from '../src/locales/fr/desktop.json';
 import it_ from '../src/locales/it/desktop.json';
 import ptBR from '../src/locales/pt-BR/desktop.json';
 import tr from '../src/locales/tr/desktop.json';
+import zhCN from '../src/locales/zh-CN/desktop.json';
+import zhTW from '../src/locales/zh-TW/desktop.json';
 import { PluginInstaller } from '../src/PluginInstaller';
 import { surfaceI18n } from '../src/surface-i18n';
 
@@ -19,7 +21,16 @@ const render = () =>
   ).replaceAll('<!-- -->', '');
 
 type Catalog = { pluginInstaller?: Record<string, string> };
-const catalogs: Record<string, Catalog> = { de, es, fr, it: it_, 'pt-BR': ptBR, tr };
+const catalogs: Record<string, Catalog> = {
+  de,
+  es,
+  fr,
+  it: it_,
+  'pt-BR': ptBR,
+  tr,
+  'zh-CN': zhCN,
+  'zh-TW': zhTW,
+};
 const english = (en as Catalog).pluginInstaller ?? {};
 
 describe('plugin installer in the display language', () => {

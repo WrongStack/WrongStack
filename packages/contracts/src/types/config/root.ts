@@ -67,7 +67,7 @@ export interface Config {
   maxConcurrent?: number | undefined;
   /**
    * Display language for the UI chrome (WebUI + VibeUI). A BCP-47-ish
-   * code from SUPPORTED_LOCALES (en/tr/de/fr/it/es/pt-BR). Persisted here so a
+   * code from SUPPORTED_LOCALES (en/tr/de/fr/it/es/pt-BR/zh-CN/zh-TW). Persisted here so a
    * change in one surface propagates to all others via the shared machine
    * config; each surface may keep a local cache for instant reactivity. When
    * unset, surfaces fall back to their own browser/system detection.

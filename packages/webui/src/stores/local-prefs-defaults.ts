@@ -307,7 +307,7 @@ export interface LocalPrefs {
   tgChatId: string;
 
   /**
-   * Display-only UI language (BCP-47 code, e.g. `en`, `pt-BR`).
+   * Display-only UI language (BCP-47 code, e.g. `en`, `pt-BR`, `zh-CN`).
    * Synced through prefs.update into shared Config.uiLocale so every WebUI
    * tab follows the same choice.
    * Distinct from `enhanceLanguage` (a prompt-refinement pref).

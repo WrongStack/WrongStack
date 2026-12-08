@@ -15,7 +15,7 @@ const LOCALES_ROOT = path.resolve(import.meta.dirname, '../../src/i18n/locales')
  */
 const REDACTED_TOKEN = /\[redacted:/i;
 
-const REQUIRED_LOCALES = ['en', 'tr', 'de', 'es', 'fr', 'it', 'pt-BR'] as const;
+const REQUIRED_LOCALES = ['en', 'tr', 'de', 'es', 'fr', 'it', 'pt-BR', 'zh-CN', 'zh-TW'] as const;
 
 interface StringValue {
   jsonPath: string;
@@ -84,7 +84,7 @@ describe('WebUI locale redaction guard', () => {
     ]);
   });
 
-  it('covers every locale bundle including the seven shipped locales', () => {
+  it('covers every shipped locale bundle', () => {
     const bundles = localeBundles();
     const byLocale = new Map<string, number>();
     for (const bundle of bundles) {

@@ -32,6 +32,8 @@ import settings_it from '../../src/i18n/locales/it/settings.json';
 import settings_ptBR from '../../src/i18n/locales/pt-BR/settings.json';
 import common_tr from '../../src/i18n/locales/tr/common.json';
 import settings_tr from '../../src/i18n/locales/tr/settings.json';
+import settings_zhCN from '../../src/i18n/locales/zh-CN/settings.json';
+import settings_zhTW from '../../src/i18n/locales/zh-TW/settings.json';
 import { useLocalPrefs } from '../../src/stores/local-prefs';
 
 // The i18n chain (store subscribe → changeLanguage → languageChanged → React
@@ -64,6 +66,8 @@ beforeAll(() => {
     // Deliberately do NOT pre-register `es/settings`: tests below verify that
     // changeLanguage('es') loads it through resourcesToBackend.
     'pt-BR': settings_ptBR,
+    'zh-CN': settings_zhCN,
+    'zh-TW': settings_zhTW,
   };
   const common: Record<string, Record<string, unknown>> = {
     en: common_en,
@@ -180,6 +184,8 @@ describe('locale switching applies instantly', () => {
       it: 'Impostazioni',
       es: 'Ajustes',
       'pt-BR': 'Configurações',
+      'zh-CN': '设置',
+      'zh-TW': '設定',
     };
     for (const [code, label] of Object.entries(expected)) {
       act(() => {

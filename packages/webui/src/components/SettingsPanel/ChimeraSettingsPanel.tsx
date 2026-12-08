@@ -167,7 +167,7 @@ export function ChimeraSettingsPanel({
         {/* G1: chimeraAutoFix — exists in `LocalPrefs` and is migrated, but was
             never surfaced. The enum is 'off' | 'ask' | 'auto'. Reuses the
             `settings:features.chimeraAutoFix*` keys that already ship in all 7
-            locale files (en/tr/de/es/fr/it/pt-BR). */}
+            locale files (en/tr/de/es/fr/it/pt-BR/zh-CN/zh-TW). */}
         <PreferenceSelect
           label={t('settings:features.chimeraAutoFixLabel')}
           hint={t('settings:features.chimeraAutoFixHint')}
