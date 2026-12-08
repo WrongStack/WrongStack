@@ -39,6 +39,7 @@ Servers are started automatically when WrongStack boots (REPL/TUI mode).
 | `/mcp enable <name>` | Enable in config + start (runtime) |
 | `/mcp disable <name>` | Disable in config + stop (runtime) |
 | `/mcp restart <name>` | Stop and restart a running server |
+| `/mcp bg [callId]` | List backgrounded MCP tool calls (`WRONGSTACK_MCP_AUTO_BACKGROUND_MS`) or inspect one result (`background` alias) |
 | `/mcp auth login <name> [--client-id <id>] [--port <n>] [scopes...]` | One-step OAuth with dynamic client registration and a loopback redirect |
 | `/mcp auth start <name> --redirect-uri <url> [--client-id <id>] [scopes...]` | Manual PKCE OAuth for an HTTP server |
 | `/mcp auth complete <name> <callback-url>` | Complete OAuth and store encrypted tokens |

@@ -8,6 +8,7 @@
   --acp-border: hsl(var(--ws-border, var(--border)));
   --acp-primary: hsl(var(--ws-primary, var(--primary)));
   --acp-on-primary: hsl(var(--ws-primary-foreground, var(--primary-foreground)));
+  --acp-shadow-xs: var(--ds-shadow-xs, 0 1px 2px hsl(var(--shadow-color) / 0.04));
 
   display: flex;
   flex-direction: column;
@@ -23,9 +24,12 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1.15rem 1.25rem;
-  border-radius: 12px;
-  border: 1px solid var(--acp-border);
+  border-radius: var(--corner-lg, 12px);
+  border: 1px solid var(--ds-border-subtle, var(--acp-border));
   background: var(--acp-bg);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--acp-shadow-xs);
 }
 
 .ws-acp-hero-copy {
@@ -72,7 +76,10 @@
   font-size: 0.8rem;
   font-weight: 550;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    opacity 120ms ease;
 }
 
 .ws-acp-btn:hover:not(:disabled) {
@@ -112,9 +119,12 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.85rem 1rem;
-  border-radius: 10px;
-  border: 1px solid var(--acp-border);
+  border-radius: var(--corner-md, 10px);
+  border: 1px solid var(--ds-border-subtle, var(--acp-border));
   background: var(--acp-bg);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--acp-shadow-xs);
 }
 
 .ws-acp-kpi-label {
@@ -127,6 +137,7 @@
 .ws-acp-kpi-value {
   font-size: 1.4rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 
@@ -187,7 +198,10 @@
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
 }
 
 .ws-acp-tab:hover {
@@ -205,10 +219,15 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.36rem 0.7rem;
-  border-radius: 8px;
-  border: 1px solid var(--acp-border);
-  background: var(--surface, var(--background, transparent));
+  border-radius: var(--corner-sm, 8px);
+  border: 1px solid var(--ds-border-subtle, var(--acp-border));
+  background: var(--ds-sunken, var(--surface, var(--background, transparent)));
   min-width: 220px;
+  transition: border-color 140ms ease;
+}
+
+.ws-acp-search:focus-within {
+  border-color: var(--acp-primary);
 }
 
 .ws-acp-search input {
@@ -231,9 +250,17 @@
   flex-direction: column;
   gap: 0.7rem;
   padding: 1rem;
-  border-radius: 12px;
-  border: 1px solid var(--acp-border);
+  border-radius: var(--corner-lg, 12px);
+  border: 1px solid var(--ds-border-subtle, var(--acp-border));
   background: var(--acp-bg);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--acp-shadow-xs);
+  transition: border-color 140ms ease;
+}
+
+.ws-acp-card:hover {
+  border-color: var(--ds-border-strong, var(--acp-border));
 }
 
 .ws-acp-card.ready {

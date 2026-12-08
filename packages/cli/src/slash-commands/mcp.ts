@@ -1,4 +1,5 @@
 import type { SlashCommand } from '@wrongstack/contracts/types';
+import { defaultMcpBackgroundCalls } from '@wrongstack/mcp';
 import type { SlashCommandContext } from './command-context.js';
 
 // Re-export for consumers that import from this barrel
@@ -33,11 +34,13 @@ export function buildMcpSlashCommand(opts: SlashCommandContext): SlashCommand {
     description:
       'Manage MCP servers in a panel: add, edit, remove, toggle and restart; select resources/prompts.',
     aliases: ['mcp-servers'],
-    argsHint: '[list|resources|prompts|read|get|auth|add|remove|enable|disable|restart] [...args]',
+    argsHint:
+      '[list|bg|resources|prompts|read|get|auth|add|remove|enable|disable|restart] [...args]',
     help: [
       'Usage:',
       '  /mcp                      Open interactive server picker (TUI) or list servers.',
       '  /mcp list                 Same.',
+      '  /mcp bg [callId]          List backgrounded MCP tool calls or inspect one result.',
       '  /mcp add <name>           Add server preset to config (disabled).',
       '  /mcp add <name> --enable  Add and immediately enable.',
       '  /mcp remove <name>        Remove server from config.',
@@ -68,6 +71,10 @@ export function buildMcpSlashCommand(opts: SlashCommandContext): SlashCommand {
     async run(args) {
       // TUI mode: bare /mcp or /mcp list opens the interactive picker.
       const trimmed = args.trim();
+      if (/^(?:bg|background)(?:\s|$)/i.test(trimmed)) {
+        const parts = trimmed.split(/\s+/).slice(1);
+        return runBackgroundCommand(parts[0]);
+      }
       let discovery: DiscoveryCommand | null;
       let authorization: AuthorizationCommand | null;
       try {
@@ -108,6 +115,40 @@ export function buildMcpSlashCommand(opts: SlashCommandContext): SlashCommand {
       return { message: result };
     },
   };
+}
+
+function runBackgroundCommand(callId?: string): { message: string } {
+  if (callId) {
+    const rec = defaultMcpBackgroundCalls.get(callId);
+    if (!rec) {
+      return { message: `No background MCP call found with id "${callId}".` };
+    }
+    const elapsed = rec.durationMs ?? Math.max(0, Date.now() - rec.startedAt);
+    const header = `${rec.id}  ${rec.qualifiedName}  [${rec.status}]  (${elapsed}ms)`;
+    if (rec.status === 'failed') {
+      return { message: `${header}\nError: ${rec.error ?? 'unknown error'}` };
+    }
+    if (rec.status === 'completed') {
+      const body = rec.result ?? '';
+      const preview = body.length > 4000 ? `${body.slice(0, 4000)}\n… (truncated)` : body;
+      return { message: `${header}\n\n${preview}` };
+    }
+    return { message: `${header}\nStill running in the background.` };
+  }
+  const calls = defaultMcpBackgroundCalls.list();
+  if (calls.length === 0) {
+    return {
+      message:
+        'No backgrounded MCP tool calls. Set WRONGSTACK_MCP_AUTO_BACKGROUND_MS=<ms> to auto-background slow MCP calls.',
+    };
+  }
+  const lines = [`Background MCP calls (${calls.length}):`];
+  for (const rec of calls) {
+    const elapsed = rec.durationMs ?? Math.max(0, Date.now() - rec.startedAt);
+    lines.push(`  ${rec.id}  [${rec.status}]  ${rec.qualifiedName}  (${elapsed}ms)`);
+  }
+  lines.push('', 'Inspect a call with: /mcp bg <callId>');
+  return { message: lines.join('\n') };
 }
 
 type DiscoveryCommand =

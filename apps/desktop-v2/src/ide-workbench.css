@@ -606,10 +606,11 @@
   flex: 1 1 auto;
   min-width: 0;
   gap: 2px;
-  padding: 0;
+  padding: 0 18px 0 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
 }
 
 .app-shell .workspace-shell .session-view-slot .workspace-tabs::-webkit-scrollbar {
@@ -628,10 +629,11 @@
   position: relative;
   flex: none;
   min-height: 28px;
-  padding: 4px 9px;
+  padding: 4px 8px;
+  gap: 5px;
   border-radius: var(--corner-sm);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 450;
   white-space: nowrap;
 }

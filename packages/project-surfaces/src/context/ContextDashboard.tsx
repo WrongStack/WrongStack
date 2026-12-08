@@ -33,7 +33,7 @@ const NO_CONNECTION_KEY = () => '';
 
 /** Stagger entrance animation indices for section cards. */
 const staggerDelay = (i: number) => ({
-  animation: `fadeInUp 0.4s ease-out ${i * 0.08}s both`,
+  animation: `fadeInUp 0.22s ease-out ${i * 0.04}s both`,
 });
 
 export function ContextDashboard() {
@@ -109,8 +109,13 @@ export function ContextDashboard() {
       {/* Inject fadeInUp keyframes once */}
       <style>{`
         @keyframes fadeInUp {
-          from { opacity: 0; transform: translateY(12px); }
+          from { opacity: 0; transform: translateY(10px); }
           to   { opacity: 1; transform: translateY(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          [data-workbench-view="context"] [style*="fadeInUp"] {
+            animation: none !important;
+          }
         }
       `}</style>
       {/* Header bar. It stays on top while the page scrolls, so it is opaque; the zone tint is

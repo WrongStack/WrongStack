@@ -64,6 +64,10 @@ body {
   background: var(--danger-soft);
   color: var(--danger);
 }
+.session-error {
+  border: 1px solid color-mix(in oklab, var(--danger) 30%, transparent);
+  border-radius: var(--corner-md);
+}
 .danger,
 .provider-result.failed,
 .input-request-error {

@@ -3,6 +3,10 @@
   padding: 20px;
   overflow: auto;
 }
+.session-activity:not(.session-activity-compact) {
+  flex: 1;
+  min-height: 0;
+}
 .session-activity-header {
   display: flex;
   flex-wrap: wrap;

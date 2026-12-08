@@ -841,13 +841,17 @@
 }
 .memory-library > button {
   display: block;
-  padding: 21px 22px;
+  padding: 20px 22px;
   text-align: left;
   width: 100%;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
+  transition: background-color 120ms var(--ds-ease);
+}
+.memory-library > button:hover {
+  background: var(--ds-hover, transparent);
 }
 .memory-library [aria-pressed="true"] {
-  background: var(--accent-soft);
+  background: color-mix(in oklab, var(--accent-soft) 65%, transparent);
 }
 .memory-library strong {
   display: block;
@@ -999,9 +1003,9 @@
 .kanban-column {
   flex: 0 0 258px;
   padding: 0 10px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-md);
-  background: color-mix(in oklch, var(--sidebar) 70%, var(--base));
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: color-mix(in oklab, var(--ds-sunken, var(--sidebar)) 76%, var(--base));
   --column-color: var(--subtle);
 }
 .kanban-column > header {
@@ -1017,6 +1021,7 @@
 }
 .kanban-column > header > span:not(.column-dot) {
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--subtle);
 }
 .kanban-column .column-new-task {
@@ -1050,18 +1055,31 @@
   text-align: left;
   padding: 15px;
   margin-bottom: 11px;
-  background: var(--raised);
-  border: 1px solid var(--border);
+  background: var(--ds-raised, var(--raised));
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
   cursor: grab;
-  box-shadow: 0 2px 3px oklch(0.05 0 0 / 0.025);
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, 0 2px 3px oklch(0.05 0 0 / 0.025));
+  transition:
+    border-color 140ms var(--ds-ease),
+    box-shadow 140ms var(--ds-ease),
+    transform 140ms var(--ds-ease);
 }
 .kanban-task-card:active {
   cursor: grabbing;
 }
-.kanban-task-card:hover,
+.kanban-task-card:hover {
+  border-color: var(--ds-border-strong, var(--accent-border));
+  box-shadow: var(--ds-shadow-sm, none);
+  transform: translateY(-1px);
+}
 .kanban-task-card.task-selected {
-  border-color: var(--accent-border);
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent),
+    var(--ds-shadow-sm, none);
 }
 .task-card-top {
   display: flex;
@@ -1111,11 +1129,12 @@
   margin-bottom: 17px;
 }
 .task-labels > span {
-  font-size: 11px;
+  font-size: 10.5px;
+  font-weight: 500;
   color: var(--accent);
   background: var(--accent-soft);
-  padding: 3px 6px;
-  border-radius: var(--corner-xs);
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 .kanban-task-card > footer {
   display: flex;
@@ -1135,14 +1154,22 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 9px 7px;
-  font-size: 11px;
+  padding: 8px 9px;
+  border-radius: var(--corner-sm);
+  font-size: 11.5px;
   color: var(--subtle);
   width: 100%;
   text-align: left;
+  transition:
+    background-color 120ms var(--ds-ease),
+    color 120ms var(--ds-ease);
+}
+.column-add-task:hover {
+  background: var(--ds-hover, transparent);
+  color: var(--text);
 }
 .task-evidence {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   margin-top: 22px;
   padding-top: 7px;
 }
@@ -1164,7 +1191,7 @@
   color: var(--subtle);
 }
 .task-danger-zone {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   margin-top: 22px;
   padding-top: 18px;
 }
@@ -1347,11 +1374,12 @@
   gap: 15px;
   color: var(--muted);
   padding: 13px 15px;
-  background: var(--raised);
-  border: 1px solid var(--border);
+  background: var(--ds-raised, var(--raised));
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  box-shadow: var(--ds-shadow-xs, none);
   font-size: 12px;
   margin-bottom: 17px;
-  border-radius: var(--corner-sm);
+  border-radius: var(--corner-md);
 }
 .atlas-index-notice > button {
   display: flex;
@@ -1373,19 +1401,19 @@
   bottom: 45px;
   max-height: 45dvh;
   overflow: auto;
-  box-shadow: 0 12px 45px oklch(0 0 0 / 0.18);
+  box-shadow: var(--ds-shadow-dialog, 0 12px 45px oklch(0 0 0 / 0.18));
   margin-top: 24px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ds-border-subtle, var(--border));
   background: var(--code);
-  border-radius: var(--corner-md);
+  border-radius: var(--corner-lg);
 }
 .atlas-source > header {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  background: var(--raised);
-  border-bottom: 1px solid var(--border);
+  background: var(--ds-raised, var(--raised));
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
   font-size: 12px;
 }
 .atlas-source strong {
@@ -1485,7 +1513,7 @@
   align-items: center;
   gap: 32px;
   padding: 15px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
 }
 .setting-row > div:first-child {
   max-width: 470px;
@@ -1578,9 +1606,10 @@
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 18px 0;
-  background: var(--base);
-  border-top: 1px solid var(--border);
+  padding: 16px 0;
+  background: color-mix(in oklab, var(--ds-base, var(--base)) 86%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   margin-top: 25px;
   z-index: 1;
 }
@@ -1595,11 +1624,18 @@
   gap: 18px;
 }
 .integration-card {
-  border: 1px solid var(--border);
-  background: var(--raised);
+  border: 1px solid var(--ds-border-subtle, var(--border));
+  background: var(--ds-raised, var(--raised));
+  box-shadow:
+    inset 0 1px 0 var(--ds-highlight, transparent),
+    var(--ds-shadow-xs, none);
   padding: 22px;
-  border-radius: var(--corner-md);
+  border-radius: var(--corner-lg);
   min-width: 0;
+  transition: border-color 140ms var(--ds-ease);
+}
+.integration-card:hover {
+  border-color: var(--ds-border-strong, var(--border));
 }
 .integration-card > header {
   display: flex;
@@ -1650,7 +1686,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 7px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ds-border-subtle, var(--border));
   padding-top: 17px;
   margin-top: 10px;
 }
@@ -1669,7 +1705,7 @@
 }
 .integration-tool-list > div {
   padding: 9px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ds-border-subtle, var(--border));
 }
 .integration-tool-list strong {
   font-size: 12px;
@@ -1690,8 +1726,9 @@
   line-height: 1.8;
 }
 .integration-empty {
-  border: 1px dashed var(--border);
-  border-radius: var(--corner-md);
+  border: 1px dashed var(--ds-border-subtle, var(--border));
+  border-radius: var(--corner-lg);
+  background: var(--ds-sunken, transparent);
   padding: 45px;
   margin-top: 25px;
 }

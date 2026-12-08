@@ -351,7 +351,7 @@
   padding: 2px;
 }
 .modal[open]:has(.context-inspector) {
-  width: min(780px, calc(100vw - 32px));
+  width: min(820px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   max-height: calc(100dvh - 32px);
   padding: 0;
@@ -389,8 +389,13 @@
 .context-inspector > footer {
   justify-content: flex-start;
   gap: 6px;
-  padding: 12px var(--context-gutter);
+  padding: 10px var(--context-gutter);
   border-block-start: 1px solid var(--ds-border-subtle, var(--border));
+}
+.context-inspector > :where(footer) button {
+  padding: 5px 10px;
+  font-size: 12px;
+  min-height: 30px;
 }
 .context-clear-action {
   margin-inline-start: auto;

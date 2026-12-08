@@ -4,14 +4,19 @@
   width: min(560px, calc(100vw - 32px));
   max-height: min(80vh, 720px);
   overflow: auto;
+  padding-bottom: 4px;
+  outline: none;
 }
 .shortcuts-dialog > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin: 0;
   padding: 0 0 12px;
-  background: transparent;
+  background: var(--panel);
 }
 .shortcuts-dialog h3 {
   margin: 0 0 6px;

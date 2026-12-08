@@ -12,11 +12,11 @@
 }
 .kanban-scroll-area::-webkit-scrollbar-track {
   background: hsl(var(--muted-foreground) / 0.08);
-  border-radius: 0;
+  border-radius: 999px;
 }
 .kanban-scroll-area::-webkit-scrollbar-thumb {
   background-color: hsl(var(--muted-foreground) / 0.35);
-  border-radius: 0;
+  border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }

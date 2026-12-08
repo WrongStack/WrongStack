@@ -3,18 +3,18 @@
   align-items: stretch;
   justify-content: flex-start;
   text-align: left;
-  gap: 14px;
+  gap: 10px;
   max-width: 860px;
   min-height: 0;
-  margin: 24px auto 8px;
+  margin: 4px auto;
   padding: 0;
 }
 .conversation-welcome-hero {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 24px 26px;
+  gap: 8px;
+  padding: 18px 22px;
   border: 1px solid var(--ds-border-subtle, var(--border));
   border-left: 3px solid var(--accent);
   border-radius: var(--corner-lg);
@@ -29,7 +29,7 @@
 }
 .conversation-welcome-eyebrow {
   color: var(--muted);
-  font: 500 11px / 1 var(--user-font-code, "Cascadia Code", Consolas, monospace);
+  font: 500 10.5px / 1 var(--user-font-code, "Cascadia Code", Consolas, monospace);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -38,23 +38,23 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 30px;
+  font-size: 24px;
   font-weight: 560;
-  letter-spacing: -0.8px;
+  letter-spacing: -0.6px;
 }
 .native-chat-welcome.conversation-welcome p {
   max-width: 620px;
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 13.5px;
+  line-height: 1.6;
 }
 .conversation-welcome-hero dl {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 28px;
-  margin: 4px 0 0;
-  padding-top: 14px;
+  margin: 2px 0 0;
+  padding-top: 10px;
   border-top: 1px solid var(--ds-border-subtle, var(--border));
 }
 .conversation-welcome-hero dl > div {
@@ -79,17 +79,17 @@
 }
 .conversation-welcome-starters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 10px;
 }
 .conversation-welcome-starter {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
+  padding: 11px 14px;
+  border: 1px solid var(--ds-border-subtle, var(--border));
   border-radius: var(--corner-md);
-  background: var(--raised);
+  background: var(--ds-raised, var(--raised));
   text-align: left;
   transition:
     border-color 120ms ease,
