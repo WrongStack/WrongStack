@@ -27,6 +27,7 @@ export const ALL_SETTINGS_KEYS = [
   'title-animation',
   'reasoning',
   'reasoning-effort',
+  'reasoning-summary',
   'reasoning-preserve',
   'cache-ttl',
   'stream-watchdog',

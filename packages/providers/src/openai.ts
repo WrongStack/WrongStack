@@ -10,7 +10,7 @@ import type {
   Usage,
 } from '@wrongstack/contracts/types';
 import { ProviderError } from '@wrongstack/contracts/types';
-import { safeParse } from '@wrongstack/core/utils';
+import { safeParse, toErrorMessage } from '@wrongstack/core/utils';
 import { parseToolInput } from './_tool-input.js';
 import { isEffortRejected, isEffortRejection, rememberEffortRejected } from './effort-support.js';
 import {
@@ -134,7 +134,7 @@ export class OpenAIProvider extends WireAdapter {
         if (parsed.images.length > 0) return parsed;
       } catch (err) {
         if (opts.signal.aborted) throw err;
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = toErrorMessage(err);
         if (!/\b(400|404|405)\b/.test(msg)) throw err;
       }
       const fallbackJson = await this.postJson(
