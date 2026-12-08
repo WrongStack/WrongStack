@@ -6,6 +6,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PhaseGraphBuilder, type PhaseTemplate } from '@wrongstack/goal';
 import { createBoard } from '@wrongstack/kanban';
 import { addTask } from '@wrongstack/kanban/test-support';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -43,7 +44,7 @@ async function setup(options: { tasks?: string[] } = {}) {
   });
   const run = (payload: Record<string, unknown>) =>
     start({} as never, { type: 'kanban.run.start', payload } as never);
-  return { boardId: board.id, sent, goalMessages, bound, run };
+  return { root, boardId: board.id, sent, goalMessages, bound, run };
 }
 
 describe('kanban.run.start', () => {
@@ -63,6 +64,35 @@ describe('kanban.run.start', () => {
       type: 'kanban.run.start',
       payload: { success: true, data: { engine: 'goal', boardId: h.boardId } },
     });
+  });
+
+  it('preserves same-phase prerequisites when launching a board as a Goal', async () => {
+    const h = await setup({ tasks: [] });
+    const parser = await addTask(h.root, h.boardId, { title: 'Write the parser' });
+    if (!parser) throw new Error('Could not create the prerequisite card');
+    await addTask(h.root, h.boardId, {
+      title: 'Test the parser',
+      dependsOn: [parser.task.id],
+    });
+    await addTask(h.root, h.boardId, { title: 'Update the README' });
+
+    await h.run({ boardId: h.boardId, engine: 'goal' });
+    expect(h.sent.at(-1)?.payload['success']).toBe(true);
+    expect(h.goalMessages).toHaveLength(1);
+    const phases = h.goalMessages[0]?.payload['phases'] as PhaseTemplate[];
+    const graph = await new PhaseGraphBuilder({ title: 'Desktop launch', phases }).build();
+    expect(graph.phases.size).toBe(1);
+    const phase = graph.phases.values().next().value;
+    if (!phase) throw new Error('Expected a Goal phase');
+    const { nodes, edges } = phase.taskGraph;
+    expect([...nodes.values()].map(({ title }) => title).sort()).toEqual([
+      'Test the parser',
+      'Update the README',
+      'Write the parser',
+    ]);
+    expect(edges.map(({ from, to }) => [nodes.get(from)?.title, nodes.get(to)?.title])).toEqual([
+      ['Write the parser', 'Test the parser'],
+    ]);
   });
 
   it('refuses a missing board, an empty board and an SDD run without worker agents', async () => {

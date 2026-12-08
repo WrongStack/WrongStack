@@ -87,21 +87,39 @@ export function createKanbanRunStart(
           title: exported.board.title,
           description: exported.board.description ?? exported.board.title,
         });
-        const phases: PhaseTemplate[] = Array.from(graph.phases.values()).map((phase) => ({
-          name: phase.name,
-          description: phase.description,
-          priority: phase.priority,
-          estimateHours: phase.estimateHours,
-          parallelizable: phase.parallelizable,
-          taskTemplates: Array.from(phase.taskGraph.nodes.values()).map((task) => ({
-            title: task.title,
-            description: task.description,
-            type: task.type,
-            priority: task.priority,
-            estimateHours: task.estimateHours ?? 0,
-            ...(task.tags ? { tags: task.tags } : {}),
-          })),
-        }));
+        const phases: PhaseTemplate[] = Array.from(graph.phases.values()).map((phase) => {
+          const tasks = Array.from(phase.taskGraph.nodes.values());
+          const taskIndexes = new Map(tasks.map((task, index) => [task.id, index]));
+          // Goal start rebuilds task IDs, so encode prerequisites as template indexes.
+          const prerequisites = new Map<string, number[]>();
+          for (const edge of phase.taskGraph.edges) {
+            if (edge.type !== 'depends_on') continue;
+            const index = taskIndexes.get(edge.from);
+            if (index === undefined) continue;
+            const parents = prerequisites.get(edge.to) ?? [];
+            parents.push(index);
+            prerequisites.set(edge.to, parents);
+          }
+          return {
+            name: phase.name,
+            description: phase.description,
+            priority: phase.priority,
+            estimateHours: phase.estimateHours,
+            parallelizable: phase.parallelizable,
+            taskTemplates: tasks.map((task) => {
+              const dependsOn = prerequisites.get(task.id);
+              return {
+                title: task.title,
+                description: task.description,
+                type: task.type,
+                priority: task.priority,
+                estimateHours: task.estimateHours ?? 0,
+                ...(task.tags ? { tags: task.tags } : {}),
+                ...(dependsOn ? { dependsOn } : {}),
+              };
+            }),
+          };
+        });
         await deps.goalHandler.handleMessage(ws, {
           type: 'goal.start',
           payload: {
