@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T22:48:14.911Z",
+  "generatedAt": "2026-12-08T23:44:35.991Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6961,
-    "testFiles": 6886,
+    "testFiles": 6887,
     "sourceLines": 1440823,
     "workspaceEdges": 273,
     "moduleEdges": 20628,
@@ -1367,7 +1367,7 @@
       "name": "@wrongstack/wrongtrace",
       "dir": "packages/wrongtrace",
       "sourceFiles": 11,
-      "testFiles": 18,
+      "testFiles": 19,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -1378,7 +1378,7 @@
         {
           "path": "packages/wrongtrace/tsconfig.test.json",
           "error": null,
-          "testFiles": 17
+          "testFiles": 18
         }
       ]
     },
@@ -42658,6 +42658,12 @@
       },
       {
         "file": "packages/wrongtrace/src/__tests__/client.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/wrongtrace/src/__tests__/coverage-config.test.ts",
         "projects": [
           "root-node"
         ]
