@@ -3544,6 +3544,8 @@
     "signalFailures": "失敗"
   },
   "sessionInspect": {
+    "exportHtml": "匯出 HTML",
+    "exportHtmlHint": "匯出可離線檢視的 HTML 報告",
     "loadingSessionInspection": "正在載入工作階段檢查...",
     "backToSessions": "返回工作階段",
     "noSessionSelected": "未選擇工作階段",

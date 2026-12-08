@@ -1,17 +1,17 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.4',
-  title: 'HTML session exports, modern MCP & plugin updates',
+  version: '1.8.5',
+  title: 'Export HTML in the WebUI & 1.8.4 fixes',
   summary:
-    'Export searchable HTML transcripts, fork conversations without changing the original, let slow MCP calls finish in the background, and check managed plugins for updates.',
+    'Download a session report from the WebUI with one click, keep provider keys out of the Tailscale check, and keep Esc visible in the TUI sign-in panel. Includes everything from 1.8.4.',
   socialDescription:
-    'WrongStack 1.8.4 adds interactive HTML session export, strict modern MCP, plugin updates, and a screen-reader mode.',
+    'WrongStack 1.8.5 adds a one-click HTML export in the WebUI session inspector and fixes the 1.8.4 release gate: a filtered Tailscale environment and a visible Esc in the TUI sign-in panel.',
   cards: [
     {
-      title: 'HTML session exports',
-      body: 'Save a self-contained transcript with a searchable timeline and collapsible tool cards, then open it offline.',
+      title: 'Export HTML in the WebUI',
+      body: 'Download the self-contained session report from the session inspector, with its searchable timeline and collapsible tool cards.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.4 notes',
+      linkLabel: 'Read 1.8.5 notes',
     },
     {
       title: 'Modern MCP',

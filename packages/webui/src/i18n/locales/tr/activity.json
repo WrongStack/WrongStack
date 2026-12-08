@@ -3544,6 +3544,8 @@
     "signalFailures": "Hatalar"
   },
   "sessionInspect": {
+    "exportHtml": "HTML olarak dışa aktar",
+    "exportHtmlHint": "Çevrimdışı görüntülemek için HTML raporunu dışa aktar",
     "loadingSessionInspection": "Oturum incelemesi yükleniyor…",
     "backToSessions": "Oturumlara dön",
     "noSessionSelected": "Seçili oturum yok",

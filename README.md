@@ -55,7 +55,15 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.4
+### What's new in 1.8.5
+
+- **Fixes for 1.8.4:** the Tailscale check in the launch menu no longer passes
+  provider API keys to the Tailscale CLI, and the TUI sign-in panel keeps
+  `Esc close` visible in narrow terminals.
+- **Export HTML in the WebUI:** download a session report from the session
+  inspector with one click.
+
+### Also new since 1.8.4
 
 - **Session exports:** save a searchable, self-contained HTML transcript from
   the CLI, an interactive session, or the WebUI API. Use `/fork` to branch a
@@ -67,7 +75,8 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.4 release notes](docs/releases/1.8.4.md) and the
+See the [1.8.5](docs/releases/1.8.5.md) and [1.8.4](docs/releases/1.8.4.md)
+release notes and the
 [historical changelog](CHANGELOG.md).
 
 > **New here?** Jump to [Install](#install) → [Quick start](#quick-start).
@@ -385,7 +394,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- Release notes for **v1.8.4** are in the [changelog](CHANGELOG.md). Versions follow semver.
+- Release notes for **v1.8.5** are in the [changelog](CHANGELOG.md). Versions follow semver.
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements

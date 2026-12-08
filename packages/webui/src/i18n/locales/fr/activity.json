@@ -3482,6 +3482,8 @@
     "signalFailures": "Échecs"
   },
   "sessionInspect": {
+    "exportHtml": "Exporter en HTML",
+    "exportHtmlHint": "Exporter le rapport HTML pour une consultation hors ligne",
     "loadingSessionInspection": "Chargement de l'inspection de session…",
     "backToSessions": "Retour aux sessions",
     "noSessionSelected": "Aucune session sélectionnée",

@@ -3482,6 +3482,8 @@
     "signalFailures": "Falhas"
   },
   "sessionInspect": {
+    "exportHtml": "Exportar HTML",
+    "exportHtmlHint": "Exportar relatório HTML para consulta offline",
     "loadingSessionInspection": "Carregando inspeção da sessão…",
     "backToSessions": "Voltar às sessões",
     "noSessionSelected": "Nenhuma sessão selecionada",

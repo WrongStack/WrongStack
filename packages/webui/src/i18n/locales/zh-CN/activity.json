@@ -3544,6 +3544,8 @@
     "signalFailures": "失败"
   },
   "sessionInspect": {
+    "exportHtml": "导出 HTML",
+    "exportHtmlHint": "导出可离线查看的 HTML 报告",
     "loadingSessionInspection": "正在加载会话检查...",
     "backToSessions": "返回会话",
     "noSessionSelected": "未选择会话",
