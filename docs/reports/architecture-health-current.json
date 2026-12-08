@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T08:31:14.004Z",
+  "generatedAt": "2026-12-08T08:36:31.949Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6957,
-    "testFiles": 6867,
-    "sourceLines": 1437899,
+    "testFiles": 6868,
+    "sourceLines": 1437902,
     "workspaceEdges": 273,
     "moduleEdges": 20604,
     "nonCommandSlashImports": 0,
@@ -208,7 +208,7 @@
       "name": "@wrongstack/chronicle",
       "dir": "packages/chronicle",
       "sourceFiles": 54,
-      "testFiles": 69,
+      "testFiles": 70,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -224,7 +224,7 @@
         {
           "path": "packages/chronicle/tsconfig.test.json",
           "error": null,
-          "testFiles": 69
+          "testFiles": 70
         }
       ]
     },
@@ -5878,6 +5878,12 @@
       },
       {
         "file": "packages/chronicle/tests/identity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/chronicle/tests/journal-custom-retention.test.ts",
         "projects": [
           "root-node"
         ]

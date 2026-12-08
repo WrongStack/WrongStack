@@ -12,6 +12,7 @@ import { comparePartitionPaths } from './partition-filename.js';
 import type { ChronicleEvent, ChronicleVerifyResult } from './types.js';
 
 const RETENTION_CHECKPOINT_VERSION = 1;
+const DAILY_JOURNAL_BASE = /^\d{4}-\d{2}-\d{2}\.events\.jsonl$/;
 
 export interface ChronicleRetentionCheckpoint {
   version: typeof RETENTION_CHECKPOINT_VERSION;
@@ -68,7 +69,9 @@ export async function collectJournalPartitions(basePath: string): Promise<string
   } catch {
     /* ok */
   }
-  return result.sort(comparePartitionPaths);
+  if (DAILY_JOURNAL_BASE.test(path.basename(basePath))) return result.sort(comparePartitionPaths);
+  // Retention must walk a contiguous prefix, including for custom journal names.
+  return result.sort((left, right) => partitionIndex(left, basePath) - partitionIndex(right, basePath));
 }
 
 export function isJournalPartition(
@@ -81,7 +84,7 @@ export function isJournalPartition(
   if (!basePath) return false;
   const baseName = path.basename(basePath);
   const dailyFamily = /^\d{4}-\d{2}-\d{2}\.events(?:\.\d{5})?\.jsonl$/;
-  if (/^\d{4}-\d{2}-\d{2}\.events\.jsonl$/.test(baseName)) return dailyFamily.test(fileName);
+  if (DAILY_JOURNAL_BASE.test(baseName)) return dailyFamily.test(fileName);
   return (
     partitionFamilyBase(path.resolve(filePath)) === partitionFamilyBase(path.resolve(basePath))
   );
