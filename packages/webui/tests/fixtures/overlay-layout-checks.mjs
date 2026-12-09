@@ -195,6 +195,11 @@ export async function checkOverlayLayout(browser, base, output, errors) {
             );
             const count = await items.count();
             if (height === 420) {
+              const markAsRead = last.getByRole('button', { name: 'Mark as read', exact: true });
+              await markAsRead.focus();
+              await page.keyboard.press('Enter');
+              await expect(markAsRead).toHaveCount(0);
+              await expect(last).toBeFocused();
               await button.focus();
               await page.keyboard.press('Enter');
             } else {
@@ -208,7 +213,35 @@ export async function checkOverlayLayout(browser, base, output, errors) {
               await button.click();
             }
             await expect(items).toHaveCount(count - 1, { timeout: 1500 });
-            if (height === 420) await expect(items.last()).toBeFocused();
+            if (height === 420) {
+              await expect(items.last()).toBeFocused();
+              const filter = menu.getByRole('combobox', { name: 'Show' });
+              const markAll = menu.getByRole('button', { name: 'Mark all as read', exact: true });
+              const clearAll = menu.getByRole('button', { name: 'Clear all', exact: true });
+              if (width < 640) {
+                for (const control of [
+                  filter,
+                  markAll,
+                  clearAll,
+                  menu.getByRole('button', { name: /^All \(/ }),
+                  menu.getByRole('button', { name: /^Unread \(/ }),
+                ]) {
+                  const target = await control.boundingBox();
+                  assert(
+                    target.height >= 44 && target.width >= 44,
+                    'Notification controls need 44px touch targets',
+                  );
+                }
+              }
+              await markAll.focus();
+              await page.keyboard.press('Enter');
+              await expect(markAll).toBeDisabled();
+              await expect(filter).toBeFocused();
+              await clearAll.focus();
+              await page.keyboard.press('Enter');
+              await expect(items).toHaveCount(0);
+              await expect(filter).toBeFocused();
+            }
           });
           await page.keyboard.press('Escape');
         }

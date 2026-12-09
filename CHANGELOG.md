@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.6] — 2026-12-09
+
+The WebUI adds managed plugin update and changelog controls, Desktop extends
+localization across all nine display languages, and notifications improve
+keyboard and screen-reader support.
+
+This update also fixes session export selection, ToolFlow argument signatures,
+CLI usage accounting, ACP fork ownership, project service reconnects, and HQ
+sync and sign-in retries. See the [full release notes](docs/releases/1.8.6.md).
+
 ## [1.8.5] — 2026-12-09
 
 Fixes for the 1.8.4 release gate, an audit round of lifecycle, ownership and

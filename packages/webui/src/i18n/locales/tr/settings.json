@@ -842,6 +842,13 @@
     "includeProjectAgentsLabel": "Proje AGENTS.md dahil et",
     "includeProjectAgentsHint": "Projenin kök AGENTS.md dosyasını sistem istemine yükle. Kapalıyken hiçbir oturuma eklenmez; dosya korunur.",
     "pluginInstaller": {
+      "updatesAvailable": "Eklenti güncellemeleri var",
+      "checkingUpdates": "Eklenti güncellemeleri denetleniyor…",
+      "noUpdates": "Güncellenebilecek eklenti yok.",
+      "updateCheckFailed": "Eklenti güncellemeleri denetlenemedi. Tekrar deneyin.",
+      "updateAll": "Tümünü güncelle",
+      "changelog": "Değişiklik günlüğü",
+      "checkUpdates": "Güncellemeleri denetle",
       "title": "Eklenti ekle veya kaldır",
       "intro": "Bir eklentiyi resmî takma adıyla veya paket adıyla bu profile kaydedin. Değişiklik profil yapılandırmasına yazılır ve hemen uygulanır; eklenti kodu motor bir sonraki başlayışında yüklenir. Ada göre kurulum hiçbir zaman paket yöneticisi çalıştırmaz.",
       "placeholder": "Takma ad veya paket adı",

@@ -37,8 +37,12 @@ export function createParentSubagentSessionWriter(
     get pendingToolUses(): string[] {
       return [];
     },
-    append: (event) => parentSession.append(attribute(event)),
-    appendBatch: (events) => parentSession.appendBatch(events.map(attribute)),
+    append: (event) =>
+      event.type === 'session_end' ? Promise.resolve() : parentSession.append(attribute(event)),
+    appendBatch: (events) => {
+      const forwarded = events.filter((event) => event.type !== 'session_end').map(attribute);
+      return forwarded.length > 0 ? parentSession.appendBatch(forwarded) : Promise.resolve();
+    },
     flush: () => parentSession.flush(),
     close: async () => {},
     recordFileChange: (input) => parentSession.recordFileChange(input),

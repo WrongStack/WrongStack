@@ -29,6 +29,7 @@ export interface AcpSessionPromptHost {
     timeoutMs?: number,
     idle?: boolean,
   ): Promise<unknown>;
+  cancelPendingRequest?(id: number): void;
   promptIdleTimeoutMs: number;
   scratch: ACPSessionScratch;
 }
@@ -227,6 +228,7 @@ export async function prompt(
     // and let the `finally` below own the listener/callback teardown.
     const abortedKind = err instanceof ACPSessionError && err.kind === 'aborted';
     if (cancelled || abortedKind) {
+      host.cancelPendingRequest?.(promptId);
       return emptyRunResult('cancelled');
     }
     if (err instanceof ACPSessionError && err.kind === 'stalled') {

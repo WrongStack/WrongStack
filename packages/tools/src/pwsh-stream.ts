@@ -207,6 +207,21 @@ export async function* executePwshStream(
       });
     };
 
+    // Attach 'error' unconditionally before checking `pid`: an async spawn
+    // failure (ENOENT/EACCES) leaves `pid === undefined` and emits 'error' on
+    // a later tick, which would otherwise crash the host process.
+    child.on('error', () => {
+      if (bgSettled) return;
+      // No unregister on 'error': it does not imply the child terminated
+      // (Node also emits it for failed kills while the child is still
+      // alive), and the 'close' handler below owns unregistering.
+      // Keeping the entry keeps a still-alive process visible to /ps,
+      // killAll and session cleanup (chimera Medium, mirrors bash.ts).
+      bgErrorOccurred = true;
+      registry.afterCall(Date.now() - startedAt, true, isBackground);
+      completeBackground(1);
+    });
+
     if (typeof pid === 'number') {
       registry.register({
         pid,
@@ -241,18 +256,6 @@ export async function* executePwshStream(
         const failed = (code !== 0 && code !== null) || !!signal;
         registry.afterCall(Date.now() - startedAt, failed, isBackground);
         completeBackground(code ?? (signal ? 1 : 0), signal ?? undefined);
-      });
-
-      child.on('error', () => {
-        if (bgSettled) return;
-        // No unregister on 'error': it does not imply the child terminated
-        // (Node also emits it for failed kills while the child is still
-        // alive), and the 'close' handler above owns unregistering.
-        // Keeping the entry keeps a still-alive process visible to /ps,
-        // killAll and session cleanup (chimera Medium, mirrors bash.ts).
-        bgErrorOccurred = true;
-        registry.afterCall(Date.now() - startedAt, true, isBackground);
-        completeBackground(1);
       });
 
       child.unref();

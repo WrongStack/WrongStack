@@ -162,11 +162,15 @@ export function AcpDoctorPage({ http, onNavigate }: AcpPageProps) {
         `/api/desktop/acp-doctor?probe=1&agents=${encodeURIComponent(agent.id)}`,
       )) as AcpDoctorReport;
       const updated = res.agents[0];
-      if (updated && report) {
-        setReport({
-          ...report,
-          agents: report.agents.map((item) => (item.id === updated.id ? updated : item)),
-        });
+      if (updated) {
+        setReport((prev) =>
+          prev
+            ? {
+                ...prev,
+                agents: prev.agents.map((item) => (item.id === updated.id ? updated : item)),
+              }
+            : prev,
+        );
         setBanner({
           ok: Boolean(updated.probe?.ok),
           text: updated.probe?.ok

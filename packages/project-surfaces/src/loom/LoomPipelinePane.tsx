@@ -60,6 +60,7 @@ export function LoomPipelinePane({ pipeline, available, trusted, onEdit }: Props
   const [allow, setAllow] = useState('');
   useEffect(() => {
     setValues(Object.fromEntries(pipeline.inputs.map((i) => [i.name, initial(i)])));
+    setAllow('');
   }, [pipeline]);
   const fields = pipeline.inputs.map((input) => {
     const raw = values[input.name] ?? initial(input);

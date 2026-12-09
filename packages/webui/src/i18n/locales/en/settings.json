@@ -842,6 +842,13 @@
     "includeProjectAgentsLabel": "Include project AGENTS.md",
     "includeProjectAgentsHint": "Load this project's root AGENTS.md into the system prompt. Off leaves it out of every session; the file itself is kept.",
     "pluginInstaller": {
+      "updatesAvailable": "Plugin updates available",
+      "checkingUpdates": "Checking for plugin updates…",
+      "noUpdates": "No plugin updates available.",
+      "updateCheckFailed": "Couldn’t check for plugin updates. Try again.",
+      "updateAll": "Update all",
+      "changelog": "Changelog",
+      "checkUpdates": "Check for updates",
       "title": "Add or remove plugins",
       "intro": "Register a plugin in this profile by its official alias or package name. The change is saved to the profile config and applied right away; plugin code loads the next time the engine starts. Installing by name never runs a package manager.",
       "placeholder": "Alias or package name",

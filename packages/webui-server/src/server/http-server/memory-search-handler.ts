@@ -2,6 +2,7 @@ import type * as http from 'node:http';
 import type { MemoryPort } from '@wrongstack/contracts/types';
 import { sanitizeApiError } from '@wrongstack/core/security';
 import { getSageSurface, type Sage } from '@wrongstack/sage';
+import { isWebuiSearchVisible } from './memory-search-resolve.js';
 
 interface MemorySearchHit {
   id: string;
@@ -90,7 +91,9 @@ export async function handleMemorySearch(
   try {
     let payload: MemorySearchResponse;
     if (explain && typeof Sage.searchSageWithBreakdown === 'function') {
-      const hits = await Sage.searchSageWithBreakdown(query, { limit });
+      const hits = (await Sage.searchSageWithBreakdown(query, { limit })).filter((h) =>
+        isWebuiSearchVisible(h.memory),
+      );
       payload = {
         count: hits.length,
         channel: 'breakdown',
@@ -115,7 +118,7 @@ export async function handleMemorySearch(
         ),
       };
     } else {
-      const rows = await Sage.searchSage(query, { limit });
+      const rows = (await Sage.searchSage(query, { limit })).filter(isWebuiSearchVisible);
       const total = rows.length;
       payload = {
         count: total,

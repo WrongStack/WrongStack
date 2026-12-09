@@ -320,8 +320,10 @@ export function createKanbanHqSync(
   };
 
   const attachPublisher = (next: HqPublisher): Promise<void> => {
+    if (stopped) return Promise.resolve();
     publisher = next;
     return runExclusive(async () => {
+      if (stopped) return;
       if (
         unsubscribeDaemon === undefined &&
         (process.env['NODE_ENV'] !== 'test' || process.env['WRONGSTACK_KANBAN_FORCE_IPC'] === '1')

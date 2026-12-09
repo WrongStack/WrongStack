@@ -1,6 +1,6 @@
 import type { ArchitectureDecision, ArchitectureDecisionContent } from '@wrongstack/core/storage';
 import { FileUp, FolderGit2, Landmark, Plus, RefreshCw, Search } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { displayLocale, useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { Button } from '../ui/button';
@@ -68,6 +68,13 @@ export function AdrWorkspace({
   const [query, setQuery] = useState('');
   const [docs, setDocs] = useState(false);
   const importInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    setForm(null);
+    setEditing(null);
+    setDocs(false);
+    setStatus('all');
+    setQuery('');
+  }, [scopeKey]);
   const { records, selected, busy } = registry;
   const counts = adrCounts(records);
   const shown = filterAdrs(records, status, query);
@@ -301,6 +308,7 @@ export function AdrWorkspace({
         <div className="@container min-w-0">
           {docs && !form ? (
             <AdrDocsPanel
+              key={scopeKey}
               client={client}
               onClose={() => setDocs(false)}
               onWritten={(message) => registry.setNotice(message)}

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
-import { statSync } from 'node:fs';
-import { dirname, resolve, sep } from 'node:path';
+import { existsSync, realpathSync, statSync } from 'node:fs';
+import { dirname, relative, resolve, sep } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import type { Tool } from '@wrongstack/contracts/types';
 import { ToolValidationError } from '@wrongstack/contracts/types';
@@ -329,12 +329,42 @@ function assertSafeWorktreeInput(input: GitInput, projectRoot: string): void {
     reject('worktree add requires worktreePath');
   }
 
-  // Path escape: add/remove targets must resolve inside the project root.
+  // Path escape: add/remove targets must resolve inside the project root
+  // (both lexically and canonically through symlinks/junctions).
   if ((input.worktreeAction === 'add' || input.worktreeAction === 'remove') && input.worktreePath) {
+    const pathKey = (p: string): string => (process.platform === 'win32' ? p.toLowerCase() : p);
     const root = resolve(projectRoot);
     const abs = resolve(root, input.worktreePath);
-    if (abs !== root && !abs.startsWith(root + sep)) {
+    const rootKey = pathKey(root);
+    const absKey = pathKey(abs);
+    if (absKey !== rootKey && !absKey.startsWith(rootKey + sep)) {
       reject(`unsafe worktree path (escapes project root): ${input.worktreePath}`);
+    }
+    let realRoot = root;
+    try {
+      realRoot = realpathSync(root);
+    } catch {
+      // Fall back to lexical root when root itself does not exist yet.
+    }
+    let cur = abs;
+    while (!existsSync(cur)) {
+      const parent = dirname(cur);
+      if (parent === cur) break;
+      cur = parent;
+    }
+    if (existsSync(cur)) {
+      try {
+        const realTarget = resolve(realpathSync(cur), relative(cur, abs));
+        const realRootKey = pathKey(realRoot);
+        const realTargetKey = pathKey(realTarget);
+        if (realTargetKey !== realRootKey && !realTargetKey.startsWith(realRootKey + sep)) {
+          reject(
+            `unsafe worktree path (symlink/junction escapes project root): ${input.worktreePath}`,
+          );
+        }
+      } catch {
+        reject(`unsafe worktree path (cannot resolve canonical path): ${input.worktreePath}`);
+      }
     }
   }
 }

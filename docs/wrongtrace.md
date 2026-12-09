@@ -288,12 +288,14 @@ When `enabled` is true **and** the daemon at `url` is reachable, every provider'
 | `packages/cli/tests/wrongtrace-gate.live.test.ts` | Live-daemon assertions — **self-skip when the daemon is offline** (see trap below) |
 | `packages/cli/tests/wrongtrace-telemetry.test.ts` | Telemetry payload mapping + fail-open report contract (report-once, offline no-op, throw-swallowed) |
 | `packages/cli/tests/boot/system-prompt-builder.test.ts` | Pins the builder's contributor set — now autonomy + WrongTrace observability |
-| `packages/webui-server/tests/wrongtrace-webui-gate.test.ts` | Standalone-WebUI gate registration contract (deny/claim/release against the live daemon, offline-degrade) |
+| `packages/webui-server/tests/wrongtrace-webui-gate.test.ts` | Standalone-WebUI gate registration contract (deny/claim/release against a private daemon fixture by default) |
 | `packages/cli/tests/proxy-probe.test.ts` | Soft-signal threshold, mid-flight toggle guards, stale-probe discarding |
 | `packages/core/tests/wiring/proxy-rewrite.test.ts` | Base-URL rewrite semantics incl. the openai-codex exclusion |
 | `packages/webui-server/tests/wrongproxy-prefs-e2e.test.ts` | Settings → prefs → runtime propagation |
 
-> **Trap — green ≠ live.** The WrongTrace suites are contract tests first: when the daemon is unreachable they skip their live assertions and still exit green. A green run proves the *offline/fail-open contract*, not lock acquire/deny/release against a real daemon. Before trusting a run as live coverage, check for the `[wrongtrace-gate.live] daemon offline` skip line or probe `/api/health` yourself.
+To exercise the standalone WebUI gate against a native daemon, set `WRONGTRACE_WEBUI_LIVE=1` and run `bun --bun run vitest run packages/webui-server/tests/wrongtrace-webui-gate.test.ts` from the repository root. Set `WRONGTRACE_URL` to override the default daemon at `http://localhost:3444`. Live assertions are reported as skipped when the daemon is unavailable.
+
+The CLI live suite also skips its daemon assertions when the daemon is unavailable. Check the skip count before using either suite as evidence of live lock behavior.
 
 ---
 

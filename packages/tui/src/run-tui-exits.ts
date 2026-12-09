@@ -345,6 +345,7 @@ export function createExitOrchestrator(deps: ExitOrchestratorDeps): ExitOrchestr
   void tuiClientRegistration.register();
 
   const settle = (code: number, afterCleanup?: (() => void) | undefined): void => {
+    runExitCode = code;
     // The unmount completed normally — cancel the hang fallback. Leaving it
     // armed used to hard-kill the HOST ~400ms after a project switch,
     // racing the post-TUI respawn logic in execution.ts.
@@ -375,6 +376,10 @@ export function createExitOrchestrator(deps: ExitOrchestratorDeps): ExitOrchestr
     // Hard-exit ONLY if Ink's unmount hangs (settle() cancels this timer
     // on the normal path).
     inkInstance?.unmount();
+    if (hardExitTimer) {
+      clearTimeout(hardExitTimer);
+      hardExitTimer = null;
+    }
     hardExitTimer = setTimeout(() => {
       durableTeardown.salvageSync();
       try {

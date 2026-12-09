@@ -71,6 +71,26 @@ describe('newestJsonl ignores session-store sidecar files', () => {
     expect(events.filter((e) => e['type'] === 'tool_call_end')).toHaveLength(2);
   });
 
+  it('treats an archived cold transcript (.jsonl.gz) as a session transcript', async () => {
+    await fs.mkdir(sessionsDir, { recursive: true });
+    // Archive lifecycle (transcript-archive.ts): the hot transcript is gzipped
+    // to its cold companion and then unlinked, leaving only `.jsonl.gz`.
+    const cold = path.join(sessionsDir, 'sess_archived.jsonl.gz');
+    await fs.writeFile(cold, `${EVENTS}\n`);
+    // A sidecar beside it must still be excluded.
+    await fs.writeFile(path.join(sessionsDir, '_index.jsonl'), '{}\n');
+
+    const events = await readSessionLogEvents({ homeDir, workdir });
+    expect(events.filter((e) => e['type'] === 'tool_call_end')).toHaveLength(2);
+    expect(await readToolMetrics({ homeDir, workdir })).toEqual({
+      totalCalls: 2,
+      editCalls: 1,
+      editErrors: 0,
+      rateLimitRetries: 1,
+      subagentSpawns: 0,
+    });
+  });
+
   it('returns empty metrics when only sidecar files exist (crashed run)', async () => {
     await fs.mkdir(sessionsDir, { recursive: true });
     await fs.writeFile(path.join(sessionsDir, '_mailbox.jsonl'), '{}\n');

@@ -9,6 +9,7 @@ import { isSetupProvider, SETUP_MODEL_ID, SETUP_PROVIDER_ID } from '@wrongstack/
 import { type BootConfigResult, bootConfig } from './boot-config.js';
 import {
   autoSelectSavedProvider,
+  isAcpLeaderConfigured,
   shouldReuseStartupChoices,
   validateSavedProviderModel,
 } from './boot-provider-selection.js';
@@ -67,7 +68,16 @@ export async function resolveBootProviderModel(
       // it exits the process — so a newcomer could never reach the TUI to run
       // `/auth`. This gate offers sign-in, keys, local models and setup mode, so
       // there is always a path that ends inside the app.
-      if (isSetupProvider(config.provider)) {
+      if (isAcpLeaderConfigured(config)) {
+        // An ACP agent as the leader needs no account and no subscription:
+        // the agent signs itself in. The credential gate would otherwise
+        // block a fresh install whose only leader is an ACP agent, so it is
+        // skipped together with the picker.
+        skipPicker = true;
+        renderer.write(
+          `\n  ${color.green('▶')} ${color.bold(config.provider)} / ${color.bold(config.model ?? '')} ${color.dim('(ACP agent as leader)')}\n\n`,
+        );
+      } else if (isSetupProvider(config.provider)) {
         // Already opted into setup mode on an earlier launch. Re-showing the
         // welcome screen every time would nag; a one-line reminder plus the
         // `/auth` pointer is enough, and adding a credential retires this

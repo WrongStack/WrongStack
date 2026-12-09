@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -81,6 +81,31 @@ describe('privateEndpointKey', () => {
     expect(__createIpcEndpointSecretForTests(file)).toBe(winner);
     expect(fs.readFileSync(file, 'utf8').trim()).toBe(winner);
     expect(fs.readdirSync(path.dirname(file))).toEqual(['ipc-endpoint.secret']);
+  });
+
+  // The secret's whole point is that another local user cannot learn it, so its
+  // ACL must name this user only. `mode: 0o600` does not do that on Windows:
+  // it sets the read-only bit, and the file otherwise inherits its parent's
+  // ACEs (the parent is the shared %TEMP%-style tree).
+  it('restricts the secret to the owner', () => {
+    expect(__createIpcEndpointSecretForTests(file)).toMatch(/^[0-9a-f]{64}$/);
+    if (process.platform !== 'win32') {
+      // POSIX: the owner-only mode is the boundary.
+      expect(fs.statSync(path.dirname(file)).mode & 0o777).toBe(0o700);
+      expect(fs.statSync(file).mode & 0o777).toBe(0o600);
+      return;
+    }
+
+    const acl = execFileSync('icacls', [file], { encoding: 'utf8' });
+    // Control: the probe DOES see inherited grants on an untouched sibling, so
+    // a clean result below cannot be a broken harness.
+    const sibling = path.join(dir, 'control.txt');
+    fs.writeFileSync(sibling, 'x');
+    const controlAcl = execFileSync('icacls', [sibling], { encoding: 'utf8' });
+    const foreignGrant = /(BUILTIN\\Users|Everyone|Authenticated Users|CodexSandboxUsers|S-1-5-21-)[^:]*:\((?:I|OI)?[^)]*\b(?:F|M|RX|R)\b/;
+    expect(controlAcl).toMatch(foreignGrant);
+    expect(acl).not.toMatch(foreignGrant);
+    expect(acl).toMatch(/:(?:\(F\))/);
   });
 
   // End-to-end smoke test across real processes. Process start-up staggers

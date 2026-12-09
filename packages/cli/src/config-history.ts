@@ -328,26 +328,26 @@ export async function appendHistory(
   };
 
   const entryPath = path.join(historyDir(homeFn, targetConfigPath), `${id}.json`);
-  try {
-    await fs.writeFile(entryPath, JSON.stringify(entry, null, 2), {
-      encoding: 'utf8',
-      mode: 0o600,
-    });
-    // F30 (WS-045 class): on Windows `mode: 0o600` is a no-op, so this config
-    // history entry stayed readable by other local accounts where inheritance
-    // was not owner-only. Each entry is a new file; harden it after the write
-    // (best-effort, warned not thrown).
-    await restrictFilePermissions(entryPath, { label: 'config-history' });
-  } catch (err) {
-    throw new FsError({
-      message: toErrorMessage(err),
-      code: ERROR_CODES.FS_WRITE_FAILED,
-      path: path.join(historyDir(homeFn, targetConfigPath), `${id}.json`),
-      cause: err,
-    });
-  }
-
   await withFileLock(historyIndexPath(homeFn, targetConfigPath), async () => {
+    try {
+      await fs.writeFile(entryPath, JSON.stringify(entry, null, 2), {
+        encoding: 'utf8',
+        mode: 0o600,
+      });
+      // F30 (WS-045 class): on Windows `mode: 0o600` is a no-op, so this config
+      // history entry stayed readable by other local accounts where inheritance
+      // was not owner-only. Each entry is a new file; harden it after the write
+      // (best-effort, warned not thrown).
+      await restrictFilePermissions(entryPath, { label: 'config-history' });
+    } catch (err) {
+      throw new FsError({
+        message: toErrorMessage(err),
+        code: ERROR_CODES.FS_WRITE_FAILED,
+        path: entryPath,
+        cause: err,
+      });
+    }
+
     const idx = await readIndex(homeFn, targetConfigPath);
     // A rebuilt index already lists the entry file written above.
     idx.entries = idx.entries.filter((e) => e.id !== id);

@@ -141,6 +141,7 @@ export function VaultView(): ReactNode {
   useEffect(() => {
     if (!wantStrategies || strategies !== null) return;
     let live = true;
+    setStrategiesError(null);
     fetchVaultSignInStrategies()
       .then((result) => live && setStrategies(result.strategies))
       .catch((cause) => live && setStrategiesError(errorText(cause)));

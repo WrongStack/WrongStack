@@ -201,7 +201,14 @@ export class ConsensusProtocol {
   async resolveNow(changeId: string): Promise<ConsensusResult> {
     return this.withChangeLock(changeId, async () => {
       const change = this.graph.get(changeId) as ChangeNode | undefined;
-      if (!change) throw new Error(`ConsensusProtocol: unknown change "${changeId}"`);
+      if (change?.type !== 'change') {
+        throw new Error(`ConsensusProtocol: unknown change "${changeId}"`);
+      }
+      if (change.status !== 'proposed') {
+        throw new Error(
+          `ConsensusProtocol: ballot is closed for "${changeId}" (status: ${change.status})`,
+        );
+      }
       const eligible = this._eligibleVoters(change);
       const result = this._resolve(changeId, change.votes, eligible);
 
@@ -257,7 +264,7 @@ export class ConsensusProtocol {
 
     const castCount = votes.length;
     const quorumRequired = Math.ceil(totalEligible * this.rules.quorumFraction);
-    const quorumMet = castCount >= quorumRequired;
+    const quorumMet = totalEligible > 0 && castCount >= quorumRequired;
 
     // Check veto first
     for (const v of reject) {

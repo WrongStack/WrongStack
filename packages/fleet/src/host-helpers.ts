@@ -158,7 +158,7 @@ export function selectSubagentTools(
   directorToolsByName: ReadonlyMap<string, Tool>,
   allow?: readonly string[] | undefined,
 ): Tool[] {
-  if (!allow || allow.length === 0) {
+  if (!allow) {
     const visible = new Map(
       allTools
         .filter(

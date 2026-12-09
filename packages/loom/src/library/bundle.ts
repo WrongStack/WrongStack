@@ -88,6 +88,7 @@ export async function exportBundle(library: LoomLibrary, refText: string): Promi
     if (node.type === 'agent' || node.type === 'llm') {
       await visitProfile(node.profile, from);
       await visitPrompt(node.prompt, from);
+      if (node.type === 'llm') await visitPrompt(node.system, from);
     } else if (node.type === 'pipeline' || node.type === 'map') {
       const ref = literal(node.type === 'pipeline' ? node.ref : node.pipeline);
       const child = ref ? await tryRead('pipeline', ref, from) : null;

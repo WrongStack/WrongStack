@@ -17,6 +17,7 @@
  *      stable across the transition.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ── Shared test seams (hoisted so `vi.mock` factories can reference them) ──
@@ -178,6 +179,29 @@ describe('SessionInspectView — loading → payload transition', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+  });
+
+  it('withdraws the previous export link as soon as the selected session changes', () => {
+    const exportUrl = () =>
+      screen.queryByRole('link', { name: /export html/i })?.getAttribute('href') ?? null;
+    let committedUrl: string | null = null;
+    function Inspection({ sessionId }: { sessionId: string }) {
+      useLayoutEffect(() => {
+        committedUrl = exportUrl();
+      }, [sessionId]);
+      return <SessionInspectView />;
+    }
+
+    seams.inspectState.inspectSessionId = PAYLOAD.id;
+    seams.inspectStoreState.payload = PAYLOAD;
+    const view = render(<Inspection sessionId={PAYLOAD.id} />);
+    expect(committedUrl).toBe(`/api/sessions/${PAYLOAD.id}/export?format=html`);
+
+    // The new selection commits before its inspection effect sets loading.
+    seams.inspectStoreState.loading = false;
+    seams.inspectState.inspectSessionId = 'next-session';
+    view.rerender(<Inspection sessionId="next-session" />);
+    expect(committedUrl).toBeNull();
   });
 
   it('does not throw across the loading → payload transition', async () => {

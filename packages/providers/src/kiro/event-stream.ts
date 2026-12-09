@@ -128,6 +128,9 @@ export async function* decodeKiroEventStream(
     while (true) {
       while (buffered.length < PRELUDE_LENGTH) {
         const chunk = await readChunk();
+        if (signal?.aborted) {
+          throw signal.reason ?? new DOMException('Aborted', 'AbortError');
+        }
         if (!chunk) {
           if (buffered.length > 0)
             throw new Error('Kiro event stream ended inside a frame prelude');

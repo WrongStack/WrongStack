@@ -502,6 +502,7 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
   }
 
   async callTool(name: string, input: unknown, opts?: MCPRequestOptions): Promise<ToolCallResult> {
+    if (opts?.signal?.aborted) throw makeAbortError('tools/call');
     if (this.state !== 'connected') {
       throw new Error(`streamable-http transport not connected (state=${this.state})`);
     }

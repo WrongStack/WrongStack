@@ -179,6 +179,7 @@ interface SessionWakeState {
   /** A `startWakeTurn` call has not resolved and no run finished since. */
   inFlight: boolean;
   wakeGeneration: number;
+  userInputEpoch: number;
   capNotified: boolean;
   holdNotified: boolean;
 }
@@ -231,6 +232,7 @@ export class LeaderAutoWakeController {
   noteUserInput(sessionId: string): void {
     if (this.disposed) return;
     const state = this.state(sessionId);
+    state.userInputEpoch += 1;
     state.chain = 0;
     state.capNotified = false;
     state.noticeChain = 0;
@@ -347,6 +349,7 @@ export class LeaderAutoWakeController {
     state.lastWakeAt = now;
     state.inFlight = true;
     const generation = ++state.wakeGeneration;
+    const userInputEpoch = state.userInputEpoch;
     const deliveryIds = items.map((item) => item.deliveryId);
     const delegationIds: string[] = [];
     const notices: string[] = [];
@@ -379,8 +382,10 @@ export class LeaderAutoWakeController {
       (err: unknown) => {
         if (state.wakeGeneration === generation) {
           state.inFlight = false;
-          state.chain = previousChain;
-          state.noticeChain = previousNoticeChain;
+          if (state.userInputEpoch === userInputEpoch) {
+            state.chain = previousChain;
+            state.noticeChain = previousNoticeChain;
+          }
           state.lastWakeAt = previousLastWakeAt;
           if (!this.disposed && this.eligible(sessionId).length > 0) {
             const debounce = Math.max(
@@ -441,6 +446,7 @@ export class LeaderAutoWakeController {
         noticeCapNotified: false,
         inFlight: false,
         wakeGeneration: 0,
+        userInputEpoch: 0,
         capNotified: false,
         holdNotified: false,
       };

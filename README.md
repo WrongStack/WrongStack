@@ -55,13 +55,15 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.5
+### What's new in 1.8.6
 
-- **Fixes for 1.8.4:** the Tailscale check in the launch menu no longer passes
-  provider API keys to the Tailscale CLI, and the TUI sign-in panel keeps
-  `Esc close` visible in narrow terminals.
-- **Export HTML in the WebUI:** download a session report from the session
-  inspector with one click.
+- **Managed plugin updates in the WebUI:** check for updates, install them,
+  and read plugin changelogs from Settings.
+- **Desktop localization:** the Windows title bar, pane layout controls,
+  plugin panels, and terminal dock support all nine display languages.
+- **Session and runtime reliability:** session export follows the selected
+  conversation, and ACP, MCP, and project services handle overlapping work
+  and shutdown more reliably.
 
 ### Also new since 1.8.4
 
@@ -75,7 +77,7 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.5](docs/releases/1.8.5.md) and [1.8.4](docs/releases/1.8.4.md)
+See the [1.8.6](docs/releases/1.8.6.md) and [1.8.5](docs/releases/1.8.5.md)
 release notes and the
 [historical changelog](CHANGELOG.md).
 

@@ -140,11 +140,24 @@ function nearestExistingAncestor(abs: string, root: string): string | null {
 function canonicalTargetForMatching(targetPath: string, cwd?: string): string {
   const base = cwd ? resolve(cwd) : process.cwd();
   const abs = resolve(base, targetPath);
+  let realBase = base;
+  try {
+    realBase = realpathSync(base);
+  } catch {
+    // base may not exist in synthetic tests; fall back to lexical base
+  }
+  if (existsSync(abs)) {
+    try {
+      return relative(realBase, realpathSync(abs)).replace(/\\/g, '/');
+    } catch {
+      // fall through to ancestor resolution
+    }
+  }
   const ancestor = nearestExistingAncestor(abs, base);
   if (ancestor === null) return targetPath;
   try {
     const tail = relative(ancestor, abs);
-    return relative(base, resolve(realpathSync(ancestor), tail)).replace(/\\/g, '/');
+    return relative(realBase, resolve(realpathSync(ancestor), tail)).replace(/\\/g, '/');
   } catch {
     return targetPath;
   }
@@ -394,17 +407,30 @@ const plugin: Plugin = {
               return { ...target, kind: 'file' as const };
             }
             if (targetFullyAllowed(target, cfg.allow, allowRes)) return null;
-            const protectedShellTarget =
-              (await targetIntersectsPatternsGuarded(target, cfg.protect, protectRes, {
-                onTimeout: bumpRedos,
-              })) ||
-              (await matchesAnyGuarded(
-                `${target.path.replace(/\/$/, '')}/.path-guard-probe`,
-                protectRes,
-                {
+            const canonical =
+              !isUnresolvedPathScope(target.path) && !isRootPathScope(target.path)
+                ? canonicalTargetForMatching(target.path, input.cwd)
+                : target.path;
+            const candidates: WriteTarget[] =
+              canonical !== target.path ? [target, { ...target, path: canonical }] : [target];
+            let protectedShellTarget = false;
+            for (const candidate of candidates) {
+              if (
+                (await targetIntersectsPatternsGuarded(candidate, cfg.protect, protectRes, {
                   onTimeout: bumpRedos,
-                },
-              ));
+                })) ||
+                (await matchesAnyGuarded(
+                  `${candidate.path.replace(/\/$/, '')}/.path-guard-probe`,
+                  protectRes,
+                  {
+                    onTimeout: bumpRedos,
+                  },
+                ))
+              ) {
+                protectedShellTarget = true;
+                break;
+              }
+            }
             return protectedShellTarget ? target : null;
           }),
         );
@@ -453,7 +479,12 @@ const plugin: Plugin = {
           const canonical = canonicalTargetForMatching(target.path, input.cwd);
           if (
             canonical !== target.path.replace(/\\/g, '/') &&
-            targetIntersectsPatterns({ ...target, path: canonical }, cfg.protect, protectRes)
+            (targetIntersectsPatterns({ ...target, path: canonical }, cfg.protect, protectRes) ||
+              targetIntersectsPatterns(
+                { kind: 'file', path: `${canonical.replace(/\/$/, '')}/.path-guard-probe` },
+                cfg.protect,
+                protectRes,
+              ))
           ) {
             return target;
           }

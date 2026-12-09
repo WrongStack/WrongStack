@@ -450,7 +450,7 @@ export function MetricsSection({
   contextMode: string;
 }) {
   const { t } = useAppTranslation();
-  const free = maxTokens > 0 ? maxTokens - tokens : 0;
+  const free = maxTokens > 0 ? Math.max(0, maxTokens - tokens) : 0;
   const freePct = maxTokens > 0 ? displayDecimal((free / maxTokens) * 100, 1) : '0.0';
 
   return (

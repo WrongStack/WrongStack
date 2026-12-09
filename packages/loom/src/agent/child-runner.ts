@@ -83,9 +83,13 @@ export class ChildAgentRunner implements AgentRunner {
       cancelled = true;
       kill();
     };
+    const exitPromise = new Promise<{ code: number | null; spawnError?: string }>((resolve) => {
+      child.once('error', (err) => resolve({ code: null, spawnError: err.message }));
+      child.once('close', (code) => resolve({ code }));
+    });
     request.signal.addEventListener('abort', onAbort, { once: true });
-    if (child.pid) await request.onSpawn?.(child.pid);
-
+    let poller: ReturnType<typeof setInterval> | undefined;
+    let exit: { code: number | null; spawnError?: string };
     // Follow the output file: announce the session id once, forward events.
     let seen = 0;
     let sessionAnnounced = false;
@@ -101,15 +105,15 @@ export class ChildAgentRunner implements AgentRunner {
       for (const line of lines.slice(seen)) request.onEvent?.(line);
       seen = lines.length;
     };
-    const poller = setInterval(() => void follow(), POLL_MS);
-
-    const exit = await new Promise<{ code: number | null; spawnError?: string }>((resolve) => {
-      child.once('error', (err) => resolve({ code: null, spawnError: err.message }));
-      child.once('close', (code) => resolve({ code }));
-    });
-    clearInterval(poller);
-    if (timer) clearTimeout(timer);
-    request.signal.removeEventListener('abort', onAbort);
+    try {
+      if (child.pid) await request.onSpawn?.(child.pid);
+      poller = setInterval(() => void follow(), POLL_MS);
+      exit = await exitPromise;
+    } finally {
+      if (poller) clearInterval(poller);
+      if (timer) clearTimeout(timer);
+      request.signal.removeEventListener('abort', onAbort);
+    }
     await follow();
 
     const lines = parseLines(await readText(files.output));

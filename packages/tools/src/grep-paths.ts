@@ -43,7 +43,15 @@ function segmentMatcher(segment: string): RegExp {
       i = close;
     } else src += c.replace(/[.+^${}()|\\]/g, '\\$&');
   }
-  return new RegExp(`^${src}$`, process.platform === 'win32' ? 'i' : '');
+  try {
+    return new RegExp(`^${src}$`, process.platform === 'win32' ? 'i' : '');
+  } catch {
+    throw new ToolValidationError({
+      message: `grep: invalid wildcard segment "${segment}" in path`,
+      field: 'path',
+      context: { contract: false },
+    });
+  }
 }
 
 async function isInside(candidate: string, ctx: Context): Promise<boolean> {
@@ -68,7 +76,7 @@ async function expandWildcards(candidate: string, ctx: Context, budget: number):
   const absolute = path.isAbsolute(candidate);
   for (let i = 0; i < segments.length; i++) {
     const segment = segments[i] as string;
-    if (segment === '' && i === 0 && absolute) {
+    if ((segment === '' || /^[a-zA-Z]:$/.test(segment)) && i === 0 && absolute) {
       prefixes = [path.parse(candidate).root];
       continue;
     }

@@ -92,4 +92,28 @@ describe('project-server election teardown', () => {
     expect(Harness.spawnCalls).toBe(0);
     expect(Harness.sockets).toHaveLength(1);
   });
+
+  it('F29: starts a fresh election when call() follows close() during election backoff', async () => {
+    vi.useFakeTimers();
+    const connection = new ProjectServerConnection(ROOT_, undefined, 'fake-endpoint');
+    const c1 = connection
+      .call('stats', { projectRoot: ROOT_ }, { timeoutMs: 1000 })
+      .catch((e) => e);
+    await flush();
+    expect(Harness.sockets).toHaveLength(1);
+
+    Harness.sockets[0]!.emit('error', new Error('first connect failed'));
+    await flush();
+
+    connection.close();
+    const c2 = connection
+      .call('stats', { projectRoot: ROOT_ }, { timeoutMs: 1000 })
+      .catch((e) => e);
+    await flush();
+
+    expect(Harness.sockets).toHaveLength(2);
+    connection.close();
+    await vi.advanceTimersByTimeAsync(100);
+    await Promise.all([c1, c2]);
+  });
 });

@@ -110,16 +110,17 @@ export class LoomScheduler {
       await this.resumeInterrupted();
       while (!signal.aborted) {
         await this.tick();
-        await new Promise((resolve) => {
-          const timer = setTimeout(resolve, this.opts.tickMs ?? 2_000);
-          signal.addEventListener(
-            'abort',
-            () => {
-              clearTimeout(timer);
-              resolve(undefined);
-            },
-            { once: true },
-          );
+        if (signal.aborted) break;
+        await new Promise<void>((resolve) => {
+          const onAbort = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          const timer = setTimeout(() => {
+            signal.removeEventListener('abort', onAbort);
+            resolve();
+          }, this.opts.tickMs ?? 2_000);
+          signal.addEventListener('abort', onAbort, { once: true });
         });
       }
     } finally {

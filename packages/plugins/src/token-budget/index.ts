@@ -57,6 +57,9 @@ const state = {
   hookUnregister: null as null | (() => void),
   /** PostToolUse hook unregister handle. */
   postHookUnregister: null as null | (() => void),
+  /** Event listener unregister handles. */
+  providerResponseOff: null as null | (() => void),
+  sessionEndedOff: null as null | (() => void),
   /** Last token breakdown — surfaced by health(). */
   lastRequest: null as null | {
     model: string;
@@ -168,7 +171,12 @@ function resetCounters(): void {
 }
 
 function clearRegistrations(): void {
-  for (const key of ['hookUnregister', 'postHookUnregister'] as const) {
+  for (const key of [
+    'hookUnregister',
+    'postHookUnregister',
+    'providerResponseOff',
+    'sessionEndedOff',
+  ] as const) {
     const off = state[key];
     if (!off) continue;
     try {
@@ -242,7 +250,7 @@ const plugin: Plugin = {
     const cfg = readConfig(api.config.extensions?.['token-budget']);
 
     // Subscribe to provider.response to accumulate tokens.
-    api.onEvent('provider.response', (payload: unknown) => {
+    state.providerResponseOff = api.onEvent('provider.response', (payload: unknown) => {
       const p = payload as {
         usage?: { input?: number; output?: number };
         ctx?: { model?: string };
@@ -345,7 +353,7 @@ const plugin: Plugin = {
     // Stop hook kept refusing to let a brand-new session run, with a reason
     // quoting a total the user never spent there. loop-breaker learned the
     // same lesson; it resets its per-run state on UserPromptSubmit.
-    api.onEvent('session.ended', () => {
+    state.sessionEndedOff = api.onEvent('session.ended', () => {
       resetCounters();
     });
 

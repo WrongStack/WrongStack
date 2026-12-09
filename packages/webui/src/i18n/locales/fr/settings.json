@@ -842,6 +842,13 @@
     "includeProjectAgentsLabel": "Inclure l'AGENTS.md du projet",
     "includeProjectAgentsHint": "Charge l'AGENTS.md à la racine du projet dans le prompt système. Désactivé, il n'est inclus dans aucune session ; le fichier est conservé.",
     "pluginInstaller": {
+      "updatesAvailable": "Mises à jour de plugins disponibles",
+      "checkingUpdates": "Recherche de mises à jour des plugins…",
+      "noUpdates": "Aucune mise à jour de plugin disponible.",
+      "updateCheckFailed": "Impossible de rechercher les mises à jour des plugins. Réessayez.",
+      "updateAll": "Tout mettre à jour",
+      "changelog": "Journal des modifications",
+      "checkUpdates": "Rechercher des mises à jour",
       "title": "Ajouter ou retirer des plugins",
       "intro": "Enregistrez un plugin dans ce profil par son alias officiel ou le nom du paquet. La modification est écrite dans la configuration du profil et appliquée aussitôt ; le code du plugin se charge au prochain démarrage du moteur. Une installation par nom ne lance jamais de gestionnaire de paquets.",
       "placeholder": "Alias ou nom du paquet",

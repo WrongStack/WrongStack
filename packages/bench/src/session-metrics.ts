@@ -275,9 +275,17 @@ async function newestJsonl(dir: string): Promise<string | undefined> {
     }
   };
 
+  // A session transcript can be archived to its cold `.jsonl.gz` companion
+  // (transcript-archive.ts gzips it and unlinks the hot file). The canonical
+  // `isSessionTranscriptFileName` this file mirrors accepts both, so the
+  // `.jsonl`-only test here silently skipped every archived session and all
+  // bench metrics reported zero.
+  const isTranscriptName = (name: string): boolean =>
+    isSessionTranscriptName(name) || (name.toLowerCase().endsWith('.jsonl.gz') && isSessionTranscriptName(name.slice(0, -3)));
+
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
-    if (isSessionTranscriptName(entry.name)) {
+    if (isTranscriptName(entry.name)) {
       await consider(full);
       continue;
     }
@@ -290,7 +298,7 @@ async function newestJsonl(dir: string): Promise<string | undefined> {
       continue;
     }
     for (const child of nested) {
-      if (!isSessionTranscriptName(child.name)) continue;
+      if (!isTranscriptName(child.name)) continue;
       await consider(path.join(full, child.name));
     }
   }

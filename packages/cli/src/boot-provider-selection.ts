@@ -165,6 +165,24 @@ export function isHomeDirectory(cwd: string, userHome: string): boolean {
 }
 
 /**
+ * What the guard prints when it refuses to start in `~`. Says what is wrong
+ * and what to do instead, in that order: the run cannot work there, and the
+ * fix is choosing a project folder.
+ */
+export const HOME_DIRECTORY_GUARD_MESSAGE =
+  `\n  ${color.red(color.bold("⚠ This won't work here."))}\n` +
+  `  ${color.red('You are in your home directory. Select a project folder and run wstack there.')}\n\n`;
+
+/**
+ * True when the saved provider/model is an ACP agent leading the session.
+ * Such a leader needs no API key or subscription: the agent signs itself in,
+ * so the first-run credential gate must not treat it as "nothing configured".
+ */
+export function isAcpLeaderConfigured(config: Pick<Config, 'provider' | 'model'>): boolean {
+  return config.provider === ACP_LEADER_PROVIDER_ID && Boolean(config.model);
+}
+
+/**
  * `launch.rememberStartupChoices` (TUI Settings → "Reuse startup choices"):
  * when on, the boot gates reuse the saved provider/model, system-prompt
  * variant and mode/YOLO/autonomy without asking "Continue with these?".

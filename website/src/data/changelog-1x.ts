@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.5 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.6 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.6',
+    date: '2026-12-09',
+    tagline: 'WebUI plugin updates and broader Desktop localization',
+    latest: true,
+    highlights: [
+      'Check for managed plugin updates and view changelogs from WebUI Settings',
+      'Localized window, pane, plugin, and terminal controls in Desktop',
+      'Improved keyboard and screen-reader support for WebUI notifications',
+      'Session export, ACP, MCP, and project service reliability fixes',
+    ],
+  },
+  {
     version: '1.8.5',
     date: '2026-12-09',
     tagline: 'Export HTML in the WebUI & 1.8.4 fixes',
-    latest: true,
     highlights: [
       'One-click Export HTML in the WebUI session inspector',
       'The Tailscale check no longer passes provider API keys to the Tailscale CLI',

@@ -384,8 +384,9 @@ export async function handleApiRoutes(
   if (intakeDecisionMatch && req.method === 'POST') {
     if (requireAccessToken && !accessTokenOk) return unauthorized(res);
     const intakeId = strictDecodeParam(intakeDecisionMatch[1]!, res);
+    if (intakeId === null) return true;
     const suggestionId = strictDecodeParam(intakeDecisionMatch[2]!, res);
-    if (intakeId === null || suggestionId === null) return true;
+    if (suggestionId === null) return true;
     await handleRequirementIntakeSuggestionDecision(
       res,
       req,

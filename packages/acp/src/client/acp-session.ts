@@ -562,8 +562,8 @@ export class ACPSession {
       agentCapabilities: this.agentCapabilities,
       opts: this.opts,
       allocId: () => this.allocId(),
-      sendRequest: (id, method, params, timeoutMs) =>
-        this.sendRequest(id, method, params, timeoutMs),
+      sendRequest: (id, method, params, timeoutMs, adoptSession) =>
+        this.sendRequest(id, method, params, timeoutMs, false, adoptSession),
       setSessionId: (id) => {
         this.sessionId = id;
       },
@@ -853,12 +853,20 @@ export class ACPSession {
     throw new ACPSessionError('protocol_error', 'no JSON-RPC request id is available');
   }
 
+  private cancelPendingRequest(id: number): void {
+    const entry = this.pending.get(id);
+    if (!entry) return;
+    this.pending.delete(id);
+    if (entry.timeoutHandle) clearTimeout(entry.timeoutHandle);
+  }
+
   private async sendRequest(
     id: number,
     method: string,
     params: unknown,
     timeoutMs?: number,
     idle = false,
+    adoptSession = true,
   ): Promise<unknown> {
     const target = (params as { sessionId?: unknown } | null)?.sessionId;
     if (typeof target === 'string') this.ensureRootTarget(target);
@@ -916,7 +924,10 @@ export class ACPSession {
       const entry: PendingRequest = {
         method,
         resolve: (value: unknown) => {
-          if (['session/new', 'session/load', 'session/resume', 'session/fork'].includes(method)) {
+          if (
+            adoptSession &&
+            ['session/new', 'session/load', 'session/resume', 'session/fork'].includes(method)
+          ) {
             this.configOptions = [];
             this.modeOptions = [];
             this.legacyModelOption = undefined;
@@ -943,14 +954,11 @@ export class ACPSession {
             if (next === this.sessionId && children) this.children = children;
           }
           if (
-            [
-              'session/new',
-              'session/load',
-              'session/resume',
-              'session/fork',
-              'session/set_config_option',
-              'session/set_model',
-            ].includes(method) &&
+            ((adoptSession &&
+              ['session/new', 'session/load', 'session/resume', 'session/fork'].includes(method)) ||
+              (method === 'session/fork' && !this.sessionId && !this.openingSession) ||
+              method === 'session/set_config_option' ||
+              method === 'session/set_model') &&
             value &&
             typeof value === 'object'
           ) {
@@ -1208,6 +1216,7 @@ export class ACPSession {
       progressHandler: this.progressHandler,
       allocId: this.allocId,
       sendRequest: this.sendRequest,
+      cancelPendingRequest: this.cancelPendingRequest,
       promptIdleTimeoutMs: this.promptIdleTimeoutMs,
       scratch: this.scratch,
     } satisfies AcpSessionPromptHost);

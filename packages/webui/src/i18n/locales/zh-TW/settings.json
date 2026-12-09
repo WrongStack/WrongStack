@@ -842,6 +842,13 @@
     "includeProjectAgentsLabel": "包括專案 AGENTS.md",
     "includeProjectAgentsHint": "將此專案的根 AGENTS.md 載入到系統提示詞中。關閉將其排除在每個工作階段之外；檔案本身被保留。",
     "pluginInstaller": {
+      "updatesAvailable": "有外掛更新",
+      "checkingUpdates": "正在檢查外掛更新…",
+      "noUpdates": "沒有可用的外掛更新。",
+      "updateCheckFailed": "無法檢查外掛更新，請再試一次。",
+      "updateAll": "全部更新",
+      "changelog": "更新記錄",
+      "checkUpdates": "檢查更新",
       "title": "新增或刪除外掛程式",
       "intro": "透過外掛程式的官方別名或套件名稱在此設定檔中註冊外掛程式。更改將儲存到設定檔設定並立即套用；外掛程式碼在下次引擎啟動時載入。按名稱安裝永遠不會執行套件管理器。",
       "placeholder": "別名或包名",

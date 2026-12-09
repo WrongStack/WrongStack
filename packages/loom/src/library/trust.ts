@@ -188,8 +188,11 @@ export async function reviewPipeline(
         } else if (node.profile !== undefined) dynamic.push(`${where}.profile = ${node.profile}`);
         const prompt = literal(node.prompt);
         if (prompt?.includes('prompts/')) await resolve('prompt', prompt);
-        if (node.type === 'llm')
+        if (node.type === 'llm') {
+          const system = literal(node.system);
+          if (system?.includes('prompts/')) await resolve('prompt', system);
           capabilities.push(`${where}: one model call without project tools`);
+        }
         break;
       }
       case 'check':

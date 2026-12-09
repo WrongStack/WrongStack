@@ -133,7 +133,9 @@ export function schemaToCompactType(
       const bReq = requiredSet.has(b) ? 0 : 1;
       return aReq - bReq;
     });
-    const shown = sorted.slice(0, maxProperties).map(([key, propSchema]) => {
+    const requiredCount = entries.filter(([key]) => requiredSet.has(key)).length;
+    const propertyLimit = Math.max(maxProperties, requiredCount);
+    const shown = sorted.slice(0, propertyLimit).map(([key, propSchema]) => {
       const opt = requiredSet.has(key) ? '' : '?';
       const propType = schemaToCompactType(propSchema, depth + 1, maxDepth, maxProperties);
       return `${formatPropertyKey(key)}${opt}: ${propType}`;

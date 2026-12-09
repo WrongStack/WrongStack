@@ -332,8 +332,9 @@ export class KnowledgeGraph {
       this.seq.delete(id);
       // Drop any pending deliveries referencing this node.
       for (const pending of this.pendingDeliveries.values()) {
-        const idx = pending.findIndex((n) => n.id === id);
-        if (idx >= 0) pending.splice(idx, 1);
+        for (let i = pending.length - 1; i >= 0; i--) {
+          if (pending[i]?.id === id) pending.splice(i, 1);
+        }
       }
     }
   }
@@ -532,8 +533,13 @@ export class KnowledgeGraph {
     if (f.category && (node as FactNode).category !== f.category) return false;
     if (f.severity && (node as FactNode).severity !== f.severity) return false;
     if (f.status) {
-      if (node.type === 'goal' && (node as GoalNode).status !== f.status) return false;
-      if (node.type === 'change' && (node as ChangeNode).status !== f.status) return false;
+      if (node.type === 'goal') {
+        if ((node as GoalNode).status !== f.status) return false;
+      } else if (node.type === 'change') {
+        if ((node as ChangeNode).status !== f.status) return false;
+      } else {
+        return false;
+      }
     }
     if (f.priority && (node as GoalNode).priority !== f.priority) return false;
     if (f.assignee && (node as GoalNode).assignee !== f.assignee) return false;

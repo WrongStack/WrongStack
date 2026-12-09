@@ -11,7 +11,7 @@
       "relativeImports": 7
     },
     "packages/acp/src/client/acp-session.ts": {
-      "lines": 1235,
+      "lines": 1244,
       "relativeImports": 27
     },
     "packages/browser-tools/src/manager.ts": {
@@ -171,7 +171,7 @@
       "relativeImports": 1
     },
     "packages/project-surfaces/src/acp/AcpClientsPage.tsx": {
-      "lines": 1308,
+      "lines": 1312,
       "relativeImports": 3
     },
     "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx": {
@@ -219,7 +219,7 @@
       "relativeImports": 4
     },
     "packages/runtime/src/hq-host/kanban-hq-sync.ts": {
-      "lines": 718,
+      "lines": 720,
       "relativeImports": 0
     },
     "packages/runtime/src/portable-commands/acp.ts": {
@@ -231,7 +231,7 @@
       "relativeImports": 12
     },
     "packages/toolflow/src/compact-signature.ts": {
-      "lines": 736,
+      "lines": 738,
       "relativeImports": 0
     },
     "packages/tools/src/bash-kill-guard.ts": {
@@ -331,7 +331,7 @@
       "relativeImports": 6
     },
     "packages/webui-server/src/server/http-server/api-router.ts": {
-      "lines": 738,
+      "lines": 739,
       "relativeImports": 17
     },
     "packages/webui-server/src/server/kanban-supervisor.ts": {

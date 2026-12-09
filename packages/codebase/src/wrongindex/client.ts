@@ -379,17 +379,16 @@ export class WrongIndexClient {
         throw this.closeReason ?? new WrongIndexUnavailableError('connection closed');
       dispatched = true;
       const requestId = `r${this.nextId++}`;
+      const frame = encodeFrame({
+        protocol: PROTOCOL_MAJOR,
+        requestId,
+        method,
+        ...(projectId ? { projectId } : {}),
+        params,
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+      });
       const reply = this.nextFrame();
-      this.socket.write(
-        encodeFrame({
-          protocol: PROTOCOL_MAJOR,
-          requestId,
-          method,
-          ...(projectId ? { projectId } : {}),
-          params,
-          ...(idempotencyKey ? { idempotencyKey } : {}),
-        }),
-      );
+      this.socket.write(frame);
       const resp = (await reply) as {
         requestId?: string;
         result?: T;

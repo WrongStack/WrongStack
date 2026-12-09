@@ -458,11 +458,34 @@ export async function reapplySnapshots(
   const final = new Map<string, string | null>();
   const conflicts: string[] = [];
   const root = path.resolve(projectRoot);
+  const realRoot = await fsp.realpath(root).catch(() => root);
+  const isOutside = (base: string, target: string) => {
+    const rel = path.relative(base, target);
+    return rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel);
+  };
   for (const snapshot of snapshots) {
     for (const file of snapshot.files) {
-      const abs = path.resolve(file.path);
-      const rel = path.relative(root, abs);
-      if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+      const abs = path.resolve(root, file.path);
+      if (isOutside(root, abs)) {
+        conflicts.push(`${file.path}: outside the project root`);
+        continue;
+      }
+      const targetReal = await fsp.realpath(abs).catch(async () => {
+        let cursor = path.dirname(abs);
+        const tail: string[] = [path.basename(abs)];
+        while (true) {
+          try {
+            const resolvedParent = await fsp.realpath(cursor);
+            return path.join(resolvedParent, ...tail);
+          } catch {
+            const parent = path.dirname(cursor);
+            if (parent === cursor) return abs;
+            tail.unshift(path.basename(cursor));
+            cursor = parent;
+          }
+        }
+      });
+      if (isOutside(realRoot, targetReal)) {
         conflicts.push(`${file.path}: outside the project root`);
         continue;
       }

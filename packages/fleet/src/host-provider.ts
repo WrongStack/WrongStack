@@ -54,7 +54,7 @@ export async function buildHostSubagentProvider(
       : rawBaseUrl;
   const cfgWithType = {
     ...newCfg,
-    type: providerId,
+    type: factoryType,
     ...(baseUrl !== newCfg.baseUrl ? { baseUrl } : {}),
     ...(model ? { model } : {}),
   };

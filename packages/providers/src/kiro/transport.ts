@@ -618,14 +618,15 @@ async function withDeadline<T>(
   signal: AbortSignal,
   label: string,
 ): Promise<T> {
-  if (ms <= 0) return promise;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let onAbort: (() => void) | undefined;
   try {
     return await Promise.race([
       promise,
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`Kiro ${label} timeout`)), ms);
+        if (ms > 0) {
+          timer = setTimeout(() => reject(new Error(`Kiro ${label} timeout`)), ms);
+        }
         onAbort = () => reject(abortReason(signal));
         if (signal.aborted) onAbort();
         else signal.addEventListener('abort', onAbort, { once: true });

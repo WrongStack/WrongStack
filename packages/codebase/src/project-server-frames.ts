@@ -135,9 +135,10 @@ export function onMessage(this: ProjectServerFramesHost, message: ProjectServerM
     return;
   }
   if (message.type === 'index-state') {
+    if (!this.info) return;
     this.activity = message.state;
     this.markResponsive();
-    this.transition('connected', { pid: this.info?.pid });
+    this.transition('connected', { pid: this.info.pid });
     return;
   }
 

@@ -90,8 +90,10 @@ export async function start(
     operations: createMCPServerOperationState(),
   };
   host.servers.set(cfg.name, slot);
+  const generation = slot.startupGeneration;
   const startup = (lazy ? host.startLazy(slot) : host.singleFlightConnect(slot)).then(() => {
     if (!options?.activate) return;
+    if (host.servers.get(cfg.name) !== slot || slot.startupGeneration !== generation) return;
     activateServer(host, cfg.name);
     if (options.exposeToProvider && typeof host.toolRegistry.exposeToProvider === 'function') {
       const current = host.servers.get(cfg.name);

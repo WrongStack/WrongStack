@@ -842,6 +842,13 @@
     "includeProjectAgentsLabel": "包括项目 AGENTS.md",
     "includeProjectAgentsHint": "将此项目的根 AGENTS.md 加载到系统提示词中。关闭将其排除在每个会话之外；文件本身被保留。",
     "pluginInstaller": {
+      "updatesAvailable": "有插件更新",
+      "checkingUpdates": "正在检查插件更新…",
+      "noUpdates": "没有可用的插件更新。",
+      "updateCheckFailed": "无法检查插件更新，请重试。",
+      "updateAll": "全部更新",
+      "changelog": "更新日志",
+      "checkUpdates": "检查更新",
       "title": "添加或删除插件",
       "intro": "通过插件的官方别名或包名称在此配置方案中注册插件。更改将保存到配置方案配置并立即应用；插件代码在下次引擎启动时加载。按名称安装永远不会运行包管理器。",
       "placeholder": "别名或包名",

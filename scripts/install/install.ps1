@@ -109,10 +109,21 @@ try {
     throw 'The installed binary could not run. Legacy packages have not been removed.'
   }
   # Change PATH only after the new binary has successfully run.
-  if (-not $env:WSTACK_NO_MODIFY_PATH -and (Update-UserPath -Name 'Path' -Dir $InstallDir)) {
-    $SessionOthers = @($env:Path -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -ne $InstallDir.TrimEnd('\') })
-    $env:Path = (@($InstallDir) + $SessionOthers) -join ';'
-    Write-Host "Put $InstallDir first on your user PATH (open a new terminal to pick it up)."
+  $SessionHasInstallDir = @($env:Path -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -eq $InstallDir.TrimEnd('\') }).Count -gt 0
+  if (-not $env:WSTACK_NO_MODIFY_PATH) {
+    if (Update-UserPath -Name 'Path' -Dir $InstallDir) {
+      $SessionOthers = @($env:Path -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -ne $InstallDir.TrimEnd('\') })
+      $env:Path = (@($InstallDir) + $SessionOthers) -join ';'
+      Write-Host "Put $InstallDir first on your user PATH (open a new terminal to pick it up)."
+    } elseif (-not $SessionHasInstallDir) {
+      # The user PATH already has it; only this terminal has not reloaded it.
+      Write-Host "$InstallDir is already on your user PATH; open a new terminal to use wstack."
+    }
+  } elseif (-not $SessionHasInstallDir) {
+    # WSTACK_NO_MODIFY_PATH: install.sh prints the line to add, so do the same.
+    Write-Host ""
+    Write-Host "⚠ $InstallDir is not on your PATH. Editors, ACP clients and MCP bridges start wstack by name:" -ForegroundColor Yellow
+    Write-Host "  Add it to your user PATH (System Properties → Environment Variables) and open a new terminal."
   }
   Write-Host ""
   Write-Host "Installed $Version -> $Target"

@@ -142,9 +142,11 @@ export function createAcpServerRuntime(
     return { config, raw, wrapped: telemetry.wrapAgentFactory(raw), telemetry };
   };
 
+  let stopped = false;
   if (isConfigured(deps.config)) built = build(deps.config);
 
   const check = async (): Promise<AuthGateResult> => {
+    if (stopped) return { ok: false, message: 'ACP server runtime has been stopped.' };
     let candidate = built;
     if (!candidate) {
       let config: Config;
@@ -156,6 +158,7 @@ export function createAcpServerRuntime(
           message: `${ACP_LOGIN_HINT} (configuration could not be read: ${toErrorMessage(err)})`,
         };
       }
+      if (stopped) return { ok: false, message: 'ACP server runtime has been stopped.' };
       if (!isConfigured(config)) return { ok: false, message: ACP_LOGIN_HINT };
       candidate = build(config);
     }
@@ -170,12 +173,19 @@ export function createAcpServerRuntime(
           'The configured provider could not be initialized. Run `wstack auth` to check its settings, then retry.',
       };
     }
+    if (stopped) {
+      candidate.telemetry.stop();
+      built = undefined;
+      return { ok: false, message: 'ACP server runtime has been stopped.' };
+    }
     built = candidate;
     providerReady = true;
     return { ok: true };
   };
 
   const authGate = (): Promise<AuthGateResult> => {
+    if (stopped)
+      return Promise.resolve({ ok: false, message: 'ACP server runtime has been stopped.' });
     if (providerReady) return Promise.resolve({ ok: true });
     // Concurrent session/new requests share one reload and one build.
     pending ??= check().finally(() => {
@@ -273,6 +283,11 @@ export function createAcpServerRuntime(
     },
     ready: () => built !== undefined,
     describe: () => (built ? `${built.config.provider}/${built.config.model}` : undefined),
-    stop: () => built?.telemetry.stop(),
+    stop: () => {
+      stopped = true;
+      providerReady = false;
+      built?.telemetry.stop();
+      built = undefined;
+    },
   };
 }

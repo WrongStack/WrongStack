@@ -214,7 +214,9 @@ export async function makeACPSubagentRunnerWithStop(
         if (stoppedSinceCall()) {
           await session.close().catch(() => undefined);
           if (perTurnCleanup) {
-            await Promise.resolve(perTurnCleanup()).catch(() => undefined);
+            const clean = perTurnCleanup;
+            perTurnCleanup = undefined;
+            await Promise.resolve(clean()).catch(() => undefined);
           }
           throw new ACPSessionError('closed', 'session is closed');
         }
@@ -229,6 +231,10 @@ export async function makeACPSubagentRunnerWithStop(
     } catch (err) {
       if (!persistent) {
         await Promise.resolve(setup?.cleanup?.()).catch(() => undefined);
+      } else if (perTurnCleanup) {
+        const clean = perTurnCleanup;
+        perTurnCleanup = undefined;
+        await Promise.resolve(clean()).catch(() => undefined);
       }
       // init / spawn failure. Throw a structured error so the host can
       // classify it (SubagentErrorKind).

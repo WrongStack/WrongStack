@@ -123,20 +123,29 @@ function repairTruncated(s: string): string {
     if (result.endsWith(',')) result = result.slice(0, -1).trimEnd();
     isKey = false;
   } else if (inString) {
-    // A dangling lone backslash can't begin a valid escape — drop it.
-    if (escaped) {
-      result = result.slice(0, -1);
+    if (danglingKeyIsDuplicate && memberStarts.length > 0) {
+      // Same harm as the branches below, reached through a third shape: the
+      // repeated key is complete and so is its `:`, but the STRING VALUE was
+      // cut. Closing it with `"` invents a value that wins over the earlier,
+      // complete member in JSON.parse and erases it. Drop the dangling member.
+      result = s.slice(0, memberStarts[memberStarts.length - 1] as number).trimEnd();
+      if (result.endsWith(',')) result = result.slice(0, -1).trimEnd();
     } else {
-      const incompleteUnicodeLen = trailingIncompleteUnicodeLength(result);
-      if (incompleteUnicodeLen > 0) {
-        result = result.slice(0, -incompleteUnicodeLen);
-      } else if (endsWithInvalidEscape(result)) {
-        // A trailing invalid escape (e.g. `\}`) can't be completed into valid
-        // JSON — strip the backslash and its bogus escapee.
-        result = result.slice(0, -2);
+      // A dangling lone backslash can't begin a valid escape — drop it.
+      if (escaped) {
+        result = result.slice(0, -1);
+      } else {
+        const incompleteUnicodeLen = trailingIncompleteUnicodeLength(result);
+        if (incompleteUnicodeLen > 0) {
+          result = result.slice(0, -incompleteUnicodeLen);
+        } else if (endsWithInvalidEscape(result)) {
+          // A trailing invalid escape (e.g. `\}`) can't be completed into valid
+          // JSON — strip the backslash and its bogus escapee.
+          result = result.slice(0, -2);
+        }
       }
+      result += '"';
     }
-    result += '"';
   } else if (isKey) {
     // An object key with no colon or value (e.g. `{"k"` or `{"a": 1, "b"`)
     const keys = objectKeys[objectKeys.length - 1];

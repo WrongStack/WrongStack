@@ -56,7 +56,7 @@ import {
   wrongForgeRuntime,
 } from '@wrongstack/fleet';
 import { publishLeaderContext } from '../acp-leader/acp-leader-context.js';
-import { acpLeaderHost, trackAcpLeader } from '../acp-leader/acp-leader-host.js';
+import { acpLeaderHost, trackAcpLeader, untrackAcpLeader } from '../acp-leader/acp-leader-host.js';
 import {
   explicitLeaderSideModel,
   isLeaderTurn,
@@ -647,6 +647,7 @@ export class WrongForgeLeaderProvider implements Provider {
 
   /** Close every session gateway (process shutdown). */
   async closeAll(): Promise<void> {
+    untrackAcpLeader(this);
     const all = [...this.sessions.values()];
     this.sessions.clear();
     await Promise.all(all.map((s) => s.gateway?.then((g) => g?.close()).catch(() => undefined)));

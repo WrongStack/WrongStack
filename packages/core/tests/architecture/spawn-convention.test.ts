@@ -126,6 +126,8 @@ const CHILD_ENV_EXEMPT: Record<string, string> = {
   'cli/src/slash-commands/review.ts': REASON_OPERATOR_TOOL,
   'cli/src/slash-commands/suggest.ts': REASON_OPERATOR_TOOL,
   'primitives/src/git-isolation.ts': REASON_GIT_ISOLATION_PROBE,
+  'persistence/src/ipc-endpoint-secret.ts':
+    'Dependency-free Persistence runs the Windows system icacls executable with only SystemRoot. The IPC child environment test verifies both calls.',
   'webui-server/src/server/open-browser.ts': REASON_OPERATOR_TOOL,
   'webui-server/src/server/frontend-static-serve.ts': REASON_OPERATOR_TOOL,
   // ── Trusted wstack daemons ──

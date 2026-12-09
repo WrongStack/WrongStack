@@ -842,6 +842,13 @@
     "includeProjectAgentsLabel": "Projekt-AGENTS.md einbeziehen",
     "includeProjectAgentsHint": "Die AGENTS.md im Projektstamm in den System-Prompt laden. Aus: wird in keiner Sitzung geladen; die Datei bleibt erhalten.",
     "pluginInstaller": {
+      "updatesAvailable": "Plugin-Updates verfügbar",
+      "checkingUpdates": "Suche nach Plugin-Updates…",
+      "noUpdates": "Keine Plugin-Updates verfügbar.",
+      "updateCheckFailed": "Plugin-Updates konnten nicht geprüft werden. Versuchen Sie es erneut.",
+      "updateAll": "Alle aktualisieren",
+      "changelog": "Änderungsprotokoll",
+      "checkUpdates": "Nach Updates suchen",
       "title": "Plugins hinzufügen oder entfernen",
       "intro": "Registriere ein Plugin in diesem Profil über seinen offiziellen Alias oder Paketnamen. Die Änderung wird in die Profilkonfiguration geschrieben und sofort angewendet; Plugin-Code wird beim nächsten Start der Engine geladen. Eine Installation über den Namen startet nie einen Paketmanager.",
       "placeholder": "Alias oder Paketname",

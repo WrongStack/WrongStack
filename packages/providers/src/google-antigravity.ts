@@ -153,6 +153,7 @@ export class AntigravityProvider extends WireFormatProvider<GoogleStreamState> {
   override readonly id: string;
 
   private access: string;
+  private refreshToken: string | undefined;
   private project: string | undefined;
   private readonly opts: AntigravityProviderOptions;
   private readonly oauthClient: AntigravityOAuthClient | undefined;
@@ -182,6 +183,7 @@ export class AntigravityProvider extends WireFormatProvider<GoogleStreamState> {
     this.id = opts.id ?? ANTIGRAVITY_PROVIDER_ID;
     this.opts = opts;
     this.access = opts.credentials.accessToken;
+    this.refreshToken = opts.credentials.refreshToken;
     this.project = opts.credentials.project;
     this.oauthClient = opts.oauthClient;
     this.refreshCoordinator = new OAuthRefreshCoordinator<
@@ -196,7 +198,7 @@ export class AntigravityProvider extends WireFormatProvider<GoogleStreamState> {
         onRefresh: opts.onRefresh,
         formatPayload: (_tokens, derived) => ({
           accessToken: derived.accessToken,
-          refreshToken: derived.refreshKey ?? '',
+          refreshToken: derived.refreshKey ?? this.refreshToken ?? '',
           expiresAt: derived.expiresAt,
         }),
         projectTokens: (tokens) => ({
@@ -208,6 +210,7 @@ export class AntigravityProvider extends WireFormatProvider<GoogleStreamState> {
         }),
         applyTokens: (derived) => {
           this.access = derived.accessToken;
+          if (derived.refreshKey) this.refreshToken = derived.refreshKey;
         },
       },
     });
@@ -289,12 +292,14 @@ export class AntigravityProvider extends WireFormatProvider<GoogleStreamState> {
    */
   private ensureProject(signal: AbortSignal): Promise<void> {
     if (this.project) return Promise.resolve();
+    if (signal.aborted) {
+      return Promise.reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+    }
     if (!this.projectBootstrap) {
       this.projectBootstrap = (async () => {
         const result = await bootstrapAntigravityProject({
           accessToken: this.access,
           fetchImpl: this.fetchImpl,
-          signal,
         });
         if (result.ok) {
           this.project = result.project;
@@ -316,7 +321,27 @@ export class AntigravityProvider extends WireFormatProvider<GoogleStreamState> {
         throw err;
       });
     }
-    return this.projectBootstrap;
+    const pending = this.projectBootstrap;
+    return new Promise<void>((resolve, reject) => {
+      const onAbort = () => {
+        reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+      };
+      if (signal.aborted) {
+        onAbort();
+        return;
+      }
+      signal.addEventListener('abort', onAbort, { once: true });
+      void pending.then(
+        () => {
+          signal.removeEventListener('abort', onAbort);
+          resolve();
+        },
+        (err) => {
+          signal.removeEventListener('abort', onAbort);
+          reject(err);
+        },
+      );
+    });
   }
 
   /**

@@ -267,6 +267,7 @@ export class ProjectServerConnection {
     // An election already awaiting a socket must not spawn or retry after
     // explicit teardown; it captures this epoch before its first suspension.
     this.connectEpoch += 1;
+    this.connecting = null;
     this.socket = null;
     this.info = null;
     this.activity = null;
@@ -384,7 +385,7 @@ export class ProjectServerConnection {
     if (this.connecting) return this.connecting;
     this.transition('connecting');
     const epoch = this.connectEpoch;
-    this.connecting = this.connectWithElection(spawnIfMissing)
+    const attempt = this.connectWithElection(spawnIfMissing)
       .catch((error) => {
         // close() already published 'offline'; a stale election must not
         // overwrite that state with an error after teardown.
@@ -392,9 +393,10 @@ export class ProjectServerConnection {
         throw error;
       })
       .finally(() => {
-        this.connecting = null;
+        if (this.connecting === attempt) this.connecting = null;
       });
-    return this.connecting;
+    this.connecting = attempt;
+    return attempt;
   }
 
   private async connectWithElection(spawnIfMissing: boolean): Promise<void> {

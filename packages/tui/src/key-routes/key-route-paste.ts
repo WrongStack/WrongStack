@@ -31,11 +31,11 @@ export async function routePastePipeline(
     if (ctx.tryPickerKey(full, { ...EMPTY_KEY, paste: true }, false)) return;
     await ctx.commitPaste(full);
   };
-  // Unfocus sidebar before processing paste so the buffer receives focus.
-  if (state.sidebarFocused) {
-    dispatch({ type: 'toggleSidebarFocus' });
-  }
   if (explicitPaste) {
+    // Unfocus sidebar before processing paste so the buffer receives focus.
+    if (state.sidebarFocused) {
+      dispatch({ type: 'toggleSidebarFocus' });
+    }
     if (pasteFlushTimerRef.current) clearTimeout(pasteFlushTimerRef.current);
     pasteFlushTimerRef.current = null;
     pasteAccumRef.current = null;
@@ -44,6 +44,10 @@ export async function routePastePipeline(
   }
   const paste = feedPaste(pasteAccumRef.current, input);
   if (!paste) return false;
+  // Unfocus sidebar only once we know this event is actually part of a paste.
+  if (state.sidebarFocused) {
+    dispatch({ type: 'toggleSidebarFocus' });
+  }
   pasteAccumRef.current = paste.accum;
   if (pasteFlushTimerRef.current) clearTimeout(pasteFlushTimerRef.current);
   if (paste.error) {

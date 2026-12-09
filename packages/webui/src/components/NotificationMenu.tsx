@@ -11,7 +11,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { type MouseEvent, useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useAppTranslation } from '@/i18n';
 import { looseTranslate } from '@/i18n/loose-translate';
 import { cn } from '@/lib/utils';
@@ -62,14 +62,25 @@ function NotificationIcon({ variant }: { variant: NotificationVariant }) {
 }
 
 const itemActionClass =
-  'inline-flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors pointer-coarse:size-11';
+  'inline-flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors focus-visible:outline-ring pointer-coarse:size-11';
+
+function restoreNotificationFocus(control: HTMLElement, removesRow: boolean) {
+  if (document.activeElement !== control) return;
+  const row = control.closest<HTMLElement>('[role="menuitem"]');
+  if (!row) return;
+  const target = removesRow ? (row.nextElementSibling ?? row.previousElementSibling) : row;
+  if (target instanceof HTMLElement) target.focus();
+  else row.closest('[role="menu"]')?.querySelector('select')?.focus();
+}
 
 function NotificationItem({
   item,
+  unreadOnly,
   onMarkAsRead,
   onRemove,
 }: {
   item: AppNotification;
+  unreadOnly: boolean;
   onMarkAsRead: () => void;
   onRemove: () => void;
 }) {
@@ -79,20 +90,23 @@ function NotificationItem({
     [item.timestamp, t],
   );
   const dateFormatted = useMemo(() => new Date(item.timestamp).toLocaleString(), [item.timestamp]);
+  const markAsRead = (control: HTMLElement) => {
+    if (item.read) return;
+    restoreNotificationFocus(control, unreadOnly);
+    onMarkAsRead();
+  };
 
   return (
     <div
       role="menuitem"
       data-unread={!item.read}
       tabIndex={0}
-      onClick={() => {
-        if (!item.read) onMarkAsRead();
-      }}
+      onClick={(e) => markAsRead(e.currentTarget)}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          if (!item.read) onMarkAsRead();
+          markAsRead(e.currentTarget);
         }
       }}
       className={cn(
@@ -127,7 +141,7 @@ function NotificationItem({
               onClick={(e) => {
                 e.stopPropagation();
                 item.action?.onClick();
-                onMarkAsRead();
+                markAsRead(e.currentTarget);
               }}
               className="min-w-0 wrap-anywhere text-left font-medium text-primary hover:underline"
             >
@@ -143,7 +157,7 @@ function NotificationItem({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onMarkAsRead();
+              markAsRead(e.currentTarget);
             }}
             className={cn(itemActionClass, 'hover:bg-accent hover:text-foreground')}
             title={t('toasts:menu.markAsRead', { defaultValue: 'Mark as read' })}
@@ -157,12 +171,7 @@ function NotificationItem({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            if (document.activeElement === e.currentTarget) {
-              const row = e.currentTarget.closest<HTMLElement>('[role="menuitem"]');
-              const next = row?.nextElementSibling ?? row?.previousElementSibling;
-              if (next instanceof HTMLElement) next.focus();
-              else row?.closest('[role="menu"]')?.querySelector('select')?.focus();
-            }
+            restoreNotificationFocus(e.currentTarget, true);
             onRemove();
           }}
           className={cn(itemActionClass, 'hover:bg-destructive/10 hover:text-destructive')}
@@ -206,6 +215,8 @@ export function NotificationMenu({
   const setFilter = useNotificationStore((s) => s.setFilter);
 
   const [tab, setTab] = useState<'all' | 'unread'>('all');
+  const filterRef = useRef<HTMLSelectElement>(null);
+  const unreadDescriptionId = useId();
 
   const scopedNotifications = useMemo(
     () => notifications.filter((n) => matchesNotificationFilter(n, filter)),
@@ -223,16 +234,34 @@ export function NotificationMenu({
     return scopedNotifications;
   }, [scopedNotifications, tab]);
 
-  const handleMarkAllRead = useCallback(() => {
-    markAllAsRead();
-  }, [markAllAsRead]);
+  const handleMarkAllRead = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      if (document.activeElement === event.currentTarget) filterRef.current?.focus();
+      markAllAsRead();
+    },
+    [markAllAsRead],
+  );
 
-  const handleClearAll = useCallback(() => {
-    clearAll();
-  }, [clearAll]);
+  const handleClearAll = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      if (document.activeElement === event.currentTarget) filterRef.current?.focus();
+      clearAll();
+    },
+    [clearAll],
+  );
+  const title = t('toasts:menu.title', { defaultValue: 'Notifications' });
+  const unreadLabel =
+    unreadCount > 0
+      ? t('toasts:menu.unreadCount', { count: unreadCount, defaultValue: `${unreadCount} unread` })
+      : null;
 
   return (
     <DropdownMenu defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange}>
+      {unreadLabel && (
+        <span id={unreadDescriptionId} hidden>
+          {unreadLabel}
+        </span>
+      )}
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -241,12 +270,9 @@ export function NotificationMenu({
             'relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/70 bg-background/60 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground',
             unreadCount > 0 && 'text-foreground',
           )}
-          title={
-            unreadCount > 0
-              ? `${t('toasts:menu.title', { defaultValue: 'Notifications' })} (${unreadCount} ${t('toasts:menu.unreadCount', { count: unreadCount, defaultValue: `${unreadCount} unread` })})`
-              : t('toasts:menu.title', { defaultValue: 'Notifications' })
-          }
-          aria-label={t('toasts:menu.title', { defaultValue: 'Notifications' })}
+          title={unreadLabel ? `${title} (${unreadLabel})` : title}
+          aria-label={title}
+          aria-describedby={unreadLabel ? unreadDescriptionId : undefined}
         >
           {unreadCount > 0 ? (
             <BellRing className="h-3.5 w-3.5 text-primary" />
@@ -273,22 +299,20 @@ export function NotificationMenu({
         {/* Header */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3.5 py-2.5 bg-muted/30">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-xs text-foreground">
-              {t('toasts:menu.title', { defaultValue: 'Notifications' })}
-            </span>
+            <span className="font-semibold text-xs text-foreground">{title}</span>
             {unreadCount > 0 ? (
               <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-foreground tabular-nums">
-                {unreadCount} {t('toasts:menu.tabUnread', { defaultValue: 'Unread' }).toLowerCase()}
+                {unreadLabel}
               </span>
             ) : null}
           </div>
 
-          <div className="flex items-center gap-1 whitespace-nowrap">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
             <button
               type="button"
               disabled={!notifications.some((n) => !n.read)}
               onClick={handleMarkAllRead}
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground disabled:opacity-40 disabled:pointer-events-none"
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-ring disabled:opacity-40 disabled:pointer-events-none pointer-coarse:min-h-11"
               title={t('toasts:menu.markAllRead', { defaultValue: 'Mark all as read' })}
             >
               <CheckCheck className="h-3.5 w-3.5" />
@@ -299,7 +323,7 @@ export function NotificationMenu({
               type="button"
               disabled={notifications.length === 0}
               onClick={handleClearAll}
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-40 disabled:pointer-events-none"
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-ring disabled:opacity-40 disabled:pointer-events-none pointer-coarse:min-h-11"
               title={t('toasts:menu.clearAll', { defaultValue: 'Clear all' })}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -313,10 +337,11 @@ export function NotificationMenu({
             {t('toasts:menu.filterType', { defaultValue: 'Show' })}
           </span>
           <select
+            ref={filterRef}
             aria-label={t('toasts:menu.filterType', { defaultValue: 'Show' })}
             value={filter}
             onChange={(event) => setFilter(event.target.value as NotificationFilter)}
-            className="min-w-0 flex-1 rounded-md border border-border/70 bg-card px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="min-w-0 flex-1 rounded-md border border-border/70 bg-card px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50 pointer-coarse:min-h-11"
           >
             <option value="important">
               {t('toasts:menu.filterImportant', { defaultValue: 'Warnings and errors' })}
@@ -352,7 +377,7 @@ export function NotificationMenu({
             aria-pressed={tab === 'all'}
             onClick={() => setTab('all')}
             className={cn(
-              'flex-1 rounded-md px-2.5 py-1 text-center font-medium transition-all',
+              'flex-1 rounded-md px-2.5 py-1 text-center font-medium transition-all focus-visible:outline-ring pointer-coarse:min-h-11',
               tab === 'all'
                 ? 'bg-accent text-accent-foreground shadow-xs'
                 : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
@@ -365,7 +390,7 @@ export function NotificationMenu({
             aria-pressed={tab === 'unread'}
             onClick={() => setTab('unread')}
             className={cn(
-              'flex-1 rounded-md px-2.5 py-1 text-center font-medium transition-all',
+              'flex-1 rounded-md px-2.5 py-1 text-center font-medium transition-all focus-visible:outline-ring pointer-coarse:min-h-11',
               tab === 'unread'
                 ? 'bg-accent text-accent-foreground shadow-xs'
                 : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
@@ -412,6 +437,7 @@ export function NotificationMenu({
               <NotificationItem
                 key={item.id}
                 item={item}
+                unreadOnly={tab === 'unread'}
                 onMarkAsRead={() => markAsRead(item.id)}
                 onRemove={() => removeNotification(item.id)}
               />

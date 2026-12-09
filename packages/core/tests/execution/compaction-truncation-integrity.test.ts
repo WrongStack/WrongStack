@@ -101,6 +101,58 @@ describe('compaction cuts never split a surrogate pair', () => {
     expect(result.droppedMessages).toBe(2);
   });
 
+  it('emergency trim refuses a tool_result receipt that would grow the block', () => {
+    // Site 3, the tool_result sibling of the guard above: elideMessageToolIo
+    // wrote summarizeToolResultElision's receipt unconditionally. A path-dense
+    // error listing summarizes to more tokens than it replaced (five path hints
+    // + an error line + an excerpt), so the last-resort overflow path counted it
+    // as a trim while making the prompt bigger. The receipt must be strictly
+    // smaller or not written at all.
+    const pathDense = [
+      'build error: compilation stopped',
+      ...Array.from(
+        { length: 5 },
+        (_, i) => `src/generated/module${i}/${'a'.repeat(150)}/deep-file-${i}.ts`,
+      ),
+      'prefix '.repeat(40),
+    ].join('\n');
+    const messages: Message[] = [
+      {
+        role: 'user',
+        content: [{ type: 'tool_result', tool_use_id: 'grow-r', name: 'bash', content: pathDense }],
+      } as Message,
+      { role: 'user', content: 'recent' } as Message,
+    ];
+
+    const result = enforceHardBudget(messages, 1, { preserveK: 1 });
+    const wire = JSON.stringify(result.messages);
+
+    expect(result.trimmedBlocks).toBe(0);
+    expect(wire).not.toContain('elided: ~');
+  });
+
+  it('emergency trim still shrinks a tool_result that really does compress', () => {
+    // Control: refusing a growing receipt must not disable the overflow path
+    // for results that actually compress.
+    const messages: Message[] = [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'tool_result',
+            tool_use_id: 'shrink-r',
+            name: 'bash',
+            content: 'src/some/file.ts\n'.repeat(500),
+          },
+        ],
+      } as Message,
+      { role: 'user', content: 'recent' } as Message,
+    ];
+
+    const result = enforceHardBudget(messages, 200, { preserveK: 1 });
+    expect(result.trimmedBlocks).toBeGreaterThan(0);
+  });
+
   it('emergency trim still shrinks a tool_use input that really does compress', () => {
     // Control for the guard above: refusing a growing receipt must not disable the
     // overflow path for inputs that actually compress.

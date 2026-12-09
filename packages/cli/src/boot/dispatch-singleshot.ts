@@ -157,10 +157,23 @@ export async function runSingleShotDispatch(ctx: SingleShotDispatchContext): Pro
 
   const ctrl = new AbortController();
   const onSignal = () => ctrl.abort();
-  process.on('SIGINT', onSignal);
-  process.on('SIGTERM', onSignal);
   const interrupt = ctx.interruptController;
   const previousAbortLeader = interrupt?.abortLeader;
+  let budget: SingleShotBudget | undefined;
+  let stopStream: (() => void) | undefined;
+  let stopUsage: (() => void) | undefined;
+  let startedAt: number;
+  let before: ReturnType<typeof tokenCounter.total>;
+  let costBefore: number;
+  let accountedInput = 0;
+  let accountedOutput = 0;
+  let unknownPrice = false;
+  let observedPrice = false;
+  let result: RunResult;
+  let schema: JSONSchema | undefined;
+  let structured: StructuredCheck | undefined;
+  process.on('SIGINT', onSignal);
+  process.on('SIGTERM', onSignal);
   if (interrupt !== undefined) {
     interrupt.abortLeader = () => {
       if (ctrl.signal.aborted) return false;
@@ -168,59 +181,51 @@ export async function runSingleShotDispatch(ctx: SingleShotDispatchContext): Pro
       return true;
     };
   }
-  let budget: SingleShotBudget | undefined;
-  if (limitUsd !== undefined && ctx.events) {
-    budget = watchSingleShotBudget({
-      limitUsd,
-      tokenCounter,
-      events: ctx.events,
-      onExceeded: () => ctrl.abort(),
-    });
-  }
-  let stopStream: (() => void) | undefined;
-  if (format === 'stream-json') {
-    writeOut(
-      streamJsonInit({
-        sessionId: agent.ctx?.session?.id ?? null,
-        provider: agent.ctx?.provider?.id ?? null,
-        model: agent.ctx?.model ?? null,
-        cwd: agent.ctx?.cwd ?? process.cwd(),
-        tools: providerToolNames(agent),
-      }),
-    );
-    if (ctx.events) {
-      stopStream = startStreamJson({
+  try {
+    if (limitUsd !== undefined && ctx.events) {
+      budget = watchSingleShotBudget({
+        limitUsd,
+        tokenCounter,
         events: ctx.events,
-        write: (line) => writeOut(line),
-        includePartialMessages: flags['include-partial-messages'] === true,
+        onExceeded: () => ctrl.abort(),
       });
     }
-  }
-  const startedAt = Date.now();
-  const before = tokenCounter.total();
-  const costBefore = tokenCounter.estimateCost().total;
-  let accountedInput = 0;
-  let accountedOutput = 0;
-  let unknownPrice = false;
-  let observedPrice = false;
-  const stopUsage = ctx.events?.on('token.accounted', (event) => {
-    if (event.sessionId !== agent.ctx?.session?.id) return;
-    const delta = event.deltaUsage;
-    if (!delta) return;
-    accountedInput += delta.input;
-    accountedOutput += delta.output;
-    if (event.deltaCost) observedPrice = true;
-    else if (delta.input || delta.output || delta.cacheRead || delta.cacheWrite)
-      unknownPrice = true;
-  });
-  // `--json-schema`, normalized to inline JSON at boot.
-  const schema =
-    typeof flags['json-schema'] === 'string'
-      ? (JSON.parse(flags['json-schema']) as JSONSchema)
-      : undefined;
-  let result: RunResult;
-  let structured: StructuredCheck | undefined;
-  try {
+    if (format === 'stream-json') {
+      writeOut(
+        streamJsonInit({
+          sessionId: agent.ctx?.session?.id ?? null,
+          provider: agent.ctx?.provider?.id ?? null,
+          model: agent.ctx?.model ?? null,
+          cwd: agent.ctx?.cwd ?? process.cwd(),
+          tools: providerToolNames(agent),
+        }),
+      );
+      if (ctx.events) {
+        stopStream = startStreamJson({
+          events: ctx.events,
+          write: (line) => writeOut(line),
+          includePartialMessages: flags['include-partial-messages'] === true,
+        });
+      }
+    }
+    startedAt = Date.now();
+    before = tokenCounter.total();
+    costBefore = tokenCounter.estimateCost().total;
+    stopUsage = ctx.events?.on('token.accounted', (event) => {
+      if (event.sessionId !== agent.ctx?.session?.id) return;
+      const delta = event.deltaUsage;
+      if (!delta) return;
+      accountedInput += delta.input;
+      accountedOutput += delta.output;
+      if (event.deltaCost) observedPrice = true;
+      else if (delta.input || delta.output || delta.cacheRead || delta.cacheWrite)
+        unknownPrice = true;
+    });
+    // `--json-schema`, normalized to inline JSON at boot.
+    schema =
+      typeof flags['json-schema'] === 'string'
+        ? (JSON.parse(flags['json-schema']) as JSONSchema)
+        : undefined;
     result = await agent.run(schema ? withSchemaInstruction(query, schema) : query, {
       signal: ctrl.signal,
       inputOrigin: 'user',

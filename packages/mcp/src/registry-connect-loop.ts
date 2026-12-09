@@ -421,8 +421,18 @@ export async function attemptConnectSlot(
             : `MCP server "${slot.cfg.name}" connect exhausted after ${MAX_ATTEMPTS} attempts`,
           err,
         );
+        if (slot.client) {
+          const prior = slot.client;
+          const priorDisconnect = slot.onDisconnect;
+          prior.removeExitListener(ctx.onChildExit);
+          if (priorDisconnect) prior.removeDisconnectListener(priorDisconnect);
+          prior.removeToolsChangedListener(ctx.onToolsChanged);
+          ctx.removeCatalogListeners(prior);
+          slot.client = undefined;
+          slot.onDisconnect = undefined;
+          prior.close().catch(() => {});
+        }
         slot.state = 'failed';
-        slot.client = undefined;
         if (slot.reconnectTimer) {
           clearTimeout(slot.reconnectTimer);
           slot.reconnectTimer = undefined;

@@ -412,6 +412,11 @@
       "fingerprint": "f613828b68af42bb"
     },
     {
+      "file": "packages/persistence/tests/ipc-endpoint-child-env.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "e05332288366c098"
+    },
+    {
       "file": "packages/persistence/tests/project-endpoint.test.ts",
       "kind": "conditional-skip",
       "fingerprint": "131cca6e516ac699"
@@ -1219,7 +1224,7 @@
     {
       "file": "packages/webui-server/tests/wrongtrace-webui-gate.test.ts",
       "kind": "skipIf",
-      "fingerprint": "dfcfaa2f1bf75b6f"
+      "fingerprint": "a996d493b79293f9"
     },
     {
       "file": "packages/worktree/tests/windows-drive-case.test.ts",

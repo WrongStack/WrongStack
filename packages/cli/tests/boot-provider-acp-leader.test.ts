@@ -4,7 +4,21 @@
  * no key, so the catalog checks would otherwise send the user to the picker.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { validateSavedProviderModel } from '../src/boot-provider-selection.js';
+import {
+  isAcpLeaderConfigured,
+  validateSavedProviderModel,
+} from '../src/boot-provider-selection.js';
+
+describe('isAcpLeaderConfigured', () => {
+  it('is true for an ACP agent as leader, with no account or subscription', () => {
+    expect(isAcpLeaderConfigured({ provider: 'acp', model: 'claude-code' })).toBe(true);
+  });
+
+  it('is false for any other provider, or an ACP leader without a model', () => {
+    expect(isAcpLeaderConfigured({ provider: 'anthropic', model: 'x' })).toBe(false);
+    expect(isAcpLeaderConfigured({ provider: 'acp', model: '' })).toBe(false);
+  });
+});
 
 describe('validateSavedProviderModel', () => {
   it('accepts a saved ACP leader without consulting the catalog', async () => {

@@ -40,6 +40,7 @@ export interface ACPSessionOpContext {
     method: string,
     params: unknown,
     timeoutMs?: number,
+    adoptSession?: boolean,
   ) => Promise<unknown>;
   setSessionId: (id: SessionId | null) => void;
   setCurrentMode?: (id: string) => void;
@@ -214,11 +215,17 @@ export async function executeForkSession(
 
   const servers = filterMcpServers(ctx.agentCapabilities, mcpServers ?? ctx.opts.mcpServers);
   const id = ctx.allocId();
-  const result = await ctx.sendRequest(id, 'session/fork', {
-    sessionId: sourceSessionId,
-    cwd: cwd ?? ctx.opts.cwd ?? ctx.opts.projectRoot,
-    ...(servers.length > 0 ? { mcpServers: servers } : {}),
-  });
+  const result = await ctx.sendRequest(
+    id,
+    'session/fork',
+    {
+      sessionId: sourceSessionId,
+      cwd: cwd ?? ctx.opts.cwd ?? ctx.opts.projectRoot,
+      ...(servers.length > 0 ? { mcpServers: servers } : {}),
+    },
+    undefined,
+    false,
+  );
   if (isJsonRpcError(result)) {
     throw new ACPSessionError('prompt_failed', `session/fork failed: ${result.message}`, result);
   }

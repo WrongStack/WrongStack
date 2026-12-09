@@ -23,6 +23,7 @@
  * @module ipc-endpoint-secret
  */
 import { createHash, randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -54,6 +55,45 @@ function readSecret(file: string): string | null | undefined {
 
 const PERMANENT_CREATE_CODES = new Set(['EACCES', 'EPERM', 'EROFS', 'ENOENT', 'ENOTDIR', 'EISDIR']);
 
+/** Bound for the synchronous ACL call on the create path. */
+const IPC_SECRET_ICACLS_TIMEOUT_MS = 10_000;
+
+/**
+ * Windows: drop inherited ACEs and grant the current user alone, so an
+ * unrelated local account cannot read this state.
+ *
+ * `mode: 0o600`/`0o700` at create only sets the read-only bit on Windows, so
+ * without this the secret inherits its parent's ACEs. The secret exists so
+ * another local user cannot compute the endpoint name; leaving it readable by
+ * them would defeat exactly that. Explicit ACEs on the parent (a sandbox
+ * group granted `(RX)` directly, not by inheritance) survive an
+ * inheritance-only reset on the child, which is why the directory is reset
+ * too. Synchronous because `createSecret` is (it runs on the startup path),
+ * and best-effort: an environment without `icacls`, or a sandboxed daemon
+ * running as another identity, must still get a usable secret.
+ */
+function restrictOwnerOnlySync(target: string, isDir: boolean): void {
+  if (process.platform !== 'win32') return;
+  try {
+    const user = process.env['USERNAME'] ?? os.userInfo().username;
+    const systemRoot = process.env['SystemRoot'] ?? process.env['windir'];
+    if (!user || !systemRoot) return;
+    const grant = isDir ? `${user}:(OI)(CI)(F)` : `${user}:(F)`;
+    execFileSync(
+      path.join(systemRoot, 'System32', 'icacls.exe'),
+      [target, '/inheritance:r', '/grant:r', grant],
+      {
+        env: { SystemRoot: systemRoot },
+        windowsHide: true,
+        stdio: 'ignore',
+        timeout: IPC_SECRET_ICACLS_TIMEOUT_MS,
+      },
+    );
+  } catch {
+    // Best effort: the mode-restricted parent directory remains the first line of defence.
+  }
+}
+
 /**
  * Create the secret once, race-free across processes: write a private temp
  * file, then hard-link it into place. `link` fails with EEXIST when another
@@ -64,6 +104,14 @@ const PERMANENT_CREATE_CODES = new Set(['EACCES', 'EPERM', 'EROFS', 'ENOENT', 'E
 function createSecret(file: string): string | null | undefined {
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    // The mkdir is a no-op when the directory exists, so force the owner-only
+    // mode: an inherited wider mode would undo the file ACL below.
+    try {
+      fs.chmodSync(path.dirname(file), 0o700);
+    } catch {
+      // Filesystems that reject chmod keep the ACL as the boundary.
+    }
+    restrictOwnerOnlySync(path.dirname(file), true);
     const tmp = `${file}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
     const fd = fs.openSync(tmp, 'wx', 0o600);
     try {
@@ -90,6 +138,9 @@ function createSecret(file: string): string | null | undefined {
     const code = (err as NodeJS.ErrnoException | undefined)?.code;
     return code !== undefined && PERMANENT_CREATE_CODES.has(code) ? null : undefined;
   }
+  // The file now exists (created here, or linked by a winner); make it owner-only
+  // on Windows after the hard link so both paths are covered.
+  restrictOwnerOnlySync(file, false);
   return readSecret(file);
 }
 

@@ -449,30 +449,32 @@ export class HookRunner {
     };
     bySession.set(sessionKey, state);
     void (async () => {
-      let next: { payload: HookInput; env: HookRunEnv; sessionKey: string } | null = {
-        payload,
-        env,
-        sessionKey,
-      };
-      while (next !== null) {
-        try {
-          const outcome = await this.invoke(entry, next.payload, next.env);
-          const text = outcome?.additionalContext;
-          if (typeof text === 'string' && text.length > 0) {
-            this.bufferBackgroundContextForKey(next.sessionKey, text);
+      try {
+        let next: { payload: HookInput; env: HookRunEnv; sessionKey: string } | null = {
+          payload,
+          env,
+          sessionKey,
+        };
+        while (next !== null) {
+          try {
+            const outcome = await this.invoke(entry, next.payload, next.env);
+            const text = outcome?.additionalContext;
+            if (typeof text === 'string' && text.length > 0) {
+              this.bufferBackgroundContextForKey(next.sessionKey, text);
+            }
+          } catch {
+            // Background hooks are explicitly fail-open.
           }
-        } catch {
-          // Background hooks are explicitly fail-open.
+          next = state.pending;
+          state.pending = null;
         }
-        next = state.pending;
-        state.pending = null;
+      } finally {
+        bySession.delete(sessionKey);
+        if (bySession.size === 0 && this.backgroundRuns.get(entry) === bySession) {
+          this.backgroundRuns.delete(entry);
+        }
       }
-    })().finally(() => {
-      bySession.delete(sessionKey);
-      if (bySession.size === 0 && this.backgroundRuns.get(entry) === bySession) {
-        this.backgroundRuns.delete(entry);
-      }
-    });
+    })();
   }
 
   private async invoke(

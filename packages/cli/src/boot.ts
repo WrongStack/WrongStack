@@ -3,13 +3,7 @@ import * as path from 'node:path';
 import type { Config, ModelsRegistry, SecretVault } from '@wrongstack/contracts/types';
 import { DefaultLogger } from '@wrongstack/core/infrastructure';
 import { DefaultModelsRegistry, startCatalog } from '@wrongstack/core/models';
-import {
-  color,
-  isStdinTTY,
-  toErrorMessage,
-  type WstackPaths,
-  writeErr,
-} from '@wrongstack/core/utils';
+import { isStdinTTY, toErrorMessage, type WstackPaths, writeErr } from '@wrongstack/core/utils';
 import { parseArgs } from './arg-parser.js';
 import { resolveAppendedSystemPrompt } from './boot/append-system-prompt.js';
 import { discoverAndMergeProviders } from './boot/auto-discover-providers.js';
@@ -30,9 +24,11 @@ import {
 } from './boot/tool-restriction-flags.js';
 import { bootConfig } from './boot-config.js';
 import { applyBootLaunchChoices } from './boot-launch-choices.js';
+import { wstackPathWarning } from './boot-path-warning.js';
 import { resolveBootProviderModel } from './boot-provider-gate.js';
 import {
   checkGitInCwd,
+  HOME_DIRECTORY_GUARD_MESSAGE,
   isHomeDirectory,
   resolveBundledOverlayFile,
 } from './boot-provider-selection.js';
@@ -347,13 +343,16 @@ export async function boot(argv: string[]): Promise<BootContext | number> {
   // dispatched above and are not affected; this guard covers only session
   // launches (interactive, --webui, --no-interactive, quick, single-shot).
   if (isHomeDirectory(cwd, userHome)) {
-    writeErr(
-      `\n  ${color.red(color.bold('⚠ This is not a working directory.'))}\n` +
-        `  ${color.red('Please open wstack in a project folder.')}\n\n`,
-    );
+    writeErr(HOME_DIRECTORY_GUARD_MESSAGE);
     await reader.close();
     return 1;
   }
+
+  // The binary is installed but its directory is missing from PATH: editors,
+  // ACP clients and MCP bridges start `wstack` by name and would fail with a
+  // bare ENOENT. Warn once and keep going — this process already runs.
+  const pathWarning = wstackPathWarning({ execPath: process.execPath });
+  if (pathWarning) writeErr(`${pathWarning}\n\n`);
 
   // Background update check is handled in preflight.ts → applyPrintUpdateNotice(),
   // which has a 2-second timeout and prints the "Update available" notice.

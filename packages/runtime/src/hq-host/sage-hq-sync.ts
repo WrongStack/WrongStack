@@ -102,9 +102,13 @@ export function createSageHqSync(
     }
   };
 
-  const refresh = (): Promise<void> => {
+  let rerunRequested = false;
+  const refresh = (requestAnotherPass = false): Promise<void> => {
     if (stopped || !publisher.connected) return Promise.resolve();
-    if (running) return running;
+    if (running) {
+      if (requestAnotherPass) rerunRequested = true;
+      return running;
+    }
     running = synchronize()
       .then(() => {
         lastFailure = undefined;
@@ -120,6 +124,11 @@ export function createSageHqSync(
       })
       .finally(() => {
         running = undefined;
+        // Start queued work before releasing waiters of the previous pass.
+        // A refresh immediately after that pass can then join the new one.
+        if (!rerunRequested) return;
+        rerunRequested = false;
+        void refresh();
       });
     return running;
   };
@@ -129,7 +138,7 @@ export function createSageHqSync(
     acknowledged.clear();
     sent.clear();
     lastScanVersion = undefined;
-    void refresh();
+    void refresh(true);
   });
   const timer = setInterval(() => void refresh(), 3_000);
   timer.unref?.();
@@ -141,9 +150,10 @@ export function createSageHqSync(
         const pending = remote.get(r.id);
         if (!pending || compareHqSageRecords(r, pending) > 0) remote.set(r.id, r);
       }
-      await refresh();
+      await refresh(true);
+      await running;
     },
-    refresh,
+    refresh: () => refresh(),
     stop(): void {
       stopped = true;
       controller.abort();

@@ -8,7 +8,7 @@ import { EventBus } from '@wrongstack/contracts/kernel/events';
 import type { TaskResult } from '@wrongstack/contracts/types/multi-agent';
 import type { Agent, RunResult } from '@wrongstack/core/agent';
 import { SEALED_AGENT_META_KEY } from '@wrongstack/core/agent';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { makeAgentSubagentRunner } from '../src/agent-subagent-runner.js';
 import { DirectorTaskRegistry } from '../src/director/director-task-registry.js';
 import { DefaultMultiAgentCoordinator } from '../src/multi-agent-coordinator.js';
@@ -241,7 +241,13 @@ describe('sealed subagent', () => {
     expect((await orphanDone).status).toBe('stopped');
   });
 
-  it('locks preempt ceiling on sealed companions at 85% timeoutMs instead of busy-spinning a 25ms timer', async () => {
+  it('locks preempt ceiling on sealed companions at 85% timeoutMs instead of busy-spinning a 25ms timer', async ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     let releaseProbe!: () => void;
     const probeGate = new Promise<void>((resolve) => {
       releaseProbe = resolve;
@@ -260,8 +266,8 @@ describe('sealed subagent', () => {
       { hostOwned: true },
     );
 
-    // Wait past 85% of 200ms (170ms) and release before 200ms wall deadline.
-    await new Promise((resolve) => setTimeout(resolve, 180));
+    // Cross the 170ms watchdog before releasing the task below its 200ms deadline.
+    await vi.advanceTimersByTimeAsync(180);
     releaseProbe();
     expect((await done).status).toBe('success');
   });

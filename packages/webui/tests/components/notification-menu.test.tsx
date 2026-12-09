@@ -187,10 +187,13 @@ describe('NotificationMenu Component', () => {
     const markAllBtn = screen.getByTitle('Mark all as read') as HTMLButtonElement;
     expect(markAllBtn.disabled).toBe(false);
 
+    markAllBtn.focus();
     fireEvent.click(markAllBtn);
 
     expect(useNotificationStore.getState().notifications.every((n) => n.read)).toBe(true);
     expect(screen.queryByTestId('notification-badge')).toBeNull();
+    expect(markAllBtn.disabled).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Show' }));
   });
 
   it('allows clearing all notifications from the menu header', () => {
@@ -201,10 +204,13 @@ describe('NotificationMenu Component', () => {
     const clearAllBtn = screen.getByTitle('Clear all') as HTMLButtonElement;
     expect(clearAllBtn.disabled).toBe(false);
 
+    clearAllBtn.focus();
     fireEvent.click(clearAllBtn);
 
     expect(useNotificationStore.getState().notifications).toHaveLength(0);
     expect(screen.getByText('No notifications')).not.toBeNull();
+    expect(clearAllBtn.disabled).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Show' }));
   });
 
   it('filters notifications when switching between All and Unread tabs', () => {
@@ -300,6 +306,39 @@ describe('NotificationMenu Component', () => {
 
     const item = useNotificationStore.getState().notifications.find((n) => n.id === id);
     expect(item?.read).toBe(true);
+  });
+
+  it('keeps focus on the row when its mark-as-read button disappears', () => {
+    toast.error('Network unavailable');
+    render(<NotificationMenu defaultOpen />);
+
+    const row = screen.getByRole('menuitem', { name: /Network unavailable/ });
+    const markAsRead = within(row).getByRole('button', { name: 'Mark as read' });
+    markAsRead.focus();
+    expect(document.activeElement).toBe(markAsRead);
+    fireEvent.click(markAsRead);
+
+    expect(within(row).queryByRole('button', { name: 'Mark as read' })).toBeNull();
+    expect(document.activeElement).toBe(row);
+  });
+
+  it('moves focus through the unread list and back to the filter when it empties', () => {
+    toast.error('Network unavailable');
+    toast.warn('Connection slow');
+    render(<NotificationMenu defaultOpen />);
+    fireEvent.click(screen.getByRole('button', { name: 'Unread (2)' }));
+
+    const first = screen.getByRole('menuitem', { name: /Connection slow/ });
+    const remaining = screen.getByRole('menuitem', { name: /Network unavailable/ });
+    first.focus();
+    fireEvent.keyDown(first, { key: 'Enter' });
+
+    expect(first.isConnected).toBe(false);
+    expect(document.activeElement).toBe(remaining);
+    fireEvent.keyDown(remaining, { key: ' ' });
+
+    expect(remaining.isConnected).toBe(false);
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Show' }));
   });
 
   it('removes a single notification when clicking remove button', () => {

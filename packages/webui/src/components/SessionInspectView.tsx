@@ -250,7 +250,7 @@ export function SessionInspectView() {
     );
   }
 
-  if (!payload) return null;
+  if (!payload || payload.id !== inspectSessionId) return null;
 
   // ═══════════ DATA ══════════════════════════════════════════════════
   const badge = outcomeBadge(payload.outcome, t);

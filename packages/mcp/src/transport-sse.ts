@@ -415,6 +415,7 @@ export class SSETransport extends BaseHTTPTransport {
     timeoutMs: number,
     opts?: { signal?: AbortSignal | undefined },
   ): Promise<JsonRpcResult> {
+    if (opts?.signal?.aborted) throw makeAbortError(method);
     const id = this.genId();
     const isNotification = method.startsWith('notifications/');
     const body = encodeJsonRpcMessage(id, method, params);

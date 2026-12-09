@@ -40,7 +40,10 @@ export function createPolicySandboxApprover(
         { tool: call.tool, reason: decision.reason, missing: decision.missing },
         ctx,
       );
-      return { granted: result.permission === 'allow', decidedBy: `policy:${result.permission}` };
+      return {
+        granted: result.permission === 'auto' || result.permission === 'allow',
+        decidedBy: `policy:${result.permission}`,
+      };
     } catch (error) {
       // String(error), not the `instanceof Error ? .message : String()` form —
       // that expression is a security-ratchet pattern and must not spread.

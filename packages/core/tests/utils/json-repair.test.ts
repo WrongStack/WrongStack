@@ -209,4 +209,15 @@ describe('completePartialObject', () => {
     expect(JSON.parse(completePartialObject('{"b":'))).toEqual({ b: null });
     expect(JSON.parse(completePartialObject('{"a": 1, "b":'))).toEqual({ a: 1, b: null });
   });
+
+  it('drops a repeated key whose STRING value was cut instead of closing over the complete field', () => {
+    // The key and its colon are complete; only the string value was truncated.
+    // Closing it with `"` invents a value that wins in JSON.parse and erases the
+    // earlier, complete member — the same harm the null-completion branches above avoid.
+    expect(JSON.parse(completePartialObject('{"a":"s p","a":"'))).toEqual({ a: 's p' });
+    expect(JSON.parse(completePartialObject('{"a":"s p","a":"x'))).toEqual({ a: 's p' });
+    expect(JSON.parse(completePartialObject('{"a":"s p","a":"x\\'))).toEqual({ a: 's p' });
+    // A NEW key with a truncated string value still completes normally.
+    expect(JSON.parse(completePartialObject('{"a":1,"b":"x'))).toEqual({ a: 1, b: 'x' });
+  });
 });

@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.5',
-  title: 'Export HTML in the WebUI & 1.8.4 fixes',
+  version: '1.8.6',
+  title: 'Plugin updates in the WebUI and broader Desktop localization',
   summary:
-    'Download a session report from the WebUI with one click, keep provider keys out of the Tailscale check, and keep Esc visible in the TUI sign-in panel. Also includes an audit round of MCP, ACP permission, worktree, Loom and WebUI shutdown fixes, and everything from 1.8.4.',
+    'Check for managed plugin updates and read changelogs in the WebUI. Desktop adds localized window and terminal controls, and this update also improves session export, ACP, MCP, and project service reliability.',
   socialDescription:
-    'WrongStack 1.8.5 adds a one-click HTML export in the WebUI session inspector and fixes the 1.8.4 release gate: a filtered Tailscale environment and a visible Esc in the TUI sign-in panel.',
+    'WrongStack 1.8.6 adds WebUI plugin updates and changelogs, expands Desktop localization, and improves session and runtime reliability.',
   cards: [
     {
-      title: 'Export HTML in the WebUI',
-      body: 'Download the self-contained session report from the session inspector, with its searchable timeline and collapsible tool cards.',
+      title: 'Managed plugin updates',
+      body: 'Check for updates, review available versions, and read changelogs from WebUI Settings.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.5 notes',
+      linkLabel: 'Read 1.8.6 notes',
     },
     {
-      title: 'Modern MCP',
-      body: 'Choose strict modern negotiation and set a per-server time limit before slow calls move into the background.',
+      title: 'Desktop in nine languages',
+      body: 'Use localized window controls, pane layout, plugin panels, and the terminal dock.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'Plugin updates',
-      body: 'Update managed plugins from the CLI and see what changed between the installed and newer versions.',
+      title: 'Session and runtime reliability',
+      body: 'Export the selected session and keep project services connected while switching sessions or reconnecting.',
       href: '/changelog',
       linkLabel: 'Explore the release',
     },

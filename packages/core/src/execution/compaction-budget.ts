@@ -81,12 +81,18 @@ export function elideMessageToolIo(m: Message): { message: Message; trimmed: num
     if (b.type === 'tool_result' && !isElidedResultContent(b.content)) {
       const tokens = estimateToolResultTokens(b.content);
       if (tokens < EMERGENCY_MIN_TRIM_TOKENS) continue;
+      const summary = summarizeToolResultElision(b, tokens);
+      // Same rule as the tool_use branch below and as every other elision
+      // writer: the receipt only exists to shrink the block. A path-dense
+      // listing can summarize to a LONGER receipt (path hints + error line +
+      // excerpt), which would report a trim while adding to the overflow.
+      if (estimateToolResultTokens(summary) >= tokens) continue;
       newContent ??= m.content.slice();
       newContent[j] = {
         type: 'tool_result',
         tool_use_id: b.tool_use_id,
         ...(b.name !== undefined && { name: b.name }),
-        content: summarizeToolResultElision(b, tokens),
+        content: summary,
         is_error: b.is_error,
       };
       trimmed++;

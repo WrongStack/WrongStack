@@ -25,6 +25,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const fetchHq = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>();
+const originalScrollTo = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollTo');
 
 function commandRequests(): unknown[] {
   return fetchHq.mock.calls
@@ -58,6 +59,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  if (originalScrollTo === undefined) Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo');
+  else Object.defineProperty(HTMLElement.prototype, 'scrollTo', originalScrollTo);
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -259,6 +263,11 @@ describe('Console', () => {
     navigation.pathname = '/console';
     navigation.params = new URLSearchParams('session=session-1&agent=reviewer');
     useHqStore.setState({ snapshot: controlSnapshot() });
+    // Virtua scrolls to the latest receipt. jsdom has no element scroll method.
+    Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
+      configurable: true,
+      value: vi.fn(),
+    });
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -439,6 +448,7 @@ describe('Console', () => {
   });
 
   it('queues an interrupt for only the confirmed leader and fleet routes', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
     navigation.params = new URLSearchParams('session=session-1&agent=leader');
     let command = 0;
     fetchHq.mockImplementation(async (path) => {
@@ -462,6 +472,7 @@ describe('Console', () => {
     expect(
       await screen.findByText('Interrupt queued for the leader and every subagent.'),
     ).toBeVisible();
+    await act(async () => vi.advanceTimersToNextFrame());
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(commandRequests()).toEqual(
       ['leader', 'fleet'].map((target) => ({

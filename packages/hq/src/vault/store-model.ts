@@ -390,7 +390,17 @@ export class HqVaultFileIO {
       const buf = Buffer.alloc(size - start);
       await handle.read(buf, 0, buf.length, start);
       const lines = buf.toString('utf8').split('\n');
-      if (start > 0) lines.shift(); // a partial first line
+      // Drop the first line only when the window started INSIDE one. Every
+      // record ends with '\n', so when the byte BEFORE the window is that
+      // newline the first line here is complete; shifting it unconditionally
+      // lost the oldest entry the caller asked for whenever the window filled
+      // the limit exactly. (buf[0] is the first byte of the next record, not
+      // the terminator, so the boundary has to be read from start - 1.)
+      if (start > 0) {
+        const before = Buffer.alloc(1);
+        await handle.read(before, 0, 1, start - 1);
+        if (before[0] !== 0x0a) lines.shift();
+      }
       const out: HqVaultAuditEntry[] = [];
       for (let i = lines.length - 1; i >= 0 && out.length < limit; i--) {
         const line = lines[i]!.trim();

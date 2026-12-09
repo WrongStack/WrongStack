@@ -84,6 +84,20 @@ function toFiniteNumber(value: number): number {
 // Plugin
 // ---------------------------------------------------------------------------
 
+let setupGeneration = 0;
+const eventUnsubscribes: Array<() => void> = [];
+
+function clearEventListeners(): void {
+  while (eventUnsubscribes.length > 0) {
+    const off = eventUnsubscribes.pop();
+    try {
+      off?.();
+    } catch {
+      // best-effort
+    }
+  }
+}
+
 const plugin: Plugin = {
   name: 'cost-tracker',
   version: '0.1.0',
@@ -136,6 +150,8 @@ const plugin: Plugin = {
   },
 
   async setup(api) {
+    const gen = ++setupGeneration;
+    clearEventListeners();
     // Idempotent re-init: clear any overrides that survived a previous
     // teardown, then apply the user-supplied ones. Mirroring the
     // template-engine / git-autocommit / cron / file-watcher pattern.
@@ -167,6 +183,7 @@ const plugin: Plugin = {
     // wait; see hydrateRegistryPricing). Guarded here so a host without a
     // registry keeps setup() free of any await.
     if (api.modelsRegistry) await hydrateRegistryPricing(api);
+    if (gen !== setupGeneration) return;
 
     // Track token usage per request across the response pipeline
     const sessionCost: SessionCost = {
@@ -179,90 +196,96 @@ const plugin: Plugin = {
     };
 
     // Subscribe to provider.response events to capture token usage
-    api.onEvent('provider.response', async (payload) => {
-      const usage = payload.usage;
-      const model = payload.ctx?.model ?? 'unknown';
+    eventUnsubscribes.push(
+      api.onEvent('provider.response', async (payload) => {
+        const usage = payload.usage;
+        const model = payload.ctx?.model ?? 'unknown';
 
-      const u = (usage ?? {}) as unknown as Record<string, unknown>;
-      const cachedTokens = toFiniteNumber(
-        Number(u['cacheRead'] ?? u['cache_read_input_tokens'] ?? u['cached_prompt_tokens'] ?? 0),
-      );
-      const rawInput = toFiniteNumber(
-        Number(u['input'] ?? u['prompt_tokens'] ?? u['inputTokens'] ?? u['promptTokens'] ?? 0),
-      );
-      const rawCacheWrite = toFiniteNumber(
-        Number(u['cacheWrite'] ?? u['cache_creation_input_tokens'] ?? 0),
-      );
-      const freshTokens = rawInput + rawCacheWrite;
-      const promptTokens = freshTokens + cachedTokens;
-      const completionTokens = toFiniteNumber(
-        Number(
-          u['output'] ?? u['completion_tokens'] ?? u['outputTokens'] ?? u['completionTokens'] ?? 0,
-        ),
-      );
-      const totalTokens = promptTokens + completionTokens;
-      const costUsd = estimateCost(model, freshTokens, completionTokens, cachedTokens);
+        const u = (usage ?? {}) as unknown as Record<string, unknown>;
+        const cachedTokens = toFiniteNumber(
+          Number(u['cacheRead'] ?? u['cache_read_input_tokens'] ?? u['cached_prompt_tokens'] ?? 0),
+        );
+        const rawInput = toFiniteNumber(
+          Number(u['input'] ?? u['prompt_tokens'] ?? u['inputTokens'] ?? u['promptTokens'] ?? 0),
+        );
+        const rawCacheWrite = toFiniteNumber(
+          Number(u['cacheWrite'] ?? u['cache_creation_input_tokens'] ?? 0),
+        );
+        const freshTokens = rawInput + rawCacheWrite;
+        const promptTokens = freshTokens + cachedTokens;
+        const completionTokens = toFiniteNumber(
+          Number(
+            u['output'] ??
+              u['completion_tokens'] ??
+              u['outputTokens'] ??
+              u['completionTokens'] ??
+              0,
+          ),
+        );
+        const totalTokens = promptTokens + completionTokens;
+        const costUsd = estimateCost(model, freshTokens, completionTokens, cachedTokens);
 
-      const record: TokenUsage = {
-        promptTokens,
-        completionTokens,
-        totalTokens,
-        model,
-        timestamp: new Date().toISOString(),
-        costUsd,
-      };
+        const record: TokenUsage = {
+          promptTokens,
+          completionTokens,
+          totalTokens,
+          model,
+          timestamp: new Date().toISOString(),
+          costUsd,
+        };
 
-      sessionCost.requests.push(record);
-      sessionCost.totalPromptTokens += promptTokens;
-      sessionCost.totalCompletionTokens += completionTokens;
-      sessionCost.totalTokens += totalTokens;
-      sessionCost.totalCostUsd += costUsd;
+        sessionCost.requests.push(record);
+        sessionCost.totalPromptTokens += promptTokens;
+        sessionCost.totalCompletionTokens += completionTokens;
+        sessionCost.totalTokens += totalTokens;
+        sessionCost.totalCostUsd += costUsd;
 
-      if (!Object.hasOwn(sessionCost.byModel, model)) {
-        setOwnValue(sessionCost.byModel, model, { tokens: 0, costUsd: 0, requests: 0 });
-      }
-      const slot = expectDefined(ownValue(sessionCost.byModel, model));
-      slot.tokens += totalTokens;
-      slot.costUsd += costUsd;
-      slot.requests += 1;
-
-      api.metrics.counter('tokens_total', totalTokens, { model });
-      api.metrics.histogram('cost_usd', costUsd, { model });
-      digestCounters.totalRequests += 1;
-
-      // Opt-in mailbox digest: every N requests, post a running
-      // totals summary. Skipped silently if the host has no mailbox
-      // (minimal hosts, tests).
-      if (
-        cfg.mailboxDigestEveryN > 0 &&
-        digestCounters.totalRequests % cfg.mailboxDigestEveryN === 0 &&
-        api.mailbox
-      ) {
-        const top = Object.entries(sessionCost.byModel)
-          .map(([m, v]) => `${m}:${v.tokens}t/${v.costUsd.toFixed(4)}`)
-          .join(', ');
-        try {
-          await api.mailbox.send({
-            to: cfg.mailboxDigestTo,
-            from: 'cost-tracker',
-            type: 'note',
-            subject: `cost-tracker digest @ #${digestCounters.totalRequests} requests`,
-            body:
-              `running totals: ${sessionCost.totalTokens} tokens, ` +
-              `~${sessionCost.totalCostUsd.toFixed(4)} USD, ${sessionCost.requests.length} reqs\n` +
-              `by model: ${top || '(none)'}`,
-          });
-          digestCounters.mailboxDigestsSent += 1;
-        } catch {
-          digestCounters.mailboxDigestErrors += 1;
+        if (!Object.hasOwn(sessionCost.byModel, model)) {
+          setOwnValue(sessionCost.byModel, model, { tokens: 0, costUsd: 0, requests: 0 });
         }
-      }
+        const slot = expectDefined(ownValue(sessionCost.byModel, model));
+        slot.tokens += totalTokens;
+        slot.costUsd += costUsd;
+        slot.requests += 1;
 
-      // Snapshot for /diag plugins (health()).
-      lastCost.usd = costUsd;
-      lastCost.model = model;
-      lastCost.at = new Date().toISOString();
-    });
+        api.metrics.counter('tokens_total', totalTokens, { model });
+        api.metrics.histogram('cost_usd', costUsd, { model });
+        digestCounters.totalRequests += 1;
+
+        // Opt-in mailbox digest: every N requests, post a running
+        // totals summary. Skipped silently if the host has no mailbox
+        // (minimal hosts, tests).
+        if (
+          cfg.mailboxDigestEveryN > 0 &&
+          digestCounters.totalRequests % cfg.mailboxDigestEveryN === 0 &&
+          api.mailbox
+        ) {
+          const top = Object.entries(sessionCost.byModel)
+            .map(([m, v]) => `${m}:${v.tokens}t/${v.costUsd.toFixed(4)}`)
+            .join(', ');
+          try {
+            await api.mailbox.send({
+              to: cfg.mailboxDigestTo,
+              from: 'cost-tracker',
+              type: 'note',
+              subject: `cost-tracker digest @ #${digestCounters.totalRequests} requests`,
+              body:
+                `running totals: ${sessionCost.totalTokens} tokens, ` +
+                `~${sessionCost.totalCostUsd.toFixed(4)} USD, ${sessionCost.requests.length} reqs\n` +
+                `by model: ${top || '(none)'}`,
+            });
+            digestCounters.mailboxDigestsSent += 1;
+          } catch {
+            digestCounters.mailboxDigestErrors += 1;
+          }
+        }
+
+        // Snapshot for /diag plugins (health()).
+        lastCost.usd = costUsd;
+        lastCost.model = model;
+        lastCost.at = new Date().toISOString();
+      }),
+    );
 
     registerCostTools(api, cfg, sessionCost);
 
@@ -277,28 +300,30 @@ const plugin: Plugin = {
     // served while calling it "this session" — and the summary appended for
     // session N+1 included session N's spend. The `cost_reset` tool did
     // exactly this reset, but only when a user thought to ask for it.
-    api.onEvent('session.ended', async () => {
-      if (sessionCost.requests.length > 0) {
-        try {
-          await api.session?.append?.({
-            type: 'cost-tracker:session_summary',
-            ts: new Date().toISOString(),
-            totalTokens: sessionCost.totalTokens,
-            totalCostUsd: sessionCost.totalCostUsd,
-            totalRequests: sessionCost.requests.length,
-            byModel: sessionCost.byModel,
-          });
-        } catch {
-          // session.append is best-effort.
+    eventUnsubscribes.push(
+      api.onEvent('session.ended', async () => {
+        if (sessionCost.requests.length > 0) {
+          try {
+            await api.session?.append?.({
+              type: 'cost-tracker:session_summary',
+              ts: new Date().toISOString(),
+              totalTokens: sessionCost.totalTokens,
+              totalCostUsd: sessionCost.totalCostUsd,
+              totalRequests: sessionCost.requests.length,
+              byModel: sessionCost.byModel,
+            });
+          } catch {
+            // session.append is best-effort.
+          }
         }
-      }
-      sessionCost.requests = [];
-      sessionCost.totalPromptTokens = 0;
-      sessionCost.totalCompletionTokens = 0;
-      sessionCost.totalTokens = 0;
-      sessionCost.totalCostUsd = 0;
-      sessionCost.byModel = {};
-    });
+        sessionCost.requests = [];
+        sessionCost.totalPromptTokens = 0;
+        sessionCost.totalCompletionTokens = 0;
+        sessionCost.totalTokens = 0;
+        sessionCost.totalCostUsd = 0;
+        sessionCost.byModel = {};
+      }),
+    );
 
     api.log.info('cost-tracker plugin loaded', { version: '0.1.0' });
   },
@@ -308,6 +333,8 @@ const plugin: Plugin = {
     // the next setup() starts fresh and a reload cycle doesn't
     // accumulate stale overrides, registry snapshots, or last-cost
     // entries.
+    setupGeneration++;
+    clearEventListeners();
     const overrideCount = Object.keys(pricingOverrides).length;
     const registryCount = Object.keys(bundledFromRegistry).length;
     for (const k of Object.keys(pricingOverrides)) {

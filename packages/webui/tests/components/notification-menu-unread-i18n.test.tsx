@@ -33,6 +33,21 @@ describe('NotificationMenu unread indicator localization', () => {
   });
   afterEach(cleanup);
 
+  it('reports the localized unread count once, including to assistive technology', () => {
+    useNotificationStore.getState().push({
+      message: 'Network unreachable',
+      variant: 'error',
+      ttl: 6000,
+    });
+
+    render(<NotificationMenu />);
+    const trigger = screen.getByRole('button', { name: 'Bildirimler' });
+    expect(trigger.title).toBe('Bildirimler (1 okunmamış)');
+    expect(screen.getByRole('button', { name: 'Bildirimler', description: '1 okunmamış' })).toBe(
+      trigger,
+    );
+  });
+
   it('names the unread dot with the active locale', () => {
     useNotificationStore.getState().push({
       message: 'Network unreachable',
@@ -46,8 +61,6 @@ describe('NotificationMenu unread indicator localization', () => {
     expect(screen.getByText('Network unreachable')).toBeTruthy();
     expect(screen.getByRole('img')).toBeTruthy();
 
-    expect(
-      screen.getByRole('img', { name: 'Okunmamış göstergesi' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Okunmamış göstergesi' })).toBeTruthy();
   });
 });

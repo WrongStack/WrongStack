@@ -60,6 +60,13 @@ export async function handleStaticFileRequest(
     return;
   }
 
+  const stat = await fs.stat(realTarget);
+  if (!stat.isFile()) {
+    const err = new Error('Not a file') as NodeJS.ErrnoException;
+    err.code = 'ENOENT';
+    throw err;
+  }
+
   const ext = path.extname(realTarget);
   const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
   res.setHeader('Content-Type', contentType);
