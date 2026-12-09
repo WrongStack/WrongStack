@@ -1,7 +1,13 @@
-import { Download, ListChecks, PackagePlus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Download, FileText, ListChecks, PackagePlus, RefreshCw, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAppTranslation } from '@/i18n';
 import { invokePortableCommand } from '@/lib/portable-command-rpc';
+
+interface PluginUpdateItem {
+  name: string;
+  current: string;
+  latest: string;
+}
 
 /** A plugin an engine command can name: an official alias or a package name, never an option. */
 const PLUGIN_SPEC = /^[@A-Za-z0-9][A-Za-z0-9@._/-]*$/;
@@ -29,6 +35,61 @@ export function PluginInstaller() {
   const [busy, setBusy] = useState(false);
   const [output, setOutput] = useState('');
   const [error, setError] = useState('');
+  const [updates, setUpdates] = useState<PluginUpdateItem[]>([]);
+  const [updateNotice, setUpdateNotice] = useState<string | null>(null);
+
+  const checkUpdates = useCallback(async () => {
+    if (typeof fetch !== 'function') return;
+    try {
+      const resp = await fetch('/api/plugins/updates', { credentials: 'same-origin' });
+      if (!resp.ok) return;
+      const body = (await resp.json()) as {
+        updates?: PluginUpdateItem[];
+        notice?: string | null;
+      };
+      setUpdates(Array.isArray(body.updates) ? body.updates : []);
+      setUpdateNotice(typeof body.notice === 'string' ? body.notice : null);
+    } catch {
+      // Best-effort when offline or running against mock servers.
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkUpdates();
+  }, [checkUpdates]);
+
+  const viewChangelog = async () => {
+    const named = pluginSpec(spec);
+    if (!named) {
+      setError(t('settings:context.pluginInstaller.specInvalid'));
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const resp = await fetch(`/api/plugins/${encodeURIComponent(named)}/changelog`, {
+        credentials: 'same-origin',
+      });
+      const body = (await resp.json()) as {
+        plugin?: string;
+        version?: string | null;
+        excerpt?: string;
+        error?: string;
+      };
+      if (!resp.ok) {
+        setOutput('');
+        setError(body.error ?? `HTTP ${resp.status}`);
+      } else {
+        const header = body.version ? `${body.plugin ?? named} (${body.version})` : named;
+        setOutput(`${header}\n\n${body.excerpt ?? ''}`);
+      }
+    } catch (err) {
+      setOutput('');
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
   const run = async (args: string) => {
     setBusy(true);
     setError('');
@@ -58,6 +119,23 @@ export function PluginInstaller() {
       <p className="text-xs text-muted-foreground mb-2">
         {t('settings:context.pluginInstaller.intro')}
       </p>
+      {updateNotice && updates.length > 0 && (
+        <div
+          role="status"
+          className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs"
+        >
+          <span>{updateNotice}</span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void run('update --all')}
+            className="inline-flex items-center gap-1 rounded border border-amber-500/50 px-2 py-1 text-xs font-medium hover:bg-amber-500/20 disabled:opacity-50"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {t('settings:context.pluginInstaller.updateAll', { defaultValue: 'Update all' })}
+          </button>
+        </div>
+      )}
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <input
           type="text"
@@ -90,6 +168,24 @@ export function PluginInstaller() {
           className={button}
         >
           {t('settings:context.pluginInstaller.showOfficial')}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void viewChangelog()}
+          className={button}
+        >
+          <FileText className="h-4 w-4" />
+          {t('settings:context.pluginInstaller.changelog', { defaultValue: 'Changelog' })}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void checkUpdates()}
+          className={button}
+        >
+          <RefreshCw className="h-4 w-4" />
+          {t('settings:context.pluginInstaller.checkUpdates', { defaultValue: 'Check updates' })}
         </button>
       </div>
       {busy && (
