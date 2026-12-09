@@ -92,8 +92,9 @@ export async function withFileLock<T>(
   fn: () => Promise<T>,
   opts: PreflightOptions = {},
 ): Promise<T> {
-  const wt = await getWrongTrace().catch(() => null);
-  if (!wt?.isAvailable) return fn();
+  // getWrongTrace never rejects: a discovery failure resolves to an offline client.
+  const wt = await getWrongTrace();
+  if (!wt.isAvailable) return fn();
 
   const lockOpts: { ttlSeconds: number; owner?: string; ownerRunId?: string } = {
     // Generous TTL: heavy edits can run long; the lock self-reaps if we

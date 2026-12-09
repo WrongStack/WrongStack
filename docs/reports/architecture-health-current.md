@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-08T23:44:35.991Z
+**Generated:** 2026-12-09T13:27:30.106Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,10 +9,10 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 6961 |
-| Production source lines | 1440823 |
-| Test files | 6887 |
+| Production source lines | 1440827 |
+| Test files | 6889 |
 | Workspace dependency edges | 273 |
-| Relative module edges | 20628 |
+| Relative module edges | 20630 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
@@ -77,7 +77,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/webui-server | 377 | 485 | @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/loom, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/techstack, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/worktree, @wrongstack/wrongtrace |
 | @wrongstack/worktree | 10 | 14 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/wrongmemory-client | 6 | 5 | — |
-| @wrongstack/wrongtrace | 11 | 19 | — |
+| @wrongstack/wrongtrace | 11 | 21 | — |
 | wrongstack | 1 | 1 | @wrongstack/cli |
 
 ## Module cycles

@@ -141,7 +141,9 @@ export function persistWrongTraceGateCounters(
   // Chain so overlapping callers serialize; fail-open and never reject the
   // returned promise (observability must not break teardown).
   persistChain = persistChain
-    .catch(() => {})
+    // The body below catches everything, so the chain cannot reject today;
+    // the catch keeps one future slip from wedging every later persist.
+    .catch(/* v8 ignore next */ () => {})
     .then(async () => {
       let tmp = '';
       try {

@@ -21,6 +21,7 @@
 
 import { connect } from 'node:net';
 import { StringDecoder } from 'node:string_decoder';
+import { clampTimerMs } from '../constants.js';
 
 export const _connectSocket = { connect };
 
@@ -99,16 +100,8 @@ export function createIpcTransport(socketPath?: string, timeouts?: IpcTimeouts):
         clearTimeout(timer);
         sock?.destroy();
       };
-      const safeConnectMs = Number.isFinite(connectTimeoutMs)
-        ? Math.min(Math.max(0, connectTimeoutMs), 2_147_483_647)
-        : connectTimeoutMs === Number.POSITIVE_INFINITY
-          ? 2_147_483_647
-          : CONNECT_TIMEOUT_MS;
-      const safeReadMs = Number.isFinite(readTimeoutMs)
-        ? Math.min(Math.max(0, readTimeoutMs), 2_147_483_647)
-        : readTimeoutMs === Number.POSITIVE_INFINITY
-          ? 2_147_483_647
-          : READ_TIMEOUT_MS;
+      const safeConnectMs = clampTimerMs(connectTimeoutMs, CONNECT_TIMEOUT_MS);
+      const safeReadMs = clampTimerMs(readTimeoutMs, READ_TIMEOUT_MS);
       try {
         const connected = _connectSocket.connect(socketPath);
         sock = connected;

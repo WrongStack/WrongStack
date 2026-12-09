@@ -12,7 +12,7 @@
  * failure paths.
  */
 
-import { DEFAULT_TRANSPORT_TIMEOUT_MS } from '../constants.js';
+import { clampTimerMs, DEFAULT_TRANSPORT_TIMEOUT_MS } from '../constants.js';
 import type { WrongTraceHealth, WrongTraceLockResult } from '../types.js';
 
 export type McpToolName =
@@ -62,11 +62,7 @@ export function createMcpTransport(
       if (!Object.hasOwn(tools, tool)) return null;
       const handler = tools[tool];
       if (!handler) return null;
-      const safeTimeoutMs = Number.isFinite(timeoutMs)
-        ? Math.min(Math.max(0, timeoutMs), 2_147_483_647)
-        : timeoutMs === Number.POSITIVE_INFINITY
-          ? 2_147_483_647
-          : DEFAULT_TRANSPORT_TIMEOUT_MS;
+      const safeTimeoutMs = clampTimerMs(timeoutMs, DEFAULT_TRANSPORT_TIMEOUT_MS);
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         // Bound the await: a handler that never settles must resolve null

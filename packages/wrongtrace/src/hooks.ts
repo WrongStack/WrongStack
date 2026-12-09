@@ -319,7 +319,7 @@ async function settleWithin(work: Set<Promise<unknown>>, ms: number): Promise<vo
       timer = setTimeout(resolve, ms);
     }),
   ]);
-  if (timer !== undefined) clearTimeout(timer);
+  clearTimeout(timer);
 }
 
 /**
@@ -496,6 +496,9 @@ export function createWrongTraceHookPair(
           // acquisition was recorded do we fall back to the pair's session
           // id (pure self-leak cleanup).
           if (wasRaced) {
+            // Every raced claim records its owner beside the raced flag (and both
+            // are cleared together), so the fallback below is defensive only.
+            /* v8 ignore next */
             const expectedOwner = recordedOwner ?? `wrongstack:${input.sessionId || sessionId()}`;
             const health = await wt.getFileHealth(path);
             if (health?.lock_owner !== expectedOwner) return; // not ours — TTL reaps
@@ -554,5 +557,8 @@ export function createWrongTracePreToolUseHook(
 }
 
 export function createWrongTracePostToolUseHook(opts?: WrongTraceHookOptions) {
+  // A post-only pair never claims, so its session id is asked for only by the
+  // defensive owner fallback above.
+  /* v8 ignore next */
   return createWrongTraceHookPair(() => '', opts, legacyLocks).postToolUse;
 }

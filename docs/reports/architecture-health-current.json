@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T23:44:35.991Z",
+  "generatedAt": "2026-12-09T13:27:30.106Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6961,
-    "testFiles": 6887,
-    "sourceLines": 1440823,
+    "testFiles": 6889,
+    "sourceLines": 1440827,
     "workspaceEdges": 273,
-    "moduleEdges": 20628,
+    "moduleEdges": 20630,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1367,7 +1367,7 @@
       "name": "@wrongstack/wrongtrace",
       "dir": "packages/wrongtrace",
       "sourceFiles": 11,
-      "testFiles": 19,
+      "testFiles": 21,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -1378,7 +1378,7 @@
         {
           "path": "packages/wrongtrace/tsconfig.test.json",
           "error": null,
-          "testFiles": 18
+          "testFiles": 20
         }
       ]
     },
@@ -42669,6 +42669,12 @@
         ]
       },
       {
+        "file": "packages/wrongtrace/src/__tests__/coverage-gaps-1-8-6.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/wrongtrace/src/__tests__/gate-counters-wedge.test.ts",
         "projects": [
           "root-node"
@@ -42682,6 +42688,12 @@
       },
       {
         "file": "packages/wrongtrace/src/__tests__/hooks-comma-file-list.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/wrongtrace/src/__tests__/hooks-concurrent-release.test.ts",
         "projects": [
           "root-node"
         ]
