@@ -134,6 +134,7 @@ describe('emoji rows in real Chromium / xterm.js (direct PTY bytes)', () => {
       // repaints only the changed tail of a line (as tuiRenderOptions sets).
       stdout: createGraphemeStableStdout(stdout as unknown as NodeJS.WriteStream),
       exitOnCtrlC: false,
+      interactive: true,
       patchConsole: false,
       incrementalRendering: true,
     });

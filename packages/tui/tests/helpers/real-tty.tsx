@@ -83,6 +83,7 @@ export function renderRealTty(
     stdout: stdout as unknown as NodeJS.WriteStream,
     stdin: stdin as unknown as NodeJS.ReadStream,
     debug,
+    ...(debug ? {} : { interactive: true }),
     exitOnCtrlC: false,
     patchConsole: false,
   });

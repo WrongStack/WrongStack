@@ -42,9 +42,18 @@ describe('TUI render pacing', () => {
     const options = tuiRenderOptions({ inkStdin, stdout });
     expect(options.stdin).toBe(inkStdin);
     expect(options.stdout).toBe(stdout);
+    expect(options.interactive).toBe(false);
     expect(options.exitOnCtrlC).toBe(false);
     expect(options.maxFps).toBe(30);
     expect(options.incrementalRendering).toBe(true);
+  });
+
+  it('keeps a TTY interactive when Ink would infer non-interactive CI output', () => {
+    const options = tuiRenderOptions({
+      inkStdin: { isTTY: true } as NodeJS.ReadStream,
+      stdout: { isTTY: true } as NodeJS.WriteStream,
+    });
+    expect(options.interactive).toBe(true);
   });
 
   it('falls back to whole-frame writes when WRONGSTACK_TUI_INCREMENTAL=0', () => {

@@ -32,6 +32,8 @@ export function tuiRenderOptions(deps: {
     exitOnCtrlC: false,
     stdin: deps.inkStdin,
     stdout: deps.stdout,
+    // Ink otherwise disables live frames under CI, even with a real TTY.
+    interactive: Boolean(deps.stdout.isTTY && deps.inkStdin.isTTY),
     maxFps: tuiRenderMaxFps(),
     // Write only the changed part of each changed line instead of the whole
     // frame. Ink ignores this for frames that fill the viewport on Windows
