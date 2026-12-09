@@ -144,17 +144,17 @@ describe('F69: WrongStackWebSocketClient queued swap flush and swap guard', () =
 
     expect(
       client.send(
-        { type: 'session.resume', payload: { sessionId: 'sess-42' } },
+        { type: 'session.resume', payload: { id: 'sess-42' } },
         { queueIfDisconnected: false },
       ),
     ).toBe(false);
 
-    expect(client.send({ type: 'session.resume', payload: { sessionId: 'sess-42' } })).toBe(true);
+    expect(client.send({ type: 'session.resume', payload: { id: 'sess-42' } })).toBe(true);
     await openLatest(client);
 
     const resumes = sentOf('session.resume');
     expect(resumes).toHaveLength(1);
-    expect(resumes[0]?.payload?.sessionId).toBe('sess-42');
+    expect(resumes[0]?.payload?.id).toBe('sess-42');
 
     client.disconnect();
   });
@@ -212,7 +212,7 @@ describe('F71: sendRosterMessage inflight ownership', () => {
       connectCall += 1;
       return connectCall === 1 ? d1.promise : Promise.resolve();
     });
-    vi.spyOn(client, 'on').mockImplementation((type: string, fn: (msg: unknown) => void) => {
+    vi.spyOn(client, 'on').mockImplementation(((type: string, fn: (msg: unknown) => void) => {
       let set = listeners.get(type);
       if (!set) {
         set = new Set();
@@ -222,7 +222,7 @@ describe('F71: sendRosterMessage inflight ownership', () => {
       return () => {
         set?.delete(fn);
       };
-    });
+    }) as typeof client.on);
     vi.spyOn(client, 'send').mockReturnValue(true);
 
     const p1 = sendRosterMessage('agent-roster.list', {}).catch((e: Error) => e.message);
