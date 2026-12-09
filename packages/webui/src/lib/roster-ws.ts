@@ -79,13 +79,16 @@ export function sendRosterMessage(
 
     let settled = false;
     let cleanupFns: Array<() => void> = [];
+    let myEntry: { cleanup: () => void; reject: (reason: unknown) => void } | undefined;
 
     const settle = (fn: () => void) => {
       if (settled) return;
       settled = true;
       for (const c of cleanupFns) c();
       cleanupFns = [];
-      inflight.delete(type);
+      if (myEntry && inflight.get(type) === myEntry) {
+        inflight.delete(type);
+      }
       fn();
     };
 
@@ -131,14 +134,17 @@ export function sendRosterMessage(
         // per-type gate is active during setup — no second concurrent call
         // of the same type can sneak in between listener attachment and
         // entry registration.
-        inflight.set(type, {
+        myEntry = {
           reject: (reason) => settle(() => reject(reason)),
           cleanup: () => {
             for (const c of cleanupFns) c();
             cleanupFns = [];
-            if (!settled) inflight.delete(type);
+            if (!settled && inflight.get(type) === myEntry) {
+              inflight.delete(type);
+            }
           },
-        });
+        };
+        inflight.set(type, myEntry);
 
         // Primary listener — exact type (current server behaviour).
         const offPrimary = client.on(type, handle);

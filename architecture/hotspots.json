@@ -315,7 +315,7 @@
       "relativeImports": 3
     },
     "packages/webui/src/lib/ws-client.ts": {
-      "lines": 736,
+      "lines": 748,
       "relativeImports": 14
     },
     "packages/webui-server/src/server/completion-handlers.ts": {

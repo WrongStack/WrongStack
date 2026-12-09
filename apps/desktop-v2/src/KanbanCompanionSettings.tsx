@@ -35,6 +35,7 @@ export function KanbanCompanionSettings({ projectId }: { projectId: string }) {
   // A late reply from a project the operator already left must not land on the new one.
   const current = useRef('');
   current.current = projectId;
+  const switchGen = useRef(0);
 
   const ask = useCallback(
     (value?: boolean) =>
@@ -60,7 +61,9 @@ export function KanbanCompanionSettings({ projectId }: { projectId: string }) {
 
   // The confirmed value now, then the host's broadcasts while this page is open.
   useEffect(() => {
+    switchGen.current += 1;
     setEnabled(null);
+    setBusy(false);
     setError('');
     if (!projectId) return;
     read();
@@ -73,12 +76,14 @@ export function KanbanCompanionSettings({ projectId }: { projectId: string }) {
 
   const switchCompanion = (next: boolean) => {
     if (busy) return;
+    const op = ++switchGen.current;
     setBusy(true);
     setError('');
     void ask(next)
       .then((status) => {
+        if (current.current !== projectId || switchGen.current !== op) return;
         const confirmed = companionEnabled(status);
-        if (current.current === projectId && confirmed !== null) {
+        if (confirmed !== null) {
           setEnabled(confirmed);
           return;
         }
@@ -89,11 +94,11 @@ export function KanbanCompanionSettings({ projectId }: { projectId: string }) {
         );
       })
       .catch((cause: unknown) => {
-        if (current.current === projectId)
+        if (current.current === projectId && switchGen.current === op)
           setError(cause instanceof Error ? cause.message : String(cause));
       })
       .finally(() => {
-        if (current.current === projectId) setBusy(false);
+        if (current.current === projectId && switchGen.current === op) setBusy(false);
       });
   };
 

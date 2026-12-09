@@ -129,12 +129,37 @@ export function messageSessionId(msg: WSServerMessage): string | null {
  * Only a lane with no slot, not in front and not streaming is reclaimed, so
  * this can never take a lane away from a tab that is using it.
  */
+function countRealLanes(ids: string[], sentinel: string): number {
+  let count = 0;
+  for (const id of ids) {
+    if (id !== sentinel) count += 1;
+  }
+  return count;
+}
+
 function reclaimOrphanLane(): boolean {
   const slots = new Set(useSessionTabStore.getState().openTabIds);
-  const active = activeLaneId();
+  const activeChat = activeLaneId();
+  const activeSession = activeSessionLaneId();
   for (const id of laneIds()) {
-    if (id === DEFAULT_LANE_ID || id === active || slots.has(id)) continue;
+    if (id === DEFAULT_LANE_ID || id === activeChat || id === activeSession || slots.has(id)) {
+      continue;
+    }
     if (readLane(id).isLoading) continue;
+    disposeLane(id);
+    disposeSessionLane(id);
+    return true;
+  }
+  for (const id of sessionLaneIds()) {
+    if (
+      id === SESSION_DEFAULT_LANE_ID ||
+      id === activeChat ||
+      id === activeSession ||
+      slots.has(id)
+    ) {
+      continue;
+    }
+    if (hasLane(id) && readLane(id).isLoading) continue;
     disposeLane(id);
     disposeSessionLane(id);
     return true;
@@ -146,7 +171,7 @@ export function chatFor(msg: WSServerMessage): ChatLaneActions | null {
   const sessionId = messageSessionId(msg);
   if (sessionId) {
     if (hasLane(sessionId)) return chatLane(sessionId);
-    if (laneIds().length < MAX_LANES || reclaimOrphanLane()) {
+    if (countRealLanes(laneIds(), DEFAULT_LANE_ID) < MAX_LANES || reclaimOrphanLane()) {
       ensureLane(sessionId);
       return chatLane(sessionId);
     }
@@ -176,7 +201,10 @@ export function sessionFor(msg: WSServerMessage): SessionLaneActions | null {
   const sessionId = messageSessionId(msg);
   if (sessionId) {
     if (hasSessionLane(sessionId)) return sessionLane(sessionId);
-    if (sessionLaneIds().length < MAX_LANES || reclaimOrphanLane()) {
+    if (
+      countRealLanes(sessionLaneIds(), SESSION_DEFAULT_LANE_ID) < MAX_LANES ||
+      reclaimOrphanLane()
+    ) {
       ensureSessionLane(sessionId);
       return sessionLane(sessionId);
     }

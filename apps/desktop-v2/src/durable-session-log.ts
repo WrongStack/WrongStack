@@ -71,10 +71,12 @@ export class DurableSessionLog<T, Saved = SavedSessionLog<T>> {
       .get()
       .then(async (saved) => {
         const stored = parse(saved.value);
-        const entries = merge(this.list(sessionId), stored);
+        const pending = this.list(sessionId);
+        const entries = merge(pending, stored);
         this.set(sessionId, { entries, revision: saved.revision, error: '' });
-        // Entries recorded while loading are written back with the saved ones.
-        if (entries.length !== stored.length) await this.persist(sessionId);
+        // Entries recorded while loading are written back with the saved ones,
+        // even when the merged list stays at the bounded capacity.
+        if (pending.length > 0) await this.persist(sessionId);
       })
       .catch((error) => {
         // A later attach may retry the load.

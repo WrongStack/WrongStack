@@ -17,6 +17,7 @@ export class JournalTail {
   private offset: number | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private run = 0;
+  private locateGen = 0;
   constructor(
     private projectId: string,
     private pollMs = 120,
@@ -41,17 +42,17 @@ export class JournalTail {
   }
   private pending: Promise<void> | undefined;
   private async locate() {
-    const run = this.run;
+    const gen = this.locateGen;
     let page = await request<{ offset: number; hasMore?: boolean; tail?: boolean }>(
       'project.events',
       { projectId: this.projectId, tail: true },
     );
-    if (run !== this.run) return;
+    if (gen !== this.locateGen) return;
     // A session host from an older build ignores `tail` and answers from the start: page to
     // the end without handing anything on, so old replies never reach a waiting surface.
     while (page.tail !== true && page.hasMore) {
       page = await request('project.events', { projectId: this.projectId, offset: page.offset });
-      if (run !== this.run) return;
+      if (gen !== this.locateGen) return;
     }
     this.offset ??= page.offset;
   }
@@ -60,6 +61,7 @@ export class JournalTail {
     const poll = async () => {
       try {
         await this.ready();
+        if (run !== this.run || this.offset === null) return;
         const result = await request<{ offset: number; events: unknown[]; hasMore?: boolean }>(
           'project.events',
           { projectId: this.projectId, offset: this.offset },
@@ -77,6 +79,7 @@ export class JournalTail {
   }
   private stop() {
     this.run++;
+    this.locateGen++;
     clearTimeout(this.timer);
     // The next listener starts from the end again, not from where this one left.
     this.offset = null;

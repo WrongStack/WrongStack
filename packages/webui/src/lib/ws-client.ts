@@ -432,7 +432,7 @@ class WrongStackWebSocketClientBase {
       messageQueueChars: this.messageQueueChars,
       messageQueueWeights: this.messageQueueWeights,
     };
-    flushMessageQueueHelper(queueState, (msg) => this.send(msg));
+    flushMessageQueueHelper(queueState, (msg) => this.sendInternal(msg, {}, true));
     this.messageQueueChars = queueState.messageQueueChars;
   }
 
@@ -531,6 +531,14 @@ class WrongStackWebSocketClientBase {
   }
 
   send(message: WSClientMessage, options: WSSendOptions = {}): boolean {
+    return this.sendInternal(message, options, false);
+  }
+
+  private sendInternal(
+    message: WSClientMessage,
+    options: WSSendOptions,
+    fromQueue: boolean,
+  ): boolean {
     const clientClass = this.constructor as typeof WrongStackWebSocketClientBase;
     const maxQueuedMessages = clientClass.MAX_QUEUED_MESSAGES;
     const maxQueuedChars = clientClass.MAX_QUEUED_CHARS;
@@ -547,11 +555,12 @@ class WrongStackWebSocketClientBase {
       );
       return false;
     }
+    const socketOpen = this.ws?.readyState === WebSocket.OPEN;
+    if (!socketOpen && options.queueIfDisconnected === false) return false;
     // B-04 ordering invariant: the requestId stamp MUST happen before the
     // message is serialized.
     this.echoSuppression.registerSuppression(message, options);
     const serialized = JSON.stringify(decoded.message);
-    const socketOpen = this.ws?.readyState === WebSocket.OPEN;
     if (!socketOpen && serialized.length > maxQueuedChars) {
       console.warn(
         JSON.stringify({
@@ -577,9 +586,13 @@ class WrongStackWebSocketClientBase {
       // used to hold the guard forever, and every later New Session click was
       // dropped silently — the button looked broken and only a page reload
       // brought it back. A fresh request supersedes a stale one.
-      const duplicateWithinGuard =
-        this.pendingSwapTarget === swapTarget && Date.now() - this.pendingSwapAt < SWAP_GUARD_MS;
-      if (duplicateWithinGuard) return false;
+      // Queued swaps flushed on reconnect were already accepted by the guard
+      // when enqueued and must not be dropped by their own pendingSwapAt.
+      if (!fromQueue) {
+        const duplicateWithinGuard =
+          this.pendingSwapTarget === swapTarget && Date.now() - this.pendingSwapAt < SWAP_GUARD_MS;
+        if (duplicateWithinGuard) return false;
+      }
       this.pendingSwapTarget = swapTarget;
       this.pendingSwapAt = Date.now();
     }
@@ -598,7 +611,6 @@ class WrongStackWebSocketClientBase {
       this.ws?.send(serialized);
       return true;
     } else {
-      if (options.queueIfDisconnected === false) return false;
       const queueState = {
         messageQueue: this.messageQueue,
         messageQueueChars: this.messageQueueChars,
