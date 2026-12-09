@@ -10111,5 +10111,41 @@
     "moreLines": "… altre {{count}} righe",
     "showMore": "Mostra altre {{count}} righe",
     "showLess": "Mostra meno"
+  },
+  "windowTitleBar": {
+    "controls": "Controlli finestra",
+    "minimize": "Riduci a icona",
+    "maximize": "Ingrandisci",
+    "restore": "Ripristina",
+    "close": "Chiudi"
+  },
+  "paneLayout": {
+    "close": "Chiudi impostazioni layout",
+    "description": "Ridimensiona trascinando un bordo, usando i tasti freccia sul divisore o inserendo una larghezza qui. Le finestre strette si adattano senza modificare le larghezze salvate.",
+    "presets": "Preset di layout",
+    "widthLabel": "Larghezza {{pane}}",
+    "storageFailed": "Il layout è cambiato, ma non è stato possibile salvarlo su questo dispositivo.",
+    "reset": "Ripristina layout",
+    "apply": "Applica impostazioni riquadri"
+  },
+  "pluginPanels": {
+    "openTitle": "Apri pannelli plugin (/panel)",
+    "button": "Pannelli ({{count}})",
+    "title": "Pannelli plugin",
+    "close": "Chiudi pannelli plugin",
+    "refresh": "Aggiorna pannello",
+    "empty": "Nessun pannello plugin attivo selezionato.",
+    "cancelPrompt": "Annulla richiesta plugin",
+    "no": "No",
+    "yes": "Sì",
+    "cancel": "Annulla",
+    "submit": "Invia"
+  },
+  "terminalDock": {
+    "panelLabel": "Pannello terminale",
+    "hidePanel": "Nascondi pannello terminale",
+    "showPanel": "Mostra pannello terminale",
+    "moveToTab": "Sposta terminale in una scheda",
+    "dock": "Ancora terminale"
   }
 }

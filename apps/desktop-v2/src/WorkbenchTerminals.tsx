@@ -74,7 +74,7 @@ export function TerminalDock({
   const { t } = useDesktopText();
   const id = useId();
   return (
-    <section className="terminal-dock" aria-label="Terminal panel">
+    <section className="terminal-dock" aria-label={t('terminalDock.panelLabel')}>
       <header>
         <Terminal className="terminal-dock-icon" size={15} aria-hidden="true" />
         <strong title={session.title}>{sessionTitle(session, t('workbench.untitled'))}</strong>
@@ -84,8 +84,8 @@ export function TerminalDock({
           aria-expanded={open}
           aria-controls={id}
           ref={toggleButtonRef}
-          aria-label={open ? 'Hide terminal panel' : 'Show terminal panel'}
-          title={open ? 'Hide terminal panel' : 'Show terminal panel'}
+          aria-label={open ? t('terminalDock.hidePanel') : t('terminalDock.showPanel')}
+          title={open ? t('terminalDock.hidePanel') : t('terminalDock.showPanel')}
           onClick={toggle}
         >
           <PanelBottom size={16} aria-hidden="true" />
@@ -93,8 +93,8 @@ export function TerminalDock({
         <button
           type="button"
           className="icon-button"
-          aria-label="Move terminal to tab"
-          title="Move terminal to tab"
+          aria-label={t('terminalDock.moveToTab')}
+          title={t('terminalDock.moveToTab')}
           onClick={undock}
         >
           <PanelTop size={16} aria-hidden="true" />

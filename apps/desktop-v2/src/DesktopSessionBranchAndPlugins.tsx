@@ -8,6 +8,7 @@ import {
 import { SessionBranchPill } from '@wrongstack/project-surfaces/session-tree';
 import { Blocks, RefreshCw, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useDesktopText } from './desktop-i18n';
 import { runEngineText } from './engine-command-run';
 import type { EngineCommand } from './engine-operations';
 import type { EngineState } from './engine-state';
@@ -81,6 +82,7 @@ export function DesktopSessionBranchAndPlugins({
   command: EngineCommand;
   refresh: () => void;
 }) {
+  const { t } = useDesktopText();
   const [tree, setTree] = useState<SessionTreeSnapshot | null>(null);
   const [treeBusy, setTreeBusy] = useState(false);
 
@@ -390,25 +392,25 @@ export function DesktopSessionBranchAndPlugins({
         <button
           type="button"
           data-chip="plugins"
-          title="Open plugin panels (/panel)"
+          title={t('pluginPanels.openTitle')}
           onClick={() => openModalForPanel()}
         >
-          <Blocks size={11} /> Panels ({panels.length})
+          <Blocks size={11} /> {t('pluginPanels.button', { count: panels.length })}
         </button>
       )}
 
       {toastBanner && <span data-chip="plugin-toast">{toastBanner}</span>}
 
       {panelOpen && (
-        <Modal onClose={() => setPanelOpen(false)} title="Plugin Panels">
+        <Modal onClose={() => setPanelOpen(false)} title={t('pluginPanels.title')}>
           <div className="composer-dialog">
             <header>
               <h2>
-                <Blocks size={15} /> Plugin Panels
+                <Blocks size={15} /> {t('pluginPanels.title')}
               </h2>
               <button
                 type="button"
-                aria-label="Close plugin panels"
+                aria-label={t('pluginPanels.close')}
                 onClick={() => setPanelOpen(false)}
               >
                 <X size={15} />
@@ -450,7 +452,7 @@ export function DesktopSessionBranchAndPlugins({
                     <button
                       type="button"
                       disabled={panelBusy}
-                      aria-label="Refresh panel"
+                      aria-label={t('pluginPanels.refresh')}
                       onClick={() => void loadPanelDetail(activePanel.qualifiedId)}
                     >
                       <RefreshCw size={12} />
@@ -460,7 +462,7 @@ export function DesktopSessionBranchAndPlugins({
                 <PluginViewNodeRenderer node={activePanel.view} />
               </div>
             ) : (
-              <p>No active plugin panel selected.</p>
+              <p>{t('pluginPanels.empty')}</p>
             )}
           </div>
         </Modal>
@@ -475,7 +477,7 @@ export function DesktopSessionBranchAndPlugins({
               </h2>
               <button
                 type="button"
-                aria-label="Cancel plugin prompt"
+                aria-label={t('pluginPanels.cancelPrompt')}
                 onClick={() => submitPrompt(null)}
               >
                 <X size={15} />
@@ -485,10 +487,10 @@ export function DesktopSessionBranchAndPlugins({
             {pendingPrompt.kind === 'confirm' && (
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => submitPrompt(false)}>
-                  No
+                  {t('pluginPanels.no')}
                 </button>
                 <button type="button" onClick={() => submitPrompt(true)}>
-                  Yes
+                  {t('pluginPanels.yes')}
                 </button>
               </div>
             )}
@@ -523,9 +525,9 @@ export function DesktopSessionBranchAndPlugins({
                 />
                 <div className="flex justify-end gap-2">
                   <button type="button" onClick={() => submitPrompt(null)}>
-                    Cancel
+                    {t('pluginPanels.cancel')}
                   </button>
-                  <button type="submit">Submit</button>
+                  <button type="submit">{t('pluginPanels.submit')}</button>
                 </div>
               </form>
             )}

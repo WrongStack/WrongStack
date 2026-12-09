@@ -10111,5 +10111,41 @@
     "moreLines": "… {{count}} satır daha",
     "showMore": "{{count}} satır daha göster",
     "showLess": "Daha az göster"
+  },
+  "windowTitleBar": {
+    "controls": "Pencere denetimleri",
+    "minimize": "Simge durumuna küçült",
+    "maximize": "Ekranı kapla",
+    "restore": "Önceki boyut",
+    "close": "Kapat"
+  },
+  "paneLayout": {
+    "close": "Düzen ayarlarını kapat",
+    "description": "Bir bölme kenarını sürükleyerek, ayırıcıda ok tuşlarını kullanarak veya buraya genişlik girerek yeniden boyutlandırın. Dar pencereler kayıtlı genişlikleri değiştirmeden uyum sağlar.",
+    "presets": "Düzen ön ayarları",
+    "widthLabel": "{{pane}} genişliği",
+    "storageFailed": "Düzen değişti ancak bu cihaza kaydedilemedi.",
+    "reset": "Düzeni sıfırla",
+    "apply": "Bölme ayarlarını uygula"
+  },
+  "pluginPanels": {
+    "openTitle": "Eklenti panellerini aç (/panel)",
+    "button": "Paneller ({{count}})",
+    "title": "Eklenti Panelleri",
+    "close": "Eklenti panellerini kapat",
+    "refresh": "Paneli yenile",
+    "empty": "Seçili etkin eklenti paneli yok.",
+    "cancelPrompt": "Eklenti istemini iptal et",
+    "no": "Hayır",
+    "yes": "Evet",
+    "cancel": "İptal",
+    "submit": "Gönder"
+  },
+  "terminalDock": {
+    "panelLabel": "Terminal paneli",
+    "hidePanel": "Terminal panelini gizle",
+    "showPanel": "Terminal panelini göster",
+    "moveToTab": "Terminali sekmeye taşı",
+    "dock": "Terminali alta sabitle"
   }
 }

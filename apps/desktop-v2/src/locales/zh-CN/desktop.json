@@ -10111,5 +10111,41 @@
     "moreLines": "… {{count}} 更多行",
     "showMore": "显示 {{count}} 更多行",
     "showLess": "显示较少"
+  },
+  "windowTitleBar": {
+    "controls": "窗口控制",
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "还原",
+    "close": "关闭"
+  },
+  "paneLayout": {
+    "close": "关闭布局设置",
+    "description": "拖动窗格边缘、在分隔线上使用方向键或在此输入宽度以调整大小。较窄的窗口会自动适配，不会更改已保存的宽度。",
+    "presets": "布局预设",
+    "widthLabel": "{{pane}} 宽度",
+    "storageFailed": "布局已更改，但无法保存在此设备上。",
+    "reset": "重置布局",
+    "apply": "应用窗格设置"
+  },
+  "pluginPanels": {
+    "openTitle": "打开插件面板 (/panel)",
+    "button": "面板 ({{count}})",
+    "title": "插件面板",
+    "close": "关闭插件面板",
+    "refresh": "刷新面板",
+    "empty": "未选择活动插件面板。",
+    "cancelPrompt": "取消插件提示",
+    "no": "否",
+    "yes": "是",
+    "cancel": "取消",
+    "submit": "提交"
+  },
+  "terminalDock": {
+    "panelLabel": "终端面板",
+    "hidePanel": "隐藏终端面板",
+    "showPanel": "显示终端面板",
+    "moveToTab": "将终端移至标签页",
+    "dock": "停靠终端"
   }
 }

@@ -10111,5 +10111,41 @@
     "moreLines": "… {{count}} more lines",
     "showMore": "Show {{count}} more lines",
     "showLess": "Show less"
+  },
+  "windowTitleBar": {
+    "controls": "Window controls",
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
+  "paneLayout": {
+    "close": "Close layout settings",
+    "description": "Resize by dragging a pane edge, using the arrow keys on its divider, or entering a width here. Narrow windows adapt without changing saved widths.",
+    "presets": "Layout presets",
+    "widthLabel": "{{pane}} width",
+    "storageFailed": "The layout changed, but could not be saved on this device.",
+    "reset": "Reset layout",
+    "apply": "Apply pane settings"
+  },
+  "pluginPanels": {
+    "openTitle": "Open plugin panels (/panel)",
+    "button": "Panels ({{count}})",
+    "title": "Plugin Panels",
+    "close": "Close plugin panels",
+    "refresh": "Refresh panel",
+    "empty": "No active plugin panel selected.",
+    "cancelPrompt": "Cancel plugin prompt",
+    "no": "No",
+    "yes": "Yes",
+    "cancel": "Cancel",
+    "submit": "Submit"
+  },
+  "terminalDock": {
+    "panelLabel": "Terminal panel",
+    "hidePanel": "Hide terminal panel",
+    "showPanel": "Show terminal panel",
+    "moveToTab": "Move terminal to tab",
+    "dock": "Dock terminal"
   }
 }

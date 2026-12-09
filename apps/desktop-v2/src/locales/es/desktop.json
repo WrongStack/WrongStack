@@ -10111,5 +10111,41 @@
     "moreLines": "… {{count}} líneas más",
     "showMore": "Mostrar {{count}} líneas más",
     "showLess": "Mostrar menos"
+  },
+  "windowTitleBar": {
+    "controls": "Controles de ventana",
+    "minimize": "Minimizar",
+    "maximize": "Maximizar",
+    "restore": "Restaurar",
+    "close": "Cerrar"
+  },
+  "paneLayout": {
+    "close": "Cerrar ajustes de diseño",
+    "description": "Cambia el tamaño arrastrando un borde, usando las teclas de flecha en el divisor o escribiendo un ancho aquí. Las ventanas estrechas se adaptan sin alterar los anchos guardados.",
+    "presets": "Preajustes de diseño",
+    "widthLabel": "Ancho de {{pane}}",
+    "storageFailed": "El diseño cambió, pero no se pudo guardar en este dispositivo.",
+    "reset": "Restablecer diseño",
+    "apply": "Aplicar ajustes de panel"
+  },
+  "pluginPanels": {
+    "openTitle": "Abrir paneles de complementos (/panel)",
+    "button": "Paneles ({{count}})",
+    "title": "Paneles de complementos",
+    "close": "Cerrar paneles de complementos",
+    "refresh": "Actualizar panel",
+    "empty": "No hay ningún panel de complemento activo seleccionado.",
+    "cancelPrompt": "Cancelar solicitud del complemento",
+    "no": "No",
+    "yes": "Sí",
+    "cancel": "Cancelar",
+    "submit": "Enviar"
+  },
+  "terminalDock": {
+    "panelLabel": "Panel de terminal",
+    "hidePanel": "Ocultar panel de terminal",
+    "showPanel": "Mostrar panel de terminal",
+    "moveToTab": "Mover terminal a pestaña",
+    "dock": "Acoplar terminal"
   }
 }

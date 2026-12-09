@@ -10111,5 +10111,41 @@
     "moreLines": "… {{count}} lignes de plus",
     "showMore": "Afficher {{count}} lignes de plus",
     "showLess": "Afficher moins"
+  },
+  "windowTitleBar": {
+    "controls": "Contrôles de fenêtre",
+    "minimize": "Réduire",
+    "maximize": "Agrandir",
+    "restore": "Restaurer",
+    "close": "Fermer"
+  },
+  "paneLayout": {
+    "close": "Fermer les paramètres de disposition",
+    "description": "Redimensionnez en faisant glisser un bord, avec les flèches sur le séparateur ou en saisissant une largeur ici. Les fenêtres étroites s’adaptent sans modifier vos largeurs enregistrées.",
+    "presets": "Dispositions prédéfinies",
+    "widthLabel": "Largeur de {{pane}}",
+    "storageFailed": "La disposition a changé mais n’a pas pu être enregistrée sur cet appareil.",
+    "reset": "Réinitialiser la disposition",
+    "apply": "Appliquer les paramètres"
+  },
+  "pluginPanels": {
+    "openTitle": "Ouvrir les panneaux de plugins (/panel)",
+    "button": "Panneaux ({{count}})",
+    "title": "Panneaux de plugins",
+    "close": "Fermer les panneaux de plugins",
+    "refresh": "Actualiser le panneau",
+    "empty": "Aucun panneau de plugin actif sélectionné.",
+    "cancelPrompt": "Annuler l’invite du plugin",
+    "no": "Non",
+    "yes": "Oui",
+    "cancel": "Annuler",
+    "submit": "Valider"
+  },
+  "terminalDock": {
+    "panelLabel": "Panneau terminal",
+    "hidePanel": "Masquer le panneau terminal",
+    "showPanel": "Afficher le panneau terminal",
+    "moveToTab": "Déplacer le terminal dans un onglet",
+    "dock": "Ancrer le terminal"
   }
 }

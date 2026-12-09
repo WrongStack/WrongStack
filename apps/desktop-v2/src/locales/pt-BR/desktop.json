@@ -10111,5 +10111,41 @@
     "moreLines": "… mais {{count}} linhas",
     "showMore": "Mostrar mais {{count}} linhas",
     "showLess": "Mostrar menos"
+  },
+  "windowTitleBar": {
+    "controls": "Controles da janela",
+    "minimize": "Minimizar",
+    "maximize": "Maximizar",
+    "restore": "Restaurar",
+    "close": "Fechar"
+  },
+  "paneLayout": {
+    "close": "Fechar configurações de layout",
+    "description": "Redimensione arrastando uma borda, usando as setas no divisor ou informando uma largura aqui. Janelas estreitas se adaptam sem alterar as larguras salvas.",
+    "presets": "Predefinições de layout",
+    "widthLabel": "Largura de {{pane}}",
+    "storageFailed": "O layout mudou, mas não pôde ser salvo neste dispositivo.",
+    "reset": "Redefinir layout",
+    "apply": "Aplicar configurações dos painéis"
+  },
+  "pluginPanels": {
+    "openTitle": "Abrir painéis de plugins (/panel)",
+    "button": "Painéis ({{count}})",
+    "title": "Painéis de plugins",
+    "close": "Fechar painéis de plugins",
+    "refresh": "Atualizar painel",
+    "empty": "Nenhum painel de plugin ativo selecionado.",
+    "cancelPrompt": "Cancelar solicitação do plugin",
+    "no": "Não",
+    "yes": "Sim",
+    "cancel": "Cancelar",
+    "submit": "Enviar"
+  },
+  "terminalDock": {
+    "panelLabel": "Painel do terminal",
+    "hidePanel": "Ocultar painel do terminal",
+    "showPanel": "Mostrar painel do terminal",
+    "moveToTab": "Mover terminal para aba",
+    "dock": "Acoplar terminal"
   }
 }

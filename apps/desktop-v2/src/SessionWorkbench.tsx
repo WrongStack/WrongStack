@@ -171,11 +171,11 @@ export function SessionWorkbench({
               <SandboxChip key={session.id} sessionId={session.id} />
             )}
             {session.kind === 'terminal' && terminal?.dock && (
-              <TooltipHint label="Dock terminal">
+              <TooltipHint label={t('terminalDock.dock')}>
                 <Button
                   variant="icon"
                   size="icon-sm"
-                  aria-label="Dock terminal"
+                  aria-label={t('terminalDock.dock')}
                   ref={terminal.dockButtonRef}
                   onClick={terminal.dock}
                 >

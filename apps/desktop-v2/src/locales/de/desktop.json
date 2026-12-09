@@ -10111,5 +10111,41 @@
     "moreLines": "… {{count}} weitere Zeilen",
     "showMore": "{{count}} weitere Zeilen zeigen",
     "showLess": "Weniger zeigen"
+  },
+  "windowTitleBar": {
+    "controls": "Fenstersteuerung",
+    "minimize": "Minimieren",
+    "maximize": "Maximieren",
+    "restore": "Wiederherstellen",
+    "close": "Schließen"
+  },
+  "paneLayout": {
+    "close": "Layout-Einstellungen schließen",
+    "description": "Ziehe an einer Bereichskante, nutze die Pfeiltasten auf der Trennlinie oder gib hier eine Breite ein. Schmale Fenster passen sich an, ohne gespeicherte Breiten zu ändern.",
+    "presets": "Layout-Vorlagen",
+    "widthLabel": "{{pane}}-Breite",
+    "storageFailed": "Das Layout wurde geändert, konnte aber auf diesem Gerät nicht gespeichert werden.",
+    "reset": "Layout zurücksetzen",
+    "apply": "Bereichseinstellungen anwenden"
+  },
+  "pluginPanels": {
+    "openTitle": "Plugin-Panels öffnen (/panel)",
+    "button": "Panels ({{count}})",
+    "title": "Plugin-Panels",
+    "close": "Plugin-Panels schließen",
+    "refresh": "Panel aktualisieren",
+    "empty": "Kein aktives Plugin-Panel ausgewählt.",
+    "cancelPrompt": "Plugin-Abfrage abbrechen",
+    "no": "Nein",
+    "yes": "Ja",
+    "cancel": "Abbrechen",
+    "submit": "Absenden"
+  },
+  "terminalDock": {
+    "panelLabel": "Terminal-Panel",
+    "hidePanel": "Terminal-Panel ausblenden",
+    "showPanel": "Terminal-Panel einblenden",
+    "moveToTab": "Terminal in Tab verschieben",
+    "dock": "Terminal andocken"
   }
 }

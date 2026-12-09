@@ -1,6 +1,7 @@
 import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useRef, useState } from 'react';
+import { useDesktopText } from './desktop-i18n';
 import './windows-title-bar.css';
 
 /**
@@ -28,6 +29,7 @@ import './windows-title-bar.css';
 let sequence: Promise<unknown> = Promise.resolve();
 
 export function WindowsTitleBar({ onActiveChange }: { onActiveChange: (active: boolean) => void }) {
+  const { t } = useDesktopText();
   const [active, setActive] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const [focused, setFocused] = useState(true);
@@ -117,7 +119,7 @@ export function WindowsTitleBar({ onActiveChange }: { onActiveChange: (active: b
   return (
     <section
       className={focused ? 'desktop-titlebar' : 'desktop-titlebar desktop-titlebar--inactive'}
-      aria-label="Window controls"
+      aria-label={t('windowTitleBar.controls')}
     >
       <div className="desktop-titlebar-title" data-tauri-drag-region>
         <img
@@ -135,8 +137,8 @@ export function WindowsTitleBar({ onActiveChange }: { onActiveChange: (active: b
         <button
           type="button"
           className="desktop-titlebar-button"
-          title="Minimize"
-          aria-label="Minimize"
+          title={t('windowTitleBar.minimize')}
+          aria-label={t('windowTitleBar.minimize')}
           onClick={() =>
             void getCurrentWindow()
               .minimize()
@@ -158,8 +160,8 @@ export function WindowsTitleBar({ onActiveChange }: { onActiveChange: (active: b
         <button
           type="button"
           className="desktop-titlebar-button"
-          title={maximized ? 'Restore' : 'Maximize'}
-          aria-label={maximized ? 'Restore' : 'Maximize'}
+          title={maximized ? t('windowTitleBar.restore') : t('windowTitleBar.maximize')}
+          aria-label={maximized ? t('windowTitleBar.restore') : t('windowTitleBar.maximize')}
           onClick={() =>
             void getCurrentWindow()
               .toggleMaximize()
@@ -188,8 +190,8 @@ export function WindowsTitleBar({ onActiveChange }: { onActiveChange: (active: b
         <button
           type="button"
           className="desktop-titlebar-button desktop-titlebar-button--close"
-          title="Close"
-          aria-label="Close"
+          title={t('windowTitleBar.close')}
+          aria-label={t('windowTitleBar.close')}
           onClick={() =>
             void getCurrentWindow()
               .close()

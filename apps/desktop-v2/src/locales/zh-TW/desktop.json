@@ -10111,5 +10111,41 @@
     "moreLines": "… {{count}} 更多行",
     "showMore": "顯示 {{count}} 更多行",
     "showLess": "顯示較少"
+  },
+  "windowTitleBar": {
+    "controls": "視窗控制",
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "還原",
+    "close": "關閉"
+  },
+  "paneLayout": {
+    "close": "關閉版面設定",
+    "description": "拖曳窗格邊緣、在分隔線上使用方向鍵或在此輸入寬度以調整大小。較窄的視窗會自動調整，不會變更已儲存的寬度。",
+    "presets": "版面預設",
+    "widthLabel": "{{pane}} 寬度",
+    "storageFailed": "版面已變更，但無法儲存在此裝置上。",
+    "reset": "重設版面",
+    "apply": "套用窗格設定"
+  },
+  "pluginPanels": {
+    "openTitle": "開啟外掛面板 (/panel)",
+    "button": "面板 ({{count}})",
+    "title": "外掛面板",
+    "close": "關閉外掛面板",
+    "refresh": "重新整理面板",
+    "empty": "未選取使用中的外掛面板。",
+    "cancelPrompt": "取消外掛提示",
+    "no": "否",
+    "yes": "是",
+    "cancel": "取消",
+    "submit": "送出"
+  },
+  "terminalDock": {
+    "panelLabel": "終端機面板",
+    "hidePanel": "隱藏終端機面板",
+    "showPanel": "顯示終端機面板",
+    "moveToTab": "將終端機移至分頁",
+    "dock": "停靠終端機"
   }
 }

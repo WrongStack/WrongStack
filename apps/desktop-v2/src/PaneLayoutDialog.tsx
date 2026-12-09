@@ -27,19 +27,16 @@ export function PaneLayoutDialog({ onClose }: { onClose: () => void }) {
           <Button
             variant="icon"
             size="icon-sm"
-            aria-label="Close layout settings"
+            aria-label={t('paneLayout.close')}
             onClick={onClose}
           >
             <X size={16} />
           </Button>
         </header>
         <div className="pane-layout-body">
-          <p>
-            Resize by dragging a pane edge, using the arrow keys on its divider, or entering a width
-            here. Narrow windows adapt without changing saved widths.
-          </p>
+          <p>{t('paneLayout.description')}</p>
           <fieldset className="pane-layout-presets">
-            <legend>Layout presets</legend>
+            <legend>{t('paneLayout.presets')}</legend>
             {Object.entries(panePresets).map(([name, preset]) => (
               <button
                 className="pane-layout-preset"
@@ -90,7 +87,7 @@ export function PaneLayoutDialog({ onClose }: { onClose: () => void }) {
                   <input
                     type="number"
                     name={`${id}-width`}
-                    aria-label={`${paneLabels[id]} width`}
+                    aria-label={t('paneLayout.widthLabel', { pane: paneLabels[id] })}
                     defaultValue={panes[id].width}
                     {...paneBounds[id]}
                     required
@@ -100,16 +97,14 @@ export function PaneLayoutDialog({ onClose }: { onClose: () => void }) {
               </div>
             ))}
           </form>
-          {layout.storageFailed && (
-            <p role="alert">The layout changed, but could not be saved on this device.</p>
-          )}
+          {layout.storageFailed && <p role="alert">{t('paneLayout.storageFailed')}</p>}
         </div>
         <footer className="pane-layout-actions">
           <Button variant="secondary" size="sm" onClick={() => apply(defaultPaneLayout)}>
-            Reset layout
+            {t('paneLayout.reset')}
           </Button>
           <Button variant="primary" size="sm" type="submit" form="pane-layout-form">
-            Apply pane settings
+            {t('paneLayout.apply')}
           </Button>
         </footer>
       </div>
