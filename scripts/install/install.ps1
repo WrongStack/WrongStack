@@ -122,8 +122,8 @@ try {
   } elseif (-not $SessionHasInstallDir) {
     # WSTACK_NO_MODIFY_PATH: install.sh prints the line to add, so do the same.
     Write-Host ""
-    Write-Host "⚠ $InstallDir is not on your PATH. Editors, ACP clients and MCP bridges start wstack by name:" -ForegroundColor Yellow
-    Write-Host "  Add it to your user PATH (System Properties → Environment Variables) and open a new terminal."
+    Write-Host "WARNING: $InstallDir is not on your PATH. Editors, ACP clients and MCP bridges start wstack by name:" -ForegroundColor Yellow
+    Write-Host "  Add it to your user PATH (System Properties -> Environment Variables) and open a new terminal."
   }
   Write-Host ""
   Write-Host "Installed $Version -> $Target"
