@@ -18,6 +18,10 @@ export interface PathEnv {
   readonly platform?: NodeJS.Platform | undefined;
 }
 
+function platformPath(platform: NodeJS.Platform) {
+  return platform === 'win32' ? path.win32 : path.posix;
+}
+
 function pathEntries(pathValue: string | undefined, platform: NodeJS.Platform): string[] {
   if (!pathValue) return [];
   const separator = platform === 'win32' ? ';' : ':';
@@ -29,7 +33,9 @@ function pathEntries(pathValue: string | undefined, platform: NodeJS.Platform): 
 
 /** Normalize one directory for comparison: no trailing separators. */
 function comparable(dir: string, platform: NodeJS.Platform): string {
-  const normalized = path.normalize(dir).replace(/[\\/]+$/, '');
+  const normalized = platformPath(platform)
+    .normalize(dir)
+    .replace(/[\\/]+$/, '');
   return platform === 'win32' ? normalized.toLowerCase() : normalized;
 }
 
@@ -49,8 +55,11 @@ export function isDirOnPath(dir: string, env: PathEnv = {}): boolean {
  * development runtime (bun/node). Only a real installed binary is worth
  * warning about; a checkout run from `node_modules` or a bun path is not.
  */
-export function installedWstackExecutable(execPath: string): string | undefined {
-  const base = path.basename(execPath).toLowerCase();
+export function installedWstackExecutable(
+  execPath: string,
+  platform: NodeJS.Platform = process.platform,
+): string | undefined {
+  const base = platformPath(platform).basename(execPath).toLowerCase();
   return /^(wstack|wrongstack)(\.exe)?$/.test(base) ? execPath : undefined;
 }
 
@@ -59,12 +68,12 @@ export function installedWstackExecutable(execPath: string): string | undefined 
  * from PATH, or undefined when nothing should be shown.
  */
 export function wstackPathWarning(opts: { execPath: string; env?: PathEnv }): string | undefined {
-  const executable = installedWstackExecutable(opts.execPath);
-  if (!executable) return undefined;
-  const dir = path.dirname(executable);
   const env = opts.env ?? {};
-  if (isDirOnPath(dir, env)) return undefined;
   const platform = env.platform ?? process.platform;
+  const executable = installedWstackExecutable(opts.execPath, platform);
+  if (!executable) return undefined;
+  const dir = platformPath(platform).dirname(executable);
+  if (isDirOnPath(dir, env)) return undefined;
   const fix =
     platform === 'win32'
       ? 'Re-run the installer to add it to your user PATH, then open a new terminal.'

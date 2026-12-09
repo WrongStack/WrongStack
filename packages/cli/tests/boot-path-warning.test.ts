@@ -3,7 +3,6 @@
  * PATH makes editor/ACP/MCP integrations that spawn `wstack` by name fail
  * with a bare ENOENT, far from the cause. These pin the pure decision logic.
  */
-import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   installedWstackExecutable,
@@ -58,18 +57,20 @@ describe('installedWstackExecutable', () => {
     expect(installedWstackExecutable('/home/u/.wrongstack/bin/wstack')).toBe(
       '/home/u/.wrongstack/bin/wstack',
     );
-    expect(installedWstackExecutable('C:\\Users\\u\\.wrongstack\\bin\\wstack.exe')).toBeDefined();
+    expect(
+      installedWstackExecutable('C:\\Users\\u\\.wrongstack\\bin\\wstack.exe', 'win32'),
+    ).toBeDefined();
     expect(installedWstackExecutable('/usr/local/bin/wrongstack')).toBeDefined();
   });
 
   it('ignores a development runtime', () => {
     expect(installedWstackExecutable('/usr/bin/node')).toBeUndefined();
-    expect(installedWstackExecutable('C:\\Users\\u\\.bun\\bin\\bun.exe')).toBeUndefined();
+    expect(installedWstackExecutable('C:\\Users\\u\\.bun\\bin\\bun.exe', 'win32')).toBeUndefined();
   });
 });
 
 describe('wstackPathWarning', () => {
-  const execPath = path.join('/opt', 'wstack', 'bin', 'wstack');
+  const execPath = '/opt/wstack/bin/wstack';
 
   it('warns when the binary directory is not on PATH', () => {
     const warning = wstackPathWarning({
@@ -84,7 +85,7 @@ describe('wstackPathWarning', () => {
     expect(
       wstackPathWarning({
         execPath,
-        env: { pathValue: `/usr/bin:${path.dirname(execPath)}`, platform: 'linux' },
+        env: { pathValue: '/usr/bin:/opt/wstack/bin', platform: 'linux' },
       }),
     ).toBeUndefined();
   });
