@@ -55,7 +55,7 @@
       "relativeImports": 22
     },
     "packages/client/src/client.ts": {
-      "lines": 816,
+      "lines": 834,
       "relativeImports": 4
     },
     "packages/codebase/src/background-indexer.ts": {
@@ -379,7 +379,7 @@
       "relativeImports": 22
     },
     "apps/desktop-v2/src/EngineWorkspace.tsx": {
-      "lines": 797,
+      "lines": 792,
       "relativeImports": 63
     },
     "apps/desktop-v2/src/ModelCatalogSettings.tsx": {

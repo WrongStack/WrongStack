@@ -176,8 +176,8 @@ export function runChatSlashCommand(options: RunChatSlashCommandOptions): boolea
     case '/roster':
       openMainView('roster');
       return true;
-    // Pipelines run from the Loom view (or `wstack loom`), never from chat text:
-    // tool grants come only from that view's explicit form.
+    // Bare /loom opens the full project view. /loom run is handled by the
+    // composer first and opens the conversation's confirmation form.
     case '/loom':
       openMainView('loom');
       return true;

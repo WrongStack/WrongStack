@@ -132,9 +132,9 @@ export const grepTool: Tool<GrepInput, GrepOutput> = {
     // Shell-style scopes (`packages/{cli,tui}/src`, `packages/*/src`) expand to
     // concrete roots, each searched with the full single-root pipeline below.
     if (input.path) {
-      const roots = await expandGrepPath(input.path, ctx);
-      if (roots) {
-        yield* searchExpandedRoots(input, roots, ctx, opts);
+      const expansion = await expandGrepPath(input.path, ctx);
+      if (expansion) {
+        yield* searchExpandedRoots(input, expansion.roots, ctx, opts, expansion.truncated);
         return;
       }
     }
@@ -223,12 +223,21 @@ async function* searchExpandedRoots(
   roots: string[],
   ctx: GrepStreamArgs[1],
   opts: GrepStreamArgs[2],
+  scopeTruncated = false,
 ): AsyncGenerator<ToolStreamEvent<GrepOutput>> {
   const executeStream = expectDefined(grepTool.executeStream);
   const rawLimit =
     typeof input.limit === 'number' && Number.isFinite(input.limit) ? input.limit : 200;
   const limit = Math.max(1, Math.min(Math.floor(rawLimit), 2000));
-  const merged: GrepOutput = { matches: [], count: 0, truncated: false, used: 'rg' };
+  const merged: GrepOutput = {
+    matches: [],
+    count: 0,
+    // A capped root expansion means some paths were never searched, so the
+    // result is a truncation of the requested scope even when every root's
+    // matches fit the limit.
+    truncated: scopeTruncated,
+    used: 'rg',
+  };
   let engine: GrepOutput['used'] | undefined;
   // Budget in the unit each root's `limit` counts: match lines (context lines
   // ride along in `matches` but never count) or, in count mode, file rows.

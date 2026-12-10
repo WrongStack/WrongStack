@@ -20,5 +20,8 @@ List, start, follow and approve [Loom](../loom.md) pipeline runs from the prompt
 - `/loom` never takes `--allow`. Capabilities for script nodes are granted on
   `wstack loom run … --allow <caps>` or in the Loom view's start form.
 
-In the WebUI, `/loom` opens the Loom view (runs with their live graph,
-approvals, retries and the library).
+In WebUI and Desktop, bare `/loom` opens the full Loom view. In WebUI,
+Desktop and VibeUI, typing `/loom run [ref] [JSON object]` opens a review in
+the conversation. Select **Confirm and run** there to start it. The terminal
+usage above is unchanged; see [running from a conversation](../loom.md#from-a-conversation)
+for the graphical syntax.

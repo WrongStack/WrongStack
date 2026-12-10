@@ -66,7 +66,7 @@ export interface AppKeyHandlerOptions {
    * ZERO wide, and `computeSidebarWidth` returns 0 for any terminal under
    * `SIDEBAR_MIN_TERMINAL`. So on a narrow terminal the flag was
    * permanently true with nothing open, and the whole `if (!overlayOpen)`
-   * block below — wheel scrolling, scrollbar drag, drag-select, copy icons,
+   * block below — wheel scrolling, scrollbar drag, drag-select, inline tool actions,
    * every status-bar chip click, PageUp/PageDown — silently stopped working,
    * along with Shift+Tab, `?` help, and (via `routeInputKey`) up/down input
    * history. `app.tsx` already hands the real value to `useMouseTracking`.
@@ -115,10 +115,8 @@ export interface AppKeyHandlerOptions {
   slashRegistry: AppProps['slashRegistry'];
   agent: AppProps['agent'];
   /**
-   * Called with the copied entry's id after a chat card's copy icon is clicked
-   * and its content was successfully written to the clipboard. Lets the host
-   * surface a transient "Copied" confirmation and flash that card's icon. Not
-   * called when the click missed or the write failed.
+   * Report a successful clipboard write from the inspector or drag selection.
+   * The id identifies the inspected entry or the selection sentinel.
    */
   onHistoryCopy?: ((entryId: number) => void) | undefined;
   /**

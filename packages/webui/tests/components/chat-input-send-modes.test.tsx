@@ -337,6 +337,35 @@ describe('ChatInput — send-mode buttons', () => {
     expect(wsMock.sendMessage).toHaveBeenCalledWith('hello agent', undefined);
   });
 
+  it('routes a typed Loom request without sending chat, refining, or consuming file references', () => {
+    const onLoomDraft = vi.fn(() => true);
+    useFileReferenceStore.getState().addRef({ kind: 'file', path: 'src/large.ts' });
+    useLocalPrefs.setState({ enhanceEnabled: true });
+    render(<ChatInput onLoomDraft={onLoomDraft} />);
+    const textarea = screen.getByPlaceholderText(/Message the agent/) as HTMLTextAreaElement;
+    typeInto(textarea, '/loom run bundled:review {"task":"check the diff"}');
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+
+    expect(onLoomDraft).toHaveBeenCalledExactlyOnceWith({
+      ref: 'bundled:review',
+      inputsText: '{"task":"check the diff"}',
+    });
+    expect(wsMock.sendMessage).not.toHaveBeenCalled();
+    expect(wsMock.refineModel).not.toHaveBeenCalled();
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(useFileReferenceStore.getState().refs).toHaveLength(1);
+    expect(textarea.value).toBe('');
+  });
+
+  it('keeps the Loom command when there is no conversation review surface', () => {
+    render(<ChatInput />);
+    const textarea = screen.getByPlaceholderText(/Message the agent/) as HTMLTextAreaElement;
+    typeInto(textarea, '/loom run bundled:review');
+    fireEvent.click(screen.getByTestId('send-submit'));
+    expect(textarea.value).toBe('/loom run bundled:review');
+    expect(wsMock.sendMessage).not.toHaveBeenCalled();
+  });
+
   it('/fix preserves file refs and sends an explicit complete-read contract', () => {
     useFileReferenceStore.getState().addRef({ kind: 'file', path: 'src/large.ts' });
     render(<ChatInput />);

@@ -66,11 +66,12 @@ describe('composerStatusReservedWidth (stable slot geometry)', () => {
 
   it('matches the static label width for the flat states', () => {
     const cases: Array<[ComposerStatus, string]> = [
-      [{ kind: 'confirm' }, 'CONFIRM'],
-      [{ kind: 'aborting' }, 'aborting…'],
-      [{ kind: 'queued', count: 12 }, 'queued 12'],
-      [{ kind: 'idle', fleetRunning: 0 }, 'idle'],
-      [{ kind: 'idle', fleetRunning: 4 }, 'agents >4'],
+      [{ kind: 'confirm' }, 'Needs review'],
+      [{ kind: 'aborting' }, 'Stopping…'],
+      [{ kind: 'queued', count: 12 }, '12 queued'],
+      [{ kind: 'idle', fleetRunning: 0 }, 'Ready'],
+      [{ kind: 'idle', fleetRunning: 1 }, '1 agent'],
+      [{ kind: 'idle', fleetRunning: 4 }, '4 agents'],
     ];
     for (const [status, label] of cases) {
       expect(composerStatusReservedWidth(status)).toBe(displayWidth(label));

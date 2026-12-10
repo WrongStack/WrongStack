@@ -11,6 +11,7 @@ import {
   isSelectedTranscriptMatch,
   transcriptMatchSnippet,
 } from '../transcript-search.js';
+import { SettlingAccent } from './settling-accent.js';
 
 const KEY_HINT = '↑/Enter older · ↓ newer · Ctrl+U clear · Esc close';
 
@@ -47,11 +48,7 @@ export const ChatSearchBar = memo(function ChatSearchBar({
 
   const label = '⌕ Search chat ';
   const count =
-    search.query.trim() === ''
-      ? ''
-      : matches.length === 0
-        ? ' no matches'
-        : ` ${position >= 0 ? position + 1 : '–'}/${matches.length}`;
+    matches.length > 0 ? ` ${position >= 0 ? position + 1 : '–'}/${matches.length}` : '';
   const queryWidth = Math.max(1, inner - displayWidth(label) - displayWidth(count) - 1);
   const query = truncateDisplay(oneLine(search.query), queryWidth);
   const hintRoom = inner - displayWidth(label) - displayWidth(query) - 1 - displayWidth(count);
@@ -77,9 +74,9 @@ export const ChatSearchBar = memo(function ChatSearchBar({
   } else {
     const guidance =
       search.query.trim() === ''
-        ? 'Type to search the retained chat history.'
+        ? 'Find a message, tool result, or note.'
         : matches.length === 0
-          ? 'No retained message, tool result or note contains this text.'
+          ? 'No matches. Try a shorter phrase.'
           : KEY_HINT;
     detail = (
       <Text color={theme.textMuted} wrap="truncate">
@@ -91,14 +88,10 @@ export const ChatSearchBar = memo(function ChatSearchBar({
   return (
     <Box flexDirection="column" flexShrink={0} width={width} paddingX={1}>
       <Text wrap="truncate">
-        <Text color={theme.accent} bold>
-          {label}
-        </Text>
+        <SettlingAccent color={theme.accent}>{label}</SettlingAccent>
         <Text color={theme.textPrimary}>{query}</Text>
         <Text color={theme.accent}>▌</Text>
-        <Text color={matches.length === 0 && count ? theme.warn : theme.textSecondary}>
-          {count}
-        </Text>
+        <Text color={theme.textSecondary}>{count}</Text>
         <Text color={theme.textMuted}>{hint}</Text>
       </Text>
       {detail}

@@ -1,8 +1,6 @@
 import { DEFAULT_MIN_IMPORTANCE, DEFAULT_MIN_SCORE, MIN_RELATION_STRENGTH } from '@wrongstack/sage';
 import { describe, expect, it } from 'vitest';
 import {
-  COPY_ICON,
-  COPY_ICON_WIDTH,
   copyableTextForEntries,
   copyableTextForEntry,
   isCopyableEntry,
@@ -196,15 +194,5 @@ describe('copyableTextForEntry', () => {
         output: entry.copyOutput,
       },
     ]);
-  });
-});
-
-describe('COPY_ICON', () => {
-  it('is a single-cell glyph', () => {
-    // The hit test assumes the icon occupies exactly COPY_ICON_WIDTH cells; a
-    // multi-codepoint or surrogate-pair glyph would break the column math.
-    expect(COPY_ICON_WIDTH).toBe(1);
-    expect([...COPY_ICON]).toHaveLength(1);
-    expect(COPY_ICON.length).toBe(1); // BMP: no surrogate pair
   });
 });

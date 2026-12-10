@@ -6,7 +6,7 @@ import { useActiveTheme } from '../../hooks/use-active-theme.js';
  * Instead of rendering N separate tool cards for N consecutive `read` (or
  * `bash`, `grep`, …) calls, this module collapses them into one visual group:
  *
- *     ▲  ▼  ✓  ◆ read   5 calls                              512ms
+ *  ⌕  ▲  ▼  ✓  ◆ read   5 calls                              512ms
  *       ✓ #1 path/to/a.ts  …
  *       ✓ #2 path/to/b.tsx …
  *
@@ -313,7 +313,6 @@ function ToolGroupHeader({
       alert={failCount > 0 ? `${failCount} failed` : undefined}
       ok={failCount === 0}
       termWidth={termWidth}
-      hasBody={viewMode !== 'minimal'}
       viewMode={viewMode}
     />
   );

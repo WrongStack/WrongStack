@@ -4,7 +4,6 @@ import { type CellRange, mountedTextRuns, type TextRun } from '../cell-selection
 import { EntryHeightCache } from '../height-cache.js';
 import { SCROLLBAR_HIT_WIDTH } from '../hit-test.js';
 import { useActiveTheme } from '../hooks/use-active-theme.js';
-import { COPY_ICON_RAIL_COL } from './history/copy-icon.js';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, type DOMElement, measureElement } from '../ink.js';
 import { computeLayout } from '../layout-engine.js';
@@ -19,13 +18,17 @@ import {
 } from '../scroll-anchor.js';
 import { setTuiHistoryMemoryGauges } from '../tui-memory-counters.js';
 import { EntryErrorBoundary } from './entry-error-boundary.js';
-import { buildCopyRegistry } from './history/copy-registry.js';
 import { findArmedNextStepsEntryId } from './history/entry.js';
+import { railMargin } from './history/entry-helpers.js';
 import {
   createSelectionBandStore,
   type SelectionBandStore,
 } from './history/selection-band-store.js';
-import { ToolPendingLine, toolPendingLineHeight } from './history/stream-box.js';
+import {
+  TOOL_STREAM_MARGIN_Y,
+  ToolPendingLine,
+  toolPendingLineHeight,
+} from './history/stream-box.js';
 import {
   estimateRenderGroupRows,
   groupEntries,
@@ -45,16 +48,6 @@ import {
 } from './history.js';
 import { TextSelectionOverlay } from './text-selection-overlay.js';
 
-export {
-  type CopyHit,
-  copyRegistryVisibleClip,
-  findCopyHit,
-  findInspectHit,
-  LIVE_TOOL_STREAM_COPY_ID,
-  liveToolStreamCopyHit,
-  resolveCopyPayload,
-  SELECTION_COPY_ID,
-} from './history/copy-geometry.js';
 // ── Re-exports from extracted modules ────────────────────────────────────
 export type { HistoryScrollController } from './history/scroll-controller-types.js';
 export {
@@ -73,7 +66,6 @@ export {
 } from './history/selection-helpers.js';
 
 // ── Internal imports from extracted modules ──────────────────────────────
-import type { CopyHit } from './history/copy-geometry.js';
 import type { ScrollableHistoryProps } from './history/scroll-controller-types.js';
 import { buildMountedCardSpans, type MountedCardSpan } from './history/scrollbar-geometry.js';
 import { Scrollbar } from './history/scrollbar-rail.js';
@@ -105,7 +97,6 @@ export const ScrollableHistory = memo(function ScrollableHistory({
   showModelReasoning,
   showSageMemoryInject,
   layoutStore,
-  copiedEntryId,
   markedEntryId = null,
   onRequestOlderEntries,
   selectionMode = 'block',
@@ -161,8 +152,7 @@ export const ScrollableHistory = memo(function ScrollableHistory({
   const selectionBandStore = selectionBandStoreRef.current;
   const entryNodeRefs = useRef(new Map<number, DOMElement>());
   const measuredGroupIdsRef = useRef(new Set<number>());
-  const copyHitsRef = useRef<CopyHit[]>([]);
-  const liveToolCopyHitRef = useRef<CopyHit | null>(null);
+  const liveToolHeaderRowRef = useRef<number | null>(null);
   const mountedGroupSpansRef = useRef<readonly MountedCardSpan[]>([]);
   const bannerSpansRef = useRef<readonly MountedCardSpan[]>([]);
   const spansSignatureRef = useRef('');
@@ -171,8 +161,6 @@ export const ScrollableHistory = memo(function ScrollableHistory({
     head: { row: number; col: number } | null;
     inProgress: boolean;
   }>({ anchor: null, head: null, inProgress: false });
-  const toolStreamRef = useRef(toolStream);
-  toolStreamRef.current = toolStream;
   const entriesByIdRef = useRef(new Map<number, HistoryEntry>());
   entriesByIdRef.current = new Map(entries.map((entry) => [entry.id, entry]));
   const preparedGroupIdsRef = useRef<string | null>(null);
@@ -358,15 +346,14 @@ export const ScrollableHistory = memo(function ScrollableHistory({
     groupIds,
     termWidth,
     vp,
-    copyHitsRef,
-    liveToolCopyHitRef,
+    liveToolHeaderRowRef,
+    viewModeForEntry,
     mountedGroupSpansRef,
     bannerSpansRef,
     onBannerReplay,
     selectionRef,
     entriesByIdRef,
     groupIndexByEntryIdRef,
-    toolStreamRef,
     selectionBandStore,
     setAnchor,
     setMountBump,
@@ -414,23 +401,18 @@ export const ScrollableHistory = memo(function ScrollableHistory({
     : 0;
 
   const mountedTailRows = plan.mountTail ? toolTailHeight + assistantTailHeight : 0;
-  const copyRegistry = buildCopyRegistry({
-    renderGroups,
-    heightCache,
-    scrolled,
-    clip,
-    tailRows: mountedTailRows,
-    viewportRows: vp,
-    iconCol: termWidth + COPY_ICON_RAIL_COL,
-    showModelReasoning,
-    liveToolVisible: Boolean(plan.mountTail && toolTail && toolStream),
-    viewModeForEntry,
-  });
-  copyHitsRef.current = copyRegistry.hits;
-  liveToolCopyHitRef.current = copyRegistry.liveHit;
-  const copyRailHits = copyRegistry.liveHit
-    ? [...copyRegistry.hits, copyRegistry.liveHit]
-    : copyRegistry.hits;
+  // A pinned tail ends at the viewport bottom. In scrolled frames it
+  // follows the mounted cards, offset by the top clip.
+  const tailStart = scrolled
+    ? heightCache.accumulatedHeight(plan.endIdx) -
+      heightCache.accumulatedHeight(plan.startIdx) -
+      clip
+    : vp - mountedTailRows;
+  const liveHeaderRow = tailStart + TOOL_STREAM_MARGIN_Y;
+  liveToolHeaderRowRef.current =
+    plan.mountTail && toolTail && toolStream && liveHeaderRow >= 0 && liveHeaderRow < vp
+      ? liveHeaderRow
+      : null;
 
   const allSpans = buildMountedCardSpans({
     renderGroups,
@@ -459,6 +441,16 @@ export const ScrollableHistory = memo(function ScrollableHistory({
     spansSignatureRef.current = nextSignature;
   }
   mountedGroupSpansRef.current = nextSpans;
+
+  const markedSpan =
+    markedEntryId == null
+      ? undefined
+      : allSpans.find(
+          (span) => span.entryId === markedEntryId || span.entryIds?.includes(markedEntryId),
+        );
+  const markedKind = markedSpan ? entriesByIdRef.current.get(markedSpan.entryId)?.kind : undefined;
+  const markedRow =
+    markedSpan && markedKind ? markedSpan.viewportStartRow + railMargin(markedKind) : -1;
 
   useLayoutEffect(() => {
     let changed = false;
@@ -629,6 +621,7 @@ export const ScrollableHistory = memo(function ScrollableHistory({
               <ToolStreamBox
                 name={toolStream.name}
                 text={toolTail}
+                inspectable
                 startedAt={toolStream.startedAt}
                 termWidth={termWidth}
               />
@@ -651,9 +644,7 @@ export const ScrollableHistory = memo(function ScrollableHistory({
         rows={vp}
         offset={offsetFromBottom}
         total={totalRows}
-        copyHits={copyRailHits}
-        copiedEntryId={copiedEntryId}
-        markedEntryId={markedEntryId}
+        markedRow={markedRow}
         selectionBandStore={selectionBandStore}
       />
     </Box>

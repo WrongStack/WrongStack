@@ -87,6 +87,10 @@ it('refuses shared git writes behind global options, wrappers and inline aliases
     'eval "git reset --hard"',
     'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.status GIT_CONFIG_VALUE_0=push git status',
     'echo $(git push)',
+    'git diff --output=shared.patch',
+    'git diff --output shared.patch',
+    'git log --output=leak.patch -3',
+    'git -C . show --output=leak.patch HEAD',
   ];
   const reads = [
     'git status',
@@ -98,6 +102,7 @@ it('refuses shared git writes behind global options, wrappers and inline aliases
     'git diff --stat -- packages/add.ts',
     'git -c core.pager=cat show HEAD',
     'git --version',
+    'git diff --output-indicator-new=% HEAD~1',
     'bash -c "git status"',
   ];
   for (const line of writes) expect(isSharedGitWrite(line), line).toBe(true);

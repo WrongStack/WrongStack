@@ -78,6 +78,35 @@ describe('running desktop commands', () => {
     expect(runDesktopCommand('//help', contextWith())).toBeNull();
   });
 
+  it('routes a typed Loom review locally without sending or launching', () => {
+    const context = { ...contextWith(), navigate: vi.fn(() => true) };
+    expect(run('/loom run bundled:review {"brief":"check docs"}', context)).toEqual({
+      kind: 'handled',
+    });
+    expect(context.navigate.mock.calls).toEqual([
+      [{ loomDraft: { ref: 'bundled:review', inputsText: '{"brief":"check docs"}' } }],
+    ]);
+    expect(context.send).not.toHaveBeenCalled();
+    expect(context.command).not.toHaveBeenCalled();
+  });
+
+  it('refuses a Loom review when the local route cannot accept it, keeping the draft', () => {
+    const context = contextWith();
+    expect(run('/loom run bundled:review', context)).toMatchObject({
+      kind: 'refused',
+      message: expect.stringContaining('Loom review is unavailable'),
+    });
+    expect(context.send).not.toHaveBeenCalled();
+    expect(context.command).not.toHaveBeenCalled();
+  });
+
+  it('keeps bare /loom as project navigation and leaves escaped Loom commands literal', () => {
+    const context = contextWith();
+    expect(run('/loom', context)).toEqual({ kind: 'handled' });
+    expect(context.navigate.mock.calls).toEqual([[{ page: 'loom' }]]);
+    expect(runDesktopCommand('//loom run bundled:review', context)).toBeNull();
+  });
+
   it('refuses unknown commands and arguments a command does not take, keeping the draft', () => {
     const context = contextWith();
     expect(run('/nope', context)).toMatchObject({ kind: 'refused' });

@@ -1,17 +1,19 @@
 import React from 'react';
 import { useActiveTheme } from '../../hooks/use-active-theme.js';
-import { Text, useAnimation } from '../../ink.js';
+import { Box, Text, useAnimation } from '../../ink.js';
 import { useMotionStatic } from '../../motion.js';
+import { useSecondTick } from '../../second-clock.js';
 import { sanitizeTerminalText, truncateDisplay } from '../../terminal-width.js';
 import { theme } from '../../theme.js';
 import { getToolVisual } from '../../tool-glyph.js';
 import { fmtDuration } from './basic-format.js';
 import { HistoryRail } from './entry-helpers.js';
+import { INSPECT_PREFIX, TOOL_CARD_INDENT } from './tool-card-geometry.js';
 
 export const MAX_STREAM_DISPLAY_CHARS = 480;
 const MAX_STREAM_LINES = 8;
 const WRITE_CREATE_STREAM_LINES = 3;
-const TOOL_STREAM_MARGIN_ROWS = 2;
+export const TOOL_STREAM_MARGIN_Y = 1;
 const TOOL_STREAM_HEADER_ROWS = 1;
 
 const ASSISTANT_STREAM_LINES = 6;
@@ -26,7 +28,7 @@ export function assistantStreamBoxHeight(): number {
 /** Fixed layout height of the live tool-stream tail for scroll-range math. */
 export function toolStreamBoxHeight(name: string): number {
   const contentRows = name === 'write' ? WRITE_CREATE_STREAM_LINES : MAX_STREAM_LINES;
-  return TOOL_STREAM_MARGIN_ROWS + TOOL_STREAM_HEADER_ROWS + contentRows;
+  return TOOL_STREAM_MARGIN_Y * 2 + TOOL_STREAM_HEADER_ROWS + contentRows;
 }
 
 /** A started tool without partial output occupies one stable live-tail row. */
@@ -45,17 +47,18 @@ export const ToolPendingLine = React.memo(function ToolPendingLine({
 }): React.ReactElement {
   useActiveTheme();
   const motionStatic = useMotionStatic();
-  const { frame } = useAnimation({ interval: 180, isActive: !motionStatic });
+  const { frame } = useAnimation({ interval: 320, isActive: !motionStatic });
+  useSecondTick(motionStatic); // Elapsed time is still useful without decorative motion.
   const { glyph, color } = getToolVisual(name);
-  const spinner = ['◐', '◓', '◑', '◒'][frame % 4] ?? '◐';
+  const pulse = motionStatic ? '•' : (['·', '◦', '•', '◦'][frame % 4] ?? '•');
   return (
     <HistoryRail color={color}>
-      <Text>
-        <Text color={color}>{`${spinner} ${glyph} `}</Text>
+      <Text wrap="truncate-end">
+        <Text color={color}>{`${pulse} ${glyph} `}</Text>
         <Text bold color={theme.textPrimary}>
-          {truncateDisplay(sanitizeTerminalText(name), Math.max(1, termWidth - 24))}
+          {truncateDisplay(sanitizeTerminalText(name), Math.max(1, termWidth - 27))}
         </Text>
-        <Text dimColor>{` · running · ${fmtDuration(Date.now() - startedAt)}`}</Text>
+        <Text dimColor>{` · In progress · ${fmtDuration(Date.now() - startedAt)}`}</Text>
       </Text>
     </HistoryRail>
   );
@@ -93,11 +96,13 @@ export const ToolStreamBox = React.memo(function ToolStreamBox({
   text,
   startedAt,
   termWidth,
+  inspectable = false,
 }: {
   name: string;
   text: string;
   startedAt: number;
   termWidth: number;
+  inspectable?: boolean | undefined;
 }): React.ReactElement {
   useActiveTheme();
   const { glyph, color } = getToolVisual(name);
@@ -118,26 +123,29 @@ export const ToolStreamBox = React.memo(function ToolStreamBox({
   const isWritePreview = name === 'write';
 
   return (
-    <HistoryRail color={color} marginY={1}>
-      <Text>
+    <Box flexDirection="column" marginY={TOOL_STREAM_MARGIN_Y}>
+      <Text wrap="truncate-end">
+        <Text color={theme.accent}>{inspectable ? INSPECT_PREFIX : TOOL_CARD_INDENT}</Text>
         <Text color={color}>{glyph} </Text>
         <Text bold color={theme.textPrimary}>
-          {isWritePreview ? 'write · creating' : safeName}
+          {isWritePreview ? 'write · Creating file' : safeName}
         </Text>
         <Text dimColor>{`  · ${fmtDuration(elapsedMs)}`}</Text>
         {hidden > 0 ? <Text dimColor>{`  (${totalLines} lines, last ${streamLines})`}</Text> : null}
       </Text>
-      {rows.map((r, i) => (
-        <Text
-          key={i}
-          color={isWritePreview ? theme.textMuted : theme.textSecondary}
-          italic={Boolean(r.italic)}
-          dimColor={Boolean(r.italic)}
-        >
-          {r.text || ' '}
-        </Text>
-      ))}
-    </HistoryRail>
+      <Box flexDirection="column" paddingLeft={2}>
+        {rows.map((r, i) => (
+          <Text
+            key={i}
+            color={isWritePreview ? theme.textMuted : theme.textSecondary}
+            italic={Boolean(r.italic)}
+            dimColor={Boolean(r.italic)}
+          >
+            {r.text || ' '}
+          </Text>
+        ))}
+      </Box>
+    </Box>
   );
 });
 

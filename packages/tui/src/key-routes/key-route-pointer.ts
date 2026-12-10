@@ -7,7 +7,7 @@ import { resolveAppSidebarLayout } from '../app-ui-state.js';
  * keyboard-driven sidebar focus/scroll tail (Shift+Tab toggle, ↑/↓ scroll,
  * Esc/typing unfocus); `routePointerEvents` owns the full mouse block
  * (right-press copy fallback, wheel split, sidebar rail scrub, history
- * scrollbar click/drag, copy icons, drag-select, release-commits-copy,
+ * scrollbar click/drag, inline tool controls, drag-select, release-commits-copy,
  * status-bar chips, PageUp/PageDown, Ctrl+U/D paging).
  *
  * Call-order contract (pinned by tests/key-handler-replay-corpus.test.ts):
@@ -15,8 +15,8 @@ import { resolveAppSidebarLayout } from '../app-ui-state.js';
  * runs after the composer Enter pipeline and before routeInputKey.
  */
 import { AUTONOMY_OPTIONS } from '../components/autonomy-picker.js';
+import { SELECTION_COPY_ID } from '../components/history/selection-helpers.js';
 import type { KeyEvent } from '../components/input.js';
-import { SELECTION_COPY_ID } from '../components/scrollable-history.js';
 import { sidebarOffsetForCell } from '../components/sidebar-scrollbar.js';
 import { STATUSLINE_ITEMS } from '../components/statusline-picker.js';
 import {
@@ -305,47 +305,20 @@ export async function routePointerEvents(
         key.mouse.x,
         key.mouse.y,
       );
-      const copyRow =
-        region?.kind === 'history' ? region.row : region?.kind === 'scrollbar' ? region.cell : null;
-      const pressedRailRow = copyRow !== null && key.mouse.kind === 'press' ? copyRow : null;
-      if (
-        pressedRailRow !== null &&
-        historyScrollRef.current?.hasInspectTargetAt?.(pressedRailRow, key.mouse.x - 1)
-      ) {
-        historyScrollRef.current.clearSelection();
-        const payload = historyScrollRef.current.inspectAtViewportCell?.(
-          pressedRailRow,
-          key.mouse.x - 1,
-        );
-        if (payload) {
-          dispatch({
-            type: 'inspectOverlayOpen',
-            entryId: payload.entryId,
-            ...(payload.entryIds ? { entryIds: payload.entryIds } : {}),
-          });
-        }
-        return true;
-      }
-      if (
-        pressedRailRow !== null &&
-        historyScrollRef.current?.hasCopyTargetAt(pressedRailRow, key.mouse.x - 1)
-      ) {
+      const pressedRow =
+        region?.kind === 'history' && key.mouse.kind === 'press' ? region.row : null;
+      const inspect =
+        pressedRow === null
+          ? null
+          : historyScrollRef.current?.inspectAtViewportCell(pressedRow, key.mouse.x - 1);
+      if (inspect) {
         historyScrollRef.current?.clearSelection();
-        void historyScrollRef.current
-          .copyAtViewportCell(pressedRailRow, key.mouse.x - 1, warnCopyFailure)
-          .then((entryId) => {
-            // Non-null id means the clipboard write succeeded — surface the
-            // transient "Copied" confirmation and flash that card's icon. A
-            // missed target stays silent; a write failure already dispatched
-            // a warn entry through warnCopyFailure.
-            if (entryId !== null) onHistoryCopy?.(entryId);
-          })
-          .catch(() => null);
+        dispatch({ type: 'inspectOverlayOpen', ...inspect });
         return true;
       }
       if (
-        pressedRailRow !== null &&
-        historyScrollRef.current?.activateToolViewControlAt(pressedRailRow, key.mouse.x - 1)
+        pressedRow !== null &&
+        historyScrollRef.current?.activateToolViewControlAt(pressedRow, key.mouse.x - 1)
       ) {
         historyScrollRef.current.clearSelection();
         return true;

@@ -142,6 +142,17 @@ export function isSharedGitWrite(line: string, depth = 0): boolean {
     }
     const sub = words[i]?.text.toLowerCase();
     if (sub !== undefined && !READ_ONLY_GIT.has(sub)) return true;
+    // Even read-only subcommands have file-writing options: `git diff
+    // --output=<path>` replaces a file without going through agora_work.
+    if (sub !== undefined && subcommandWritesFile(words, i)) return true;
+  }
+  return false;
+}
+
+function subcommandWritesFile(words: Word[], sub: number): boolean {
+  for (let j = sub + 1; j < words.length; j += 1) {
+    const text = (words[j] as Word).text;
+    if (text === '--output' || text.startsWith('--output=')) return true;
   }
   return false;
 }

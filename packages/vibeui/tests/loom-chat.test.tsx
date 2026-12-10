@@ -11,6 +11,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { LoomChatDraft } from '@wrongstack/project-surfaces/loom/loom-chat-command';
 import { ChatLoom } from '../src/components/loom-chat';
 
 type Frame = { type: string; payload?: unknown };
@@ -54,6 +55,21 @@ async function render(sessionId: string, scopeKey: string, connected = true) {
         sessionId={sessionId}
         scopeKey={scopeKey}
         connected={connected}
+      />,
+    );
+  });
+}
+
+async function renderWithDraft(draft: LoomChatDraft, onConsumed: (draft: LoomChatDraft) => void) {
+  await act(async () => {
+    root?.render(
+      <ChatLoom
+        controller={controller}
+        sessionId="sess-1"
+        scopeKey="project-a"
+        connected
+        draft={draft}
+        onDraftConsumed={onConsumed}
       />,
     );
   });
@@ -133,5 +149,24 @@ describe('ChatLoom', () => {
     await render('sess-1', 'project-a', false);
     expect(sent).toHaveLength(0);
     expect(button('Run Loom pipeline')?.disabled).toBe(true);
+  });
+
+  it('forwards a composer draft to the panel and reports it consumed once', async () => {
+    const consumed: LoomChatDraft[] = [];
+    const draft = { ref: 'bundled:review', inputsText: '{"task":"Check it"}' };
+    await renderWithDraft(draft, (consumedDraft) => consumed.push(consumedDraft));
+    expect(consumed).toEqual([draft]);
+    expect(button('Hide Loom run review')).toBeDefined();
+    // Re-rendering with the same object must not apply the draft again.
+    await renderWithDraft(draft, (consumedDraft) => consumed.push(consumedDraft));
+    expect(consumed).toHaveLength(1);
+  });
+
+  it('applies a repeated command as a new draft object', async () => {
+    const consumed: LoomChatDraft[] = [];
+    await renderWithDraft({ ref: 'a:1' }, (consumedDraft) => consumed.push(consumedDraft));
+    await renderWithDraft({ ref: 'b:2' }, (consumedDraft) => consumed.push(consumedDraft));
+    expect(consumed.map((draft) => draft.ref)).toEqual(['a:1', 'b:2']);
+    expect(consumed[0]).not.toBe(consumed[1]);
   });
 });

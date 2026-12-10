@@ -110,7 +110,7 @@ describe('minimal-mode mixed tool grouping', () => {
     expect(lines[0]).toMatch(/tools +3 calls/u);
     expect(lines[0]).toContain('1 failed');
     // Shared three-space card lead: triangles sit at the hit-test columns.
-    expect(lines[0]?.startsWith('   ▲  ▼')).toBe(true);
+    expect(lines[0]?.startsWith(' ⌕ ▲  ▼')).toBe(true);
     expect(frame).not.toContain('╭');
     expect(frame).not.toContain('╰');
   });

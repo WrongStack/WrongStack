@@ -1836,9 +1836,6 @@
     "packages/tui/src/components/history/sage-output-format.ts": [
       "SAGE_MEMORY_DETAIL"
     ],
-    "packages/tui/src/components/history/scrollbar-rail.tsx": [
-      "scrollbarPropsEqual"
-    ],
     "packages/tui/src/components/inspect-overlay.tsx": [
       "INSPECT_OVERLAY_MIN_ROWS",
       "inspectOverlaySize",

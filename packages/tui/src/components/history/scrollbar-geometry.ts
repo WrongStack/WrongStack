@@ -5,7 +5,6 @@
  * Extracted from scrollable-history.tsx.
  */
 import type { EntryHeightCache } from '../../height-cache.js';
-import { copyRegistryVisibleClip } from './copy-geometry.js';
 import { isCopyableEntry } from './copy-icon.js';
 import { type RenderGroup, renderGroupId } from './tool-group.js';
 
@@ -48,13 +47,11 @@ export function scrollOffsetForTrackRow(rows: number, total: number, cell: numbe
 }
 
 /**
- * Per-card viewport span for the currently-mounted groups. Mirrors
- * {@link buildCopyRegistry}'s visibleClip math so the drag-select gesture asks
- * the same geometry question the copy-hit registry already answers.
+ * Per-card viewport span shared by selection, search markers, and inline tool controls.
  */
 export interface MountedCardSpan {
   entryId: number;
-  /** 0-based viewport row of the first VISIBLE row of the card. */
+  /** Viewport row of the card's start; negative when its top is clipped. */
   viewportStartRow: number;
   /** 0-based viewport row one past the last VISIBLE row of the card. */
   viewportEndRow: number;
@@ -66,7 +63,7 @@ export interface MountedCardSpan {
 /**
  * Build per-card viewport spans for every mounted render group. Pure — given
  * the same render-group list, height cache, scroll state, and viewport size,
- * the result is deterministic and matches the copy-hit registry. Exported so
+ * the result is deterministic. Exported so
  * tests can verify the span map without mounting the full component.
  */
 export function buildMountedCardSpans(opts: {
@@ -84,13 +81,9 @@ export function buildMountedCardSpans(opts: {
     (rows, group) => rows + (opts.heightCache.getHeight(renderGroupId(group)) ?? 0),
     0,
   );
-  const visibleClip = copyRegistryVisibleClip({
-    scrolled: opts.scrolled,
-    clip: opts.clip,
-    mountedRows: mountedGroupRows,
-    tailRows: opts.tailRows,
-    viewportRows: opts.viewportRows,
-  });
+  const visibleClip = opts.scrolled
+    ? opts.clip
+    : Math.max(0, mountedGroupRows + opts.tailRows - opts.viewportRows);
   const spans: MountedCardSpan[] = [];
   let offset = 0;
   const pinnedSlack = !opts.scrolled

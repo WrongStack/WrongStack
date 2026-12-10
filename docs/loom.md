@@ -358,12 +358,25 @@ background.
 
 ### From a conversation
 
-In the WebUI, desktop, and VibeUI, use **Run Loom pipeline** beside the
-conversation composer. Pick a saved pipeline, review its declared inputs, and
-select **Confirm and run**. Use **Loom** for the full graph and journal. The
-conversation shows its own runs, results, and pending approval choices rather
-than mirroring the project's whole Loom run list. Reopening the same conversation
-reloads its run history from the host.
+In WebUI, Desktop and VibeUI, select **Run Loom pipeline** beside the
+composer, or type one of these commands into the conversation and submit it:
+
+```text
+/loom run
+/loom run bundled:implement-review
+/loom run bundled:implement-review {"task":"Add validation to the signup form"}
+```
+
+The first command opens the picker. Supplying a pipeline ID selects it if it is
+unique and trusted; a qualified ref such as `bundled:implement-review` avoids
+ambiguity. Fill in the declared input fields or pass a JSON object to prefill the
+review. The review stays in this conversation: **Confirm and run** starts the
+pipeline; submitting the command itself only opens the review. The command
+isn't sent to the model and does not include chat attachments or file references.
+
+Use the separate **Loom** view for the full graph and journal. The conversation
+shows its own runs, results, and pending approval choices rather than the
+project's whole Loom run list. Reopening the conversation reloads its run history.
 
 Chat-driven runs are manual runs: they do not require arming or `wstack loom
 serve`. The normal trust and execution permissions still apply. The chat action

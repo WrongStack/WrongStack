@@ -5,17 +5,16 @@ import { useActiveTheme } from '../hooks/use-active-theme.js';
 import { Box, type DOMElement, measureElement, Text, useInput } from '../ink.js';
 import { displayWidth, sanitizeTerminalText } from '../terminal-width.js';
 import { theme } from '../theme.js';
-import { LIVE_TOOL_STREAM_COPY_ID } from './history/copy-geometry.js';
-import {
-  INSPECT_ICON,
-  inspectTextForEntries,
-  inspectTitleForEntries,
-} from './history/copy-icon.js';
+import { inspectTextForEntries, inspectTitleForEntries } from './history/copy-icon.js';
+import { INSPECT_ICON, LIVE_TOOL_INSPECT_ID } from './history/tool-card-geometry.js';
 import type { HistoryEntry } from './history/types.js';
+import { SettlingAccent } from './settling-accent.js';
 
 export const INSPECT_OVERLAY_MIN_ROWS = 15;
 const INSPECT_BODY_CHAR_CAP = 200_000;
 const INSPECT_COPY_LABEL = '[Copy]';
+// Both labels occupy the same six cells, keeping the copy hit target fixed.
+const INSPECT_COPIED_LABEL = 'Copied';
 const INSPECT_CLOSE_LABEL = '[Close]';
 const INSPECT_HEADER_BUTTON_GAP = 1;
 
@@ -26,10 +25,12 @@ export function resolveInspectOverlayContent(
   entries: readonly HistoryEntry[],
   toolStream: { name: string; text: string } | null,
 ): { title: string; body: string } {
-  if (overlay.entryId === LIVE_TOOL_STREAM_COPY_ID) {
+  if (overlay.entryId === LIVE_TOOL_INSPECT_ID) {
     return {
-      title: `${toolStream?.name ?? 'tool'}  streaming`,
-      body: toolStream?.text && toolStream.text.length > 0 ? toolStream.text : '(streaming…)',
+      title: toolStream ? `${toolStream.name} · live` : 'Tool output',
+      body:
+        toolStream?.text ||
+        (toolStream ? 'Waiting for output…' : 'This tool is no longer running.'),
     };
   }
   const ids = overlay.entryIds ?? [overlay.entryId];
@@ -38,7 +39,7 @@ export function resolveInspectOverlayContent(
     .map((id) => byId.get(id))
     .filter((entry): entry is HistoryEntry => entry !== undefined);
   if (selected.length === 0) {
-    return { title: 'Inspect', body: '(entry is no longer in history)' };
+    return { title: 'Tool output', body: 'This result is no longer in chat history.' };
   }
   return {
     title: inspectTitleForEntries(selected),
@@ -241,9 +242,13 @@ export const InspectOverlay = memo(function InspectOverlay({
             ) : null}
             {showControls ? (
               <>
-                <Text bold color={copied ? theme.success : theme.accent}>
-                  {INSPECT_COPY_LABEL}
-                </Text>
+                {copied ? (
+                  <SettlingAccent color={theme.success}>{INSPECT_COPIED_LABEL}</SettlingAccent>
+                ) : (
+                  <Text bold color={theme.accent}>
+                    {INSPECT_COPY_LABEL}
+                  </Text>
+                )}
                 <Text> </Text>
                 <Text bold color={theme.accent}>
                   {INSPECT_CLOSE_LABEL}
@@ -251,7 +256,7 @@ export const InspectOverlay = memo(function InspectOverlay({
               </>
             ) : (
               <Text wrap="truncate-end" color={theme.accent}>
-                c · Esc
+                {copied ? '✓ · Esc' : 'c · Esc'}
               </Text>
             )}
           </Box>

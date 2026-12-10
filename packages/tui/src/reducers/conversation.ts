@@ -211,9 +211,7 @@ export function reduceConversation(state: State, action: ConversationAction): St
               nextId: initialNextId,
             }
           : {}),
-        // Drop any transient copy highlight: its target entry is being
-        // discarded, so a stale copiedEntryId could otherwise flash a
-        // surviving card (the banner) or dangle until the 2s host timer fires.
+        // Clear clipboard feedback with the inspector and transcript.
         copiedNotice: '',
         copiedEntryId: null,
         inspectOverlay: null,

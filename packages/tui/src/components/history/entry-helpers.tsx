@@ -22,9 +22,8 @@ const RAIL_MARGIN_KINDS: ReadonlySet<HistoryEntry['kind']> = new Set([
 ]);
 
 /**
- * Blank rows above and below a card's rail. The transcript renders cards with
- * it and the copy registry skips it, so a card's copy icon sits beside its
- * first line of text rather than on the blank row above it.
+ * Blank rows above and below a card's rail. The search marker skips the
+ * leading margin so it sits beside the first line of text.
  */
 export function railMargin(kind: HistoryEntry['kind']): number {
   return RAIL_MARGIN_KINDS.has(kind) ? 1 : 0;

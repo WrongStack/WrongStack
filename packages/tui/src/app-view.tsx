@@ -13,7 +13,7 @@ import { AppViewSidebar } from './app-view-sidebar.js';
 import { useBackgroundStrip } from './background-strip-model.js';
 import { BackgroundStrip, backgroundStripRows } from './components/background-strip.js';
 import { ChatSearchBar } from './components/chat-search-bar.js';
-import { LIVE_TOOL_STREAM_COPY_ID } from './components/history/copy-geometry.js';
+import { LIVE_TOOL_INSPECT_ID } from './components/history/tool-card-geometry.js';
 import { DEFAULT_INPUT_PROMPT, Input, MAX_INPUT_BODY_ROWS } from './components/input.js';
 import { InspectOverlay, resolveInspectOverlayContent } from './components/inspect-overlay.js';
 import { LiveScrollableHistory, LiveStreamActivityLine } from './components/live-stream-views.js';
@@ -247,7 +247,7 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
 
   // Only the live-tool inspect view follows the tool tail; any other overlay
   // (or none) must not re-render the App as tool output streams.
-  const inspectingLiveTool = state.inspectOverlay?.entryId === LIVE_TOOL_STREAM_COPY_ID;
+  const inspectingLiveTool = state.inspectOverlay?.entryId === LIVE_TOOL_INSPECT_ID;
   const inspectToolStream = useLiveStream((live) => (inspectingLiveTool ? live.toolStream : null));
   const inspectContent = state.inspectOverlay
     ? resolveInspectOverlayContent(state.inspectOverlay, state.entries, inspectToolStream)
@@ -333,7 +333,6 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
                   selectionMode={selectionMode}
                   onToolResultViewChange={onToolResultViewChange}
                   layoutStore={layoutStore}
-                  copiedEntryId={state.copiedEntryId}
                   onRequestOlderEntries={runtime.onRequestOlderEntries}
                 />
               )}

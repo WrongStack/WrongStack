@@ -5,9 +5,11 @@ import {
   parseLoomPipeline,
   parseLoomState,
 } from '@wrongstack/webui-protocol';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { displayDecimal } from '../lib/i18n';
+import { LOOM_CHAT_COMMAND, type LoomChatDraft } from './loom-chat-command';
 import { type LoomChatRun, readChatRuns, record, statusLabel } from './loom-chat-wire';
+import { INVALID_INPUT, inputValue } from './loom-run-input';
 
 interface Frame {
   type: string;
@@ -20,23 +22,57 @@ interface Props {
   connected: boolean;
   send: (type: string, payload: Record<string, unknown>) => void;
   subscribe: (listener: (frame: Frame) => void) => () => void;
+  draft?: LoomChatDraft | undefined;
+  onDraftConsumed?: ((draft: LoomChatDraft) => void) | undefined;
 }
 
+type Catalog = NonNullable<ReturnType<typeof parseLoomState>>;
 const INTERVAL_MS = 5_000;
+
+function chatPipelines(catalog?: Catalog) {
+  return (
+    catalog?.library.filter((item) => item.kind === 'pipeline' && item.trusted !== false) ?? []
+  );
+}
+
+function matchingPipeline(catalog: Catalog, requested: string) {
+  const pipelines = chatPipelines(catalog);
+  const exact = pipelines.find((item) => item.ref === requested);
+  if (exact) return exact;
+  const matches = catalog.library.filter(
+    (item) => item.kind === 'pipeline' && item.id === requested,
+  );
+  return matches.length === 1 ? pipelines.find((item) => item.ref === matches[0]?.ref) : undefined;
+}
 
 /** Keep drafts, replies, and controls attached to the originating conversation. */
 export function LoomChat(props: Props) {
   return <ConversationLoom key={JSON.stringify([props.scopeKey, props.sessionId])} {...props} />;
 }
 
-function ConversationLoom({ sessionId, connected, send, subscribe }: Props) {
+function ConversationLoom({
+  sessionId,
+  connected,
+  send,
+  subscribe,
+  draft,
+  onDraftConsumed,
+}: Props) {
+  const fieldPrefix = useId();
   const [runs, setRuns] = useState<LoomChatRun[]>([]);
   const [open, setOpen] = useState(false);
-  const [catalog, setCatalog] = useState<ReturnType<typeof parseLoomState>>();
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [ref, setRef] = useState('');
   const [pipeline, setPipeline] = useState<LoomPipelineView | null>(null);
-  const [inputsText, setInputsText] = useState('{}');
+  const [inputsText, setInputsText] = useState<string>();
+  const [inputFields, setInputFields] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
+  const [draftError, setDraftError] = useState('');
+  const requestedRef = useRef<string | undefined>(undefined);
+  const appliedDraft = useRef<LoomChatDraft | undefined>(undefined);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const pipelinePicker = useRef<HTMLSelectElement>(null);
+  const inputsField = useRef<HTMLTextAreaElement>(null);
   const [pending, setPending] = useState(false);
   const tokens = useRef<
     Partial<Record<'list' | 'start' | 'approve' | 'catalog' | 'pipeline', string>>
@@ -62,6 +98,28 @@ function ConversationLoom({ sessionId, connected, send, subscribe }: Props) {
     tokens.current.list = token;
     send('loom.chat.list', { sessionId, token });
   };
+
+  const loadCatalog = useCallback(() => {
+    setCatalog(null);
+    setPipeline(null);
+    delete tokens.current.pipeline;
+    const token = globalThis.crypto.randomUUID();
+    tokens.current.catalog = token;
+    send('loom.state.get', { token });
+  }, [send]);
+
+  const loadPipeline = useCallback(
+    (next: string) => {
+      setRef(next);
+      setPipeline(null);
+      delete tokens.current.pipeline;
+      if (!next) return;
+      const token = globalThis.crypto.randomUUID();
+      tokens.current.pipeline = token;
+      send('loom.pipeline.get', { ref: next, token });
+    },
+    [send],
+  );
 
   useEffect(
     () =>
@@ -114,12 +172,74 @@ function ConversationLoom({ sessionId, connected, send, subscribe }: Props) {
             }
           }
         }
-        if (kind === 'catalog' && frame.type === 'loom.state') setCatalog(parseLoomState(p));
-        if (kind === 'pipeline' && frame.type === 'loom.pipeline')
-          setPipeline(parseLoomPipeline(p));
+        if (kind === 'catalog' && frame.type === 'loom.state') {
+          delete tokens.current.catalog;
+          const next = parseLoomState(p);
+          setCatalog(next);
+          if (!next) {
+            setError('Could not read the Loom pipeline library. Reload it to try again.');
+            return;
+          }
+          const requested = requestedRef.current;
+          if (!next.available || !requested) return;
+          requestedRef.current = undefined;
+          const match = matchingPipeline(next, requested);
+          if (match) loadPipeline(match.ref);
+          else {
+            setRef('');
+            setDraftError(
+              `“${requested}” is not a unique, trusted pipeline here. Choose a pipeline below.`,
+            );
+          }
+        }
+        if (kind === 'pipeline' && frame.type === 'loom.pipeline') {
+          delete tokens.current.pipeline;
+          const next = parseLoomPipeline(p);
+          if (next) setPipeline(next);
+          else setError('Could not read that pipeline. Reload the library to try again.');
+        }
       }),
-    [sessionId, subscribe, open],
+    [sessionId, subscribe, open, loadPipeline],
   );
+
+  // A command prepares the same form as the launcher. Only the form submit
+  // handler can launch; switching conversations remounts this state.
+  useEffect(() => {
+    if (!draft || appliedDraft.current === draft || pending) return;
+    appliedDraft.current = draft;
+    onDraftConsumed?.(draft);
+    requestedRef.current = draft.ref;
+    delete tokens.current.catalog;
+    delete tokens.current.pipeline;
+    setRef('');
+    setPipeline(null);
+    setCatalog(null);
+    setInputsText(draft.inputsText);
+    setInputFields({});
+    setDraftError(draft.error ?? '');
+    setError('');
+    setOpen(true);
+    if (connected) loadCatalog();
+    pipelinePicker.current?.focus();
+  }, [draft, onDraftConsumed, pending, connected, loadCatalog]);
+
+  const wasConnected = useRef(connected);
+  useEffect(() => {
+    const reconnected = connected && !wasConnected.current;
+    wasConnected.current = connected;
+    if (!connected) {
+      delete tokens.current.catalog;
+      delete tokens.current.pipeline;
+    }
+    if (!reconnected || !open || tokens.current.catalog) return;
+    requestedRef.current ??= ref || undefined;
+    setError('');
+    loadCatalog();
+  }, [connected, loadCatalog, open, ref]);
+
+  useEffect(() => {
+    if (open) pipelinePicker.current?.focus();
+  }, [open]);
 
   useEffect(() => {
     if (!connected) return;
@@ -145,46 +265,81 @@ function ConversationLoom({ sessionId, connected, send, subscribe }: Props) {
     return () => clearTimeout(timer);
   }, [pending]);
 
-  const review = () => {
-    setOpen(!open);
-    if (open || !connected) return;
+  const reload = () => {
+    requestedRef.current ??= ref || undefined;
     setError('');
-    const token = globalThis.crypto.randomUUID();
-    tokens.current.catalog = token;
-    send('loom.state.get', { token });
+    if (connected) loadCatalog();
+  };
+
+  const closeReview = () => {
+    setOpen(false);
+    launcher.current?.focus();
+  };
+
+  const review = () => {
+    if (open) closeReview();
+    else {
+      setOpen(true);
+      reload();
+    }
   };
 
   const choose = (next: string) => {
-    setRef(next);
-    setPipeline(null);
-    setInputsText('{}');
+    if (ref) {
+      setInputsText(undefined);
+      setInputFields({});
+    }
+    requestedRef.current = undefined;
+    setDraftError('');
     setError('');
-    delete tokens.current.pipeline;
-    if (!next) return;
-    const token = globalThis.crypto.randomUUID();
-    tokens.current.pipeline = token;
-    send('loom.pipeline.get', { ref: next, token });
+    loadPipeline(next);
   };
 
   const start = (event: FormEvent) => {
     event.preventDefault();
     if (
       !connected ||
+      !catalog?.available ||
       !pipeline ||
       pipeline.ref !== ref ||
+      pipeline.issues.some((issue) => issue.startsWith('error')) ||
       tokens.current.start ||
       tokens.current.approve
     )
       return;
     let inputs: Record<string, unknown> | undefined;
-    try {
-      inputs = record(JSON.parse(inputsText));
-    } catch {
-      /* Report the field error below. */
-    }
-    if (!inputs) {
-      setError('Inputs must be a JSON object.');
-      return;
+    if (inputsText !== undefined) {
+      try {
+        inputs = record(JSON.parse(inputsText));
+      } catch {
+        /* Report the field error below. */
+      }
+      if (!inputs) {
+        setError('Inputs must be a JSON object, for example {"task":"Review this change"}.');
+        inputsField.current?.focus();
+        return;
+      }
+      const unknown = Object.keys(inputs).find(
+        (key) => !pipeline.inputs.some((field) => field.name === key),
+      );
+      if (unknown) {
+        setError(`This pipeline has no input named “${unknown}”.`);
+        inputsField.current?.focus();
+        return;
+      }
+    } else {
+      const entries: [string, unknown][] = [];
+      for (const field of pipeline.inputs) {
+        const raw = Object.hasOwn(inputFields, field.name) ? inputFields[field.name] : undefined;
+        if (!raw) continue;
+        const value = inputValue(field, field.type === 'boolean' ? raw === 'true' : raw);
+        if (value === INVALID_INPUT) {
+          setError(`Enter a valid ${field.type} for “${field.name}”.`);
+          return;
+        }
+        if (value !== undefined) entries.push([field.name, value]);
+      }
+      inputs = Object.fromEntries(entries);
     }
     const missing = pipeline.inputs.find(
       (field) =>
@@ -192,6 +347,7 @@ function ConversationLoom({ sessionId, connected, send, subscribe }: Props) {
     );
     if (missing) {
       setError(`Add the required input: ${missing.name}.`);
+      inputsField.current?.focus();
       return;
     }
     const signature = JSON.stringify([ref, inputs]);
@@ -228,10 +384,25 @@ function ConversationLoom({ sessionId, connected, send, subscribe }: Props) {
       className="space-y-2 px-2 py-1 text-sm"
       data-testid="loom-chat"
     >
-      <button type="button" aria-expanded={open} onClick={review} disabled={!connected}>
-        Run Loom pipeline
-        {waitingCount > 0 ? <span className="ml-1">· {waitingCount} awaiting approval</span> : null}
-      </button>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <button
+          ref={launcher}
+          type="button"
+          className="border border-input bg-background px-2 py-1 font-medium hover:bg-muted"
+          aria-expanded={open}
+          onClick={review}
+          disabled={!connected || pending}
+        >
+          {open ? 'Hide Loom run review' : 'Run Loom pipeline'}
+        </button>
+        {waitingCount > 0 && <span>{waitingCount} awaiting approval</span>}
+        {!open && connected && (
+          <span className="text-xs text-muted-foreground">
+            Or type <code>{LOOM_CHAT_COMMAND}</code> in chat
+          </span>
+        )}
+        {!connected && <span role="status">Loom is offline. Reconnect to continue.</span>}
+      </div>
       {/* A run parking on an approval is announced, not only drawn in the list. */}
       <p aria-live="polite" className="sr-only" data-testid="loom-chat-announcement">
         {announcement}
@@ -247,68 +418,158 @@ function ConversationLoom({ sessionId, connected, send, subscribe }: Props) {
         </p>
       )}
       {open && (
-        <form className="flex flex-col gap-2 rounded-md border border-border p-2" onSubmit={start}>
-          <label>
-            Pipeline{' '}
+        <form
+          aria-label="Review Loom run"
+          className="flex max-h-[35vh] flex-col gap-2 overflow-auto overscroll-contain border border-border p-2"
+          onSubmit={start}
+        >
+          <p>Choose a saved pipeline and review what to send it. Nothing runs until you confirm.</p>
+          {draftError && (
+            <p role="alert" className="break-words">
+              {draftError}
+            </p>
+          )}
+          <label className="flex flex-col gap-1">
+            Pipeline
             <select
-              value={ref}
+              ref={pipelinePicker}
+              className="max-w-full border border-input bg-background px-2 py-1"
+              value={catalog ? ref : ''}
               onChange={(event) => choose(event.target.value)}
               disabled={pending || !connected}
             >
               <option value="">Choose a pipeline</option>
-              {catalog?.library
-                .filter((item) => item.kind === 'pipeline' && item.trusted !== false)
-                .map((item) => (
-                  <option key={item.ref} value={item.ref}>
-                    {item.title ?? item.id} ({item.ref})
-                  </option>
-                ))}
+              {chatPipelines(catalog ?? undefined).map((item) => (
+                <option key={item.ref} value={item.ref}>
+                  {item.title ?? item.id} ({item.ref})
+                </option>
+              ))}
             </select>
           </label>
-          {!catalog && <p role="status">Loading pipelines…</p>}
+          {connected && !catalog && !error && <p role="status">Loading pipelines…</p>}
           {catalog && !catalog.available && (
             <p role="status">{catalog.unavailableReason ?? 'Loom is unavailable.'}</p>
           )}
-          {pipeline?.inputs.length ? (
+          {catalog?.available && !chatPipelines(catalog).length && (
+            <p role="status">
+              No trusted pipelines. Add or trust a pipeline in the full Loom view.
+            </p>
+          )}
+          {connected && ref && catalog?.available && !pipeline && !error && (
+            <p role="status">Loading pipeline inputs…</p>
+          )}
+          {connected && !pending && (!catalog?.available || (ref && !pipeline)) && (
+            <button type="button" className="self-start underline" onClick={reload}>
+              Reload pipelines
+            </button>
+          )}
+          {pipeline &&
+            inputsText === undefined &&
+            pipeline.inputs.map((input, index) => {
+              const id = fieldPrefix + '-loom-input-' + index;
+              const raw = Object.hasOwn(inputFields, input.name) ? inputFields[input.name] : '';
+              const required = input.required && input.default === undefined;
+              const structured = input.type === 'array' || input.type === 'object';
+              const props = {
+                id,
+                className: 'block w-full min-w-0 border border-input bg-background px-2 py-1',
+                value: raw,
+                onChange: (event: { target: { value: string } }) => {
+                  setInputFields((fields) => ({ ...fields, [input.name]: event.target.value }));
+                  setError('');
+                },
+                disabled: pending,
+                required,
+              };
+              return (
+                <label htmlFor={id} className="block min-w-0 break-words" key={input.name}>
+                  <span>
+                    {input.name} {required ? '(required)' : '(optional)'}
+                  </span>
+                  {input.type === 'boolean' ? (
+                    <select {...props}>
+                      <option value="">
+                        {input.default === undefined
+                          ? 'Choose a value'
+                          : `Default: ${input.default}`}
+                      </option>
+                      <option value="true">Yes</option>
+                      <option value="false">No</option>
+                    </select>
+                  ) : structured || input.name === 'task' ? (
+                    <textarea
+                      {...props}
+                      rows={2}
+                      placeholder={structured ? (input.type === 'array' ? '[]' : '{}') : undefined}
+                    />
+                  ) : (
+                    <input {...props} />
+                  )}
+                  {(input.description || input.default !== undefined) && (
+                    <span className="text-xs text-muted-foreground">
+                      {input.description}
+                      {input.default !== undefined && ` Default: ${JSON.stringify(input.default)}.`}
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          {pipeline && inputsText !== undefined && pipeline.inputs.length > 0 && (
             <ul className="list-inside list-disc">
               {pipeline.inputs.map((input) => (
                 <li key={input.name}>
                   <code>{input.name}</code> ({input.type}
-                  {input.required ? ', required' : ''})
+                  {input.required && input.default === undefined ? ', required' : ''})
                   {input.description ? ` — ${input.description}` : ''}
                 </li>
               ))}
             </ul>
-          ) : null}
+          )}
           {pipeline?.issues.map((issue) => (
             <p key={issue}>{issue}</p>
           ))}
-          <label>
-            Inputs (JSON object)
-            <textarea
-              className="block w-full rounded border border-border bg-background p-1 font-mono"
-              rows={3}
-              value={inputsText}
-              onChange={(event) => setInputsText(event.target.value)}
-              disabled={pending}
-            />
-          </label>
+          {pipeline && inputsText !== undefined && (
+            <label>
+              Inputs (JSON object)
+              <textarea
+                ref={inputsField}
+                className="block w-full border border-input bg-background p-1 font-mono"
+                rows={3}
+                value={inputsText}
+                onChange={(event) => {
+                  setInputsText(event.target.value);
+                  setError('');
+                }}
+                disabled={pending}
+              />
+              <span className="text-xs text-muted-foreground">
+                Use the names listed above as keys. Leave optional inputs out to use their defaults.
+              </span>
+            </label>
+          )}
           <p>
             Runs with this project’s Loom settings. Depending on the pipeline, it may run commands,
             modify files, or use a model.
           </p>
-          <button
-            type="submit"
-            disabled={
-              !connected ||
-              !pipeline ||
-              !catalog?.available ||
-              pending ||
-              pipeline.issues.some((issue) => issue.startsWith('error'))
-            }
-          >
-            {pending ? 'Submitting…' : 'Confirm and run'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="submit"
+              className="border border-input bg-background px-2 py-1 font-medium hover:bg-muted disabled:opacity-50"
+              disabled={
+                !connected ||
+                !pipeline ||
+                pipeline.ref !== ref ||
+                !catalog?.available ||
+                pending ||
+                pipeline.issues.some((issue) => issue.startsWith('error'))
+              }
+            >
+              {pending ? 'Submitting…' : 'Confirm and run'}
+            </button>
+            <button type="button" onClick={closeReview} disabled={pending}>
+              Close review
+            </button>
+          </div>
         </form>
       )}
       {runs.length > 0 && (

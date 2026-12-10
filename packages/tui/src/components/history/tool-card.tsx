@@ -6,8 +6,8 @@ import { mixHexColors } from '../../theme-utils.js';
 import type { ToolResultViewMode } from '../../tool-result-view-mode.js';
 import { glyphs } from '../../ui-glyphs.js';
 import {
-  CARD_LEAD_CLOSED,
-  CARD_LEAD_OPEN,
+  INSPECT_PREFIX,
+  TOOL_CARD_INDENT,
   VIEW_CONTROL_LESS,
   VIEW_CONTROL_MORE,
   VIEW_CONTROL_PREFIX,
@@ -58,15 +58,13 @@ export interface ToolHeaderProps {
   alert?: string | undefined;
   ok: boolean;
   termWidth: number;
-  /** Whether a body follows; selects the card lead. */
-  hasBody: boolean;
   viewMode?: ToolResultViewMode | undefined;
 }
 
 /**
  * The one-row header shared by tool cards and tool groups.
  *
- *     ▲  ▼  ✓  ◆ read   src/a.ts                       12ms · 40 L · 2.1 KB
+ *  ⌕  ▲  ▼  ✓  ◆ read   src/a.ts                       12ms · 40 L · 2.1 KB
  *
  * Without a frame the header has to carry the structure on its own: the tool
  * name sits in a raised chip (foreground-only when the theme has no
@@ -84,7 +82,6 @@ export function ToolHeader({
   alert,
   ok,
   termWidth,
-  hasBody,
   viewMode,
 }: ToolHeaderProps): React.ReactElement {
   const safeTitle = sanitizeTerminalText(title);
@@ -93,7 +90,7 @@ export function ToolHeader({
   const safeAlert = alert ? sanitizeTerminalText(alert) : undefined;
   const status = ok ? glyphs.success : glyphs.failure;
   const statusColor = ok ? theme.success : theme.error;
-  const cardLead = hasBody ? CARD_LEAD_OPEN : CARD_LEAD_CLOSED;
+  const cardLead = viewMode ? INSPECT_PREFIX : TOOL_CARD_INDENT;
   const controlPrefix = viewMode ? VIEW_CONTROL_PREFIX : '';
   const useChip = theme.supportsBackground;
   const chipPad = useChip ? ' ' : '';
@@ -159,7 +156,7 @@ export function ToolHeader({
 
   return (
     <Text>
-      <Text>{cardLead}</Text>
+      <Text color={viewMode ? theme.accent : undefined}>{cardLead}</Text>
       {viewMode ? (
         <>
           <Text color={viewMode === 'minimal' ? theme.borderSubtle : theme.textMuted}>
@@ -197,6 +194,7 @@ export function ToolHeader({
 }
 
 interface ToolCardProps extends Omit<ToolHeaderProps, 'alert'> {
+  hasBody: boolean;
   children?: React.ReactNode;
 }
 
@@ -204,7 +202,7 @@ interface ToolCardProps extends Omit<ToolHeaderProps, 'alert'> {
 export function ToolCard({ hasBody, children, ...header }: ToolCardProps): React.ReactElement {
   return (
     <Box flexDirection="column" marginY={0}>
-      <ToolHeader {...header} hasBody={hasBody} />
+      <ToolHeader {...header} />
       {hasBody ? (
         <Box flexDirection="column" paddingLeft={2}>
           {children}

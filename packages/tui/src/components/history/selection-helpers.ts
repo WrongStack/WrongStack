@@ -14,6 +14,9 @@
 import { copyableTextForEntries, copyableTextForEntry } from './copy-icon.js';
 import type { HistoryEntry } from './types.js';
 
+/** Clipboard feedback id for a drag selection rather than an inspected card. */
+export const SELECTION_COPY_ID = -2;
+
 /**
  * Selection rectangle in viewport cell coordinates, normalized so
  * `topLeft.row <= bottomRight.row` and the column pairs are likewise ordered.
@@ -87,8 +90,7 @@ export function selectionTouchedEntryIds(opts: {
  *
  * `toolGroupsByHeadId` lets a multi-member tool-group expand as ONE block:
  * when the head id maps to member ids, the block copies via
- * `copyableTextForEntries` (raw ordered JSON of every member, matching the
- * existing copy-icon contract). A single-entry head falls through to
+ * `copyableTextForEntries` (raw ordered JSON of every member). A single-entry head falls through to
  * `copyableTextForEntry`.
  *
  * Multiple touched blocks are joined with `\n---\n` so the user can see

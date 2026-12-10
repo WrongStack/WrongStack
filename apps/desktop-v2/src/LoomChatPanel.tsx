@@ -1,5 +1,9 @@
 import { LoomChat } from '@wrongstack/project-surfaces/loom/LoomChat';
-import { useCallback } from 'react';
+import type { LoomChatDraft } from '@wrongstack/project-surfaces/loom/loom-chat-command';
+import { useCallback, useState } from 'react';
+import type { DesktopCommandContext } from './desktop-command-context';
+import type { DesktopNavigation } from './desktop-commands';
+import type { EngineState } from './engine-state';
 import { backendStream } from './engine-stream';
 
 /** The server frames the conversation's Loom panel reads (the WebUI's ChatLoom list). */
@@ -9,6 +13,59 @@ const LOOM_CHAT_FRAME_TYPES = new Set([
   'loom.pipeline',
   'loom.error',
 ]);
+
+type LoomChatPanelProps = {
+  /** The conversation whose engine reader carries this panel's frames. */
+  id: string;
+  sessionId: string;
+  scopeKey: string;
+  connected: boolean;
+  onError: (error: unknown) => void;
+  draft?: LoomChatDraft | undefined;
+  onDraftConsumed?: ((draft: LoomChatDraft) => void) | undefined;
+};
+
+/** A typed review belongs to the project, workdir, and live session that accepted it. */
+export function useLoomChatReview({
+  id,
+  projectId,
+  scopeKey,
+  state: { sessionId, connected, synced },
+  active,
+  navigate,
+}: {
+  id: string;
+  projectId: string;
+  scopeKey: string;
+  state: Pick<EngineState, 'sessionId' | 'connected' | 'synced'>;
+  active: boolean;
+  navigate: (target: DesktopNavigation) => void;
+}) {
+  const owner = JSON.stringify([projectId, scopeKey, id, sessionId]);
+  const [pending, setPending] = useState<{ owner: string; draft: LoomChatDraft }>();
+  if (pending && pending.owner !== owner) setPending(undefined);
+  const onDraftConsumed = useCallback((draft: LoomChatDraft) => {
+    setPending((current) => (current?.draft === draft ? undefined : current));
+  }, []);
+  const composerNavigate: DesktopCommandContext['navigate'] = (target) => {
+    if (!('loomDraft' in target)) return navigate(target);
+    if (!active || !connected || !synced || !projectId || !sessionId) return false;
+    // The form must receive a fresh review even when the same command is submitted again.
+    setPending({ owner, draft: { ...target.loomDraft } });
+    return true;
+  };
+  return {
+    navigate: composerNavigate,
+    panel: {
+      id,
+      sessionId,
+      scopeKey: owner,
+      connected,
+      draft: pending?.owner === owner ? pending.draft : undefined,
+      onDraftConsumed,
+    },
+  };
+}
 
 /**
  * The active conversation's Loom panel: the shared surface on this session's
@@ -22,14 +79,9 @@ export function LoomChatPanel({
   scopeKey,
   connected,
   onError,
-}: {
-  /** The conversation whose engine reader carries this panel's frames. */
-  id: string;
-  sessionId: string;
-  scopeKey: string;
-  connected: boolean;
-  onError: (error: unknown) => void;
-}) {
+  draft,
+  onDraftConsumed,
+}: LoomChatPanelProps) {
   const stream = backendStream('engine', id);
   const subscribe = useCallback(
     (listener: (frame: { type: string; payload?: unknown }) => void) => {
@@ -56,6 +108,8 @@ export function LoomChatPanel({
       connected={connected}
       send={send}
       subscribe={subscribe}
+      draft={draft}
+      onDraftConsumed={onDraftConsumed}
     />
   );
 }

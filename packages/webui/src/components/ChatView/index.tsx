@@ -1,5 +1,6 @@
+import type { LoomChatDraft } from '@wrongstack/project-surfaces/loom/loom-chat-command';
 import { ArrowDown, ArrowUp, Bot, ChevronDown, ChevronUp, Loader2, Square } from 'lucide-react';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { VList } from 'virtua';
 import { MemoryInjectorPanel } from '@/components/MemoryManager/MemoryInjectorPanel';
 import { useIsFullChrome } from '@/hooks/useChromeLevel';
@@ -16,6 +17,7 @@ import {
   useConfigStore,
   useFleetStore,
   useSessionLeaderId,
+  useSessionStore,
   useUIStore,
 } from '@/stores';
 import { DEFAULT_LANE_ID } from '@/stores/chat-lanes';
@@ -162,6 +164,20 @@ export function ChatView() {
   // sessionId and only backfills cards the lane has not seen.
   const wsStatus = useConfigStore((s) => s.wsStatus);
   const hydratedSessionId = state.sessionId;
+  const wsUrl = useConfigStore((s) => s.wsUrl);
+  const projectRoot = useSessionStore((s) => s.projectRoot);
+  const loomScope = JSON.stringify([wsUrl, projectRoot, hydratedSessionId]);
+  const [loomRequest, setLoomRequest] = useState<{ scope: string; draft: LoomChatDraft } | null>(
+    null,
+  );
+  const consumeLoomDraft = useCallback((draft: LoomChatDraft) => {
+    setLoomRequest((current) => (current?.draft === draft ? null : current));
+  }, []);
+  const reviewLoom = (draft: LoomChatDraft) => {
+    if (!hydratedSessionId || subagentMode) return false;
+    setLoomRequest({ scope: loomScope, draft });
+    return true;
+  };
   // Is this tab still waiting for the server to replay its journal? Kept out
   // of the chat lane deliberately — see `resume-progress-store`.
   const isRestoringTranscript = useResumeProgressStore((s) =>
@@ -471,6 +487,15 @@ export function ChatView() {
         )}
         {...(subagentMode ? { inert: true, 'aria-hidden': true } : {})}
       >
+        {hydratedSessionId && (
+          <div className="mx-auto max-w-6xl">
+            <ChatLoom
+              sessionId={hydratedSessionId}
+              draft={loomRequest?.scope === loomScope ? loomRequest.draft : undefined}
+              onDraftConsumed={consumeLoomDraft}
+            />
+          </div>
+        )}
         {state.inputCollapsed && state.messages.length > 0 ? (
           <div className="flex items-center gap-1 rounded-lg border border-border/60 bg-card/40 px-3 py-1.5 hover:bg-card/70 hover:border-border/80 transition-colors">
             <button
@@ -541,8 +566,10 @@ export function ChatView() {
                 <BackgroundShellStrip />
                 <TerminalStrip />
                 <StreamMeter />
-                {hydratedSessionId && <ChatLoom sessionId={hydratedSessionId} />}
-                <ChatInput onOpenBreakdown={() => state.setBreakdownOpen(true)} />
+                <ChatInput
+                  onLoomDraft={reviewLoom}
+                  onOpenBreakdown={() => state.setBreakdownOpen(true)}
+                />
               </div>
             </div>
           </>

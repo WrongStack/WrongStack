@@ -1,6 +1,6 @@
 import { createRef } from 'react';
-import { describe, expect, it } from 'vitest';
-import { COPY_ICON, COPY_ICON_RAIL_COL, INSPECT_ICON } from '../src/components/history/copy-icon.js';
+import { describe, expect, it, vi } from 'vitest';
+import { LIVE_TOOL_INSPECT_ID } from '../src/components/history/tool-card-geometry.js';
 import { groupEntries, renderGroupId } from '../src/components/history/tool-group.js';
 import type { HistoryEntry } from '../src/components/history.js';
 import {
@@ -28,7 +28,7 @@ function toolHeavyEntries(turns: number): HistoryEntry[] {
       kind: 'tool',
       name: index % 2 === 0 ? 'codebase-search' : 'shell',
       input: {
-        query: `T${marker} ${'copy gutter boundary '.repeat(4)}`,
+        query: `T${marker} ${'history width boundary '.repeat(4)}`,
       },
       output: `T${marker}\n${Array.from(
         { length: 5 },
@@ -38,8 +38,7 @@ function toolHeavyEntries(turns: number): HistoryEntry[] {
       durationMs: index,
     });
     if (index % 3 === 0) {
-      // Consecutive same-name calls exercise the compact tool-group path that
-      // gained a copy gutter in the regressing change.
+      // Consecutive same-name calls exercise the compact tool-group path.
       entries.push({
         id: id++,
         kind: 'tool',
@@ -60,8 +59,7 @@ function maxHistoryBlankRun(frame: string, viewportRows: number): number {
   let run = 0;
   let max = 0;
   for (const line of cleanFrame(frame).split('\n').slice(0, viewportRows)) {
-    // Remove both UI-owned right-edge regions. A copy glyph or scrollbar track
-    // must never make an otherwise empty chat row count as populated.
+    // Ignore the rail when checking for empty chat rows.
     const history = line.slice(0, -SCROLLBAR_HIT_WIDTH);
     if (history.trim().length === 0) {
       run++;
@@ -77,8 +75,8 @@ function visibleAssistantMarkers(frame: string): number[] {
   return [...cleanFrame(frame).matchAll(/H(\d{3})/g)].map((match) => Number(match[1]));
 }
 
-describe('virtual scroll copy rail geometry', () => {
-  it('keeps copy icons outside the width used by estimates, measurements, and cache rows', async () => {
+describe('virtual scroll history controls', () => {
+  it('keeps actions inline and preserves the width used by estimates and measurements', async () => {
     const columns = 84;
     const viewportRows = 36;
     const entries = toolHeavyEntries(30);
@@ -115,27 +113,68 @@ describe('virtual scroll copy rail geometry', () => {
     // pass at the cost of a giant first-frame layout.
     expect(measuredGroups).toBeGreaterThan(0);
     expect(measuredGroups).toBeLessThan(groups.length);
-    expect(tty.lastFrame()).toMatch(/❏/);
+    expect(tty.lastFrame()).not.toContain('❏');
     const lines = tty.lines();
-    for (const line of lines) {
-      expect(line.slice(0, -SCROLLBAR_HIT_WIDTH)).not.toContain(COPY_ICON);
-    }
-    const iconRow = lines.findIndex((line) => line.slice(-SCROLLBAR_HIT_WIDTH).includes(COPY_ICON));
-    expect(iconRow).toBeGreaterThanOrEqual(0);
-    expect(controllerRef.current?.hasCopyTargetAt(iconRow, expectedLayoutWidth + COPY_ICON_RAIL_COL)).toBe(true);
-    expect(controllerRef.current?.hasCopyTargetAt(iconRow, expectedLayoutWidth + 1)).toBe(false);
-    const inspectRow = lines.findIndex((line) =>
-      line.slice(-SCROLLBAR_HIT_WIDTH).includes(INSPECT_ICON),
-    );
+    const inspectRow = lines.findIndex((line) => /^ ⌕\s+▲\s+▼/u.test(line));
     expect(inspectRow).toBeGreaterThanOrEqual(0);
     const rail = lines[inspectRow]?.slice(expectedLayoutWidth);
-    expect(rail?.slice(0, -1)).toBe(`   ${INSPECT_ICON} ${COPY_ICON} `);
+    expect(rail?.slice(0, -1)).toBe('  ');
     expect([glyphs.railMid, glyphs.dividerDot]).toContain(rail?.at(-1));
-    expect(
-      controllerRef.current?.hasInspectTargetAt(inspectRow, expectedLayoutWidth + COPY_ICON_RAIL_COL - 2),
-    ).toBe(true);
-    expect(controllerRef.current?.hasInspectTargetAt(inspectRow, columns - 2)).toBe(false);
+    expect(controllerRef.current?.inspectAtViewportCell(inspectRow, 1)).not.toBeNull();
+    expect(controllerRef.current?.inspectAtViewportCell(inspectRow, columns - 2)).toBeNull();
     tty.unmount();
+  });
+
+  it('keeps grouped and live tool controls aligned in a narrow, bottom-pinned viewport', async () => {
+    const columns = 48;
+    const viewportRows = 20;
+    const controllerRef = createRef<HistoryScrollController>();
+    const onToolResultViewChange = vi.fn();
+    const tty = renderRealTty(
+      <ScrollableHistory
+        entries={[
+          { id: 1, kind: 'tool', name: 'read', output: 'first', ok: true, durationMs: 1 },
+          { id: 2, kind: 'tool', name: 'read', output: 'second', ok: true, durationMs: 2 },
+        ]}
+        toolStream={{
+          toolUseId: 'live-shell',
+          name: 'shell',
+          text: 'partial output',
+          startedAt: Date.now(),
+        }}
+        viewportRows={viewportRows}
+        markedEntryId={2}
+        controllerRef={controllerRef}
+        onToolResultViewChange={onToolResultViewChange}
+      />,
+      { columns, rows: viewportRows + 4 },
+    );
+    try {
+      await vi.waitFor(() => {
+        expect(tty.lastFrame()).toContain('partial output');
+        expect(controllerRef.current).not.toBeNull();
+      });
+      const lines = tty.lines();
+      const groupRow = lines.findIndex((line) => /^ ⌕ ▲ {2}▼.*2 calls/u.test(line));
+      const liveRow = lines.findIndex((line) => /^ ⌕ .*shell/u.test(line));
+      const controller = controllerRef.current;
+      expect(groupRow).toBeGreaterThanOrEqual(0);
+      expect(liveRow).toBeGreaterThan(groupRow);
+      expect(lines[groupRow]?.[columns - 2]).toBe('◀');
+      expect(controller?.inspectAtViewportCell(groupRow, 1)).toEqual({
+        entryId: 1,
+        entryIds: [1, 2],
+      });
+      expect(controller?.inspectAtViewportCell(groupRow + 1, 1)).toBeNull();
+      expect(controller?.inspectAtViewportCell(Number.NaN, 1)).toBeNull();
+      expect(controller?.inspectAtViewportCell(liveRow, 1)).toEqual({
+        entryId: LIVE_TOOL_INSPECT_ID,
+      });
+      expect(controller?.activateToolViewControlAt(groupRow, 6)).toBe(true);
+      expect(onToolResultViewChange).toHaveBeenCalledWith([1, 2], 'full');
+    } finally {
+      tty.unmount();
+    }
   });
 
   it('keeps tool-heavy wheel frames filled and marker order monotonic', async () => {

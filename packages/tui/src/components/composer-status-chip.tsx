@@ -164,15 +164,18 @@ export function composerStatusFromState(opts: {
 function staticLabel(status: ComposerStatus): { text: string; color: string; bold?: boolean } {
   switch (status.kind) {
     case 'confirm':
-      return { text: 'CONFIRM', color: 'red', bold: true };
+      return { text: 'Needs review', color: theme.warn, bold: true };
     case 'aborting':
-      return { text: 'aborting…', color: 'red' };
+      return { text: 'Stopping…', color: theme.warn };
     case 'queued':
-      return { text: `queued ${status.count}`, color: 'cyan' };
+      return { text: `${status.count} queued`, color: 'cyan' };
     case 'idle':
       return status.fleetRunning > 0
-        ? { text: `agents >${status.fleetRunning}`, color: 'magenta' }
-        : { text: 'idle', color: 'cyan' };
+        ? {
+            text: `${status.fleetRunning} ${status.fleetRunning === 1 ? 'agent' : 'agents'}`,
+            color: theme.textSecondary,
+          }
+        : { text: 'Ready', color: theme.textSecondary };
     case 'working':
       // Not used for static render — working animates. Fallback for width calc.
       return { text: `⠋ ${status.word}…`, color: 'green' };

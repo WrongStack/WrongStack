@@ -1,9 +1,8 @@
 import { render } from 'ink-testing-library';
 import { describe, expect, it } from 'vitest';
 import { reducer } from '../src/app-reducer.js';
-import { type CopyHit, findToolViewControl } from '../src/components/history/copy-geometry.js';
 import { Entry } from '../src/components/history/entry.js';
-import { viewControlColumns } from '../src/components/history/tool-card-geometry.js';
+import { toolViewDeltaAt } from '../src/components/history/tool-card-geometry.js';
 import { shiftToolResultViewMode } from '../src/tool-result-view-mode.js';
 import { createTestState } from './helpers/create-test-state.js';
 
@@ -22,7 +21,7 @@ describe('tool result view modes', () => {
     const minimal = render(<Entry entry={tool} termWidth={90} toolResultViewMode="minimal" />);
     expect(minimal.lastFrame()).toContain('extension_tool');
     expect(minimal.lastFrame()).toContain('▲  ▼');
-    expect(minimal.lastFrame()).toMatch(/^ +▲/u);
+    expect(minimal.lastFrame()).toMatch(/^ ⌕ ▲/u);
     expect(minimal.lastFrame()?.split('\n')).toHaveLength(1);
     expect(minimal.lastFrame()).not.toContain('first line');
     minimal.unmount();
@@ -55,28 +54,19 @@ describe('tool result view modes', () => {
   });
 
   it('maps the spaced tool-header cells to less/more actions', () => {
-    const { lessCol, moreCol } = viewControlColumns();
-    const hit: CopyHit = {
-      entryId: 7,
-      startRow: 3,
-      endRow: 4,
-      iconCol: 80,
-      toolEntryIds: [7],
-      toolViewMode: 'normal',
-      lessCol,
-      moreCol,
-    };
-    expect(findToolViewControl([hit], 3, lessCol)?.delta).toBe(-1);
-    expect(findToolViewControl([hit], 3, moreCol)?.delta).toBe(1);
+    const lessCol = 3;
+    const moreCol = 6;
+    expect(toolViewDeltaAt(lessCol)).toBe(-1);
+    expect(toolViewDeltaAt(moreCol)).toBe(1);
     // One cell of slack to the right of each glyph — a one-cell target on a
     // one-row header is not reliably clickable.
-    expect(findToolViewControl([hit], 3, lessCol + 1)?.delta).toBe(-1);
-    expect(findToolViewControl([hit], 3, moreCol + 1)?.delta).toBe(1);
+    expect(toolViewDeltaAt(lessCol + 1)).toBe(-1);
+    expect(toolViewDeltaAt(moreCol + 1)).toBe(1);
     // The dead cell between the controls fires neither.
-    expect(findToolViewControl([hit], 3, moreCol - 1)).toBeNull();
+    expect(toolViewDeltaAt(moreCol - 1)).toBeNull();
     // Cells left of the controls belong to the card lead.
-    expect(findToolViewControl([hit], 3, lessCol - 1)).toBeNull();
-    expect(findToolViewControl([hit], 4, moreCol)).toBeNull();
+    expect(toolViewDeltaAt(lessCol - 1)).toBeNull();
+    expect(toolViewDeltaAt(Number.NaN)).toBeNull();
   });
 
   it('keeps overrides independent and clears them on a global change', () => {

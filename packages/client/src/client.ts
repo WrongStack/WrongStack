@@ -106,13 +106,25 @@ export class WrongStackClient {
     }
     const client = new WrongStackClient(Ctor, options);
     const { start, early, closed } = await client.open();
-    client.current = start;
-    client.receive({ type: 'session.start', payload: start });
-    if (!closed) client.subscribe(start.sessionId);
-    else client.subscribed = [start.sessionId];
-    for (const frame of early) client.receive(frame);
-    if (closed) client.handleClose(closed);
-    return client;
+    try {
+      client.current = start;
+      client.receive({ type: 'session.start', payload: start });
+      if (!closed) client.subscribe(start.sessionId);
+      else client.subscribed = [start.sessionId];
+      for (const frame of early) client.receive(frame);
+      if (closed) client.handleClose(closed);
+      return client;
+    } catch (error) {
+      client.closing = true;
+      client.socketNumber += 1;
+      try {
+        client.socket.close(NORMAL_CLOSURE, 'connect failed');
+      } catch {
+        // Best-effort cleanup of an unreachable socket.
+      }
+      client.finish(undefined);
+      throw error;
+    }
   }
 
   /** The session prompts go to unless `SendOptions.sessionId` names another. */
@@ -302,7 +314,7 @@ export class WrongStackClient {
 
   /** Why nothing can be sent right now, if so. */
   private unusable(): WrongStackError | undefined {
-    if (this.connection === 'closed') {
+    if (this.connection === 'closed' || this.closing) {
       return this.closeError ?? new WrongStackError({ kind: 'connection', code: 'closed' });
     }
     if (this.connection === 'reconnecting' || this.socket.readyState !== SOCKET_OPEN) {
@@ -567,11 +579,15 @@ export class WrongStackClient {
         waiter.resolve(frame);
       }
     }
-    for (const listener of this.listeners.get(frame.type) ?? []) {
-      try {
-        listener(frame.payload);
-      } catch {
-        // One listener's failure must not starve the others.
+    const listeners = this.listeners.get(frame.type);
+    if (listeners) {
+      for (const listener of [...listeners]) {
+        if (!listeners.has(listener)) continue;
+        try {
+          listener(frame.payload);
+        } catch {
+          // One listener's failure must not starve the others.
+        }
       }
     }
   }
@@ -792,7 +808,8 @@ export class WrongStackClient {
     this.failRuns(() => true, closeError);
     for (const waiter of [...this.waiters]) waiter.reject(closeError);
     this.setState('closed', error);
-    for (const listener of this.closeListeners) {
+    for (const listener of [...this.closeListeners]) {
+      if (!this.closeListeners.has(listener)) continue;
       try {
         listener(error);
       } catch {
@@ -803,8 +820,9 @@ export class WrongStackClient {
 
   private setState(state: ConnectionState, error: WrongStackError | undefined): void {
     this.connection = state;
-    for (const listener of this.stateListeners) {
+    for (const listener of [...this.stateListeners]) {
       if (this.connection !== state) break;
+      if (!this.stateListeners.has(listener)) continue;
       try {
         listener(state, error);
       } catch {

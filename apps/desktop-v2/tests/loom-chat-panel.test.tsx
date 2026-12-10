@@ -12,7 +12,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { EngineEvent } from '../src/engine-state-types.js';
 import { backendStream } from '../src/engine-stream.js';
-import { LoomChatPanel } from '../src/LoomChatPanel.js';
+import { LoomChatPanel, useLoomChatReview } from '../src/LoomChatPanel.js';
 
 const CONVERSATION = 'loom-chat-panel-test';
 
@@ -143,6 +143,67 @@ describe('LoomChatPanel', () => {
     root = null;
     expect(stopped).toBe(true);
     expect(emit).toBeNull();
+  });
+
+  it('reopens a repeat review but does not replay a consumed draft or leak it to another project', async () => {
+    const draft = { ref: 'bundled:review', inputsText: '{"brief":"check docs"}' };
+    function Workspace({ projectId, active }: { projectId: string; active: boolean }) {
+      const review = useLoomChatReview({
+        id: CONVERSATION,
+        projectId,
+        scopeKey: 'workdir',
+        state: { sessionId: 'sess-1', connected: true, synced: true },
+        active,
+        navigate: () => {},
+      });
+      return (
+        <>
+          <button type="button" onClick={() => review.navigate({ loomDraft: draft })}>
+            Submit typed review
+          </button>
+          {active && <LoomChatPanel {...review.panel} onError={() => {}} />}
+        </>
+      );
+    }
+    const show = (projectId: string, active = true) =>
+      act(async () => root?.render(<Workspace projectId={projectId} active={active} />));
+    const form = () => container?.querySelector('form[aria-label="Review Loom run"]');
+    const submit = () => act(async () => button('Submit typed review')?.click());
+    const request = (type: string) => sent.findLast((frame) => frame.type === type)?.payload;
+
+    await show('project-1');
+    await submit();
+    expect(form()).toBeTruthy();
+    await deliver({
+      type: 'loom.state',
+      payload: {
+        ...request('loom.state.get'),
+        available: true,
+        runs: [],
+        approvals: [],
+        library: [{ kind: 'pipeline', tier: 'bundled', id: 'review', ref: draft.ref }],
+      },
+    });
+    expect(request('loom.pipeline.get')).toMatchObject({ ref: draft.ref });
+    await deliver({
+      type: 'loom.pipeline',
+      payload: { ...request('loom.pipeline.get'), inputs: [], issues: [] },
+    });
+    expect(form()?.querySelector('textarea')?.value).toBe(draft.inputsText);
+    await act(async () => button('Hide Loom run review')?.click());
+    expect(form()).toBeNull();
+    await submit();
+    expect(form()).toBeTruthy();
+
+    await show('project-1', false);
+    await show('project-1');
+    expect(form()).toBeNull();
+    await submit();
+    expect(form()).toBeTruthy();
+    // Even when the workdir and engine session ID match, the review belongs to one project.
+    await show('project-2');
+    expect(form()).toBeNull();
+    expect(request('loom.chat.start')).toBeUndefined();
   });
 
   it('does not send while disconnected', async () => {

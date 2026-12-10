@@ -9,6 +9,7 @@ it('publishes the three leased paths after a context reset, never adopting the p
   const tmp = path.resolve('.temp_files');
   await mkdir(tmp, { recursive: true });
   const base = await mkdtemp(path.join(tmp, 'agora-session-'));
+  const controller = new AbortController();
   try {
     const shared = path.join(base, 'shared');
     const remote = path.join(base, 'origin.git');
@@ -44,7 +45,7 @@ it('publishes the three leased paths after a context reset, never adopting the p
       }
       return { ok: true };
     });
-    const signal = AbortSignal.timeout(30_000);
+    const { signal } = controller;
     const context = {} as Parameters<ReturnType<AgoraWork['tool']>['execute']>[1];
     const ledger = new AgoraLedger(state, 'test-run', shared);
     const work = new AgoraWork(shared, ledger, mesh);
@@ -111,6 +112,11 @@ it('publishes the three leased paths after a context reset, never adopting the p
       signal,
     );
   } finally {
-    await rm(base, { recursive: true, force: true });
+    controller.abort();
+    // The abort is synchronous: the just-stopped work can still hold a handle
+    // inside the tree, which Windows reports as EBUSY rather than removing it.
+    // `rm` retries exactly those errnos, so give it room instead of failing
+    // the test on cleanup.
+    await rm(base, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
   }
-}, 35_000);
+});

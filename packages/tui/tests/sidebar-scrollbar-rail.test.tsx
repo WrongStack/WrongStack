@@ -15,7 +15,7 @@ describe.each([
   [
     'chat',
     (rows: number, offset: number, overflow: number) => (
-      <Scrollbar rows={rows} offset={overflow - offset} total={rows + overflow} copyHits={[]} />
+      <Scrollbar rows={rows} offset={overflow - offset} total={rows + overflow} markedRow={-1} />
     ),
   ],
 ] as const)('%s scroll rail', (name, rail) => {

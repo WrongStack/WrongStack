@@ -2,11 +2,11 @@ import { render } from 'ink-testing-library';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { reducer } from '../src/app-reducer.js';
-import { LIVE_TOOL_STREAM_COPY_ID } from '../src/components/history/copy-geometry.js';
 import {
   inspectTextForEntry,
   inspectTitleForEntries,
 } from '../src/components/history/copy-icon.js';
+import { LIVE_TOOL_INSPECT_ID } from '../src/components/history/tool-card-geometry.js';
 import { EMPTY_KEY } from '../src/components/input.js';
 import {
   INSPECT_OVERLAY_MIN_ROWS,
@@ -61,14 +61,14 @@ describe('inspect overlay payload', () => {
 
   it('resolves live stream and missing history', () => {
     expect(
-      resolveInspectOverlayContent({ entryId: LIVE_TOOL_STREAM_COPY_ID }, [], {
+      resolveInspectOverlayContent({ entryId: LIVE_TOOL_INSPECT_ID }, [], {
         name: 'bash',
         text: 'partial',
       }),
-    ).toEqual({ title: 'bash  streaming', body: 'partial' });
+    ).toEqual({ title: 'bash · live', body: 'partial' });
     expect(resolveInspectOverlayContent({ entryId: 99 }, [], null)).toEqual({
-      title: 'Inspect',
-      body: '(entry is no longer in history)',
+      title: 'Tool output',
+      body: 'This result is no longer in chat history.',
     });
   });
 });
@@ -201,6 +201,28 @@ describe('inspect overlay render', () => {
       'close',
     );
     expect(inspectOverlayHeaderActionAt(headerRef.current, copyCol + 1, headerRow + 2)).toBeNull();
+    view.rerender(
+      React.createElement(InspectOverlay, {
+        title: 'read',
+        body: 'full file contents here',
+        scroll: 0,
+        termCols: 80,
+        viewportRows: 24,
+        onScroll: () => undefined,
+        onClose: () => undefined,
+        headerRef,
+        copied: true,
+      }),
+    );
+    const copiedRow = view.lastFrame()?.split('\n')[headerRow];
+    expect(copiedRow?.indexOf('Copied')).toBe(copyCol);
+    expect(copiedRow?.indexOf('[Close]')).toBe(closeCol);
+    expect(inspectOverlayHeaderActionAt(headerRef.current, copyCol + 1, headerRow + 1)).toBe(
+      'copy',
+    );
+    expect(inspectOverlayHeaderActionAt(headerRef.current, closeCol + 1, headerRow + 1)).toBe(
+      'close',
+    );
     view.unmount();
   });
 

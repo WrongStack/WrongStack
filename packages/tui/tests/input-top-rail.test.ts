@@ -1,10 +1,10 @@
 import { render } from 'ink-testing-library';
 import React, { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ComposerStatus } from '../src/components/composer-status-chip.js';
 import { Input } from '../src/components/input.js';
 import { ComposerTopRail } from '../src/components/input-rows.js';
 import { Box } from '../src/ink.js';
-import type { ComposerStatus } from '../src/components/composer-status-chip.js';
 import { displayWidth, stripAnsi } from '../src/terminal-width.js';
 
 afterEach(() => {
@@ -32,7 +32,7 @@ describe('<Input> composer top rail', () => {
     expect(rail.trimEnd().startsWith('╭')).toBe(true);
     expect(rail.trimEnd().endsWith('╮')).toBe(true);
     expect(rail).toContain('ASK WRONGSTACK');
-    expect(rail).toContain('idle');
+    expect(rail).toContain('Ready');
   });
 
   it('keeps the rail the same total width for idle vs a wide working word', () => {
@@ -45,15 +45,15 @@ describe('<Input> composer top rail', () => {
 
   it('surfaces the working word and the background fleet fallback', () => {
     expect(topRail({ kind: 'working', word: 'cooking' })).toContain('cooking');
-    expect(topRail({ kind: 'idle', fleetRunning: 2 })).toContain('agents >2');
-    expect(topRail({ kind: 'confirm' })).toContain('CONFIRM');
+    expect(topRail({ kind: 'idle', fleetRunning: 2 })).toContain('2 agents');
+    expect(topRail({ kind: 'confirm' })).toContain('Needs review');
   });
 
   it('keeps both corners when the agent count label grows', () => {
     const rail = topRail({ kind: 'idle', fleetRunning: 123_456_789 });
     expect(displayWidth(rail.trimEnd())).toBe(100);
     expect(rail.trimEnd()).toMatch(/^╭.*╮$/);
-    expect(rail).toContain('agents >123456789');
+    expect(rail).toContain('123456789 agents');
   });
 
   it('animates the activity icon before ASK WRONGSTACK while working', () => {

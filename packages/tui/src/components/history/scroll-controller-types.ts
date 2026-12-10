@@ -37,50 +37,22 @@ export interface HistoryScrollController {
   /** Replay the logo intro when a cell is inside the visible banner. */
   replayBannerAt?(row: number, col: number): boolean;
   /**
-   * True when the viewport cell lands on a copyable card's copy icon. Lets the
-   * mouse handler decide synchronously whether to consume the click before
-   * firing the async copy. See {@link copyAtViewportCell} for the `row`/`col`
-   * coordinate contract.
-   */
-  hasCopyTargetAt(row: number, col: number): boolean;
-  /**
-   * True when the viewport cell lands on a tool card's inspect icon.
-   * Same `row`/`col` contract as {@link hasCopyTargetAt}.
-   */
-  hasInspectTargetAt(row: number, col: number): boolean;
-  /**
-   * Handle a left-click inside the history viewport. `row` is 0-based from the
-   * viewport top; `col` is 0-based from the LEFT EDGE OF THE HISTORY BAND, not
-   * the raw terminal column. In the interactive mount the band renders flush at
-   * terminal column 0 (the scrollbar occupies the rightmost columns), so the
-   * caller passes the terminal column directly; a band that is inset from the
-   * left must subtract its left offset first. When the cell lands on a copyable
-   * card's copy icon, its content is written to the system clipboard and the
-   * entry id is returned; otherwise returns null. A clipboard WRITE failure
-   * (as opposed to a missed target) also returns null, but is reported through
-   * `onCopyFailure` with a user-facing message so the host can surface it.
-   */
-  copyAtViewportCell(
-    row: number,
-    col: number,
-    onCopyFailure?: (message: string) => void,
-  ): Promise<number | null>;
-  /**
-   * Resolve the inspect target for the cell, or null on a miss.
+   * Resolve the inspect target for a 0-based viewport row and history-band
+   * column, or null when the cell is not on a magnifier.
    * The host opens the overlay; the view loads the full payload from live state.
    */
   inspectAtViewportCell(
     row: number,
     col: number,
   ): { entryId: number; entryIds?: readonly number[] } | null;
-  /** Activate a committed tool card's −/+ control. */
+  /** Activate a committed tool card's ▲ / ▼ control. */
   activateToolViewControlAt(row: number, col: number): boolean;
   /**
    * Begin a drag-to-select gesture at `row`,`col` (history-band viewport cell).
    * The cell must be inside a card's row range and inside the rendered band
    * (`0 <= col < termWidth`); the mouse handler has already excluded the rail.
    * Calls that don't satisfy that contract are silently ignored. Existing
-   * scrollbar/copy-icon/wheel paths remain intact because they call their own
+   * scrollbar/wheel paths remain intact because they call their own
    * handlers; this only kicks in when the mouse layer explicitly routes a
    * left-press into the card band.
    *
@@ -95,7 +67,7 @@ export interface HistoryScrollController {
    *
    * Copy contract (block-based): the selection rect only decides WHICH
    * blocks it touches — every touched block is copied in full via
-   * copyableTextForEntry (the same payload the copy icon writes), so inline
+   * copyableTextForEntry, so inline
    * chrome (card gutter, `▸ USER  ` label, `· ` icon) neither leaks into
    * nor offsets the payload. Columns still drive the GESTURE: band bounds
    * (`isOutOfBand`), the highlight band, and the drag-vs-click distinction
@@ -164,13 +136,6 @@ export interface ScrollableHistoryProps extends HistoryProps {
    *  store's persisted measurements and marks entries as measured after render,
    *  eliminating estimate-vs-actual scroll jumps on re-render. */
   layoutStore?: import('../../layout-store.js').LayoutStore | undefined;
-  /**
-   * Entry id of the card whose copy icon was just clicked. That card's icon
-   * renders in the success color for the brief window the host keeps this set,
-   * giving per-card visual feedback alongside the status-line "Copied" notice.
-   * `null` / undefined = no card highlighted.
-   */
-  copiedEntryId?: number | null | undefined;
   /**
    * Entry the transcript search currently selects. Its card gets a marker in
    * the rail's reserved gap column, so marking never reflows content.

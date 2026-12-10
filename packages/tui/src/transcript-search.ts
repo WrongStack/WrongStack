@@ -1,8 +1,7 @@
 /**
  * Pure transcript search over the retained history entries.
  *
- * The search runs over the same lossless text a card's copy icon writes to
- * the clipboard, so a hit is always something the user can see or copy.
+ * The search runs over the same lossless entry text used by block selection.
  * Cards whose only representation is raw JSON (banner, confirm, model
  * switch, memory activation) are skipped: matching their field names would
  * be noise. Entries evicted by history retention are not searched.

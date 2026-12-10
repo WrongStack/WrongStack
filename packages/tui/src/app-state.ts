@@ -1,4 +1,3 @@
-import type { PanelId } from './ui-contracts.js';
 // State, Action, and supporting types extracted from app-reducer.ts.
 // This file has NO React or Ink dependencies — pure type definitions.
 import type { AutonomyStage, FleetChatVerbosity } from '@wrongstack/contracts/types';
@@ -12,6 +11,7 @@ import type { TuiHistoryBudget } from './history-retention.js';
 import type { ResumeLoadState } from './resume-load.js';
 import type { ToolResultViewMode } from './settings-contracts.js';
 import type {
+  PanelId,
   RefineFailureDecision,
   RefineFailureModel,
   ResourceMenuAction,
@@ -100,7 +100,7 @@ export type State = PanelState & {
   hint: string;
   /** Transient clipboard confirmation; separate from competing hint producers. */
   copiedNotice: string;
-  /** Card whose copy icon should flash; null means no highlighted card. */
+  /** Inspected entry whose Copy button should show success feedback. */
   copiedEntryId: number | null;
   /**
    * Per-card tool-result density overrides, keyed by immutable history id.

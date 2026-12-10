@@ -1,6 +1,10 @@
 'use client';
 
 import {
+  parseLoomChatCommand,
+  type LoomChatDraft,
+} from '@wrongstack/project-surfaces/loom/loom-chat-command';
+import {
   ArrowDown,
   ArrowUp,
   FileCode2,
@@ -35,11 +39,18 @@ export function Composer({
   controller,
   onDraftChange,
   onStopRequest,
+  onLoomDraft,
 }: {
   controller: SessionController;
   onDraftChange?: (hasDraft: boolean) => void;
   /** Ask before stopping. Falls back to an immediate stop when omitted. */
   onStopRequest?: () => void;
+  /**
+   * Routes a typed `/loom run` draft to this conversation's Loom review
+   * before any dispatch, refinement or queueing. Returning false — or
+   * omitting the route — errors locally and keeps the text.
+   */
+  onLoomDraft?: (draft: LoomChatDraft) => boolean;
 }) {
   const { state, connection, ready, modelPending, submit, queue, removeQueued, notice } =
     controller;
@@ -196,6 +207,24 @@ export function Composer({
   };
   const sendDraft = async () => {
     if (!enabled || reading || btw.busy || !hasDraft) return;
+    // A typed `/loom run` command opens this conversation's Loom review
+    // instead of dispatching: parse errors and a missing route keep the text
+    // with a local notice, accepted commands keep unrelated attachments, and
+    // anything that is not a command still dispatches or queues as before.
+    const loomDraft = parseLoomChatCommand(draft);
+    if (loomDraft) {
+      if (loomDraft.error) {
+        notice(loomDraft.error);
+        return;
+      }
+      if (!onLoomDraft?.(loomDraft)) {
+        notice('Loom review is unavailable here. Your text stays in the composer.');
+        return;
+      }
+      setDraft((value) => (value === draft ? '' : value));
+      textarea.current?.focus();
+      return;
+    }
     const content = composeMessage(draft, references);
     let delivered: boolean;
     if (state.running && deliveryMode === 'btw') {

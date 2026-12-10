@@ -148,6 +148,9 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
     ownerId: string,
     saved: { dir: string; branch: string; baseBranch: string; ownerLabel?: string | undefined },
   ): Promise<WorktreeHandle> {
+    const inFlight = this.inFlightAllocations.get(ownerId);
+    if (inFlight) return inFlight;
+
     const existing = this.handles.get(ownerId);
     if (
       existing &&
@@ -181,6 +184,17 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
       )
     ) {
       throw new Error(`Goal phase worktree is no longer available: ${dir}`);
+    }
+    const claimedFlight = this.inFlightAllocations.get(ownerId);
+    if (claimedFlight) return claimedFlight;
+    const claimed = this.handles.get(ownerId);
+    if (
+      claimed &&
+      (claimed.status === 'allocating' ||
+        claimed.status === 'active' ||
+        claimed.status === 'committing')
+    ) {
+      return claimed;
     }
     const now = Date.now();
     const handle: WorktreeHandle = {
@@ -464,7 +478,10 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
         if (this.handles.get(handle.ownerId) === handle) {
           this.handles.delete(handle.ownerId);
         }
-        this.usedSlugs.delete(handle.slug);
+        const slugStillLive = [...this.handles.values()].some(
+          (other) => other.slug === handle.slug,
+        );
+        if (!slugStillLive) this.usedSlugs.delete(handle.slug);
       }
     }
     this.emit('worktree.released', {

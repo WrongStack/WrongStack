@@ -260,7 +260,7 @@ describe('<ToolCard /> header', () => {
         // observed directly: the header must fit the width it was given.
         expect(displayWidth(header), `${width} cols, chip=${chip}`).toBeLessThanOrEqual(width);
         expect(header).toMatch(/(412ms|2 L|1\.8KB)$/u);
-        expect(header.startsWith('   ▲  ▼  ×')).toBe(true);
+        expect(header.startsWith(' ⌕ ▲  ▼  ×')).toBe(true);
       }
     });
   });
@@ -370,7 +370,7 @@ describe('<ToolGroup /> frame', () => {
     expect(top.endsWith('35ms · 1 failed')).toBe(true);
     // Borderless shared card lead: the header starts with the three-space
     // lead and the ▲/▼ view controls at the hit-test columns.
-    expect(top.startsWith('   ▲  ▼')).toBe(true);
+    expect(top.startsWith(' ⌕ ▲  ▼')).toBe(true);
     expect(lines).toHaveLength(4);
     expect(bottom).toContain('#3');
     expect(lines.join('\n')).not.toMatch(/[╭╰┌└│─]/);

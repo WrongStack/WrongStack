@@ -69,7 +69,11 @@ async function isInside(candidate: string, ctx: Context): Promise<boolean> {
 }
 
 /** Expand one brace-free candidate's wildcard segments against the disk. */
-async function expandWildcards(candidate: string, ctx: Context, budget: number): Promise<string[]> {
+async function expandWildcards(
+  candidate: string,
+  ctx: Context,
+  budget: number,
+): Promise<{ roots: string[]; hitCap: boolean }> {
   const segments = candidate.split(/[\\/]+/);
   if (segments.some((s) => s === '**')) {
     throw new ToolValidationError({
@@ -85,6 +89,10 @@ async function expandWildcards(candidate: string, ctx: Context, budget: number):
   segments.forEach((s, i) => {
     if (WILDCARD.test(s)) lastWildcard = i;
   });
+  // Every wildcard level stops at its limit, so a full level means matching
+  // entries were left unexpanded. The caller's roots would then be silently
+  // incomplete ("not found" for an existing file), so report it.
+  let hitCap = false;
   for (let i = 0; i < segments.length; i++) {
     const segment = segments[i] as string;
     if ((segment === '' || /^[a-zA-Z]:$/.test(segment)) && i === 0 && absolute) {
@@ -123,37 +131,53 @@ async function expandWildcards(candidate: string, ctx: Context, budget: number):
       }
       if (next.length >= limit) break;
     }
-    if (isLast) return next;
+    if (next.length >= limit) hitCap = true;
+    if (isLast) return { roots: next, hitCap };
     prefixes = next;
     if (prefixes.length === 0) break;
   }
-  return prefixes;
+  return { roots: prefixes, hitCap };
 }
 
 /**
  * Concrete search roots for `rawPath`, or `undefined` when the path needs no
  * expansion (no pattern syntax, or the literal path exists). Throws a
  * validation error naming the expansions when none of them exists.
+ *
+ * `truncated` is true when a root cap cut the expansion, so the returned roots
+ * are a prefix of the real scope rather than the whole of it.
  */
-export async function expandGrepPath(rawPath: string, ctx: Context): Promise<string[] | undefined> {
+export async function expandGrepPath(
+  rawPath: string,
+  ctx: Context,
+): Promise<{ roots: string[]; truncated: boolean } | undefined> {
   if (!hasPathPattern(rawPath)) return undefined;
   const literal = path.resolve(ctx.cwd, rawPath);
   if (await fs.stat(literal).catch(() => null)) return undefined;
 
   const roots: string[] = [];
   const seen = new Set<string>();
+  let truncated = false;
   const candidates = expandBraceAlternation(rawPath, MAX_SEARCH_ROOTS);
+  if (expandBraceAlternation(rawPath, MAX_SEARCH_ROOTS + 1).length > MAX_SEARCH_ROOTS) {
+    truncated = true;
+  }
   for (const candidate of candidates) {
-    const expanded = WILDCARD.test(candidate)
-      ? await expandWildcards(candidate, ctx, MAX_SEARCH_ROOTS - roots.length)
-      : [candidate];
+    let expanded: string[];
+    if (WILDCARD.test(candidate)) {
+      const result = await expandWildcards(candidate, ctx, MAX_SEARCH_ROOTS - roots.length);
+      expanded = result.roots;
+      truncated ||= result.hitCap;
+    } else {
+      expanded = [candidate];
+    }
     for (const item of expanded) {
       const key = path.resolve(ctx.cwd, item);
       if (seen.has(key)) continue;
       seen.add(key);
       if (!(await fs.stat(key).catch(() => null))) continue;
       roots.push(item.split(path.sep).join('/'));
-      if (roots.length >= MAX_SEARCH_ROOTS) return roots;
+      if (roots.length >= MAX_SEARCH_ROOTS) return { roots, truncated: true };
     }
   }
   if (roots.length === 0) {
@@ -164,5 +188,5 @@ export async function expandGrepPath(rawPath: string, ctx: Context): Promise<str
       context: { contract: false },
     });
   }
-  return roots;
+  return { roots, truncated };
 }

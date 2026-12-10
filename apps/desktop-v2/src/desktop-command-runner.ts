@@ -3,6 +3,7 @@ import {
   BUG_HUNT_MODE_DESCRIPTIONS,
   type BugHuntMode,
 } from '@wrongstack/project-surfaces/lib/bug-hunt-message';
+import { parseLoomChatCommand } from '@wrongstack/project-surfaces/loom/loom-chat-command';
 import { agentModes } from './AgentModeControl';
 import { AUTONOMY_MODES, autonomyModeAvailable, sessionAutonomy } from './autonomy-model';
 import {
@@ -203,6 +204,12 @@ export function runDesktopCommand(
   draft: string,
   context: DesktopCommandContext,
 ): DesktopCommandOutcome | null {
+  // /loom run opens a review in this conversation; bare /loom still opens the project page.
+  const loomDraft = parseLoomChatCommand(draft);
+  if (loomDraft)
+    return context.navigate({ loomDraft }) === true
+      ? HANDLED
+      : refused('Loom review is unavailable in this conversation. Your draft was not sent.');
   const parsed = parseDesktopCommand(draft, engineCommands(context.state));
   if (!parsed) return null;
   const { command, argument } = parsed;

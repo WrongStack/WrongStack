@@ -1,9 +1,18 @@
 import { LoomChat } from '@wrongstack/project-surfaces/loom/LoomChat';
+import type { LoomChatDraft } from '@wrongstack/project-surfaces/loom/loom-chat-command';
 import { useCallback } from 'react';
 import { getWSClient } from '@/lib/ws-client';
 import { useConfigStore, useSessionStore } from '@/stores';
 
-export function ChatLoom({ sessionId }: { sessionId: string }) {
+export function ChatLoom({
+  sessionId,
+  draft,
+  onDraftConsumed,
+}: {
+  sessionId: string;
+  draft?: LoomChatDraft | undefined;
+  onDraftConsumed?: ((draft: LoomChatDraft) => void) | undefined;
+}) {
   const url = useConfigStore((state) => state.wsUrl);
   const projectRoot = useSessionStore((state) => state.projectRoot);
   const connected = useConfigStore((state) => state.wsStatus.state === 'open');
@@ -52,6 +61,8 @@ export function ChatLoom({ sessionId }: { sessionId: string }) {
       connected={connected}
       send={send}
       subscribe={subscribe}
+      draft={draft}
+      onDraftConsumed={onDraftConsumed}
     />
   );
 }

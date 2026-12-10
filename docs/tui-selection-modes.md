@@ -14,7 +14,7 @@
 
 Selection endpoints are display cells, not UTF-16 indexes. Touching either half of a wide grapheme selects the whole grapheme. Reversed and multiline selections follow reading order rather than selecting a rectangle.
 
-Chat text comes from mounted Ink text nodes and Yoga layout. Box borders, the scrollbar and the sidebar are not part of the text snapshot. Input text comes from the visible input layout without its prompt or frame. Visible wrapped rows are joined with newlines, and trailing whitespace is trimmed. Hidden source text and Markdown delimiters are not recovered by Text mode; use Block or a copy icon when source text is wanted.
+Chat text comes from mounted Ink text nodes and Yoga layout. Box borders, the scrollbar and the sidebar are not part of the text snapshot. Input text comes from the visible input layout without its prompt or frame. Visible wrapped rows are joined with newlines, and trailing whitespace is trimmed. Hidden source text and Markdown delimiters are not recovered by Text mode; use Block to copy complete history entries. To view or copy full tool details, click `⌕` at the start of the tool header and use **Copy** in the inspector.
 
 ## Implementation boundaries
 

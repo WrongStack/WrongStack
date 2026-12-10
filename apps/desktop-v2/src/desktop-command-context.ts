@@ -1,3 +1,4 @@
+import type { LoomChatDraft } from '@wrongstack/project-surfaces/loom/loom-chat-command';
 import type { SubmitMode } from './composer-model';
 import type { DesktopNavigation } from './desktop-commands';
 import type { HuntRequest } from './desktop-hunt';
@@ -22,7 +23,8 @@ export interface DesktopCommandContext {
   /** Opens the queued-prompt panel; false when nothing is queued. */
   openQueue(): boolean;
   setMode(mode: SubmitMode): void;
-  navigate(target: DesktopNavigation): void;
+  /** Open a destination. A Loom review requires explicit acceptance by the workspace. */
+  navigate(target: DesktopNavigation | { loomDraft: LoomChatDraft }): void | boolean;
   notify(message: string): void;
   fail(message: string): void;
   /** Sends a prompt a command asked for after it ran (an engine command's follow-up turn). */

@@ -31,8 +31,8 @@ describe('ChatSearchBar', () => {
   });
 
   it('guides an empty query and reports a miss', () => {
-    expect(frame('', null)).toContain('Type to search');
-    expect(frame('gadget', null)).toContain('no matches');
+    expect(frame('', null)).toContain('Find a message, tool result, or note.');
+    expect(frame('gadget', null)).toContain('No matches. Try a shorter phrase.');
   });
 
   it('keeps exactly two rows at a narrow width', () => {

@@ -64,8 +64,9 @@ describe('tools git worktree symlink & grep-paths regressions', () => {
 
     try {
       const absHits = await expandGrepPath(join(dir, 'packages', '*', 'src'), ctx);
-      expect(absHits).toHaveLength(1);
-      expect(absHits?.[0]?.replace(/\\/g, '/')).toContain('packages/cli/src');
+      expect(absHits?.roots).toHaveLength(1);
+      expect(absHits?.roots[0]?.replace(/\\/g, '/')).toContain('packages/cli/src');
+      expect(absHits?.truncated).toBe(false);
 
       await expect(expandGrepPath('packages/[z-a]/src', ctx)).rejects.toBeInstanceOf(
         ToolValidationError,

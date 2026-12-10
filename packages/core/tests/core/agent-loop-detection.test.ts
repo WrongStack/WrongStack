@@ -39,6 +39,18 @@ import { MockProvider } from '../helpers/mock-provider.js';
 
 import { removeProjectFixtureDirectory } from '../helpers/project-server-harness.js';
 
+/**
+ * Session writers opened by `buildAgent`. Each one holds an open file handle,
+ * and Node ≥22 reports a handle collected by GC as an unhandled error — so a
+ * test that never closes its writer fails the run after it has already passed.
+ */
+const openWriters: Array<Awaited<ReturnType<DefaultSessionStore['create']>>> = [];
+
+/** Close every writer a test opened, before its directory is removed. */
+async function closeOpenWriters(): Promise<void> {
+  for (const writer of openWriters.splice(0)) await writer.close().catch(() => undefined);
+}
+
 async function buildAgent(
   provider: MockProvider,
   extraTools: Tool[] = [],
@@ -68,6 +80,7 @@ async function buildAgent(
 
   const sessionStore = new DefaultSessionStore({ dir: sessionDir });
   const session = await sessionStore.create({ id: '', model: 'k2p7', provider: 'mock' });
+  openWriters.push(session);
 
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'You are a k2p7-like test agent.' }],
@@ -126,6 +139,9 @@ describe('agent-loop fingerprint detector', () => {
     cleanupDirs = [];
   });
   afterEach(async () => {
+    // Close first: an open handle blocks the directory removal on Windows and
+    // is reported as an unhandled error if it reaches GC instead.
+    await closeOpenWriters();
     for (const d of cleanupDirs) {
       await removeProjectFixtureDirectory(d, { maxRetries: 10, retryDelay: 50 });
     }
@@ -807,6 +823,9 @@ describe('agent-loop cycle detector', () => {
     cleanupDirs = [];
   });
   afterEach(async () => {
+    // Close first: an open handle blocks the directory removal on Windows and
+    // is reported as an unhandled error if it reaches GC instead.
+    await closeOpenWriters();
     for (const d of cleanupDirs) {
       await removeProjectFixtureDirectory(d, { maxRetries: 10, retryDelay: 50 });
     }
@@ -887,6 +906,9 @@ describe('agent-loop iteration budget enforcement', () => {
     cleanupDirs = [];
   });
   afterEach(async () => {
+    // Close first: an open handle blocks the directory removal on Windows and
+    // is reported as an unhandled error if it reaches GC instead.
+    await closeOpenWriters();
     for (const d of cleanupDirs) {
       await removeProjectFixtureDirectory(d, { maxRetries: 10, retryDelay: 50 });
     }

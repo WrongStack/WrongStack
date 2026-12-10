@@ -3,7 +3,6 @@
  *  800-line limit; the clipboard + ink `measureElement` mocks stay in the
  *  importing test files (vi.mock is per-file). */
 import { render } from 'ink-testing-library';
-import { COPY_ICON_RAIL_COL } from '../../src/components/history/copy-icon.js';
 import type { HistoryEntry } from '../../src/components/history.js';
 import {
   type HistoryScrollController,
@@ -13,7 +12,7 @@ import { SCROLLBAR_HIT_WIDTH } from '../../src/hit-test.js';
 
 export interface MountedHandle {
   controller: HistoryScrollController;
-  copyIconCol: number;
+  selectionBandCol: number;
   entries: readonly HistoryEntry[];
   lastFrame: () => string;
   unmount: () => void;
@@ -24,7 +23,7 @@ export interface MountedHandle {
  *  every card mounts deterministically at row 0 — ink-testing-library's
  *  `measureElement` returns 0 (no real yoga), which collapses `pinnedSlack`
  *  to `vp` under larger viewports and pushes all cards off-screen. With
- *  `viewportRows={1}` the slack is always 0 and the first card's icon row
+ *  `viewportRows={1}` the slack is always 0 and the first card's text row
  *  is always row 0. */
 export function mountHistory(entries: readonly HistoryEntry[], maxWidth = 120): MountedHandle {
   const controllerRef: { current: HistoryScrollController | null } = { current: null };
@@ -52,7 +51,7 @@ export function mountHistory(entries: readonly HistoryEntry[], maxWidth = 120): 
   if (controllerRef.current === null) throw new Error('controllerRef not populated');
   return {
     controller: controllerRef.current,
-    copyIconCol: Math.min(app.stdout.columns, maxWidth) - SCROLLBAR_HIT_WIDTH + COPY_ICON_RAIL_COL,
+    selectionBandCol: Math.min(app.stdout.columns, maxWidth) - SCROLLBAR_HIT_WIDTH + 1,
     entries,
     lastFrame: () => app.frames[app.frames.length - 1] ?? '',
     unmount: () => app.unmount(),

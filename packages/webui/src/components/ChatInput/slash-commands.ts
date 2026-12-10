@@ -194,7 +194,7 @@ export const SLASH_COMMANDS: SlashCommandDef[] = [
   {
     name: '/loom',
     category: 'Agent',
-    description: 'Loom pipelines: runs with their live graph, approvals, retries, the library',
+    description: 'Open Loom. Type /loom run to review a pipeline in this conversation.',
   },
   {
     name: '/goal',

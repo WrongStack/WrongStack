@@ -19,8 +19,6 @@
  *        when the drag covers a non-empty range, returns false silently
  *        when the drag covers no text;
  *      - clearSelection wipes state without writing;
- *      - the existing copy-icon path (`hasCopyTargetAt`, `copyAtViewportCell`)
- *        still returns the entry id and does NOT start a selection.
  *
  *  Existing behaviors that must NOT regress under this work:
  *      - `writeClipboardText` is called only via the mouse-handler
@@ -34,21 +32,18 @@ import { writeClipboardText } from '@wrongstack/runtime/clipboard';
 import { describe, expect, it, vi } from 'vitest';
 import { createAppKeyHandler } from '../src/app-key-handler.js';
 import { mountedTextRuns } from '../src/cell-selection.js';
-import {
-  copyableTextForEntries,
-  copyableTextForEntry,
-} from '../src/components/history/copy-icon.js';
+import { copyableTextForEntries } from '../src/components/history/copy-icon.js';
+import { SELECTION_COPY_ID } from '../src/components/history/selection-helpers.js';
 import type { HistoryEntry } from '../src/components/history.js';
 import type { KeyEvent } from '../src/components/input.js';
 import {
   buildMountedCardSpans,
   type HistoryScrollController,
-  SELECTION_COPY_ID,
 } from '../src/components/scrollable-history.js';
 import { SCROLLBAR_HIT_WIDTH } from '../src/hit-test.js';
 import { parseMouseEvent } from '../src/mouse.js';
-import { mountHistory, textEntry, tick } from './helpers/drag-selection-mount.js';
 import { createTestState } from './helpers/create-test-state.js';
+import { mountHistory, textEntry, tick } from './helpers/drag-selection-mount.js';
 
 // Capture every clipboard write so we can assert exact text + call count.
 vi.mock('@wrongstack/runtime/clipboard', () => ({
@@ -83,10 +78,10 @@ const HELPERS_NOT_INTERNAL = (() => {
 describe('Selection highlight band (external-store rail feedback)', () => {
   // Find the card's row by text and address the band and track by column.
   // A quiet rail may have no visible cells for the renderer to retain.
-  const railTail = (frame: string, cardText: string, copyIconCol: number): string => {
+  const railTail = (frame: string, cardText: string, selectionBandCol: number): string => {
     const line = frame.split('\n').find((row) => row.includes(cardText));
     if (line === undefined) throw new Error(`Missing card: ${cardText}`);
-    return line.padEnd(copyIconCol + 3).slice(copyIconCol + 1, copyIconCol + 3);
+    return line.padEnd(selectionBandCol + 2).slice(selectionBandCol, selectionBandCol + 2);
   };
 
   it('fills the rail gap column during a drag and clears it on commit, without touching card text', async () => {
@@ -94,14 +89,14 @@ describe('Selection highlight band (external-store rail feedback)', () => {
     const card = 'alpha bravo charlie';
     const h = mountHistory([textEntry(1, card)]);
     try {
-      const before = railTail(h.lastFrame(), card, h.copyIconCol);
+      const before = railTail(h.lastFrame(), card, h.selectionBandCol);
       expect(before[0]).toBe(' '); // gap column empty before the drag
 
       h.controller.beginSelection(0, 0);
       h.controller.extendSelection(0, 4);
       await tick();
 
-      const during = railTail(h.lastFrame(), card, h.copyIconCol);
+      const during = railTail(h.lastFrame(), card, h.selectionBandCol);
       expect(during[0]).toBe('█'); // head-row band glyph in the gap column
       expect(during[1]).toBe(before[1]); // track column untouched by the band
       // The card body is unchanged — the band re-renders only the rail.
@@ -111,7 +106,7 @@ describe('Selection highlight band (external-store rail feedback)', () => {
       expect(ok).toBe(true);
       await tick();
 
-      expect(railTail(h.lastFrame(), card, h.copyIconCol)[0]).toBe(' '); // band cleared on commit
+      expect(railTail(h.lastFrame(), card, h.selectionBandCol)[0]).toBe(' '); // band cleared on commit
     } finally {
       h.unmount();
     }
@@ -123,7 +118,7 @@ describe('Selection highlight band (external-store rail feedback)', () => {
     try {
       h.controller.beginSelection(1, 0); // row 1 is blank — no card there
       await tick();
-      expect(railTail(h.lastFrame(), card, h.copyIconCol)[0]).toBe(' ');
+      expect(railTail(h.lastFrame(), card, h.selectionBandCol)[0]).toBe(' ');
     } finally {
       h.unmount();
     }
@@ -351,45 +346,6 @@ describe('HistoryScrollController: beginSelection / extendSelection / commitSele
   });
 });
 
-describe('HistoryScrollController: existing copy-icon path is preserved', () => {
-  // A user card has no margin around its rail, so in a one-row viewport its
-  // only row is its text row and carries the icon. (An assistant card's icon
-  // sits on its text row, below the rail margin; see copy-registry tests.)
-  const userEntry = (id: number, text: string): HistoryEntry => ({ id, kind: 'user', text });
-
-  it('hasCopyTargetAt returns true on the icon row and false off it', () => {
-    const h = mountHistory([userEntry(1, 'alpha')]);
-    try {
-      // With viewportRows={1} the card's icon is at row 0.
-      expect(h.controller.hasCopyTargetAt(0, h.copyIconCol)).toBe(true);
-      // Off-row check
-      expect(h.controller.hasCopyTargetAt(99, 99)).toBe(false);
-    } finally {
-      h.unmount();
-    }
-  });
-
-  it('copyAtViewportCell returns the entry id and does NOT depend on selection state', async () => {
-    writeClipboardTextMock.mockClear();
-    const h = mountHistory([userEntry(1, 'icon-test text')]);
-    try {
-      // With viewportRows={1} the card's icon is at row 0. No beginSelection
-      // was called — the icon click works in isolation.
-      const entryId = await h.controller.copyAtViewportCell(0, h.copyIconCol);
-      expect(entryId).toBe(1);
-      expect(writeClipboardTextMock).toHaveBeenCalledWith(
-        copyableTextForEntry({
-          id: 1,
-          kind: 'user',
-          text: 'icon-test text',
-        }),
-      );
-    } finally {
-      h.unmount();
-    }
-  });
-});
-
 describe('Regression: dummy coverage', () => {
   it('runs the unused-import sentinel so a missing export fails loudly', () => {
     expect(HELPERS_NOT_INTERNAL).toBe(true);
@@ -590,8 +546,6 @@ describe('Regression: release-commits-copy routing', () => {
       scrollToBottom: vi.fn(),
       scrollToTrackCell: vi.fn(),
       isScrolled: () => false,
-      hasCopyTargetAt: () => false,
-      copyAtViewportCell: vi.fn(async () => null),
       beginSelection: vi.fn(),
       extendSelection: vi.fn(),
       endSelection: vi.fn(),

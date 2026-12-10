@@ -7,6 +7,7 @@
  */
 import * as http from 'node:http';
 import * as net from 'node:net';
+import type { Duplex } from 'node:stream';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BrowserNetworkGuardProxy } from '../src/network-guard-proxy.js';
 
@@ -89,7 +90,7 @@ describe('BrowserNetworkGuardProxy start()/close() race and upgrade timeout', ()
     expect(timeoutStatus).toContain('502');
 
     // 2. Established upgrade tunnel remains open past connectTimeoutMs.
-    const wsSockets = new Set<net.Socket>();
+    const wsSockets = new Set<Duplex>();
     const wsServer = http.createServer((_req, res) => res.end());
     wsServer.on('upgrade', (_req, socket) => {
       wsSockets.add(socket);

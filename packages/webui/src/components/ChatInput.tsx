@@ -57,7 +57,7 @@ import { runChatSlashCommand } from './ChatInput/slash-routing.js';
 import { requestEngineCommands } from './ChatInput/slash-routing-engine.js';
 import { useChatInputMcp } from './ChatInput/use-chat-input-mcp.js';
 import { useChatKeyDown } from './ChatInput/use-chat-keydown.js';
-import { useChatSubmit } from './ChatInput/use-chat-submit.js';
+import { type UseChatSubmitOptions, useChatSubmit } from './ChatInput/use-chat-submit.js';
 import { usePasteDrop } from './ChatInput/use-paste-drop.js';
 import { usePromptQueueView } from './ChatInput/use-prompt-queue-view.js';
 import { useRefineTimeout } from './ChatInput/use-refine-timeout.js';
@@ -69,8 +69,10 @@ export { resolveCancelInput };
 
 export function ChatInput({
   onOpenBreakdown,
+  onLoomDraft,
 }: {
   onOpenBreakdown?: (() => void) | undefined;
+  onLoomDraft?: UseChatSubmitOptions['onLoomDraft'];
 } = {}) {
   const { isLoading, setLoading, addMessage, clearMessages } = useChatStore(
     useShallow((s) => ({
@@ -291,6 +293,7 @@ export function ChatInput({
     topicCheckAbortRef,
     setTopicCheckBusy,
     runSlashCommand: (raw) => runSlashCommandRef.current(raw),
+    onLoomDraft,
     clearTextarea,
     t: looseT,
   });

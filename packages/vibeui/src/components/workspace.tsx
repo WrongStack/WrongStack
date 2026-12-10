@@ -3,6 +3,7 @@
 import { ArrowDown, BookOpen, Brain, Compass, Folder, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAppearance } from '../lib/use-appearance';
+import { useLoomDraftRoute } from '../lib/use-loom-draft';
 import { useModelChoice } from '../lib/use-model-choice';
 import { useSession } from '../lib/use-session';
 import { useStickyScroll } from '../lib/use-sticky-scroll';
@@ -95,6 +96,8 @@ export function Workspace() {
     settings: () => setSettings((open) => !open),
     'close-panels': closePanels,
   });
+  // A typed `/loom run` command routes to THIS conversation's Loom review.
+  const loomDraftRoute = useLoomDraftRoute(state.id, state.project);
   const locked = workspaceLocked({
     ready,
     connection,
@@ -368,6 +371,8 @@ export function Workspace() {
               sessionId={state.id}
               scopeKey={state.project}
               connected={connection === 'open'}
+              draft={loomDraftRoute.draft ?? undefined}
+              onDraftConsumed={loomDraftRoute.consume}
             />
           ) : null}
           <Composer
@@ -375,6 +380,7 @@ export function Workspace() {
             controller={controller}
             onDraftChange={setHasDraft}
             onStopRequest={requestStop}
+            onLoomDraft={loomDraftRoute.accept}
           />
         </div>
         {panel && (

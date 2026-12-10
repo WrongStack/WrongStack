@@ -13,13 +13,6 @@ import {
 import type { ToolResultViewMode } from '../../tool-result-view-mode.js';
 import { shiftToolResultViewMode } from '../../tool-result-view-mode.js';
 import { MESSAGE_PANEL_CHROME_WIDTH } from './assistant.js';
-import type { CopyHit } from './copy-geometry.js';
-import {
-  findCopyHit,
-  findInspectHit,
-  findToolViewControl,
-  resolveCopyPayload,
-} from './copy-geometry.js';
 import type { HistoryScrollController } from './scroll-controller-types.js';
 import type { MountedCardSpan } from './scrollbar-geometry.js';
 import { selectionHitAt } from './scrollbar-geometry.js';
@@ -30,6 +23,7 @@ import {
   normalizeSelection,
   selectionTouchedEntryIds,
 } from './selection-helpers.js';
+import { LIVE_TOOL_INSPECT_ID, TOOL_INSPECT_COL, toolViewDeltaAt } from './tool-card-geometry.js';
 import type { HistoryEntry } from './types.js';
 
 interface UseHistoryControllerOptions {
@@ -41,8 +35,8 @@ interface UseHistoryControllerOptions {
   groupIds: readonly number[];
   termWidth: number;
   vp: number;
-  copyHitsRef: { current: CopyHit[] };
-  liveToolCopyHitRef: { current: CopyHit | null };
+  liveToolHeaderRowRef: { current: number | null };
+  viewModeForEntry: (entryId: number) => ToolResultViewMode;
   mountedGroupSpansRef: { current: readonly MountedCardSpan[] };
   bannerSpansRef?: { current: readonly MountedCardSpan[] } | undefined;
   onBannerReplay?: (() => void) | undefined;
@@ -57,7 +51,6 @@ interface UseHistoryControllerOptions {
   /** Render-group index for every retained entry id, including entries
    *  folded into a compact tool group. */
   groupIndexByEntryIdRef?: { current: ReadonlyMap<number, number> } | undefined;
-  toolStreamRef: { current: { name: string; text: string; startedAt: number } | null | undefined };
   /** External store for the drag-selection highlight band. The controller
    * publishes selection geometry here so the rail leaf can re-render on
    * drag motion WITHOUT any history card re-rendering. */
@@ -83,15 +76,13 @@ export function useHistoryController(opts: UseHistoryControllerOptions): {
     groupIds,
     termWidth,
     vp,
-    copyHitsRef,
-    liveToolCopyHitRef,
+    liveToolHeaderRowRef,
     mountedGroupSpansRef,
     bannerSpansRef,
     onBannerReplay,
     selectionRef,
     entriesByIdRef,
     groupIndexByEntryIdRef,
-    toolStreamRef,
     selectionBandStore,
     setAnchor,
     setMountBump,
@@ -176,8 +167,16 @@ export function useHistoryController(opts: UseHistoryControllerOptions): {
     [selectionRef, publishBand, setAnchor, setMountBump],
   );
 
-  const controller = useMemo<HistoryScrollController>(
-    () => ({
+  const controller = useMemo<HistoryScrollController>(() => {
+    const toolHeaderAt = (row: number): MountedCardSpan | undefined => {
+      if (!Number.isInteger(row) || row < 0 || row >= vp) return undefined;
+      return mountedGroupSpansRef.current.find(
+        (span) =>
+          span.viewportStartRow === row &&
+          entriesByIdRef.current.get(span.entryId)?.kind === 'tool',
+      );
+    };
+    return {
       scrollBy: (deltaUp) => {
         applyAnchor(scrollAnchorBy(geometryRef.current, effectiveAnchorRef.current, deltaUp));
       },
@@ -215,54 +214,23 @@ export function useHistoryController(opts: UseHistoryControllerOptions): {
         onBannerReplay();
         return true;
       },
-      hasCopyTargetAt: (row, col) =>
-        findCopyHit(copyHitsRef.current, row, col) !== null ||
-        findCopyHit(liveToolCopyHitRef.current ? [liveToolCopyHitRef.current] : [], row, col) !==
-          null,
-      hasInspectTargetAt: (row, col) =>
-        findInspectHit(copyHitsRef.current, row, col) !== null ||
-        findInspectHit(liveToolCopyHitRef.current ? [liveToolCopyHitRef.current] : [], row, col) !==
-          null,
       inspectAtViewportCell: (row, col) => {
-        const liveHit = findInspectHit(
-          liveToolCopyHitRef.current ? [liveToolCopyHitRef.current] : [],
-          row,
-          col,
-        );
-        const hit = liveHit ?? findInspectHit(copyHitsRef.current, row, col);
-        if (hit === null) return null;
-        return {
-          entryId: hit.entryId,
-          ...(hit.entryIds && hit.entryIds.length > 0 ? { entryIds: hit.entryIds } : {}),
-        };
-      },
-      copyAtViewportCell: async (row, col, onCopyFailure) => {
-        const liveHit = findCopyHit(
-          liveToolCopyHitRef.current ? [liveToolCopyHitRef.current] : [],
-          row,
-          col,
-        );
-        const hit = liveHit ?? findCopyHit(copyHitsRef.current, row, col);
-        if (hit === null) return null;
-        const payload = resolveCopyPayload(
-          hit,
-          entriesByIdRef.current,
-          toolStreamRef.current?.text,
-        );
-        if (payload === null) return null;
-        const outcome = await writeClipboardTextOutcome(payload.text);
-        if (outcome.ok) return payload.entryId;
-        // A real write failure (not a missed target) must reach the user.
-        onCopyFailure?.(clipboardFailureMessage(outcome.reason));
-        return null;
+        if (col !== TOOL_INSPECT_COL || isOutOfBand(col, termWidth)) return null;
+        if (row === liveToolHeaderRowRef.current) return { entryId: LIVE_TOOL_INSPECT_ID };
+        const span = toolHeaderAt(row);
+        if (!span) return null;
+        const { entryId, entryIds } = span;
+        return { entryId, ...(entryIds ? { entryIds } : {}) };
       },
       activateToolViewControlAt: (row, col) => {
-        const control = findToolViewControl(copyHitsRef.current, row, col);
-        const ids = control?.hit.toolEntryIds;
-        const mode = control?.hit.toolViewMode;
-        if (!control || !ids || !mode || !onToolResultViewChange) return false;
-        const next = shiftToolResultViewMode(mode, control.delta);
-        if (next !== mode) onToolResultViewChange(ids, next);
+        if (!onToolResultViewChange || isOutOfBand(col, termWidth)) return false;
+        const delta = toolViewDeltaAt(col);
+        if (delta === null) return false;
+        const span = toolHeaderAt(row);
+        if (!span) return false;
+        const mode = callbacksRef.current.viewModeForEntry(span.entryId);
+        const next = shiftToolResultViewMode(mode, delta);
+        if (next !== mode) onToolResultViewChange(span.entryIds ?? [span.entryId], next);
         return true;
       },
       beginSelection: (row, col) => {
@@ -360,24 +328,21 @@ export function useHistoryController(opts: UseHistoryControllerOptions): {
           return false;
         }
       },
-    }),
-    [
-      applyAnchor,
-      mode,
-      publishBand,
-      termWidth,
-      vp,
-      copyHitsRef,
-      liveToolCopyHitRef,
-      mountedGroupSpansRef,
-      bannerSpansRef,
-      onBannerReplay,
-      selectionRef,
-      entriesByIdRef,
-      toolStreamRef,
-      onToolResultViewChange,
-    ],
-  );
+    };
+  }, [
+    applyAnchor,
+    mode,
+    publishBand,
+    termWidth,
+    vp,
+    liveToolHeaderRowRef,
+    mountedGroupSpansRef,
+    bannerSpansRef,
+    onBannerReplay,
+    selectionRef,
+    entriesByIdRef,
+    onToolResultViewChange,
+  ]);
 
   useEffect(() => {
     if (!controllerRef) return undefined;

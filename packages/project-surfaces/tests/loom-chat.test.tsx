@@ -20,7 +20,7 @@ const emit = (type: string, payload: Record<string, unknown>) =>
   act(() => {
     for (const listener of listeners) listener({ type, payload });
   });
-const render = (sessionId: string) =>
+const render = (sessionId: string, draft?: { ref?: string; inputsText?: string; error?: string }) =>
   act(() =>
     root.render(
       <LoomChat
@@ -29,6 +29,7 @@ const render = (sessionId: string) =>
         connected
         send={send}
         subscribe={subscribe}
+        draft={draft}
       />,
     ),
   );
@@ -116,6 +117,53 @@ it('previews before sending a single launch and isolates the result and approval
   });
   expect(container.textContent).toContain('Succeeded');
   expect(container.textContent).toContain('Private result');
+});
+
+it('reviews a typed pipeline with its inputs but never starts it on submit from chat', async () => {
+  await render('first', { ref: 'check', inputsText: '{"task":"check this diff"}' });
+  expect(req('loom.state.get')).toBeDefined();
+  await emit('loom.state', {
+    ...req('loom.state.get'),
+    available: true,
+    runs: [],
+    approvals: [],
+    library: [{ kind: 'pipeline', tier: 'bundled', id: 'check', ref: 'bundled:check' }],
+  });
+  expect(req('loom.pipeline.get')).toMatchObject({ ref: 'bundled:check' });
+  await emit('loom.pipeline', {
+    ...req('loom.pipeline.get'),
+    inputs: [{ name: 'task', type: 'string', required: true }],
+    issues: [],
+  });
+  expect(req('loom.chat.start')).toBeUndefined();
+  expect(container.querySelector('textarea')?.value).toBe('{"task":"check this diff"}');
+  await click('Confirm and run');
+  expect(req('loom.chat.start')).toMatchObject({
+    sessionId: 'first',
+    ref: 'bundled:check',
+    inputs: { task: 'check this diff' },
+  });
+});
+
+it('never selects a pipeline by an ambiguous or untrusted bare ID', async () => {
+  await render('first', { ref: 'check' });
+  await emit('loom.state', {
+    ...req('loom.state.get'),
+    available: true,
+    runs: [],
+    approvals: [],
+    library: [
+      { kind: 'pipeline', tier: 'bundled', id: 'check', ref: 'bundled:check' },
+      { kind: 'pipeline', tier: 'project', id: 'check', ref: 'project:check', trusted: false },
+    ],
+  });
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain('Choose a pipeline');
+  expect(req('loom.pipeline.get')).toBeUndefined();
+  expect(req('loom.chat.start')).toBeUndefined();
+  expect([...container.querySelectorAll('option')].map((option) => option.value)).toEqual([
+    '',
+    'bundled:check',
+  ]);
 });
 
 it('accepts a pushed update for its own conversation and announces a new approval once', async () => {

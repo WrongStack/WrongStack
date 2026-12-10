@@ -45,10 +45,10 @@ describe('hitRegion', () => {
   });
 
   it('honors SCROLLBAR_HIT_WIDTH at the boundary', () => {
-    // termCols - SCROLLBAR_HIT_WIDTH = 72 → column 72 is still history, 73 is rail.
-    expect(hitRegion(layout, 72, 5)).toEqual({ kind: 'history', row: 4 });
-    expect(hitRegion(layout, 73, 5)).toEqual({ kind: 'scrollbar', cell: 4 });
-    expect(SCROLLBAR_HIT_WIDTH).toBe(8);
+    // termCols - SCROLLBAR_HIT_WIDTH = 77: column 77 is still history, 78 is rail.
+    expect(hitRegion(layout, 77, 5)).toEqual({ kind: 'history', row: 4 });
+    expect(hitRegion(layout, 78, 5)).toEqual({ kind: 'scrollbar', cell: 4 });
+    expect(SCROLLBAR_HIT_WIDTH).toBe(3);
   });
 
   it('maps clicks below the viewport to the bottom region (0-based)', () => {

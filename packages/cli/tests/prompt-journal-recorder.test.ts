@@ -166,7 +166,9 @@ describe('createPromptJournalRecorder', () => {
 
       const entries = await waitFor(
         () => getPromptJournalEntries(tempDir),
-        (list) => list.filter((e) => e.category === 'system_prompt').length === 1,
+        (list) =>
+          list.some((e) => e.category === 'system_prompt') &&
+          list.filter((e) => e.category === 'raw_user').length >= 2,
       );
       const system = entries.filter((e) => e.category === 'system_prompt');
       expect(system).toHaveLength(1);

@@ -1,5 +1,9 @@
 import { toErrorMessage } from '@wrongstack/core/utils/error';
 import { expectDefined } from '@wrongstack/core/utils/expect-defined';
+import {
+  type LoomChatDraft,
+  parseLoomChatCommand,
+} from '@wrongstack/project-surfaces/loom/loom-chat-command';
 import { appendWorkflowDraftContext } from '@wrongstack/webui-protocol';
 import type React from 'react';
 import { useCallback, useEffect } from 'react';
@@ -40,6 +44,7 @@ export interface UseChatSubmitOptions {
   topicCheckAbortRef: React.MutableRefObject<AbortController | null>;
   setTopicCheckBusy: (busy: boolean) => void;
   runSlashCommand: (raw: string) => boolean;
+  onLoomDraft?: ((draft: LoomChatDraft) => boolean) | undefined;
   clearTextarea: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
@@ -65,6 +70,7 @@ export function useChatSubmit({
   topicCheckAbortRef,
   setTopicCheckBusy,
   runSlashCommand,
+  onLoomDraft,
   clearTextarea,
   t,
 }: UseChatSubmitOptions) {
@@ -185,15 +191,19 @@ export function useChatSubmit({
    * the injected clearTextarea). Every submitWith exit that consumed the
    * draft funnels through here — a new piece of composer state must be
    * added HERE, not re-inlined per call site. Pending images are
-   * intentionally excluded: queue/steer branches own their timing.
+   * intentionally excluded: queue/steer branches own their timing. Local
+   * commands that don't send a prompt can keep staged file references too.
    */
-  const resetComposerState = useCallback(() => {
-    clearRefs();
-    setInput('');
-    setHistoryIdx(-1);
-    stickyDraftRef.current = null;
-    clearTextarea();
-  }, [clearRefs, setInput, setHistoryIdx, stickyDraftRef, clearTextarea]);
+  const resetComposerState = useCallback(
+    (keepFileRefs = false) => {
+      if (!keepFileRefs) clearRefs();
+      setInput('');
+      setHistoryIdx(-1);
+      stickyDraftRef.current = null;
+      clearTextarea();
+    },
+    [clearRefs, setInput, setHistoryIdx, stickyDraftRef, clearTextarea],
+  );
 
   const submitWith = useCallback(
     async (mode: QueueMode) => {
@@ -202,6 +212,17 @@ export function useChatSubmit({
       if (!input.trim() && pendingImagesRef.current.length === 0 && fileRefs.length === 0) return;
 
       const content = input.trim();
+      const loomDraft = parseLoomChatCommand(content);
+      if (loomDraft) {
+        if (!onLoomDraft?.(loomDraft)) {
+          toast.error('Loom needs an open conversation. Your command is still in the composer.');
+          return;
+        }
+        // A review is not a prompt; leave staged files and images in chat.
+        resetComposerState(true);
+        pushPrompt(content);
+        return;
+      }
       const fileContents: Record<string, string> = {};
       for (const f of openFiles) fileContents[f.path] = f.content;
       const refsMarkdown = refsToMarkdown(fileRefs, fileContents);
@@ -418,6 +439,7 @@ export function useChatSubmit({
       addMessage,
       setLoading,
       runSlashCommand,
+      onLoomDraft,
       pushPrompt,
       clearTextarea,
       resetComposerState,

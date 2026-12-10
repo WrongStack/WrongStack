@@ -233,6 +233,12 @@ export function parseEscape(
   }
   const simple = SIMPLE_ESCAPES[ch];
   if (simple !== undefined) {
+    // `\b`/`\B` are zero-width assertions OUTSIDE a class but ordinary members
+    // INSIDE one (`[\b]` is backspace U+0008, `[\B]` is 'B'). Modeling the
+    // assertion as a consumed character made a safe branch such as `\bx`
+    // intersect `.x` (which matches "x") and got the whole pattern rejected as
+    // an overlapping alternation. Not a character token, so not comparable.
+    if (!inClass && (ch === 'b' || ch === 'B')) return null;
     return { kind: 'literal', cp: simple, name: '', next: i + 2 };
   }
   if (ch === 'x') {
@@ -390,6 +396,23 @@ export function parseCharClass(s: string, unicode = false): CharSet | null {
       }
       lo = tok.cp;
       width = tok.next - i;
+      // Under `u`/`v` an adjacent high+low surrogate escape pair is ONE code
+      // point (`[\uD83D\uDE00]` is exactly { U+1F600 }, not the two lone
+      // surrogates). Keeping them separate claimed members the engine never
+      // matches, and the phantom U+D83D made `[\uD83D\uDE00]` intersect the
+      // emoji branch, rejecting a safe pattern. Non-unicode mode matches code
+      // units, where the two escapes really are separate members.
+      if (unicode && lo >= 0xd800 && lo <= 0xdbff && s[i + width] === '\\') {
+        const lowTok = parseEscape(s, i + width, unicode, true);
+        if (
+          lowTok?.kind === 'literal' &&
+          lowTok.cp >= 0xdc00 &&
+          lowTok.cp <= 0xdfff
+        ) {
+          lo = (lo - 0xd800) * 0x400 + (lowTok.cp - 0xdc00) + 0x10000;
+          width = lowTok.next - i;
+        }
+      }
     } else {
       // Astral literals are surrogate PAIRS: read from the full class text
       // at i (codePointAt combines the pair there) and advance by the code

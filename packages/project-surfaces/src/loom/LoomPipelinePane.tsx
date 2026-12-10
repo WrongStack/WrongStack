@@ -8,36 +8,9 @@ import { sendLoom } from './LoomRunView';
 import { LoomStepRoutes } from './LoomStepRoutes';
 import { LoomTrustPanel } from './LoomTrustPanel';
 
-const INVALID_INPUT = Symbol('invalid input');
+import { INVALID_INPUT, inputValue } from './loom-run-input';
 const INPUT_CLASS =
   'min-w-0 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring aria-invalid:border-destructive';
-
-/** Match the pipeline's input types before serializing a start request. */
-function inputValue(input: LoomInputView, raw: string | boolean): unknown {
-  if (input.type === 'boolean') return raw === true;
-  const text = String(raw);
-  if (input.type === 'integer' || input.type === 'number') {
-    if (!text.trim()) return undefined;
-    const number = Number(text);
-    return Number.isFinite(number) && (input.type !== 'integer' || Number.isInteger(number))
-      ? number
-      : INVALID_INPUT;
-  }
-  if (input.type === 'object' || input.type === 'array') {
-    if (!text.trim()) return undefined;
-    try {
-      const value: unknown = JSON.parse(text);
-      const matches =
-        input.type === 'array'
-          ? Array.isArray(value)
-          : value !== null && typeof value === 'object' && !Array.isArray(value);
-      return matches ? value : INVALID_INPUT;
-    } catch {
-      return INVALID_INPUT;
-    }
-  }
-  return text === '' ? undefined : text;
-}
 
 function initial(input: LoomInputView): string | boolean {
   if (input.type === 'boolean') return input.default === true;

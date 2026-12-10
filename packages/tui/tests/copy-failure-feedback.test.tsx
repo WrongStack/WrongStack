@@ -2,7 +2,7 @@
  * Failed clipboard writes must reach the user (silent-copy defect).
  *
  * Pins the full feedback chain for every TUI copy path:
- *  1. Real HistoryScrollController — `commitSelection` / `copyAtViewportCell`
+ *  1. Real HistoryScrollController — `commitSelection`
  *     report an actual WRITE failure through the optional `onCopyFailure`
  *     callback (with a message naming the size limit when over-cap), while
  *     no-op commits (no selection / empty text / missed target) stay silent
@@ -26,8 +26,6 @@ import {
   type HistoryScrollController,
   ScrollableHistory,
 } from '../src/components/scrollable-history.js';
-import { SCROLLBAR_HIT_WIDTH } from '../src/hit-test.js';
-import { COPY_ICON_RAIL_COL } from '../src/components/history/copy-icon.js';
 import { useComposerPointer } from '../src/hooks/use-composer-pointer.js';
 import type { DOMElement } from '../src/ink.js';
 import { Text } from '../src/ink.js';
@@ -91,7 +89,6 @@ async function withTty<T>(fn: () => Promise<T>): Promise<T> {
 
 function mountHistory(entries: readonly HistoryEntry[]): {
   controller: HistoryScrollController;
-  copyIconCol: number;
   unmount: () => void;
 } {
   const controllerRef: { current: HistoryScrollController | null } = { current: null };
@@ -110,7 +107,6 @@ function mountHistory(entries: readonly HistoryEntry[]): {
   if (controllerRef.current === null) throw new Error('controllerRef not populated');
   return {
     controller: controllerRef.current,
-    copyIconCol: Math.min(app.stdout.columns, 120) - SCROLLBAR_HIT_WIDTH + COPY_ICON_RAIL_COL,
     unmount: () => app.unmount(),
   };
 }
@@ -167,34 +163,6 @@ describe('history controller copy failure feedback', () => {
       expect(await h.controller.commitSelection(cb)).toBe(false);
       expect(failures).toEqual([]);
       expect(nativeMock).not.toHaveBeenCalled();
-    } finally {
-      h.unmount();
-    }
-  });
-
-  it('copyAtViewportCell reports a write failure but keeps the null-on-miss contract', async () => {
-    const h = mountHistory([{ id: 1, kind: 'user', text: 'alpha bravo charlie' }]);
-    try {
-      // Success: entry id returned, no failure callback.
-      const noFailures: string[] = [];
-      expect(
-        await h.controller.copyAtViewportCell(0, h.copyIconCol, (m) => noFailures.push(m)),
-      ).toBe(1);
-      expect(noFailures).toEqual([]);
-
-      // Write failure: null AND a failure message.
-      nativeMock.mockResolvedValue(false);
-      const failures: string[] = [];
-      expect(
-        await h.controller.copyAtViewportCell(0, h.copyIconCol, (m) => failures.push(m)),
-      ).toBeNull();
-      expect(failures).toHaveLength(1);
-      expect(failures[0]).toMatch(/Copy failed/);
-
-      // Missed target: null, silent.
-      const missFailures: string[] = [];
-      expect(await h.controller.copyAtViewportCell(0, 0, (m) => missFailures.push(m))).toBeNull();
-      expect(missFailures).toEqual([]);
     } finally {
       h.unmount();
     }
@@ -292,28 +260,27 @@ describe('routePointerEvents copy failure feedback', () => {
     });
   });
 
-  it('copy-icon click dispatches a warn entry when the write fails', async () => {
-    const copyAtViewportCell = vi.fn(
-      async (_row: number, _col: number, onFailure?: (m: string) => void) => {
-        onFailure?.('Copy failed: no system clipboard tool is available.');
-        return null;
-      },
-    );
-    const { ctx, dispatch, onHistoryCopy } = pointerCtx({
-      hasInspectTargetAt: () => false,
-      hasCopyTargetAt: () => true,
-      copyAtViewportCell,
+  it('opens the inline inspector before starting a selection, while the rail still scrolls', async () => {
+    const beginSelection = vi.fn();
+    const scrollToTrackCell = vi.fn();
+    const { ctx, dispatch } = pointerCtx({
+      inspectAtViewportCell: (row, col) =>
+        row === 0 && col === 1 ? { entryId: 7, entryIds: [7, 8] } : null,
       clearSelection: vi.fn(),
+      beginSelection,
+      scrollToTrackCell,
     });
-    await routePointerEvents(ctx, '', mouseKey('press', 'left', 5, 1));
-    await vi.waitFor(() => {
-      expect(dispatch).toHaveBeenCalledWith({
-        type: 'addEntry',
-        entry: { kind: 'warn', text: 'Copy failed: no system clipboard tool is available.' },
-      });
+    await routePointerEvents(ctx, '', mouseKey('press', 'left', 2, 1));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'inspectOverlayOpen',
+      entryId: 7,
+      entryIds: [7, 8],
     });
-    expect(copyAtViewportCell).toHaveBeenCalledWith(0, 4, expect.any(Function));
-    expect(onHistoryCopy).not.toHaveBeenCalled();
+    expect(beginSelection).not.toHaveBeenCalled();
+    dispatch.mockClear();
+    await routePointerEvents(ctx, '', mouseKey('press', 'left', 80, 1));
+    expect(scrollToTrackCell).toHaveBeenCalledWith(0);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it('successful copies keep the transient confirmation and dispatch no warn', async () => {

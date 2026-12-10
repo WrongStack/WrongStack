@@ -111,10 +111,14 @@ export class AgoraMesh {
     // The host polls and messages the mesh without a prompt, so it needs the
     // same consent an unprompted MCP call does: `auto`. An unset permission is
     // `confirm` for every other MCP tool; it is accepted here only when Agora
-    // itself launched this process (its `AGORA_*` metadata), since the control
-    // plane supplied the server. An explicit `confirm` is never driven around.
+    // itself launched this process, since the control plane supplied the
+    // server. Provenance requires the metadata Agora injects at launch, not
+    // any `AGORA_*` variable: the user sets `AGORA_MESH_SERVER` themselves to
+    // pin a server, and `AGORA_LEADER_ID` to route leader review. An explicit
+    // `confirm` is never driven around.
     const env = this.options.env ?? process.env;
-    const launchedByAgora = Object.keys(env).some((key) => key.startsWith('AGORA_'));
+    const launchedByAgora =
+      env.AGORA_NODE !== undefined || env.AGORA_WORKSPACE !== undefined;
     const permitted =
       policy.permission === 'auto' || (policy.permission === undefined && launchedByAgora);
     if (!permitted) {

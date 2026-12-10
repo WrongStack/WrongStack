@@ -85,11 +85,12 @@ export async function cleanupAllManaged(ctx: ManagedOpsContext): Promise<{ remov
       curBranch = undefined;
     };
     if (listSucceeded) {
-      for (const line of listed.stdout.split('\n')) {
-        const m = line.match(/^worktree\s+(.+?)\s*$/);
-        if (m?.[1]) {
+      for (const line of listed.stdout.split(/\r?\n/)) {
+        if (line.startsWith('worktree ')) {
           flush();
-          curDir = m[1];
+          // Whitespace in Git's path field belongs to the checkout name.
+          const dir = line.slice('worktree '.length);
+          curDir = dir.trim() ? dir : null;
         } else if (line.startsWith('branch ')) {
           curBranch = line
             .slice('branch '.length)
@@ -339,11 +340,12 @@ export async function cleanupStale(
       curDir = null;
       curBranch = undefined;
     };
-    for (const line of listed.stdout.split('\n')) {
-      const m = line.match(/^worktree\s+(.+?)\s*$/);
-      if (m?.[1]) {
+    for (const line of listed.stdout.split(/\r?\n/)) {
+      if (line.startsWith('worktree ')) {
         flush();
-        curDir = m[1];
+        // Whitespace in Git's path field belongs to the checkout name.
+        const dir = line.slice('worktree '.length);
+        curDir = dir.trim() ? dir : null;
       } else if (line.startsWith('branch ')) {
         curBranch = line
           .slice('branch '.length)
