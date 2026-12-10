@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 565,
-      "typeOnly": 406,
+      "files": 566,
+      "typeOnly": 407,
       "runtimeOrMixed": 191
     },
     "@wrongstack/core/boot": {
@@ -948,6 +948,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/cli/tests/agora-repl.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/tests/agora-session.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

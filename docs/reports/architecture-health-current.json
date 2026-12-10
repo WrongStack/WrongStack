@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T22:30:42.186Z",
+  "generatedAt": "2026-12-10T23:24:03.254Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6985,
-    "testFiles": 6939,
+    "testFiles": 6940,
     "sourceLines": 1446865,
     "workspaceEdges": 274,
     "moduleEdges": 20680,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 680,
-      "testFiles": 786,
+      "testFiles": 787,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 786
+          "testFiles": 787
         }
       ]
     },
@@ -6479,6 +6479,12 @@
       },
       {
         "file": "packages/cli/tests/agora-repl.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/agora-session.test.ts",
         "projects": [
           "root-node"
         ]
