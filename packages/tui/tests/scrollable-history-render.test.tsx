@@ -267,7 +267,7 @@ describe('<ScrollableHistory /> content navigation', () => {
 
     const view = renderRealTty(history(''), { columns: 60, rows: 22 });
     await settle();
-    expect(view.lastFrame()).toContain('read · running');
+    expect(view.lastFrame()).toContain('read · In progress');
     view.rerender(history('live read output'));
     await settle();
 
@@ -299,7 +299,7 @@ describe('<ScrollableHistory /> content navigation', () => {
     await settle();
     expect(view.lastFrame()).not.toContain('assistant · streaming');
     expect(view.lastFrame()).toContain('I am checking the repository');
-    expect(view.lastFrame()).toContain('read · running');
+    expect(view.lastFrame()).toContain('read · In progress');
     view.unmount();
   });
 
