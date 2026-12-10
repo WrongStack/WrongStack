@@ -6,6 +6,7 @@ import {
   emptyLoomRunView,
   type LoomGraph,
   loomRunViewOf,
+  parseLoomChatState,
   parseLoomPipeline,
   parseLoomRunAction,
   parseLoomRunEvent,
@@ -441,6 +442,116 @@ describe('loom parsers keep only well-formed parts', () => {
       ok: false,
       message: '',
     });
+  });
+
+  it('parses a conversation run list and drops malformed runs', () => {
+    expect(parseLoomChatState(null)).toEqual({ sessionId: '', runs: [] });
+    expect(parseLoomChatState({ sessionId: 's', runs: 'no' })).toEqual({
+      sessionId: 's',
+      runs: [],
+    });
+
+    const state = parseLoomChatState({
+      sessionId: 's1',
+      token: 't1',
+      truncated: true,
+      runs: [
+        'not-a-record',
+        { ref: 'p', status: 'running' },
+        { runId: 'r0', status: 'running' },
+        { runId: 'r0', ref: 'p' },
+        { runId: 'r0', ref: 'p', status: 'bogus' },
+        {
+          runId: 'r1',
+          ref: 'p@1',
+          status: 'waiting',
+          message: 'paused',
+          approval: {
+            seq: 7,
+            node: 'gate',
+            message: 'ok?',
+            options: ['yes', 3, 'no'],
+            expiresAt: '2026-12-11T00:00:00Z',
+          },
+          result: 'out',
+          costUsd: 0.25,
+          elapsedMs: 1200,
+          startedAt: '2026-12-10T00:00:00Z',
+          updatedAt: '2026-12-10T00:00:01Z',
+        },
+        {
+          runId: 'r2',
+          ref: 'p',
+          status: 'starting',
+          approval: { seq: 1, node: 'gate', options: ['go'] },
+          costUsd: -1,
+          elapsedMs: Number.NaN,
+        },
+        { runId: 'r3', ref: 'p', status: 'start-failed', approval: 'nope', costUsd: 'x' },
+        {
+          runId: 'r4',
+          ref: 'p',
+          status: 'success',
+          approval: { seq: 'x', node: 'n', options: ['a'] },
+        },
+        {
+          runId: 'r5',
+          ref: 'p',
+          status: 'success',
+          approval: { seq: Number.POSITIVE_INFINITY, node: 'n', options: ['a'] },
+        },
+        { runId: 'r6', ref: 'p', status: 'success', approval: { seq: 1, options: ['a'] } },
+        { runId: 'r7', ref: 'p', status: 'success', approval: { seq: 1, node: 'n', options: [] } },
+        { runId: 'r8', ref: 'p', status: 'success', approval: { seq: 1, node: 'n', options: 'a' } },
+      ],
+    });
+
+    expect(state.sessionId).toBe('s1');
+    expect(state.token).toBe('t1');
+    expect(state.truncated).toBe(true);
+    expect(state.runs.map((r) => r.runId)).toEqual([
+      'r1',
+      'r2',
+      'r3',
+      'r4',
+      'r5',
+      'r6',
+      'r7',
+      'r8',
+    ]);
+    expect(state.runs[0]).toEqual({
+      runId: 'r1',
+      ref: 'p@1',
+      status: 'waiting',
+      message: 'paused',
+      approval: {
+        seq: 7,
+        node: 'gate',
+        message: 'ok?',
+        options: ['yes', 'no'],
+        expiresAt: '2026-12-11T00:00:00Z',
+      },
+      result: 'out',
+      costUsd: 0.25,
+      elapsedMs: 1200,
+      startedAt: '2026-12-10T00:00:00Z',
+      updatedAt: '2026-12-10T00:00:01Z',
+    });
+    expect(state.runs[1]).toEqual({
+      runId: 'r2',
+      ref: 'p',
+      status: 'starting',
+      message: undefined,
+      approval: { seq: 1, node: 'gate', message: '', options: ['go'] },
+      result: undefined,
+    });
+    for (const run of state.runs.slice(2)) {
+      expect(run.approval).toBeUndefined();
+      expect(run.costUsd).toBeUndefined();
+    }
+    expect(parseLoomChatState({ sessionId: 's', runs: [], truncated: 'yes' })).not.toHaveProperty(
+      'truncated',
+    );
   });
 });
 
