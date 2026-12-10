@@ -33,10 +33,10 @@ function pathEntries(pathValue: string | undefined, platform: NodeJS.Platform): 
 
 /** Normalize one directory for comparison: no trailing separators. */
 function comparable(dir: string, platform: NodeJS.Platform): string {
-  const normalized = platformPath(platform)
-    .normalize(dir)
-    .replace(/[\\/]+$/, '');
-  return platform === 'win32' ? normalized.toLowerCase() : normalized;
+  const normalized = platformPath(platform).normalize(dir);
+  return platform === 'win32'
+    ? normalized.replace(/[\\/]+$/, '').toLowerCase()
+    : normalized.replace(/\/+$/, '');
 }
 
 /**

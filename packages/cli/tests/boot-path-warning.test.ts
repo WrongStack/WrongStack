@@ -41,6 +41,12 @@ describe('isDirOnPath', () => {
     );
   });
 
+  it('keeps a POSIX trailing backslash as part of the directory name', () => {
+    expect(
+      isDirOnPath('/opt/wstack/bin', { pathValue: '/opt/wstack/bin\\', platform: 'linux' }),
+    ).toBe(false);
+  });
+
   it('uses ; on Windows and : elsewhere', () => {
     // A POSIX-looking value is one entry on Windows, so the second dir is not found.
     expect(isDirOnPath('/b', { pathValue: '/a:/b', platform: 'win32' })).toBe(false);
