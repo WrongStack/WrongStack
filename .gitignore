@@ -214,7 +214,7 @@ AGENTS.md
 
 .coverage*.*
 !.wrongstack/project.json
-!.wrongstack/AGENTS.md
+.wrongstack/AGENTS.md
 !.wrongstack/config.json
 !.wrongstack/skills/
 !.wrongstack/skills/**
