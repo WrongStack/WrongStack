@@ -4,149 +4,186 @@ import {
   BackgroundVariant,
   Controls,
   type Edge,
-  MiniMap,
   type Node,
   Position,
   ReactFlow,
+  type ReactFlowInstance,
 } from '@xyflow/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import '@xyflow/react/dist/style.css';
 import { useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
+import {
+  LOOM_EDGE_TYPES,
+  LOOM_FIT_OPTIONS,
+  LoomStepLabel,
+  LoomStepPicker,
+  routeAppearance,
+  routeLoomEdges,
+  showLoomStep,
+  stepPosition,
+  stepStyle,
+  terminalNode,
+} from './loom-flow';
 import { layoutLoomGraph, shortLabel } from './loom-layout';
 
-const STATE_CLASS: Record<LoomNodeState, string> = {
-  pending: 'border-border bg-card text-muted-foreground',
-  running: 'border-info bg-info/10 text-foreground animate-pulse',
-  ok: 'border-success bg-success/10 text-foreground',
-  failed: 'border-destructive bg-destructive/10 text-foreground',
-  waiting: 'border-warning bg-warning/15 text-foreground',
-  skipped: 'border-border bg-muted text-muted-foreground',
-};
+const STATE_TINT = {
+  pending: 'border',
+  running: 'info',
+  ok: 'success',
+  failed: 'destructive',
+  waiting: 'warning',
+  skipped: 'border',
+} as const satisfies Record<LoomNodeState, Parameters<typeof stepStyle>[0]>;
 
 interface Props {
   graph: Graph;
   /** Absent for a pipeline that is not running (the editor preview). */
   view?: LoomRunView | undefined;
   selected?: string | null | undefined;
-  onSelect?: ((node: string) => void) | undefined;
+  onSelect?: ((node: string | null) => void) | undefined;
   className?: string | undefined;
 }
 
 /** A pipeline graph; with a run view, nodes take their state and taken edges light up. */
 export function LoomGraph({ graph, view, selected, onSelect, className }: Props) {
   const { t } = useAppTranslation('activity');
-  const wrap = useRef<HTMLDivElement>(null);
-  // A MiniMap at its default 200×150 would cover the center of a compact graph
-  // and swallow the click that should select the node under it.
-  const [roomy, setRoomy] = useState(false);
-  useEffect(() => {
-    const el = wrap.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([entry]) => {
-      const rect = entry?.contentRect;
-      setRoomy(rect !== undefined && rect.width >= 640 && rect.height >= 360);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  const { nodes, edges } = useMemo(() => {
-    const laid = layoutLoomGraph(graph);
-    const types = new Map(graph.nodes.map((n) => [n.id, n.type]));
-    const flowNodes: Node[] = laid.nodes.map((n) => {
-      const state = view?.nodes[n.id];
+  const flow = useRef<ReactFlowInstance | null>(null);
+  const layout = useMemo(() => layoutLoomGraph(graph), [graph]);
+  const { nodes, edges, steps, fitOptions } = useMemo(() => {
+    const definitions = new Map(graph.nodes.map((node) => [node.id, node]));
+    const steps: { id: string; label: string }[] = [];
+    const flowNodes: Node[] = layout.nodes.map((node) => {
+      const def = definitions.get(node.id);
+      const state = view?.nodes[node.id];
+      const status = view ? t(`loom.node.${state?.state ?? 'pending'}`) : '';
       const attempt = state && state.attempt > 1 ? ` ×${state.attempt}` : '';
+      const marker =
+        graph.entry === node.id ? t('loom.graph.start', { defaultValue: 'Start' }) : '';
+      const label = [
+        def?.description && def.description !== node.id
+          ? `${def.description} (${node.id})`
+          : node.id,
+        marker,
+        status,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      steps.push({ id: node.id, label });
       return {
-        id: n.id,
-        position: { x: n.x, y: n.y },
-        sourcePosition: Position.Right,
-        targetPosition: Position.Left,
+        id: node.id,
+        position: stepPosition(node),
+        sourcePosition: Position.Bottom,
+        targetPosition: Position.Top,
+        selected: selected === node.id,
+        ariaLabel: label,
         data: {
           label: (
-            <div className="flex flex-col items-start gap-0.5 text-left">
-              <span className="font-medium text-xs">
-                {n.id}
-                {attempt}
-              </span>
-              <span className="text-[10px] uppercase tracking-wide opacity-70">
-                {types.get(n.id)}
-              </span>
-            </div>
+            <LoomStepLabel
+              id={node.id}
+              type={def?.type ?? ''}
+              title={def?.description}
+              indicator={status ? `${status}${attempt}` : marker}
+            />
           ),
         },
-        className: cn(
-          'rounded-lg border-2 px-3 py-2 shadow-sm',
-          STATE_CLASS[state?.state ?? 'pending'],
-          selected === n.id && 'ring-2 ring-primary ring-offset-1',
-        ),
-        style: { width: 170 },
+        className: selected === node.id ? 'outline-2 outline-offset-2 outline-primary' : '',
+        style: stepStyle(STATE_TINT[state?.state ?? 'pending']),
       };
     });
-    for (const term of laid.terminals) {
-      const success = term.id === 'end.success';
-      flowNodes.push({
-        id: term.id,
-        type: 'output',
-        position: { x: term.x, y: term.y },
-        targetPosition: Position.Left,
-        data: { label: success ? t('loom.graph.success') : t('loom.graph.failure') },
-        selectable: false,
-        className: cn(
-          'rounded-full border px-3 py-1 text-xs',
-          success ? 'border-success/60 text-success' : 'border-destructive/60 text-destructive',
+    for (const terminal of layout.terminals) {
+      flowNodes.push(
+        terminalNode(
+          terminal,
+          t(terminal.id === 'end.success' ? 'loom.graph.success' : 'loom.graph.failure'),
         ),
-        style: { width: 110 },
-      });
+      );
     }
-    const flowEdges: Edge[] = graph.edges.map((e, i) => {
-      const taken = view?.edgesTaken[`${e.from}->${e.to}`] ?? 0;
+    const visible = new Set(flowNodes.map((node) => node.id));
+    const routeCounts = new Map<string, number>();
+    for (const edge of graph.edges) {
+      const key = `${edge.from}->${edge.to}`;
+      routeCounts.set(key, (routeCounts.get(key) ?? 0) + 1);
+    }
+    const flowEdges: Edge[] = graph.edges.flatMap((edge, index) => {
+      if (!visible.has(edge.from) || !visible.has(edge.to)) return [];
+      const key = `${edge.from}->${edge.to}`;
+      // A journal count can't identify which guard won when routes share endpoints.
+      const taken = routeCounts.get(key) === 1 ? (view?.edgesTaken[key] ?? 0) : 0;
       const parts = [
-        e.when && e.when !== 'else' ? e.when : e.when === 'else' ? 'else' : '',
-        e.loopMax !== undefined ? `≤${e.loopMax}` : '',
+        edge.when,
+        edge.loopMax !== undefined ? `≤${edge.loopMax}` : '',
         taken > 1 ? `×${taken}` : '',
       ].filter(Boolean);
-      return {
-        id: `${i}:${e.from}->${e.to}`,
-        source: e.from,
-        target: e.to,
-        animated: taken > 0 && view?.status === 'running',
-        label: shortLabel(parts.join('  ')),
-        labelStyle: { fontSize: 10 },
-        labelBgPadding: [4, 2],
-        labelBgBorderRadius: 4,
-        style: {
-          strokeWidth: taken > 0 ? 2.5 : 1.25,
-          stroke: taken > 0 ? 'var(--color-primary)' : undefined,
-          strokeDasharray: e.loopMax !== undefined ? '6 4' : undefined,
+      return [
+        {
+          ...routeAppearance(edge.loopMax !== undefined, taken > 0),
+          id: `${index}:${edge.from}->${edge.to}`,
+          source: edge.from,
+          target: edge.to,
+          label: shortLabel(parts.join('  ')),
+          selectable: false,
+          focusable: false,
         },
-      };
+      ];
     });
-    return { nodes: flowNodes, edges: flowEdges };
-  }, [graph, view, selected, t]);
+    return { nodes: flowNodes, steps, ...routeLoomEdges(flowNodes, flowEdges) };
+  }, [graph, layout, view, selected, t]);
 
   return (
     <div
-      ref={wrap}
-      className={cn('h-full min-h-[280px] w-full', className)}
+      className={cn('flex h-full min-h-[280px] w-full flex-col', className)}
       data-testid="loom-graph"
     >
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        fitView
-        nodesDraggable={false}
-        nodesConnectable={false}
-        // A selected node's lifted edges would cover other nodes and take their clicks.
-        elevateEdgesOnSelect={false}
-        proOptions={{ hideAttribution: true }}
-        onNodeClick={(_event, node) => {
-          if (!node.id.startsWith('end.')) onSelect?.(node.id);
-        }}
-      >
-        <Background variant={BackgroundVariant.Dots} gap={16} size={1} />
-        <Controls showInteractive={false} />
-        {roomy ? <MiniMap pannable zoomable nodeStrokeWidth={2} className="!bg-card/90" /> : null}
-      </ReactFlow>
+      {onSelect && steps.length ? (
+        <div className="flex shrink-0 border-border/60 border-b bg-card p-2">
+          <LoomStepPicker
+            steps={steps}
+            selected={selected}
+            onSelect={(id) => {
+              onSelect(id);
+              showLoomStep(flow.current, id, fitOptions);
+            }}
+          />
+        </div>
+      ) : null}
+      {nodes.length ? (
+        <div className="min-h-[236px] flex-1">
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            edgeTypes={LOOM_EDGE_TYPES}
+            onInit={(instance) => {
+              flow.current = instance;
+            }}
+            fitView
+            minZoom={LOOM_FIT_OPTIONS.minZoom}
+            fitViewOptions={fitOptions}
+            nodesDraggable={false}
+            nodesConnectable={false}
+            elementsSelectable={Boolean(onSelect)}
+            deleteKeyCode={null}
+            elevateEdgesOnSelect={false}
+            proOptions={{ hideAttribution: true }}
+            onNodeClick={(_event, node) => {
+              if (node.type !== 'output') onSelect?.(node.id);
+            }}
+            onPaneClick={() => onSelect?.(null)}
+            onNodesChange={(changes) => {
+              for (const change of changes) {
+                if (change.type === 'select' && change.selected) onSelect?.(change.id);
+              }
+            }}
+          >
+            <Background variant={BackgroundVariant.Dots} gap={16} size={1} />
+            <Controls showInteractive={false} fitViewOptions={fitOptions} />
+          </ReactFlow>
+        </div>
+      ) : (
+        <p className="m-auto p-3 text-muted-foreground text-sm">
+          {t('loom.graph.empty', { defaultValue: 'No steps to display.' })}
+        </p>
+      )}
     </div>
   );
 }

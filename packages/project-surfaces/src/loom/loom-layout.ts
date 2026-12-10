@@ -2,71 +2,108 @@ import type { LoomGraph } from '@wrongstack/webui-protocol';
 
 export interface LaidOutNode {
   id: string;
+  /** Horizontal center; consumers with narrower cards use the same alignment. */
   x: number;
   y: number;
+  reachable: boolean;
 }
 
-// Wide enough for a guard label between two 170px nodes.
-const COLUMN = 320;
-const ROW = 120;
-const TERMINALS = new Set(['end.success', 'end.failure']);
+export const LOOM_STEP_WIDTH = 208;
+export const LOOM_TERMINAL_WIDTH = 132;
+const LANE = 288;
+const ROW = 136;
+export const LOOM_TERMINALS = ['end.success', 'end.failure'] as const;
+
+/** Longest forward rank in one region. Break invalid draft cycles in discovery order. */
+function rowsFor(ids: string[], forward: Map<string, string[]>): string[][] {
+  const incoming = new Map(ids.map((id) => [id, 0]));
+  const ranks = new Map(ids.map((id) => [id, 0]));
+  for (const id of ids) {
+    for (const to of forward.get(id) ?? []) {
+      const count = incoming.get(to);
+      if (count !== undefined) incoming.set(to, count + 1);
+    }
+  }
+  const queue = ids.filter((id) => incoming.get(id) === 0);
+  const visited = new Set<string>();
+  let next = 0;
+  let fallback = 0;
+  while (visited.size < ids.length) {
+    let id = queue[next];
+    if (id === undefined) {
+      do {
+        id = ids[fallback++];
+      } while (id !== undefined && visited.has(id));
+      if (id === undefined) break;
+    } else {
+      next += 1;
+    }
+    if (visited.has(id)) continue;
+    visited.add(id);
+    for (const to of forward.get(id) ?? []) {
+      const count = incoming.get(to);
+      if (count === undefined || visited.has(to)) continue;
+      ranks.set(to, Math.max(ranks.get(to) ?? 0, (ranks.get(id) ?? 0) + 1));
+      incoming.set(to, count - 1);
+      if (count === 1) queue.push(to);
+    }
+  }
+  const rows: string[][] = [];
+  for (const id of ids) {
+    const rank = ranks.get(id) ?? 0;
+    const row = rows[rank];
+    if (row) row.push(id);
+    else rows[rank] = [id];
+  }
+  return rows;
+}
 
 /**
- * Columns by distance from the entry along forward edges (a loop's back edge
- * does not push its target right), rows by order within a column. Terminals
- * get a column after the last node. Deterministic: the same graph always lays
- * out the same way.
+ * Lay out forward paths from top to bottom. Same-rank branches get centered lanes
+ * in discovery (route) order. Bounded loopbacks do not affect rank. Keep steps
+ * that are disconnected from the entry below the forward graph and its outcomes.
  */
-export function layoutLoomGraph(graph: LoomGraph): {
+export function layoutLoomGraph(
+  graph: LoomGraph,
+  includeUnusedTerminals = false,
+): {
   nodes: LaidOutNode[];
   terminals: LaidOutNode[];
 } {
-  const ids = graph.nodes.map((n) => n.id);
+  const ids = new Set(graph.nodes.map((node) => node.id));
   const forward = new Map<string, string[]>();
-  for (const edge of graph.edges) {
-    if (edge.loopMax !== undefined || TERMINALS.has(edge.to)) continue;
-    forward.set(edge.from, [...(forward.get(edge.from) ?? []), edge.to]);
+  const usedTerminals = new Set<string>();
+  for (const { from, to, loopMax } of graph.edges) {
+    if (!ids.has(from)) continue;
+    if (LOOM_TERMINALS.some((id) => id === to)) usedTerminals.add(to);
+    if (loopMax !== undefined || !ids.has(to)) continue;
+    const targets = forward.get(from) ?? [];
+    targets.push(to);
+    forward.set(from, targets);
   }
-  const level = new Map<string, number>();
-  const entry = graph.entry || ids[0];
-  if (entry) level.set(entry, 0);
-  const queue = entry ? [entry] : [];
-  // Longest path over the acyclic forward edges, bounded so a stray cycle cannot spin.
-  for (let steps = 0; queue.length > 0 && steps < ids.length * ids.length + 10; steps += 1) {
-    const id = queue.shift() as string;
-    const next = (level.get(id) ?? 0) + 1;
-    for (const to of forward.get(id) ?? []) {
-      if ((level.get(to) ?? -1) < next && next <= ids.length) {
-        level.set(to, next);
-        queue.push(to);
-      }
-    }
+  const entry = ids.has(graph.entry) ? graph.entry : graph.nodes[0]?.id;
+  const reachable = new Set(entry === undefined ? [] : [entry]);
+  for (const id of reachable) {
+    for (const to of forward.get(id) ?? []) reachable.add(to);
   }
-  const rows = new Map<number, number>();
-  const placed = new Map<string, LaidOutNode>();
-  for (const id of ids) {
-    const column = level.get(id);
-    if (column === undefined) continue;
-    const row = rows.get(column) ?? 0;
-    rows.set(column, row + 1);
-    placed.set(id, { id, x: column * COLUMN, y: row * ROW });
-  }
-  // Unreachable nodes get a row of their own below everything else (and below
-  // both terminals): set among the reachable ones, a route passing behind one
-  // would read as if it went through it.
-  const spareRow = Math.max(2, ...rows.values());
-  let spare = 0;
-  for (const id of ids) {
-    if (!placed.has(id)) placed.set(id, { id, x: spare++ * COLUMN, y: spareRow * ROW });
-  }
-  const nodes = ids.map((id) => placed.get(id) as LaidOutNode);
-  const usedTerminals = [...new Set(graph.edges.map((e) => e.to).filter((t) => TERMINALS.has(t)))];
-  const lastColumn = Math.max(0, ...level.values(), spare - 1) + 1;
-  const terminals = usedTerminals.map((id, i) => ({ id, x: lastColumn * COLUMN, y: i * ROW }));
-  return { nodes, terminals };
+  const connectedRows = rowsFor([...reachable], forward);
+  const looseRows = rowsFor(
+    [...ids].filter((id) => !reachable.has(id)),
+    forward,
+  );
+  const outcomes = LOOM_TERMINALS.filter((id) => includeUnusedTerminals || usedTerminals.has(id));
+  const row = (ids: readonly string[], y: number, reachable: boolean) =>
+    ids.map((id, i) => ({ id, x: (i - (ids.length - 1) / 2) * LANE, y, reachable }));
+  return {
+    nodes: [
+      ...connectedRows.flatMap((ids, i) => row(ids, i * ROW, true)),
+      ...looseRows.flatMap((ids, i) => row(ids, (connectedRows.length + 1 + i) * ROW, false)),
+    ],
+    terminals: row(outcomes, connectedRows.length * ROW, true),
+  };
 }
 
-/** Long guards are cut on the canvas; the full text is in the inspector. */
+/** Keep labels compact on the canvas; the step/route inspector shows the full text. */
 export function shortLabel(text: string): string {
   return text.length > 36 ? `${text.slice(0, 35)}…` : text;
 }

@@ -179,12 +179,12 @@ describe('loom store', () => {
 describe('loom layout', () => {
   it('places nodes by forward distance; a loop back edge does not move its target', () => {
     const { nodes, terminals } = layoutLoomGraph(graph);
-    const x = Object.fromEntries(nodes.map((n) => [n.id, n.x]));
-    expect(x['a']).toBe(0);
-    expect(x['b']).toBeGreaterThan(x['a'] as number);
-    expect(x['c']).toBeGreaterThan(x['b'] as number);
+    const y = Object.fromEntries(nodes.map((n) => [n.id, n.y]));
+    expect(y['a']).toBe(0);
+    expect(y['b']).toBeGreaterThan(y['a'] ?? Infinity);
+    expect(y['c']).toBeGreaterThan(y['b'] ?? Infinity);
     expect(terminals.map((t) => t.id)).toEqual(['end.success']);
-    expect(terminals[0]?.x).toBeGreaterThan(x['c'] as number);
+    expect(terminals[0]?.y).toBeGreaterThan(y['c'] ?? Infinity);
   });
 
   it('puts unreachable nodes on a row of their own, off every route', () => {
@@ -203,6 +203,6 @@ describe('loom layout', () => {
     const routeRows = new Set([at['start']?.y, ...terminals.map((t) => t.y)]);
     expect(routeRows.has(at['loose']?.y)).toBe(false);
     expect(at['loose']?.y).toBeGreaterThan(Math.max(...terminals.map((t) => t.y)));
-    expect(terminals.every((t) => t.x > (at['loose']?.x as number))).toBe(true);
+    expect(at['loose']?.reachable).toBe(false);
   });
 });

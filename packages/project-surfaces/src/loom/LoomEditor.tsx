@@ -210,6 +210,21 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
     }
   };
 
+  const deleteSelection = (nodes: string[], edges: number[]) => {
+    if (draft.text === null || readOnly) return;
+    try {
+      const doc = PipelineEditDoc.parse(draft.text);
+      // Delete edges by original index before removing nodes, which also removes incident edges.
+      for (const index of edges.sort((a, b) => b - a)) doc.removeEdge(index);
+      for (const id of nodes) doc.removeNode(id);
+      draft.setText(doc.toString());
+      setSelection(null);
+      setOpError(null);
+    } catch (error) {
+      setOpError((error as Error).message);
+    }
+  };
+
   const copyReply = useLoomReply(copyToken);
   useEffect(() => {
     if (copyReply?.type !== 'loom.result') return;
@@ -457,8 +472,7 @@ export function LoomEditor({ open, available, onClose, onRun, onOpen }: Props) {
                   selection={selection}
                   onSelect={setSelection}
                   onConnect={connect}
-                  onRemoveNode={(id) => run({ op: 'node.remove', id })}
-                  onRemoveEdge={(index) => run({ op: 'edge.remove', index })}
+                  onDelete={deleteSelection}
                   problems={problems}
                   readOnly={readOnly}
                 />

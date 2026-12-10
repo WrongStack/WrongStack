@@ -13,6 +13,7 @@ import { displayDecimal, displayLocale, useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { Button } from '../ui/button';
 import { LoomGraph } from './LoomGraph';
+import { LoomStepRoutes } from './LoomStepRoutes';
 
 export const STATUS_CLASS: Record<LoomRunStatus, string> = {
   running: 'bg-info/15 text-info',
@@ -106,6 +107,7 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
     return folded;
   }, [replaying, liveView, snapshot.graph, events, at]);
   const status = liveView.status;
+  const step = snapshot.graph.nodes.find((def) => def.id === selected);
   const node = selected ? view.nodes[selected] : undefined;
   const canResume = available && !live && (status === 'interrupted' || status === 'running');
   const canPause = live && (status === 'running' || status === 'waiting');
@@ -269,15 +271,24 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
             graph={snapshot.graph}
             view={view}
             selected={selected}
-            onSelect={(id) => setSelected((current) => (current === id ? null : id))}
+            onSelect={(id) => {
+              if (id === selected) return;
+              setSelected(id);
+              setSkipValue('');
+              setSkipError(null);
+            }}
           />
         </div>
         <aside className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg border border-border/60 p-3 wrap-anywhere text-sm @3xl:overflow-auto">
           {selected && node ? (
             <>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold">{selected}</span>
+              <div className="space-y-0.5">
+                <h3 className="font-semibold">{step?.description || selected}</h3>
+                {step?.description && step.description !== selected ? (
+                  <p className="font-mono text-muted-foreground text-xs">{selected}</p>
+                ) : null}
                 <span className="text-muted-foreground text-xs">
+                  {step ? `${t(`loom.nodeType.${step.type}`, { defaultValue: step.type })} · ` : ''}
                   {t(`loom.node.${node.state}`)} · {t('loom.node.attempt', { n: node.attempt })}
                 </span>
               </div>
@@ -368,6 +379,7 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
               ) : (
                 <p className="text-muted-foreground text-xs">{t('loom.node.noOutput')}</p>
               )}
+              <LoomStepRoutes graph={snapshot.graph} id={selected} edgesTaken={view.edgesTaken} />
             </>
           ) : (
             <>

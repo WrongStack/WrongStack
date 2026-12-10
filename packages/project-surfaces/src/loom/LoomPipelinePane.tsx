@@ -5,6 +5,7 @@ import { useAppTranslation } from '../lib/i18n';
 import { Button } from '../ui/button';
 import { LoomGraph } from './LoomGraph';
 import { sendLoom } from './LoomRunView';
+import { LoomStepRoutes } from './LoomStepRoutes';
 import { LoomTrustPanel } from './LoomTrustPanel';
 
 const INVALID_INPUT = Symbol('invalid input');
@@ -56,6 +57,11 @@ interface Props {
 export function LoomPipelinePane({ pipeline, available, trusted, onEdit }: Props) {
   const { t } = useAppTranslation('activity');
   const formId = useId();
+  const [picked, setPicked] = useState<{ ref: string; id: string } | null>(null);
+  const step =
+    picked?.ref === pipeline.ref
+      ? pipeline.graph.nodes.find((node) => node.id === picked.id)
+      : undefined;
   const [values, setValues] = useState<Record<string, string | boolean>>({});
   const [allow, setAllow] = useState('');
   useEffect(() => {
@@ -121,8 +127,31 @@ export function LoomPipelinePane({ pipeline, available, trusted, onEdit }: Props
         </ul>
       ) : null}
       <div className="grid min-w-0 flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] gap-3 @3xl:min-h-0 @3xl:auto-rows-fr @3xl:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
-        <div className="min-h-72 overflow-hidden rounded-lg border border-border/60">
-          <LoomGraph graph={pipeline.graph} />
+        <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-border/60">
+          <div className="min-h-[280px] flex-1">
+            <LoomGraph
+              graph={pipeline.graph}
+              selected={step?.id}
+              onSelect={(id) => setPicked(id ? { ref: pipeline.ref, id } : null)}
+            />
+          </div>
+          {step ? (
+            <aside
+              className="max-h-48 shrink-0 space-y-2 overflow-auto border-border/60 border-t p-3 wrap-anywhere"
+              data-testid="loom-preview-step"
+            >
+              <div>
+                <h3 className="font-semibold text-sm">{step.description || step.id}</h3>
+                <p className="text-muted-foreground text-xs">
+                  {step.description && step.description !== step.id ? (
+                    <code>{step.id} · </code>
+                  ) : null}
+                  {t(`loom.nodeType.${step.type}`, { defaultValue: step.type })}
+                </p>
+              </div>
+              <LoomStepRoutes graph={pipeline.graph} id={step.id} />
+            </aside>
+          ) : null}
         </div>
         <form
           className="flex min-w-0 flex-col gap-3 rounded-lg border border-border/60 p-3 wrap-anywhere text-sm @3xl:min-h-0 @3xl:overflow-y-auto"

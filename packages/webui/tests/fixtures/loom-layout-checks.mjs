@@ -43,8 +43,33 @@ export async function checkLoom({ page, check, openView, width, theme, output })
       };
       const snapshot = {
         run,
-        graph: { entry: 'read-docs', nodes: [{ id: 'read-docs', type: 'prompt' }], edges: [] },
-        events: [{ seq: 1, at: when, type: 'node.started', node: 'read-docs', attempt: 1 }],
+        graph: {
+          entry: 'read-docs',
+          nodes: [
+            { id: 'read-docs', type: 'prompt', description: 'Read documentation' },
+            { id: 'verify-links', type: 'check', description: 'Verify links' },
+          ],
+          edges: [
+            {
+              from: 'read-docs',
+              to: 'verify-links',
+              when: 'read-docs.output.documentationReviewContainsLinks == true',
+            },
+            { from: 'verify-links', to: 'read-docs', when: '!verify-links.ok', loopMax: 2 },
+            { from: 'verify-links', to: 'end.success' },
+          ],
+        },
+        events: [
+          { seq: 1, at: when, type: 'node.started', node: 'read-docs', attempt: 1 },
+          {
+            seq: 2,
+            at: when,
+            type: 'node.finished',
+            node: 'read-docs',
+            result: { ok: true, output: 'Links found' },
+          },
+          { seq: 3, at: when, type: 'edge.taken', from: 'read-docs', to: 'verify-links' },
+        ],
         truncated: false,
       };
       let historyRequests = 0;
@@ -87,7 +112,22 @@ export async function checkLoom({ page, check, openView, width, theme, output })
             }),
           );
         } else if (message.type === 'loom.run.get' && message.payload.runId === runId) {
-          queueMicrotask(() => client.emit({ type: 'loom.run.snapshot', payload: snapshot }));
+          const laterSteps = Array.from({ length: 15 }, (_, i) => ({
+            id: `review-${i + 1}`,
+            type: 'check',
+          }));
+          const steps = ['verify-links', ...laterSteps.map(({ id }) => id)];
+          const graph = {
+            ...snapshot.graph,
+            nodes: [...snapshot.graph.nodes, ...laterSteps],
+            edges: [
+              ...snapshot.graph.edges.filter(({ to }) => to !== 'end.success'),
+              ...steps.map((from, i) => ({ from, to: steps[i + 1] ?? 'end.success' })),
+            ],
+          };
+          queueMicrotask(() =>
+            client.emit({ type: 'loom.run.snapshot', payload: { ...snapshot, graph } }),
+          );
         } else if (message.type === 'loom.pipeline.get' && message.payload.ref === pipelineRef) {
           queueMicrotask(() =>
             client.emit({
@@ -213,6 +253,44 @@ export async function checkLoom({ page, check, openView, width, theme, output })
         await row.press('Enter');
         const detail = loom.getByTestId('loom-run-view');
         await expect(detail).toBeVisible();
+        const back = loom.getByRole('button', { name: 'Back', exact: true });
+        if (width < 640) await expect(back).toBeVisible();
+        if (await back.isVisible()) await expect(back).toBeFocused();
+        const flow = detail.getByTestId('loom-graph');
+        const canvas = flow.locator('.react-flow');
+        const start = flow.locator('.react-flow__node[data-id="read-docs"]');
+        const outcome = flow.locator('.react-flow__node[data-id="end.success"]');
+        const fits = async () => {
+          const [view, first, last] = await Promise.all([
+            canvas.boundingBox(),
+            start.boundingBox(),
+            outcome.boundingBox(),
+          ]);
+          return Boolean(
+            view &&
+              first &&
+              last &&
+              first.y >= view.y &&
+              last.y + last.height <= view.y + view.height,
+          );
+        };
+        await expect
+          .poll(fits, { message: 'A long run fits from the first step to its outcome' })
+          .toBe(true);
+        const picker = detail.getByRole('combobox', { name: 'Step', exact: true });
+        const overviewWidth = (await start.boundingBox())?.width ?? 0;
+        await picker.selectOption('read-docs');
+        await expect
+          .poll(async () => (await start.boundingBox())?.width ?? 0)
+          .toBeGreaterThan(overviewWidth * 2);
+        await expect(detail.getByRole('heading', { name: 'Read documentation' })).toBeVisible();
+        await expect(detail.getByTestId('loom-step-routes')).toContainText(
+          'Taken → verify-links (×1)',
+        );
+        await picker.selectOption('');
+        await expect
+          .poll(fits, { message: 'Overview restores the full run after focusing a step' })
+          .toBe(true);
         const bounds = await detail.boundingBox();
         if (width < 640)
           assert(bounds && bounds.width >= width - 32, 'Run details use the narrow viewport');
@@ -226,10 +304,7 @@ export async function checkLoom({ page, check, openView, width, theme, output })
           animations: 'disabled',
           path: path.join(output, `loom-run-detail-${theme}-${width}.png`),
         });
-        const back = loom.getByRole('button', { name: 'Back', exact: true });
-        if (width < 640) await expect(back).toBeVisible();
         if (await back.isVisible()) {
-          await expect(back).toBeFocused();
           await back.press('Enter');
           await expect(row).toBeFocused();
           await expect(filter).toHaveValue('documentation');
@@ -265,6 +340,41 @@ export async function checkLoom({ page, check, openView, width, theme, output })
     await loom.getByRole('button', { name: /Documentation review/ }).press('Enter');
     const pane = loom.getByTestId('loom-pipeline');
     const field = pane.getByRole('textbox', { name: new RegExp(metadata) });
+    await check('Loom pipeline reads top to bottom and exposes full step guards', async () => {
+      const flow = pane.getByTestId('loom-graph');
+      const read = flow.locator('[data-id="read-docs"]');
+      const verify = flow.locator('[data-id="verify-links"]');
+      const success = flow.locator('[data-id="end.success"]');
+      await expect(success).toBeVisible();
+      const [first, second, terminal] = await Promise.all([
+        read.boundingBox(),
+        verify.boundingBox(),
+        success.boundingBox(),
+      ]);
+      assert(
+        first && second && terminal && first.y < second.y && second.y < terminal.y,
+        'Forward steps and outcome read top to bottom',
+      );
+      assert(Math.abs(first.x - second.x) < 1, 'Linear steps use the same lane');
+      const loop = flow.locator('[data-id="1:verify-links->read-docs"] .react-flow__edge-path');
+      await expect(loop).toBeVisible();
+      const bounds = await loop.boundingBox();
+      const canvas = await flow.locator('.react-flow').boundingBox();
+      assert(
+        bounds && canvas && bounds.x + bounds.width > first.x + first.width + 8,
+        'The return route runs beside the steps, not behind them',
+      );
+      assert(
+        bounds.x + bounds.width < canvas.x + canvas.width,
+        'The return route fits inside the canvas',
+      );
+      await flow.getByRole('combobox', { name: 'Step', exact: true }).selectOption('read-docs');
+      const step = pane.getByTestId('loom-preview-step');
+      await expect(step.getByRole('heading', { name: 'Read documentation' })).toBeVisible();
+      await expect(step).toContainText('read-docs.output.documentationReviewContainsLinks == true');
+      await flow.getByRole('combobox', { name: 'Step', exact: true }).selectOption('');
+      await expect(step).toHaveCount(0);
+    });
     await check('Loom pipeline title and input labels fit the detail pane', async () => {
       const heading = pane.getByRole('heading', { name: pipelineRef, exact: true });
       await expect(heading).toBeVisible();
@@ -327,6 +437,38 @@ export async function checkLoom({ page, check, openView, width, theme, output })
       await page.keyboard.press('ArrowLeft');
       await expect(graph).toBeFocused();
     });
+    await check('Loom Auto arrange resets a moved step without changing the draft', async () => {
+      const canvas = editor.getByTestId('loom-editor-canvas');
+      const picker = canvas.getByRole('combobox', { name: 'Step', exact: true });
+      await picker.selectOption('start');
+      const step = canvas.locator('.react-flow__node[data-id="start"]');
+      const position = () =>
+        step.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).m42);
+      await expect(step).toBeVisible();
+      const original = await position();
+      await step.press('ArrowDown');
+      await expect.poll(position).toBeGreaterThan(original);
+      await canvas.getByRole('button', { name: 'Auto arrange', exact: true }).press('Enter');
+      await expect.poll(position).toBe(original);
+      await expect(picker).toHaveValue('start');
+      await picker.selectOption('');
+    });
+    await check('Loom editor deletes a step and only its attached route', async () => {
+      const canvas = editor.getByTestId('loom-editor-canvas');
+      const picker = canvas.getByRole('combobox', { name: 'Step', exact: true });
+      await expect(canvas.locator('.react-flow__edge')).toHaveCount(1);
+      await picker.selectOption('start');
+      await editor.getByRole('button', { name: '+ check', exact: true }).press('Enter');
+      const inserted = await picker.inputValue();
+      assert(inserted && inserted !== 'start', 'The newly connected step is selected');
+      const step = canvas.locator(`.react-flow__node[data-id="${inserted}"]`);
+      await expect(step).toBeVisible();
+      await expect(canvas.locator('.react-flow__edge')).toHaveCount(2);
+      await step.press('Delete');
+      await expect(step).toHaveCount(0);
+      await expect(canvas.locator('.react-flow__node[data-id="start"]')).toBeVisible();
+      await expect(canvas.locator('.react-flow__edge')).toHaveCount(1);
+    });
     await check('Loom editor settings are reachable without losing the draft', async () => {
       const settings = editor.getByRole('complementary', { name: 'Settings', exact: true });
       if (width < 640) {
@@ -348,6 +490,49 @@ export async function checkLoom({ page, check, openView, width, theme, output })
         animations: 'disabled',
         path: path.join(output, `loom-editor-settings-${theme}-${width}.png`),
       });
+    });
+    await check('Loom editor separates and selects parallel self-loops', async () => {
+      await yaml.press('Enter');
+      const draft = editor.getByRole('tabpanel', { name: 'YAML' }).getByRole('textbox');
+      await draft.press('ControlOrMeta+a');
+      await page.keyboard.press('Backspace');
+      await page.keyboard.insertText(
+        JSON.stringify({
+          loom: 1,
+          id: 'documentation-revision',
+          nodes: { start: { type: 'check', run: 'echo start' } },
+          edges: [
+            { from: 'start', to: 'start', when: 'start.ok', loop: { max: 2 } },
+            { from: 'start', to: 'start', when: '!start.ok', loop: { max: 3 } },
+            'start -> end.success',
+          ],
+        }),
+      );
+      await graph.press('Enter');
+      const canvas = editor.getByTestId('loom-editor-canvas');
+      const edges = canvas.getByRole('group', { name: 'Edge from start to start' });
+      const inner = edges.filter({ hasText: '≤2' });
+      const outer = edges.filter({ hasText: '≤3' });
+      const path = (edge) => edge.locator('.react-flow__edge-path');
+      await expect(path(inner)).toBeVisible();
+      await expect(path(outer)).toBeVisible();
+      const card = await canvas.locator('.react-flow__node[data-id="start"]').boundingBox();
+      const innerRoute = await path(inner).boundingBox();
+      const outerRoute = await path(outer).boundingBox();
+      assert(card && innerRoute && outerRoute, 'The step and both routes are rendered');
+      assert(
+        innerRoute.x + innerRoute.width > card.x + card.width + 8,
+        'The inner return clears its step',
+      );
+      assert(
+        outerRoute.x + outerRoute.width > innerRoute.x + innerRoute.width + 12,
+        'Parallel returns have distinct lanes',
+      );
+      const limit = editor.getByRole('textbox', { name: 'At most' });
+      await inner.press('Enter');
+      await expect(limit).toHaveValue('2');
+      await outer.press('Enter');
+      await expect(limit).toHaveValue('3');
     });
     if (await back.isVisible()) await back.press('Enter');
     await loom.getByRole('tab', { name: 'Library', exact: true }).click();
