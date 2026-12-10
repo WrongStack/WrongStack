@@ -256,9 +256,14 @@ function translate(
     refuse: why,
     call: { tool: label, input: raw },
   });
-  const rawPaths = [str(raw.file_path), str(raw.path), str(raw.notebook_path)].filter(
-    (p): p is string => p !== undefined,
-  );
+  // `absolute_path` is the Gemini/Qwen read_file argument: an unlisted key made
+  // a named read look pathless, which is answered allow without the policy.
+  const rawPaths = [
+    str(raw.file_path),
+    str(raw.path),
+    str(raw.absolute_path),
+    str(raw.notebook_path),
+  ].filter((p): p is string => p !== undefined);
   const locPaths = (call.locations ?? [])
     .map((loc) => str(loc?.path))
     .filter((p): p is string => p !== undefined);
