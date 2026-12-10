@@ -98,7 +98,7 @@ jobs:
     name: Release gate
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
