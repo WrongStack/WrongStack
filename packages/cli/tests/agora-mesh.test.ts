@@ -4,7 +4,7 @@ import { EventBus } from '@wrongstack/contracts/kernel';
 import type { Logger } from '@wrongstack/contracts/types';
 import { ToolRegistry } from '@wrongstack/core/registry';
 import { MCPRegistry } from '@wrongstack/mcp';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { type AgoraCursorValue, AgoraMesh, detectAgora } from '../src/agora/mesh.js';
 
 const logger: Logger = {
@@ -124,3 +124,43 @@ it.each(['standalone', 'with-team'])(
   },
   15_000,
 );
+
+it('adopts only a chosen mesh server, never one whose tools merely look like a mesh', () => {
+  const tools = ['workspace_status', 'inbox', 'inbox_wait', 'send_message'];
+  const registry = (names: string[]) => ({
+    describe: () =>
+      names.map((name) => ({
+        name,
+        enabled: true,
+        state: 'connected' as const,
+        toolCount: 4,
+        tools,
+      })),
+  });
+  expect(detectAgora(registry(['lookalike']), {})).toBeUndefined();
+  expect(detectAgora(registry(['agora']), {})).toBeUndefined();
+  expect(detectAgora(registry(['agora-mesh', 'lookalike']), {})).toBe('agora-mesh');
+  expect(detectAgora(registry(['agora']), { AGORA_NODE: '1' })).toBe('agora');
+  expect(detectAgora(registry(['lookalike']), { AGORA_MESH_SERVER: 'lookalike' })).toBe(
+    'lookalike',
+  );
+});
+
+it('refuses to drive a mesh server the user set to confirm each call', async () => {
+  const ensureConnected = vi.fn();
+  const mesh = new AgoraMesh(
+    {
+      describe: () => [],
+      describeTools: () => [],
+      ensureConnected,
+      getHostToolPolicy: () => ({ permission: 'confirm', requestTimeoutMs: undefined }),
+    } as unknown as ConstructorParameters<typeof AgoraMesh>[0],
+    {
+      serverName: 'agora-mesh',
+      cursor: { get: () => undefined, set: async () => {} },
+      onMessage() {},
+    },
+  );
+  await expect(mesh.call('inbox', {}, AbortSignal.timeout(1_000))).rejects.toThrow('confirmation');
+  expect(ensureConnected).not.toHaveBeenCalled();
+});

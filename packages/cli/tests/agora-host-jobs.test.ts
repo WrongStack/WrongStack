@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import * as path from 'node:path';
 import type { Tool } from '@wrongstack/contracts/types';
 import { expect, it, vi } from 'vitest';
-import { coordinateAgoraJob } from '../src/agora/host-jobs.js';
+import { coordinateAgoraJob, isSharedGitWrite } from '../src/agora/host-jobs.js';
 
 it('announces an approved workload, limits concurrent jobs, and closes the perf window on failure', async () => {
   const root = path.resolve('.temp_files');
@@ -61,4 +61,28 @@ it('announces an approved workload, limits concurrent jobs, and closes the perf 
     await Promise.allSettled(running);
     await rm(lockDir, { recursive: true, force: true });
   }
+});
+
+it('refuses shared git writes behind global options, wrappers and inline aliases', () => {
+  const writes = [
+    'git push origin main',
+    'git --no-pager -C . commit -m x',
+    'git --git-dir=.git --work-tree=. push',
+    'git --git-dir .git push',
+    'git -c core.pager=cat -c user.name=x reset --hard',
+    'git -c alias.p=push p',
+    'FOO=1 /usr/bin/git.exe stash',
+    'echo ok && git rebase main',
+    'cd sub; "git" checkout -- file',
+    'git --namespace ns update-ref HEAD abc',
+  ];
+  const reads = [
+    'git status',
+    'git --no-pager log --oneline',
+    'git -C packages diff HEAD~1',
+    'git show HEAD:push',
+    'gitk --all',
+  ];
+  for (const line of writes) expect(isSharedGitWrite(line), line).toBe(true);
+  for (const line of reads) expect(isSharedGitWrite(line), line).toBe(false);
 });

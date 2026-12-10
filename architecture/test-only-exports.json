@@ -405,6 +405,9 @@
     "packages/cli/src/acp-server-runtime.ts": [
       "ACP_LOGIN_HINT"
     ],
+    "packages/cli/src/agora/host-jobs.ts": [
+      "isSharedGitWrite"
+    ],
     "packages/cli/src/agora/ledger.ts": [
       "emptyAgoraState",
       "normalizeAgoraState"

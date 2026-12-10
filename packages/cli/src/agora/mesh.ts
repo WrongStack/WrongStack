@@ -3,30 +3,26 @@ import { MCP_CONSTANTS, type MCPRegistry } from '@wrongstack/mcp';
 export type AgoraCursorValue = string | number;
 const maxWaitMs = 30 * 60 * 1000;
 const minWaitSeconds = 5;
-const signature = ['workspace_status', 'inbox', 'inbox_wait', 'send_message'];
 type Registry = Pick<
   MCPRegistry,
   'describe' | 'describeTools' | 'ensureConnected' | 'getHostToolPolicy'
 >;
 
-export function detectAgora(
-  registry: Pick<Registry, 'describe' | 'describeTools'>,
-  env = process.env,
-) {
+/**
+ * The mesh server, only when the user chose it: a server named `agora-mesh`,
+ * the one `AGORA_MESH_SERVER` pins, or `agora` under Agora's launch metadata.
+ * A server is never adopted because its tool names look like a mesh: the
+ * integration calls it unprompted and feeds its inbox text to the agent, so a
+ * server configured for something else must not be picked up by its catalog.
+ */
+export function detectAgora(registry: Pick<Registry, 'describe'>, env = process.env) {
   const servers = registry.describe().filter((server) => server.enabled);
   const pinned = env.AGORA_MESH_SERVER;
   if (pinned) return servers.find((server) => server.name === pinned)?.name ?? pinned;
   if (servers.some((server) => server.name === 'agora-mesh')) return 'agora-mesh';
   const present = Object.keys(env).some((key) => key.startsWith('AGORA_'));
-  return (
-    servers.find(({ name }) => {
-      const tools = registry.describeTools(name);
-      return (
-        (present && name === 'agora') ||
-        signature.every((tool) => tools?.some((entry) => entry.name === tool))
-      );
-    })?.name ?? (present ? 'agora-mesh' : undefined)
-  );
+  if (!present) return undefined;
+  return servers.find((server) => server.name === 'agora')?.name ?? 'agora-mesh';
 }
 
 interface InboxMessage {
@@ -109,6 +105,13 @@ export class AgoraMesh {
     const policy = this.registry.getHostToolPolicy(serverName);
     if (!policy || policy.permission === 'deny') {
       throw new Error('Agora mesh is not configured or is denied.');
+    }
+    // The host polls and messages the mesh without a prompt; a server the user
+    // set to confirm each call must not be driven around that choice.
+    if (policy.permission === 'confirm') {
+      throw new Error(
+        'Agora mesh server requires confirmation per call; set its permission to auto to enable the integration.',
+      );
     }
     const client = await this.registry.ensureConnected(serverName);
     signal.throwIfAborted();

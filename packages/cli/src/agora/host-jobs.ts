@@ -9,8 +9,79 @@ const cargo = /\bcargo(?:\.exe)?\s+(?:build|test|check|bench|clippy|run|nextest)
 const browser = /\b(?:playwright\s+test|cypress\s+run|test:e2e)\b/i;
 const perf =
   /\b(?:cargo\s+bench|hyperfine|(?:bun|npm|pnpm|yarn)\s+(?:run\s+)?(?:benchmark|bench))\b/i;
-const sharedGit =
-  /\bgit(?:\.exe)?\s+(?:(?:-[Cc]\s+\S+)\s+)*(?:add|commit(?:-tree)?|push|stash|worktree|clean|reset|revert|checkout|switch|update-index|read-tree)\b/i;
+/** Git subcommands that write the shared checkout, its index or its refs. */
+const SHARED_GIT_WRITES = new Set([
+  'add',
+  'am',
+  'apply',
+  'checkout',
+  'cherry-pick',
+  'clean',
+  'commit',
+  'commit-tree',
+  'merge',
+  'mv',
+  'pull',
+  'push',
+  'read-tree',
+  'rebase',
+  'reset',
+  'restore',
+  'revert',
+  'rm',
+  'stash',
+  'switch',
+  'symbolic-ref',
+  'update-index',
+  'update-ref',
+  'worktree',
+]);
+/** Global options that take their value as the next token. */
+const GIT_OPTS_WITH_VALUE = new Set([
+  '-c',
+  '-C',
+  '--git-dir',
+  '--work-tree',
+  '--namespace',
+  '--super-prefix',
+  '--config-env',
+  '--exec-path',
+  '--list-cmds',
+]);
+
+function shellWords(segment: string): string[] {
+  const words: string[] = [];
+  for (const match of segment.matchAll(/"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+)/g)) {
+    words.push((match[1] ?? match[2] ?? match[3] ?? '').replace(/\\(.)/g, '$1'));
+  }
+  return words;
+}
+
+/**
+ * True when a shell line runs a git write against the shared folder. Each
+ * command segment is tokenized, every git global option is skipped (`-C dir`,
+ * `-c k=v`, `--git-dir=…`, `--no-pager`, …) before the subcommand is read, and
+ * an inline `alias.*` definition is refused outright since it can name any
+ * subcommand. A regex over the raw line missed options it did not list.
+ */
+export function isSharedGitWrite(line: string): boolean {
+  for (const segment of line.split(/[;&|\n()`]|\$\(/)) {
+    const words = shellWords(segment);
+    let i = words.findIndex((word) => /(?:^|[\\/])git(?:\.exe)?$/i.test(word));
+    if (i < 0) continue;
+    for (i += 1; i < words.length; i += 1) {
+      const word = words[i] as string;
+      if (!word.startsWith('-')) break;
+      const [flag, inline] = word.split('=', 2) as [string, string | undefined];
+      const value = inline ?? (GIT_OPTS_WITH_VALUE.has(flag) ? words[i + 1] : undefined);
+      if ((flag === '-c' || flag === '--config-env') && /^alias\./i.test(value ?? '')) return true;
+      if (inline === undefined && GIT_OPTS_WITH_VALUE.has(flag)) i += 1;
+    }
+    const sub = words[i]?.toLowerCase();
+    if (sub && SHARED_GIT_WRITES.has(sub)) return true;
+  }
+  return false;
+}
 
 export function agoraTargetDir(runKey: string): string {
   return path.join(cache, 'targets', runKey);
@@ -45,7 +116,7 @@ export function coordinateAgoraJob(
 ): Tool {
   const classify = (input: unknown) => {
     const { lines } = shellCommandLinesFromInput(input);
-    if (lines.some((line) => sharedGit.test(line))) {
+    if (lines.some(isSharedGitWrite)) {
       throw new Error(
         'Use agora_work for shared-folder mutations; raw Git writes are not supported.',
       );
