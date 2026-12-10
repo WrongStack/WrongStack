@@ -245,6 +245,18 @@ function withMutex<T>(job: () => Promise<T>): Promise<T> {
 }
 const debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const pendingReindexCompletions = new Map<string, Set<ReindexCompletion>>();
+const pendingReindexErrors = new Map<string, Set<(err: unknown) => void>>();
+const pendingReindexTimeouts = new Map<string, number>();
+
+function notifyReindexErrors(onErrors: Iterable<(err: unknown) => void>, error: unknown): void {
+  for (const onError of onErrors) {
+    try {
+      onError(error);
+    } catch {
+      /* caller error callbacks are best-effort */
+    }
+  }
+}
 interface ReadyReindexBatch {
   projectRoot: string;
   indexDir?: string | undefined;
@@ -263,7 +275,7 @@ function flushReadyReindexBatch(key: string): void {
   const admission = indexCircuitBreaker.admit();
   if (!admission) {
     const error = circuitOpenError();
-    for (const onError of batch.onErrors) onError(error);
+    notifyReindexErrors(batch.onErrors, error);
     settleReindexCompletions(batch.completions, error);
     return;
   }
@@ -285,7 +297,7 @@ function flushReadyReindexBatch(key: string): void {
     },
     (err) => {
       indexCircuitBreaker.recordFailure(err, admission);
-      for (const onError of batch.onErrors) onError(err);
+      notifyReindexErrors(batch.onErrors, err);
       settleReindexCompletions(batch.completions, err);
     },
   );
@@ -304,11 +316,17 @@ function addReadyReindex(opts: {
   const windowMs = opts.coalesceWindowMs ?? DEFAULT_COALESCE_WINDOW_MS;
   const pending = pendingReindexCompletions.get(fileKey);
   pendingReindexCompletions.delete(fileKey);
+  const pendingErrors = pendingReindexErrors.get(fileKey);
+  pendingReindexErrors.delete(fileKey);
+  const pendingTimeout = pendingReindexTimeouts.get(fileKey);
+  pendingReindexTimeouts.delete(fileKey);
+  const effectiveTimeoutMs = Math.max(opts.timeoutMs, pendingTimeout ?? 0);
   const existing = readyReindexBatches.get(key);
   if (existing) {
     existing.files.add(opts.file);
-    existing.timeoutMs = Math.max(existing.timeoutMs, opts.timeoutMs);
+    existing.timeoutMs = Math.max(existing.timeoutMs, effectiveTimeoutMs);
     if (opts.onError) existing.onErrors.add(opts.onError);
+    if (pendingErrors) for (const onError of pendingErrors) existing.onErrors.add(onError);
     if (pending) for (const completion of pending) existing.completions.add(completion);
     // Sliding window: each file that joins resets the flush timer so a
     // staggered burst stays open until the gap between arrivals exceeds
@@ -321,12 +339,14 @@ function addReadyReindex(opts: {
     return;
   }
 
+  const onErrors = new Set<(err: unknown) => void>(pendingErrors);
+  if (opts.onError) onErrors.add(opts.onError);
   const batch: ReadyReindexBatch = {
     projectRoot: opts.projectRoot,
     indexDir: opts.indexDir,
     files: new Set([opts.file]),
-    timeoutMs: opts.timeoutMs,
-    onErrors: new Set(opts.onError ? [opts.onError] : []),
+    timeoutMs: effectiveTimeoutMs,
+    onErrors,
     completions: pending ?? new Set(),
   };
   // setTimeout(fn, 0) is equivalent to setImmediate but keeps the timer type
@@ -474,8 +494,15 @@ export function enqueueReindex(opts: {
   });
   const ms = opts.debounceMs ?? DEFAULT_DEBOUNCE_MS;
 
+  const timeoutMs = usableTimeoutMs(opts.timeoutMs, 'incremental');
   for (const file of files) {
     const key = debounceKey(opts.projectRoot, opts.indexDir, file);
+    if (opts.onError) {
+      const errors = pendingReindexErrors.get(key) ?? new Set<(err: unknown) => void>();
+      errors.add(opts.onError);
+      pendingReindexErrors.set(key, errors);
+    }
+    pendingReindexTimeouts.set(key, Math.max(pendingReindexTimeouts.get(key) ?? 0, timeoutMs));
     const existing = debounceTimers.get(key);
     if (existing) clearTimeout(existing);
     const timer = setTimeout(() => {
@@ -484,7 +511,7 @@ export function enqueueReindex(opts: {
         projectRoot: opts.projectRoot,
         file,
         indexDir: opts.indexDir,
-        timeoutMs: usableTimeoutMs(opts.timeoutMs, 'incremental'),
+        timeoutMs,
         onError: opts.onError,
         coalesceWindowMs: opts.coalesceWindowMs,
       });
@@ -511,6 +538,8 @@ export function cancelPendingReindexes(): void {
     settleReindexCompletions(completions, cancelled);
   }
   pendingReindexCompletions.clear();
+  pendingReindexErrors.clear();
+  pendingReindexTimeouts.clear();
 }
 
 /**

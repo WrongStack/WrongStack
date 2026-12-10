@@ -146,20 +146,24 @@ export class IndexCircuitBreaker {
     // LockError means "another process is writing — try again later", not a
     // broken indexer. Do not count it against the failure threshold.
     if (err instanceof LockError) {
+      if (this.state === 'open') return;
+      if (this.state === 'half-open' && !this.ownsProbe(admission)) return;
       this.lastFailure = `[transient/lock] ${err.message}`;
       if (this.ownsProbe(admission)) this.probeId = null;
       return;
     }
-    this.lastFailure = err instanceof Error ? err.message : String(err);
-    this.consecutiveFailures++;
     if (this.state === 'open') return;
     if (this.state === 'half-open') {
       if (!this.ownsProbe(admission)) return;
+      this.lastFailure = err instanceof Error ? err.message : String(err);
+      this.consecutiveFailures++;
       this.probeId = null;
       this.state = 'open';
       this.openedAt = this.now();
       return;
     }
+    this.lastFailure = err instanceof Error ? err.message : String(err);
+    this.consecutiveFailures++;
     if (this.consecutiveFailures >= this.failureThreshold) {
       this.state = 'open';
       this.openedAt = this.now();

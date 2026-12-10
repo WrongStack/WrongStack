@@ -60,7 +60,6 @@ export const EXT_TO_LANG: Readonly<Record<string, SymbolLang>> = {
   '.dart': 'dart',
   '.lua': 'lua',
   '.r': 'r',
-  '.R': 'r',
   '.pl': 'other',
   '.pm': 'other',
 
