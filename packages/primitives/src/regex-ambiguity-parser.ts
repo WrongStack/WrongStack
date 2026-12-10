@@ -350,6 +350,11 @@ export function parseClass(c: Cursor, foldCase: boolean, unicode: boolean): Char
         // named class is not modellable -> null = sound under-rejection.
         const shared = NAMED_SETS[t as string];
         if (shared === undefined) return null;
+        // Annex B: `-` after a class escape is a literal, not a range operator,
+        // and what follows it is parsed in a state this model does not
+        // reproduce. Treat the class as not modellable rather than claim a
+        // range the engine lacks (an unsound superset).
+        if (s[i + 2] === '-' && i + 3 < s.length - 1) return null;
         ranges.push(...shared);
         i += 2;
         continue;

@@ -1352,6 +1352,9 @@
       "pruneWindow",
       "windowSpend"
     ],
+    "packages/primitives/src/regex-character-sets.ts": [
+      "parseCharClass"
+    ],
     "packages/project-surfaces/src/adr/adr-model.ts": [
       "adrShortId"
     ],

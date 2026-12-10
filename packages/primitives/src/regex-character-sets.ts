@@ -377,6 +377,13 @@ export function parseCharClass(s: string, unicode = false): CharSet | null {
         // have silently emptied and could under-reject a real catastrophe.
         const shared = NAMED_CLASS_SETS[tok.name];
         if (shared === undefined) return null;
+        // ECMAScript Annex B: a `-` after a class escape is a literal, never a
+        // range operator, and the atoms after it re-enter a parser state this
+        // model does not reproduce (`[\s-a-z]` is { \s, '-', 'a', 'z' }, not
+        // \s ∪ { '-' } ∪ [a-z]). Reading it as a range made the set a SUPERSET
+        // of the engine's language, which can falsely reject a pattern whose
+        // branches are disjoint. Not modellable is the sound answer.
+        if (s[tok.next] === '-' && tok.next + 1 < s.length - 1) return null;
         ranges.push(...shared);
         i = tok.next;
         continue; // named classes cannot be range endpoints
