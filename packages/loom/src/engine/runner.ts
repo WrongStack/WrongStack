@@ -19,14 +19,35 @@ export {
  * for one) asks of a run: approve, retry, pause, list what waits.
  */
 export class LoomEngine extends LoomEngineCore {
-  /** Record a decision for a waiting approval. Returns the root run to drive next. */
-  async resolveApproval(runId: string, choice: string, by: string): Promise<string> {
+  /**
+   * Record a decision for a waiting approval. Returns the root run to drive
+   * next. `opts.approvalSeq` is a fence: when given, it must match the journal
+   * seq of the approval the run is parked on, checked under the run's lease —
+   * an answer written for an older request (the run moved on, or the approval
+   * resolved) is refused instead of deciding whatever waits now.
+   */
+  async resolveApproval(
+    runId: string,
+    choice: string,
+    by: string,
+    opts: { approvalSeq?: number } = {},
+  ): Promise<string> {
     const release = await acquireLease(this.opts.runs.lockFile(runId), this.opts.ownerId);
     try {
       const { meta, pipeline, state } = await this.load(runId);
       const waiting = state.waiting;
       if (!waiting)
         throw new LoomError('validation', `Run ${runId} is not waiting for an approval`);
+      if (opts.approvalSeq !== undefined) {
+        const events = await this.opts.runs.events(runId);
+        const current = events.findLast((e) => e.type === 'approval.requested')?.seq;
+        if (current !== opts.approvalSeq) {
+          throw new LoomError(
+            'stale-approval',
+            `Approval ${opts.approvalSeq} is stale: run ${runId} waits on request ${current ?? 'gone'}`,
+          );
+        }
+      }
       if (!waiting.options.includes(choice)) {
         throw new LoomError(
           'validation',

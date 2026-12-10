@@ -37,6 +37,16 @@ function parseInputPairs(pairs: readonly string[]): Record<string, unknown> {
   return out;
 }
 
+/** `--approval-seq <seq>`: answer only the approval carrying this journal seq. */
+function approvalSeqFlag(value: string | boolean | undefined): number | undefined {
+  if (value === undefined || value === false) return undefined;
+  const seq = typeof value === 'string' ? Number(value) : NaN;
+  if (!Number.isInteger(seq) || seq <= 0) {
+    throw new UsageError('--approval-seq must be the journal seq of the approval');
+  }
+  return seq;
+}
+
 async function pipelineSource(
   arg: string,
   cwd: string,
@@ -238,7 +248,13 @@ async function main(args: string[], deps: SubcommandDeps): Promise<number> {
       const [, runId, choice] = args;
       if (!runId || !choice) throw new UsageError('approve <run-id> <choice>');
       const by = typeof flags['by'] === 'string' ? flags['by'] : 'cli';
-      const root = await createEngine(deps, setup).resolveApproval(runId, choice, by);
+      const approvalSeq = approvalSeqFlag(flags['approval-seq']);
+      const root = await createEngine(deps, setup).resolveApproval(
+        runId,
+        choice,
+        by,
+        approvalSeq === undefined ? {} : { approvalSeq },
+      );
       if (!json) write(`Recorded '${choice}'. Continuing ${root}`);
       return drive(deps, setup, json, (engine, signal) => engine.drive(root, signal));
     }
@@ -402,7 +418,11 @@ export const loomCmd: SubcommandHandler = async (args, deps) => {
     if (err instanceof L.LoomError) {
       deps.renderer.write(`loom: ${err.message}\n`);
       if (err.issues.length) deps.renderer.write(`${L.formatIssues(err.issues)}\n`);
-      return err.kind === 'validation' || err.kind === 'not-found' ? 2 : 1;
+      // A stale answer is a refused request, not a run failure: like a bad
+      // choice it exits 2, which is also what tells a driving host to report it.
+      return err.kind === 'validation' || err.kind === 'not-found' || err.kind === 'stale-approval'
+        ? 2
+        : 1;
     }
     throw err;
   }

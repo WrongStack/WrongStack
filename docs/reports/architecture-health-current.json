@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T17:01:02.411Z",
+  "generatedAt": "2026-12-10T17:02:29.193Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6962,
-    "testFiles": 6919,
-    "sourceLines": 1441718,
+    "testFiles": 6920,
+    "sourceLines": 1441761,
     "workspaceEdges": 273,
     "moduleEdges": 20634,
     "nonCommandSlashImports": 0,
@@ -633,7 +633,7 @@
       "name": "@wrongstack/loom",
       "dir": "packages/loom",
       "sourceFiles": 57,
-      "testFiles": 22,
+      "testFiles": 23,
       "workspaceDependencies": [
         "@wrongstack/primitives"
       ],
@@ -646,7 +646,7 @@
         {
           "path": "packages/loom/tsconfig.test.json",
           "error": null,
-          "testFiles": 22
+          "testFiles": 23
         }
       ]
     },
@@ -21190,6 +21190,12 @@
       },
       {
         "file": "packages/kanban/tests/workbench.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/loom/tests/approval-seq.test.ts",
         "projects": [
           "root-node"
         ]

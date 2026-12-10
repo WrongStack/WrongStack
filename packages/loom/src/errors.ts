@@ -13,6 +13,7 @@ export type LoomErrorKind =
   | 'node-failed'
   | 'output-schema'
   | 'lease-busy'
+  | 'stale-approval'
   | 'cancelled'
   | 'unsupported'
   | 'waiting'

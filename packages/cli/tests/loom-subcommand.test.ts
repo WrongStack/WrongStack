@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  promises as fsp,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -224,6 +231,56 @@ describe('wstack loom', () => {
     out = [];
     expect(await loomCmd(['pending'], deps)).toBe(0);
     expect(text()).toContain('No approvals are waiting.');
+  }, 60_000);
+
+  it('refuses a stale --approval-seq and continues on the current one', async () => {
+    writeFileSync(
+      path.join(deps.projectRoot, 'gate.loom.yaml'),
+      [
+        'loom: 1',
+        'id: gate',
+        'nodes:',
+        '  ask: { type: approval, message: "Go?", options: [go, stop] }',
+        '  after: { type: check, run: "echo {{ ask.output.choice }}" }',
+        'edges:',
+        '  - ask -> after',
+        '',
+      ].join('\n'),
+    );
+    expect(await loomCmd(['run', 'gate.loom.yaml'], deps)).toBe(3);
+    out = [];
+    expect(await loomCmd(['pending'], deps)).toBe(0);
+    const runId = /^(lr_\S+)/.exec(text())?.[1] as string;
+    const journal = (
+      await fsp.readFile(
+        path.join(deps.paths.projectDir, 'loom', 'runs', runId, 'events.jsonl'),
+        'utf8',
+      )
+    )
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as { type: string; seq: number });
+    const seq = journal.findLast((event) => event.type === 'approval.requested')?.seq as number;
+
+    out = [];
+    // A seq the run never issued is a refused request (exit 2, like a bad
+    // choice), and the run keeps waiting.
+    expect(
+      await loomCmd(['approve', runId, 'go'], { ...deps, flags: { 'approval-seq': '99999' } }),
+    ).toBe(2);
+    expect(text()).toContain('stale');
+    out = [];
+    expect(await loomCmd(['pending'], deps)).toBe(0);
+    expect(text()).toContain(runId);
+
+    out = [];
+    expect(
+      await loomCmd(['approve', runId, 'go'], {
+        ...deps,
+        flags: { 'approval-seq': String(seq) },
+      }),
+    ).toBe(0);
+    expect(text()).toContain('■ success');
   }, 60_000);
 
   it('runs a project pipeline only after trust, and arms its triggers explicitly', async () => {

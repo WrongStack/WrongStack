@@ -18,6 +18,7 @@ loops that feed results back until the work passes.
   skip <run-id> [--node <id>] [--value <json>]  Continue past the failed node with a value
   pending                             Approvals waiting for a decision
   approve <run-id> <choice> [--json]  Decide an approval, then continue the run
+      [--approval-seq <seq>]          Answer only that request; a stale one is refused
   cancel <run-id>                     Stop a run (and its child runs) for good
   pause <run-id>                      Ask the process driving a run to pause it
   runs                                Recent runs in this project
