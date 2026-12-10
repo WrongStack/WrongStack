@@ -34,6 +34,29 @@ afterEach(() => {
 });
 
 describe('JournalTail locate() run guard', () => {
+  it('keeps the active lookup shared after the previous run rejects', async () => {
+    vi.useFakeTimers();
+    const tail = new JournalTail('proj-stale-rejection');
+    const stopOld = tail.listen(() => {});
+    const stale = tail.ready().catch(() => undefined);
+    stopOld();
+
+    const stopNew = tail.listen(() => {});
+    const fresh = tail.ready();
+    try {
+      locateGates[0]!.reject(new Error('old engine stopped'));
+      await stale;
+
+      expect(tail.ready()).toBe(fresh);
+      expect(locateGates).toHaveLength(2);
+      locateGates[1]!.resolve({ offset: 500, tail: true });
+      await fresh;
+      expect(pollOffsets).toEqual([500]);
+    } finally {
+      stopNew();
+    }
+  });
+
   it('ignores stale locate() from before stop() when a new subscriber attaches', async () => {
     vi.useFakeTimers();
     const tail = new JournalTail('proj-locate-race');

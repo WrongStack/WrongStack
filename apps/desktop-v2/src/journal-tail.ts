@@ -34,8 +34,9 @@ export class JournalTail {
   ready(): Promise<void> {
     if (this.offset !== null) return Promise.resolve();
     // A failed lookup (services still starting) is not remembered: the next caller retries.
+    const gen = this.locateGen;
     this.pending ??= this.locate().catch((error: unknown) => {
-      this.pending = undefined;
+      if (gen === this.locateGen) this.pending = undefined;
       throw error;
     });
     return this.pending;
