@@ -19,6 +19,13 @@ import { DEFAULT_IGNORE } from './grep-types.js';
  * to the `glob` argument, which is the depth-aware filter.
  */
 const MAX_SEARCH_ROOTS = 64;
+/**
+ * Bound on directories matched by a wildcard segment that a later segment
+ * still filters (`packages/*` in `packages/*\/src`). The root budget cannot
+ * apply there: most of those prefixes have no `src`, and capping them first
+ * dropped real roots that sort late.
+ */
+const MAX_INTERMEDIATE_MATCHES = 1024;
 const WILDCARD = /[*?[]/;
 
 export function hasPathPattern(p: string): boolean {
@@ -74,6 +81,10 @@ async function expandWildcards(candidate: string, ctx: Context, budget: number):
   }
   let prefixes: string[] = [path.isAbsolute(candidate) ? '' : '.'];
   const absolute = path.isAbsolute(candidate);
+  let lastWildcard = -1;
+  segments.forEach((s, i) => {
+    if (WILDCARD.test(s)) lastWildcard = i;
+  });
   for (let i = 0; i < segments.length; i++) {
     const segment = segments[i] as string;
     if ((segment === '' || /^[a-zA-Z]:$/.test(segment)) && i === 0 && absolute) {
@@ -86,6 +97,11 @@ async function expandWildcards(candidate: string, ctx: Context, budget: number):
       continue;
     }
     const matcher = segmentMatcher(segment);
+    // At the last wildcard the literal tail is appended and only existing
+    // paths count toward the root budget; earlier levels get their own bound.
+    const isLast = i === lastWildcard;
+    const tail = isLast ? segments.slice(i + 1).filter((s) => s !== '' && s !== '.') : [];
+    const limit = isLast ? budget : MAX_INTERMEDIATE_MATCHES;
     const next: string[] = [];
     for (const prefix of prefixes) {
       const dir = path.resolve(ctx.cwd, prefix || '.');
@@ -97,11 +113,17 @@ async function expandWildcards(candidate: string, ctx: Context, budget: number):
         if (entry.isDirectory() && DEFAULT_IGNORE.has(entry.name)) continue;
         // Leading-dot entries only match a segment that spells the dot.
         if (entry.name.startsWith('.') && !segment.startsWith('.')) continue;
-        next.push(prefix ? path.join(prefix, entry.name) : entry.name);
-        if (next.length >= budget) break;
+        const item = prefix ? path.join(prefix, entry.name) : entry.name;
+        if (isLast) {
+          const full = tail.length > 0 ? path.join(item, ...tail) : item;
+          if (!(await fs.stat(path.resolve(ctx.cwd, full)).catch(() => null))) continue;
+          next.push(full);
+        } else next.push(item);
+        if (next.length >= limit) break;
       }
-      if (next.length >= budget) break;
+      if (next.length >= limit) break;
     }
+    if (isLast) return next;
     prefixes = next;
     if (prefixes.length === 0) break;
   }
