@@ -629,6 +629,30 @@ describe('ACPSession', () => {
     await session.close();
   });
 
+  it('returns cancelled when a reply is queued before the prompt observes the abort', async () => {
+    const session = await startSession();
+    const t = lastTransport();
+    const ac = new AbortController();
+    try {
+      const pending = session.prompt([textContent('hello')], ac.signal);
+      await new Promise((resolve) => setImmediate(resolve));
+      const create = t.sent.find((message) => message.method === 'session/new');
+      t.respond(create!.id!, 'session/new', { sessionId: 'sess_cancel_reply' });
+      await new Promise((resolve) => setImmediate(resolve));
+      const turn = t.sent.find((message) => message.method === 'session/prompt');
+
+      t.respond(turn!.id!, 'session/prompt', { stopReason: 'end_turn' });
+      // Let sendRequest adopt the result before prompt consumes the race winner.
+      await Promise.resolve();
+      ac.abort();
+
+      await expect(pending).resolves.toMatchObject({ stopReason: 'cancelled' });
+      expect(t.sent.filter((message) => message.method === 'session/cancel')).toHaveLength(1);
+    } finally {
+      await session.close();
+    }
+  });
+
   it('returns stopReason=cancelled when the signal is pre-aborted (no wire activity)', async () => {
     const session = await startSession();
     const ac = new AbortController();

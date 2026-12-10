@@ -265,6 +265,7 @@ export async function prompt(
   }
 
   host.state = 'done';
+  if (cancelled) return emptyRunResult('cancelled');
   if (isJsonRpcError(response)) {
     throw new ACPSessionError('prompt_failed', `agent error: ${response.message}`, response);
   }
