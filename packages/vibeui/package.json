@@ -1,6 +1,6 @@
 {
   "name": "@wrongstack/vibeui",
-  "version": "1.8.6",
+  "version": "1.8.7",
   "private": true,
   "description": "A focused WrongStack coding workspace built with Next.js and Radix UI.",
   "license": "MIT",
@@ -30,6 +30,7 @@
     "test:browser": "bun tests/browser-smoke.mjs"
   },
   "dependencies": {
+    "@wrongstack/project-surfaces": "workspace:*",
     "@wrongstack/webui-protocol": "workspace:*",
     "@xyflow/react": "13.0.2",
     "lucide-react": "1.74.0",

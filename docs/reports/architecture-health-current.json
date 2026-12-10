@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T17:21:43.091Z",
+  "generatedAt": "2026-12-10T17:24:28.337Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -15,7 +15,7 @@
     "sourceFiles": 6983,
     "testFiles": 6936,
     "sourceLines": 1446627,
-    "workspaceEdges": 273,
+    "workspaceEdges": 274,
     "moduleEdges": 20686,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
@@ -1206,6 +1206,7 @@
       "sourceFiles": 108,
       "testFiles": 68,
       "workspaceDependencies": [
+        "@wrongstack/project-surfaces",
         "@wrongstack/webui-protocol"
       ],
       "tsconfigs": [
