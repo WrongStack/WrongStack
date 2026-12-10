@@ -15,7 +15,7 @@
       "relativeImports": 27
     },
     "packages/browser-tools/src/manager.ts": {
-      "lines": 714,
+      "lines": 721,
       "relativeImports": 9
     },
     "packages/browser-tools/src/tools.ts": {

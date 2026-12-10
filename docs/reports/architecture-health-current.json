@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T16:32:43.358Z",
+  "generatedAt": "2026-12-10T16:35:03.706Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6962,
-    "testFiles": 6912,
-    "sourceLines": 1441555,
+    "testFiles": 6914,
+    "sourceLines": 1441597,
     "workspaceEdges": 273,
     "moduleEdges": 20634,
     "nonCommandSlashImports": 0,
@@ -161,7 +161,7 @@
       "name": "@wrongstack/browser-tools",
       "dir": "packages/browser-tools",
       "sourceFiles": 14,
-      "testFiles": 28,
+      "testFiles": 30,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -176,7 +176,7 @@
         {
           "path": "packages/browser-tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 28
+          "testFiles": 30
         }
       ]
     },
@@ -5313,6 +5313,12 @@
         ]
       },
       {
+        "file": "packages/browser-tools/tests/browser-manager-dispose-context-race.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/browser-tools/tests/browser-manager-dispose-race.test.ts",
         "projects": [
           "root-node"
@@ -5362,6 +5368,12 @@
       },
       {
         "file": "packages/browser-tools/tests/browser-network-guard-proxy-abort.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/browser-tools/tests/browser-network-guard-proxy-lifecycle.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44285,7 +44297,7 @@
     },
     {
       "file": "packages/browser-tools/src/manager.ts",
-      "lines": 714,
+      "lines": 721,
       "relativeImports": 9
     },
     {

@@ -23,6 +23,8 @@ export class BrowserNetworkGuardProxy {
     { address: string; family: 4 | 6; expiresAt: number }
   >();
   private startPromise?: Promise<string> | undefined;
+  private cancelStart?: (() => void) | undefined;
+  private closeOnLateListen?: (() => void) | undefined;
   private url?: string | undefined;
 
   constructor(private readonly options: BrowserNetworkGuardProxyOptions = {}) {
@@ -55,13 +57,27 @@ export class BrowserNetworkGuardProxy {
   async start(): Promise<string> {
     if (this.url) return this.url;
     if (this.startPromise) return this.startPromise;
+    if (this.closeOnLateListen) {
+      this.server.off('listening', this.closeOnLateListen);
+      this.closeOnLateListen = undefined;
+    }
     this.startPromise = new Promise<string>((resolve, reject) => {
-      const onError = (error: Error) => {
+      let settled = false;
+      const cleanup = () => {
+        this.server.off('error', onError);
         this.server.off('listening', onListening);
+        this.cancelStart = undefined;
+      };
+      const onError = (error: Error) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
         reject(error);
       };
       const onListening = () => {
-        this.server.off('error', onError);
+        if (settled) return;
+        settled = true;
+        cleanup();
         const address = this.server.address();
         if (!address || typeof address === 'string') {
           reject(new Error('browser: network guard proxy failed to bind'));
@@ -69,6 +85,19 @@ export class BrowserNetworkGuardProxy {
         }
         this.url = `http://127.0.0.1:${address.port}`;
         resolve(this.url);
+      };
+      this.cancelStart = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (!this.server.listening) {
+          this.closeOnLateListen = () => {
+            this.closeOnLateListen = undefined;
+            this.server.close();
+          };
+          this.server.once('listening', this.closeOnLateListen);
+        }
+        reject(new Error('browser: network guard proxy closed while starting'));
       };
       this.server.once('error', onError);
       this.server.once('listening', onListening);
@@ -80,6 +109,7 @@ export class BrowserNetworkGuardProxy {
   }
 
   async close(): Promise<void> {
+    this.cancelStart?.();
     this.url = undefined;
     this.reachable.clear();
     for (const socket of this.sockets) socket.destroy();
@@ -215,7 +245,11 @@ export class BrowserNetworkGuardProxy {
         headers,
         agent: false,
       });
+      upstream.setTimeout(this.options.connectTimeoutMs ?? 30_000, () => {
+        upstream?.destroy(new Error('browser: upstream connection timed out'));
+      });
       upstream.once('upgrade', (response, upstreamSocket, upstreamHead) => {
+        upstream?.setTimeout(0);
         writeRawResponseHead(client, response);
         if (head.length > 0) upstreamSocket.write(head);
         if (upstreamHead.length > 0) client.write(upstreamHead);
@@ -223,6 +257,7 @@ export class BrowserNetworkGuardProxy {
         client.once('close', () => upstreamSocket.destroy());
       });
       upstream.once('response', (response) => {
+        upstream?.setTimeout(0);
         writeRawResponseHead(client, response);
         response.once('error', () => client.destroy());
         response.pipe(client);

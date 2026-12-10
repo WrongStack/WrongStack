@@ -124,8 +124,9 @@ export class BrowserSessionManager {
           proxy: { server: proxyServer },
           viewport: input.viewport ?? { width: 1440, height: 900 },
         });
-        if (signal.aborted) {
+        if (signal.aborted || this.disposed) {
           await created.close().catch(() => undefined);
+          if (this.disposed) throw new Error('browser: session manager is disposed');
           signal.throwIfAborted();
         }
         return created;
@@ -141,6 +142,11 @@ export class BrowserSessionManager {
       await this.closeBrowserIfIdle();
       throw error;
     });
+    if (this.disposed) {
+      await context.close().catch(() => undefined);
+      await this.closeBrowserIfIdle();
+      throw new Error('browser: session manager is disposed');
+    }
     const session: LiveSession = {
       id: ulid(),
       ownerId,
@@ -180,6 +186,7 @@ export class BrowserSessionManager {
         await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
       }
       if (input.url) await this.navigate(session.id, ownerId, input.url, signal);
+      if (this.disposed) throw new Error('browser: session manager is disposed');
       return await this.summary(session);
     } catch (err) {
       await context.close().catch(() => undefined);
