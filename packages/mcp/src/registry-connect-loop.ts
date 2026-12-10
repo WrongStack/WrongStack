@@ -352,6 +352,13 @@ export async function attemptConnectSlot(
       const isReconnect = slot.reconnectCycles > 0 || attempt > 1;
       slot.state = 'connected';
       slot.reconnectCycles = 0;
+      // An on-demand connect can beat a backoff timer a disconnect armed; left
+      // armed, it would count a reconnect cycle against this healthy client.
+      if (slot.reconnectTimer) {
+        clearTimeout(slot.reconnectTimer);
+        slot.reconnectTimer = undefined;
+      }
+      slot.reconnectPending = false;
       const mc = client as MCPClient;
       const discovered = mc.listTools();
       // Record before persisting: the manifest must carry THIS connect's tool

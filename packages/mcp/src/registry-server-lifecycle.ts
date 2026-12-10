@@ -238,6 +238,7 @@ export async function stop(host: RegistryServerLifecycleHost, name: string): Pro
   const slot = host.servers.get(name);
   if (!slot) return;
   slot.startupGeneration = (slot.startupGeneration ?? 0) + 1;
+  const generation = slot.startupGeneration;
   slot.reconnectPending = false;
   // Cancel the pending backoff timer. Without this, a disconnect scheduled
   // for reconnection would fire its `attemptReconnect` callback after the
@@ -277,6 +278,10 @@ export async function stop(host: RegistryServerLifecycleHost, name: string): Pro
     } catch (err) {
       host.log.warn(`MCP server "${name}" error during stop close`, err);
     }
+    // Demand-wakes never move the generation; a later stop()/restart() does.
+    // That later call owns the slot now (a restart may already be connected),
+    // so this stop must not close its client or redo the teardown.
+    if (slot.startupGeneration !== generation) return;
     slot.state = 'disconnected';
   }
   slot.startupGeneration = (slot.startupGeneration ?? 0) + 1;

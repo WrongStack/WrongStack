@@ -114,6 +114,11 @@ export function handleChildExit(
   // scheduled a second, concurrent reconnect and made the loop abandon its
   // remaining attempts (it read the flipped 'disconnected' as a stop()).
   if (slot?.state !== 'connected') return;
+  // The listener is attached before the slot owns the client, so a superseded
+  // handshake's child (restart, or its own failed connect closing it) can exit
+  // while a replacement is live. A dying client has already left 'connected';
+  // the slot's own client still being connected means the exit is not its.
+  if (slot.client?.getState?.() === 'connected') return;
   const generation = slot.startupGeneration;
   const isCurrent = () => self.servers.get(name) === slot && slot.startupGeneration === generation;
   if (slot.lazy) {
@@ -137,8 +142,9 @@ export function handleChildExit(
 /** Handles SSE / streamable-http disconnect — same recovery as stdio child exit. */
 export function handleTransportDisconnect(self: MCPRegistryInternals, name: string): void {
   const slot = self.servers.get(name);
-  // Same live-connection guard as onChildExit.
+  // Same live-connection and owning-client guards as onChildExit.
   if (slot?.state !== 'connected') return;
+  if (slot.client?.getState?.() === 'connected') return;
   const generation = slot.startupGeneration;
   const isCurrent = () => self.servers.get(name) === slot && slot.startupGeneration === generation;
   if (slot.lazy) {

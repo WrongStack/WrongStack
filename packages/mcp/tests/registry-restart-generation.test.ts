@@ -168,4 +168,93 @@ describe('restart supersedes an in-flight connection', () => {
     expect(registry.health().find((h) => h.name === 'fixture-stop')?.alive).toBe(false);
     await registry.stopAll();
   });
+  it('F3082: a superseded handshake child exiting does not tear down the live replacement', async () => {
+    const old = gate();
+    const next = gate();
+    const events = new EventBus();
+    const exits: unknown[] = [];
+    events.on('mcp.server.disconnected', (e: { reason?: string }) => {
+      if (e?.reason !== 'stop') exits.push(e?.reason);
+    });
+    const registry = new MCPRegistry({
+      toolRegistry: new ToolRegistry(),
+      events,
+      idleTimeoutMs: 0,
+      log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as unknown as Logger,
+    });
+    type ClientState = { state: string; exitListeners: Set<(...a: unknown[]) => void> };
+    vi.spyOn(MCPClient.prototype, 'connect').mockImplementation(async function (this: MCPClient) {
+      const self = this as unknown as ClientState;
+      self.state = 'connecting';
+      if (this.opts.command === 'old') {
+        await old.wait();
+        // client-stdio's 'exit' handler: state first, then every exit
+        // listener synchronously, before connect() rejects.
+        self.state = 'disconnected';
+        for (const listener of self.exitListeners) listener(this.opts.name, 1, null);
+        throw new Error('superseded handshake died');
+      }
+      await next.wait();
+      self.state = 'connected';
+    });
+    const close = vi.spyOn(MCPClient.prototype, 'close').mockResolvedValue();
+    vi.spyOn(MCPClient.prototype, 'listTools').mockReturnValue([]);
+    vi.spyOn(MCPClient.prototype, 'getServerMetadata').mockReturnValue(undefined);
+    const cfg = { name: 'fixture', transport: 'stdio' as const, command: 'old' };
+    const startup = registry.start(cfg);
+    await old.ready;
+    const restarting = registry.restart('fixture', { ...cfg, command: 'next' });
+    await next.ready;
+    try {
+      next.release();
+      await restarting;
+      old.release();
+      await Promise.allSettled([startup]);
+      expect(registry.health()).toEqual([{ name: 'fixture', alive: true }]);
+      expect(exits).toEqual([]);
+      expect(close.mock.contexts.some((c) => (c as MCPClient).opts.command === 'next')).toBe(false);
+    } finally {
+      old.release();
+      next.release();
+      await Promise.allSettled([startup, restarting]);
+      await registry.stopAll();
+    }
+  });
+  it('F3083: a stop parked in close does not tear down a restart issued after it', async () => {
+    const closeGate = gate();
+    const registry = new MCPRegistry({
+      toolRegistry: new ToolRegistry(),
+      events: new EventBus(),
+      idleTimeoutMs: 0,
+      log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as unknown as Logger,
+    });
+    vi.spyOn(MCPClient.prototype, 'connect').mockImplementation(async function (this: MCPClient) {
+      (this as unknown as { state: string }).state = 'connected';
+    });
+    const close = vi.spyOn(MCPClient.prototype, 'close').mockImplementation(async function (
+      this: MCPClient,
+    ) {
+      if (this.opts.command === 'first') await closeGate.wait();
+      (this as unknown as { state: string }).state = 'disconnected';
+    });
+    vi.spyOn(MCPClient.prototype, 'listTools').mockReturnValue([]);
+    vi.spyOn(MCPClient.prototype, 'getServerMetadata').mockReturnValue(undefined);
+    const cfg = { name: 'fixture', transport: 'stdio' as const, command: 'first' };
+    await registry.start(cfg);
+    const stopping = registry.stop('fixture');
+    try {
+      await closeGate.ready;
+      await registry.restart('fixture', { ...cfg, command: 'second' });
+      closeGate.release();
+      await stopping;
+      expect(registry.health()).toEqual([{ name: 'fixture', alive: true }]);
+      expect(close.mock.contexts.some((c) => (c as MCPClient).opts.command === 'second')).toBe(
+        false,
+      );
+    } finally {
+      closeGate.release();
+      await Promise.allSettled([stopping]);
+      await registry.stopAll();
+    }
+  });
 });
