@@ -1,13 +1,16 @@
 import { getEventListeners } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ChildAgentRunner } from '../src/agent/child-runner.js';
 import { exportBundle } from '../src/library/bundle.js';
 import { LoomLibrary } from '../src/library/library.js';
 import { reviewPipeline } from '../src/library/trust.js';
 import { LoomScheduler } from '../src/triggers/scheduler.js';
+
+const childFixture = fileURLToPath(new URL('./fixtures/fake-wstack.mjs', import.meta.url));
 
 function isAlive(pid: number): boolean {
   try {
@@ -21,10 +24,9 @@ function isAlive(pid: number): boolean {
 describe('loom lifecycle & library closure regressions', () => {
   it('F30: ChildAgentRunner settles when the child exits before async onSpawn resolves', async () => {
     const workDir = mkdtempSync(join(tmpdir(), 'ws-loom-f30-'));
-    const fixture = resolve('packages/loom/tests/fixtures/fake-wstack.mjs');
     try {
       const runner = new ChildAgentRunner(
-        { command: process.execPath, prefix: [fixture] },
+        { command: process.execPath, prefix: [childFixture] },
         { ...process.env, FAKE_WSTACK_MODE: 'ok' },
       );
       const ac = new AbortController();
@@ -53,6 +55,68 @@ describe('loom lifecycle & library closure regressions', () => {
       } as never);
       expect(res.status).toBe('done');
       expect(getEventListeners(ac.signal, 'abort')).toHaveLength(0);
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it('F3080: ChildAgentRunner forwards each output line once when onSession is slow', async () => {
+    const workDir = mkdtempSync(join(tmpdir(), 'ws-loom-f3080-'));
+    const gate1 = join(workDir, 'gate1');
+    const gate2 = join(workDir, 'gate2');
+    try {
+      const runner = new ChildAgentRunner(
+        { command: process.execPath, prefix: [childFixture] },
+        {
+          ...process.env,
+          FAKE_WSTACK_MODE: 'gated',
+          FAKE_WSTACK_GATE1: gate1,
+          FAKE_WSTACK_GATE2: gate2,
+        },
+      );
+      const texts: string[] = [];
+      let lateForwarded: () => void = () => {};
+      const late = new Promise<void>((r) => {
+        lateForwarded = r;
+      });
+      const res = await runner.run({
+        runId: 'run-f3080',
+        node: 'slow-session',
+        attempt: 1,
+        cwd: workDir,
+        prompt: 'hi',
+        systemAppend: '',
+        tools: [],
+        allowSubagents: false,
+        files: {
+          output: join(workDir, 'slow-session.jsonl'),
+          system: join(workDir, 'slow-session.system.md'),
+          schema: join(workDir, 'slow-session.schema.json'),
+        },
+        signal: new AbortController().signal,
+        // The session journal append outlives a poll tick: the late line is
+        // written while it is pending, and it returns only after a later poll
+        // pass has already forwarded that line.
+        onSession: async () => {
+          writeFileSync(gate1, '');
+          await late;
+          setTimeout(() => writeFileSync(gate2, ''), 0);
+        },
+        onEvent: (event: Record<string, unknown>) => {
+          const content = event['content'] as Array<{ text?: string }> | undefined;
+          const text = String(event['type']) + (content?.[0]?.text ? `:${content[0].text}` : '');
+          texts.push(text);
+          if (text === 'assistant:late') lateForwarded();
+        },
+      } as never);
+      expect(res.status).toBe('done');
+      expect(texts).toEqual([
+        'init',
+        'assistant:early',
+        'assistant:late',
+        'assistant:working',
+        'result',
+      ]);
     } finally {
       rmSync(workDir, { recursive: true, force: true });
     }

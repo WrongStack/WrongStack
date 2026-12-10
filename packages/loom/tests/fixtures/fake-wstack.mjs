@@ -1,7 +1,7 @@
 // Stand-in for `wstack --output-format stream-json` used by child-runner tests.
 // Behaviour is chosen by FAKE_WSTACK_MODE; the argv and stdin it saw are echoed
 // back in the result so tests can assert on them.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const mode = process.env.FAKE_WSTACK_MODE ?? 'ok';
 const stdin = readFileSync(0, 'utf8');
@@ -22,6 +22,23 @@ if (mode === 'crash') {
 if (mode === 'hang') {
   setInterval(() => {}, 1000);
 } else {
+  if (mode === 'gated') {
+    // Ordering under the test's control: a late line once FAKE_WSTACK_GATE1
+    // exists, the result once FAKE_WSTACK_GATE2 exists.
+    const waitFor = (file) =>
+      new Promise((resolve) => {
+        const poll = setInterval(() => {
+          if (existsSync(file)) {
+            clearInterval(poll);
+            resolve();
+          }
+        }, 10);
+      });
+    emit({ type: 'assistant', content: [{ type: 'text', text: 'early' }] });
+    await waitFor(process.env.FAKE_WSTACK_GATE1);
+    emit({ type: 'assistant', content: [{ type: 'text', text: 'late' }] });
+    await waitFor(process.env.FAKE_WSTACK_GATE2);
+  }
   const schemaIndex = argv.indexOf('--json-schema');
   emit({ type: 'assistant', content: [{ type: 'text', text: 'working' }] });
   emit({

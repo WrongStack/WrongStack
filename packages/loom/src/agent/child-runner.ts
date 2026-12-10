@@ -103,7 +103,9 @@ export class ChildAgentRunner implements AgentRunner {
         }
       }
       for (const line of lines.slice(seen)) request.onEvent?.(line);
-      seen = lines.length;
+      // A pass suspended in onSession may resume after a later pass forwarded
+      // more lines; its shorter read must not move the cursor back.
+      seen = Math.max(seen, lines.length);
     };
     try {
       if (child.pid) await request.onSpawn?.(child.pid);

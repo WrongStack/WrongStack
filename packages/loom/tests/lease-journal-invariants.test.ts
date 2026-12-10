@@ -1,7 +1,7 @@
 import { promises as fsp } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LoomError } from '../src/errors.js';
 import { RunStore } from '../src/journal/run-store.js';
 import { acquireLease } from '../src/locks/pid-lease.js';
@@ -16,6 +16,27 @@ afterEach(async () => {
 });
 
 describe('loom lease ownership and journal corruption invariants', () => {
+  it('preserves a complete final event when appending its newline fails', async () => {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'loom-journal-repair-'));
+    dirs.push(dir);
+    const store = new RunStore(dir);
+    const runId = 'lr_20261210000000_abcdef';
+    await fsp.mkdir(store.runDir(runId));
+    const file = path.join(store.runDir(runId), 'events.jsonl');
+    const event = '{"seq":1,"type":"run.started"}';
+    await fsp.writeFile(file, event);
+
+    const failure = Object.assign(new Error('no space left'), { code: 'ENOSPC' });
+    const append = vi.spyOn(fsp, 'appendFile').mockRejectedValueOnce(failure);
+    try {
+      const observed = await store.repairTail(runId).catch((error: unknown) => error);
+      expect(await fsp.readFile(file, 'utf8')).toBe(event);
+      expect(observed).toBe(failure);
+    } finally {
+      append.mockRestore();
+    }
+  });
+
   it('fails closed on release when lease file is unwritten or replaced by a newer generation', async () => {
     const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'loom-lease-reg-'));
     dirs.push(dir);

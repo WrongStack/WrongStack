@@ -110,10 +110,11 @@ export class RunStore {
     const tail = text.slice(cut);
     try {
       JSON.parse(tail);
-      await fsp.appendFile(file, '\n', 'utf8');
     } catch {
       await fsp.truncate(file, Buffer.byteLength(text.slice(0, cut), 'utf8'));
+      return true;
     }
+    await fsp.appendFile(file, '\n', 'utf8');
     return true;
   }
 
