@@ -75,6 +75,18 @@ it('refuses shared git writes behind global options, wrappers and inline aliases
     'echo ok && git rebase main',
     'cd sub; "git" checkout -- file',
     'git --namespace ns update-ref HEAD abc',
+    'git config alias.st push',
+    'git branch -D main',
+    'git tag v1',
+    'git fetch origin',
+    'git p',
+    'gi"t" push',
+    'g\\it push',
+    'bash -c "git push"',
+    "pwsh -Command 'git -C . commit -m x'",
+    'eval "git reset --hard"',
+    'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.status GIT_CONFIG_VALUE_0=push git status',
+    'echo $(git push)',
   ];
   const reads = [
     'git status',
@@ -82,6 +94,11 @@ it('refuses shared git writes behind global options, wrappers and inline aliases
     'git -C packages diff HEAD~1',
     'git show HEAD:push',
     'gitk --all',
+    'git log --grep=push --oneline',
+    'git diff --stat -- packages/add.ts',
+    'git -c core.pager=cat show HEAD',
+    'git --version',
+    'bash -c "git status"',
   ];
   for (const line of writes) expect(isSharedGitWrite(line), line).toBe(true);
   for (const line of reads) expect(isSharedGitWrite(line), line).toBe(false);

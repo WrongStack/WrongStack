@@ -69,6 +69,7 @@ it.each(['standalone', 'with-team'])(
         transport: 'stdio',
         command: process.execPath,
         args: [script, mode],
+        permission: 'auto',
         requestTimeoutMs: mode === 'with-team' ? 1_805_000 : 60_000,
       });
       expect(detectAgora(registry, {})).toBe('agora-mesh');
@@ -163,4 +164,34 @@ it('refuses to drive a mesh server the user set to confirm each call', async () 
   );
   await expect(mesh.call('inbox', {}, AbortSignal.timeout(1_000))).rejects.toThrow('confirmation');
   expect(ensureConnected).not.toHaveBeenCalled();
+});
+
+it('treats an unset permission as confirm unless Agora launched the process', async () => {
+  const meshWith = (env: NodeJS.ProcessEnv) => {
+    const ensureConnected = vi.fn(async () => {
+      throw new Error('connected');
+    });
+    const mesh = new AgoraMesh(
+      {
+        describe: () => [],
+        describeTools: () => [],
+        ensureConnected,
+        getHostToolPolicy: () => ({ permission: undefined, requestTimeoutMs: undefined }),
+      } as unknown as ConstructorParameters<typeof AgoraMesh>[0],
+      {
+        serverName: 'agora-mesh',
+        cursor: { get: () => undefined, set: async () => {} },
+        onMessage() {},
+        env,
+      },
+    );
+    return { mesh, ensureConnected };
+  };
+  const signal = AbortSignal.timeout(1_000);
+  const plain = meshWith({});
+  await expect(plain.mesh.call('inbox', {}, signal)).rejects.toThrow('permission auto');
+  expect(plain.ensureConnected).not.toHaveBeenCalled();
+  const launched = meshWith({ AGORA_NODE: '1' });
+  await expect(launched.mesh.call('inbox', {}, signal)).rejects.toThrow('connected');
+  expect(launched.ensureConnected).toHaveBeenCalledOnce();
 });

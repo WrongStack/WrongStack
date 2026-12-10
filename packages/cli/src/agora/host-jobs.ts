@@ -9,32 +9,39 @@ const cargo = /\bcargo(?:\.exe)?\s+(?:build|test|check|bench|clippy|run|nextest)
 const browser = /\b(?:playwright\s+test|cypress\s+run|test:e2e)\b/i;
 const perf =
   /\b(?:cargo\s+bench|hyperfine|(?:bun|npm|pnpm|yarn)\s+(?:run\s+)?(?:benchmark|bench))\b/i;
-/** Git subcommands that write the shared checkout, its index or its refs. */
-const SHARED_GIT_WRITES = new Set([
-  'add',
-  'am',
-  'apply',
-  'checkout',
-  'cherry-pick',
-  'clean',
-  'commit',
-  'commit-tree',
-  'merge',
-  'mv',
-  'pull',
-  'push',
-  'read-tree',
-  'rebase',
-  'reset',
-  'restore',
-  'revert',
-  'rm',
-  'stash',
-  'switch',
-  'symbolic-ref',
-  'update-index',
-  'update-ref',
-  'worktree',
+/**
+ * Git subcommands that only read. Under Agora every other subcommand is
+ * refused, including names Git does not ship: those may be aliases from the
+ * user's config, which can expand to any write. Built-in names cannot be
+ * shadowed by an alias, so this list is safe against them.
+ */
+const READ_ONLY_GIT = new Set([
+  'blame',
+  'cat-file',
+  'check-ignore',
+  'count-objects',
+  'describe',
+  'diff',
+  'diff-files',
+  'diff-index',
+  'diff-tree',
+  'for-each-ref',
+  'grep',
+  'help',
+  'log',
+  'ls-files',
+  'ls-remote',
+  'ls-tree',
+  'merge-base',
+  'name-rev',
+  'rev-list',
+  'rev-parse',
+  'shortlog',
+  'show',
+  'show-ref',
+  'status',
+  'version',
+  'whatchanged',
 ]);
 /** Global options that take their value as the next token. */
 const GIT_OPTS_WITH_VALUE = new Set([
@@ -48,39 +55,100 @@ const GIT_OPTS_WITH_VALUE = new Set([
   '--exec-path',
   '--list-cmds',
 ]);
+/** Fail-closed backstop: the pattern this guard used before the tokenizer, kept as is. */
+const RAW_GIT_WRITE =
+  /\bgit(?:\.exe)?\s+(?:(?:-[Cc]\s+\S+)\s+)*(?:add|commit(?:-tree)?|push|stash|worktree|clean|reset|revert|checkout|switch|update-index|read-tree)\b/i;
 
-function shellWords(segment: string): string[] {
-  const words: string[] = [];
-  for (const match of segment.matchAll(/"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+)/g)) {
-    words.push((match[1] ?? match[2] ?? match[3] ?? '').replace(/\\(.)/g, '$1'));
-  }
-  return words;
+interface Word {
+  text: string;
+  /** Some part of the word was quoted, so it may hold a whole nested command. */
+  quoted: boolean;
 }
 
 /**
- * True when a shell line runs a git write against the shared folder. Each
- * command segment is tokenized, every git global option is skipped (`-C dir`,
- * `-c k=v`, `--git-dir=…`, `--no-pager`, …) before the subcommand is read, and
- * an inline `alias.*` definition is refused outright since it can name any
- * subcommand. A regex over the raw line missed options it did not list.
+ * POSIX-style words: adjacent quoted and unquoted fragments join (`gi"t"` is
+ * `git`), backslash escapes outside single quotes, and command separators end
+ * the current word and segment.
  */
-export function isSharedGitWrite(line: string): boolean {
-  for (const segment of line.split(/[;&|\n()`]|\$\(/)) {
-    const words = shellWords(segment);
-    let i = words.findIndex((word) => /(?:^|[\\/])git(?:\.exe)?$/i.test(word));
-    if (i < 0) continue;
-    for (i += 1; i < words.length; i += 1) {
-      const word = words[i] as string;
-      if (!word.startsWith('-')) break;
-      const [flag, inline] = word.split('=', 2) as [string, string | undefined];
-      const value = inline ?? (GIT_OPTS_WITH_VALUE.has(flag) ? words[i + 1] : undefined);
-      if ((flag === '-c' || flag === '--config-env') && /^alias\./i.test(value ?? '')) return true;
-      if (inline === undefined && GIT_OPTS_WITH_VALUE.has(flag)) i += 1;
+function shellSegments(line: string): Word[][] {
+  const segments: Word[][] = [[]];
+  let text = '';
+  let quoted = false;
+  let started = false;
+  let quote: '"' | "'" | null = null;
+  const end = () => {
+    if (started) segments.at(-1)?.push({ text, quoted });
+    text = '';
+    quoted = false;
+    started = false;
+  };
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i] as string;
+    if (quote) {
+      if (ch === quote) quote = null;
+      else if (ch === '\\' && quote === '"' && i + 1 < line.length) text += line[++i];
+      else text += ch;
+      continue;
     }
-    const sub = words[i]?.toLowerCase();
-    if (sub && SHARED_GIT_WRITES.has(sub)) return true;
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      quoted = true;
+      started = true;
+    } else if (ch === '\\' && i + 1 < line.length) {
+      text += line[++i];
+      started = true;
+    } else if (/\s/.test(ch)) end();
+    else if (/[;&|\n()`]/.test(ch) || (ch === '$' && line[i + 1] === '(')) {
+      end();
+      segments.push([]);
+    } else {
+      text += ch;
+      started = true;
+    }
+  }
+  end();
+  return segments;
+}
+
+/**
+ * True when a shell line may run a git write against the shared folder. Each
+ * segment is tokenized, git global options are skipped before the subcommand
+ * is read, and only read-only subcommands pass. Config injected through
+ * `GIT_CONFIG_*` refuses the command, quoted words (a `bash -c`, `eval` or
+ * `pwsh -Command` body) are scanned as commands themselves, and the raw line
+ * still passes through the old pattern so the tokenizer can only add refusals.
+ * This steers agents to `agora_work`; it is not a sandbox for the shell tool.
+ */
+export function isSharedGitWrite(line: string, depth = 0): boolean {
+  if (RAW_GIT_WRITE.test(line)) return true;
+  for (const words of shellSegments(line)) {
+    if (
+      depth < 4 &&
+      words.some(
+        (word) => word.quoted && /\s/.test(word.text) && isSharedGitWrite(word.text, depth + 1),
+      )
+    ) {
+      return true;
+    }
+    let i = words.findIndex((word) => /(?:^|[\\/])git(?:\.exe)?$/i.test(word.text));
+    if (i < 0) continue;
+    if (words.slice(0, i).some((word) => /^GIT_CONFIG(?:_|=)/i.test(word.text))) return true;
+    for (i += 1; i < words.length; i += 1) {
+      const word = (words[i] as Word).text;
+      if (!word.startsWith('-')) break;
+      if (!word.startsWith('--') && word.length > 2 && /^-[Cc]/.test(word)) continue; // -Cdir
+      if (inlineValueFlag(word)) continue;
+      if (GIT_OPTS_WITH_VALUE.has(word)) i += 1;
+    }
+    const sub = words[i]?.text.toLowerCase();
+    if (sub !== undefined && !READ_ONLY_GIT.has(sub)) return true;
   }
   return false;
+}
+
+function inlineValueFlag(word: string): boolean {
+  const eq = word.indexOf('=');
+  return eq > 0 && GIT_OPTS_WITH_VALUE.has(word.slice(0, eq));
 }
 
 export function agoraTargetDir(runKey: string): string {
@@ -116,7 +184,7 @@ export function coordinateAgoraJob(
 ): Tool {
   const classify = (input: unknown) => {
     const { lines } = shellCommandLinesFromInput(input);
-    if (lines.some(isSharedGitWrite)) {
+    if (lines.some((line) => isSharedGitWrite(line))) {
       throw new Error(
         'Use agora_work for shared-folder mutations; raw Git writes are not supported.',
       );

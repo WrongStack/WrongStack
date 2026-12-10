@@ -40,6 +40,8 @@ interface Options {
   onMessage(message: InboxMessage): void;
   leaderId?(): string | undefined;
   waitTimeoutMs?: number;
+  /** Launch environment, read for Agora's `AGORA_*` metadata; defaults to `process.env`. */
+  env?: NodeJS.ProcessEnv;
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -106,11 +108,18 @@ export class AgoraMesh {
     if (!policy || policy.permission === 'deny') {
       throw new Error('Agora mesh is not configured or is denied.');
     }
-    // The host polls and messages the mesh without a prompt; a server the user
-    // set to confirm each call must not be driven around that choice.
-    if (policy.permission === 'confirm') {
+    // The host polls and messages the mesh without a prompt, so it needs the
+    // same consent an unprompted MCP call does: `auto`. An unset permission is
+    // `confirm` for every other MCP tool; it is accepted here only when Agora
+    // itself launched this process (its `AGORA_*` metadata), since the control
+    // plane supplied the server. An explicit `confirm` is never driven around.
+    const env = this.options.env ?? process.env;
+    const launchedByAgora = Object.keys(env).some((key) => key.startsWith('AGORA_'));
+    const permitted =
+      policy.permission === 'auto' || (policy.permission === undefined && launchedByAgora);
+    if (!permitted) {
       throw new Error(
-        'Agora mesh server requires confirmation per call; set its permission to auto to enable the integration.',
+        'Agora mesh calls run unprompted, so the server needs permission auto; with confirm (the default) they would bypass confirmation.',
       );
     }
     const client = await this.registry.ensureConnected(serverName);
