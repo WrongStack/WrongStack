@@ -597,6 +597,11 @@ async function stop(_reason: string): Promise<void> {
   });
   watcher = undefined;
   await flushJournals().catch(() => {});
+  if (sqliteStore) {
+    const sqlite = await sqliteStore.catch(() => undefined);
+    sqliteStore = undefined;
+    sqlite?.close();
+  }
   metricsStore?.close();
   metricsStore = undefined;
   if (process.platform !== 'win32') await fsp.rm(endpoint, { force: true }).catch(() => {});
@@ -680,6 +685,12 @@ void (async () => {
     },
   })
     .then((value) => {
+      if (stopping) {
+        void value.close().catch((error) => {
+          watcherLastError = error instanceof Error ? error.message : String(error);
+        });
+        return;
+      }
       watcher = value;
       for (const hint of pendingMutationHints.splice(0)) value.noteToolMutation(hint);
       watcherLastError = undefined;

@@ -171,6 +171,7 @@ export class ChronicleProjectServerClient {
   private info: ChronicleProjectServerInfo | null = null;
   private buffer = '';
   private connecting: Promise<void> | null = null;
+  private connectingSpawnIfMissing = false;
   private connectResolve: (() => void) | null = null;
   private connectReject: ((error: unknown) => void) | null = null;
   /** Bumped by close(); an election started before it stops retrying. */
@@ -249,14 +250,29 @@ export class ChronicleProjectServerClient {
 
   private async ensureConnected(spawnIfMissing: boolean): Promise<void> {
     if (this.socket && !this.socket.destroyed && this.info) return;
-    if (this.connecting) return this.connecting;
+    if (this.connecting) {
+      if (!spawnIfMissing || this.connectingSpawnIfMissing) return this.connecting;
+      const generation = this.closeGeneration;
+      try {
+        await this.connecting;
+        if (this.socket && !this.socket.destroyed && this.info) return;
+      } catch (error) {
+        if (generation !== this.closeGeneration) throw error;
+      }
+      if (generation !== this.closeGeneration) {
+        throw new Error('Chronicle project server connection closed');
+      }
+      return this.ensureConnected(true);
+    }
     if (!isChronicleProjectServerAvailable()) {
       throw new Error(
         'Built Chronicle project server is unavailable. Build @wrongstack/core or use the inline journal.',
       );
     }
+    this.connectingSpawnIfMissing = spawnIfMissing;
     this.connecting = this.connectWithElection(spawnIfMissing).finally(() => {
       this.connecting = null;
+      this.connectingSpawnIfMissing = false;
     });
     return this.connecting;
   }

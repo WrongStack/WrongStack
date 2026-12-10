@@ -35,11 +35,11 @@
       "relativeImports": 5
     },
     "packages/chronicle/src/project-server-client.ts": {
-      "lines": 717,
+      "lines": 733,
       "relativeImports": 6
     },
     "packages/chronicle/src/project-server.ts": {
-      "lines": 713,
+      "lines": 724,
       "relativeImports": 17
     },
     "packages/cli/src/goal-host.ts": {

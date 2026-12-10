@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T16:35:03.706Z",
+  "generatedAt": "2026-12-10T16:37:39.124Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6962,
-    "testFiles": 6914,
-    "sourceLines": 1441597,
+    "testFiles": 6916,
+    "sourceLines": 1441624,
     "workspaceEdges": 273,
     "moduleEdges": 20634,
     "nonCommandSlashImports": 0,
@@ -208,7 +208,7 @@
       "name": "@wrongstack/chronicle",
       "dir": "packages/chronicle",
       "sourceFiles": 54,
-      "testFiles": 70,
+      "testFiles": 72,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -224,7 +224,7 @@
         {
           "path": "packages/chronicle/tsconfig.test.json",
           "error": null,
-          "testFiles": 70
+          "testFiles": 72
         }
       ]
     },
@@ -6051,6 +6051,12 @@
         ]
       },
       {
+        "file": "packages/chronicle/tests/project-server-client-connect-coalesce.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/chronicle/tests/project-server-client-entrypoint-transient.test.ts",
         "projects": [
           "root-node"
@@ -6070,6 +6076,12 @@
       },
       {
         "file": "packages/chronicle/tests/project-server-dispatch-subday.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/chronicle/tests/project-server-stop-cleanup.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44322,12 +44334,12 @@
     },
     {
       "file": "packages/chronicle/src/project-server-client.ts",
-      "lines": 717,
+      "lines": 733,
       "relativeImports": 6
     },
     {
       "file": "packages/chronicle/src/project-server.ts",
-      "lines": 713,
+      "lines": 724,
       "relativeImports": 17
     },
     {
