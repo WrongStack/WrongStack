@@ -38,6 +38,8 @@ class FakeKanban implements KanbanPort {
   reserveQueries: unknown[] = [];
   keepLease = true;
   heartbeatThrows = false;
+  /** The board is unreachable for settlement (complete/fail) too. */
+  settleThrows = false;
   completed: { taskId: string; summary: string; url: string }[] = [];
   failed: { taskId: string; error: string }[] = [];
   notes: { taskId: string; text: string }[] = [];
@@ -70,6 +72,7 @@ class FakeKanban implements KanbanPort {
     _s: string,
     r: { summary: string; evidence: { url: string } },
   ): Promise<void> {
+    if (this.settleThrows) throw new Error('kanban daemon unreachable');
     this.completed.push({ taskId: claim.taskId, summary: r.summary, url: r.evidence.url });
   }
   async fail(claim: KanbanClaim, _s: string, f: { error: string }): Promise<void> {
@@ -201,6 +204,25 @@ describe('Kanban queue', () => {
     expect(settled).toEqual([{ runId, status: 'lease-lost' }]);
     expect(notices.join('\n')).toMatch(/Lost the Kanban lease/);
     expect((await box.runs.readMeta(runId as string)).status).toBe('cancelled');
+  });
+
+  it('keeps a finished run\'s claim for a later settle when the board is unreachable and the lease expired', async () => {
+    await box.library.save('pipeline', 'project', 'work', QUEUE_PIPELINE);
+    const { kanban, engine, queue, state } = queueSetup(0);
+    kanban.queue.push(task('t1'));
+    const { pipeline } = await box.library.loadPipeline('project:work');
+    // A 1 ms lease has already expired by the time the run finishes.
+    const [runId] = await queue.fill('k', 'project:work', pipeline, { leaseTtlMs: 1 });
+    await engine.drive(runId as string, new AbortController().signal);
+    // The board is unreachable while settling: the claim must stay, expired lease or not.
+    kanban.settleThrows = true;
+    expect(await queue.settle()).toEqual([]);
+    expect((await state.load()).claims.map((c) => c.runId)).toEqual([runId]);
+    // The board recovered: the next tick settles the task with the run as evidence.
+    kanban.settleThrows = false;
+    expect(await queue.settle()).toEqual([{ runId, status: 'success' }]);
+    expect(kanban.completed.map((c) => c.taskId)).toEqual(['t1']);
+    expect((await state.load()).claims).toEqual([]);
   });
 
   it('fails the claimed task when the run cannot be created', async () => {

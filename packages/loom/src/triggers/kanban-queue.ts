@@ -107,9 +107,11 @@ export class KanbanQueue {
           meta?.error?.message,
           meta?.totals?.costUsd,
         );
-        // The board was unreachable: keep the claim and settle on a later tick
-        // while the lease is still ours (after it, the task was recovered).
-        if (!reported && Date.parse(record.claim.leaseExpiresAt) > this.now()) {
+        // The board was unreachable: keep the claim and settle on a later tick.
+        // An expired lease does not change that: the run is already terminal,
+        // so it is never re-claimed, and dropping the claim here means the
+        // task never gets its outcome even once the board recovers.
+        if (!reported) {
           keep.push(record);
           continue;
         }
