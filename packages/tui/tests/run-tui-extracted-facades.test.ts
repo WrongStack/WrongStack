@@ -57,7 +57,11 @@ describe('extracted runTui facades', () => {
   });
 
   it('mounts Ink, wires terminal listeners, and reports render failures', () => {
-    const instance = { unmount: vi.fn(), waitUntilExit: vi.fn(async () => undefined) };
+    const instance = {
+      clear: vi.fn(),
+      unmount: vi.fn(),
+      waitUntilExit: vi.fn(async () => undefined),
+    };
     mocks.render.mockReturnValueOnce(instance);
     const stdin = { on: vi.fn() };
     const stdout = {
@@ -86,9 +90,11 @@ describe('extracted runTui facades', () => {
     // A resize that changed no cell is not repainted by Ink, so it must not erase.
     onResize?.();
     expect(stdout.write).not.toHaveBeenCalledWith('\x1b[J');
+    expect(instance.clear).not.toHaveBeenCalled();
     stdout.columns = 100;
     onResize?.();
     expect(stdout.write).toHaveBeenCalledWith('\x1b[J');
+    expect(instance.clear).toHaveBeenCalledOnce();
     mounted?.detachResize();
     expect(stdout.off).toHaveBeenCalledWith('resize', onResize);
 

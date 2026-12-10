@@ -10,6 +10,7 @@
  * frame is exactly what a terminal of that size would show.
  */
 import { EventEmitter } from 'node:events';
+import { stripVTControlCharacters } from 'node:util';
 import { render } from 'ink';
 import type { ReactElement } from 'react';
 
@@ -22,8 +23,10 @@ class FakeStdout extends EventEmitter {
   ) {
     super();
   }
-  write(chunk: string): boolean {
-    this.frames.push(chunk);
+  write(chunk: string, callback?: () => void): boolean {
+    // Ink uses an empty write with a callback as an output flush barrier.
+    if (chunk !== '' || !callback) this.frames.push(chunk);
+    callback?.();
     return true;
   }
 }
@@ -50,16 +53,15 @@ class FakeStdin extends EventEmitter {
 /** Let Ink flush renders, layout effects, and follow-up commits. */
 export const settle = (ms = 40): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Strip ANSI colors/links so assertions read plain text. */
-export const cleanFrame = (frame: string): string =>
-  // eslint-disable-next-line no-control-regex
-  frame.replace(/\x1b\[[0-9;]*[A-Za-z]|\x1b\]8;[^\x07]*?(?:\x07|\x1b\\)/g, '');
+/** Strip terminal controls so assertions read plain text. */
+export const cleanFrame = stripVTControlCharacters;
 
 export interface RealTtyView {
   /** Latest full frame (ANSI stripped). */
   lastFrame(): string;
   /** Latest frame split into lines (ANSI stripped). */
   lines(): string[];
+  waitUntilRenderFlush(): Promise<void>;
   rerender(element: ReactElement): void;
   /** Change the fake terminal size and emit 'resize' like a real TTY. */
   resize(columns: number, rows: number): void;
@@ -87,9 +89,18 @@ export function renderRealTty(
     exitOnCtrlC: false,
     patchConsole: false,
   });
+  const lastFrame = () => {
+    for (let index = stdout.frames.length - 1; index >= 0; index--) {
+      const raw = stdout.frames[index]!;
+      const frame = cleanFrame(raw);
+      if (frame !== '' || raw === '') return frame;
+    }
+    return '';
+  };
   return {
-    lastFrame: () => cleanFrame(stdout.frames.at(-1) ?? ''),
-    lines: () => cleanFrame(stdout.frames.at(-1) ?? '').split('\n'),
+    lastFrame,
+    lines: () => lastFrame().split('\n'),
+    waitUntilRenderFlush: () => instance.waitUntilRenderFlush(),
     rerender: (next) => instance.rerender(next),
     resize: (columns, rows) => {
       stdout.columns = columns;

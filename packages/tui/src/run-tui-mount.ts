@@ -97,11 +97,13 @@ export function mountInkApp(deps: {
         // \x1b[J = erase from cursor to end of screen. Does NOT touch
         // anything above the cursor, so committed Static history in
         // scrollback is preserved. Ink's useStdout subscriber will
-        // immediately re-render the live region at the new width.
+        // immediately re-render the live region at the new size.
         // Do NOT prefix with \x1b[H: homing to (0,0) erases the visible
         // committed output and repositions the live region (input + status
         // bar) at the top of the viewport instead of the bottom.
         deps.stdout.write('\x1b[J');
+        // Ink otherwise skips painting when the resized frame has the same text.
+        instance.clear();
       } catch {
         // stdout might be detached mid-shutdown — ignore.
       }

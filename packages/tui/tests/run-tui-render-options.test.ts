@@ -1,8 +1,57 @@
+import { PassThrough } from 'node:stream';
 import { tuiStreamFlushMs } from '@wrongstack/core/utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { tuiRenderMaxFps, tuiRenderOptions } from '../src/run-tui-mount.js';
+import { type Instance, type RenderOptions, Text } from 'ink';
+import { createElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mountInkApp, tuiRenderMaxFps, tuiRenderOptions } from '../src/run-tui-mount.js';
 
 const ENV_KEYS = ['WRONGSTACK_PERF_PROFILE', 'WSTACK_PERF_PROFILE', 'WRONGSTACK_TUI_INCREMENTAL'];
+
+vi.mock('ink', async (importOriginal) => {
+  const ink = await importOriginal<typeof import('ink')>();
+  return {
+    ...ink,
+    render: (node: Parameters<typeof ink.render>[0], options: RenderOptions) =>
+      ink.render(node, { ...options, patchConsole: false }),
+  };
+});
+
+it('repaints unchanged text after clearing a resized terminal', async () => {
+  const stdout = Object.assign(new PassThrough(), { isTTY: true, columns: 60, rows: 24 });
+  const stdin = Object.assign(new PassThrough(), { isTTY: true });
+  let output = '';
+  stdout.on('data', (data) => {
+    output += String(data);
+  });
+  const mounted = mountInkApp({
+    appElement: createElement(Text, null, 'Resize frame'),
+    stdout: stdout as unknown as NodeJS.WriteStream,
+    inkStdin: stdin as unknown as NodeJS.ReadStream,
+    onRawCtrlC() {},
+    onStartupFailure(error) {
+      throw error;
+    },
+  });
+  expect(mounted).not.toBeNull();
+  const instance = mounted!.instance as Instance;
+  try {
+    await instance.waitUntilRenderFlush();
+    expect(output).toContain('Resize frame');
+    output = '';
+
+    stdout.columns = 80;
+    stdout.emit('resize');
+    await instance.waitUntilRenderFlush();
+
+    const eraseAt = output.indexOf('\x1b[J');
+    expect(eraseAt).toBeGreaterThanOrEqual(0);
+    expect(output.slice(eraseAt)).toContain('Resize frame');
+  } finally {
+    mounted!.detachResize();
+    instance.unmount();
+    await instance.waitUntilExit();
+  }
+});
 
 describe('TUI render pacing', () => {
   const saved = new Map<string, string | undefined>();

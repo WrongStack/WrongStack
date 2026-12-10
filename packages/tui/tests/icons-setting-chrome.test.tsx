@@ -40,7 +40,7 @@ async function renderChrome(env: Record<string, string | undefined>): Promise<Ch
   const { StatusBar } = await import('../src/components/status-bar.js');
   const { Input } = await import('../src/components/input.js');
   const { ConfirmPrompt } = await import('../src/components/confirm-prompt.js');
-  const { renderRealTty, settle } = await import('./helpers/real-tty.js');
+  const { renderRealTty } = await import('./helpers/real-tty.js');
 
   const bar = renderRealTty(React.createElement(StatusBar, STATUS_PROPS), { columns: 140 });
   const input = renderRealTty(
@@ -61,22 +61,39 @@ async function renderChrome(env: Record<string, string | undefined>): Promise<Ch
     }),
     { columns: 100, rows: 30 },
   );
-  await settle();
-  const frames: ChromeFrames = {
-    statusBar: bar.lastFrame(),
-    inputBox: input.lastFrame(),
-    permissionPrompt: prompt.lastFrame(),
-    raw: [...bar.stdout.frames, ...input.stdout.frames, ...prompt.stdout.frames].join(''),
-  };
-  bar.unmount();
-  input.unmount();
-  prompt.unmount();
-  return frames;
+  try {
+    await Promise.all([bar, input, prompt].map((view) => view.waitUntilRenderFlush()));
+    return {
+      statusBar: bar.lastFrame(),
+      inputBox: input.lastFrame(),
+      permissionPrompt: prompt.lastFrame(),
+      raw: [...bar.stdout.frames, ...input.stdout.frames, ...prompt.stdout.frames].join(''),
+    };
+  } finally {
+    bar.unmount();
+    input.unmount();
+    prompt.unmount();
+  }
 }
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetModules();
+});
+
+it('keeps the visible frame when a terminal mode sequence follows it', async () => {
+  const { createElement } = await import('react');
+  const { Text } = await import('ink');
+  const { renderRealTty } = await import('./helpers/real-tty.js');
+  const view = renderRealTty(createElement(Text, null, 'visible frame'));
+  try {
+    expect(view.lastFrame()).toBe('visible frame');
+    view.stdout.write('\x1b[?2004h');
+    expect(view.lastFrame()).toBe('visible frame');
+    expect(view.lines()).toEqual(['visible frame']);
+  } finally {
+    view.unmount();
+  }
 });
 
 describe('icons setting — status bar and input box', () => {
