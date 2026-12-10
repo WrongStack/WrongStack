@@ -180,7 +180,8 @@ These two suites assert the decision layer. The browser renderer and transport
 also have an automated check:
 
 ```sh
-bun run --filter @wrongstack/tui test:browser-terminal
+cd packages/tui
+bun run test:browser-terminal
 ```
 
 This starts headless Chromium with the repository's installed xterm.js, paints
@@ -196,8 +197,9 @@ The component harness uses an injected TTY stream. The full-App scenario in
 WebUI terminal transport and server handler, with the same Unicode 11 add-on
 as WebUI. It runs production `runTui()` in a real `node-pty` terminal, with real
 attachment storage and a restored transcript. The PTY starts the fixture App
-directly and the agent responses are deterministic. CI runs these scenarios
-through `test:browser-terminal`.
+directly with Bun and the agent responses are deterministic. Node hosts the
+Vitest runner so `node-pty` can keep its Linux PTY open. CI runs these scenarios
+through `test:browser-terminal` from the TUI package directory.
 
 The full-App scenario covers:
 

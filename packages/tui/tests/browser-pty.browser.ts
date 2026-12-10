@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Browser, chromium } from '@playwright/test';
+import { transformSync } from 'esbuild';
 import { spawn } from 'node-pty';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { type WebSocket, WebSocketServer } from 'ws';
@@ -16,16 +17,12 @@ const requireWebui = createRequire(new URL('../../webui/package.json', import.me
 const xtermJs = readFileSync(requireWebui.resolve('@xterm/xterm/lib/xterm.js'));
 const xtermCss = readFileSync(requireWebui.resolve('@xterm/xterm/css/xterm.css'));
 const unicodeAddon = readFileSync(requireWebui.resolve('@xterm/addon-unicode11'));
-const bun = (
-  globalThis as typeof globalThis & {
-    Bun: {
-      Transpiler: new (options: { loader: 'ts' }) => { transformSync(source: string): string };
-    };
-  }
-).Bun;
-const transportJs = new bun.Transpiler({ loader: 'ts' }).transformSync(
+// On Linux, the node-pty child can receive SIGHUP before startup under a Bun host.
+// Run the tests on Node and keep the full WrongStack app under Bun in the PTY.
+const transportJs = transformSync(
   readFileSync(new URL('../../webui/src/lib/terminal-transport.ts', import.meta.url), 'utf8'),
-);
+  { loader: 'ts' },
+).code;
 
 interface TerminalClient {
   terminal: {
@@ -360,15 +357,17 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         await menuScreen().toContain('[Panels]');
         await terminalScreen.screenshot({ path: join(root, 'help-panels.png') });
         await page.keyboard.press('Escape');
-        await menuScreen().toContain('? help');
+        await menuScreen().toContain('? shortcuts · / commands · /panels panels');
         await page.keyboard.type('/');
         await menuScreen().toMatch(/Commands[\s\S]*Common[\s\S]*model/);
         await terminalScreen.screenshot({ path: join(root, 'command-menu.png') });
         await page.keyboard.type('preferences');
         await menuScreen().toMatch(/Commands \/preferences \(1\/1\)[\s\S]*settings/);
         await page.keyboard.press('Enter');
-        await menuScreen().toContain('↑↓ field');
+        await menuScreen().toMatch(/Settings \/ Selection[\s\S]*↑↓ field/);
         await terminalScreen.screenshot({ path: join(root, 'settings.png') });
+        await page.keyboard.press('Tab');
+        await menuScreen().toContain('Settings / Prompt files');
         await page.keyboard.press('Tab');
         await menuScreen().toMatch(/Settings \/ Autonomy[\s\S]*Auto-proceed delay/);
         // Fixed-height grouped list: the next section fills the rest of the box.
@@ -387,9 +386,10 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         await menuScreen().toMatch(/Search: connect[\s\S]*Connections/);
         await terminalScreen.screenshot({ path: join(root, 'panels-search.png') });
         await page.keyboard.press('Escape');
-        await menuScreen().toContain('Type a panel name or shortcut');
+        await menuScreen().toMatch(/Panels[\s\S]*Workspace[\s\S]*Esc close/);
+        await menuScreen().not.toContain('Search: connect');
         await page.keyboard.press('Escape');
-        await menuScreen().not.toContain('Type a panel name or shortcut');
+        await menuScreen().not.toContain('Enter open · Esc close');
         checked('the opening screen, grouped help and slash menu expose everyday actions first');
       }
       const waitForComposerGrid = async (cols: number, rows: number, expanded = false) => {
@@ -408,7 +408,7 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
               const statusline = lines[rows - 1]?.slice(0, mainCols) ?? '';
               return {
                 footer:
-                  footer.includes('[Text]') && (cols !== 30 || footer.includes('/ cmds · ? help')),
+                  footer.includes('[Text]') && (cols !== 30 || footer.includes('? help · / cmds')),
                 composerEdge,
                 sidebarVisible,
                 statusline: /\b(?:Context|ctx)\b/.test(statusline),

@@ -423,7 +423,9 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
 
       - name: Test (TUI through Chromium and a real PTY)
-        run: bun run --filter @wrongstack/tui test:browser-terminal
+        # The workspace filter substitutes Bun for Node, but node-pty needs a Node host here.
+        working-directory: packages/tui
+        run: bun run test:browser-terminal
 
       # vector-memory's headline capability is local ONNX embeddings via
       # @huggingface/transformers. Its integration test is gated behind
