@@ -1,0 +1,198 @@
+import { MCP_CONSTANTS, type MCPRegistry } from '@wrongstack/mcp';
+
+export type AgoraCursorValue = string | number;
+const maxWaitMs = 30 * 60 * 1000;
+const minWaitSeconds = 5;
+const signature = ['workspace_status', 'inbox', 'inbox_wait', 'send_message'];
+type Registry = Pick<
+  MCPRegistry,
+  'describe' | 'describeTools' | 'ensureConnected' | 'getHostToolPolicy'
+>;
+
+export function detectAgora(
+  registry: Pick<Registry, 'describe' | 'describeTools'>,
+  env = process.env,
+) {
+  const servers = registry.describe().filter((server) => server.enabled);
+  const pinned = env.AGORA_MESH_SERVER;
+  if (pinned) return servers.find((server) => server.name === pinned)?.name ?? pinned;
+  if (servers.some((server) => server.name === 'agora-mesh')) return 'agora-mesh';
+  const present = Object.keys(env).some((key) => key.startsWith('AGORA_'));
+  return (
+    servers.find(({ name }) => {
+      const tools = registry.describeTools(name);
+      return (
+        (present && name === 'agora') ||
+        signature.every((tool) => tools?.some((entry) => entry.name === tool))
+      );
+    })?.name ?? (present ? 'agora-mesh' : undefined)
+  );
+}
+
+interface InboxMessage {
+  id: AgoraCursorValue;
+  sender?: Record<string, unknown> | undefined;
+  text?: string | undefined;
+}
+
+interface Options {
+  serverName: string;
+  cursor: {
+    get(): AgoraCursorValue | undefined;
+    set(cursor: AgoraCursorValue): Promise<void>;
+  };
+  onMessage(message: InboxMessage): void;
+  leaderId?(): string | undefined;
+  waitTimeoutMs?: number;
+}
+
+function record(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : undefined;
+}
+
+function payload(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  const text = value.map(record).find((item) => item?.type === 'text')?.text;
+  if (typeof text !== 'string') return value;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+export class AgoraMesh {
+  private consumeTail = Promise.resolve();
+  private readonly waitMs: number;
+
+  constructor(
+    private readonly registry: Registry,
+    private readonly options: Options,
+  ) {
+    this.waitMs = Math.max(1, Math.min(options.waitTimeoutMs ?? maxWaitMs, maxWaitMs));
+  }
+
+  async start(signal: AbortSignal): Promise<{ phase: 'ready' }> {
+    await this.call('workspace_status', {}, signal);
+    // Standalone Agora nodes do not always offer team_status. Check the
+    // connected catalog after workspace_status has ensured discovery.
+    if (this.hasTool('team_status')) await this.call('team_status', {}, signal);
+    await this.readInbox(signal);
+    return { phase: 'ready' };
+  }
+
+  async readInbox(signal: AbortSignal): Promise<void> {
+    await this.poll('inbox', {}, signal);
+  }
+
+  async wait(signal: AbortSignal): Promise<void> {
+    const configured = this.registry.getHostToolPolicy(this.options.serverName)?.requestTimeoutMs;
+    const requestMs = configured && configured > 0 ? configured : MCP_CONSTANTS.REQUEST_TIMEOUT_MS;
+    // Leave room for the empty response to cross the transport before the
+    // client timer fires. Agora clamps values below five seconds anyway.
+    const seconds = Math.floor(Math.min(this.waitMs, requestMs - 1_000) / 1_000);
+    await this.poll('inbox_wait', { timeout_s: Math.max(minWaitSeconds, seconds) }, signal);
+  }
+
+  private hasTool(name: string): boolean {
+    return (
+      this.registry.describeTools(this.options.serverName)?.some((tool) => tool.name === name) ??
+      false
+    );
+  }
+
+  async call(name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<unknown> {
+    signal.throwIfAborted();
+    const { serverName } = this.options;
+    const policy = this.registry.getHostToolPolicy(serverName);
+    if (!policy || policy.permission === 'deny') {
+      throw new Error('Agora mesh is not configured or is denied.');
+    }
+    const client = await this.registry.ensureConnected(serverName);
+    signal.throwIfAborted();
+    if (!this.hasTool(name)) {
+      throw new Error(`Agora mesh tool ${name} is unavailable or filtered by configuration.`);
+    }
+    const result = await client.callTool(name, args, { signal, tasks: false });
+    if (result.isError) throw new Error(`Agora tool ${name} failed.`);
+    const value = result.structuredContent ?? payload(result.content);
+    if (record(value)?.ok === false || record(value)?.success === false) {
+      throw new Error(`Agora tool ${name} did not confirm success.`);
+    }
+    return value;
+  }
+
+  private async poll(
+    name: string,
+    args: Record<string, unknown>,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const since = this.options.cursor.get();
+    const raw = await this.call(name, since === undefined ? args : { ...args, since }, signal);
+    const current = this.consumeTail.then(async () => {
+      signal.throwIfAborted();
+      // A newer read may have handled these messages while the wait was in flight.
+      if (since !== this.options.cursor.get()) return;
+      const envelope = record(raw);
+      const entries: unknown[] = Array.isArray(raw)
+        ? raw
+        : Array.isArray(envelope?.messages)
+          ? envelope.messages
+          : [envelope?.message ?? raw];
+      const seen = new Set([since]);
+      for (const entry of entries) {
+        signal.throwIfAborted();
+        const item = record(entry);
+        if (!item) continue;
+        const id = item.message_id ?? item.id;
+        if (
+          (typeof id !== 'string' || !id) &&
+          (typeof id !== 'number' || !Number.isSafeInteger(id))
+        )
+          continue;
+        if (seen.has(id)) continue;
+        const senderId = item.sender_id ?? item.from_agent_id ?? item.from ?? item.sender;
+        const sender =
+          record(item.sender) ??
+          record(item.from) ??
+          (typeof senderId === 'string' ? { id: senderId } : undefined);
+        const to = sender?.id ?? sender?.agent_id;
+        const text = item.body ?? item.text ?? item.message;
+        const kind = item.kind ?? item.type;
+        const leader = (this.options.leaderId ?? (() => process.env.AGORA_LEADER_ID))();
+        // Agora also delivers presence and channel posts. A reply is already
+        // part of a conversation; don't turn acknowledgements into an echo loop.
+        const direct =
+          kind !== 'presence' &&
+          !item.channel &&
+          !(typeof text === 'string' && /^\[#[^\]]+\] /.test(text)) &&
+          (item.direct === true ||
+            item.actionable === true ||
+            item.requires_action === true ||
+            ['ask', 'direct', 'dm', 'assignment', 'assign', 'handoff'].some(
+              (type) => type === kind,
+            ) ||
+            (kind === 'message' && to === leader && !item.reply_to));
+        if (direct && typeof to === 'string') {
+          await this.call(
+            'send_message',
+            {
+              to,
+              body: 'Received. I will follow up with verified status.',
+              ...(typeof id === 'string' ? { reply_to: id } : {}),
+            },
+            signal,
+          );
+        }
+        this.options.onMessage({ id, sender, text: typeof text === 'string' ? text : undefined });
+        // Never use an opaque server cursor, an empty timeout, or our outbound ack ID.
+        await this.options.cursor.set(id);
+        seen.add(id);
+      }
+    });
+    this.consumeTail = current.catch(() => {});
+    await current;
+  }
+}

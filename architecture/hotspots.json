@@ -42,6 +42,10 @@
       "lines": 724,
       "relativeImports": 17
     },
+    "packages/cli/src/agora/shared-git.ts": {
+      "lines": 765,
+      "relativeImports": 1
+    },
     "packages/cli/src/goal-host.ts": {
       "lines": 705,
       "relativeImports": 6

@@ -565,6 +565,14 @@ export async function setupLifecycleAndPlugins(
       logger.warn(`MCP server "${name}" has no transport and matches no preset — skipped`);
       continue;
     }
+    const agoraServer =
+      name === 'agora-mesh' ||
+      name === process.env.AGORA_MESH_SERVER ||
+      (name === 'agora' && Object.keys(process.env).some((key) => key.startsWith('AGORA_')));
+    if (agoraServer && resolved.requestTimeoutMs === undefined) {
+      // Leave headroom for the mesh server to answer an empty 30-minute wait.
+      resolved.requestTimeoutMs = 30 * 60 * 1000 + 5_000;
+    }
     const isLaunchMcp = launchMcpServers !== undefined && Object.hasOwn(launchMcpServers, name);
     if (isLaunchMcp && canConfigureSessionToolGroup(context, `mcp:${name}`)) {
       setSessionToolGroup(context, `mcp:${name}`, 'on');

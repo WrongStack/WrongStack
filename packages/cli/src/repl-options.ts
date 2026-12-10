@@ -8,6 +8,12 @@ import type { TerminalRenderer } from './renderer.js';
 
 export interface ReplOptions {
   agent: Agent;
+  agora?:
+    | {
+        standby(signal: AbortSignal): Promise<void>;
+        readInbox(signal: AbortSignal): Promise<void>;
+      }
+    | undefined;
   renderer: TerminalRenderer;
   reader: ReadlineInputReader;
   slashRegistry: SlashCommandRegistry;

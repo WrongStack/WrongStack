@@ -405,6 +405,10 @@
     "packages/cli/src/acp-server-runtime.ts": [
       "ACP_LOGIN_HINT"
     ],
+    "packages/cli/src/agora/ledger.ts": [
+      "emptyAgoraState",
+      "normalizeAgoraState"
+    ],
     "packages/cli/src/auth-menu/auth-menu-audit.ts": [
       "fileAuditSink",
       "memAuthAuditSink"

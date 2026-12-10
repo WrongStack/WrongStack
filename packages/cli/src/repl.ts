@@ -228,7 +228,16 @@ export async function runRepl(opts: ReplOptions): Promise<number> {
 
       let raw: string;
       try {
-        raw = await readPossiblyMultiline(opts);
+        const waiting = new AbortController();
+        const input = readPossiblyMultiline(opts);
+        void opts.agora?.standby(waiting.signal).catch(() => {
+          if (!waiting.signal.aborted) opts.renderer.writeWarning('Agora standby interrupted.');
+        });
+        try {
+          raw = await input;
+        } finally {
+          waiting.abort();
+        }
       } catch {
         break;
       }
@@ -435,6 +444,9 @@ export async function runRepl(opts: ReplOptions): Promise<number> {
       const runCtrl = new AbortController();
       activeCtrl = runCtrl;
       try {
+        if (opts.agora && /^read your agora-mesh inbox[.!]?$/i.test(trimmed)) {
+          await opts.agora.readInbox(runCtrl.signal);
+        }
         const startedAt = Date.now();
         const before = opts.tokenCounter?.total();
         const costBefore = opts.tokenCounter?.estimateCost().total ?? 0;

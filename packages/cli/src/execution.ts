@@ -2,9 +2,13 @@ import * as path from 'node:path';
 import { mergeCustomModelDefs } from '@wrongstack/core/utils';
 import { capabilitiesFor, catalogProviderIdFor } from '@wrongstack/providers';
 import { createToolVisionAdapters } from '@wrongstack/runtime/vision';
+import type { installAgoraSession } from './agora/session.js';
 import { runSingleShotDispatch } from './boot/dispatch-singleshot.js';
 import { resolveExecutionMode } from './boot/execution-mode.js';
 import { appendPipedStdin, readPipedStdin } from './boot/piped-stdin.js';
+import { isRestrictedMode } from './boot/restricted-mode.js';
+import { isSafeMode } from './boot/safe-mode.js';
+import { resolveToolRestriction } from './boot/tool-restriction-flags.js';
 import type { ExecuteDeps } from './execute-deps.js';
 import { installExecutionChimeraHandlers } from './execution-chimera-handlers.js';
 import { finalizeExecutionCleanup } from './execution-cleanup.js';
@@ -98,6 +102,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
   let backgroundKanbanSupervisor: { dispose(): void } | undefined;
   let autoUpdate: StandaloneAutoUpdate | undefined;
   let fleetStatusLine: FleetStatusLine | null = null;
+  let agora: ReturnType<typeof installAgoraSession>;
   try {
     const visionAdapters = () => createToolVisionAdapters(agent.tools);
     const supportsVision = async (): Promise<boolean> => {
@@ -134,6 +139,23 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
     const goalFlag = typeof flags['goal'] === 'string' ? flags['goal'] : undefined;
     const askFlag = typeof flags['ask'] === 'string' ? flags['ask'] : undefined;
     const executionMode = resolveExecutionMode(positional, flags);
+    if (
+      executionMode !== 'webui' &&
+      !isRestrictedMode(flags) &&
+      !isSafeMode(flags) &&
+      !resolveToolRestriction(flags)
+    ) {
+      agora = (await import('./agora/session.js')).installAgoraSession({
+        registry: mcpRegistry,
+        agent,
+        cwd: projectRoot,
+        stateDir: wpaths.projectDir,
+        interactive: executionMode === 'tui',
+        notify: (message) => renderer.writeInfo(message),
+      });
+      if (executionMode === 'single-shot') await agora?.startup();
+      else void agora?.startup();
+    }
     if (projectRoot && executionMode !== 'webui') {
       backgroundKanbanSupervisor = (
         await import('./webui-server/kanban-supervisor.js')
@@ -223,6 +245,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
         : null;
       try {
         code = await runRepl({
+          agora,
           agent,
           renderer,
           reader,
@@ -264,6 +287,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
       }
     }
   } finally {
+    agora?.close();
     backgroundKanbanSupervisor?.dispose();
     autoUpdate?.dispose();
     // Release session-scoped wildcard listeners (chimera review/cascade)

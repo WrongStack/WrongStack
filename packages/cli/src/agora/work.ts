@@ -1,0 +1,378 @@
+import { realpath } from 'node:fs/promises';
+import * as path from 'node:path';
+import type { Tool } from '@wrongstack/contracts/types';
+import type { AgoraLedger } from './ledger.js';
+import { prepareSharedCommit, pushSharedCommit } from './shared-git.js';
+
+type MeshCall = (
+  name: string,
+  input: Record<string, unknown>,
+  signal: AbortSignal,
+) => Promise<unknown>;
+
+interface WorkInput {
+  action:
+    | 'status'
+    | 'claim'
+    | 'lease'
+    | 'prepare'
+    | 'review'
+    | 'push'
+    | 'complete'
+    | 'release'
+    | 'handoff';
+  cardId?: string;
+  path?: string;
+  message?: string;
+  sha?: string;
+  to?: string;
+}
+
+const actions = [
+  'status',
+  'claim',
+  'lease',
+  'prepare',
+  'review',
+  'push',
+  'complete',
+  'release',
+  'handoff',
+];
+
+function isWorkInput(input: unknown): input is WorkInput {
+  return (
+    input !== null &&
+    typeof input === 'object' &&
+    'action' in input &&
+    typeof input.action === 'string' &&
+    actions.includes(input.action) &&
+    Object.entries(input).every(
+      ([key, value]) =>
+        ['action', 'cardId', 'path', 'message', 'sha', 'to'].includes(key) &&
+        typeof value === 'string',
+    )
+  );
+}
+
+const riskyPath =
+  /(?:^|[/._-])(?:auth\w*|permissions?\w*|approv\w*|mesh|agora|network\w*|transports?\w*|hot[-_]?path|schema\w*|migrations?)(?:$|[/._-])/i;
+
+function nonempty(value: string | undefined, what: string): string {
+  if (!value?.trim()) throw new Error(`${what} is required.`);
+  return value.trim();
+}
+
+function hasOwnLease(leases: Record<string, string>, file: string): boolean {
+  return Object.hasOwn(leases, file) && Boolean(leases[file]);
+}
+
+async function projectPath(cwd: string, input: string): Promise<string> {
+  const root = await realpath(cwd);
+  const target = path.resolve(root, input);
+  const rel = path.relative(root, target).split(path.sep).join('/');
+  if (
+    !rel ||
+    rel === '..' ||
+    rel.startsWith('../') ||
+    path.isAbsolute(rel) ||
+    rel.split('/').some((part) => /^\.git$/i.test(part)) ||
+    /[\r\n\0]/.test(rel)
+  ) {
+    throw new Error('Use a repository-relative file path, not a directory or Git metadata.');
+  }
+  // New files may be nested below a directory not yet created.
+  for (let ancestor = target; ; ancestor = path.dirname(ancestor)) {
+    try {
+      const resolved = await realpath(ancestor);
+      if (path.relative(ancestor, resolved) !== '')
+        throw new Error('Symlinked paths cannot be leased.');
+      return rel;
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
+      if (ancestor === root) throw error;
+    }
+  }
+}
+
+export class AgoraWork {
+  private readonly candidates = new Map<
+    string,
+    { paths: string[]; patchPath: string; requested?: true; approved?: true }
+  >();
+  private queue = Promise.resolve();
+
+  constructor(
+    private readonly cwd: string,
+    private readonly ledger: AgoraLedger,
+    private readonly mesh: MeshCall,
+    private readonly getLeader: () => string | undefined = () => process.env.AGORA_LEADER_ID,
+  ) {}
+
+  observeLeaderReply(sender: string, text: string): void {
+    if (!sender || sender !== this.getLeader()) return;
+    const sha = /^approve ([a-f0-9]{40,64})$/i.exec(text.trim())?.[1]?.toLowerCase();
+    const candidate = sha ? this.candidates.get(sha) : undefined;
+    if (candidate?.requested) candidate.approved = true;
+  }
+
+  // Model calls often arrive in a parallel tool batch. Don't let a release/push
+  // race another approved mutation or two successive claims.
+  private serial<T>(run: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(run);
+    this.queue = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+
+  edit<T>(paths: string[], run: () => Promise<T>, signal: AbortSignal): Promise<T> {
+    return this.serial(async () => {
+      signal.throwIfAborted();
+      const state = await this.ledger.read();
+      if (!state.cardId) throw new Error('Claim an Agora card before editing shared files.');
+      const files = await Promise.all(paths.map((file) => projectPath(this.cwd, file)));
+      if (files.length === 0 || files.some((file) => !hasOwnLease(state.leases, file))) {
+        throw new Error('Every edit path needs a held Agora lease (agora_work action=lease).');
+      }
+      // Record before executing: a failed file tool can still have written bytes.
+      await this.ledger.update((next) => {
+        next.files = [...new Set([...next.files, ...files])];
+      });
+      for (const [sha, candidate] of this.candidates) {
+        if (candidate.paths.some((file) => files.includes(file))) this.candidates.delete(sha);
+      }
+      signal.throwIfAborted();
+      return run();
+    });
+  }
+
+  tool(): Tool {
+    return {
+      name: 'agora_work',
+      category: 'Agora',
+      permission: 'confirm',
+      mutating: true,
+      subjectKey: 'action',
+      subjectFields: ['cardId', 'path', 'sha', 'to'],
+      capabilities: ['mcp.proxy', 'net.outbound', 'fs.write', 'shell.exec'],
+      timeoutMs: 180_000,
+      description:
+        'Manage the current Agora card, acquire individual path leases, prepare a temp-index commit, or push and verify that exact commit on origin/main. Use status to reconstruct ownership.',
+      inputSchema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['action'],
+        properties: {
+          action: {
+            type: 'string',
+            enum: [
+              'status',
+              'claim',
+              'lease',
+              'prepare',
+              'review',
+              'push',
+              'complete',
+              'release',
+              'handoff',
+            ],
+          },
+          cardId: { type: 'string' },
+          path: { type: 'string' },
+          message: { type: 'string' },
+          sha: { type: 'string' },
+          to: { type: 'string' },
+        },
+      },
+      execute: (input, _ctx, { signal }) => {
+        if (!isWorkInput(input)) throw new Error('Invalid Agora work input.');
+        return this.serial(() => this.execute(input, signal));
+      },
+    };
+  }
+
+  private async execute(input: WorkInput, signal: AbortSignal): Promise<unknown> {
+    signal.throwIfAborted();
+    const state = await this.ledger.read();
+    if (input.action === 'status') return this.ledger.rebuildOwnership();
+    if (input.action === 'claim') {
+      const cardId = nonempty(input.cardId, 'Card ID');
+      if (state.cardId === cardId) return { cardId, alreadyClaimed: true };
+      if (state.cardId || Object.keys(state.leases).length)
+        throw new Error('Finish or hand off the existing claim first.');
+      const result = await this.mesh('task_claim', { task_id: cardId }, signal);
+      await this.ledger.update((next) => {
+        next.cardId = cardId;
+        next.cardPushedCommits = [];
+      });
+      return result;
+    }
+    const cardId = state.cardId;
+    if (!cardId) throw new Error('Claim an Agora card first.');
+    switch (input.action) {
+      case 'lease': {
+        const file = await projectPath(this.cwd, nonempty(input.path, 'Path'));
+        if (hasOwnLease(state.leases, file)) return { path: file, alreadyHeld: true };
+        const { unconfirmedPaths } = await this.ledger.rebuildOwnership();
+        if (unconfirmedPaths.includes(file))
+          throw new Error(
+            'This path has unconfirmed edits. Ask the leader who owns it; do not overwrite or adopt it.',
+          );
+        const result = await this.mesh(
+          'lease_acquire',
+          { paths: [file], ttl_s: 3600, reason: `Work on Agora card ${cardId}` },
+          signal,
+        );
+        if (
+          !result ||
+          typeof result !== 'object' ||
+          !('lease_id' in result) ||
+          typeof result.lease_id !== 'string' ||
+          !result.lease_id
+        ) {
+          throw new Error('Mesh did not confirm a lease ID; no write is authorized.');
+        }
+        const leaseId = result.lease_id;
+        await this.ledger.update((next) => {
+          next.leases[file] = leaseId;
+        });
+        return { path: file, leaseId };
+      }
+      case 'prepare': {
+        const { ownPaths } = await this.ledger.rebuildOwnership();
+        const paths = ownPaths.filter((file) => hasOwnLease(state.leases, file));
+        const candidate = await prepareSharedCommit({
+          cwd: this.cwd,
+          paths,
+          message: nonempty(input.message, 'Commit message'),
+          ownCommits: state.localCommits,
+          branch: 'main',
+          signal,
+        });
+        await this.ledger.update((next) => {
+          next.localCommits.push(candidate.sha);
+        });
+        this.candidates.set(candidate.sha, { paths, patchPath: candidate.patchPath });
+        return {
+          sha: candidate.sha,
+          patchPath: candidate.patchPath,
+          reviewRequired: paths.some((file) => riskyPath.test(file)),
+        };
+      }
+      case 'review': {
+        const sha = nonempty(input.sha, 'Prepared SHA');
+        const candidate = this.candidates.get(sha);
+        if (!candidate) throw new Error('Prepare an exact patch before requesting review.');
+        const leader = nonempty(this.getLeader(), 'Agora leader ID (AGORA_LEADER_ID)');
+        candidate.requested = true;
+        try {
+          return await this.mesh(
+            'send_message',
+            {
+              to: leader,
+              body: `Review card ${cardId}, patch ${candidate.patchPath} (commit ${sha}). Reply exactly approve ${sha} to approve this patch.`,
+            },
+            signal,
+          );
+        } catch (error) {
+          delete candidate.requested;
+          delete candidate.approved;
+          throw error;
+        }
+      }
+      case 'push': {
+        const sha = nonempty(input.sha, 'Prepared SHA');
+        const candidate = this.candidates.get(sha);
+        if (
+          !candidate ||
+          (!state.pushedCommits.includes(sha) &&
+            !candidate.paths.every((file) => hasOwnLease(state.leases, file)))
+        ) {
+          throw new Error(
+            'Prepare the candidate in this process and keep all path leases until verified.',
+          );
+        }
+        if (candidate.paths.some((file) => riskyPath.test(file)) && !candidate.approved) {
+          throw new Error(
+            'Send this exact patch to the leader with action=review and wait for approval before pushing.',
+          );
+        }
+        const verified = await pushSharedCommit({
+          cwd: this.cwd,
+          sha,
+          ownCommits: state.localCommits,
+          signal,
+        });
+        await this.ledger.update((next) => {
+          if (!next.pushedCommits.includes(sha)) next.pushedCommits.push(sha);
+          next.cardPushedCommits = [...new Set([...(next.cardPushedCommits ?? []), sha])];
+        });
+        // If a release RPC fails, the verified push and outstanding lease remain
+        // recoverable. A retry of push only re-verifies the immutable commit.
+        const outstanding: string[] = [];
+        for (const file of candidate.paths) {
+          try {
+            await this.releaseLease(file, state.leases[file], signal);
+          } catch {
+            outstanding.push(file);
+          }
+        }
+        if (outstanding.length === 0) this.candidates.delete(sha);
+        return { branch: verified.branch, sha, pushed: true, outstandingLeases: outstanding };
+      }
+      case 'complete':
+      case 'release':
+      case 'handoff': {
+        const handoff = input.action === 'handoff';
+        const complete = input.action === 'complete';
+        const message = nonempty(input.message, complete ? 'Short completion summary' : 'Reason');
+        if (!handoff && state.files.some((file) => hasOwnLease(state.leases, file))) {
+          throw new Error(
+            'There is unpublished work with held leases. Publish it or hand it off explicitly.',
+          );
+        }
+        if (!handoff) {
+          for (const [file, lease] of Object.entries(state.leases))
+            await this.releaseLease(file, lease, signal);
+        }
+        const checked = complete ? (await this.ledger.resume()).state : undefined;
+        const refs =
+          checked?.cardPushedCommits?.filter((sha) => checked.pushedCommits.includes(sha)) ?? [];
+        const result = complete
+          ? await this.mesh('task_complete', { task_id: cardId, summary: message, refs }, signal)
+          : handoff
+            ? await this.mesh(
+                'handoff',
+                { task_id: cardId, to: nonempty(input.to, 'Recipient'), summary: message },
+                signal,
+              )
+            : await this.mesh('task_release', { task_id: cardId, reason: message }, signal);
+        if (handoff) {
+          for (const [file, lease] of Object.entries(state.leases))
+            await this.releaseLease(file, lease, signal);
+        }
+        await this.ledger.update((next) => {
+          delete next.cardId;
+          next.files = [];
+          delete next.cardPushedCommits;
+        });
+        this.candidates.clear();
+        return result;
+      }
+    }
+  }
+
+  private async releaseLease(
+    file: string,
+    lease: string | undefined,
+    signal: AbortSignal,
+  ): Promise<void> {
+    if (!lease) return;
+    await this.mesh('lease_release', { lease_id: lease }, signal);
+    await this.ledger.update((next) => {
+      delete next.leases[file];
+    });
+  }
+}

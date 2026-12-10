@@ -226,6 +226,13 @@ export class MCPRegistry extends MCPRegistryRuntime {
     return listServers(this.servers);
   }
 
+  /** Host integrations must respect a server's explicit permission and request budget. */
+  getHostToolPolicy(name: string) {
+    const cfg = this.servers.get(name)?.cfg;
+    if (!cfg || cfg.enabled === false) return undefined;
+    return { permission: cfg.permission, requestTimeoutMs: cfg.requestTimeoutMs };
+  }
+
   /**
    * Subscribe to payload-free operational signals. Callers must still avoid
    * using `serverName` as an unbounded metric label.
