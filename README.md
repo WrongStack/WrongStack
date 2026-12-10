@@ -55,15 +55,14 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.6
+### What's new in 1.8.7
 
-- **Managed plugin updates in the WebUI:** check for updates, install them,
-  and read plugin changelogs from Settings.
-- **Desktop localization:** the Windows title bar, pane layout controls,
-  plugin panels, and terminal dock support all nine display languages.
-- **Session and runtime reliability:** session export follows the selected
-  conversation, and ACP, MCP, and project services handle overlapping work
-  and shutdown more reliably.
+- **Loom runs in chat:** review inputs before starting a pipeline and answer
+  its approval requests without leaving WebUI, Desktop, or VibeUI chat.
+- **Agora in the terminal:** interactive and single-shot runs can join a
+  configured Agora mesh and use its shared-work workflow.
+- **TUI transcript:** output redraws after a resize. Open a tool's inspector
+  from its header to view and copy the full result.
 
 ### Also new since 1.8.4
 
@@ -77,9 +76,9 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.6](docs/releases/1.8.6.md) and [1.8.5](docs/releases/1.8.5.md)
-release notes and the
-[historical changelog](CHANGELOG.md).
+See the [1.8.7 release notes](docs/releases/1.8.7.md), the
+[1.8.6](docs/releases/1.8.6.md) and [1.8.5](docs/releases/1.8.5.md) notes,
+and the [historical changelog](CHANGELOG.md).
 
 > **New here?** Jump to [Install](#install) → [Quick start](#quick-start).
 > **Already running it?** Keep current with [`wstack update`](#staying-current).

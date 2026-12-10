@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.6 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.7 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,22 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.7',
+    date: '2026-12-10',
+    tagline: 'Loom in chat, Agora in the terminal',
+    latest: true,
+    highlights: [
+      'Review pipeline inputs, start runs, and answer Loom approvals in WebUI, Desktop, and VibeUI',
+      'Follow Loom branches and return paths in a vertical pipeline graph',
+      'Join a configured Agora mesh from interactive and single-shot terminal runs',
+      'View and copy full tool results in the TUI inspector; live output redraws after resize',
+      'Fixes for MCP restarts, ACP cancellation, and overlapping UI requests',
+    ],
+  },
+  {
     version: '1.8.6',
     date: '2026-12-09',
     tagline: 'WebUI plugin updates and broader Desktop localization',
-    latest: true,
     highlights: [
       'Check for managed plugin updates and view changelogs from WebUI Settings',
       'Localized window, pane, plugin, and terminal controls in Desktop',

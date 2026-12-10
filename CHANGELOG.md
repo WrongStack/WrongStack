@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.7] — 2026-12-10
+
+Review and run Loom pipelines in WebUI, Desktop, and VibeUI chat, then answer
+approvals in the same conversation. Terminal sessions can join a configured
+Agora mesh, and the TUI makes full tool results easier to inspect and copy.
+
+This update also fixes MCP restart handling, ACP cancellation reporting, and
+overlapping UI requests. See the [full release notes](docs/releases/1.8.7.md).
+
 ## [1.8.6] — 2026-12-09
 
 The WebUI adds managed plugin update and changelog controls, Desktop extends

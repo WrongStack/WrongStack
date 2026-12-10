@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.6',
-  title: 'Plugin updates in the WebUI and broader Desktop localization',
+  version: '1.8.7',
+  title: 'Run Loom pipelines from chat',
   summary:
-    'Check for managed plugin updates and read changelogs in the WebUI. Desktop adds localized window and terminal controls, and this update also improves session export, ACP, MCP, and project service reliability.',
+    'Review inputs, start runs, and answer Loom approvals without leaving your conversation. The terminal also joins configured Agora workspaces and makes full tool results easier to inspect.',
   socialDescription:
-    'WrongStack 1.8.6 adds WebUI plugin updates and changelogs, expands Desktop localization, and improves session and runtime reliability.',
+    'WrongStack 1.8.7 adds Loom run review and approvals in chat, Agora integration in the terminal, and transcript fixes.',
   cards: [
     {
-      title: 'Managed plugin updates',
-      body: 'Check for updates, review available versions, and read changelogs from WebUI Settings.',
+      title: 'Loom in chat',
+      body: 'Review pipeline inputs and answer pending approvals in WebUI, Desktop, and VibeUI.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.6 notes',
+      linkLabel: 'Read 1.8.7 notes',
     },
     {
-      title: 'Desktop in nine languages',
-      body: 'Use localized window controls, pane layout, plugin panels, and the terminal dock.',
+      title: 'Agora in the terminal',
+      body: 'Join a configured Agora mesh from interactive or single-shot runs and use its shared-work workflow.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'Session and runtime reliability',
-      body: 'Export the selected session and keep project services connected while switching sessions or reconnecting.',
+      title: 'Terminal transcript',
+      body: 'View and copy full tool results in the inspector. Live output redraws when you resize the terminal.',
       href: '/changelog',
       linkLabel: 'Explore the release',
     },
