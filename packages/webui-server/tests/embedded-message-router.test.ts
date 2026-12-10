@@ -376,6 +376,34 @@ describe('createEmbeddedMessageRouter — background tabs are servable', () => {
     }
   });
 
+  it('serves a loom.chat.list frame from a peekAgent-only tab', async () => {
+    const { d } = withRegistry();
+    (d.opts as any).projectRoot = await mkdtemp(path.join(tmpdir(), 'loom-chat-regress-'));
+    const r = createEmbeddedMessageRouter(d);
+    const ws = mockWs();
+
+    try {
+      // The runtime is on sess-1; sess-bg exists only in the registry. The old
+      // static `currentSessionId` refused this frame with `sessionId must be
+      // this connection's conversation ('sess-1')` before hasConversation ran.
+      await r(ws, null, {
+        type: 'loom.chat.list',
+        payload: { sessionId: 'sess-bg', token: 't' },
+      } as any);
+
+      // Loom replies go through ws-utils.send: JSON strings on the socket.
+      const frames = ws.send.mock.calls.map((c: any[]) => JSON.parse(c[0] as string));
+      expect(
+        frames.filter((f: any) => String(f?.payload?.message).includes('must be this connection')),
+      ).toHaveLength(0);
+      const state = frames.find((f: any) => f?.type === 'loom.chat.state');
+      expect(state?.payload?.sessionId).toBe('sess-bg');
+      expect(state?.payload?.runs).toEqual([]);
+    } finally {
+      await rm((d.opts as any).projectRoot, { recursive: true, force: true });
+    }
+  });
+
   /**
    * Resume from the session list was refused by the gate that exists to
    * protect it. The client moves its foreground pointer onto the session

@@ -318,6 +318,10 @@
       "lines": 748,
       "relativeImports": 14
     },
+    "packages/webui-protocol/src/loom.ts": {
+      "lines": 743,
+      "relativeImports": 0
+    },
     "packages/webui-server/src/server/completion-handlers.ts": {
       "lines": 744,
       "relativeImports": 3
@@ -341,6 +345,10 @@
     "packages/webui-server/src/server/memory-handlers.ts": {
       "lines": 790,
       "relativeImports": 5
+    },
+    "packages/webui-server/src/server/message-dispatcher.ts": {
+      "lines": 709,
+      "relativeImports": 32
     },
     "packages/webui-server/src/server/pre-context-services.ts": {
       "lines": 706,
@@ -368,7 +376,7 @@
     },
     "apps/desktop-v2/src/EngineWorkspace.tsx": {
       "lines": 797,
-      "relativeImports": 61
+      "relativeImports": 63
     },
     "apps/desktop-v2/src/ModelCatalogSettings.tsx": {
       "lines": 955,

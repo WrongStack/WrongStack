@@ -30,6 +30,21 @@ describe('/loom', () => {
     });
   });
 
+  it('parses quoted values with spaces the way a shell would', () => {
+    expect(parseSlashArgs(`run demo --inputs-json '{"a": 1}'`)).toEqual({
+      positional: ['run', 'demo'],
+      flags: { 'inputs-json': '{"a": 1}' },
+    });
+    expect(parseSlashArgs('run demo topic="two words"')).toEqual({
+      positional: ['run', 'demo', 'topic=two words'],
+      flags: {},
+    });
+    expect(parseSlashArgs("note 'it''s'")).toEqual({
+      positional: ['note', 'its'],
+      flags: {},
+    });
+  });
+
   it('answers reads in place', async () => {
     expect(await run('list pipelines')).toContain('implement-review');
     expect(await run('runs')).toBe('No Loom runs in this project yet.');

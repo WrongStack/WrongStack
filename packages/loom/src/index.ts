@@ -12,6 +12,14 @@ export {
 } from './agent/progress.js';
 export { parseLines, resultFrom, sessionIdOf } from './agent/stream-json.js';
 export {
+  CHAT_DETAIL_PREFIX,
+  CHAT_UNKNOWN_SESSION,
+  chatScope,
+  inChatScope,
+  LEGACY_WEBUI_CHAT_DETAIL,
+  pendingChatApproval,
+} from './chat/scope.js';
+export {
   type EngineOptions,
   LoomEngine,
   nodeWrites,

@@ -623,6 +623,15 @@ export function createMessageDispatcher(
       broadcast: (message) => broadcastAll(state.getClients(), message),
       trustBoundary: deps.trustBoundary,
       logger: deps.logger,
+      // The socket is already authenticated; the chat token only correlates replies.
+      hasConversation: (sessionId) =>
+        state.getSession().id === sessionId ||
+        deps.peekAgent?.(sessionId)?.ctx.session?.id === sessionId,
+      // A pushed chat state reaches only the connections displaying that
+      // conversation (the payload's sessionId scopes the broadcast).
+      sendToConversation: (sessionId, message) => broadcast(state.getClients(), message, sessionId),
+      // The runtime's current session is this connection's conversation gate.
+      currentSessionId: () => state.getSession().id,
     },
     commands: portableCommandRoute({
       getSessionStore: state.getSessionStore,

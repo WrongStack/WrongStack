@@ -20,6 +20,7 @@ import { ArtifactNavigation } from './artifact-navigation';
 import { Composer } from './composer';
 import { Modal } from './dialogs';
 import { FileBrowser } from './file-browser';
+import { ChatLoom } from './loom-chat';
 import { LoomPipelines } from './loom-pipelines';
 import { DetailSwitch, usePresentation } from './presentation-mode';
 import { ConversationPromptRail } from './prompt-rail';
@@ -361,6 +362,14 @@ export function Workspace() {
             setSettings={setSettings}
             setContextOpen={setContextOpen}
           />
+          {state.id ? (
+            <ChatLoom
+              controller={controller}
+              sessionId={state.id}
+              scopeKey={state.project}
+              connected={connection === 'open'}
+            />
+          ) : null}
           <Composer
             key={`${state.id || 'connecting'}-${controller.clearGeneration}`}
             controller={controller}

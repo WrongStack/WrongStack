@@ -14,6 +14,40 @@ import {
   parseLoomState,
   SERVER_LOOM_MESSAGE_TYPES,
 } from '../src/loom.js';
+import {
+  CLIENT_LOOM_LIBRARY_MESSAGE_TYPES,
+  SERVER_LOOM_LIBRARY_MESSAGE_TYPES,
+} from '../src/loom-library.js';
+
+/**
+ * Every Loom request that expects a direct reply and the reply type it gets.
+ * A request carrying a `token` must see it echoed on that reply, so the UI can
+ * match answers to what it asked (loom.ts header, "Correlation").
+ */
+const CORRELATED: [request: string, reply: string][] = [
+  ['loom.state.get', 'loom.state'],
+  ['loom.pipeline.get', 'loom.pipeline'],
+  ['loom.run.get', 'loom.run.snapshot'],
+  ['loom.run.start', 'loom.run.action'],
+  ['loom.run.resume', 'loom.run.action'],
+  ['loom.run.pause', 'loom.run.action'],
+  ['loom.run.cancel', 'loom.run.action'],
+  ['loom.run.retry', 'loom.run.action'],
+  ['loom.run.approve', 'loom.run.action'],
+  ['loom.chat.list', 'loom.chat.state'],
+  ['loom.chat.start', 'loom.chat.state'],
+  ['loom.chat.approve', 'loom.chat.state'],
+  ['loom.item.get', 'loom.item'],
+  ['loom.item.history', 'loom.history'],
+  ['loom.validate', 'loom.validation'],
+  ['loom.catalog.get', 'loom.catalog'],
+  ['loom.bundle.export', 'loom.bundle'],
+  ['loom.bundle.preview', 'loom.bundle.plan'],
+  ['loom.trust.review', 'loom.trust'],
+  ['loom.triggers.get', 'loom.triggers'],
+  ['loom.item.save', 'loom.result'],
+  ['loom.trigger.arm', 'loom.result'],
+];
 
 const graph: LoomGraph = {
   entry: 'build',
@@ -41,6 +75,22 @@ describe('loom frames', () => {
     }
     for (const type of SERVER_LOOM_MESSAGE_TYPES) {
       expect(decodeProtocolMessage({ type, payload: {} }, 'server').ok).toBe(true);
+    }
+  });
+
+  it('names a registered direct reply for every correlatable request', () => {
+    // The library verbs register in their own direction lists.
+    const clients = [
+      ...CLIENT_LOOM_MESSAGE_TYPES,
+      ...CLIENT_LOOM_LIBRARY_MESSAGE_TYPES,
+    ] as readonly string[];
+    const servers = [
+      ...SERVER_LOOM_MESSAGE_TYPES,
+      ...SERVER_LOOM_LIBRARY_MESSAGE_TYPES,
+    ] as readonly string[];
+    for (const [request, reply] of CORRELATED) {
+      expect(clients).toContain(request);
+      expect(servers).toContain(reply);
     }
   });
 

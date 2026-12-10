@@ -2,6 +2,7 @@ import { parseBugHuntMessage } from '@wrongstack/project-surfaces/lib/bug-hunt-m
 import { LoaderCircle, Square, X } from 'lucide-react';
 import { lazy, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ChatFollowControl } from './ChatFollowControl';
 import { ComposerFoldControls } from './ComposerFoldControls';
 import { ConversationApprovalNotice, ConversationApprovals } from './ConversationApprovals';
 import { ConversationNotices } from './ConversationNotices';
@@ -33,6 +34,7 @@ import { InputRequestCard } from './InputRequestCard';
 import { clearInputAnswerDraft, inputAnswerDraft } from './input-answer-draft';
 import type { InputDraft } from './input-form-model';
 import { Modal } from './Modal';
+import { LoomChatPanel } from './LoomChatPanel';
 import { markdownTarget } from './markdown-target';
 import { useMessagePins } from './message-pins';
 import type { Session } from './model';
@@ -588,21 +590,12 @@ export function EngineWorkspace({
             </div>
             {chatActive && (
               <>
-                {showLatest && !state.inputs.length && (
-                  <div className="chat-follow-control">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        resumeFollowing();
-                        end.current?.scrollIntoView({ block: 'nearest' });
-                      }}
-                    >
-                      {t('chatView.jumpToLatest')}
-                      {state.messages.length > leftAt.current &&
-                        ` \u00b7 ${t('chatView.newMessages', { count: state.messages.length - leftAt.current })}`}
-                    </button>
-                  </div>
-                )}
+                <ChatFollowControl
+                  show={showLatest && !state.inputs.length}
+                  newCount={Math.max(0, state.messages.length - leftAt.current)}
+                  end={end}
+                  onJump={resumeFollowing}
+                />
                 <ConversationNotices
                   key={state.sessionId}
                   notices={state.notices}
@@ -632,6 +625,13 @@ export function EngineWorkspace({
                   connected={state.connected && state.synced}
                   shortcuts={state.synced}
                   queueRef={approvalQueue}
+                />
+                <LoomChatPanel
+                  id={id}
+                  sessionId={state.sessionId}
+                  scopeKey={scopeKey}
+                  connected={state.connected}
+                  onError={onError}
                 />
                 {state.inputs.length > 0 && (
                   <div className="input-waiting-controls">

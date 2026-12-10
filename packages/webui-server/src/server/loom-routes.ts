@@ -3,6 +3,9 @@ import * as path from 'node:path';
 import { CLIENT_LOOM_LIBRARY_MESSAGE_TYPES } from '@wrongstack/webui-protocol';
 import type { WebSocket } from 'ws';
 import { correlatedReply } from './correlated-reply.js';
+import { chatPusherFor } from './loom-chat-push.js';
+import { handleLoomChatRoute } from './loom-chat-routes.js';
+import { loomCorrelation } from './loom-correlation.js';
 import { isLoomRunId, type LoomVerb, loomHostFor } from './loom-host.js';
 import { handleLoomLibraryRoute, LOOM_LIBRARY_REPLIES } from './loom-library-routes.js';
 import type { LoomRouteContext } from './loom-route-context.js';
@@ -17,6 +20,7 @@ const REPLIES = [
   'loom.pipeline',
   'loom.run.snapshot',
   'loom.run.action',
+  'loom.chat.state',
   'loom.error',
   ...LOOM_LIBRARY_REPLIES,
 ];
@@ -156,11 +160,29 @@ export async function handleLoomRoute(
   if (!msg.type.startsWith('loom.')) return false;
   const ws = correlatedReply(socket, msg.payload, REPLIES).socket;
   const p = record(msg.payload);
+  const correlation = loomCorrelation(p);
   const fail = (message: string) =>
-    send(ws, { type: 'loom.error', payload: { request: msg.type, message } });
+    send(ws, { type: 'loom.error', payload: { request: msg.type, message, ...correlation } });
   let host: ReturnType<typeof loomHostFor>;
   try {
-    host = loomHostFor(ctx.getProjectRoot(), ctx.broadcast);
+    const projectRoot = ctx.getProjectRoot();
+    // One pusher per connection wiring: a chat's Loom state goes to its
+    // conversation as its runs move, coalesced across journal bursts.
+    const sendToConversation = ctx.sendToConversation;
+    const pusher = sendToConversation ? chatPusherFor(sendToConversation) : undefined;
+    host = loomHostFor(
+      projectRoot,
+      ctx.broadcast,
+      pusher
+        ? (runId, event) => {
+            const immediate =
+              event.type === 'approval.requested' ||
+              event.type === 'run.finished' ||
+              event.type === 'approval.resolved';
+            void pusher.runChanged(runId, immediate).catch(() => undefined);
+          }
+        : undefined,
+    );
   } catch (err) {
     fail(errMessage(err));
     return true;
@@ -169,7 +191,7 @@ export async function handleLoomRoute(
   try {
     switch (msg.type) {
       case 'loom.state.get':
-        send(ws, { type: 'loom.state', payload: await host.state() });
+        send(ws, { type: 'loom.state', payload: { ...(await host.state()), ...correlation } });
         return true;
       case 'loom.pipeline.get': {
         const ref = p['ref'];
@@ -177,7 +199,10 @@ export async function handleLoomRoute(
           fail('ref must be a library ref');
           return true;
         }
-        send(ws, { type: 'loom.pipeline', payload: await host.pipeline(ref) });
+        send(ws, {
+          type: 'loom.pipeline',
+          payload: { ...(await host.pipeline(ref)), ...correlation },
+        });
         return true;
       }
       case 'loom.run.get': {
@@ -186,9 +211,16 @@ export async function handleLoomRoute(
           fail('runId must be a Loom run id');
           return true;
         }
-        send(ws, { type: 'loom.run.snapshot', payload: await host.snapshot(runId) });
+        send(ws, {
+          type: 'loom.run.snapshot',
+          payload: { ...(await host.snapshot(runId)), ...correlation },
+        });
         return true;
       }
+      case 'loom.chat.list':
+      case 'loom.chat.start':
+      case 'loom.chat.approve':
+        return await handleLoomChatRoute(ws, msg, ctx, host);
       default:
         break;
     }
@@ -214,12 +246,16 @@ export async function handleLoomRoute(
           runId: plan.runId,
           ok: false,
           message: `Denied: ${authorization.reason}`,
+          ...correlation,
         },
       });
       return true;
     }
     const result = await host.launch(verb, plan.runId, plan.args);
-    send(ws, { type: 'loom.run.action', payload: { action: verb, runId: plan.runId, ...result } });
+    send(ws, {
+      type: 'loom.run.action',
+      payload: { action: verb, runId: plan.runId, ...result, ...correlation },
+    });
   } catch (err) {
     fail(errMessage(err));
   }

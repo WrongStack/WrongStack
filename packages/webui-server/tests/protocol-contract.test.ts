@@ -63,7 +63,8 @@ describe('surface protocol contract', () => {
     // +19: loom.item.get|history|save|delete|duplicate|restore, loom.validate, loom.catalog.get,
     //      loom.bundle.export|preview|import, loom.trust.review|approve, loom.triggers.get,
     //      loom.trigger.arm|disarm, loom.serve.start|stop, loom.run.skip (Loom editor and library).
-    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(359);
+    // +3: loom.chat.list|start|approve (a conversation's own Loom runs, answerable from chat).
+    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(362);
     expect(CLIENT_MESSAGE_TYPES).toEqual(
       expect.arrayContaining(['agent_watch.list', 'agent_watch.stop']),
     );
@@ -116,7 +117,8 @@ describe('surface protocol contract', () => {
     //     loom.run.action / loom.error (Loom pipelines; progress is the live child output of a running node).
     // +9: loom.item / loom.history / loom.validation / loom.catalog / loom.result / loom.bundle /
     //     loom.bundle.plan / loom.trust / loom.triggers (Loom editor and library).
-    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(355);
+    // +1: loom.chat.state (a conversation's own Loom runs and approvals).
+    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(356);
     expect(SERVER_MESSAGE_TYPES).toEqual(
       expect.arrayContaining(['agent_watch.snapshot', 'agent_watch.notice']),
     );

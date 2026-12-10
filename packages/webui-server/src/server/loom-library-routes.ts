@@ -6,6 +6,7 @@ import type {
   LoomWritableTier,
 } from '@wrongstack/webui-protocol';
 import type { WebSocket } from 'ws';
+import { loomCorrelation } from './loom-correlation.js';
 import type { LoomHost } from './loom-host.js';
 import { type ListModels, LoomLibraryService } from './loom-library-host.js';
 import type { LoomRouteContext } from './loom-route-context.js';
@@ -179,9 +180,9 @@ export async function handleLoomLibraryRoute(
   ctx: LoomRouteContext,
   host: LoomHost,
 ): Promise<boolean> {
-  const token = typeof p['token'] === 'string' ? p['token'].slice(0, 64) : undefined;
+  const correlation = loomCorrelation(p);
   const reply = (replyType: string, payload: object) =>
-    send(ws, { type: replyType, payload: { ...payload, ...(token ? { token } : {}) } });
+    send(ws, { type: replyType, payload: { ...payload, ...correlation } });
   const fail = (message: string) => reply('loom.error', { request: type, message });
   const service = serviceFor(host, ctx.listModels);
 

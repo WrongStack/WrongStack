@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1074,
+      "files": 1076,
       "typeOnly": 80,
-      "runtimeOrMixed": 1030
+      "runtimeOrMixed": 1032
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -18300,6 +18300,18 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/webui-server/src/server/kanban-supervisor.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/src/server/loom-chat-routes.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/src/server/loom-chat-store.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

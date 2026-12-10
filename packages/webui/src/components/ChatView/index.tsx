@@ -40,6 +40,7 @@ import { AgentWatchStrip } from './AgentWatchStrip';
 import { BackgroundShellStrip } from './BackgroundShellStrip';
 import { ChatDisplayToggles } from './ChatDisplayToggles';
 import { ChatHeader } from './ChatHeader';
+import { ChatLoom } from './ChatLoom';
 import { ChatPromptRail } from './ChatPromptRail';
 import { ChatRowView } from './ChatRowView';
 import { SubagentTranscriptView } from './SubagentTranscriptView';
@@ -540,6 +541,7 @@ export function ChatView() {
                 <BackgroundShellStrip />
                 <TerminalStrip />
                 <StreamMeter />
+                {hydratedSessionId && <ChatLoom sessionId={hydratedSessionId} />}
                 <ChatInput onOpenBreakdown={() => state.setBreakdownOpen(true)} />
               </div>
             </div>

@@ -12,6 +12,22 @@ export interface LoomRouteContext {
   logger?: Logger | undefined;
   /** Saved providers and their models, for the editor's model pickers. */
   listModels?: ListModels | undefined;
+  /** True when a chat sessionId names a conversation this server serves. */
+  hasConversation?: (sessionId: string) => boolean;
+  /**
+   * Send one frame to the connections displaying that conversation (never a
+   * broadcast). Used to push a chat's Loom state when one of its runs moves;
+   * without it, clients keep polling.
+   */
+  sendToConversation?:
+    | ((sessionId: string, message: { type: string; payload: unknown }) => void)
+    | undefined;
+  /**
+   * The session this connection is currently on. Chat requests must name it,
+   * so one conversation cannot reach another's runs or approvals by naming it.
+   * Hosts that serve several tabs per socket may omit it.
+   */
+  currentSessionId?: (() => string | undefined) | undefined;
 }
 
 /**

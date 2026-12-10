@@ -92,7 +92,10 @@ const CHILD_ENV_EXEMPT: Record<string, string> = {
   // or only PATH/HOME/TEMP-style names, never the raw process env — pinned by
   // packages/loom/tests/processes.test.ts "check node environment".
   'loom/src/agent/child-runner.ts': REASON_AGENT_CHILD,
-  'cli/src/slash-commands/loom.ts': REASON_SELF_RELAUNCH,
+  // `/loom chat` launches `wstack loom` detached into a log file; the child is
+  // the same CLI and resolves provider credentials from the inherited env, so
+  // it is the same self-relaunch contract as `webui-server/.../loom-host.ts`.
+  'cli/src/slash-commands/loom-chat.ts': REASON_SELF_RELAUNCH,
   'webui-server/src/server/loom-host.ts': REASON_SELF_RELAUNCH,
   'loom/src/shell/shell-runner.ts':
     'Loom check/shell runner: the env it receives is built by checkEnv() from the host buildChildEnv (or a base-variable allowlist), and the where.exe probe needs none; loom cannot import core.',

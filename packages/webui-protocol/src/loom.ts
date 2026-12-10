@@ -15,10 +15,22 @@
  *   (and `loom.run.skip`, see loom-library.ts):
  *   answered by `loom.run.action`.
  *
+ * Chat (a browser conversation driving runs bound to one session):
+ * - `loom.chat.list {sessionId, token}`,
+ *   `loom.chat.start {sessionId, token, requestId, ref, inputs}`,
+ *   `loom.chat.approve {sessionId, token, runId, approvalSeq, choice}`:
+ *   answered by `loom.chat.state {sessionId, token, runs}` (also for a
+ *   duplicate `requestId`, so a retried start is idempotent).
+ *
  * Server → client (project-wide, never session-stamped):
  * - `loom.state` again whenever a run's status changes.
  * - `loom.run.event {runId, event}` for every journal line of a live run.
  * - `loom.error {request, message}` when a request cannot be served.
+ *
+ * Correlation: a request may carry a `token`; every direct reply to it
+ * (`loom.state`, `loom.pipeline`, `loom.run.snapshot`, `loom.run.action`,
+ * `loom.chat.state`, the library replies and `loom.error`) echoes it back.
+ * The generic `requestId` stamp stays the chat-echo key, not a Loom choice.
  *
  * Browser-safe: no Node imports.
  */
@@ -33,6 +45,9 @@ export const CLIENT_LOOM_MESSAGE_TYPES = [
   'loom.run.cancel',
   'loom.run.retry',
   'loom.run.approve',
+  'loom.chat.list',
+  'loom.chat.start',
+  'loom.chat.approve',
 ] as const;
 
 export const SERVER_LOOM_MESSAGE_TYPES = [
@@ -42,6 +57,7 @@ export const SERVER_LOOM_MESSAGE_TYPES = [
   'loom.run.event',
   'loom.run.progress',
   'loom.run.action',
+  'loom.chat.state',
   'loom.error',
 ] as const;
 
@@ -188,6 +204,51 @@ export interface LoomRunActionResult {
   runId: string;
   ok: boolean;
   message: string;
+}
+
+// ---------------------------------------------------------------------------
+// Chat: a browser conversation driving Loom runs bound to one session
+// (`loom.chat.list|start|approve` → `loom.chat.state`).
+
+/** The engine's statuses plus the chat-only launch states. */
+export type LoomChatRunStatus = LoomRunStatus | 'starting' | 'start-failed';
+
+/** The approval a chat run is parked on; `seq` is the stale-approval fence. */
+export interface LoomChatApprovalView {
+  /** Journal seq of the current `approval.requested`; a stale answer is refused. */
+  seq: number;
+  node: string;
+  message: string;
+  options: string[];
+  /** ISO time after which the approval decides itself, when the node sets a timeout. */
+  expiresAt?: string | undefined;
+}
+
+export interface LoomChatRunView {
+  runId: string;
+  ref: string;
+  status: LoomChatRunStatus;
+  /** Why a start failed, or the run's failure message. */
+  message?: string | undefined;
+  approval?: LoomChatApprovalView | undefined;
+  /** The pipeline output of a finished run, as one bounded string. */
+  result?: string | undefined;
+  /** Model spend of the run so far, from its totals. */
+  costUsd?: number | undefined;
+  /** Wall clock from the first to the last journal line, in ms. */
+  elapsedMs?: number | undefined;
+  /** When the run was created and when it last changed (ISO). */
+  startedAt?: string | undefined;
+  updatedAt?: string | undefined;
+}
+
+export interface LoomChatState {
+  sessionId: string;
+  /** The UI correlation token of the request; absent on pushed updates. */
+  token?: string | undefined;
+  runs: LoomChatRunView[];
+  /** Older runs of this conversation exist but were cut from the list. */
+  truncated?: boolean | undefined;
 }
 
 /** Most journal lines a snapshot carries; the newest are kept. */
@@ -436,6 +497,68 @@ export function parseLoomRunAction(payload: unknown): LoomRunActionResult | null
     runId,
     ok: payload['ok'] === true,
     message: str(payload['message']) ?? '',
+  };
+}
+
+const CHAT_STATUSES: ReadonlySet<string> = new Set([...STATUSES, 'starting', 'start-failed']);
+
+function parseChatApproval(raw: unknown): LoomChatApprovalView | null {
+  if (!isRecord(raw)) return null;
+  const seq = raw['seq'];
+  const node = str(raw['node']);
+  const options = Array.isArray(raw['options'])
+    ? raw['options'].filter((o): o is string => typeof o === 'string')
+    : [];
+  if (typeof seq !== 'number' || !Number.isFinite(seq) || !node || options.length === 0)
+    return null;
+  const expiresAt = str(raw['expiresAt']);
+  return {
+    seq,
+    node,
+    message: str(raw['message']) ?? '',
+    options,
+    ...(expiresAt ? { expiresAt } : {}),
+  };
+}
+
+/** A non-negative finite number, or undefined. */
+function amount(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+export function parseLoomChatState(payload: unknown): LoomChatState {
+  const p = isRecord(payload) ? payload : {};
+  const runs: LoomChatRunView[] = [];
+  for (const raw of Array.isArray(p['runs']) ? p['runs'] : []) {
+    if (!isRecord(raw)) continue;
+    const runId = str(raw['runId']);
+    const ref = str(raw['ref']);
+    const status = str(raw['status']);
+    if (!runId || !ref || !status || !CHAT_STATUSES.has(status)) continue;
+    const approval = parseChatApproval(raw['approval']);
+    const costUsd = amount(raw['costUsd']);
+    const elapsedMs = amount(raw['elapsedMs']);
+    const startedAt = str(raw['startedAt']);
+    const updatedAt = str(raw['updatedAt']);
+    runs.push({
+      runId,
+      ref,
+      status: status as LoomChatRunStatus,
+      message: str(raw['message']),
+      ...(approval ? { approval } : {}),
+      result: str(raw['result']),
+      ...(costUsd !== undefined ? { costUsd } : {}),
+      ...(elapsedMs !== undefined ? { elapsedMs } : {}),
+      ...(startedAt ? { startedAt } : {}),
+      ...(updatedAt ? { updatedAt } : {}),
+    });
+  }
+  const token = str(p['token']);
+  return {
+    sessionId: str(p['sessionId']) ?? '',
+    ...(token ? { token } : {}),
+    runs,
+    ...(p['truncated'] === true ? { truncated: true } : {}),
   };
 }
 

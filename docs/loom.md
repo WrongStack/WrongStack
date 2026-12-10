@@ -34,10 +34,10 @@ re-run, continuing the same agent session.
 | `validate <ref\|file.loom.yaml>` | Errors and warnings for a pipeline |
 | `run <ref\|file> [name=value ...] [--inputs-file f.json] [--json]` | Run in the foreground |
 | `resume <run-id>` / `cancel <run-id>` | Continue, or stop for good. When another process is driving the run, `cancel` asks that process to stop it |
-| `pause <run-id>` | Ask the process driving a run to pause it after the current step; `resume` continues it |
+| `pause <run-id>` | Ask the process driving a run to pause it: the step in flight is interrupted (its process stops) and `resume` re-runs it — an agent continues its session |
 | `retry <run-id> [--node id]` | Re-run a failed or cancelled run from its failed node (or the node given); finished steps before it are kept |
 | `skip <run-id> [--node id] [--value json]` | Continue a failed or cancelled run past its failed node (or the node given), as if it returned the value; the value must match the node's `output` schema |
-| `pending`, `approve <run-id> <choice> [--by name]` | Runs waiting at an `approval` node, and the answer that continues one |
+| `pending`, `approve <run-id> <choice> [--by name] [--approval-seq seq]` | Runs waiting at an `approval` node, and the answer that continues one; `--approval-seq` answers only that request and refuses when the run waits on a newer one |
 | `runs`, `logs <run-id>` | Run history and one run's journal |
 | `prune [--days n] [--keep n] [--yes]` | Show (or, with `--yes`, delete) settled runs older than `--days` (30) while keeping the newest `--keep` (20); running and leased runs are never touched |
 | `duplicate <ref> <new-id> [--tier project]` | Copy into your library, or the project's |
@@ -51,13 +51,72 @@ re-run, continuing the same agent session.
 | `serve [--port n]`, `serve --stop` | Run the armed triggers until `Ctrl+C`, or stop the serve of this project |
 | `where` | Library and state paths |
 
-`run`, `resume`, `approve` and `serve` take `--allow <capability,...>` for
-script nodes (see Safety). Exit codes: 0 success, 1 failure, 2 usage, 3
-waiting for an approval, 130 paused.
+`run`, `resume`, `retry`, `skip`, `approve` and `serve` take
+`--allow <capability,...>` for script nodes (see Safety). Exit codes: 0 success,
+1 failure, 2 usage, 3 waiting for an approval, 130 paused.
 
 A ref is `id`, or `tier:id` (`bundled:implement-review`). A bare id looks in
 project → user → bundled. Items that a bundled or user pipeline references
 never resolve to a project file, so a project cannot shadow them.
+
+## The lifecycle of a run
+
+1. **Author.** Put a pipeline in `~/.wrongstack/loom/pipelines/<id>.loom.yaml`
+   (yours) or `<project>/.wrongstack/loom/pipelines/` (shared through git;
+   untrusted until approved). Profiles and prompts it references live in the
+   same tier's `profiles/` and `prompts/`. `duplicate`, `save`, `import` and
+   the editor write these files for you. In the WebUI or desktop editor, the
+   graph reads top to bottom. Return routes run beside the step cards in
+   separate lanes where they overlap; bounded loops use a dashed line. Pick a
+   **Step** to zoom to it and edit its settings, or choose **Overview** to refit
+   the graph. Drag from a bottom handle to a top handle to add a route. Use
+   **Auto arrange** to reset manual moves without changing the YAML.
+2. **Validate.** `wstack loom validate <ref|file>` prints errors and warnings
+   (exit 1 on errors). The editor validates as you type and marks the nodes an
+   issue concerns.
+3. **Trust project items.** `wstack loom trust project:<id>` shows what the
+   pipeline can do — the agents and their tools, the shell commands a `check`
+   runs and which environment variables it reads, the hosts an `http` node
+   reaches, the tools a script may call — and approves that exact content:
+   every project item it uses is pinned by hash. Any edit needs a new
+   approval, and a run that loads an unapproved item fails with `untrusted`.
+   References chosen at run time by a template (a profile or child pipeline
+   picked from data) are listed separately; approve those items on their own.
+4. **Start.** `wstack loom run <ref|file> name=value ...` creates the run
+   directory (`wstack loom where` prints its root) and drives it. Inputs are
+   coerced to the declared types; `--inputs-file` takes JSON; `--run-id` lets
+   a host name the run before the child creates it.
+5. **Execute and route.** One node at a time, along the first edge whose
+   `when` is true. Every step's journal line, child output and prompts land in
+   the run directory; `agent` steps are headless `wstack` children whose cost
+   counts against the run's `budget` (the remainder is passed to each child as
+   `--max-budget-usd`). After a step, guards route on `<id>.ok`, `<id>.output`,
+   `<id>.error`; a failed node ends the run unless `onError: continue`
+   (checks continue by default). A loop edge stops at its `max`, or earlier
+   when two rounds end identically (`stalled`).
+6. **Interrupt and correct.** `Ctrl+C` (or `pause`) stops the driver; the step
+   in flight is interrupted. `resume` continues from the journal without
+   repeating finished steps — an interrupted agent continues its session, and
+   a step that had actually finished is collected instead of re-run.
+   `retry <run-id>` reopens a failed or cancelled run at its failed node with
+   earlier results kept; `skip` continues past it with a value you give.
+   Both refuse child runs — retry or skip the parent instead.
+7. **Approve.** An `approval` node parks the run (`waiting`; exit code 3). It
+   appears in `wstack loom pending` and the UI's Approvals tab;
+   `wstack loom approve <run-id> <choice>` records the answer and continues
+   the run. A `timeoutMs` approval decides itself (`onTimeout`, else the node
+   fails) the next time the run is driven — `serve` re-drives parked runs
+   every 30 s, otherwise `resume`.
+8. **Watch.** `wstack loom runs` and `logs <run-id>` print history and one
+   run's journal. The WebUI and desktop Runs tab show the live graph and
+   stream the running agent's step feed into the drawer. Pick a **Step** to
+   see its status, attempts, output and full route conditions. Replay uses
+   the journal up to the selected point. Taken counts refer to destinations,
+   not individual guards when several routes share a destination. VibeUI
+   lists a run's steps without the live feed.
+9. **Automate.** Declare `triggers:` in the pipeline, `wstack loom arm <ref>`,
+   and keep `wstack loom serve` running (one per project). Armed means the
+   trigger may fire; serve does the firing.
 
 ## The bundled library
 
@@ -169,9 +228,9 @@ edges:
 | `approval` | Parks the run until someone answers (`wstack loom approve`); `options`, `timeoutMs` + `onTimeout` |
 | `pipeline` | Runs another pipeline as a child run; `ref`, `with` |
 | `map` | Runs a child pipeline once per item of `items`, `concurrency` at a time |
-| `wait` | Sleeps `ms` |
+| `wait` | Sleeps `ms`, or polls until `untilFile` exists (optional `timeoutMs`, then the node fails) |
 | `notify` | Writes `text` to the run log (`channel: run`) |
-| `http` | One request to a host in `allowHosts`; output has `status`, `body`, `json` |
+| `http` | One request to a host in `allowHosts`; public addresses unless `allowPrivate: true`, redirects are not followed, the body is capped at 1 MiB, and credentials in the URL are refused; output has `status`, `headers`, `body`, `json` |
 | `kanban` | `note`, `link`, `create` or `move` on a task; by default the task a queue trigger claimed |
 | `script` | A ToolFlow program that calls tools (`tools.read(...)`) and returns a value |
 
@@ -297,6 +356,33 @@ write is pinned to the version you saw. In the terminal UI, `/loom` lists runs a
 pipelines, and `/loom run`, `/loom approve`, `/loom retry` drive them in the
 background.
 
+### From a conversation
+
+In the WebUI, desktop, and VibeUI, use **Run Loom pipeline** beside the
+conversation composer. Pick a saved pipeline, review its declared inputs, and
+select **Confirm and run**. Use **Loom** for the full graph and journal. The
+conversation shows its own runs, results, and pending approval choices rather
+than mirroring the project's whole Loom run list. Reopening the same conversation
+reloads its run history from the host.
+
+Chat-driven runs are manual runs: they do not require arming or `wstack loom
+serve`. The normal trust and execution permissions still apply. The chat action
+never grants additional script capabilities, and ordinary messages do not start
+runs or answer approvals. Telegram's general message and approval tools are not
+Loom controls.
+
+A conversation's runs update it live: as one of them moves, the host pushes its
+chat state to the connections displaying that conversation (coalesced per burst;
+an approval or an ending is sent at once). Each card shows the run's status,
+cost and elapsed time, its bounded result or error, and a pending approval with
+its choices and, when the node sets a timeout, when it decides itself. A new
+approval is also announced to assistive technology. A chat request names the
+conversation it belongs to, and the host refuses one that names a different
+conversation than the connection is on. Runs carry the trigger detail
+`chat:<session-id>`, the same stamp the terminal's `/loom run` uses, so
+`/loom chat` and the conversation panel read the same runs (older browser runs
+stamped `webui-chat` stay readable through the conversation's chat record).
+
 ## Triggers
 
 A pipeline's `triggers:` block never starts anything by itself. You arm a
@@ -315,7 +401,7 @@ triggers:
 | Trigger | Behaviour |
 |---|---|
 | `kanban` | Treats a column (or board, or `query`) as a work queue: claims the next ready task, runs the pipeline with the task as `inputs.task`, keeps the lease alive, then completes the task with a `loom://run/<id>` link, or fails it |
-| `cron` | Five-field cron. Fires missed while serve was down collapse into one run; a fire is skipped while the previous run is still active |
+| `cron` | Five-field cron. Fires missed while serve was down collapse into one run; a fire is skipped while the previous run is still active, unless the trigger sets `overlap: allow` |
 | `webhook` | `POST http://127.0.0.1:<port>/hooks/<tier>/<id>/<trigger>`, signed with HMAC-SHA256 (`x-loom-signature: sha256=...` or GitHub's `x-hub-signature-256`) and a delivery id that is accepted once |
 | `watch` | Matching files changed; never fires on changes made while a Loom run is active |
 
@@ -338,9 +424,73 @@ approval timeouts of parked runs.
   passphrase from WrongStack's environment. A variable a check really needs
   must be named in its `env:` list, which `trust` shows.
 - Script nodes call tools through the same gateway as `wstack tools run`:
-  read-only by default. `--allow fs.write` (or another capability) on `run`,
-  `resume`, `approve` or `serve` grants more; a pipeline file cannot.
+  read-only by default. The `--allow` flag on a driving command grants more;
+  a pipeline file cannot.
 - Each run's journal, child outputs and prompts are stored in
   `~/.wrongstack/projects/<project>/loom/runs/<run-id>/`.
-- Two agent steps that write never run at the same time in one project.
-  Write steps take a project-wide lock.
+- Two steps that write never run at the same time in one project. A step
+  writes when it is an `agent` node or sets `writes: true`; write steps take a
+  project-wide lock.
+
+## Known limits and behaviors
+
+Verified against the source (`packages/loom`, `packages/cli`,
+`packages/webui-server`, `packages/project-surfaces`); each item names where it
+lives. The first list is current behavior; the second is what is not built.
+
+**Current behavior an operator should know:**
+
+1. **Pause interrupts the step in flight.** A pause request is a control file
+   the driver polls every 500 ms; it aborts the run's signal, the running
+   child process is stopped, and the run parks as interrupted — it is not a
+   graceful "finish this step first"
+   (`engine/runner-core.ts` `drive`, `shell/shell-runner.ts`,
+   `agent/child-runner.ts`). On resume the interrupted step re-runs; an agent
+   continues its session, and a step whose child had already finished is
+   collected instead of re-run.
+2. **Views keep bounded history.** A run snapshot carries the newest 2,000
+   journal events (`truncated: true` past that; the full journal is
+   `wstack loom logs`), at most 200 live step lines, and journal strings are
+   cut at 4,000 characters (`webui-protocol/src/loom.ts`).
+   A check's log keeps its last 400 lines (256 KiB on disk)
+   (`engine/nodes/basic.ts`, `shell/shell-runner.ts`).
+3. **`http` nodes are SSRF-fenced.** The host must be in `allowHosts`;
+   loopback, private and link-local addresses additionally need
+   `allowPrivate: true`; redirects are not followed; the body is capped at
+   1 MiB; credentials in the URL are refused (`shell/http-client.ts`,
+   `engine/nodes/io.ts`).
+4. **Approval timeouts need a driver.** A parked run's `timeoutMs` only
+   decides when something drives the run again: `serve` re-drives parked runs
+   every 30 s, otherwise `resume` (`engine/runner-core.ts` `expireApproval`,
+   `triggers/scheduler.ts` `recheckWaiting`).
+5. **Kanban leases.** A queue claim defaults to a 10-minute lease, is
+   heartbeated at half the TTL, and losing it cancels the run. A claim is
+   persisted, so a run finished by another process (an approval answered in a
+   terminal, say) is still settled on the next tick (`triggers/kanban-queue.ts`).
+6. **WebUI actions are gated twice.** Every Loom verb starts a `wstack loom`
+   child — trust, leases and grants stay with the CLI — and the WebUI's own
+   trust boundary must first allow the `process.spawn` capability
+   (`process.terminate` for cancel/pause)
+   (`webui-server/src/server/loom-routes.ts`). Start inputs are written to
+   `<state>/loom/drivers/inputs/<run-id>.json`.
+7. **Driver logs.** A verb the WebUI starts writes its output to
+   `<state>/loom/drivers/<run-id>.<verb>.log`; a detached `serve` writes
+   `drivers/serve.log`. A child that exits with the run still open broadcasts
+   a `loom.error` with the log's last lines
+   (`webui-server/src/server/loom-host.ts`).
+8. **Script nodes default to 60 s** (`timeoutMs` raises it; `maxCalls` caps
+   tool calls). A tool call a pipeline cannot confirm fails with an
+   actionable message, not silence (`engine/nodes/script.ts`,
+   `cli/src/subcommands/handlers/loom-script.ts`).
+
+**Not built yet (do not mistake these for bugs):**
+
+- `notify` nodes accept a `channel`, but every current host delivers only
+  `run`; other channels are refused (`cli/src/subcommands/handlers/loom-host.ts`).
+- `wstack loom runs` prints the newest 30 runs and takes no limit flag; the
+  WebUI shows the newest 100 (`cli/src/subcommands/handlers/loom.ts`,
+  `webui-server/src/server/loom-host.ts`).
+- A per-run model override ("run with different models") and a hosted gallery
+  beyond file bundles are open questions, not built
+  (`docs/designs/loom-design.md` §13).
+- The editor does not save node positions; graphs lay themselves out.

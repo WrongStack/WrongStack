@@ -148,6 +148,19 @@ describe('loom.* routes', () => {
     expect(String(error?.payload['message'])).toMatch(/only failed or cancelled/);
   }, 120_000);
 
+  it('echoes the UI correlation token on direct replies and errors', async () => {
+    const state = await request('loom.state.get', { token: 'ui-1' });
+    expect(state.type).toBe('loom.state');
+    expect(state.payload['token']).toBe('ui-1');
+
+    const bad = await request('loom.run.approve', { runId: 'nope', choice: 'go', token: 'ui-2' });
+    expect(bad.type).toBe('loom.error');
+    expect(bad.payload['token']).toBe('ui-2');
+
+    // Without a token the reply keeps its old shape.
+    expect((await request('loom.state.get')).payload['token']).toBeUndefined();
+  });
+
   it('validates requests and honours the trust boundary', async () => {
     expect((await request('loom.run.start', { ref: '--yolo' })).type).toBe('loom.error');
     expect((await request('loom.run.approve', { runId: 'nope', choice: 'go' })).type).toBe(

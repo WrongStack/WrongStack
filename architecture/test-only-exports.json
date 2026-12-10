@@ -2142,6 +2142,9 @@
     "packages/webui-server/src/server/http-server/api-handlers.ts": [
       "fleetBroadcastTargets"
     ],
+    "packages/webui-server/src/server/loom-chat-push.ts": [
+      "LoomChatPusher"
+    ],
     "packages/webui-server/src/server/loom-host.ts": [
       "locateCli"
     ],

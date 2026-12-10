@@ -521,6 +521,31 @@ export function createEmbeddedMessageRouter(
       // Loom payloads carry no sessionId, so this reaches every connection.
       broadcast: (message) => deps.providerCtx.broadcast(message as never),
       trustBoundary: deps.trustBoundary,
+      // Chat is scoped to conversations this host serves. No token verifier is
+      // threaded here (chat auth stays the connection's own), so the chat
+      // routes accept the same frames any other loom.* route does.
+      // peekAgent only: getAgent CREATES on read, so an ownership question must
+      // never materialise an agent (or evict a live tab's on a full registry).
+      // Hosts without peekAgent keep the single-session behaviour.
+      hasConversation: (sessionId) =>
+        opts.agent.ctx.session?.id === sessionId || Boolean(deps.sessionCtx.peekAgent?.(sessionId)),
+      // No currentSessionId: `opts.agent` is the runtime's agent, and one
+      // socket serves several tabs, so its session id would refuse every
+      // secondary tab's chat frames and disclose that id in the error.
+      // LoomRouteContext lets multi-tab hosts omit it; hasConversation above
+      // still gates which conversations a chat frame may name.
+      // Only the connections displaying that conversation get a pushed state.
+      sendToConversation: (sessionId, message) => {
+        const clients = deps.sessionCtx.clients;
+        if (!clients) return;
+        for (const [target, client] of clients) {
+          const wants =
+            client.sessionIds && client.sessionIds.size > 0
+              ? client.sessionIds.has(sessionId)
+              : client.sessionId === sessionId;
+          if (wants) send(target, message as never);
+        }
+      },
     },
     commands: portableCommandRoute({
       getSessionStore: () => deps.sessionCtx.opts.sessionStore,

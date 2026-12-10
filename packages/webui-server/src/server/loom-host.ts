@@ -165,6 +165,9 @@ function graphOf(pipeline: PipelineDef): LoomGraph {
 
 export type LoomBroadcast = (message: { type: string; payload: unknown }) => void;
 
+/** Told about journal lines of runs a conversation started (for its chat push). */
+export type LoomRunObserver = (runId: string, event: LoomEvent) => void;
+
 export type LoomVerb = 'start' | 'resume' | 'retry' | 'skip' | 'approve' | 'cancel' | 'pause';
 
 export class LoomHost {
@@ -185,10 +188,13 @@ export class LoomHost {
   private libraryCache: { at: number; entries: LoomLibraryEntry[] } | null = null;
   private readonly drivers = new Map<string, ChildProcess>();
   broadcast: LoomBroadcast;
+  /** Extra listener for journal lines (the chat push); never replaces broadcast. */
+  observe: LoomRunObserver | undefined;
 
-  constructor(projectRoot: string, broadcast: LoomBroadcast) {
+  constructor(projectRoot: string, broadcast: LoomBroadcast, observe?: LoomRunObserver) {
     this.projectRoot = projectRoot;
     this.broadcast = broadcast;
+    this.observe = observe;
     this.progress = new LoomProgressTailer((message) => this.broadcast(message));
     const paths = resolveWstackPaths({ projectRoot });
     this.globalRoot = paths.globalRoot;
@@ -449,6 +455,12 @@ export class LoomHost {
               const event = JSON.parse(line) as LoomEvent;
               await this.progress.observe(runId, dir, event);
               if (this.stopped) return;
+              // A listener that throws must not stop the journal from being read.
+              try {
+                this.observe?.(runId, event);
+              } catch {
+                // The observer is an accelerator; the poll in the chat panel remains.
+              }
               this.broadcast({
                 type: 'loom.run.event',
                 payload: { runId, event: capValue(event) },
@@ -632,14 +644,24 @@ export class LoomHost {
 
 let current: LoomHost | null = null;
 
+/** The project's one host, when a Loom request has already created it. */
+export function currentLoomHost(): LoomHost | null {
+  return current;
+}
+
 /** One host, for the project this server shows; switching projects stops the old tail. */
-export function loomHostFor(projectRoot: string, broadcast: LoomBroadcast): LoomHost {
+export function loomHostFor(
+  projectRoot: string,
+  broadcast: LoomBroadcast,
+  observe?: LoomRunObserver,
+): LoomHost {
   if (current && current.projectRoot === projectRoot) {
     current.broadcast = broadcast;
+    current.observe = observe;
     return current;
   }
   current?.stop();
-  current = new LoomHost(projectRoot, broadcast);
+  current = new LoomHost(projectRoot, broadcast, observe);
   return current;
 }
 

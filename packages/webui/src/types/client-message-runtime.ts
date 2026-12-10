@@ -165,8 +165,12 @@ export type ClientMessageRuntime =
       type: 'agent_watch.stop';
       payload: { kind: 'watch' | 'timer'; id: string } & SessionScopedPayload;
     }
-  | { type: 'loom.state.get'; payload?: Record<string, never> }
-  | { type: 'loom.pipeline.get'; payload: { ref: string } }
+  | { type: 'loom.state.get'; payload?: { token?: string } }
+  | { type: 'loom.pipeline.get'; payload: { ref: string; token?: string } }
+  | {
+      type: 'loom.chat.list' | 'loom.chat.start' | 'loom.chat.approve';
+      payload: Record<string, unknown>;
+    }
   | { type: 'loom.run.get'; payload: { runId: string } }
   | {
       type: 'loom.run.start';

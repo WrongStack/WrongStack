@@ -189,6 +189,10 @@ const INTENTIONALLY_UNHANDLED = new Set<string>([
   // `.on('...')` regex cannot detect; non-critical — dropped messages merely
   // delay a telemetry refresh in the task detail drawer.
   'kanban.task.activity.changed',
+  // Loom chat view state. ChatLoom.tsx registers its listener dynamically
+  // (`['loom.chat.state', ...].map((type) => client.on(type, listener))`), which
+  // the static `.on('...')` regex cannot see; the browser does consume it.
+  'loom.chat.state',
 ]);
 
 describe('WebUI two-way WS completeness (server→client)', () => {

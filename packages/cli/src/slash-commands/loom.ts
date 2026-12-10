@@ -1,8 +1,12 @@
-import { spawn } from 'node:child_process';
-import { closeSync, mkdirSync, openSync } from 'node:fs';
-import * as path from 'node:path';
 import type { SlashCommand } from '@wrongstack/contracts/types';
 import type { SlashCommandContext } from './command-context.js';
+import {
+  chatCommand,
+  flagArgs,
+  launchLoomBackground,
+  startRun,
+  type LoomChatDeps,
+} from './loom-chat.js';
 
 /** Verbs that read and answer at once. */
 const READS = new Set([
@@ -27,7 +31,7 @@ export function parseSlashArgs(text: string): {
   positional: string[];
   flags: Record<string, string | boolean>;
 } {
-  const tokens = text.trim().split(/\s+/).filter(Boolean);
+  const tokens = tokenize(text);
   const positional: string[] = [];
   const flags: Record<string, string | boolean> = {};
   for (let i = 0; i < tokens.length; i += 1) {
@@ -46,21 +50,65 @@ export function parseSlashArgs(text: string): {
   return { positional, flags };
 }
 
+/**
+ * Whitespace splitting that respects single/double quotes, so chat input can
+ * carry values with spaces — a JSON inputs document or a `name=two words`
+ * pair — without a shell around the slash command. Unquoted tokens parse
+ * exactly as before.
+ */
+function tokenize(text: string): string[] {
+  const out: string[] = [];
+  let current = '';
+  let quoted: '"' | "'" | null = null;
+  let started = false;
+  for (const ch of text.trim()) {
+    if (quoted) {
+      if (ch === quoted) {
+        quoted = null;
+        continue;
+      }
+      current += ch;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quoted = ch;
+      started = true;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      if (current || started) {
+        out.push(current);
+        current = '';
+        started = false;
+      }
+      continue;
+    }
+    current += ch;
+    started = true;
+  }
+  if (current || started) out.push(current);
+  return out;
+}
+
 const HELP = [
   'Usage: /loom [list|runs|pending|logs <run-id>|show <ref>|validate <ref>|where]',
-  '       /loom run <ref> [name=value ...] | resume <run-id> | approve <run-id> <choice>',
-  '       /loom retry <run-id> [--node <id>] | cancel <run-id> | pause <run-id>',
+  '       /loom run <ref> [name=value ...] [--inputs-json \'{"k":1}\' | --inputs-file <path>]',
+  '       /loom resume <run-id> | approve <run-id> <choice> | retry <run-id> [--node <id>]',
+  '       /loom cancel <run-id> | pause <run-id>',
+  '       /loom chat [list] | chat status <run-id> | chat approve [<run-id>] <choice>',
   '',
-  'Loom pipelines. Runs started here drive in the background; follow them with',
-  '/loom runs and /loom logs <run-id>, or in the WebUI Loom view. Tool grants for',
-  'script nodes (--allow) are given on `wstack loom` itself, never here.',
+  'Loom pipelines. Project-wide verbs answer for the whole project; `chat` scopes',
+  'to this conversation. In a chat session, /loom run returns the run id up front',
+  'and the run registers a moment later; follow runs with /loom chat, /loom runs',
+  'and /loom logs <run-id>, or in the WebUI Loom view. Tool grants for script',
+  'nodes (--allow) are given on `wstack loom` itself, never here.',
 ].join('\n');
 
-export function buildLoomCommand(opts: SlashCommandContext): SlashCommand {
+export function buildLoomCommand(opts: SlashCommandContext, deps: LoomChatDeps = {}): SlashCommand {
   return {
     name: 'loom',
     category: 'Agent',
-    argsHint: '[list|runs|pending|run <ref>|approve <run-id> <choice>|…]',
+    argsHint: '[list|runs|pending|run <ref>|chat [list|status|approve]|…]',
     description: 'Loom pipelines: list, run, follow and approve runs.',
     help: HELP,
     async run(args: string) {
@@ -74,6 +122,18 @@ export function buildLoomCommand(opts: SlashCommandContext): SlashCommand {
         };
       }
       if (!opts.paths) return { message: 'Loom needs the project paths, which this host lacks.' };
+      if (verb === 'chat') {
+        return { message: await chatCommand(opts, positional.slice(1), flags, deps) };
+      }
+      if (verb === 'run') {
+        return {
+          message: await startRun(
+            opts,
+            { ref: positional[1], pairs: positional.slice(2), flags },
+            deps,
+          ),
+        };
+      }
       if (READS.has(verb)) {
         const out: string[] = [];
         const { loomCmd } = await import('../subcommands/handlers/loom.js');
@@ -88,34 +148,12 @@ export function buildLoomCommand(opts: SlashCommandContext): SlashCommand {
         return { message: text || (code === 0 ? 'Done.' : `wstack loom ${verb} exited ${code}`) };
       }
       if (!DRIVES.has(verb)) return { message: HELP };
-      const { resolveWstackCommand } = await import('@wrongstack/loom');
-      const wstack = resolveWstackCommand();
-      const logs = path.join(opts.paths.projectDir, 'loom', 'drivers');
-      mkdirSync(logs, { recursive: true });
-      const logFile = path.join(logs, `slash-${Date.now()}-${verb}.log`);
-      const extra = Object.entries(flags).flatMap(([name, value]) =>
-        value === true ? [`--${name}`] : [`--${name}`, String(value)],
-      );
-      const fd = openSync(logFile, 'w');
-      try {
-        const child = spawn(wstack.command, [...wstack.prefix, 'loom', ...positional, ...extra], {
-          cwd: opts.projectRoot,
-          env: process.env,
-          stdio: ['ignore', fd, fd],
-          windowsHide: true,
-        });
-        child.unref();
-      } catch (err) {
-        return { message: `Could not start wstack loom ${verb}: ${(err as Error).message}` };
-      } finally {
-        closeSync(fd);
-      }
       return {
-        message: [
-          `Started \`wstack loom ${positional.join(' ')}\` in the background.`,
-          'Follow it with /loom runs and /loom logs <run-id>.',
-          `Its output: ${logFile}`,
-        ].join('\n'),
+        message: await launchLoomBackground(
+          opts,
+          { verb, argv: [...positional, ...flagArgs(flags)], label: positional.join(' ') },
+          deps,
+        ),
       };
     },
   };

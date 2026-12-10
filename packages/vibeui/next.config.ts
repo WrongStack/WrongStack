@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   images: { unoptimized: true },
-  transpilePackages: ['@wrongstack/webui-protocol'],
+  transpilePackages: ['@wrongstack/project-surfaces', '@wrongstack/webui-protocol'],
 };
 
 export default nextConfig;
