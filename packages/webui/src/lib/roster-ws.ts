@@ -116,6 +116,16 @@ export function sendRosterMessage(
       settle(() => resolve(body));
     };
 
+    if (signal) {
+      const onAbort = () => settle(() => reject(new DOMException('Aborted', 'AbortError')));
+      if (signal.aborted) {
+        onAbort();
+        return;
+      }
+      signal.addEventListener('abort', onAbort, { once: true });
+      cleanupFns.push(() => signal.removeEventListener('abort', onAbort));
+    }
+
     client
       .connect()
       .then(() => {
@@ -156,17 +166,6 @@ export function sendRosterMessage(
         if (stripped) {
           const offStripped = client.on(stripped, handle);
           cleanupFns.push(offStripped);
-        }
-
-        // LEAK: AbortSignal detaches listeners immediately on unmount.
-        if (signal) {
-          if (signal.aborted) {
-            settle(() => reject(new DOMException('Aborted', 'AbortError')));
-            return;
-          }
-          const onAbort = () => settle(() => reject(new DOMException('Aborted', 'AbortError')));
-          signal.addEventListener('abort', onAbort, { once: true });
-          cleanupFns.push(() => signal.removeEventListener('abort', onAbort));
         }
 
         // Timeout safety net.

@@ -71,6 +71,33 @@ describe('sendRosterMessage', () => {
     await expect(promise).resolves.toEqual({ agents: ['a', 'b'] });
   });
 
+  it('rejects on abort while connecting, before the connection settles', async () => {
+    // Not Promise.withResolvers: this package's lib is ES2023.
+    let resolveConnection = (): void => {};
+    const connection = {
+      promise: new Promise<void>((resolve) => {
+        resolveConnection = resolve;
+      }),
+      resolve: () => resolveConnection(),
+    };
+    connectImpl = () => connection.promise;
+    const controller = new AbortController();
+    const request = sendRosterMessage('agent-roster.list', undefined, controller.signal);
+    const rejected = vi.fn();
+    const observed = request.catch(rejected);
+
+    controller.abort();
+    await flush();
+    try {
+      expect(rejected).toHaveBeenCalledWith(expect.objectContaining({ name: 'AbortError' }));
+    } finally {
+      connection.resolve();
+      await observed;
+    }
+    expect(sent).toHaveLength(0);
+    expect(totalListeners()).toBe(0);
+  });
+
   it('sends a correlation id when the caller omits the payload', async () => {
     const promise = sendRosterMessage('agent-roster.list');
     await flush();
