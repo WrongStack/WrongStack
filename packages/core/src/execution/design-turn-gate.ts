@@ -27,6 +27,7 @@ import type { Middleware } from '@wrongstack/contracts/kernel/pipeline';
 import type { AgentExtension } from '@wrongstack/contracts/types/extension-points';
 import type { ToolCallPipelinePayload } from '../core/agent-types.js';
 import type { Context } from '../core/context.js';
+import { reachableTools } from '../registry/session-tool-reach.js';
 import { describeWriteTargets } from '../security/permission-helpers.js';
 import { detectFrontendFile } from './design-detect.js';
 import { designProjectDir } from './design-project-store.js';
@@ -188,9 +189,22 @@ function designGateSteer(
 }
 
 /**
+ * Whether this run can call the inspect tool. Registered is not the same as
+ * offered: a conversation reaches only its own surface (session-tool-reach),
+ * so the gate asks the same question the executor answers before it runs a
+ * call. A context with no declared surface is unrestricted.
+ */
+function inspectReachable(ctx: Context, hasTool: (name: string) => boolean): boolean {
+  if (!hasTool(DESIGN_INSPECT_TOOL)) return false;
+  const reach = reachableTools(ctx);
+  return reach.length === 0 || reach.some((tool) => tool.name === DESIGN_INSPECT_TOOL);
+}
+
+/**
  * The extension that holds a turn while its UI changes are uninspected or
  * failing. `hasTool` answers whether this agent can call the inspect tool
- * (restricted mode and network-less subagents cannot, so the gate stays off).
+ * (restricted mode and network-less subagents cannot, so the gate stays off);
+ * the run's tool surface must also offer it.
  */
 function createDesignTurnGateExtension(deps: {
   hasTool: (name: string) => boolean;
@@ -214,7 +228,7 @@ function createDesignTurnGateExtension(deps: {
       const steer = designGateSteer(
         state,
         config,
-        deps.hasTool(DESIGN_INSPECT_TOOL),
+        inspectReachable(ctx, deps.hasTool),
         ctx.projectRoot,
       );
       if (steer) state.lastSteeredSeq = state.seq;
