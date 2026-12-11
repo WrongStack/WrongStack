@@ -1,6 +1,6 @@
 {
   "name": "@wrongstack/loom",
-  "version": "1.8.7",
+  "version": "1.8.8",
   "private": true,
   "license": "MIT",
   "description": "WrongStack Loom — a managed library of agent pipelines: graphs of headless agent runs, checks, routing and loops with a durable run journal.",
