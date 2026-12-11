@@ -215,6 +215,14 @@ function finiteUsage(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+function isValidRate(rate: number | undefined): rate is number {
+  return typeof rate === 'number' && Number.isFinite(rate) && rate >= 0;
+}
+
+function bucketCost(tokens: number, rate: number | undefined): number {
+  return isValidRate(rate) ? (tokens / 1_000_000) * rate : 0;
+}
+
 /**
  * Aggregates provider.response + tool.executed events from the FleetBus
  * into a live `FleetUsage` snapshot. Costs are computed by the caller
@@ -353,8 +361,7 @@ export class FleetUsageAggregator {
         : this.priceLookup?.(e.subagentId, snap.provider, snap.model);
     const reportedKnown =
       typeof reported === 'number' && Number.isFinite(reported) && reported >= 0;
-    const priced = (tokens: number, rate: number | undefined) =>
-      tokens === 0 || (typeof rate === 'number' && Number.isFinite(rate) && rate >= 0);
+    const priced = (tokens: number, rate: number | undefined) => tokens === 0 || isValidRate(rate);
     if (
       !reportedKnown &&
       !(
@@ -370,10 +377,10 @@ export class FleetUsageAggregator {
       this.total.cost += reported;
     } else if (price) {
       const delta =
-        (input / 1_000_000) * (price.input ?? 0) +
-        (output / 1_000_000) * (price.output ?? 0) +
-        (cacheRead / 1_000_000) * (price.cacheRead ?? 0) +
-        (cacheWrite / 1_000_000) * (price.cacheWrite ?? 0);
+        bucketCost(input, price.input) +
+        bucketCost(output, price.output) +
+        bucketCost(cacheRead, price.cacheRead) +
+        bucketCost(cacheWrite, price.cacheWrite);
       snap.cost += delta;
       this.total.cost += delta;
     }

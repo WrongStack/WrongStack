@@ -173,3 +173,68 @@ describe('FleetUsageAggregator — self-reported cost', () => {
     expect(snap.total.cost).toBeCloseTo(0.25);
   });
 });
+
+describe('FleetUsageAggregator pricing boundaries', () => {
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, -2])(
+    'retains known spend when a consumed bucket has an invalid rate (%s)',
+    (outputRate) => {
+      const bus = new FleetBus();
+      const agg = new FleetUsageAggregator(bus, () => ({ input: 3, output: outputRate }));
+      bus.emit({
+        subagentId: 's1',
+        ts: 1,
+        type: 'provider.response',
+        payload: { usage: { input: 1_000_000, output: 1_000_000 } },
+      });
+
+      const snap = agg.snapshot();
+      expect(snap.total).toMatchObject({ input: 1_000_000, output: 1_000_000, cost: 3 });
+      expect(snap.perSubagent.s1).toMatchObject({ cost: 3, costKnown: false });
+    },
+  );
+
+  it('keeps spend known when the invalid rate belongs to an unused bucket', () => {
+    const bus = new FleetBus();
+    const agg = new FleetUsageAggregator(bus, () => ({ input: 3, output: Number.NaN }));
+    bus.emit({
+      subagentId: 's1',
+      ts: 1,
+      type: 'provider.response',
+      payload: { usage: { input: 1_000_000, output: 0 } },
+    });
+
+    const snap = agg.snapshot();
+    expect(snap.total.cost).toBe(3);
+    expect(snap.perSubagent.s1?.costKnown).not.toBe(false);
+  });
+
+  it('accepts a zero rate as valid for a consumed bucket', () => {
+    const bus = new FleetBus();
+    const agg = new FleetUsageAggregator(bus, () => ({ input: 3, output: 0 }));
+    bus.emit({
+      subagentId: 's1',
+      ts: 1,
+      type: 'provider.response',
+      payload: { usage: { input: 1_000_000, output: 1_000_000 } },
+    });
+
+    const snap = agg.snapshot();
+    expect(snap.total.cost).toBe(3);
+    expect(snap.perSubagent.s1?.costKnown).not.toBe(false);
+  });
+
+  it('prefers a valid worker-reported cost over the price table', () => {
+    const bus = new FleetBus();
+    const agg = new FleetUsageAggregator(bus, () => ({ input: Number.NaN }));
+    bus.emit({
+      subagentId: 's1',
+      ts: 1,
+      type: 'provider.response',
+      payload: { usage: { input: 1_000_000 }, costUsd: 2 },
+    });
+
+    const snap = agg.snapshot();
+    expect(snap.total.cost).toBe(2);
+    expect(snap.perSubagent.s1?.costKnown).not.toBe(false);
+  });
+});
