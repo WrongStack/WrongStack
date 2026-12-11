@@ -85,12 +85,15 @@ export const CODEX_ORIGINATOR = 'wrongstack';
  * (`use_responses_lite`, `tool_mode: code_mode_only`), which this transport
  * already drives. On 2026-11-18 `gpt-6.2-sol` / `gpt-6.2-astra` (published
  * minimum 0.166.0) were absent at 0.160.0 and listed at 0.170.0, with the same
- * `use_responses_lite` / `tool_mode` traits as the 6.1 line.
+ * `use_responses_lite` / `tool_mode` traits as the 6.1 line. On 2026-12-11
+ * `gpt-6.3-astra` (published minimum again 0.166.0) was absent at 0.170.0 and
+ * listed at 0.177.1, with the same traits; chat requests to it succeed at
+ * either version, so the gate is on the catalog listing only.
  * Compare against `npm view @openai/codex version`.
  * `WRONGSTACK_CODEX_CLIENT_VERSION` overrides the pin without a release; see
  * {@link codexClientVersion}.
  */
-export const CODEX_CLIENT_VERSION = '0.170.0';
+export const CODEX_CLIENT_VERSION = '0.177.1';
 
 const CODEX_CLIENT_VERSION_ENV = 'WRONGSTACK_CODEX_CLIENT_VERSION';
 

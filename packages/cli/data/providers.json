@@ -4,6 +4,29 @@
     "name": "OpenAI Codex (ChatGPT sign-in)",
     "doc": "https://developers.openai.com/codex/models",
     "models": {
+      "gpt-6.3-astra": {
+        "id": "gpt-6.3-astra",
+        "name": "GPT-6.3-Astra",
+        "description": "Our most capable model for complex coding and professional work.",
+        "release_date": "2026-12-11",
+        "knowledge": "2026-05-18",
+        "reasoning": true,
+        "reasoning_options": [
+          {
+            "type": "effort",
+            "values": ["low", "medium", "high", "xhigh", "max"]
+          }
+        ],
+        "tool_call": true,
+        "modalities": {
+          "input": ["text", "image", "audio"],
+          "output": ["text"]
+        },
+        "limit": {
+          "context": 872000,
+          "output": 128000
+        }
+      },
       "gpt-6.2-sol": {
         "id": "gpt-6.2-sol",
         "name": "GPT-6.2-Sol",
@@ -19,7 +42,7 @@
         ],
         "tool_call": true,
         "modalities": {
-          "input": ["text", "image", "audio"],
+          "input": ["text", "image"],
           "output": ["text"]
         },
         "limit": {
@@ -263,6 +286,29 @@
     "id": "openai-chatgpt",
     "name": "OpenAI (ChatGPT plan)",
     "models": {
+      "gpt-6.3-astra": {
+        "id": "gpt-6.3-astra",
+        "name": "GPT-6.3-Astra",
+        "description": "Our most capable model for complex coding and professional work.",
+        "release_date": "2026-12-11",
+        "knowledge": "2026-05-18",
+        "reasoning": true,
+        "reasoning_options": [
+          {
+            "type": "effort",
+            "values": ["low", "medium", "high", "xhigh", "max"]
+          }
+        ],
+        "tool_call": true,
+        "modalities": {
+          "input": ["text", "image", "audio"],
+          "output": ["text"]
+        },
+        "limit": {
+          "context": 872000,
+          "output": 128000
+        }
+      },
       "gpt-6.2-sol": {
         "id": "gpt-6.2-sol",
         "name": "GPT-6.2-Sol",
@@ -278,7 +324,7 @@
         ],
         "tool_call": true,
         "modalities": {
-          "input": ["text", "image", "audio"],
+          "input": ["text", "image"],
           "output": ["text"]
         },
         "limit": {
