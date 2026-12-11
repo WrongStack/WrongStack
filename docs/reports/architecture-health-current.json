@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T14:08:57.658Z",
+  "generatedAt": "2026-12-11T14:19:23.497Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6985,
-    "testFiles": 6940,
-    "sourceLines": 1447107,
+    "testFiles": 6941,
+    "sourceLines": 1447132,
     "workspaceEdges": 274,
-    "moduleEdges": 20682,
+    "moduleEdges": 20683,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 667,
-      "testFiles": 884,
+      "testFiles": 885,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 884
+          "testFiles": 885
         }
       ]
     },
@@ -14531,6 +14531,12 @@
       },
       {
         "file": "packages/core/tests/execution/design-tune.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/execution/design-turn-gate-reach.test.ts",
         "projects": [
           "root-node"
         ]

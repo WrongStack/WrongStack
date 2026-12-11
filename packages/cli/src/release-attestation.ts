@@ -84,7 +84,7 @@ function vouches(attestation: Json, subject: AttestationSubject): boolean {
     workflow['ref'] === tag &&
     builder?.['id'] === `${REPO_URL}/.github/workflows/binaries.yml@${tag}` &&
     isReleaseEvent(github?.['event_name']) &&
-    github['runner_environment'] === 'github-hosted'
+    github?.['runner_environment'] === 'github-hosted'
   );
 }
 
