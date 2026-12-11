@@ -13,7 +13,8 @@ function readProperty(obj: unknown, key: string): unknown {
   if (typeof obj === 'string') {
     if (key === 'length') return obj.length;
     const idx = Number(key);
-    return Number.isInteger(idx) ? obj.charAt(idx) || undefined : undefined;
+    if (!Number.isInteger(idx)) return undefined;
+    return obj.charAt(idx < 0 ? obj.length + idx : idx) || undefined;
   }
   if (Array.isArray(obj)) {
     if (key === 'length') return obj.length;
