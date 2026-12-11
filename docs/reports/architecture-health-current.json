@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T12:40:15.731Z",
+  "generatedAt": "2026-12-11T12:41:31.345Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,9 +14,9 @@
     "packages": 52,
     "sourceFiles": 6985,
     "testFiles": 6940,
-    "sourceLines": 1446873,
+    "sourceLines": 1447036,
     "workspaceEdges": 274,
-    "moduleEdges": 20680,
+    "moduleEdges": 20682,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -43818,6 +43818,11 @@
       "syntax": "import"
     },
     {
+      "from": "apps/desktop-v2/src/LoomChatPanel.tsx",
+      "specifier": "./surfaces.css",
+      "syntax": "import"
+    },
+    {
       "from": "apps/desktop-v2/src/main.tsx",
       "specifier": "./square-corners.css",
       "syntax": "import"
@@ -44684,6 +44689,11 @@
     {
       "file": "packages/project-surfaces/src/diagnostics/DebugDashboard.tsx",
       "lines": 707,
+      "relativeImports": 6
+    },
+    {
+      "file": "packages/project-surfaces/src/loom/LoomChat.tsx",
+      "lines": 722,
       "relativeImports": 6
     },
     {

@@ -1,4 +1,17 @@
 {
+  "loom": {
+    "results": "结果",
+    "noResults": "运行结果和历史记录将显示在这里。",
+    "choosePipeline": "选择已保存的流水线以检查其输入。",
+    "noPipelines": "还没有流水线。请在“流水线”中创建。",
+    "chooseResult": "选择一次运行以查看其输出和进度。",
+    "output": "运行输出",
+    "activity": "Loom 活动",
+    "review": "检查 Loom 运行",
+    "reviewHint": "启动流水线前，请先检查输入。",
+    "activityHint": "从此对话启动的运行。",
+    "awaitingApproval": "等待批准：{{count}}"
+  },
   "sageClaimVerdicts": {
     "partially-supported": "部分支持",
     "unsupported": "不支持",

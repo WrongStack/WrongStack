@@ -5,6 +5,7 @@ import type { DesktopCommandContext } from './desktop-command-context';
 import type { DesktopNavigation } from './desktop-commands';
 import type { EngineState } from './engine-state';
 import { backendStream } from './engine-stream';
+import './surfaces.css';
 
 /** The server frames the conversation's Loom panel reads (the WebUI's ChatLoom list). */
 const LOOM_CHAT_FRAME_TYPES = new Set([
@@ -103,6 +104,7 @@ export function LoomChatPanel({
   );
   return (
     <LoomChat
+      presentation="dialog"
       scopeKey={scopeKey}
       sessionId={sessionId}
       connected={connected}

@@ -1,4 +1,17 @@
 {
+  "loom": {
+    "results": "Sonuçlar",
+    "noResults": "Çalıştırma sonuçları ve geçmişi burada görünür.",
+    "choosePipeline": "Girdilerini incelemek için kayıtlı bir işlem hattı seçin.",
+    "noPipelines": "Henüz işlem hattı yok. İşlem Hatları sekmesinden bir tane oluşturun.",
+    "chooseResult": "Çıktısını ve ilerlemesini görmek için bir çalıştırma seçin.",
+    "output": "Çalıştırma çıktısı",
+    "activity": "Loom etkinliği",
+    "review": "Loom çalıştırmasını incele",
+    "reviewHint": "İşlem hattını başlatmadan önce girdileri inceleyin.",
+    "activityHint": "Bu konuşmadan başlatılan çalıştırmalar.",
+    "awaitingApproval": "Onay bekleyen: {{count}}"
+  },
   "sageClaimVerdicts": {
     "partially-supported": "Kısmen destekleniyor",
     "unsupported": "Desteklenmiyor",

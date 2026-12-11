@@ -72,7 +72,7 @@ async function deliver(event: EngineEvent) {
 }
 
 function button(text: string): HTMLButtonElement | undefined {
-  return [...(container?.querySelectorAll('button') ?? [])].find(
+  return [...document.querySelectorAll('button')].find(
     (candidate) => candidate.textContent === text,
   );
 }
@@ -93,7 +93,9 @@ describe('LoomChatPanel', () => {
         runs: [{ runId: 'run-1', ref: 'bundled:review', status: 'running' }],
       },
     });
-    const runs = container?.querySelector('[aria-label="Runs started in this conversation"]');
+    expect(container?.textContent).not.toContain('bundled:review');
+    await act(async () => button('Loom activity')?.click());
+    const runs = document.querySelector('[aria-label="Runs started in this conversation"]');
     expect(runs?.textContent).toContain('bundled:review');
     expect(runs?.textContent).toContain('Running');
   });
@@ -125,6 +127,7 @@ describe('LoomChatPanel', () => {
     backendStream('engine', CONVERSATION).send = async () => {
       throw new Error('engine gone');
     };
+    await act(async () => button('Loom activity')?.click());
     const refresh = button('Refresh runs');
     expect(refresh).toBeTruthy();
     await act(async () => {
@@ -167,7 +170,7 @@ describe('LoomChatPanel', () => {
     }
     const show = (projectId: string, active = true) =>
       act(async () => root?.render(<Workspace projectId={projectId} active={active} />));
-    const form = () => container?.querySelector('form[aria-label="Review Loom run"]');
+    const form = () => document.querySelector('form[aria-label="Review Loom run"]');
     const submit = () => act(async () => button('Submit typed review')?.click());
     const request = (type: string) => sent.findLast((frame) => frame.type === type)?.payload;
 
@@ -190,7 +193,7 @@ describe('LoomChatPanel', () => {
       payload: { ...request('loom.pipeline.get'), inputs: [], issues: [] },
     });
     expect(form()?.querySelector('textarea')?.value).toBe(draft.inputsText);
-    await act(async () => button('Hide Loom run review')?.click());
+    await act(async () => button('Close review')?.click());
     expect(form()).toBeNull();
     await submit();
     expect(form()).toBeTruthy();
@@ -209,6 +212,7 @@ describe('LoomChatPanel', () => {
   it('does not send while disconnected', async () => {
     await render(false);
     expect(sent).toHaveLength(0);
-    expect(button('Run Loom pipeline')?.disabled).toBe(true);
+    expect(button('Run Loom pipeline')).toBeUndefined();
+    expect(button('Loom activity')).toBeUndefined();
   });
 });

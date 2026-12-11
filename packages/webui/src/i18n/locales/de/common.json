@@ -1,4 +1,17 @@
 {
+  "loom": {
+    "results": "Ergebnisse",
+    "noResults": "Ergebnisse und Verlauf werden hier angezeigt.",
+    "choosePipeline": "Wähle eine gespeicherte Pipeline, um ihre Eingaben zu prüfen.",
+    "noPipelines": "Noch keine Pipelines. Erstelle eine unter Pipelines.",
+    "chooseResult": "Wähle einen Lauf, um Ausgabe und Fortschritt zu sehen.",
+    "output": "Laufausgabe",
+    "activity": "Loom-Aktivität",
+    "review": "Loom-Lauf prüfen",
+    "reviewHint": "Prüfe die Eingaben, bevor du diese Pipeline startest.",
+    "activityHint": "Aus dieser Unterhaltung gestartete Läufe.",
+    "awaitingApproval": "Warten auf Freigabe: {{count}}"
+  },
   "sageClaimVerdicts": {
     "partially-supported": "Teilweise gestützt",
     "unsupported": "Nicht gestützt",

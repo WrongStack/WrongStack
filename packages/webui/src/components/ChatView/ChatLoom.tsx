@@ -56,6 +56,7 @@ export function ChatLoom({
   );
   return (
     <LoomChat
+      presentation="dialog"
       sessionId={sessionId}
       scopeKey={JSON.stringify([url, projectRoot])}
       connected={connected}

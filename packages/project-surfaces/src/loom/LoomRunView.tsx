@@ -107,6 +107,12 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
     return folded;
   }, [replaying, liveView, snapshot.graph, events, at]);
   const status = liveView.status;
+  const latestOutcome = events.findLast(
+    (event) =>
+      (!replaying || event.seq <= (at ?? last)) &&
+      ['run.finished', 'run.retried', 'run.skipped', 'run.resumed'].includes(event.type),
+  );
+  const output = latestOutcome?.type === 'run.finished' ? latestOutcome['output'] : undefined;
   const step = snapshot.graph.nodes.find((def) => def.id === selected);
   const node = selected ? view.nodes[selected] : undefined;
   const canResume = available && !live && (status === 'interrupted' || status === 'running');
@@ -264,6 +270,15 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
           {view.error.kind}: {view.error.message}
         </div>
       ) : null}
+
+      {output !== undefined && (
+        <section className="min-w-0 shrink-0 space-y-2 border border-border/60 p-3">
+          <h3 className="font-semibold text-sm">{t('common:loom.output')}</h3>
+          <pre className="max-h-64 overflow-auto bg-muted/60 p-2 wrap-anywhere whitespace-pre-wrap font-mono text-xs">
+            {pretty(output)}
+          </pre>
+        </section>
+      )}
 
       <div className="grid min-w-0 flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] gap-3 @3xl:min-h-0 @3xl:auto-rows-fr @3xl:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
         <div className="min-h-64 overflow-hidden rounded-lg border border-border/60 @3xl:min-h-80">

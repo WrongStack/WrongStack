@@ -1,4 +1,17 @@
 {
+  "loom": {
+    "results": "Results",
+    "noResults": "Run results and history will appear here.",
+    "choosePipeline": "Choose a saved pipeline to review its inputs.",
+    "noPipelines": "No pipelines yet. Create one in Pipelines.",
+    "chooseResult": "Choose a run to see its output and progress.",
+    "output": "Run output",
+    "activity": "Loom activity",
+    "review": "Review Loom run",
+    "reviewHint": "Review the inputs before starting this pipeline.",
+    "activityHint": "Runs started from this conversation.",
+    "awaitingApproval": "Awaiting approval: {{count}}"
+  },
   "sageClaimVerdicts": {
     "partially-supported": "Partially supported",
     "unsupported": "Not supported",

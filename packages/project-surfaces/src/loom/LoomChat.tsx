@@ -5,8 +5,11 @@ import {
   parseLoomPipeline,
   parseLoomState,
 } from '@wrongstack/webui-protocol';
+import { Workflow } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { displayDecimal } from '../lib/i18n';
+import { displayDecimal, useAppTranslation } from '../lib/i18n';
+import { Button } from '../ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog';
 import { LOOM_CHAT_COMMAND, type LoomChatDraft } from './loom-chat-command';
 import { type LoomChatRun, readChatRuns, record, statusLabel } from './loom-chat-wire';
 import { INVALID_INPUT, inputValue } from './loom-run-input';
@@ -24,6 +27,7 @@ interface Props {
   subscribe: (listener: (frame: Frame) => void) => () => void;
   draft?: LoomChatDraft | undefined;
   onDraftConsumed?: ((draft: LoomChatDraft) => void) | undefined;
+  presentation?: 'dialog' | undefined;
 }
 
 type Catalog = NonNullable<ReturnType<typeof parseLoomState>>;
@@ -57,10 +61,15 @@ function ConversationLoom({
   subscribe,
   draft,
   onDraftConsumed,
+  presentation,
 }: Props) {
+  const { t } = useAppTranslation('activity');
+  const dialog = presentation === 'dialog';
   const fieldPrefix = useId();
   const [runs, setRuns] = useState<LoomChatRun[]>([]);
   const [open, setOpen] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const returnFocus = useRef<HTMLElement | null>(null);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [ref, setRef] = useState('');
   const [pipeline, setPipeline] = useState<LoomPipelineView | null>(null);
@@ -356,6 +365,7 @@ function ConversationLoom({
         ? submitted.current.requestId
         : globalThis.crypto.randomUUID();
     submitted.current = { signature, requestId };
+    if (dialog) setActivityOpen(true);
     const token = globalThis.crypto.randomUUID();
     tokens.current.start = token;
     setPending(true);
@@ -378,35 +388,43 @@ function ConversationLoom({
     });
   };
 
-  return (
+  const closeDialog = () => {
+    setOpen(false);
+    setActivityOpen(false);
+  };
+  const announcementRegion = (
+    <p aria-live="polite" className="sr-only" data-testid="loom-chat-announcement">
+      {announcement}
+    </p>
+  );
+  const content = (
     <section
       aria-label="Loom in this conversation"
-      className="space-y-2 px-2 py-1 text-sm"
+      className={dialog ? 'min-w-0 space-y-3 text-sm' : 'space-y-2 px-2 py-1 text-sm'}
       data-testid="loom-chat"
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <button
-          ref={launcher}
-          type="button"
-          className="border border-input bg-background px-2 py-1 font-medium hover:bg-muted"
-          aria-expanded={open}
-          onClick={review}
-          disabled={!connected || pending}
-        >
-          {open ? 'Hide Loom run review' : 'Run Loom pipeline'}
-        </button>
+        {!dialog && (
+          <button
+            ref={launcher}
+            type="button"
+            className="border border-input bg-background px-2 py-1 font-medium hover:bg-muted"
+            aria-expanded={open}
+            onClick={review}
+            disabled={!connected || pending}
+          >
+            {open ? 'Hide Loom run review' : 'Run Loom pipeline'}
+          </button>
+        )}
         {waitingCount > 0 && <span>{waitingCount} awaiting approval</span>}
-        {!open && connected && (
+        {!dialog && !open && connected && (
           <span className="text-xs text-muted-foreground">
             Or type <code>{LOOM_CHAT_COMMAND}</code> in chat
           </span>
         )}
         {!connected && <span role="status">Loom is offline. Reconnect to continue.</span>}
       </div>
-      {/* A run parking on an approval is announced, not only drawn in the list. */}
-      <p aria-live="polite" className="sr-only" data-testid="loom-chat-announcement">
-        {announcement}
-      </p>
+      {!dialog && announcementRegion}
       {runs.length > 0 && (
         <button type="button" className="ml-2" disabled={!connected || pending} onClick={list}>
           Refresh runs
@@ -419,11 +437,19 @@ function ConversationLoom({
       )}
       {open && (
         <form
-          aria-label="Review Loom run"
-          className="flex max-h-[35vh] flex-col gap-2 overflow-auto overscroll-contain border border-border p-2"
+          aria-label={t('common:loom.review', { defaultValue: 'Review Loom run' })}
+          className={
+            dialog
+              ? 'flex min-w-0 flex-col gap-3 wrap-anywhere'
+              : 'flex max-h-[35vh] flex-col gap-2 overflow-auto overscroll-contain border border-border p-2'
+          }
           onSubmit={start}
         >
-          <p>Choose a saved pipeline and review what to send it. Nothing runs until you confirm.</p>
+          {!dialog && (
+            <p>
+              Choose a saved pipeline and review what to send it. Nothing runs until you confirm.
+            </p>
+          )}
           {draftError && (
             <p role="alert" className="break-words">
               {draftError}
@@ -433,7 +459,7 @@ function ConversationLoom({
             Pipeline
             <select
               ref={pipelinePicker}
-              className="max-w-full border border-input bg-background px-2 py-1"
+              className="h-9 w-full min-w-0 max-w-full border border-input bg-background px-2 pointer-coarse:h-11"
               value={catalog ? ref : ''}
               onChange={(event) => choose(event.target.value)}
               disabled={pending || !connected}
@@ -552,9 +578,10 @@ function ConversationLoom({
             modify files, or use a model.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <Button
               type="submit"
-              className="border border-input bg-background px-2 py-1 font-medium hover:bg-muted disabled:opacity-50"
+              size="sm"
+              className="pointer-coarse:min-h-11"
               disabled={
                 !connected ||
                 !pipeline ||
@@ -565,10 +592,16 @@ function ConversationLoom({
               }
             >
               {pending ? 'Submitting…' : 'Confirm and run'}
-            </button>
-            <button type="button" onClick={closeReview} disabled={pending}>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={dialog ? closeDialog : closeReview}
+              disabled={pending}
+            >
               Close review
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -629,5 +662,60 @@ function ConversationLoom({
         </ul>
       )}
     </section>
+  );
+
+  if (!dialog) return content;
+  return (
+    <>
+      {announcementRegion}
+      {runs.length > 0 && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-haspopup="dialog"
+          className="ws-surfaces h-auto min-h-8 whitespace-normal text-start pointer-coarse:min-h-11"
+          onClick={() => setActivityOpen(true)}
+        >
+          <Workflow aria-hidden="true" />
+          {t('common:loom.activity', { defaultValue: 'Loom activity' })}
+          {waitingCount > 0 && (
+            <span className="bg-warning/15 px-1.5 text-xs">
+              {t('common:loom.awaitingApproval', {
+                count: waitingCount,
+                defaultValue: 'Awaiting approval: {{count}}',
+              })}
+            </span>
+          )}
+        </Button>
+      )}
+      <Dialog open={open || activityOpen} onOpenChange={(next) => !next && closeDialog()}>
+        <DialogContent
+          className="ws-surfaces max-w-xl gap-3 text-foreground"
+          onOpenAutoFocus={(event) => {
+            const previous = document.activeElement;
+            returnFocus.current = previous instanceof HTMLElement ? previous : null;
+            if (open && pipelinePicker.current) {
+              event.preventDefault();
+              pipelinePicker.current.focus();
+            }
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (returnFocus.current?.isConnected) returnFocus.current.focus();
+          }}
+        >
+          <DialogTitle>
+            {open
+              ? t('common:loom.review', { defaultValue: 'Review Loom run' })
+              : t('common:loom.activity', { defaultValue: 'Loom activity' })}
+          </DialogTitle>
+          <DialogDescription>
+            {open ? t('common:loom.reviewHint') : t('common:loom.activityHint')}
+          </DialogDescription>
+          {content}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

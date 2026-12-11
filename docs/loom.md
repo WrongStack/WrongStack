@@ -358,8 +358,13 @@ background.
 
 ### From a conversation
 
-In WebUI, Desktop and VibeUI, select **Run Loom pipeline** beside the
-composer, or type one of these commands into the conversation and submit it:
+In WebUI and Desktop, open **Loom → Run** to choose a saved pipeline, review its
+inputs, and start it. **Results** opens automatically after a successful launch
+and shows live progress, final output, and past runs. Use **Pipelines** to edit
+saved pipelines, and **Approvals** to see what's waiting for a decision.
+
+To attach a run to a conversation instead, type one of these commands and submit
+it. VibeUI also has a **Run Loom pipeline** button beside the composer:
 
 ```text
 /loom run
@@ -374,9 +379,10 @@ review. The review stays in this conversation: **Confirm and run** starts the
 pipeline; submitting the command itself only opens the review. The command
 isn't sent to the model and does not include chat attachments or file references.
 
-Use the separate **Loom** view for the full graph and journal. The conversation
-shows its own runs, results, and pending approval choices rather than the
-project's whole Loom run list. Reopening the conversation reloads its run history.
+In WebUI and Desktop, the review opens in a dialog without moving the composer.
+Once the conversation has Loom runs, **Loom activity** opens its own results and
+pending approvals. Reopening the conversation reloads its history. For the
+project-wide run history, full graph, and journal, use **Loom → Results**.
 
 Chat-driven runs are manual runs: they do not require arming or `wstack loom
 serve`. The normal trust and execution permissions still apply. The chat action

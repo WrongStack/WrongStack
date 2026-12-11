@@ -69,6 +69,13 @@ export async function checkLoom({ page, check, openView, width, theme, output })
             result: { ok: true, output: 'Links found' },
           },
           { seq: 3, at: when, type: 'edge.taken', from: 'read-docs', to: 'verify-links' },
+          {
+            seq: 4,
+            at: when,
+            type: 'run.finished',
+            status: 'success',
+            output: { verdict: 'Links verified' },
+          },
         ],
         truncated: false,
       };
@@ -109,6 +116,14 @@ export async function checkLoom({ page, check, openView, width, theme, output })
                 ],
                 approvals: [],
               },
+            }),
+          );
+        } else if (message.type === 'loom.run.start' && message.payload.ref === pipelineRef) {
+          window.fixture.loomLaunch = message.payload;
+          queueMicrotask(() =>
+            client.emit({
+              type: 'loom.run.action',
+              payload: { ok: true, action: 'start', runId, message: 'Started' },
             }),
           );
         } else if (message.type === 'loom.run.get' && message.payload.runId === runId) {
@@ -239,6 +254,11 @@ export async function checkLoom({ page, check, openView, width, theme, output })
   );
   try {
     const loom = await openView('loom');
+    await expect(loom.getByRole('tab', { name: 'Run', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await loom.getByRole('tab', { name: 'Results', exact: true }).click();
     await check(
       'Loom runs use a readable detail panel and preserve the filtered list',
       async () => {
@@ -313,7 +333,8 @@ export async function checkLoom({ page, check, openView, width, theme, output })
       },
     );
     await check('Loom tabs follow arrow keys and label the active panel', async () => {
-      const runs = loom.getByRole('tab', { name: 'Runs', exact: true });
+      const run = loom.getByRole('tab', { name: 'Run', exact: true });
+      const results = loom.getByRole('tab', { name: 'Results', exact: true });
       const pipelines = loom.getByRole('tab', { name: 'Pipelines', exact: true });
       const approvals = loom.getByRole('tab', { name: 'Approvals', exact: true });
       const listBox = await loom.getByRole('tablist').boundingBox();
@@ -322,21 +343,21 @@ export async function checkLoom({ page, check, openView, width, theme, output })
         listBox && lastBox && lastBox.x + lastBox.width <= listBox.x + listBox.width,
         'The last tab fits without horizontal scrolling',
       );
-      await runs.focus();
+      await results.focus();
       await page.keyboard.press('ArrowRight');
       await expect(pipelines).toBeFocused();
       await expect(pipelines).toHaveAttribute('aria-selected', 'true');
       await expect(loom.getByRole('tabpanel', { name: 'Pipelines' })).toBeVisible();
       await page.keyboard.press('ArrowLeft');
-      await expect(runs).toBeFocused();
-      await expect(loom.getByRole('tabpanel', { name: 'Runs' })).toBeVisible();
+      await expect(results).toBeFocused();
+      await expect(loom.getByRole('tabpanel', { name: 'Results' })).toBeVisible();
       await page.keyboard.press('End');
       await expect(approvals).toBeFocused();
       await expect(approvals).toBeInViewport();
       await page.keyboard.press('Home');
-      await expect(runs).toBeFocused();
+      await expect(run).toBeFocused();
     });
-    await loom.getByRole('tab', { name: 'Pipelines', exact: true }).click();
+    await loom.getByRole('tab', { name: 'Run', exact: true }).click();
     await loom.getByRole('button', { name: /Documentation review/ }).press('Enter');
     const pane = loom.getByTestId('loom-pipeline');
     const field = pane.getByRole('textbox', { name: new RegExp(metadata) });
@@ -419,7 +440,21 @@ export async function checkLoom({ page, check, openView, width, theme, output })
       },
     );
     const back = loom.getByRole('button', { name: 'Back', exact: true });
+    await check('Loom starts from Run and opens the output in Results', async () => {
+      await pane.getByRole('button', { name: 'Run', exact: true }).click();
+      const result = loom.getByTestId('loom-run-view');
+      const launch = await page.evaluate(() => window.fixture.loomLaunch);
+      assert.deepEqual(launch?.inputs, { [metadata]: { topic: 'docs' }, documentCount: 0 });
+      await expect(result.getByRole('heading', { name: 'Run output' })).toBeVisible();
+      await expect(result.getByText(/Links verified/)).toBeVisible();
+      if (await back.isVisible()) await back.press('Enter');
+      await expect(loom.getByRole('tab', { name: 'Results', exact: true })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
     if (await back.isVisible()) await back.press('Enter');
+    await loom.getByRole('tab', { name: 'Pipelines', exact: true }).click();
     await loom.getByPlaceholder('new-pipeline-id').fill('documentation-draft');
     await loom.getByRole('button', { name: 'New', exact: true }).press('Enter');
     const editor = loom.getByTestId('loom-editor');

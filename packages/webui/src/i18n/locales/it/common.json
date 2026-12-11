@@ -1,4 +1,17 @@
 {
+  "loom": {
+    "results": "Risultati",
+    "noResults": "Qui verranno mostrati i risultati e la cronologia delle esecuzioni.",
+    "choosePipeline": "Scegli una pipeline salvata per controllare i suoi input.",
+    "noPipelines": "Nessuna pipeline. Creane una nella scheda Pipeline.",
+    "chooseResult": "Scegli un’esecuzione per vederne l’output e lo stato di avanzamento.",
+    "output": "Output dell’esecuzione",
+    "activity": "Attività di Loom",
+    "review": "Rivedi l’esecuzione di Loom",
+    "reviewHint": "Controlla gli input prima di avviare questa pipeline.",
+    "activityHint": "Esecuzioni avviate da questa conversazione.",
+    "awaitingApproval": "In attesa di approvazione: {{count}}"
+  },
   "sageClaimVerdicts": {
     "partially-supported": "Parzialmente supportato",
     "unsupported": "Non supportato",

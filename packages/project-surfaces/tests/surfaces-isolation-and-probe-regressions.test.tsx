@@ -49,7 +49,15 @@ describe('project-surfaces isolation and stale-probe regressions', () => {
     try {
       sent.length = 0;
       await act(async () =>
-        root.render(<LoomPipelinePane pipeline={makePipe('a') as never} available trusted />),
+        root.render(
+          <LoomPipelinePane
+            pipeline={makePipe('a') as never}
+            available
+            trusted
+            showRun
+            onRun={() => {}}
+          />,
+        ),
       );
       const allowInput = container.querySelector<HTMLInputElement>(
         'input[placeholder="fs.write"]',
@@ -57,7 +65,15 @@ describe('project-surfaces isolation and stale-probe regressions', () => {
       await act(async () => setInputValue(allowInput, 'fs.write'));
 
       await act(async () =>
-        root.render(<LoomPipelinePane pipeline={makePipe('b') as never} available trusted />),
+        root.render(
+          <LoomPipelinePane
+            pipeline={makePipe('b') as never}
+            available
+            trusted
+            showRun
+            onRun={() => {}}
+          />,
+        ),
       );
       await act(async () => {
         container

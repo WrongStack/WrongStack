@@ -73,6 +73,33 @@ it('opens each cached run at its live position while preserving replay for updat
 
     await act(() => openRun(first.runId));
     expect(timeline().value).toBe('5');
+
+    await act(() =>
+      applyLoomFrame({
+        type: 'loom.run.event',
+        payload: {
+          runId: first.runId,
+          event: {
+            seq: 6,
+            at: '',
+            type: 'run.finished',
+            status: 'success',
+            output: { verdict: 'ready' },
+          },
+        },
+      }),
+    );
+    expect(container.querySelector('pre')?.textContent).toContain('"verdict": "ready"');
+    await act(() =>
+      applyLoomFrame({
+        type: 'loom.run.event',
+        payload: {
+          runId: first.runId,
+          event: { seq: 7, at: '', type: 'run.retried', node: 'step' },
+        },
+      }),
+    );
+    expect(container.querySelector('pre')).toBeNull();
   } finally {
     await act(() => root.unmount());
     resetLoomStore();

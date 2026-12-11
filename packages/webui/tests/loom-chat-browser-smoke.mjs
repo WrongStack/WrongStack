@@ -89,11 +89,19 @@ try {
   const input = page.getByPlaceholder(/Message the agent/);
   const review = page.getByRole('form', { name: 'Review Loom run' });
   const launch = page.getByRole('button', { name: 'Run Loom pipeline', exact: true });
+  const activity = page.getByRole('button', { name: /^Loom activity/ });
+  const dialog = page.getByRole('dialog');
   const confirm = review.getByRole('button', { name: 'Confirm and run' });
   const panel = page.getByRole('region', { name: 'Loom in this conversation' });
+  await expect(input).toBeVisible();
+  await expect(launch).toHaveCount(0);
+  await expect(activity).toHaveCount(0);
+  const originalY = (await input.boundingBox()).y;
   await input.fill('/loom run fixture {"task":');
   await input.press('Enter');
   await expect(review.getByLabel('Pipeline')).toHaveValue('bundled:fixture');
+  await expect(dialog).toBeVisible();
+  assert.equal((await input.boundingBox()).y, originalY);
   const inputs = review.getByLabel('Inputs (JSON object)');
   await expect(inputs).toHaveValue('{"task":');
   await confirm.click();
@@ -125,9 +133,17 @@ try {
   assert.equal(await page.evaluate(() => window.loomFixture.launches.length), 1);
   await panel.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(panel.getByText('Succeeded')).toBeVisible();
-  await page.getByRole('button', { name: 'Collapse', exact: true }).click();
-  await expect(panel.getByText('Succeeded')).toBeInViewport();
-  await page.getByRole('button', { name: 'Expand input' }).click();
+  await panel.getByText('Result', { exact: true }).click();
+  await expect(panel.getByText('Fixture finished')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(activity).toBeVisible();
+  await expect(page.getByText('Fixture finished')).toHaveCount(0);
+  await activity.click();
+  await expect(panel.getByText('Succeeded')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(activity).toBeFocused();
   await input.fill('/loom run');
   await input.press('Enter');
   await review.getByLabel('Pipeline').selectOption('bundled:fixture');
@@ -136,12 +152,13 @@ try {
   await expect(inputs).toHaveCount(0);
   await task.fill('another task');
   await review.getByRole('button', { name: 'Close review' }).click();
-  await expect(launch).toBeFocused();
+  await expect(input).toBeFocused();
   assert.equal(await page.evaluate(() => window.loomFixture.launches.length), 1);
   await page.evaluate(() => {
     window.loomFixture.mode = 'loading';
   });
-  await launch.click();
+  await input.fill('/loom run');
+  await input.press('Enter');
   await expect(review.getByText('Loading pipelines…')).toBeVisible();
   await page.evaluate(() => {
     window.loomFixture.mode = 'empty';

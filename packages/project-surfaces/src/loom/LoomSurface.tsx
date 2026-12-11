@@ -15,7 +15,7 @@ import { LoomRunView, STATUS_CLASS, sendLoom } from './LoomRunView';
 import { LoomTriggersPane } from './LoomTriggersPane';
 import { useLoomStore } from './loom-store';
 
-type Tab = 'runs' | 'pipelines' | 'library' | 'triggers' | 'approvals';
+type Tab = 'run' | 'results' | 'pipelines' | 'library' | 'triggers' | 'approvals';
 type Selection =
   | { kind: 'run'; id: string }
   | { kind: 'pipeline'; ref: string }
@@ -23,7 +23,7 @@ type Selection =
   | { kind: 'item'; itemKind: LoomItemKind; ref: string }
   | { kind: 'import' }
   | null;
-const TABS: Tab[] = ['runs', 'pipelines', 'library', 'triggers', 'approvals'];
+const TABS: Tab[] = ['run', 'results', 'pipelines', 'library', 'triggers', 'approvals'];
 
 const NEW_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
@@ -47,7 +47,7 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
   const notices = useLoomStore((s) => s.notices);
   const lastStarted = useLoomStore((s) => s.lastStarted);
   const dismiss = useLoomStore((s) => s.dismiss);
-  const [tab, setTab] = useState<Tab>('runs');
+  const [tab, setTab] = useState<Tab>('run');
   const [selection, setSelection] = useState<Selection>(null);
   const [newId, setNewId] = useState('');
   const [runQuery, setRunQuery] = useState('');
@@ -69,7 +69,7 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
       selectionTrigger.current = null;
     }
     wasOpen.current = hasDetail;
-  }, [hasDetail]);
+  }, [hasDetail, tab]);
 
   useEffect(() => {
     if (connected) sendLoom('loom.state.get');
@@ -78,7 +78,11 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
   // A run started here opens as soon as the server names it.
   useEffect(() => {
     if (!lastStarted) return;
-    setTab('runs');
+    // The launcher belongs to Run, not the list to which Back now returns.
+    selectionTrigger.current = null;
+    setTab('results');
+    setRunQuery('');
+    setRunStatus('all');
     setSelection({ kind: 'run', id: lastStarted });
     useLoomStore.setState({ lastStarted: null });
   }, [lastStarted]);
@@ -122,6 +126,7 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
       )
     : undefined;
   const libraryEntry = state?.library.find((l) => l.ref === selectedRef);
+  const savedPipelines = (state?.library ?? []).filter((entry) => entry.kind === 'pipeline');
 
   const runRow = (run: LoomRunSummary) => (
     <button
@@ -191,8 +196,11 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
           onValueChange={(value) => {
             const next = TABS.find((id) => id === value);
             if (!next) return;
-            setTab(next);
-            if (next === 'triggers') setSelection(null);
+            if (next !== tab) {
+              selectionTrigger.current = null;
+              setTab(next);
+              setSelection(null);
+            }
           }}
           className={cn(
             'min-h-0 min-w-0 flex-col gap-2 @3xl:w-64 @3xl:flex-none',
@@ -215,7 +223,11 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
                 value={id}
                 className="rounded-md px-2 py-1 text-xs pointer-coarse:min-h-11"
               >
-                {t(`loom.tab.${id}`)}
+                {id === 'run'
+                  ? t('loom.start.run', { defaultValue: 'Run' })
+                  : id === 'results'
+                    ? t('common:loom.results', { defaultValue: 'Results' })
+                    : t(`loom.tab.${id}`)}
                 {id === 'approvals' && approvals.length ? ` (${approvals.length})` : ''}
               </TabsTrigger>
             ))}
@@ -227,7 +239,7 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
               tab !== 'triggers' && 'flex-1',
             )}
           >
-            {tab === 'runs' ? (
+            {tab === 'results' ? (
               <>
                 <div className="mb-1 flex flex-col gap-1 px-1">
                   <input
@@ -268,7 +280,7 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
                   topRuns.map(runRow)
                 ) : (
                   <p className="px-2 text-muted-foreground text-xs">
-                    {hasRuns ? t('loom.empty.filtered') : t('loom.empty.runs')}
+                    {hasRuns ? t('loom.empty.filtered') : t('common:loom.noResults')}
                   </p>
                 )}
               </>
@@ -299,38 +311,47 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
                 </button>
               </form>
             ) : null}
-            {tab === 'pipelines'
-              ? (state?.library ?? [])
-                  .filter((entry) => entry.kind === 'pipeline')
-                  .map((entry) => (
-                    <button
-                      key={entry.ref}
-                      type="button"
-                      onClick={(event) => {
-                        selectionTrigger.current = event.currentTarget;
-                        setSelection({ kind: 'pipeline', ref: entry.ref });
-                      }}
-                      aria-pressed={selectedRef === entry.ref}
-                      className={cn(
-                        'flex w-full flex-col rounded-md px-2 py-1.5 text-left hover:bg-accent/60',
-                        selectedRef === entry.ref && 'bg-accent',
-                      )}
-                    >
-                      <span className="flex w-full min-w-0 items-start gap-1.5 text-sm">
-                        <span className="min-w-0 flex-1 wrap-anywhere font-medium">
-                          {entry.title ?? entry.id}
-                        </span>
-                        <span className="shrink-0 text-[10px] text-muted-foreground">
-                          {entry.tier}
-                        </span>
+            {tab === 'run' && (
+              <p className="px-2 py-2 text-muted-foreground text-xs" role="status">
+                {!state
+                  ? t('loom.loading')
+                  : t(
+                      savedPipelines.length
+                        ? 'common:loom.choosePipeline'
+                        : 'common:loom.noPipelines',
+                    )}
+              </p>
+            )}
+            {tab === 'pipelines' || tab === 'run'
+              ? savedPipelines.map((entry) => (
+                  <button
+                    key={entry.ref}
+                    type="button"
+                    onClick={(event) => {
+                      selectionTrigger.current = event.currentTarget;
+                      setSelection({ kind: 'pipeline', ref: entry.ref });
+                    }}
+                    aria-pressed={selectedRef === entry.ref}
+                    className={cn(
+                      'flex w-full flex-col rounded-md px-2 py-1.5 text-left hover:bg-accent/60',
+                      selectedRef === entry.ref && 'bg-accent',
+                    )}
+                  >
+                    <span className="flex w-full min-w-0 items-start gap-1.5 text-sm">
+                      <span className="min-w-0 flex-1 wrap-anywhere font-medium">
+                        {entry.title ?? entry.id}
                       </span>
-                      {entry.description ? (
-                        <span className="truncate text-muted-foreground text-[11px]">
-                          {entry.description}
-                        </span>
-                      ) : null}
-                    </button>
-                  ))
+                      <span className="shrink-0 text-[10px] text-muted-foreground">
+                        {entry.tier}
+                      </span>
+                    </span>
+                    {entry.description ? (
+                      <span className="truncate text-muted-foreground text-[11px]">
+                        {entry.description}
+                      </span>
+                    ) : null}
+                  </button>
+                ))
               : null}
             {tab === 'library' ? (
               <LoomLibraryList
@@ -441,7 +462,10 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
                 open={selection.open}
                 available={available}
                 onClose={() => setSelection(null)}
-                onRun={(ref) => setSelection({ kind: 'pipeline', ref })}
+                onRun={(ref) => {
+                  setTab('run');
+                  setSelection({ kind: 'pipeline', ref });
+                }}
                 onOpen={(open) => setSelection({ kind: 'edit', open })}
               />
             ) : openRun ? (
@@ -452,23 +476,36 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
                 live={summary?.live ?? openRun.snapshot.run.live}
                 available={available}
                 onOpenRun={(runId) => {
-                  setTab('runs');
+                  setTab('results');
                   setSelection({ kind: 'run', id: runId });
                 }}
               />
             ) : openPipeline ? (
               <LoomPipelinePane
+                key={`${tab}:${openPipeline.ref}`}
+                showRun={tab === 'run'}
+                onRun={() => {
+                  selectionTrigger.current = null;
+                  setTab('run');
+                }}
                 pipeline={openPipeline}
-                available={available}
+                available={available && connected}
                 trusted={libraryEntry?.trusted !== false}
-                onEdit={() => setSelection({ kind: 'edit', open: { ref: openPipeline.ref } })}
+                onEdit={() => {
+                  setTab('pipelines');
+                  setSelection({ kind: 'edit', open: { ref: openPipeline.ref } });
+                }}
               />
             ) : (
               <div
                 role="status"
                 className="flex h-full items-center justify-center text-muted-foreground text-sm"
               >
-                {hasDetail || !state ? t('loom.loading') : t('loom.empty.pick')}
+                {hasDetail || !state
+                  ? t('loom.loading')
+                  : tab === 'results'
+                    ? hasRuns && t('common:loom.chooseResult')
+                    : tab !== 'run' && t('loom.empty.pick')}
               </div>
             )}
           </div>
