@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.7',
-  title: 'Run Loom pipelines from chat',
+  version: '1.8.8',
+  title: 'Run and follow Loom pipelines',
   summary:
-    'Review inputs, start runs, and answer Loom approvals without leaving your conversation. The terminal also joins configured Agora workspaces and makes full tool results easier to inspect.',
+    'Choose a pipeline from the Loom menu, then follow its live progress and final output in Results. Local models can take an output cap, and this update fixes Fleet cost totals and Loom expressions.',
   socialDescription:
-    'WrongStack 1.8.7 adds Loom run review and approvals in chat, Agora integration in the terminal, and transcript fixes.',
+    'WrongStack 1.8.8 adds Loom Run and Results views, an output cap for local models, and fixes for Loom and Fleet.',
   cards: [
     {
-      title: 'Loom in chat',
-      body: 'Review pipeline inputs and answer pending approvals in WebUI, Desktop, and VibeUI.',
+      title: 'Loom Run and Results',
+      body: 'Start a saved pipeline from the Loom menu and see its progress, final output, and past runs.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.7 notes',
+      linkLabel: 'Read 1.8.8 notes',
     },
     {
-      title: 'Agora in the terminal',
-      body: 'Join a configured Agora mesh from interactive or single-shot runs and use its shared-work workflow.',
+      title: 'Loom review in a dialog',
+      body: 'Review a /loom run in a dialog and see a conversation’s runs and approvals under Loom activity.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'Terminal transcript',
-      body: 'View and copy full tool results in the inspector. Live output redraws when you resize the terminal.',
+      title: 'Local output cap',
+      body: 'Limit how many tokens one response from a local model can produce with wstack auth local --max-output.',
       href: '/changelog',
       linkLabel: 'Explore the release',
     },

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.8] — 2026-12-11
+
+WebUI and Desktop add a Loom menu with Run, Results, Pipelines, and Approvals.
+Results shows a run's live progress and final output, and `/loom run` reviews
+in a dialog. `wstack auth local --max-output` caps one response from a local
+model.
+
+This update also fixes negative string indexes in Loom expressions, Kanban
+claim retention, Fleet cost totals with invalid rates, and attestation checks
+for re-run releases. See the [full release notes](docs/releases/1.8.8.md).
+
 ## [1.8.7] — 2026-12-10
 
 Review and run Loom pipelines in WebUI, Desktop, and VibeUI chat, then answer
