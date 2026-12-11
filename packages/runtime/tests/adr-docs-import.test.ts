@@ -173,6 +173,26 @@ describe('/adr docs-import', () => {
     );
   });
 
+  it('names the headings it could not match, so another language does not read as a missing section', () => {
+    const localized = parseAdrMarkdown(
+      '# Önbellek yerel kalsın\n\n## Bağlam\n\nSoğuk başlangıç.\n\n## Karar\n\nKatalog yerelde.\n',
+      'docs/adr/adr-009.md',
+    );
+    expect(localized.proposal).toBeUndefined();
+    expect(localized.dropped).toEqual(['Bağlam', 'Karar']);
+    expect(localized.reason).toBe(
+      'Needs a "## Context" and a "## Decision" section. No heading was recognized as "## Context" or "## Decision"; section names are matched in English only (found: "Bağlam", "Karar").',
+    );
+    // With no headings at all there is nothing to name: the reason stays the short one.
+    expect(parseAdrMarkdown('# Notes\n\nJust prose.\n', 'x.md').reason).toBe(
+      'Needs a "## Context" and a "## Decision" section.',
+    );
+    // Only the section that is missing is named.
+    expect(
+      parseAdrMarkdown('# Notes\n\n## Context\n\nx\n\n## Karar\n\ny\n', 'x.md').reason,
+    ).toContain('No heading was recognized as "## Decision";');
+  });
+
   it('proposes each file once, never accepts, and leaves generated, index and oversized files out', async () => {
     writeFileSync(docs('adr-007-cache.md'), HANDWRITTEN);
     writeFileSync(docs('README.md'), '# Index\n\n## Context\n\nx\n\n## Decision\n\ny\n');

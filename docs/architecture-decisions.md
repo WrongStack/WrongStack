@@ -89,6 +89,10 @@ under **Hand-written ADRs in this folder**.
   `Positive`/`Negative` kept as a prefix), constraints (`Enforcement`) and the revisit
   trigger (`When to Re-evaluate`) fill the matching fields. Headings inside fenced code
   are ignored.
+- Section names and the title prefix are matched in English only, as the ADR
+  conventions in [docs/README.md](README.md#writing-an-adr) require. A file whose
+  headings are in another language is skipped, and the reason names the headings that
+  were found so it does not read as a missing section.
 - Sections with no matching field stay only in the file and are listed. The decision,
   constraints and revisit trigger reach every model request once accepted, so they are
   shortened to fixed limits, each cut ending with a pointer to the file; the preview

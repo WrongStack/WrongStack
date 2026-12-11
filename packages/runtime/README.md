@@ -9,7 +9,8 @@ light-subagent assembly. These are real implementations, not aliases.
 Core defaults are intentionally not re-exported. Import their declared Core
 subpaths directly. The R4 observability pilot proved that moving a Core-owned
 implementation here while retaining Core compatibility would create the
-`Core -> Runtime -> Core` package cycle prohibited by ADR-004.
+`Core -> Runtime -> Core` package cycle prohibited by
+[ADR-004 (Core/Runtime ownership)](../../docs/plans/adr-004-core-runtime-export-and-config-ownership.md).
 
 ```ts
 import { createDefaultContainer } from '@wrongstack/runtime';

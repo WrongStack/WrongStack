@@ -4,8 +4,8 @@ import path from 'node:path';
 import type { AgentContext } from '@wrongstack/contracts/types/context';
 import type { PermissionPolicy } from '@wrongstack/contracts/types/permission';
 import type { Tool } from '@wrongstack/contracts/types/tool';
-import { toErrorMessage } from '@wrongstack/core/utils';
 import type { ArchitectureDecision, ArchitectureDecisionCheck } from '@wrongstack/core/storage';
+import { toErrorMessage } from '@wrongstack/core/utils';
 
 /** Where `/adr docs-write` puts the register's Markdown unless told otherwise. */
 export const ADR_DOCS_DEFAULT_DIR = 'docs/adr';
@@ -55,6 +55,24 @@ export function adrDocsRecords(records: readonly ArchitectureDecision[]): Archit
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 }
 
+/**
+ * Lowercase Latin letters that NFKD leaves whole, so the slug would otherwise cut the word at
+ * them ("Ørsted" became "rsted"). Everything else is reduced by NFKD and mark stripping.
+ */
+const LATIN_WITHOUT_DECOMPOSITION: Readonly<Record<string, string>> = {
+  ø: 'o',
+  đ: 'd',
+  ł: 'l',
+  ß: 'ss',
+  æ: 'ae',
+  œ: 'oe',
+  þ: 'th',
+  ð: 'd',
+  ı: 'i',
+  ħ: 'h',
+  ŧ: 't',
+};
+
 /** `adr-<first 8 hex of the id>-<title words>.md`: the id keeps it unique across machines. */
 export function adrDocsFileName(record: Pick<ArchitectureDecision, 'id' | 'title'>): string {
   const hex = /[0-9a-f]{8}/i.exec(record.id)?.[0]?.toLowerCase() ?? 'record';
@@ -62,6 +80,7 @@ export function adrDocsFileName(record: Pick<ArchitectureDecision, 'id' | 'title
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
+    .replace(/[øđłßæœþðıħŧ]/g, (letter) => LATIN_WITHOUT_DECOMPOSITION[letter] ?? '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)

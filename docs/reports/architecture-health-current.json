@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T14:23:18.958Z",
+  "generatedAt": "2026-12-11T14:54:25.909Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6985,
-    "testFiles": 6941,
-    "sourceLines": 1447132,
+    "testFiles": 6942,
+    "sourceLines": 1447173,
     "workspaceEdges": 274,
     "moduleEdges": 20683,
     "nonCommandSlashImports": 0,
@@ -902,7 +902,7 @@
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
       "sourceFiles": 149,
-      "testFiles": 117,
+      "testFiles": 118,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -936,7 +936,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 117
+          "testFiles": 118
         }
       ]
     },
@@ -26267,6 +26267,12 @@
       },
       {
         "file": "packages/runtime/tests/adr-command.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/runtime/tests/adr-docs-convention.test.ts",
         "projects": [
           "root-node"
         ]

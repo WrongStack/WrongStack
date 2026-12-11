@@ -285,6 +285,15 @@ describe('/adr docs-preview and docs-write', () => {
     );
   });
 
+  it('spells letters NFKD leaves whole in the file name instead of cutting the word', () => {
+    const name = (title: string) => adrDocsFileName({ id: 'adr_0123abcd', title });
+    expect(name('Ørsted plan')).toBe('adr-0123abcd-orsted-plan.md');
+    expect(name('Đorđe plan')).toBe('adr-0123abcd-dorde-plan.md');
+    expect(name('Łódź plan')).toBe('adr-0123abcd-lodz-plan.md');
+    expect(name('Straße, Æther & Œuvre')).toBe('adr-0123abcd-strasse-aether-oeuvre.md');
+    expect(name('Çalışma İlkesi')).toBe('adr-0123abcd-calisma-ilkesi.md');
+  });
+
   it('takes a folder name with spaces whole', async () => {
     const store = new ArchitectureDecisionStore(root);
     review(store, store.propose(content, 'agent').id);

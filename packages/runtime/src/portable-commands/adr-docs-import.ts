@@ -171,6 +171,28 @@ const FIELDS: [
 ];
 
 /**
+ * Why a file with a title cannot be imported for want of sections. When it has `##` headings that
+ * were not recognized, say which and that the names are matched in English only, so a heading in
+ * another language does not read as a missing section.
+ */
+function missingSectionsReason(
+  parts: ReadonlyMap<string, string[]>,
+  dropped: readonly string[],
+): string {
+  const missing = (['context', 'decision'] as const)
+    .filter((field) => !parts.has(field))
+    .map((field) => (field === 'context' ? '"## Context"' : '"## Decision"'));
+  const base = 'Needs a "## Context" and a "## Decision" section.';
+  if (dropped.length === 0) return base;
+  const shown = dropped
+    .slice(0, 5)
+    .map((name) => `"${name}"`)
+    .join(', ');
+  const more = dropped.length > 5 ? ` and ${dropped.length - 5} more` : '';
+  return `${base} No heading was recognized as ${missing.join(' or ')}; section names are matched in English only (found: ${shown}${more}).`;
+}
+
+/**
  * A hand-written ADR as a proposal: the title without its "Architecture Decision Record — 001:"
  * prefix, the Context and Decision sections, and the lists it has. What the file says its status
  * is goes into the context as a note; it never decides anything.
@@ -212,7 +234,7 @@ export function parseAdrMarkdown(
   const base = { title, documentedStatus, dropped, truncated: [] as string[] };
   if (!title) return { ...base, reason: 'No "# " title.' };
   if (!parts.has('context') || !parts.has('decision'))
-    return { ...base, reason: 'Needs a "## Context" and a "## Decision" section.' };
+    return { ...base, reason: missingSectionsReason(parts, dropped) };
   const cut = new Set<string>();
   const note = `Imported from \`${source}\`${
     documentedStatus || date

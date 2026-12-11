@@ -168,7 +168,21 @@ ADRs capture significant architectural decisions, the alternatives considered, a
 | [adr-003-telegram-broker-and-webhook.md](adr/adr-003-telegram-broker-and-webhook.md) | 2026-07-28 | Accepted | Telegram delivery choices |
 | [adr-004-step-budgeted-regex-ambiguity-matcher.md](adr/adr-004-step-budgeted-regex-ambiguity-matcher.md) | 2026-09-01 | Proposed | Bounded regex ambiguity matching |
 
-**For new ADRs**: use `docs/adr/adr-NNN-short-title.md` (zero-padded, kebab-case). The on-ramp for the help-delegation pattern is [help-modules.md](help-modules.md); the ADR is the historical record.
+The on-ramp for the help-delegation pattern is [help-modules.md](help-modules.md); the ADR is the historical record.
+
+### Writing an ADR
+
+- **Where and how it is named**: new ADRs go in `docs/adr/` as `docs/adr/adr-NNN-short-title.md`: the next free three-digit number, then an ASCII kebab-case slug of the title. Numbers are not reused.
+- **One numbering namespace**: the `ADR-NNN` numbers belong to `docs/adr/`. The two ADR-shaped files in `docs/plans/` ([adr-003](plans/adr-003-authority-first-refactor-program.md), [adr-004](plans/adr-004-core-runtime-export-and-config-ownership.md)) keep their historical identifiers, so a bare `ADR-003` or `ADR-004` is ambiguous: refer to any ADR by a link to its file, not by number alone.
+- **Language**: the file name, the H1 title, the `##` section headings and the metadata field names are in English. Body prose may be in any language. `/adr docs-import` matches section names in English only.
+- **Shape**:
+  1. H1: `# Architecture Decision Record — NNN: <Title>`.
+  2. A `| Field | Value |` table with at least `**Date**` (`YYYY-MM-DD`) and `**Status**` (Proposed, Accepted, Rejected or Superseded).
+  3. Required sections: `## Context` and `## Decision`.
+  4. Recognized optional sections: `## Alternatives considered` (or `## Options considered`), `## Consequences` (with `### Positive` / `### Negative` if useful), `## Enforcement` (or `## Constraints`), `## When to Re-evaluate` (or `## Revisit when`).
+  5. Any other section (for example `## Reasons`) is free-form: it stays in the file and is not imported into the register.
+- **Do not put a template in `docs/adr/`**: `/adr docs-import` reads every `.md` there except `README.md`, and a hand-written `docs/adr/README.md` would stop `/adr docs-write` from generating the index. Copy the shape above instead.
+- **Checked by**: `packages/runtime/tests/adr-docs-convention.test.ts`, which fails when a file in `docs/adr/` breaks the name, H1, metadata, language or required-section rules.
 
 ---
 
