@@ -25,7 +25,12 @@
  * in plaintext.
  */
 
-import type { SecretScrubber } from '@wrongstack/contracts/types';
+import {
+  activeLimits,
+  LIMIT_BOUNDS,
+  positiveLimit,
+  type SecretScrubber,
+} from '@wrongstack/contracts/types';
 import { DefaultSecretScrubber } from '@wrongstack/core/security';
 import { color } from '@wrongstack/core/utils';
 import { authProfileAliasError } from '@wrongstack/providers';
@@ -132,6 +137,15 @@ export interface RunAuthLocalOptions {
    */
   models?: string | undefined;
   /**
+   * Output tokens one model response may use on this provider, saved as the
+   * provider-wide `capabilities.maxOutput` override that the output-limit
+   * resolver reads. A local model has no catalog entry, so without it a single
+   * response is bounded only by the server: one that keeps streaming
+   * reasoning can run for many minutes. Only the user chooses the number;
+   * undefined leaves the saved provider as it is.
+   */
+  maxOutput?: number | undefined;
+  /**
    * Audit logger (test seam). When supplied, the function emits
    * structured `auth.local.*` events for the save lifecycle:
    * `add` / `clear` / `undo` / `probe_skip` / `probe_failed_save`.
@@ -166,6 +180,17 @@ export async function runAuthLocal(
     deps.renderer.writeError(
       `Unknown local server "${opts.name}". Valid: ${LOCAL_LLM_PRESETS.map((p) => p.id).join(', ')}.`,
     );
+    return 1;
+  }
+
+  // The same floor `limits.responseOutputTokens` has: below it a reply that
+  // calls a tool or reasons first comes back cut off.
+  const minOutput = LIMIT_BOUNDS.responseOutputTokens.min;
+  if (
+    opts.maxOutput !== undefined &&
+    !(Number.isInteger(opts.maxOutput) && opts.maxOutput >= minOutput)
+  ) {
+    deps.renderer.writeError(`--max-output takes a whole number of tokens, at least ${minOutput}.`);
     return 1;
   }
 
@@ -299,6 +324,7 @@ export async function runAuthLocal(
     deps.renderer.writeInfo(`Label collided; saving as "${finalLabel}".`);
   }
 
+  let savedMaxOutput: unknown;
   try {
     await mutateConfigProviders(
       deps.profileConfigPath,
@@ -328,6 +354,11 @@ export async function runAuthLocal(
         if (resolvedModels !== null) {
           p.models = [...resolvedModels];
         }
+
+        if (opts.maxOutput !== undefined) {
+          p.capabilities = { ...(p.capabilities ?? {}), maxOutput: opts.maxOutput };
+        }
+        savedMaxOutput = p.capabilities?.['maxOutput'];
 
         if (apiKey) {
           const list = normalizeKeys(p);
@@ -394,7 +425,38 @@ export async function runAuthLocal(
   deps.renderer.write(
     color.dim(`  Launch: wstack --provider ${profileId} --model ${modelHint} "<task>"\n`),
   );
+  renderOutputCapNote(deps, profileId, savedMaxOutput);
   return 0;
+}
+
+/**
+ * Say how long one response may run. A local model has no catalog output
+ * limit, so unless the user set one the server alone bounds a response; no
+ * number is chosen for them here (issue #474).
+ */
+function renderOutputCapNote(deps: AuthMenuDeps, profileId: string, maxOutput: unknown): void {
+  if (typeof maxOutput === 'number' && maxOutput > 0) {
+    deps.renderer.write(
+      color.dim(`  Each response on ${profileId} is capped at ${maxOutput} output tokens.\n`),
+    );
+    return;
+  }
+  const globalCap = positiveLimit(activeLimits().responseOutputTokens);
+  if (globalCap !== undefined) {
+    deps.renderer.write(
+      color.dim(
+        `  Responses are capped at ${globalCap} output tokens by limits.responseOutputTokens.\n`,
+      ),
+    );
+    return;
+  }
+  deps.renderer.write(
+    color.dim(
+      `  No output cap is set: one response can run until the server stops it, which on a\n` +
+        `  slow local model can take many minutes. To cap it, re-run with --max-output <tokens>,\n` +
+        `  or set limits.responseOutputTokens (/settings limits) for every provider.\n`,
+    ),
+  );
 }
 
 /**

@@ -411,3 +411,42 @@ describe('runAuthLocal — merge with pre-existing provider', () => {
     expect(vllm.activeKey).toBe('default');
   });
 });
+
+describe('runAuthLocal — output cap (issue #474)', () => {
+  const written = (deps: AuthMenuDeps): string =>
+    (deps.renderer.write as ReturnType<typeof vi.fn>).mock.calls.map((c) => String(c[0])).join('');
+
+  it('saves --max-output as the provider-wide capabilities.maxOutput and reports it', async () => {
+    const { deps, configPath } = await setupDeps({});
+    expect(await runAuthLocal(deps, { name: 'ollama', noProbe: true, maxOutput: 24000 })).toBe(0);
+    const saved = (await readSaved(configPath))['ollama'] as { capabilities?: unknown };
+    expect(saved.capabilities).toEqual({ maxOutput: 24000 });
+    expect(written(deps)).toContain('capped at 24000 output tokens');
+  });
+
+  it('invents no cap when none is given, and says how to set one', async () => {
+    const { deps, configPath } = await setupDeps({});
+    expect(await runAuthLocal(deps, { name: 'ollama', noProbe: true })).toBe(0);
+    const saved = (await readSaved(configPath))['ollama'] as { capabilities?: unknown };
+    expect(saved.capabilities).toBeUndefined();
+    expect(written(deps)).toContain('No output cap is set');
+    expect(written(deps)).toContain('--max-output');
+  });
+
+  it('keeps other saved capabilities when the cap is added', async () => {
+    const { deps, configPath } = await setupDeps({
+      preExisting: {
+        providers: { ollama: { type: 'ollama', capabilities: { tools: true, maxOutput: 8000 } } },
+      },
+    });
+    expect(await runAuthLocal(deps, { name: 'ollama', noProbe: true, maxOutput: 16000 })).toBe(0);
+    const saved = (await readSaved(configPath))['ollama'] as { capabilities?: unknown };
+    expect(saved.capabilities).toEqual({ tools: true, maxOutput: 16000 });
+  });
+
+  it.each([0, -5, 1.5, Number.NaN, 512])('refuses --max-output %s and saves nothing', async (n) => {
+    const { deps, configPath } = await setupDeps({});
+    expect(await runAuthLocal(deps, { name: 'ollama', noProbe: true, maxOutput: n })).toBe(1);
+    await expect(fs.access(configPath)).rejects.toThrow();
+  });
+});

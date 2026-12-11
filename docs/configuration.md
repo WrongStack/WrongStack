@@ -713,7 +713,7 @@ you want one. Every field is optional, and an unset field means no limit.
 
 | Field | Applies to | When unset | Allowed range |
 |---|---|---|---|
-| `responseOutputTokens` | Output tokens per model response. Lowered to the model's own maximum when that is smaller. A `maxTokens` passed explicitly by a caller still wins. | The model's catalog maximum, or none. | ≥ 1,024 (max: the model's own ceiling) |
+| `responseOutputTokens` | Output tokens per model response. Lowered to the model's own maximum when that is smaller. A `maxTokens` passed explicitly by a caller still wins. A local model has no catalog maximum, so unset means only the server bounds a response; `wstack auth local --max-output <tokens>` caps one local provider instead. | The model's catalog maximum, or none. | ≥ 1,024 (max: the model's own ceiling) |
 | `historyMessages` | Messages kept in the live conversation before the oldest are dropped. | No count limit; compaction and the model's window bound the history. | ≥ 20 |
 | `toolOutputPreviewBytes` | The inline preview of large tool output (shell, exec, git, …). The full output is still written to disk and can be read back. | 32 KiB preview. | 1,024 – 67,108,864 (64 MiB) |
 | `fetchBytes` | Bytes kept from a page read by `fetch` / `read_url`. | The whole page (a 64 MiB memory guard remains). | 1,024 – 67,108,864 (64 MiB) |

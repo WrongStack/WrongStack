@@ -570,7 +570,7 @@ export const deepHelpTable: Record<string, PerSubcommandHelp> = {
       'running yet; `--audit <file>` captures the save lifecycle as ' +
       'JSONL.',
     usage:
-      'wstack auth local [--name <id>] [--base-url <url>] [--no-key] [--no-probe|--probe-only] [--model <spec>] [--audit [target]]',
+      'wstack auth local [--name <id>] [--base-url <url>] [--no-key] [--no-probe|--probe-only] [--model <spec>] [--max-output <tokens>] [--audit [target]]',
     seeAlso: 'wstack auth (interactive menu); wstack auth <provider> (catalog add)',
     customBody: renderAuthLocalHelpToString,
   },

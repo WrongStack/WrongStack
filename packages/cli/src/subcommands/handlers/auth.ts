@@ -45,6 +45,7 @@ export const authCmd: SubcommandHandler = async (args, deps) => {
     'probe-only',
     'model',
     'm',
+    'max-output',
     'audit',
     'help',
     'h',
@@ -171,6 +172,8 @@ export const authCmd: SubcommandHandler = async (args, deps) => {
       return i >= 0 ? args[i + 1] : undefined;
     };
     const has = (...names: string[]): boolean => names.some((n) => args.includes(`--${n}`));
+    const maxOutputRaw = value('max-output');
+    const maxOutput = has('max-output') ? Number(maxOutputRaw?.trim() || Number.NaN) : undefined;
     const modelIdx = args.indexOf('--model') >= 0 ? args.indexOf('--model') : args.indexOf('-m');
     return runAuthLocal(menuDeps, {
       name: flags.positional[1] ?? value('name'),
@@ -180,6 +183,7 @@ export const authCmd: SubcommandHandler = async (args, deps) => {
       skipKey: has('no-key', 'skip-key'),
       noProbe: has('no-probe', 'skip-probe'),
       probeOnly: has('probe-only'),
+      maxOutput,
       // `--audit [target]` → the documented JSONL sink (stdout / stderr /
       // file). Absent → the no-op logger, so the default stays silent.
       audit: createAuthAuditLogger(resolveAuditSink(flags.audit)),

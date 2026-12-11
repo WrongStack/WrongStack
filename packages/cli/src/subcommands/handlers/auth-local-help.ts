@@ -73,6 +73,11 @@ export const LOCAL_AUTH_FLAGS: ReadonlyArray<{
       'Pre-populate the saved `models` allowlist. `--model first` / `<N>` consume the probe; `<csv>` is a literal list; bare `--model` clears the allowlist.',
   },
   {
+    flag: '--max-output <tokens>',
+    description:
+      'Cap the output tokens of one model response on this provider (saved as `capabilities.maxOutput`). Unset: the server alone bounds a response.',
+  },
+  {
     flag: '--audit [target]',
     description:
       'Emit JSONL audit events for the save lifecycle. Bare / `stdout` → stdout; `stderr` → stderr; `<path>` → file. Default is silent.',
@@ -93,7 +98,7 @@ export const LOCAL_FLAG_COLUMN_WIDTH = 38;
  */
 export const LOCAL_AUTH_HELP_USAGE =
   'wstack auth local [--name <id>] [--alias <account>] [--base-url <url>] [--no-key] ' +
-  '[--no-probe|--probe-only] [--model <spec>] [--audit [target]]';
+  '[--no-probe|--probe-only] [--model <spec>] [--max-output <tokens>] [--audit [target]]';
 
 /**
  * Return true when the user asked for help on the local
