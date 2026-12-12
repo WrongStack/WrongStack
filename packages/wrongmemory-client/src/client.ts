@@ -20,6 +20,7 @@ import { dirname, join } from 'node:path';
 import {
   type AuthResponse,
   type Credential,
+  type ErrorBody,
   type Hello,
   MAX_AUTH_FRAME_BYTES,
   MAX_FRAME_BYTES,
@@ -146,7 +147,12 @@ export class WrongMemoryClient {
       if (!reply || typeof reply !== 'object') {
         throw new WrongMemoryError('PROTOCOL', 'invalid auth response frame');
       }
-      if (reply.status === 'error') throw WrongMemoryError.fromBody(reply.error);
+      if (reply.status === 'error') {
+        if (!isValidErrorBody(reply.error)) {
+          throw new WrongMemoryError('PROTOCOL', 'invalid auth response frame');
+        }
+        throw WrongMemoryError.fromBody(reply.error);
+      }
       if (reply.status !== 'ok' || !reply.hello || typeof reply.hello !== 'object') {
         throw new WrongMemoryError('PROTOCOL', 'invalid auth response frame');
       }
@@ -186,7 +192,14 @@ export class WrongMemoryClient {
         this.fail(err);
         throw err;
       }
-      if (resp.error) throw WrongMemoryError.fromBody(resp.error);
+      if (resp.error !== undefined && resp.error !== null) {
+        if (!isValidErrorBody(resp.error)) {
+          const err = new WrongMemoryError('PROTOCOL', 'invalid response error frame');
+          this.fail(err);
+          throw err;
+        }
+        throw WrongMemoryError.fromBody(resp.error);
+      }
       return (resp.result ?? null) as T;
     };
     const p = this.chain.then(run, run);
@@ -353,4 +366,10 @@ export async function startDaemon(root: string, opts: ConnectOptions = {}): Prom
     'UNAVAILABLE',
     `daemon did not become ready: ${failure instanceof Error ? failure.message : String(failure)}`,
   );
+}
+
+function isValidErrorBody(v: unknown): v is ErrorBody {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const body = v as Record<string, unknown>;
+  return typeof body.code === 'string' && typeof body.message === 'string';
 }
