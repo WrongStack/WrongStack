@@ -167,6 +167,23 @@ describe('installProviderPersisters', () => {
     expect(resolveActiveApiKey(await readProvider())).toBe('fresh-login');
   });
 
+  it('retains configured Astra when the Codex account snapshot omits it', async () => {
+    const id = 'gpt-6.3-astra';
+    const definition = { name: 'GPT-6.3-Astra', maxOutput: 128000 };
+    await mutateConfigProviders(configPath, vault, (providers) => {
+      providers['work'] = {
+        type: 'openai-codex',
+        models: ['stale', id],
+        customModels: { [id]: definition },
+      };
+    });
+    installProviderPersisters({ config: {}, paths: paths(), vault });
+    installed.models?.('work', [{ id: 'live' }]);
+    const saved = await readProvider('work');
+    expect(saved.models).toEqual(['live', id]);
+    expect(saved.customModels?.[id]).toEqual(definition);
+  });
+
   it('persists a refreshed model list only when it actually changed', async () => {
     installProviderPersisters({ config: {}, paths: paths(), vault });
 

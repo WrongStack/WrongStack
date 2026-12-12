@@ -255,7 +255,13 @@ export function restoreSessionSubagentModelPlan(
   events: readonly SessionEvent[] | undefined,
 ): void {
   let plan: SessionSubagentModelPlan | undefined;
+  if (ctx.session?.id) acpRuntimeBySession.delete(ctx.session.id);
+  if (ctx.meta) {
+    delete ctx.meta[SUBAGENT_MODEL_PLAN_META_KEY];
+    delete ctx.meta['acpRuntime'];
+  }
   for (const event of events ?? []) {
+    if (event.agentId && event.agentId !== 'leader') continue;
     if (event.type === 'acp_runtime_settings' && !acpRuntimeSelectionsError(event.settings)) {
       if (ctx.meta) ctx.meta['acpRuntime'] = structuredClone(event.settings);
       if (ctx.session)
@@ -266,8 +272,7 @@ export function restoreSessionSubagentModelPlan(
     }
     if (event.type === 'subagent_model_plan') plan = normalizeSubagentModelPlan(event.plan);
   }
-  if (!plan) return;
-  if (ctx.meta) ctx.meta[SUBAGENT_MODEL_PLAN_META_KEY] = plan;
+  if (plan && ctx.meta) ctx.meta[SUBAGENT_MODEL_PLAN_META_KEY] = plan;
   if (ctx.session?.id) setSessionSubagentModelPlanForSession(ctx.session.id, plan);
 }
 

@@ -10,13 +10,27 @@ import type { SageServiceLike } from '../service-contract.js';
  * while omitting it fails the store's validation outright. Reading it here
  * makes the write/read round-trip work without the model participating.
  *
+ * Match the owning-session precedence in core: fleet stamps the parent tab on
+ * worker metadata even when the journal and event IDs are private. For leaders
+ * prefer the run-pinned event ID over a live session switched mid-request.
+ *
  * Returns undefined for contexts with no session — notably the synthetic
  * `Context` the SAGE MCP server builds, where "no session" is the truth and
  * the fail-closed branch of the session filter is the right outcome.
  */
 export function callerSessionId(ctx: unknown): string | undefined {
-  const session = (ctx as { session?: { id?: unknown } } | undefined)?.session;
-  const id = session?.id;
+  const context = ctx as
+    | {
+        meta?: { sessionId?: unknown };
+        eventSessionId?: () => unknown;
+        session?: { id?: unknown };
+      }
+    | undefined;
+  const owner = context?.meta?.sessionId;
+  if (typeof owner === 'string' && owner.length > 0) return owner;
+  const pinned = context?.eventSessionId?.();
+  if (typeof pinned === 'string' && pinned.length > 0) return pinned;
+  const id = context?.session?.id;
   return typeof id === 'string' && id.length > 0 ? id : undefined;
 }
 

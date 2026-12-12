@@ -1,5 +1,7 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: BEM selectors are component-scoped; later modifiers intentionally override base parts. */
 .agent-office {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
   --office-line: hsl(var(--border) / 0.72);
   --office-soft: hsl(var(--surface-2) / 0.78);
   --office-panel: hsl(var(--card) / 0.94);
@@ -49,6 +51,20 @@
   min-width: 210px;
   align-items: center;
   gap: 10px;
+}
+
+.agent-office__title > div {
+  min-width: 0;
+}
+
+.agent-office__live-pill[data-connected="false"] {
+  color: hsl(var(--muted-foreground));
+  border-color: var(--office-line);
+  background: var(--office-soft);
+}
+.agent-office__live-pill[data-connected="false"] > span {
+  box-shadow: none;
+  animation: none;
 }
 
 .agent-office__brand-mark {
@@ -2636,21 +2652,40 @@ button.agent-office__parcel:hover {
 
 .agent-office__empty-state {
   display: grid;
-  min-height: 360px;
+  min-height: 100%;
+  padding: 1rem;
   place-content: center;
   justify-items: center;
   text-align: center;
 }
-.agent-office__empty-state > span {
-  display: grid;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 15px;
-  place-items: center;
-  border: 1px dashed hsl(var(--border));
-  border-radius: 18px;
+.agent-office__empty-desk {
+  width: min(250px, 70cqw);
+  margin-bottom: 18px;
   color: hsl(var(--primary));
-  background: hsl(var(--primary) / 0.06);
+  filter: drop-shadow(0 10px 24px hsl(var(--primary) / 0.18));
+}
+.agent-office__campus-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid hsl(var(--primary) / 0.4);
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.09);
+}
+.agent-office__campus-link svg {
+  width: 14px;
+  height: 14px;
+}
+.agent-office__campus-link:hover {
+  background: hsl(var(--primary) / 0.18);
+}
+.agent-office__empty-state .agent-office__campus-link {
+  margin-top: 16px;
+  padding: 8px 18px;
+  font-size: 12px;
 }
 .agent-office__empty-state h2 {
   margin: 0 0 5px;
@@ -3517,7 +3552,7 @@ button.agent-office__parcel:hover {
   height: 11px;
 }
 
-@media (max-width: 1040px) {
+@container (max-width: 1040px) {
   .agent-office__briefing {
     grid-template-columns: 1fr;
   }
@@ -3549,13 +3584,14 @@ button.agent-office__parcel:hover {
   }
 }
 
-@media (max-width: 820px) {
+@container (max-width: 850px) {
   .agent-office__header {
     flex-wrap: wrap;
     gap: 8px;
   }
   .agent-office__summary {
     order: 3;
+    flex-basis: 100%;
     width: 100%;
     justify-content: flex-start;
   }
@@ -3569,16 +3605,72 @@ button.agent-office__parcel:hover {
     display: none;
   }
   .agent-office__lane {
-    grid-template-columns: 132px minmax(380px, 1fr);
+    grid-template-columns: 145px minmax(0, 1fr);
   }
   .agent-office__mail-routes {
     left: 158px;
   }
   .agent-office__history {
+    grid-column: 1 / -1;
+    border-left: none;
+    border-top: 1px solid var(--office-line);
+  }
+  .agent-office__footer {
+    flex-wrap: wrap;
+    gap: 7px 12px;
+  }
+}
+
+@container (max-width: 590px) {
+  .agent-office__title {
+    min-width: 0;
+    flex: 1;
+  }
+  .agent-office__title h1 {
+    max-width: 100%;
+  }
+  .agent-office__lane {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agent-office__identity {
+    padding: 12px;
+    border-right: 0;
+  }
+  .agent-office__scene {
+    min-height: 174px;
+  }
+  .agent-office__mail-routes {
     display: none;
   }
-  .agent-office__floor {
-    overflow-x: auto;
+  .agent-office__floor,
+  .agent-office__client-desks {
+    padding-inline: 5px;
+  }
+  .agent-office__desk-metrics {
+    flex-wrap: wrap;
+    gap: 6px 0;
+  }
+  .agent-office__metric-action {
+    flex-basis: 100%;
+  }
+  .agent-office__client-title {
+    min-width: 0;
+  }
+}
+
+@container (max-width: 410px) {
+  .agent-office__scene {
+    min-height: 298px;
+  }
+  .agent-office__lane .agent-office__scene .agent-office__desk-zone {
+    left: calc(50% - 64px);
+    bottom: 144px;
+  }
+  .agent-office__conveyor {
+    left: 12px;
+    right: 12px;
+    top: 158px;
+    bottom: 8px;
   }
 }
 

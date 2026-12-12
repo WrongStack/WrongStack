@@ -26,6 +26,19 @@ describe('Markdown fence delimiter length', () => {
     expect(stripCodeFences(`Result: \`\`\`\`json ${body} \`\`\`\` Done.`)).toBe(body);
   });
 
+  it('preserves inline code in the first single-line block embedded in prose', () => {
+    const inner = '{"text":"Use `bun`"}';
+    const input = 'Result: ```json ' + inner + ' ``` Done.';
+    expect(stripCodeFences(input)).toBe(inner);
+    expect(stripCodeFences(input + ' ```json {} ```')).toBe(inner);
+    expect(stripCodeFences('Result: ```json ' + inner + ' `` Done.')).toBeNull();
+  });
+
+  it('keeps a run one backtick shorter than the embedded single-line fence', () => {
+    const inner = '{"text":"Use ``` for code"}';
+    expect(stripCodeFences('Result: ````json ' + inner + ' ````` Done.')).toBe(inner);
+  });
+
   it('unwraps a truncated longer fence without requiring a closer', () => {
     expect(stripCodeFences(`\`\`\`\`json\n${body}`)).toBe(body);
   });

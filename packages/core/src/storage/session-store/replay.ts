@@ -57,6 +57,23 @@ export function applyContextSnapshot(
   return true;
 }
 
+/** Interleaved worker events are audit records, not mutations of the owning conversation. */
+export function isOwnerEvent(event: SessionEvent): boolean {
+  return !event.agentId || event.agentId === 'leader';
+}
+
+// This exact message also identifies recovery records written by older versions.
+export const INTERRUPTED_RESULT =
+  '[interrupted] No result was recorded — the previous process stopped before this call completed. Re-run it if still needed.';
+
+/** Ordinary tool results echo exact message events. Recovery writes only the result. */
+export function replayToolResult(
+  event: Extract<SessionEvent, { type: 'tool_result' }>,
+  exact: boolean,
+): boolean {
+  return !exact || (event.isError === true && event.content === INTERRUPTED_RESULT);
+}
+
 export function inheritsIntoFork(event: SessionEvent): boolean {
   switch (event.type) {
     case 'session_start':

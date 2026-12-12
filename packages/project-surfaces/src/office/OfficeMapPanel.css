@@ -103,6 +103,7 @@
 }
 
 .office-map-settings__section {
+  flex-shrink: 0;
   padding: 13px 12px;
   border: 1px solid hsl(var(--border) / 0.66);
   border-radius: 12px;
@@ -332,19 +333,14 @@
   letter-spacing: 0.025em;
 }
 
-.agent-office__empty-state > span {
-  width: 74px;
-  height: 74px;
-  border-style: solid;
-  border-color: hsl(var(--primary) / 0.24);
-  border-radius: 22px;
-  background: hsl(var(--primary) / 0.08);
-  box-shadow: 0 0 0 10px hsl(var(--primary) / 0.025);
-}
-
-@media (max-width: 1040px) {
+@container (max-width: 1040px) {
   .agent-office__summary {
     justify-content: center;
+  }
+  .agent-office__summary > div {
+    min-width: 0;
+    flex: 1;
+    padding: 5px 8px;
   }
 }
 

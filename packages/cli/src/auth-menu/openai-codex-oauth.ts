@@ -31,6 +31,7 @@
 
 import type { ProviderApiKey, ProviderConfig } from '@wrongstack/contracts/types';
 import { color } from '@wrongstack/core/utils';
+import { accountModelIds } from '@wrongstack/providers';
 import {
   buildCodexAuthorizeUrl,
   CODEX_BASE_URL,
@@ -323,8 +324,7 @@ async function saveCodexTokens(
         const p: ProviderConfig = existing ? { ...existing } : { type: providerId };
         p.family = 'openai-codex';
         if (!p.baseUrl) p.baseUrl = CODEX_BASE_URL;
-        // Replace membership with the authenticated account response, including empty lists.
-        p.models = [...models];
+        p.models = accountModelIds(p, models);
 
         const keys = normalizeKeys(p).filter((k) => k.label !== entry.label);
         keys.push(entry);

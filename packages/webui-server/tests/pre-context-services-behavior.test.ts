@@ -440,6 +440,7 @@ describe('createPreContextServices', () => {
 
     expect(mocks.registerCanonicalHostTools).toHaveBeenCalledWith(
       expect.objectContaining({
+        events: expect.anything(),
         vectorMemory: { store: expect.anything() },
         coordinationTools: expect.arrayContaining([
           expect.objectContaining({ name: 'session_note' }),

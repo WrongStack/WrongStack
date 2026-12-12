@@ -1,4 +1,20 @@
+import type { ProviderConfig } from '@wrongstack/contracts/types';
 import { parseModelRef } from '@wrongstack/core/agent';
+
+/** Replace stale account IDs, keeping explicit ChatGPT definitions local to this record. */
+export function accountModelIds(
+  provider: Pick<ProviderConfig, 'type' | 'family' | 'customModels'>,
+  discovered: readonly string[],
+): string[] {
+  if (
+    !provider.customModels ||
+    (provider.type !== 'openai-codex' &&
+      provider.type !== 'openai-chatgpt' &&
+      provider.family !== 'openai-codex')
+  )
+    return [...discovered];
+  return [...new Set([...discovered, ...Object.keys(provider.customModels)])];
+}
 
 /**
  * Provider ids the host owns: `acp` (an ACP agent such as Claude Code as
@@ -271,7 +287,6 @@ export function removeProviderFallbackReferences(
   }
 }
 
-import type { ProviderConfig } from '@wrongstack/contracts/types';
 import { upstreamHost } from './proxy-upstream.js';
 import { isSetupProvider as isSetupProviderId } from './setup-provider.js';
 

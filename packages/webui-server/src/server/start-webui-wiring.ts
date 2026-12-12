@@ -251,7 +251,11 @@ export function wireStandaloneWebuiRuntime(
     loadReplay: async () => {
       await state.getSession().flush();
       const data = await state.getSessionStore().load(state.getSession().id);
-      return { messages: data.messages, events: data.events, usage: data.usage };
+      return {
+        messages: data.messages,
+        events: data.resumePrefix ? [...data.resumePrefix, ...data.events] : data.events,
+        usage: data.usage,
+      };
     },
     loadAgentSessions: deps.loadAgentSessions,
     clients,

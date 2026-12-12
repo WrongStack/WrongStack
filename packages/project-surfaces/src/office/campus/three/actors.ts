@@ -113,6 +113,16 @@ export class PersonActor {
     cap.position.set(0, 0.015, -0.01);
     cap.rotation.x = -0.25;
     this.head.add(cap);
+    // Cushioned ear cups and band follow the head through work and break poses.
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.153, 0.014, 6, 16, Math.PI), shoe);
+    band.position.y = 0.008;
+    this.head.add(band);
+    for (const side of [-1, 1]) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.06, 0.042, 10), shoe);
+      pad.rotation.z = Math.PI / 2;
+      pad.position.set(side * 0.144, -0.01, 0);
+      this.head.add(pad);
+    }
     if (isLeader) {
       const badge = new THREE.Mesh(
         new THREE.BoxGeometry(0.055, 0.075, 0.012),
@@ -266,7 +276,8 @@ export class PersonActor {
           : WALK_SPEED;
       this.walker.speed = approach(this.walker.speed, pace, dt * 2.9);
     } else this.walker.speed = 0;
-    pos.y = approach(pos.y, groundAt(pos.x, pos.z), dt * 4);
+    const ground = groundAt(pos.x, pos.z);
+    pos.y = reducedMotion ? ground : approach(pos.y, ground, dt * 4);
     this.root.rotation.y = this.heading;
 
     if (walking) this.phase += dt * speed * 5.3;

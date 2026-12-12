@@ -11,7 +11,12 @@ import type {
 } from '@wrongstack/contracts/types';
 import type { ToolRegistry } from '@wrongstack/core/registry';
 import { applyToolDescriptionModes, applyToolResultRenderModes } from '@wrongstack/core/utils';
-import { createSageTools, getSageService, getSageSurface } from '@wrongstack/sage';
+import {
+  createSageTools,
+  getSageService,
+  getSageSurface,
+  withSearchAccess,
+} from '@wrongstack/sage';
 import { BROWSER_TOOL_NAMES, makeSkillTool, nextStepsTool } from '@wrongstack/tools';
 import {
   forgetTool,
@@ -133,12 +138,18 @@ export function registerCanonicalHostTools(
   if (options.memory?.enabled && memoryStore) {
     const Sage = getSageService(memoryStore);
     if (Sage) {
-      options.registry.registerAllOrThrow(createSageTools(Sage), 'sage');
-      // Roster and bundled skills use these backend-stable compatibility
-      // names. SAGE has richer memory_search APIs, but must not silently make
-      // the legacy search/related names disappear from an assigned tool slice.
+      options.registry.registerAllOrThrow(createSageTools(Sage, options.events), 'sage');
+      // The compatibility projection has no memory IDs. Report its actual
+      // result count without a second query or matching by text.
       options.registry.registerAllOrThrow(
-        [searchMemoryTool(memoryStore), relatedMemoryTool(memoryStore)],
+        [
+          withSearchAccess(
+            searchMemoryTool(memoryStore),
+            options.events,
+            (out) => out.results.length,
+          ),
+          relatedMemoryTool(memoryStore),
+        ],
         'sage-compatibility',
       );
       memoryBackend = 'sage';

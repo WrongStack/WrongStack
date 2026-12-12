@@ -55,10 +55,15 @@ export function wireDomainEventsToChronicle(options: ChronicleDomainAdapterOptio
   return options.events.onAny((eventName, payload) => {
     if (SPECIALIZED_RE.test(eventName)) return;
     if (!CODING_SIGNAL_RE.test(eventName)) return;
-    const record =
-      eventName === 'memory.injector_run'
-        ? dedupInjectorTrace(objectPayload(payload))
-        : objectPayload(payload);
+    let record = objectPayload(payload);
+    if (eventName === 'memory.injector_run') {
+      record = dedupInjectorTrace(record);
+    } else if (eventName === 'memory.access') {
+      // Omit absent attribution before sanitize turns undefined into a literal ID.
+      record = Object.fromEntries(
+        Object.entries(record).filter(([, value]) => value !== undefined),
+      );
+    }
     // file.event reads are already evidenced by tool.resource.observed edges;
     // only mutations need the durable session/task/board lineage record.
     if (eventName === 'file.event' && record.operation === 'read') return;

@@ -32,6 +32,7 @@ const writer = (id: string, startedAt = '2026-01-01T00:00:00.000Z'): Writer => (
 function harness(options?: {
   /** Test hook: the session being left throws when it is finalized. */
   failFinalize?: boolean;
+  historical?: boolean;
   /** Test hook: the session history listing answers only when this resolves. */
   listing?: Promise<unknown[]>;
 }) {
@@ -47,6 +48,7 @@ function harness(options?: {
   const contexts = new Map<string, Record<string, unknown>>();
   const mkCtx = (id: string) => {
     const ctx = {
+      meta: {} as Record<string, unknown>,
       session: writer(id),
       lastRequestTokens: 7,
       state: {
@@ -73,7 +75,9 @@ function harness(options?: {
   const sent: Array<{ type: string; payload: unknown }> = [];
   let current: Writer = bootWriter;
 
+  const applyModelSwitch = vi.fn(async () => {});
   const handlers = createSessionHandlers({
+    applyModelSwitch,
     config: { model: 'm', provider: 'p' },
     context: rootCtx as never,
     tokenCounter: { account: vi.fn(), total: () => ({}), reset: vi.fn() } as never,
@@ -82,12 +86,26 @@ function harness(options?: {
     setSession: (next) => {
       current = next as never;
     },
+    loadAgentSessions: async (ids) =>
+      ids.map((subagentId) => ({ subagentId, agentName: 'Historical' })),
     getSessionStore: () =>
       ({
         resolveId: async (id: string) => id,
         resume: async (id: string) => ({
           writer: writer(id, '2026-07-25T10:00:00.000Z'),
-          data: { messages: [], events: [], usage: undefined },
+          data: {
+            messages: [],
+            metadata: options?.historical ? { provider: 'saved', model: 'selected' } : undefined,
+            events: options?.historical
+              ? [
+                  { type: 'agent_spawned', agentId: 'worker', role: 'reviewer' },
+                  { type: 'agent_stopped', agentId: 'worker' },
+                  { type: 'subagent_model_plan', plan: { slots: [{ model: 'worker-model' }] } },
+                  { type: 'acp_runtime_settings', settings: {} },
+                ]
+              : [],
+            usage: undefined,
+          },
         }),
         list: () => options?.listing ?? Promise.resolve([]),
       }) as never,
@@ -99,8 +117,21 @@ function harness(options?: {
     broadcastMessage: (message) => sent.push(message),
   });
 
-  return { handlers, sent, currentId: () => current.id };
+  return { handlers, sent, applyModelSwitch, meta: rootCtx.meta, currentId: () => current.id };
 }
+
+it('restores historical workers and worker preferences on a cold tab', async () => {
+  const h = harness({ historical: true });
+  await h.handlers.resumeSession(ws, { type: 'session.resume', payload: { id: 'sess_cold' } });
+  expect(h.sent.find((m) => m.type === 'session.start')?.payload).toMatchObject({
+    agentSessions: [{ subagentId: 'worker', agentName: 'Historical' }],
+  });
+  expect(h.meta['subagentModelPlan']).toMatchObject({
+    slots: expect.arrayContaining([{ model: 'worker-model' }]),
+  });
+  expect(h.meta['acpRuntime']).toEqual({});
+  expect(h.applyModelSwitch).toHaveBeenCalledWith('saved', 'selected', 'sess_cold');
+});
 
 describe('a resume whose orphan cleanup fails', () => {
   it('still sends session.start and reports success', async () => {

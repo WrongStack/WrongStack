@@ -43,12 +43,12 @@ export function animateSpray(world: WorldHandles, dt: number, reduced: boolean):
   world.spray.visible = !reduced;
   if (reduced) return;
   for (let i = 0; i < positions.length; i += 3) {
-    const y = positions[i + 1] ?? 0;
+    let y = positions[i + 1] ?? 0;
     if (y < 0.55 || (velocities[i] === 0 && velocities[i + 2] === 0)) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 0.35 + Math.random() * 0.35;
+      const speed = 0.86 + Math.random() * 0.28;
       positions[i] = top.x;
-      positions[i + 1] = top.y;
+      y = top.y;
       positions[i + 2] = top.z;
       velocities[i] = Math.cos(angle) * speed;
       velocities[i + 1] = 2.4 + Math.random() * 0.9;
@@ -97,7 +97,7 @@ export function createHighlight(): CampusHighlight {
   const group = new THREE.Group();
   group.visible = false;
   const ringMaterial = new THREE.MeshBasicMaterial({
-    color: '#e5ddd1',
+    color: '#6fffea',
     transparent: true,
     opacity: 0.8,
     depthWrite: false,
@@ -138,6 +138,7 @@ export function disposeTree(
   root: THREE.Object3D,
   keep: Set<THREE.Material | THREE.Texture> = new Set(),
 ): void {
+  const disposed = new Set(keep);
   root.traverse((child) => {
     if (child instanceof THREE.InstancedMesh) child.dispose();
     const node = child as THREE.Mesh;
@@ -148,9 +149,13 @@ export function disposeTree(
         ? [node.material]
         : [];
     for (const material of materials) {
-      if (keep.has(material)) continue;
+      if (disposed.has(material)) continue;
+      disposed.add(material);
       for (const value of Object.values(material)) {
-        if (value instanceof THREE.Texture && !keep.has(value)) value.dispose();
+        if (value instanceof THREE.Texture && !disposed.has(value)) {
+          disposed.add(value);
+          value.dispose();
+        }
       }
       material.dispose();
     }
@@ -159,7 +164,7 @@ export function disposeTree(
 
 /**
  * Keeps each DOM label over its anchor: hidden off screen or too far away, fading out with
- * distance, nearer labels on top. Rack labels crowd each other from afar, so they only show
+ * distance, selected first and nearer labels taking priority. Rack labels only show
  * once the camera is close.
  */
 export function placeLabels(
@@ -167,30 +172,62 @@ export function placeLabels(
   camera: THREE.Camera,
   container: HTMLElement,
   anchorFor: (id: string) => THREE.Vector3 | undefined,
+  selected?: string,
 ): void {
   if (labels.size === 0) return;
   const width = container.clientWidth;
   const height = container.clientHeight;
+  const candidates = [];
+  // Measure first, then write styles in one pass so label count doesn't multiply reflows.
   for (const [id, element] of labels) {
     const anchor = anchorFor(id);
-    if (!anchor) {
-      element.style.visibility = 'hidden';
-      continue;
-    }
+    if (!anchor) continue;
     const distance = anchor.distanceTo(camera.position);
     anchor.project(camera);
-    const onScreen = anchor.z < 1 && Math.abs(anchor.x) < 1.1 && Math.abs(anchor.y) < 1.1;
-    const far = id.startsWith('rack:') ? 62 : 135;
-    if (!onScreen || distance > far) {
-      element.style.visibility = 'hidden';
+    const far = id.startsWith('rack:') ? 62 : id.startsWith('office:') ? Infinity : 135;
+    if (
+      Math.abs(anchor.z) > 1 ||
+      Math.abs(anchor.x) > 1 ||
+      Math.abs(anchor.y) > 1 ||
+      distance >= far
+    )
       continue;
-    }
     const x = (anchor.x * 0.5 + 0.5) * width;
-    const y = (-anchor.y * 0.5 + 0.5) * height;
-    element.style.visibility = 'visible';
-    element.style.opacity = String(Math.min(1, (far - distance) / 25));
-    element.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-    element.style.zIndex = String(10_000 - Math.round(distance * 10));
+    const y =
+      (-anchor.y * 0.5 + 0.5) * height -
+      (id.startsWith('office:') ? 8 : id.startsWith('agent:') ? 12 : 0);
+    const half = element.offsetWidth / 2;
+    const top = y - element.offsetHeight;
+    if (x - half < 2 || x + half > width - 2 || top < 2) continue;
+    candidates.push({
+      element,
+      x,
+      y,
+      top,
+      half,
+      priority: selected === id ? -1 : distance,
+      opacity: Math.min(1, (far - distance) / 15),
+    });
+  }
+  candidates.sort((a, b) => a.priority - b.priority);
+  const visible: typeof candidates = [];
+  const shown = new Set<HTMLElement>();
+  for (const item of candidates) {
+    const { element, x, y, top, half, opacity } = item;
+    if (
+      visible.some(
+        (other) =>
+          Math.abs(x - other.x) < half + other.half + 5 && top < other.y + 4 && y + 4 > other.top,
+      )
+    )
+      continue;
+    visible.push(item);
+    shown.add(element);
+    element.style.opacity = String(opacity);
+    element.style.transform = `translate3d(${(x - half).toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
+  }
+  for (const element of labels.values()) {
+    element.style.visibility = shown.has(element) ? 'visible' : 'hidden';
   }
 }
 

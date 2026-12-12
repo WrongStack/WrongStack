@@ -1,5 +1,5 @@
 import type { EventBus, Middleware } from '@wrongstack/contracts/kernel';
-import type { Message, Request } from '@wrongstack/contracts/types';
+import type { Message, Request, Response } from '@wrongstack/contracts/types';
 import type { InjectionTracker } from './injection-tracker.js';
 
 export interface SageContextMonitorOptions {
@@ -7,6 +7,9 @@ export interface SageContextMonitorOptions {
   events: EventBus;
   getSessionId?: (() => string | undefined) | undefined;
   now?: (() => Date) | undefined;
+  /** Standalone request pipelines can still credit the preceding assistant message. */
+  responseCredit?: boolean | undefined;
+  onCounterFailure?: ((counter: 'injection' | 'reference') => void) | undefined;
   /**
    * Usefulness sink. When set, the monitor credits `recordUse` for every
    * memory the latest assistant message references — but only memories that
@@ -21,6 +24,11 @@ export interface SageContextMonitorOptions {
    */
   memory?:
     | {
+        recordInjection?(
+          memoryIds: string[],
+          trigger: string,
+          sessionId?: string,
+        ): void | Promise<void>;
         recordUse?(
           memoryIds: string[],
           source: string,
@@ -58,7 +66,15 @@ export function createSageContextMonitorMiddleware(
         reason: 'provider_request',
         sessionId,
       });
-      if (opts.memory?.recordUse) {
+      if (opts.memory?.recordInjection) {
+        await opts.tracker.confirmDeliveries(
+          snapshot.activeMemoryIds,
+          sessionId,
+          (ids, trigger) => opts.memory?.recordInjection?.(ids, trigger, sessionId),
+          opts.onCounterFailure,
+        );
+      }
+      if (!opts.responseCredit && opts.memory?.recordUse) {
         await creditAssistantUses(request, sessionId, now.getTime(), previouslyActive);
       }
       return next(request);
@@ -97,6 +113,39 @@ export function createSageContextMonitorMiddleware(
       // provider request.
     }
   }
+}
+
+/** Credit the actual response before tools can stage more evidence, including terminal answers. */
+export function createSageResponseMonitorMiddleware(
+  opts: SageContextMonitorOptions,
+): Middleware<Response> {
+  return {
+    name: 'sage.response-monitor',
+    owner: 'sage',
+    async handler(response, next) {
+      const sessionId = opts.getSessionId?.();
+      const onlyIds = opts.tracker.activeMemoryIds(sessionId);
+      if (onlyIds.size && opts.memory?.recordUse) {
+        const text = response.content
+          .flatMap((block) => (block.type === 'text' ? [block.text] : []))
+          .join(' ');
+        const used = opts.tracker.consumeMatches(
+          text,
+          opts.now?.().getTime() ?? Date.now(),
+          sessionId,
+          { onlyIds },
+        );
+        if (used.length) {
+          try {
+            await opts.memory.recordUse(used, 'assistant_reference', sessionId);
+          } catch {
+            opts.onCounterFailure?.('reference');
+          }
+        }
+      }
+      return next(response);
+    },
+  };
 }
 
 function* requestTextParts(request: Request): Iterable<string> {

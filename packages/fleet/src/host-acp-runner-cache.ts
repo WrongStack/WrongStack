@@ -14,6 +14,11 @@ function optsFingerprint(
     launch: resolveAcpAgentCommand(subagentId, opts.overrides, opts.live),
     bridgeRoot: opts.bridge?.projectRoot ?? null,
     bridge: opts.bridge?.config ?? null,
+    hasPermissions: Boolean(opts.permissions),
+    hasPreflight: Boolean(opts.preflight),
+    hasAcpProjectMcpGateway: Boolean(opts.acpProjectMcpGateway),
+    hasWrongforgeGateway: Boolean(opts.wrongforgeGateway),
+    hasPublishLive: Boolean(opts.publishLive),
   });
 }
 

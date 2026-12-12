@@ -350,6 +350,7 @@ export async function createPreContextServices(
   if (!opts.services?.toolRegistry) {
     registerCanonicalHostTools({
       registry: toolRegistry,
+      events,
       tier: tokenSavingTier,
       memory: { enabled: config.features.memory, store: memoryStore },
       vectorMemory: vectorMemoryStore ? { store: vectorMemoryStore } : undefined,

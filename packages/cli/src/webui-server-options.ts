@@ -129,6 +129,7 @@ export interface CliWebUIOptions {
          */
         loadSessionsFromDisk(
           only?: readonly string[],
+          roster?: readonly import('@wrongstack/core/storage').SessionAgentRecord[],
         ): Promise<import('@wrongstack/coordination').AgentVirtualSession[]>;
       }
     | undefined;

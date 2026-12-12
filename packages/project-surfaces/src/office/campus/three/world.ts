@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { festoonSpan } from '../campus-ambience';
-import type { CampusLayout, Vec2 } from '../campus-layout';
+import { type CampusLayout, MAIN_STREET_Z, type Vec2 } from '../campus-layout';
 import {
   type BlockCircle,
   COURTYARD_PAVING,
@@ -56,19 +56,94 @@ function strip(
   y: number,
 ): THREE.Mesh {
   const length = Math.hypot(to.x - from.x, to.z - from.z);
-  const m = mesh(
-    new THREE.PlaneGeometry(width, length),
-    material,
-    (from.x + to.x) / 2,
-    y,
-    (from.z + to.z) / 2,
-    {
-      cast: false,
-    },
-  );
+  const plane = new THREE.PlaneGeometry(width, length);
+  // Tile in metres so garden paths and the plaza use the same stone.
+  const uv = plane.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * width, uv.getY(i) * length);
+  const m = mesh(plane, material, (from.x + to.x) / 2, y, (from.z + to.z) / 2, {
+    cast: false,
+  });
   m.rotation.x = -Math.PI / 2;
   m.rotation.z = Math.atan2(to.x - from.x, to.z - from.z);
   return m;
+}
+
+/** Layered hills and a pine belt beyond the walkable lawn, without extra shadow casters. */
+function horizon(layout: CampusLayout): THREE.Group {
+  const group = new THREE.Group();
+  const rand = scatter(847);
+  const { halfWidth, halfDepth } = layout.bounds;
+  const material = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 });
+  const hills = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), material, 68);
+  const pines = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), material, 1200);
+  const pose = new THREE.Object3D();
+  const tint = new THREE.Color();
+  for (const layer of [hills, pines]) {
+    const distant = layer === hills;
+    const stride = distant ? 1 : 2;
+    for (let i = 0; i < layer.count; i += stride) {
+      const side = (i / stride) % 4;
+      const distance = distant ? 62 + rand() * 38 : 7 + rand() * 42;
+      const edgeX = halfWidth + distance;
+      const edgeZ = halfDepth + distance;
+      const t = rand() * 2 - 1;
+      const height = distant ? 10 + rand() * 17 : 3 + rand() * 5.2;
+      const width = distant ? 24 + rand() * 17 : 0.75 + height * 0.22;
+      pose.position.set(
+        side < 2 ? t * edgeX : side === 2 ? -edgeX : edgeX,
+        distant ? -4 : height * 0.45,
+        side < 2 ? (side === 0 ? -edgeZ : edgeZ) : t * edgeZ,
+      );
+      pose.rotation.y = rand() * Math.PI;
+      pose.scale.set(width, height, width);
+      pose.updateMatrix();
+      layer.setMatrixAt(i, pose.matrix);
+      layer.setColorAt(
+        i,
+        tint.set(distant ? '#528a89' : '#276855').multiplyScalar(0.55 + rand() * 0.8),
+      );
+      if (!distant) {
+        pose.position.y += height * 0.32;
+        pose.scale.multiplyScalar(0.72);
+        pose.updateMatrix();
+        layer.setMatrixAt(i + 1, pose.matrix);
+        layer.setColorAt(i + 1, tint.multiplyScalar(1.3));
+      }
+    }
+    group.add(layer);
+  }
+  return group;
+}
+
+function streetPaint(layout: CampusLayout): THREE.InstancedMesh {
+  const crossings = [
+    ...new Set([
+      0,
+      ...layout.buildings.filter((b) => b.street === MAIN_STREET_Z).map((b) => b.center.x),
+    ]),
+  ];
+  const half = Math.max(20, ...layout.buildings.map((b) => Math.abs(b.center.x) + 10));
+  const marks: THREE.Matrix4[] = [];
+  for (const x of crossings) {
+    for (let i = -3; i <= 3; i++)
+      marks.push(
+        new THREE.Matrix4().makeScale(2.5, 1, 0.28).setPosition(x, 0.045, MAIN_STREET_Z + i * 0.56),
+      );
+  }
+  for (let x = -half + 1; x < half; x += 3) {
+    if (crossings.every((c) => Math.abs(c - x) > 2.4))
+      marks.push(new THREE.Matrix4().makeScale(1.35, 1, 0.09).setPosition(x, 0.045, MAIN_STREET_Z));
+  }
+  const paint = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry().rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: '#fff2cd' }),
+    marks.length,
+  );
+  marks.forEach((matrix, index) => {
+    paint.setMatrixAt(index, matrix);
+  });
+  paint.receiveShadow = true;
+  return paint;
 }
 
 export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles {
@@ -84,7 +159,7 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
   const colors = new Float32Array(vertices.count * 3);
   const grass = new THREE.Color();
   const lawn = new THREE.Color('#faf9ee');
-  const meadow = new THREE.Color('#bcc5a7');
+  const meadow = new THREE.Color('#629e99');
   for (let i = 0; i < vertices.count; i += 1) {
     const x = vertices.getX(i);
     const z = vertices.getZ(i);
@@ -104,8 +179,9 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
   group.add(mesh(ground, groundMaterial, 0, 0, 0, { cast: false }));
 
   // Streets and paths, from the same list the navigation grid prefers.
-  const paving = new THREE.MeshStandardMaterial({ map: pavingTexture(6), roughness: 0.9 });
-  const asphalt = new THREE.MeshStandardMaterial({ color: '#686968', roughness: 0.96 });
+  const paving = new THREE.MeshStandardMaterial({ map: pavingTexture(0.25), roughness: 0.9 });
+  const asphalt = new THREE.MeshStandardMaterial({ color: '#454f5e', roughness: 0.96 });
+  group.add(horizon(layout), streetPaint(layout));
   walkways(layout).forEach((way, index) => {
     group.add(
       strip(
@@ -113,27 +189,37 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
         way.from,
         way.to,
         way.width,
-        0.01 + index * 0.0004,
+        way.kind === 'asphalt' ? 0.03 : 0.012 + (index % 10) * 0.0005,
       ),
     );
   });
-  const plaza = mesh(
-    new THREE.PlaneGeometry(COURTYARD_PAVING.width, COURTYARD_PAVING.depth),
-    paving,
-    0,
-    0.018,
-    0,
-    { cast: false },
-  );
-  plaza.rotation.x = -Math.PI / 2;
-  group.add(plaza);
+  const { width, depth } = COURTYARD_PAVING;
+  group.add(strip(paving, { x: 0, z: -depth / 2 }, { x: 0, z: depth / 2 }, width, 0.025));
+  for (const [inner, outer, color] of [
+    [0, 3.35, '#537985'],
+    [3.35, 3.56, '#f7d396'],
+    [3.8, 3.9, '#466572'],
+  ] as const) {
+    const inset = mesh(
+      new THREE.RingGeometry(inner, outer, 64),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.78 }),
+      0,
+      0.04,
+      0,
+      { cast: false },
+    );
+    inset.rotation.x = -Math.PI / 2;
+    group.add(inset);
+  }
 
   // Pond with a stone rim and lily pads. Ripple normals break up the reflection so the
   // surface reads as water rather than blue glass; the scene scrolls them every frame.
   const waterNormal = waterNormalTexture(2.4);
   const water = new THREE.MeshStandardMaterial({
-    color: '#4d6562',
-    roughness: 0.29,
+    color: '#138895',
+    emissive: '#086275',
+    emissiveIntensity: 0.32,
+    roughness: 0.21,
     metalness: 0.04,
     normalMap: waterNormal,
     normalScale: new THREE.Vector2(0.28, 0.28),
@@ -200,7 +286,7 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
   // Fountain: tiered basin with a spray of droplets.
   const f = layout.fountain;
   group.add(cylinder(palette.concrete, 2.2, 2.4, 0.55, f.x, 0, f.z, 40));
-  const basinWater = mesh(new THREE.CircleGeometry(2, 40), water, f.x, 0.5, f.z, { cast: false });
+  const basinWater = mesh(new THREE.CircleGeometry(2, 40), water, f.x, 0.56, f.z, { cast: false });
   basinWater.rotation.x = -Math.PI / 2;
   group.add(basinWater);
   group.add(cylinder(palette.concrete, 0.25, 0.35, 1.4, f.x, 0.5, f.z, 16));
@@ -262,10 +348,10 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
   hedgeFoliage.castShadow = true;
   hedgeFoliage.receiveShadow = true;
   group.add(hedgeFoliage);
-  const flowerColors = ['#dfcdb2', '#b5797b', '#a88162', '#c4ae80'];
-  const flowerGeometry = new THREE.SphereGeometry(0.068, 6, 4);
+  const flowerColors = ['#ffd05b', '#ff727d', '#cc91ff', '#fff1aa'];
+  const flowerGeometry = new THREE.IcosahedronGeometry(0.13, 0);
   const flowerMaterial = new THREE.MeshStandardMaterial({ roughness: 0.7 });
-  const flowerCount = 280;
+  const flowerCount = 630;
   const flowers = new THREE.InstancedMesh(flowerGeometry, flowerMaterial, flowerCount);
   const stems = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.012, 0.018, 1, 5),
@@ -308,6 +394,16 @@ export function buildWorld(palette: Palette, layout: CampusLayout): WorldHandles
 
   const forest = trees(layout, rand);
   group.add(forest.trunks, forest.crowns);
+  const shadows = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    palette.shade,
+    forest.circles.length,
+  );
+  forest.circles.forEach(({ x, z, radius }, i) => {
+    const width = radius * 23;
+    shadows.setMatrixAt(i, m4.makeScale(width, 1, width).setPosition(x, 0.035, z));
+  });
+  group.add(shadows);
 
   // Street lamps: a fixed set of lights, so night never recompiles shaders.
   const lampGlow = palette.lampGlow;
@@ -428,13 +524,19 @@ function trees(
     const inset = 3 + rand() * 6;
     const x = side < 2 ? t * halfWidth : (side === 2 ? -1 : 1) * (halfWidth - inset);
     const z = side < 2 ? (side === 0 ? -1 : 1) * (halfDepth - inset) : t * halfDepth;
-    if (!blocked(x, z)) spots.push({ x, z });
+    if (!blocked(x, z) && spots.every((spot) => Math.hypot(x - spot.x, z - spot.z) > 2.7))
+      spots.push({ x, z });
   }
   // Garden groves.
   for (let i = 0; i < 26; i += 1) {
     const x = (rand() - 0.5) * 40;
     const z = 14 + rand() * 24;
-    if (!blocked(x, z)) spots.push({ x, z });
+    if (
+      !blocked(x, z) &&
+      Math.hypot(x - layout.fountain.x, z - layout.fountain.z) > 7.5 &&
+      spots.every((spot) => Math.hypot(x - spot.x, z - spot.z) > 3.4)
+    )
+      spots.push({ x, z });
   }
 
   const count = spots.length;
@@ -465,7 +567,13 @@ function trees(
       m4.compose(p.set(spot.x, 1.2 * scale, spot.z), q, s.set(scale, scale, scale)),
     );
     const conifer = rand() > 0.7;
-    const hue = conifer ? 0.36 : 0.22 + rand() * 0.1;
+    const foliage = conifer
+      ? '#237565'
+      : rand() < 0.19
+        ? '#ec9960'
+        : rand() < 0.5
+          ? '#6aa44e'
+          : '#37895c';
     for (let layer = 0; layer < 3; layer += 1) {
       const lift = conifer ? 2.4 + layer * 0.95 : 2.7 + layer * 0.6;
       const spread = conifer ? 1 - layer * 0.28 : 0.85 + rand() * 0.35;
@@ -476,7 +584,10 @@ function trees(
       );
       s.set(spread * scale, (conifer ? 0.8 : 0.75) * scale, spread * scale);
       crowns.setMatrixAt(index * 3 + layer, m4.compose(p, q, s));
-      crowns.setColorAt(index * 3 + layer, color.setHSL(hue, 0.32, 0.25 + rand() * 0.1));
+      crowns.setColorAt(
+        index * 3 + layer,
+        color.set(foliage).multiplyScalar(0.68 + layer * 0.19 + rand() * 0.21),
+      );
     }
   });
   for (const instanced of [trunks, crowns]) {

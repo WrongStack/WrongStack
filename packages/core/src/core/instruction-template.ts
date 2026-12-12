@@ -154,15 +154,28 @@ function dropLinesWithUnavailableToolReferences(
 ): string {
   const unavailable = [...declared].filter((name) => !ctx.toolNames.has(name));
   if (unavailable.length === 0) return text;
+  // Most lines don't mention a missing tool. Only parse formatting and build
+  // a boundary matcher when there is a literal candidate on this line.
+  const tokens = new Map<string, RegExp>();
   return text
     .split(/(?<=\n)/)
-    .filter((line) => !unavailable.some((name) => formattedToolMention(line, name)))
+    .filter((line) => {
+      if (!line.includes('`') && !line.includes('**')) return true;
+      return !unavailable.some((name) => {
+        if (!line.includes(name)) return false;
+        let token = tokens.get(name);
+        if (!token) {
+          const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          token = new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`);
+          tokens.set(name, token);
+        }
+        return formattedToolMention(line, name, token);
+      });
+    })
     .join('');
 }
 
-function formattedToolMention(line: string, name: string): boolean {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const token = new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`);
+function formattedToolMention(line: string, name: string, token: RegExp): boolean {
   if (
     line.split('`').some((segment, index) => {
       if (index % 2 !== 1) return false;

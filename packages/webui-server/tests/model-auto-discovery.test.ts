@@ -40,6 +40,7 @@ vi.mock('@wrongstack/providers', async (importOriginal) => {
   return {
     discoverOpenAICompatibleModels: mocks.discoverOpenAICompatibleModels,
     resolveDiscoveryTargets: mocks.resolveDiscoveryTargets,
+    accountModelIds: actual.accountModelIds,
     discoveryOverlay: actual.discoveryOverlay,
     pruneDiscoveryCache: actual.pruneDiscoveryCache,
   };

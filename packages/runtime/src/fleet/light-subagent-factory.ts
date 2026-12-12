@@ -52,6 +52,7 @@ import {
   subagentYoloPlus,
   WIDE_SUBAGENT_CAPABILITIES,
 } from '@wrongstack/core/security';
+import { stampAgentId } from '@wrongstack/core/storage';
 import {
   getProxyConfig,
   rewriteBaseUrl,
@@ -211,7 +212,7 @@ export function makeLightSubagentFactory(deps: LightSubagentFactoryDeps): AgentF
     }
 
     const agentName = subCfg.name ?? subCfg.id ?? `sub_${cryptoId()}`;
-    const session = makeSubagentSessionShim(deps.session);
+    const session = makeSubagentSessionShim(deps.session, subCfg.id ?? agentName);
 
     // Keep the AbortController reference so callers can abort this subagent's
     // work. Stored with a symbol key so it is opaque to general-purpose consumers.
@@ -459,7 +460,7 @@ async function resolveReasoningConfig(
  * `/rewind` can undo them from. Recording them is evidence, not control — the
  * parent still decides which prompt index they belong to.
  */
-function makeSubagentSessionShim(parent: SessionWriter): SessionWriter {
+function makeSubagentSessionShim(parent: SessionWriter, agentId: string): SessionWriter {
   return {
     id: parent.id,
     transcriptPath: parent.transcriptPath,
@@ -472,8 +473,16 @@ function makeSubagentSessionShim(parent: SessionWriter): SessionWriter {
     get pendingToolUses(): string[] {
       return [];
     },
-    append: (ev) => parent.append({ ...ev }),
-    appendBatch: (evs) => parent.appendBatch(evs.map((e) => ({ ...e }))),
+    append: (ev) =>
+      ev.type === 'session_end'
+        ? Promise.resolve()
+        : parent.append(stampAgentId({ ...ev }, agentId)),
+    appendBatch: (evs) => {
+      const forwarded = evs
+        .filter((e) => e.type !== 'session_end')
+        .map((e) => stampAgentId({ ...e }, agentId));
+      return forwarded.length ? parent.appendBatch(forwarded) : Promise.resolve();
+    },
     flush: () => parent.flush(),
     close: async () => {},
     recordFileChange: (input) => parent.recordFileChange(input),

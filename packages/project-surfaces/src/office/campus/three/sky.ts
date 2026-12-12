@@ -45,7 +45,7 @@ export function createSkyRig(scene: THREE.Scene, halfExtent: number): SkyRig {
   (uniforms.mieDirectionalG as THREE.IUniform<number>).value = 0.82;
   scene.add(sky);
 
-  const hemi = new THREE.HemisphereLight('#dfefff', '#4b5a3a', 1.1);
+  const hemi = new THREE.HemisphereLight('#dfefff', '#676059', 1.1);
   scene.add(hemi);
 
   const sun = new THREE.DirectionalLight('#fff3e0', 3);
@@ -126,13 +126,21 @@ export function createSkyRig(scene: THREE.Scene, halfExtent: number): SkyRig {
     (uniforms.sunPosition as THREE.IUniform<THREE.Vector3>).value.copy(sunDir);
     const night = nightFactor(elevation);
     // Keep the shadow-casting light above the horizon; at night it is the moon.
-    const lightDir =
-      elevation > 0 ? sunDir : sunDir.clone().set(-sunDir.x, 0.8, -sunDir.z).normalize();
+    const lightDir = sunDir.clone();
+    // Keep a low western key through sunset, then cross to moonlight at twilight.
+    lightDir.y = Math.max(0.32, lightDir.y);
+    lightDir
+      .lerp(moonDir.set(-sunDir.x, 0.85, -sunDir.z), THREE.MathUtils.smoothstep(night, 0.4, 1))
+      .normalize();
     sun.position.copy(lightDir).multiplyScalar(160);
-    sun.color.set(night > 0.6 ? '#9fb4ff' : elevation < 12 ? '#ffc58a' : '#fff3e0');
-    sun.intensity = THREE.MathUtils.lerp(3.1, 0.35, night);
-    hemi.intensity = THREE.MathUtils.lerp(1.1, 0.25, night);
-    hemi.color.set(night > 0.6 ? '#5a6d9c' : '#dfefff');
+    sun.color
+      .set('#ff9f60')
+      .lerp(new THREE.Color('#fff1db'), THREE.MathUtils.smoothstep(elevation, 0, 22))
+      .lerp(new THREE.Color('#91baff'), THREE.MathUtils.smoothstep(night, 0.4, 1));
+    sun.intensity = THREE.MathUtils.lerp(3.45, 0.88, night);
+    hemi.intensity = THREE.MathUtils.lerp(1.28, 0.74, night);
+    hemi.color.set('#dfefff').lerp(new THREE.Color('#7f9bec'), night);
+    hemi.groundColor.set('#756354').lerp(new THREE.Color('#414787'), night);
     (stars.material as THREE.PointsMaterial).opacity = Math.max(0, night - 0.3) * 1.2;
     // The moon sits opposite the sun, high enough to clear the skyline once it is dark.
     moonDir.set(-sunDir.x, Math.max(0.3, -sunDir.y), -sunDir.z).normalize();

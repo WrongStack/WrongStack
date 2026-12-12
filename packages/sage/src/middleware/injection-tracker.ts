@@ -1,3 +1,5 @@
+import { sanitizeMemoryEvidenceBody } from '@wrongstack/core/utils';
+import { escapeFenceText } from '../retrieval/format.js';
 import { normalizeTextKey, tokenize } from '../store-helpers.js';
 
 export interface InjectionTrackerOptions {
@@ -50,6 +52,9 @@ interface TrackedInjection {
 interface ContextInjection {
   memoryId: string;
   contextTextKey: string;
+  renderedLine?: string | undefined;
+  trigger?: string | undefined;
+  counted?: boolean | undefined;
   at: number;
   sessionId?: string | undefined;
 }
@@ -65,10 +70,8 @@ export interface ContextMemorySnapshot {
  * close the usefulness feedback loop: when a later assistant message references
  * an injected memory, the store's `recordUse` counter is credited.
  *
- * Deliberately NOT session-keyed: the turn middleware has no session id on the
- * request object, and a cross-session attribution error only shifts an
- * approximate counter between sessions of the same project. Consume-once
- * semantics (each injection yields at most one use) bound the error.
+ * Presence, delivery and consume-once credit are scoped to a session.
+ * Standalone callers without structured evidence retain legacy prose matching.
  */
 export class InjectionTracker {
   private readonly ttlMs: number;
@@ -106,11 +109,13 @@ export class InjectionTracker {
     now = Date.now(),
     sessionId?: string,
     renderedContextText?: string,
+    trigger?: string,
   ): void {
     const textKey = normalizeTextKey(text);
     const tokenSet = new Set(tokenize(textKey));
     const tokens = tokenSet.size;
-    if (tokens < this.minTokens) return;
+    const renderedLine = evidenceLine(memoryId, renderedContextText);
+    if (!renderedLine && tokens < this.minTokens) return;
     this.prune(now);
     const contextKey = `${sessionId ?? '<no-session>'}\0${memoryId}`;
     // A re-injection is the NEWEST injection: overflow eviction walks insertion
@@ -121,7 +126,11 @@ export class InjectionTracker {
     this.entries.set(contextKey, { memoryId, sessionId, textKey, tokens, tokenSet, at: now });
     this.contextEntries.set(contextKey, {
       memoryId,
-      contextTextKey: contextNeedle(textKey, renderedContextText, this.minTokens),
+      renderedLine,
+      trigger,
+      contextTextKey: renderedLine
+        ? ''
+        : contextNeedle(textKey, renderedContextText, this.minTokens),
       at: now,
       sessionId,
     });
@@ -134,7 +143,10 @@ export class InjectionTracker {
     if (!context) return;
     const textKey = normalizeTextKey(text);
     const tokenSet = new Set(tokenize(textKey));
-    context.contextTextKey = contextNeedle(textKey, renderedContextText, this.minTokens);
+    context.renderedLine = evidenceLine(memoryId, renderedContextText);
+    context.contextTextKey = context.renderedLine
+      ? ''
+      : contextNeedle(textKey, renderedContextText, this.minTokens);
     const entry = this.entries.get(key);
     if (entry) {
       entry.textKey = textKey;
@@ -169,21 +181,32 @@ export class InjectionTracker {
     this.prune(now);
     const sessionKey = sessionId ?? '<no-session>';
     const normalizedParts: string[] = [];
+    const lines = new Set<string>();
     for (const part of requestParts) {
       if (!part) continue;
+      if (part.includes('<memory id="')) {
+        for (const line of part.split('\n')) {
+          if (line.startsWith('- [')) lines.add(line.trimEnd());
+        }
+      }
       const normalized = this.normalizePart(part);
       if (normalized.length > 0) normalizedParts.push(normalized);
     }
     const active = new Set<string>();
     for (const entry of this.contextEntries.values()) {
       if ((entry.sessionId ?? '<no-session>') !== sessionKey) continue;
-      if (normalizedParts.some((part) => part.includes(entry.contextTextKey))) {
+      if (
+        entry.renderedLine
+          ? lines.has(entry.renderedLine)
+          : normalizedParts.some((part) => part.includes(entry.contextTextKey))
+      ) {
         active.add(entry.memoryId);
       }
     }
     const previous = this.activeContextBySession.get(sessionKey)?.memoryIds ?? new Set<string>();
     const enteredMemoryIds = [...active].filter((id) => !previous.has(id));
     const exitedMemoryIds = [...previous].filter((id) => !active.has(id));
+    this.activeContextBySession.delete(sessionKey);
     this.activeContextBySession.set(sessionKey, { memoryIds: active, at: now });
     while (this.activeContextBySession.size > this.maxEntries) {
       const oldest = this.activeContextBySession.keys().next().value as string;
@@ -237,7 +260,7 @@ export class InjectionTracker {
         this.entries.delete(key);
         continue;
       }
-      if (assistantTokens.size === 0) continue;
+      if (entry.tokens < this.minTokens || assistantTokens.size === 0) continue;
       // Also accept high containment of the memory's own normalized text when
       // the assistant paraphrases lightly but keeps a long distinctive phrase.
       const phraseHit = entry.textKey.length >= 24 && textKey.includes(entry.textKey.slice(0, 80));
@@ -273,6 +296,36 @@ export class InjectionTracker {
    */
   activeMemoryIds(sessionId?: string): Set<string> {
     return new Set(this.activeContextBySession.get(sessionId ?? '<no-session>')?.memoryIds ?? []);
+  }
+
+  /** Only the provider request can confirm staged evidence survived eviction/refresh. */
+  async confirmDeliveries(
+    ids: string[],
+    sessionId: string | undefined,
+    record: (ids: string[], trigger: string) => void | Promise<void>,
+    onFailure?: (counter: 'injection') => void,
+  ): Promise<void> {
+    const groups = new Map<string, ContextInjection[]>();
+    for (const id of ids) {
+      const entry = this.contextEntries.get(`${sessionId ?? '<no-session>'}\0${id}`);
+      if (!entry?.trigger || entry.counted) continue;
+      const group = groups.get(entry.trigger) ?? [];
+      group.push(entry);
+      groups.set(entry.trigger, group);
+      entry.counted = true;
+    }
+    for (const [trigger, group] of groups) {
+      try {
+        await record(
+          group.map((entry) => entry.memoryId),
+          trigger,
+        );
+      } catch {
+        // Retry only while evidence remains visible. Never suppress the request.
+        for (const entry of group) entry.counted = false;
+        onFailure?.('injection');
+      }
+    }
   }
 
   /** Current number of tracked injections (after pruning). */
@@ -349,6 +402,14 @@ export class InjectionTracker {
       if (entry.at < cutoff) this.activeContextBySession.delete(key);
     }
   }
+}
+
+/** Match the actual escaped, revision-bearing row rather than its raw prose. */
+function evidenceLine(id: string, rendered?: string): string | undefined {
+  if (!rendered) return;
+  const marker = '<memory id="' + escapeFenceText(id) + '">';
+  const line = rendered.split('\n').find((part) => part.startsWith('- [') && part.includes(marker));
+  return line ? sanitizeMemoryEvidenceBody(line).trimEnd() : undefined;
 }
 
 function contextNeedle(

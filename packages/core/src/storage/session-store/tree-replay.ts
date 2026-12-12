@@ -10,8 +10,10 @@ import type {
 import type { EventBus } from '../event-bus-port.js';
 import {
   applyContextSnapshot,
+  isOwnerEvent,
   isReplayableMessage,
   replayableMessage,
+  replayToolResult,
   trackMessageToolState,
 } from './replay.js';
 
@@ -86,6 +88,7 @@ export function applyEventToBranchState(
   sessionId: string,
   events?: EventBus | undefined,
 ): void {
+  if (!isOwnerEvent(ev)) return;
   if (ev.type === 'user_input') {
     state.lengthBeforeInput = state.messages.length;
   } else if (
@@ -201,7 +204,7 @@ export function applyEventToBranchState(
     for (const b of ev.content) {
       if (b.type === 'tool_use') state.openToolUses.add(b.id);
     }
-  } else if (!state.exactJournalActive && ev.type === 'tool_result') {
+  } else if (ev.type === 'tool_result' && replayToolResult(ev, state.exactJournalActive)) {
     if (!state.openToolUses.has(ev.id)) return;
     state.openToolUses.delete(ev.id);
     const resultBlock: ContentBlock = {
@@ -216,7 +219,10 @@ export function applyEventToBranchState(
       Array.isArray(last.content) &&
       last.content.every((b) => (b as ContentBlock).type === 'tool_result');
     if (lastIsToolResultUser && Array.isArray(last.content)) {
-      last.content.push(resultBlock);
+      state.messages[state.messages.length - 1] = {
+        ...last,
+        content: [...last.content, resultBlock],
+      };
     } else {
       state.messages.push({ role: 'user', content: [resultBlock], ts: ev.ts });
     }
@@ -314,6 +320,7 @@ export class SessionTreeTracker {
     linearState?: BranchReplayState | undefined,
   ): void {
     this._headSeq = Math.max(this._headSeq, seq);
+    if (!isOwnerEvent(ev)) return;
     const main = this.ensureMain(ev.ts);
     const owningBranchId = ev.branchId ?? MAIN_BRANCH_ID;
 

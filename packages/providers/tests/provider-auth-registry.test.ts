@@ -50,6 +50,20 @@ describe('built-in provider auth strategies', () => {
 });
 
 describe('applyProviderAuthOutcome', () => {
+  it.each(['openai-codex', 'openai-chatgpt', 'openrouter'])(
+    'retains only explicit ChatGPT definitions on empty %s login snapshots',
+    (type) => {
+      const id = 'gpt-6.3-astra';
+      const work = { type, models: ['stale', id], customModels: { [id]: { name: 'Astra' } } };
+      const { provider } = applyProviderAuthOutcome(
+        { work },
+        outcome({ providerId: type, models: [] }),
+        { targetProviderId: 'work' },
+      );
+      expect(provider.models).toEqual(type === 'openrouter' ? [] : [id]);
+    },
+  );
+
   it('preserves an existing auth profile when a different provider tries to use its alias', () => {
     const providers: Record<string, ProviderConfig> = {
       work: { type: 'anthropic', family: 'anthropic', apiKey: 'keep-existing-key' },

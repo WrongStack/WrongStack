@@ -179,7 +179,11 @@ export {
   mapRegistryEntry,
 } from './registry/acp-registry-fetch.js';
 export { canonicalAcpAgentId, isSelfAcpAgentId } from './registry/agent-ids.js';
-export { acpCommandOnPath, resolveAcpCommandPath } from './registry/agent-on-path.js';
+export {
+  acpCommandOnPath,
+  createAcpCommandProbe,
+  resolveAcpCommandPath,
+} from './registry/agent-on-path.js';
 // Discovery — the catalog + registry (added in feat/acp-ensemble).
 export { AGENTS_CATALOG, findAgentDescriptor } from './registry/agents.catalog.js';
 export type {

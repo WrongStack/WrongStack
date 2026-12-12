@@ -23,6 +23,48 @@ describe('createSageTurnMiddleware', () => {
     ...overrides,
   });
 
+  it('keeps evidence available when the injection counter fails and retries on the next render', async () => {
+    let attempts = 0;
+    const row = makeMemory({ id: 'mem_retry' });
+    const tracker = new InjectionTracker();
+    const middleware = createSageTurnMiddleware({
+      tracker,
+      memory: {
+        searchSage: async () => [row],
+        recordInjection: async () => {
+          if (++attempts === 1) throw new Error('store unavailable');
+        },
+      },
+    });
+    for (let i = 0; i < 3; i++) {
+      const result = await middleware.handler(
+        { model: 'test', messages: [{ role: 'user', content: row.text }] } as never,
+        async (request) => request,
+      );
+      expect(result.system?.[0]?.text).toContain(row.text);
+      expect(tracker.consumeMatches(row.text)).toEqual(i === 0 ? [row.id] : []);
+    }
+    expect(attempts).toBe(2);
+  });
+
+  it('does not rearm consumed references while the same turn memory is retained', async () => {
+    const tracker = new InjectionTracker();
+    const row = makeMemory({ id: 'mem_retained' });
+    const middleware = createSageTurnMiddleware({
+      memory: { searchSage: async () => [row] },
+      tracker,
+    });
+    const render = () =>
+      middleware.handler(
+        { model: 'test', messages: [{ role: 'user', content: row.text }] } as never,
+        async (request) => request,
+      );
+    await render();
+    expect(tracker.consumeMatches(row.text)).toEqual([row.id]);
+    await render();
+    expect(tracker.consumeMatches(row.text)).toEqual([]);
+  });
+
   it('injects turn-level memory into system prompt', async () => {
     const memory = {
       searchSage: async () => [makeMemory()],

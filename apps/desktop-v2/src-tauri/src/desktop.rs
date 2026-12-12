@@ -18,6 +18,7 @@ use tauri::{
 };
 
 pub(crate) struct Desktop {
+    _leases: Vec<std::fs::File>,
     /// The conversation host; replaced when the user moves conversations onto this build's
     /// engine (`host_restart`).
     client: RwLock<Client>,
@@ -603,7 +604,10 @@ pub fn run() {
                     .into_iter()
                     .find(|path| path.is_absolute() && path.is_file())
             };
-            let client = Client::connect(engine.as_deref()).map_err(std::io::Error::other)?;
+            let dir = crate::host::data_dir().map_err(std::io::Error::other)?;
+            let mut leases = vec![crate::desktop_lifetime::attach(&dir)?];
+            let client =
+                Client::connect_at(engine.as_deref(), &dir).map_err(std::io::Error::other)?;
             let capabilities = client
                 .call("ping", json!({}))
                 .map_err(std::io::Error::other)?;
@@ -613,18 +617,17 @@ pub fn run() {
                 None
             } else {
                 // Keep old hosts and their live PTYs intact while adding project/profile services.
+                let companion = dir
+                    .join("project-services-v1")
+                    .join(crate::host::engine_build());
+                leases.push(crate::desktop_lifetime::attach(&companion)?);
                 Some(
-                    Client::connect_at(
-                        engine.as_deref(),
-                        &crate::host::data_dir()
-                            .map_err(std::io::Error::other)?
-                            .join("project-services-v1")
-                            .join(crate::host::engine_build()),
-                    )
-                    .map_err(std::io::Error::other)?,
+                    Client::connect_at(engine.as_deref(), &companion)
+                        .map_err(std::io::Error::other)?,
                 )
             };
             app.manage(Desktop {
+                _leases: leases,
                 client: RwLock::new(client),
                 companion_services,
                 drafts: Arc::new(Mutex::new(

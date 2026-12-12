@@ -36,6 +36,11 @@ describe('dependency advisory guards', () => {
     const vite = webui.resolve('vite/package.json');
     const postcss = createRequire(vite).resolve('postcss/package.json');
     const sourceMap = createRequire(postcss).resolve('source-map-js/package.json');
-    expect(JSON.parse(await readFile(sourceMap, 'utf8')).version).toBe('1.2.2');
+    const installed = String(JSON.parse(await readFile(sourceMap, 'utf8')).version);
+    const [major = 0, minor = 0, patch = 0] = installed.split('.').map(Number);
+    expect(
+      major > 1 || (major === 1 && (minor > 2 || (minor === 2 && patch >= 2))),
+      `source-map-js ${installed} is older than the patched 1.2.2`,
+    ).toBe(true);
   });
 });

@@ -215,6 +215,7 @@ export {
 } from './shared/path-remap.js';
 export { isSqliteAvailable, SqliteSageStore } from './sqlite-store.js';
 export { normalizeTextKey, tokenize } from './store-helpers.js';
+export { emitMemoryAccess, withSearchAccess } from './tools/memory-access.js';
 export { createSageTools } from './tools/memory-tools.js';
 export {
   type AutoApplyAction,

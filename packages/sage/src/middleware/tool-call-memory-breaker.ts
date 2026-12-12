@@ -59,6 +59,7 @@ export class StoreFaultBreaker {
 
   /** True while injection should be skipped. Lapse of the cooldown arms a probe. */
   isOpen(now: number): boolean {
+    if (this.probing) return true;
     if (this.openUntil === 0) return false;
     if (!Number.isFinite(now)) return true;
     if (now < this.openUntil) return true;

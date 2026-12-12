@@ -206,6 +206,20 @@ export interface MemoryEventMap {
     sessionId?: string | undefined;
     traceId?: string | undefined;
   };
+  /** Successful model-facing search or worker prompt assembly, not usage credit. */
+  'memory.access': {
+    at: string;
+    source: 'explicit_search' | 'subagent_audience';
+    toolName?: string | undefined;
+    toolCallId?: string | undefined;
+    sessionId?: string | undefined;
+    agentId?: string | undefined;
+    agentRole?: string | undefined;
+    traceId?: string | undefined;
+    resultCount: number;
+    /** Visible IDs only. The compatibility search exposes a count but no IDs. */
+    memoryIds: string[];
+  };
   'memory.injected': {
     memoryIds: string[];
     trigger: string;

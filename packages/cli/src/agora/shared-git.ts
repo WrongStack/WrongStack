@@ -445,20 +445,27 @@ async function raceSignal<T>(
   op: string,
 ): Promise<T> {
   if (!signal) return p;
+  if (signal.aborted) {
+    void p.catch(() => undefined);
+    throw new SharedGitError('aborted', `shared-git operation aborted during ${op}`);
+  }
   // Swallow a late failure of the losing branch so an abort during a git call
   // cannot surface as an unhandled rejection after the caller already got the
   // abort error.
   void p.catch(() => undefined);
-  return Promise.race([
-    p,
-    new Promise<never>((_, reject) => {
-      signal.addEventListener(
-        'abort',
-        () => reject(new SharedGitError('aborted', `shared-git operation aborted during ${op}`)),
-        { once: true },
-      );
-    }),
-  ]);
+  let onAbort: (() => void) | undefined;
+  try {
+    return await Promise.race([
+      p,
+      new Promise<never>((_, reject) => {
+        onAbort = () =>
+          reject(new SharedGitError('aborted', `shared-git operation aborted during ${op}`));
+        signal.addEventListener('abort', onAbort, { once: true });
+      }),
+    ]);
+  } finally {
+    if (onAbort) signal.removeEventListener('abort', onAbort);
+  }
 }
 
 function firstLine(text: string): string {

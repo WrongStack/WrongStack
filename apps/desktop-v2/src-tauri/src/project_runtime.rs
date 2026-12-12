@@ -42,6 +42,7 @@ impl ProjectRuntime {
 }
 /// Runs the idle sweep once a minute for as long as the host lives.
 pub(crate) fn start_idle_sweep(state: &Arc<HostState>) {
+    crate::desktop_lifetime::watch(state);
     let host: Weak<HostState> = Arc::downgrade(state);
     thread::spawn(move || loop {
         thread::sleep(IDLE_SWEEP_EVERY);
@@ -52,6 +53,13 @@ pub(crate) fn start_idle_sweep(state: &Arc<HostState>) {
     });
 }
 impl HostState {
+    pub(crate) fn retire_project_engine(&self, id: &str) {
+        if let Ok(mut runtimes) = self.project_runtimes.lock() {
+            for runtime in runtimes.values_mut().filter(|r| r.runtime_id == id) {
+                runtime.idle_stop = true;
+            }
+        }
+    }
     pub(crate) fn open_project_runtime(
         self: &Arc<Self>,
         project_id: &str,

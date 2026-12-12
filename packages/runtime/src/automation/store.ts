@@ -204,6 +204,7 @@ export class AutomationStore {
     context: string,
     now: number,
     payloadHash?: string,
+    continuationRunId?: string,
   ): AutomationRun {
     if (payloadHash !== undefined && !/^[a-f0-9]{64}$/.test(payloadHash))
       throw new Error('Invalid event payload fingerprint');
@@ -213,7 +214,8 @@ export class AutomationStore {
         existing.subjectKey !== subjectKey ||
         existing.context !== context ||
         existing.trigger !== trigger ||
-        existing.payloadHash !== payloadHash
+        existing.payloadHash !== payloadHash ||
+        existing.continuationRunId !== continuationRunId
       )
         throw new Error('Delivery ID reused for another payload');
       return existing;
@@ -225,7 +227,8 @@ export class AutomationStore {
           run.subjectKey === subjectKey &&
           run.payloadHash === payloadHash &&
           run.trigger === trigger &&
-          run.context === context,
+          run.context === context &&
+          run.continuationRunId === continuationRunId,
       );
       if (duplicate) return duplicate;
     }
@@ -248,6 +251,7 @@ export class AutomationStore {
       trigger,
       deliveryKey: key,
       payloadHash,
+      ...(continuationRunId !== undefined ? { continuationRunId } : {}),
       context,
       createdAt: now,
       status: 'queued',
@@ -321,6 +325,7 @@ export class AutomationStore {
         context,
         Date.now(),
         payloadHash,
+        source.id,
       );
       if (run.continuationRunId !== undefined && run.continuationRunId !== source.id)
         throw new Error('CI repair continuation identity changed');

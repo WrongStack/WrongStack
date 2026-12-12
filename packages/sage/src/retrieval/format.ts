@@ -158,7 +158,7 @@ function formatPrimaryRelation(memory: Sage): string {
  * as a string terminator (a JSON-injection vector inside what should be
  * opaque data).
  */
-function escapeFenceText(value: string): string {
+export function escapeFenceText(value: string): string {
   if (typeof value !== 'string') return '';
   return value
     .replace(/&/g, '&amp;')

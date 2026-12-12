@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  createAcpCommandProbe,
   detectAcpAgentAuth,
   discoverAcpAgents,
   installAcpAgent,
@@ -36,6 +37,21 @@ describe('isSelfAcpAgentId', () => {
 });
 
 describe('resolveAcpCommandPath', () => {
+  it('uses a fresh Windows inventory per scan and verifies candidates are files', () => {
+    const home = makeTempHome();
+    const bin = join(home, 'bin');
+    mkdirSync(join(bin, 'directory.exe'), { recursive: true });
+    writeFileSync(join(bin, 'tool.cmd'), 'bin');
+    const env = { PATH: '"' + bin + '"', PATHEXT: '.exe;.cmd' };
+    const probe = createAcpCommandProbe(env, 'win32');
+    expect(probe('tool')).toBe(true);
+    expect(probe('directory')).toBe(false);
+    expect(probe('missing')).toBe(false);
+    expect(probe('./tool')).toBe(false);
+    writeFileSync(join(bin, 'missing.exe'), 'bin');
+    expect(createAcpCommandProbe(env, 'win32')('missing')).toBe(true);
+  });
+
   it('finds vendor binaries in user home install directories even when PATH is empty', () => {
     const home = makeTempHome();
     const kimiBin = join(home, '.kimi-code', 'bin');

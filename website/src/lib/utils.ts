@@ -54,7 +54,16 @@ export const toolGroups = [
   },
   {
     label: 'Shell, Git & web',
-    tools: ['bash', 'exec', 'pwsh', 'git', 'fetch', 'search', 'process_watch', 'process_watch_control'],
+    tools: [
+      'bash',
+      'exec',
+      'pwsh',
+      'git',
+      'fetch',
+      'search',
+      'process_watch',
+      'process_watch_control',
+    ],
   },
   {
     label: 'Work & state',

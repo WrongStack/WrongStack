@@ -23,6 +23,7 @@ import {
   validateResumeFileObservations,
 } from '../session-resume-validation.js';
 import { emitSessionStoreError, emitSessionStoreWrite } from './events.js';
+import { INTERRUPTED_RESULT } from './replay.js';
 import { summarizeSessionEvents, summarizeSessionFile } from './summary-builder.js';
 
 export interface ResumeSessionParams {
@@ -114,14 +115,15 @@ export async function executeResumeSession(params: ResumeSessionParams): Promise
             type: 'tool_result',
             ts: new Date().toISOString(),
             id: tool.id,
-            content:
-              '[interrupted] No result was recorded — the previous process stopped before this call completed. Re-run it if still needed.',
+            content: INTERRUPTED_RESULT,
             isError: true,
           } as SessionEvent,
         ]
       : [],
   );
-  if (synthesizedResults.length > 0) data.events.push(...synthesizedResults);
+  // Preserve the actual on-disk length for sequence allocation. The host needs
+  // the compact prefix too, but it is not part of the contiguous raw tail.
+  const restoredEvents = [...(data.resumePrefix ?? []), ...data.events, ...synthesizedResults];
 
   const noticeMessages: Message[] = [];
   let resumeValidation: import('@wrongstack/contracts/types/session').ResumeValidation | undefined;
@@ -187,6 +189,8 @@ export async function executeResumeSession(params: ResumeSessionParams): Promise
   const resumedBase = synthesizedResults.length > 0 ? dataWithoutPendingToolUseCount : data;
   const resumedData: SessionData = {
     ...resumedBase,
+    events: restoredEvents,
+    ...(data.resumePrefix ? { resumePrefix: undefined } : {}),
     ...(resumeValidation ? { resumeValidation } : {}),
     messages: [...recoveredMessages, ...noticeMessages],
   };

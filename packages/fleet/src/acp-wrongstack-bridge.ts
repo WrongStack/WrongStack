@@ -22,6 +22,7 @@ import {
   acpCommandOnPath,
   allKnownAcpAgentIds,
   canonicalAcpAgentId,
+  createAcpCommandProbe,
   defaultBridgeAgentIds,
   findAgentDescriptor,
   findLocalInstallMarker,
@@ -436,11 +437,22 @@ export function installedBridgeAgents(
 function detectAcpCommands(
   candidates: readonly string[],
   overrides: NonNullable<Config['acp']>['agents'],
-  isOnPath: (command: string) => boolean,
+  probe: (command: string) => boolean,
   live: AcpLiveCatalog | undefined,
 ): string[] {
   const out = new Set<string>();
-  const checkLocalMarkers = isOnPath === acpCommandOnPath;
+  const checkLocalMarkers = probe === acpCommandOnPath;
+  const lookup = checkLocalMarkers ? createAcpCommandProbe() : probe;
+  // Many adapters share npx/uvx. Cache misses too, but only for this inventory:
+  // installing a CLI or changing PATH must be visible to the next scan.
+  const paths = new Map<string, boolean>();
+  const isOnPath = (command: string): boolean => {
+    const known = paths.get(command);
+    if (known !== undefined) return known;
+    const found = lookup(command);
+    paths.set(command, found);
+    return found;
+  };
   for (const listed of candidates) {
     const id = canonicalAcpAgentId(listed);
     if (isSelfAcpAgentId(id) || isSelfAcpAgentId(listed)) continue;

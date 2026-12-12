@@ -1,3 +1,4 @@
+import type { EventBus } from '@wrongstack/contracts/kernel';
 import type { MemoryScope, Tool } from '@wrongstack/contracts/types';
 import type { SageServiceLike } from '../service-contract.js';
 import { redactSageReadback, sanitizeSageReadback } from '../shared/memory-tool-sanitize.js';
@@ -16,6 +17,7 @@ import type {
   SageKind,
   SageScope,
 } from '../types.js';
+import { withSearchAccess } from './memory-access.js';
 import { memoryCandidatesTool } from './memory-candidates-tool.js';
 import { memoryDeleteTool, memoryUpdateTool } from './memory-edit-tools.js';
 import {
@@ -42,12 +44,14 @@ import {
   validitySchema,
 } from './tool-schema-helpers.js';
 
-export function createSageTools(memory: SageServiceLike): Tool[] {
+export function createSageTools(memory: SageServiceLike, events?: Pick<EventBus, 'emit'>): Tool[] {
   return [
     memoryForFileTool(memory),
     memoryForPathTool(memory),
-    memorySearchTool(memory),
-    memorySearchExplainTool(memory),
+    withSearchAccess(memorySearchTool(memory), events, (rows) => rows.map((row) => row.id)),
+    withSearchAccess(memorySearchExplainTool(memory), events, (hits) =>
+      hits.map((hit) => hit.memory.id),
+    ),
     memoryGraphTool(memory),
     memoryGatherBatchTool(memory),
     memoryVerifyTool(memory),

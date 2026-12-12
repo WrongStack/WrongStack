@@ -33,7 +33,7 @@ import {
   type WebuiLeaderAutoWakeHost,
   type WebuiLeaderAutoWakeHostOptions,
 } from './leader-auto-wake-host.js';
-import { createAgentSessionsLoader, type LoadAgentSessions } from './session-agent-sessions.js';
+import type { LoadAgentSessions } from './session-agent-sessions.js';
 
 /** Tools that mutate a single target file; same matcher as the leader's gate. */
 const WRONGTRACE_MATCHER = 'edit|write|replace|patch|codebase-ast-replace';
@@ -194,11 +194,7 @@ export function installStandaloneDelegation(
         ...shown.map((id) => director.terminate(id).catch(() => undefined)),
       ]).then(() => undefined);
     },
-    // A transcripts directory of an earlier process is only ever read: a monitor that is
-    // never started writes and emits nothing.
-    loadAgentSessions: createAgentSessionsLoader(agentMonitor, (transcriptsDir) =>
-      createAgentMonitorService({ events, transcriptsDir, maxEntriesPerAgent: 500 }),
-    ),
+    loadAgentSessions: agentMonitor.loadSessionsFromDisk.bind(agentMonitor),
     dispose: async () => {
       autoWake.dispose();
       tracker.dispose();

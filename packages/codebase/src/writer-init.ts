@@ -26,9 +26,12 @@ export const SYMBOLS_TEXT_DROPPED_KEY = 'symbols_text_dropped';
 export const NEXT_SYMBOL_ID_KEY = 'next_symbol_id';
 
 export function seedLangFamilies(stmt: (sql: string) => ReturnType<DatabaseSync['prepare']>): void {
-  const insert = stmt('INSERT OR REPLACE INTO lang_family(lang, family) VALUES (?, ?)');
-  for (const [lang, family] of LANG_FAMILY_ENTRIES) insert.run(lang, family);
-  insert.run('', LANG_FAMILY_WILDCARD);
+  // One atomic statement, not a synchronous disk commit per language on every engine boot.
+  const rows = [...LANG_FAMILY_ENTRIES, ['', LANG_FAMILY_WILDCARD]];
+  const values = rows.map(() => '(?, ?)').join(', ');
+  stmt(`INSERT INTO lang_family(lang, family) VALUES ${values}
+    ON CONFLICT(lang) DO UPDATE SET family = excluded.family
+    WHERE lang_family.family <> excluded.family`).run(...rows.flat());
 }
 
 export function repairMissingColumns(db: DatabaseSync): void {

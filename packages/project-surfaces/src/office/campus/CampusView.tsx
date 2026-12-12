@@ -105,7 +105,7 @@ function useCampusClients(demoStart: number | null, now: number) {
   ]);
 }
 
-export function CampusView() {
+export function CampusView({ initialOfficeId }: { initialOfficeId?: string | undefined } = {}) {
   const { t } = useAppTranslation();
   const feed = useOfficeFeed();
   const projectName = feed.useProjectName();
@@ -117,10 +117,12 @@ export function CampusView() {
   const [demoStart, setDemoStart] = useState<number | null>(null);
   const sample = demoStart !== null;
   const [timeMode, setTimeMode] = useState<CampusTimeMode>('day');
-  const [showLabels, setShowLabels] = useState(false);
+  const [showLabels, setShowLabels] = useState(true);
   const [showInteriors, setShowInteriors] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
-  const [selection, setSelection] = useState<CampusSelection | null>(null);
+  const [selection, setSelection] = useState<CampusSelection | null>(() =>
+    initialOfficeId ? { kind: 'office', id: initialOfficeId } : null,
+  );
   const [travellingAgentId, setTravellingAgentId] = useState<string | null>(null);
   const [following, setFollowing] = useState(false);
   const [touring, setTouring] = useState(false);
@@ -283,6 +285,7 @@ export function CampusView() {
   const labelRefs = useRef(new Map<string, (element: HTMLElement | null) => void>());
   useEffect(() => {
     const active = new Set([
+      ...model.offices.map((office) => `office:${office.id}`),
       ...model.agents.map((agent) => `agent:${agent.id}`),
       ...model.machines.map((machine) => `rack:${machine.id}`),
     ]);
@@ -355,6 +358,9 @@ export function CampusView() {
           touring={touring}
           onTour={() => {
             setDirector(false);
+            setSelection(null);
+            setReview(null);
+            setFollowing(false);
             setTouring((value) => !value);
           }}
           tourDisabled={reducedMotion || Boolean(failure)}

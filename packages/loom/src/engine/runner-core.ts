@@ -274,7 +274,19 @@ export class LoomEngineCore {
     if (state.open?.pid && this.opts.ports.process.isAlive(state.open.pid))
       await this.opts.ports.process.kill(state.open.pid);
     for (const childId of Object.values(state.open?.children ?? {})) {
-      await this.cancel(childId, `Parent run ${runId} was cancelled`);
+      const exists = await this.opts.runs.readMeta(childId).then(
+        () => true,
+        (err) => {
+          if (err instanceof LoomError && err.kind === 'not-found') return false;
+          throw err;
+        },
+      );
+      if (!exists) continue;
+      try {
+        await this.cancel(childId, `Parent run ${runId} was cancelled`);
+      } catch (err) {
+        if (!(err instanceof LoomError && err.kind === 'not-found')) throw err;
+      }
     }
     return this.finish(run, 'cancelled', { kind: 'cancelled', message: reason });
   }

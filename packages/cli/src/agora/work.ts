@@ -349,16 +349,31 @@ export class AgoraWork {
                 signal,
               )
             : await this.mesh('task_release', { task_id: cardId, reason: message }, signal);
+        const outstanding: string[] = [];
         if (handoff) {
-          for (const [file, lease] of Object.entries(state.leases))
-            await this.releaseLease(file, lease, signal);
+          for (const [file, lease] of Object.entries(state.leases)) {
+            try {
+              await this.releaseLease(file, lease, signal);
+            } catch {
+              outstanding.push(file);
+            }
+          }
         }
         await this.ledger.update((next) => {
           delete next.cardId;
           next.files = [];
           delete next.cardPushedCommits;
+          if (handoff) next.leases = {};
         });
         this.candidates.clear();
+        if (
+          outstanding.length > 0 &&
+          result !== null &&
+          typeof result === 'object' &&
+          !Array.isArray(result)
+        ) {
+          return { ...result, outstandingLeases: outstanding };
+        }
         return result;
       }
     }

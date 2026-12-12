@@ -9,6 +9,8 @@ async function scenario(options: {
   switchProvider?: (providerId: string, model: string) => Promise<string | undefined>;
   savedProvider: string;
   savedModel: string;
+  failAfterSwap?: boolean;
+  events?: object[];
 }) {
   const oldWriter = writer('sess_old');
   const resumedWriter = writer('sess_resumed');
@@ -50,7 +52,7 @@ async function scenario(options: {
                 model: options.savedModel,
               },
               messages: [{ role: 'user', content: 'resumed' }],
-              events: [],
+              events: options.events ?? [],
               usage: { input: 1, output: 1 },
             },
           }),
@@ -71,6 +73,7 @@ async function scenario(options: {
           return undefined;
         },
         setCurrentRequestTokens() {
+          if (options.failAfterSwap) throw new Error('forced late rollback');
           return undefined;
         },
       },
@@ -83,8 +86,28 @@ async function scenario(options: {
     } as never,
     resumedWriter.id,
   );
-  return { result, providerId: context.provider.id, model: context.model };
+  return { result, providerId: context.provider.id, model: context.model, meta: context.meta };
 }
+
+it('restores session-specific worker settings and rolls back a failed swap', async () => {
+  const options = {
+    savedProvider: 'old-provider',
+    savedModel: 'old-model',
+    events: [
+      { type: 'subagent_model_plan', plan: { slots: [{ model: 'reviewer' }] } },
+      { type: 'acp_runtime_settings', settings: {} },
+    ],
+  };
+  const failed = await scenario({ ...options, failAfterSwap: true });
+  expect(failed.result?.attached).toBe(false);
+  expect(failed.meta['subagentModelPlan']).toBeUndefined();
+  expect(failed.meta['acpRuntime']).toBeUndefined();
+  const restored = await scenario(options);
+  expect(restored.meta['subagentModelPlan']).toMatchObject({
+    slots: expect.arrayContaining([{ model: 'reviewer' }]),
+  });
+  expect(restored.meta['acpRuntime']).toEqual({});
+});
 
 describe('resumeSession — saved route restoration', () => {
   it('refuses to pair a mismatched saved model with current provider when no switch callback exists', async () => {

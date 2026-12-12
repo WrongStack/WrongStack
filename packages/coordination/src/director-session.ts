@@ -1,8 +1,10 @@
+import { createReadStream } from 'node:fs';
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
+import { createInterface } from 'node:readline';
 import type { SessionStore, SessionWriter } from '@wrongstack/contracts/types/session';
 import { DefaultSessionStore } from '@wrongstack/core/storage';
-import { safeParse } from '@wrongstack/core/utils';
+import { isUlid, safeParse, ulid } from '@wrongstack/core/utils';
 
 export interface DirectorSubagentSessionSummary {
   lastAssistantText?: string | undefined;
@@ -62,8 +64,8 @@ export interface DirectorSessionFactory {
   readonly directorRunId: string;
   /**
    * Create a fresh `SessionWriter` for the named subagent. Each
-   * subagent gets its own JSONL file. The writer's `id` matches the
-   * supplied `subagentId` so disk paths line up with in-memory ids.
+   * execution gets its own journal. Link the returned writer id to the
+   * stable agent name rather than assuming they are interchangeable.
    */
   createSubagentSession(args: {
     subagentId: string;
@@ -105,11 +107,9 @@ export function makeDirectorSessionFactory(
     dir,
     directorRunId: runId,
     async createSubagentSession({ subagentId, provider, model, title }) {
-      // Per-subagent JSONL — DefaultSessionStore generates the file name
-      // from the metadata `id`, so we pass `subagentId` directly to
-      // keep disk artifacts human-readable.
+      // Agent names are reusable. Never truncate an earlier probe, even across restarts.
       const writer = await store.create({
-        id: subagentId,
+        id: subagentId + '--run-' + ulid(),
         title: title ?? subagentId,
         provider: provider ?? 'unknown',
         model: model ?? 'unknown',
@@ -131,44 +131,75 @@ export async function readDirectorSubagentSession(args: {
   tail?: number | undefined;
 }): Promise<DirectorSubagentSessionSummary | null> {
   if (!args.sessionsRoot) return null;
-  const filePath = path.join(args.sessionsRoot, args.directorRunId, `${args.subagentId}.jsonl`);
-  let raw: string;
+  const dir = path.join(args.sessionsRoot, args.directorRunId);
+  let filePath: string;
+  const targetLines: string[] = [];
   try {
-    raw = await fsp.readFile(filePath, 'utf8');
+    const prefix = args.subagentId + '--run-';
+    const latest = (await fsp.readdir(dir))
+      .filter(
+        (name) =>
+          name.startsWith(prefix) &&
+          name.endsWith('.jsonl') &&
+          isUlid(name.slice(prefix.length, -6)),
+      )
+      .sort()
+      .at(-1);
+    filePath = path.join(dir, latest ?? args.subagentId + '.jsonl');
+    const lines = createInterface({ input: createReadStream(filePath), crlfDelay: Infinity });
+    for await (const line of lines) {
+      if (!line.trim()) continue;
+      targetLines.push(line);
+      if (args.tail && args.tail > 0 && targetLines.length > args.tail) targetLines.shift();
+    }
   } catch {
     // An external ACP worker (Claude Code, …) runs no WrongStack session, so
     // it has no session file; the agent monitor still records its turn.
     return readMonitorTranscript(args);
   }
-  const lines = raw.split('\n').filter((l) => l.trim());
-  const targetLines = args.tail ? lines.slice(-args.tail) : lines;
+  const calls = new Set<string>();
   let lastAssistantText: string | undefined;
   let lastStopReason: string | undefined;
   let toolUses = 0;
   for (const line of targetLines) {
-    try {
-      const parsed = safeParse<{
-        type?: string | undefined;
-        text?: string | undefined;
-        stopReason?: string | undefined;
-      }>(line);
-      if (!parsed.ok || !parsed.value) continue;
-      const ev = parsed.value;
-      if (ev.type === 'assistant' && typeof ev.text === 'string') {
-        lastAssistantText = ev.text;
-      } else if (ev.type === 'stop' && ev.stopReason) {
-        lastStopReason = ev.stopReason;
-      } else if (ev.type === 'tool_use') {
-        toolUses++;
+    const parsed = safeParse<{
+      type?: string;
+      text?: string;
+      stopReason?: string;
+      id?: string;
+      content?: unknown;
+      message?: { role?: string; content?: unknown };
+    }>(line);
+    if (!parsed.ok || !parsed.value) continue;
+    const ev = parsed.value;
+    if (ev.type === 'assistant' && typeof ev.text === 'string') {
+      lastAssistantText = ev.text;
+    } else if (ev.type === 'stop' && ev.stopReason) {
+      lastStopReason = ev.stopReason;
+    } else if (ev.type === 'tool_use' || ev.type === 'tool_call_start') {
+      if (ev.id) calls.add(ev.id);
+      else toolUses++;
+    } else if (
+      ev.type === 'llm_response' ||
+      (ev.type === 'message_appended' && ev.message?.role === 'assistant')
+    ) {
+      if (typeof ev.stopReason === 'string') lastStopReason = ev.stopReason;
+      const content = ev.type === 'llm_response' ? ev.content : ev.message?.content;
+      if (typeof content === 'string') lastAssistantText = content;
+      if (Array.isArray(content)) {
+        const text: string[] = [];
+        for (const block of content) {
+          if (block?.type === 'text' && typeof block.text === 'string') text.push(block.text);
+          if (block?.type === 'tool_use' && typeof block.id === 'string') calls.add(block.id);
+        }
+        if (text.length) lastAssistantText = text.join('');
       }
-    } catch {
-      // skip malformed lines
     }
   }
   return {
     lastAssistantText,
     lastStopReason,
-    toolUsesObserved: toolUses,
+    toolUsesObserved: toolUses + calls.size,
     events: targetLines.length,
     path: filePath,
   };

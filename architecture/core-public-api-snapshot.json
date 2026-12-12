@@ -1095,7 +1095,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core",
       "sourceFiles": 82,
-      "sourceLines": 17803
+      "sourceLines": 17816
     },
     {
       "directory": "design",
@@ -1234,8 +1234,8 @@
       "directory": "storage",
       "classification": "storage/repository implementation",
       "intendedOwner": "repositories over dependency-free persistence",
-      "sourceFiles": 130,
-      "sourceLines": 30675
+      "sourceFiles": 131,
+      "sourceLines": 30809
     },
     {
       "directory": "tasking",

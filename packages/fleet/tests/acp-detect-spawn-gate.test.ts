@@ -19,6 +19,26 @@ function pathFrom(...present: string[]): (command: string) => boolean {
 }
 
 describe('installedAcpAgents detection gate', () => {
+  it('probes each shared launcher once per inventory and notices changes on the next scan', () => {
+    const probes: string[] = [];
+    let installed = false;
+    const probe = (command: string) => {
+      probes.push(command);
+      return installed && command === 'npx';
+    };
+    const live = {
+      'test-adapter-a': { command: 'npx', args: ['a'] },
+      'test-adapter-b': { command: 'npx', args: ['b'] },
+    };
+    expect(installedAcpAgents(undefined, probe, live)).not.toContain('test-adapter-a');
+    expect(probes.filter((command) => command === 'npx')).toHaveLength(1);
+    installed = true;
+    expect(installedAcpAgents(undefined, probe, live)).toEqual(
+      expect.arrayContaining(['test-adapter-a', 'test-adapter-b']),
+    );
+    expect(probes.filter((command) => command === 'npx')).toHaveLength(2);
+  });
+
   it('does not advertise a direct launcher whose spawn command is missing', () => {
     // Only the alternate binary `agy_acp_server` is installed; the Antigravity
     // ACP launch command is `agy`, which is not. Advertising it offered an agent

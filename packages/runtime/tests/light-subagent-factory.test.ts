@@ -382,8 +382,18 @@ describe('makeLightSubagentFactory', () => {
     child.recordFileObservation?.(observationInput);
     expect(parent.recordFileObservation).toHaveBeenCalledWith(observationInput);
 
-    expect(parent.append).toHaveBeenCalledWith(event);
-    expect(parent.appendBatch).toHaveBeenCalledWith([event]);
+    const end = {
+      type: 'session_end' as const,
+      ts: new Date().toISOString(),
+      usage: { input: 0, output: 0 },
+    };
+    await child.append(end);
+    await child.appendBatch([end]);
+    expect(parent.append).toHaveBeenCalledOnce();
+    expect(parent.appendBatch).toHaveBeenCalledOnce();
+    const tagged = Object.assign({}, event, { agentId: 's1' });
+    expect(parent.append).toHaveBeenCalledWith(tagged);
+    expect(parent.appendBatch).toHaveBeenCalledWith([tagged]);
     expect(parent.flush).toHaveBeenCalledOnce();
   });
 

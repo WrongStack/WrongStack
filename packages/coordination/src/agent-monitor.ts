@@ -11,17 +11,18 @@
  *   - HQ dashboard — real-time per-agent transcript viewing
  *   - File-based audit trail — each subagent's full JSONL transcript on disk
  */
-import { createReadStream } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { createInterface } from 'node:readline';
 import type { EventBus } from '@wrongstack/contracts/kernel/events';
 import {
   restrictDirPermissions,
   restrictFilePermissions,
   SECRET_FILE_MODE,
 } from '@wrongstack/core/security';
+import type { SessionAgentRecord } from '@wrongstack/core/storage';
 import { expectDefined } from '@wrongstack/core/utils';
+import { agentTranscriptDirectory } from './agent-transcript-directory.js';
+import { readAgentTranscript } from './agent-transcript-reader.js';
 import type { FleetBus } from './fleet-bus.js';
 
 // ── Types ────────────────────────────────────────────────────────────────
@@ -184,7 +185,10 @@ export class AgentMonitorService {
    * (`deriveSessionAgents`), which is the only record that says which agents
    * belong to which session.
    */
-  async loadSessionsFromDisk(only?: readonly string[]): Promise<AgentVirtualSession[]> {
+  async loadSessionsFromDisk(
+    only?: readonly string[],
+    roster?: readonly SessionAgentRecord[],
+  ): Promise<AgentVirtualSession[]> {
     const wanted = only === undefined ? undefined : new Set(only);
     if (wanted?.size === 0) return [];
     let subagentIds: string[];
@@ -202,54 +206,40 @@ export class AgentMonitorService {
       }
     }
 
+    const links = new Map(roster?.map((agent) => [agent.agentId, agent]));
+    const historical: AgentVirtualSession[] = [];
     for (const subagentId of subagentIds) {
-      if (this._sessions.has(subagentId)) continue; // live ring is authoritative
-      const transcript = await this._readTranscriptFile(subagentId);
-      if (this._sessions.has(subagentId)) continue; // live subagent spawned while reading disk
+      const directory = agentTranscriptDirectory(
+        this._transcriptsDir,
+        this._sessionId,
+        links.get(subagentId),
+      );
+      const local = directory === this._transcriptsDir;
+      // A linked foreign worker must never fall back to a live namesake, even
+      // if the historical transcript is missing or unreadable.
+      if (!local) wanted?.delete(subagentId);
+      if (!directory || (local && this._sessions.has(subagentId))) continue;
+      const transcript = await readAgentTranscript(directory, subagentId, this._maxEntries);
+      if (local && this._sessions.has(subagentId)) continue; // spawned while reading disk
       if (transcript.length === 0) continue;
       const first = expectDefined(transcript[0]);
       const last = expectDefined(transcript[transcript.length - 1]);
-      this._sessions.set(subagentId, {
+      const row: AgentVirtualSession = {
         subagentId,
         agentName: last.agentName || first.agentName || subagentId,
         createdAt: first.ts,
         // The run is over as far as this process is concerned; nothing on disk
         // says whether it finished or was killed mid-flight.
         status: 'restored',
-        transcript: transcript.slice(-this._maxEntries),
-      });
+        transcript,
+      };
+      if (local) this._sessions.set(subagentId, row);
+      else historical.push(row);
     }
     const all = this.getAllSessions();
-    return wanted ? all.filter((session) => wanted.has(session.subagentId)) : all;
-  }
-
-  private async _readTranscriptFile(subagentId: string): Promise<AgentTimelineEntry[]> {
-    const file = path.join(this._transcriptsDir, subagentId, 'transcript.jsonl');
-    const accessible = await fs
-      .access(file)
-      .then(() => true)
-      .catch(() => false);
-    if (!accessible) return [];
-    const out: AgentTimelineEntry[] = [];
-    const input = createReadStream(file, { encoding: 'utf8' });
-    const lines = createInterface({ input, crlfDelay: Number.POSITIVE_INFINITY });
-    try {
-      for await (const line of lines) {
-        const trimmed = line.trim();
-        if (trimmed.length === 0) continue;
-        try {
-          out.push(JSON.parse(trimmed) as AgentTimelineEntry);
-          if (out.length > this._maxEntries) out.shift();
-        } catch {
-          // Skip a torn trailing line — the writer appends without fsync, so a
-          // crash can leave a partial record.
-        }
-      }
-    } finally {
-      lines.close();
-      input.destroy();
-    }
-    return out;
+    return wanted
+      ? [...all.filter((session) => wanted.has(session.subagentId)), ...historical]
+      : all;
   }
 
   /** Get a specific agent's virtual session, or undefined. */

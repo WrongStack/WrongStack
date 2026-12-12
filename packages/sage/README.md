@@ -19,6 +19,28 @@ concrete store.
   `getSageRetrieval(...)`, `getSageService(...)`, or
   `getSageSurface(...)`.
 
+## Interpreting host memory telemetry
+
+- `memory.access` reports one successful explicit search (including zero hits)
+  or one nonempty worker audience block. The host bus carries the owning
+  session, agent ID and role when available, plus result count and visible IDs.
+  `memory_search` and `memory_search_explain` report returned IDs; SAGE-backed
+  `search_memory` reports only a count because legacy entries lack IDs.
+  `subagent_audience` reports only IDs rendered into the worker prompt. These
+  events contain no queries or memory bodies and confer no usage credit.
+- `memory.injector_run` describes retrieval and rendering. Staged tool evidence
+  can still be evicted or removed by a validity check before the next request.
+- With `setupSage`, `injectionCount` is recorded when the request monitor sees
+  a staged row in the provider-bound context, not on every render. This measures
+  exposure at the host boundary, not a provider acknowledgement. A failed
+  counter write does not remove evidence and can retry while it remains visible.
+- `useCount` with source `assistant_reference` is an explicit citation or a
+  textual match in a reply, including the final reply. It is not proof of
+  correctness or application. Retaining a turn row does not renew the credit.
+- Session-scoped tools use the owning conversation for fleet workers, not the
+  private worker journal. For leaders the run-pinned session takes precedence
+  over a switched live tab. Explicit owner overrides remain supported.
+
 ## HQ project memory synchronization
 
 An enabled HQ connection automatically replicates `project`, `file`, and `symbol`

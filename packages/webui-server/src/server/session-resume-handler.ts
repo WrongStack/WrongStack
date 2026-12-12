@@ -4,7 +4,10 @@
  */
 
 import { projectLastRequestTokens } from '@wrongstack/contracts/types/session-timeline';
-import { restoreSessionSubagentPolicy } from '@wrongstack/coordination';
+import {
+  restoreSessionSubagentModelPlan,
+  restoreSessionSubagentPolicy,
+} from '@wrongstack/coordination';
 import { restoreSessionPermissionOverrides } from '@wrongstack/core/security';
 import { restoreRequiredSkillsFromEvents } from '@wrongstack/core/skills';
 import { loadTodosCheckpoint } from '@wrongstack/core/storage';
@@ -14,6 +17,7 @@ import {
   sessionScopedPath,
 } from '@wrongstack/core/utils';
 import { buildReplayPayload, type ReplaySource } from '@wrongstack/webui-protocol';
+import { buildAgentSessionsPayload } from './session-agent-sessions.js';
 import type { SessionHandlerShared } from './session-handler-helpers.js';
 import { toSessionHistoryEntries } from './session-history.js';
 import type { SessionRouteHandlers } from './session-routes.js';
@@ -212,6 +216,7 @@ export function createSessionResumeHandler(
             resumed.data.subagentsAllowed,
             resumed.data.subagentCompanionsAllowed,
           );
+          restoreSessionSubagentModelPlan(resumedContext, resumed.data.events);
           restoreSessionPermissionOverrides(resumedContext.meta, resumed.data);
           restoreRequiredSkillsFromEvents(resumedContext, resumed.data.events);
           clearLeaderEffortOverride(resumedContext.meta);
@@ -233,6 +238,30 @@ export function createSessionResumeHandler(
             totalBytes: 1,
           });
           const isRunning = ctx.isRunActive?.(resumed.writer.id) ?? false;
+          const route = resumed.data.metadata;
+          if (
+            !isRunning &&
+            route?.provider &&
+            route.model &&
+            ctx.applyModelSwitch &&
+            (route.provider !== resumedContext.provider?.id || route.model !== resumedContext.model)
+          ) {
+            try {
+              await ctx.applyModelSwitch(route.provider, route.model, resumed.writer.id);
+            } catch {
+              console.warn(
+                JSON.stringify({
+                  level: 'warn',
+                  event: 'session.resume.saved_route_unavailable',
+                  message: 'Session resumed with the current model: saved route unavailable.',
+                  timestamp: new Date().toISOString(),
+                }),
+              );
+            }
+          }
+          const agentSessions = isRunning
+            ? []
+            : await buildAgentSessionsPayload(resumed.data.events, ctx.loadAgentSessions);
           const targetAgent = ctx.getAgent?.(resumed.writer.id);
           const liveMessages =
             isRunning && targetAgent?.ctx?.messages && targetAgent.ctx.messages.length > 0
@@ -250,6 +279,7 @@ export function createSessionResumeHandler(
               usage: resumed.data.usage,
             }),
           });
+          if (agentSessions.length) Object.assign(startPayload, { agentSessions });
           sendSessionStart(ws, startPayload);
           // The client resets todos to [] on session.start(reset); push the
           // restored board AFTER so the panel repopulates.

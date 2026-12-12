@@ -300,13 +300,14 @@ export function createHostSubagentFactory(
     }
     if (availabilityNotice) baseSystem.push({ type: 'text', text: availabilityNotice });
 
+    const subagentName = effectiveCfg.id ?? effectiveCfg.name ?? `sub_${randomUUID().slice(0, 8)}`;
     const audienceMemory =
       companion || lightweightProbe
         ? undefined
         : await retrieveHostSubagentMemory(
             host.deps,
             host.opts.getLeaderMode,
-            effectiveCfg,
+            { ...effectiveCfg, id: subagentName },
             task?.context,
             owningSessionId,
           );
@@ -362,7 +363,6 @@ export function createHostSubagentFactory(
       }
     }
 
-    const subagentName = effectiveCfg.id ?? effectiveCfg.name ?? `sub_${randomUUID().slice(0, 8)}`;
     // Lightweight probes & sealed host companions are never shown the LEARNED
     // brief, so there is no capture to attribute — and no consolidation pass to schedule.
     if (effectiveCfg.role && !companion && !lightweightProbe) {

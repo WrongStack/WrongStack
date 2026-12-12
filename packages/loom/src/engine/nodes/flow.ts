@@ -88,14 +88,29 @@ export async function runMapNode(ctx: NodeContext): Promise<NodeOutcome> {
       } catch (err) {
         // A child that cannot start stops the map like a pause does: no new child
         // starts, and the error surfaces once the children in flight have ended.
-        pause ??= err;
+        // Cancellation/abort must win over a sibling that merely parked as waiting.
+        const prev: unknown = pause;
+        if (
+          prev === undefined ||
+          (prev instanceof LoomError &&
+            prev.kind === 'waiting' &&
+            err instanceof LoomError &&
+            err.kind === 'cancelled')
+        ) {
+          pause = err;
+        }
       }
     }
   };
   await Promise.all(
     Array.from({ length: Math.min(concurrency, Math.max(1, items.length)) }, worker),
   );
-  if (pause !== undefined) throw pause;
+  if (pause !== undefined) {
+    if (ctx.signal.aborted && pause instanceof LoomError && pause.kind === 'waiting') {
+      throw new LoomError('cancelled', 'Cancelled');
+    }
+    throw pause;
+  }
 
   const output = results.map((r) => (r ? childResult(r) : null));
   const failed = results.filter((r) => r && r.status !== 'success');

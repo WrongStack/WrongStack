@@ -619,9 +619,8 @@
 
 @container (max-width: 630px) {
   .campus-inspector {
-    position: absolute;
-    inset: auto 0 0;
-    max-height: 60%;
+    flex: 0 1 auto;
+    max-height: 48%;
     border-left: 0;
     border-top: 1px solid hsl(var(--border));
   }
@@ -646,6 +645,62 @@
 .campus .campus-label {
   will-change: transform;
   transition: opacity 120ms linear;
+}
+
+.campus-office-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: min(132px, 40%);
+  padding: 4px 5px;
+  border: 1px solid #ffffff42;
+  color: #f5faff;
+  background: #102338ed;
+  box-shadow: 0 3px 9px #0e20344d;
+  font-size: 10px;
+  font-weight: 600;
+  pointer-events: auto;
+}
+
+.campus-office-label:hover,
+.campus-office-label:focus-visible {
+  background: #174561;
+}
+
+.campus-office-icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: #8be5ff;
+}
+
+.campus-office-label strong {
+  padding-left: 4px;
+  border-left: 1px solid #ffffff40;
+  font: 11px var(--font-mono, monospace);
+}
+
+@container (max-width: 630px) {
+  .campus-workspace {
+    flex-direction: column;
+  }
+  .campus-toolbar {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .campus-toolbar > button {
+    padding-inline: 0.38rem;
+  }
+  .campus-toolbar > button span {
+    display: none;
+  }
+  .campus-time-select {
+    min-width: 0;
+    flex-shrink: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

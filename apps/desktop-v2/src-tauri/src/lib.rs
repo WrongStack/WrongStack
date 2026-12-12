@@ -1,5 +1,6 @@
 #[cfg(feature = "desktop")]
 pub mod desktop;
+mod desktop_lifetime;
 pub mod engine;
 #[cfg(any(feature = "desktop", all(windows, test)))]
 mod engine_cleanup;

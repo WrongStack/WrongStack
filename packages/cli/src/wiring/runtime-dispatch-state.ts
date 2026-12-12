@@ -47,7 +47,7 @@ export async function prepareRuntimeDispatch(input: RuntimeDispatchStateInput) {
     memoryStore: input.memoryStore,
     logger: input.logger,
     events: input.events,
-    getSessionId: () => input.agent.ctx.session.id,
+    getSessionId: () => input.agent.ctx.activeRunSessionId ?? input.agent.ctx.session.id,
     projectRoot: input.projectRoot,
     getLlmCall: () => input.memoryCuratorLlm,
   });

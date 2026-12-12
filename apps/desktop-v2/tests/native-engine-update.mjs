@@ -218,6 +218,13 @@ async function checkServiceRoutingAfterRestart({ dir, endpoint }, debugPort) {
           window.__TAURI_INTERNALS__.invoke('host_request', { method, params }),
         { method, params },
       );
+    // Home opens the profile for first-run setup. Restore Activity instead so neither
+    // service is requested by the renderer while we check the replacement host.
+    await page.getByRole('button', { name: 'Activity', exact: true }).click();
+    await until(async () => {
+      const { layout } = await request('snapshot');
+      return layout && JSON.parse(layout).section === 'activity';
+    }, 'Activity layout persisted before restart');
     await request('profile.status');
     await request('project.status', { projectId: project.id });
     // A matching host normally has no restart banner. Exercise the actual native restart command.

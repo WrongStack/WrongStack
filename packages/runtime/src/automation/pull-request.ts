@@ -488,12 +488,9 @@ export class AutomationPullRequests {
               Math.min(100, Math.max(0, response.total_count - (page - 1) * 100))
           )
             throw new Error('CI status collection is incomplete');
+          if (response.sha !== receipt.commit) throw new Error('CI status is invalid');
           for (const status of response.statuses) {
-            if (
-              response.sha !== receipt.commit ||
-              typeof status.context !== 'string' ||
-              typeof status.state !== 'string'
-            )
+            if (typeof status.context !== 'string' || typeof status.state !== 'string')
               throw new Error('CI status is invalid');
             ci.checks.push({
               name: status.context.slice(0, 256).replace(/[\x00-\x1f\x7f]/g, ' '),

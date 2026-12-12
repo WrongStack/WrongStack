@@ -235,6 +235,40 @@ describe('session loader snapshot payload retention', () => {
     expect(data.subagentsAllowed).toBe(false);
   });
 
+  it('keeps bounded resume state outside the raw event tail', async () => {
+    const ts = '2026-01-01T00:00:01.000Z';
+    const plan = { slots: [{ model: 'worker' }] };
+    await writeSession([
+      start,
+      { type: 'subagent_model_plan', ts, plan },
+      { type: 'acp_runtime_settings', ts, settings: {} },
+      { type: 'leader_effort', ts, override: {} },
+      { type: 'agent_spawned', ts, agentId: 'a', role: 'reader' },
+      { type: 'delegate_started', ts, delegationId: 'lost', mode: 'background' },
+      { type: 'delegate_completed', ts, delegationId: 'ready', mode: 'background' },
+      { type: 'delegate_completed', ts, delegationId: 'done', mode: 'background' },
+      { type: 'delegation_delivered', ts, delegationId: 'done' },
+      { type: 'tool_progress', ts, text: 'x'.repeat(5000) },
+      { type: 'user_input', ts, content: 'latest' },
+    ]);
+    const data = await loadSessionDataFromFile({
+      id: SESSION_ID,
+      file: sessionFile,
+      full: true,
+      secretScrubber: passthroughScrubber,
+      maxRetainedEventBytes: 1000,
+    });
+    expect(data.events.map((e) => e.type)).toEqual(['user_input']);
+    expect(data.resumePrefix?.map((e) => e.type)).toEqual([
+      'subagent_model_plan',
+      'acp_runtime_settings',
+      'leader_effort',
+      'agent_spawned',
+      'delegate_started',
+      'delegate_completed',
+    ]);
+  });
+
   it('does not disturb non-snapshot events', async () => {
     await writeSession([
       start,

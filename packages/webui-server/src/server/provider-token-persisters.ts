@@ -1,6 +1,7 @@
 import type { ProviderConfig } from '@wrongstack/contracts/types';
 import { type HqCredentialService, startHqVaultBackgroundSync } from '@wrongstack/hq';
 import {
+  accountModelIds,
   applyProviderOAuthRefresh,
   createSubscriptionRefreshTransaction,
   matchesActiveProviderCredential,
@@ -63,7 +64,10 @@ export function installWebuiProviderPersisters(args: {
       .mutate((providers) => {
         const provider = Object.hasOwn(providers, id) ? providers[id] : undefined;
         if (!provider || (source && !matchesActiveProviderCredential(provider, source))) return;
-        provider.models = models.map((model) => model.id);
+        provider.models = accountModelIds(
+          provider,
+          models.map((model) => model.id),
+        );
       })
       .catch(() => args.warn(`Model discovery for "${id}" could not be saved.`));
   });

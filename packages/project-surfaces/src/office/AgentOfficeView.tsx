@@ -1,5 +1,6 @@
-import { Activity, Bot, Building2, Clock3, Coffee, HardDrive, Mail, Wifi, Zap } from 'lucide-react';
+import { Activity, Bot, Box, Building2, Clock3, Coffee, HardDrive, Mail, Zap } from 'lucide-react';
 import { type CSSProperties, useMemo, useState } from 'react';
+import { useSurfaceHost } from '../host';
 import { displayLocale, useAppTranslation } from '../lib/i18n';
 import { ActionDetail, type SelectedAction } from './AgentOfficeDetails.js';
 import { AgentLane } from './AgentOfficeView/AgentLane.js';
@@ -29,8 +30,9 @@ import './AgentOfficeView.css';
 
 export { AgentLane };
 
-export function AgentOfficeView() {
+export function AgentOfficeView({ onCampus }: { onCampus?: (id?: string) => void } = {}) {
   const { t } = useAppTranslation();
+  const connected = useSurfaceHost().useConnected();
   const feed = useOfficeFeed();
   const liveSessions = feed.useLiveSessions();
   const { aggregate } = useMonitorStats();
@@ -126,8 +128,9 @@ export function AgentOfficeView() {
           </div>
         </div>
 
-        <div className="agent-office__live-pill">
-          <span /> {t('activity:agentOffice.live')}
+        <div className="agent-office__live-pill" data-connected={connected}>
+          <span />{' '}
+          {connected ? t('activity:agentOffice.live') : t('activity:campus.control.offline')}
         </div>
 
         <div className="agent-office__summary">
@@ -158,7 +161,7 @@ export function AgentOfficeView() {
             const routedMailIds = new Set(mailRoutes.map((route) => route.id));
             return (
               <section className="agent-office__client-office" key={office.client.id}>
-                <ClientOfficeHeader office={office} now={now} />
+                <ClientOfficeHeader office={office} now={now} onCampus={onCampus} />
                 <OfficeBriefing office={office} now={now} onSelect={setSelected} />
                 {deskAgents.length > 0 && (
                   <div className="agent-office__column-headings" aria-hidden="true">
@@ -212,19 +215,30 @@ export function AgentOfficeView() {
           })
         ) : (
           <div className="agent-office__empty-state">
-            <span>
-              <Wifi aria-hidden="true" />
-            </span>
+            <EmptyDesk />
             <h2>{t('activity:agentOffice.readyTitle')}</h2>
             <p>{t('activity:agentOffice.readyBody')}</p>
+            {onCampus && (
+              <button
+                className="agent-office__campus-link"
+                type="button"
+                onClick={() => onCampus()}
+              >
+                <Box aria-hidden="true" /> {t('activity:agentOffice.campus')}
+              </button>
+            )}
           </div>
         )}
       </main>
 
       <footer className="agent-office__footer">
         <span>
-          <span className="agent-office__status-dot is-active" />{' '}
-          {t('activity:agentOffice.liveEvent')}
+          <span
+            className={
+              connected ? 'agent-office__status-dot is-active' : 'agent-office__status-dot'
+            }
+          />{' '}
+          {connected ? t('activity:agentOffice.liveEvent') : t('activity:campus.control.offline')}
         </span>
         <span>
           <HardDrive />{' '}
@@ -247,5 +261,35 @@ export function AgentOfficeView() {
         </>
       )}
     </div>
+  );
+}
+
+/** Tiny axonometric workstation for the empty floor. No fake feed or second WebGL context. */
+function EmptyDesk() {
+  return (
+    <svg className="agent-office__empty-desk" viewBox="0 0 300 168" aria-hidden="true">
+      <path d="M9 102 146 40 291 102 154 164Z" fill="currentColor" opacity=".09" />
+      <g fill="none" stroke="currentColor" strokeLinejoin="round">
+        <path
+          opacity=".3"
+          d="m9 102 137-62 145 62-137 62Zm36-16 145 62M80 70l145 62M116 54l145 62M47 118l137-62M83 134l137-62M119 150l137-62"
+        />
+        <path d="M65 70v40l112 47v-40M230 91v39l-53 27" strokeWidth="4" />
+        <path d="m55 66 66-29 120 50-66 30Z" fill="#dca46f" stroke="#ad744d" />
+        <path d="m55 66 120 51 66-30v6l-66 30L55 72Z" fill="#a96c45" stroke="#a96c45" />
+        <path d="M150 76V51m-10 21 21 9" strokeWidth="5" stroke="#354860" />
+        <path d="M112 6v47l78 33V39Z" fill="#142439" strokeWidth="4" />
+        <path
+          d="m121 23 10 4m5 2 20 9m-35-6 28 12m-28-3 15 6m5 2 25 11"
+          strokeWidth="3"
+          stroke="#65e0c0"
+        />
+        <path d="m99 75 13-6 41 17-13 6Z" fill="#354860" />
+        <path d="M205 89V64" strokeWidth="3" stroke="#368568" />
+      </g>
+      <path d="M205 80q-17-2-16-18 17 2 16 18m0-4q0-24 17-24-1 19-17 24" fill="#47b794" />
+      <path d="M194 78h22l-4 16h-14Z" fill="#e78158" />
+      <path d="M72 59h14v12H72Z" fill="#fff1d2" />
+    </svg>
   );
 }

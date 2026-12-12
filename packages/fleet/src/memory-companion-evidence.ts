@@ -224,9 +224,14 @@ function enforceClaimCoverage(
   // A repeated word shared by several sentences is not coverage of any of
   // them. Every substantive character must belong to a cited claim slice.
   const covered = new Uint8Array(historicalClaim.length);
+  // Each citation covers one occurrence, even if several sentences are identical.
+  const nextOccurrence = new Map<string, number>();
   for (const c of claims) {
-    const start = historicalClaim.indexOf(c.claim);
-    covered.fill(1, start, start + c.claim.length);
+    const start = historicalClaim.indexOf(c.claim, nextOccurrence.get(c.claim) ?? 0);
+    if (start < 0) continue;
+    const end = start + c.claim.length;
+    nextOccurrence.set(c.claim, end);
+    covered.fill(1, start, end);
   }
   const uncovered =
     claims.length > 0 &&

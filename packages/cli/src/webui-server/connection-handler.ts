@@ -1,6 +1,5 @@
 import type { IncomingMessage } from 'node:http';
 import type { Message, SessionEvent, Usage } from '@wrongstack/contracts/types';
-import { deriveSessionAgents } from '@wrongstack/core/storage';
 import { buildReplayPayload, decodeProtocolFrame } from '@wrongstack/webui-protocol';
 import type {
   GoalWebSocketHandler,
@@ -12,6 +11,7 @@ import type {
   WorktreeWebSocketHandler,
 } from '@wrongstack/webui-server';
 import {
+  buildAgentSessionsPayload,
   createConnectionLifecycle,
   verifyClient as verifyWsClient,
 } from '@wrongstack/webui-server';
@@ -86,11 +86,7 @@ export interface ConnectionHandlerDeps {
    * everything, this handed each of four open tabs the union of all four tabs'
    * workers.
    */
-  loadAgentSessions?:
-    | ((
-        subagentIds: readonly string[],
-      ) => Promise<import('@wrongstack/coordination').AgentVirtualSession[]>)
-    | undefined;
+  loadAgentSessions?: import('@wrongstack/webui-server').LoadAgentSessions | undefined;
   needsSetup: boolean;
 }
 
@@ -211,12 +207,8 @@ export function createConnectionHandler(
       try {
         // Scope to the agents THIS session's journal names — the replay just
         // loaded above carries the events that say so.
-        const roster = deriveSessionAgents(replayEvents ?? []);
-        const sessions =
-          roster.length > 0
-            ? await deps.loadAgentSessions?.(roster.map((agent) => agent.agentId))
-            : [];
-        if (sessions?.length) payload['agentSessions'] = sessions;
+        const sessions = await buildAgentSessionsPayload(replayEvents, deps.loadAgentSessions);
+        if (sessions.length) payload['agentSessions'] = sessions;
       } catch {
         // Worker replay is independently best-effort.
         console.debug('[WebUI] Failed to load agent sessions');

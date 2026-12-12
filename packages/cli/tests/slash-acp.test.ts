@@ -88,6 +88,47 @@ beforeEach(() => {
 });
 
 describe('/acp dispatch', () => {
+  it('restores compacted companion links before applying newer links and removals', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ws-companion-replay-'));
+    const store = new DefaultSessionStore({ dir });
+    const writer = await store.create({ id: 'owner' });
+    try {
+      const link = (
+        agentId: string,
+        externalSessionId: string | null,
+        ownerSessionId = writer.id,
+      ) => ({
+        type: 'acp_companion_link' as const,
+        ts: new Date().toISOString(),
+        agentId,
+        ownerSessionId,
+        externalSessionId,
+      });
+      const original = store.load.bind(store);
+      vi.spyOn(store, 'load').mockImplementation(async (id) => ({
+        ...(await original(id)),
+        resumePrefix: [
+          link('keep', 'older'),
+          link('forget-me', 'removed'),
+          link('change', 'stale'),
+          link('foreign', 'ignored', 'other'),
+        ],
+        events: [link('forget-me', null), link('change', 'newer')],
+        eventsDropped: 4,
+      }));
+      const command = cmd(
+        Object.assign({}, fakeOpts() as object, { sessionStore: store }) as never,
+      );
+      const result = await command.run('companion', { session: writer } as never);
+      expect(result).toMatchObject({ message: expect.stringContaining('older') });
+      expect(result).toMatchObject({ message: expect.stringContaining('newer') });
+      expect(result).toMatchObject({ message: expect.not.stringMatching(/removed|stale|ignored/) });
+    } finally {
+      await writer.close();
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it('restores a journaled ACP companion after reopen without sharing it with a fork', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-acp-companion-'));
     let writer: SessionWriter | undefined;

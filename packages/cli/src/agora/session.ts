@@ -174,20 +174,38 @@ export function installAgoraSession(options: Options) {
   });
   let activeStartup: Promise<void> | undefined;
   let started = false;
-  function start(signal: AbortSignal): Promise<void> {
-    if (started) return Promise.resolve();
-    if (activeStartup) return activeStartup;
-    const flight = cursorLoaded
-      .then(async () => {
-        const status = await mesh.start(signal);
-        if (status.phase !== 'ready') throw new Error('Agora mesh did not start');
-        started = true;
-      })
-      .finally(() => {
-        activeStartup = undefined;
-      });
-    activeStartup = flight;
-    return flight;
+  async function start(signal: AbortSignal): Promise<void> {
+    if (started) return;
+    signal.throwIfAborted();
+    if (!activeStartup) {
+      const flight = cursorLoaded
+        .then(async () => {
+          const status = await mesh.start(lifetime.signal);
+          if (status.phase !== 'ready') throw new Error('Agora mesh did not start');
+          started = true;
+        })
+        .finally(() => {
+          if (activeStartup === flight) activeStartup = undefined;
+        });
+      // Prevent unhandled rejection when all current waiters abort before flight fails.
+      void flight.catch(() => {});
+      activeStartup = flight;
+    }
+    const flight = activeStartup;
+    if (signal === lifetime.signal) return flight;
+    let onAbort: (() => void) | undefined;
+    try {
+      await Promise.race([
+        flight,
+        new Promise<never>((_resolve, reject) => {
+          onAbort = () => reject(signal.reason ?? new Error('Aborted'));
+          if (signal.aborted) onAbort();
+          else signal.addEventListener('abort', onAbort, { once: true });
+        }),
+      ]);
+    } finally {
+      if (onAbort) signal.removeEventListener('abort', onAbort);
+    }
   }
   async function readInbox(parent: AbortSignal): Promise<void> {
     const signal = AbortSignal.any([parent, lifetime.signal]);

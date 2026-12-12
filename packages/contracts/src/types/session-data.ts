@@ -170,6 +170,8 @@ export interface SessionData {
    * `messages` is never affected — it is replayed as lines arrive.
    */
   eventsDropped?: number | undefined;
+  /** Compact restoration records from the evicted prefix of load(). Not raw journal offsets. */
+  resumePrefix?: SessionEvent[] | undefined;
   /** Reconstructed in-session branch topology and active branch pointer. */
   tree?: SessionTreeSnapshot | undefined;
 }

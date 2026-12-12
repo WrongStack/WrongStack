@@ -73,8 +73,8 @@ Version 1.7.1 is the first release containing the updater and its public key.
 Published 1.7.0 installers predate this implementation and need a manual upgrade:
 run `wstack update`, then `wstack desktop update`. Until signed metadata is available, the notice falls back to
 the release download page, as do Linux releases published before Linux packages
-were signed. Restarting the application keeps the separate session host and its
-conversations running. See [release signing](../../docs/release-process.md#desktop-updater-signatures).
+were signed. Restarting keeps the separate terminal host. Conversations can be resumed
+if the restart exceeds the short reopen grace period. See [release signing](../../docs/release-process.md#desktop-updater-signatures).
 
 ## Projects in the left menu
 
@@ -94,9 +94,13 @@ starts that project's services; WrongStack or Appearance settings starts the pro
 Mission Control, the project list, and activity do not start these runtimes speculatively.
 Settings and model pickers still open the profile engine on demand through their runtime gate.
 
-Closing Desktop windows leaves the session host up so active conversations and terminals can
-continue. Unused project and profile services stop after 15 minutes of inactivity, checked once
-per minute. A project with a supervised Kanban board keeps its services running. If Desktop
+Closing a tab or one of several windows does not stop work. The host skips scheduled spare
+engine launches while no Desktop is attached. After the last Desktop process exits, the host
+allows two seconds for a quick reopen, then asks existing conversation, spare, project
+and profile engines to stop, including supervised boards. Engines have up to 12 seconds to
+flush their work before forced termination. The host and terminal sessions stay available.
+While Desktop is open, unused project and profile services stop after 15 minutes of inactivity,
+checked once per minute, except for projects with a supervised Kanban board. If Desktop
 reports an older session host after an update, use its restart notice to switch engines. The
 notice asks for confirmation before stopping live sessions.
 

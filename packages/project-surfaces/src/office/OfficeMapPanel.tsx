@@ -5,7 +5,7 @@
 
 import { ReactFlowProvider } from '@xyflow/react';
 import { Box, Network, PanelsTopLeft } from 'lucide-react';
-import { type KeyboardEvent, lazy, Suspense } from 'react';
+import { type KeyboardEvent, lazy, Suspense, useState } from 'react';
 import { useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { AgentOfficeView } from './AgentOfficeView';
@@ -20,6 +20,12 @@ export function OfficeMapPanel() {
   const { t } = useAppTranslation();
   const viewMode = useOfficeMapStore((state) => state.viewMode);
   const setViewMode = useOfficeMapStore((state) => state.setViewMode);
+  const [officeId, setOfficeId] = useState<string>();
+  const openCampus = (id?: string) => {
+    setOfficeId(id);
+    setViewMode('campus');
+    document.getElementById('office-map-tab-campus')?.focus();
+  };
   const views = [
     {
       id: 'office' as const,
@@ -52,6 +58,7 @@ export function OfficeMapPanel() {
     event.preventDefault();
     const nextView = views[nextIndex];
     if (!nextView) return;
+    setOfficeId(undefined);
     setViewMode(nextView.id);
     event.currentTarget.parentElement
       ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
@@ -81,7 +88,10 @@ export function OfficeMapPanel() {
                 aria-selected={isActive}
                 aria-controls="office-map-view-panel"
                 tabIndex={isActive ? 0 : -1}
-                onClick={() => setViewMode(view.id)}
+                onClick={() => {
+                  setOfficeId(undefined);
+                  setViewMode(view.id);
+                }}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
                   'office-map-switcher__tab group relative flex min-w-0 items-center gap-2.5 border-b-2 px-3 py-2.5 text-left transition-all duration-200 sm:gap-3 sm:px-5',
@@ -133,7 +143,7 @@ export function OfficeMapPanel() {
         className="relative min-h-0 flex-1"
       >
         {viewMode === 'office' ? (
-          <AgentOfficeView />
+          <AgentOfficeView onCampus={openCampus} />
         ) : viewMode === 'campus' ? (
           <Suspense
             fallback={
@@ -142,7 +152,7 @@ export function OfficeMapPanel() {
               </div>
             }
           >
-            <CampusView />
+            <CampusView initialOfficeId={officeId} />
           </Suspense>
         ) : (
           <ReactFlowProvider>

@@ -45,7 +45,7 @@ import {
   type SlidingDoor,
 } from './rooms';
 import { type CampusTimeMode, createSkyRig, modeHour, type SkyRig } from './sky';
-import { CAMERA_FOV, CampusTour, overviewShot, tourShots } from './tour';
+import { CAMERA_FOV, CampusTour, officeShot, overviewShot, tourShots } from './tour';
 import { buildWorld, type WorldHandles } from './world';
 
 export type CampusSelection =
@@ -68,8 +68,8 @@ export interface CampusSceneOptions {
   onTourChange?(active: boolean): void;
 }
 
-const DAY_FOG = new THREE.Color('#c9d7e3');
-const NIGHT_FOG = new THREE.Color('#0b1220');
+const DAY_FOG = new THREE.Color('#bddbdf');
+const NIGHT_FOG = new THREE.Color('#182955');
 const DESK_BRIGHTNESS: Record<WorkstationMode, number> = {
   off: 0,
   waiting: 0.47,
@@ -122,6 +122,7 @@ export class CampusScene {
   private model: CampusModel | undefined;
   private frame = 0;
   private running = false;
+  private dirty = true;
   private visible = true;
   private disposed = false;
   private timeMode: CampusTimeMode = 'auto';
@@ -149,7 +150,8 @@ export class CampusScene {
     private readonly options: CampusSceneOptions,
   ) {
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      // The composer's offscreen target already does multisampling.
+      antialias: false,
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -169,18 +171,21 @@ export class CampusScene {
     pmrem.dispose();
     this.scene.environment = this.envTarget.texture;
     this.scene.environmentIntensity = 0.35;
-    this.scene.fog = new THREE.Fog('#c9d7e3', 140, 520);
+    this.scene.fog = new THREE.Fog(DAY_FOG, 100, 245);
 
     this.camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.5, 6000);
     this.camera.position.set(29, 42, 63);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(0, 0, -6);
-    this.controls.enableDamping = true;
+    this.controls.enableDamping = !options.reducedMotion;
     this.controls.dampingFactor = 0.08;
     this.controls.maxPolarAngle = 1.38;
-    this.controls.minDistance = 8;
+    this.controls.minDistance = 4;
     this.controls.maxDistance = 190;
     this.controls.screenSpacePanning = false;
+    this.controls.addEventListener('change', () => {
+      this.dirty = true;
+    });
     this.controls.addEventListener('start', () => {
       this.stopDirector();
       if (this.follow) this.options.onFollowChange?.(false);
@@ -220,6 +225,7 @@ export class CampusScene {
     canvas.addEventListener('pointerup', this.onPointerUp);
     canvas.addEventListener('pointermove', this.onPointerMove);
     canvas.addEventListener('pointerleave', this.onPointerLeave);
+    canvas.addEventListener('pointercancel', this.onPointerLeave);
     canvas.addEventListener('dblclick', this.onDoubleClick);
     canvas.addEventListener('wheel', this.onWheel, { passive: true });
     document.addEventListener('visibilitychange', this.onVisibility);
@@ -262,7 +268,10 @@ export class CampusScene {
   updateWorkstations(history: ReadonlyMap<string, CampusDispatch[]>, now: number): void {
     for (const agent of this.model?.agents ?? []) {
       const person = this.people.get(agent.id);
-      if (person) person.workstation = workstationMode(agent, history.get(agent.id) ?? [], now);
+      if (!person) continue;
+      const mode = workstationMode(agent, history.get(agent.id) ?? [], now);
+      if (person.workstation !== mode) this.dirty = true;
+      person.workstation = mode;
     }
   }
 
@@ -311,24 +320,29 @@ export class CampusScene {
   }
 
   setTimeMode(mode: CampusTimeMode): void {
+    this.dirty = true;
     this.timeMode = mode;
     this.lastSkyAt = -Infinity;
   }
 
   setInteriors(visible: boolean): void {
     this.showInteriors = visible;
-    this.renderOnce();
+    this.dirty = true;
   }
 
   /** Binds (or unbinds, with null) a DOM label the loop keeps over an anchor. */
   bindLabel(id: string, element: HTMLElement | null): void {
+    this.dirty = true;
     if (element) this.labels.set(id, element);
     else this.labels.delete(id);
   }
 
   select(selection: CampusSelection | null, follow = false): void {
-    if (selection) this.stopDirector();
-    this.stopTour();
+    this.dirty = true;
+    if (selection) {
+      this.stopDirector();
+      this.stopTour();
+    }
     const previous = this.selected;
     const changed = selection?.kind !== previous?.kind || selection?.id !== previous?.id;
     const startFollow = follow && !this.follow;
@@ -354,6 +368,10 @@ export class CampusScene {
     const target = new THREE.Vector3(...shot.target);
     const position = new THREE.Vector3(...shot.position);
     this.controls.maxDistance = Math.max(190, target.distanceTo(position) * 1.15);
+    // Keep deep office rows clear even on a narrow portrait stage.
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = target.distanceTo(position) + 12;
+    fog.far = fog.near + 155;
     if (animate) this.flyTo(target, position);
     else {
       this.flight = undefined;
@@ -401,11 +419,13 @@ export class CampusScene {
   }
 
   update(model: CampusModel, unread: number): void {
+    this.dirty = true;
     this.model = model;
     this.unread = unread;
     if (!this.structures || this.structures.key !== model.layoutKey) {
       this.rebuild(model);
       if (this.viewingOverview) this.frameOverview(false);
+      else if (this.selected?.kind === 'office' && this.inspectTarget) this.focus(this.selected);
     }
     const structures = this.structures;
     if (!structures) return;
@@ -455,13 +475,16 @@ export class CampusScene {
     canvas.removeEventListener('pointerup', this.onPointerUp);
     canvas.removeEventListener('pointermove', this.onPointerMove);
     canvas.removeEventListener('pointerleave', this.onPointerLeave);
+    canvas.removeEventListener('pointercancel', this.onPointerLeave);
     canvas.removeEventListener('dblclick', this.onDoubleClick);
     canvas.removeEventListener('wheel', this.onWheel);
     this.controls.dispose();
     this.post.dispose();
     const screens = Object.values(this.palette.screens);
     disposeTree(this.scene, new Set(screens));
+    this.skyRig.sun.shadow.dispose();
     this.envTarget.dispose();
+    // Screens that never made it onto a monitor are not part of the scene tree.
     for (const screen of screens) screen.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -636,13 +659,16 @@ export class CampusScene {
     const at = this.anchorOf(selection);
     if (!at) return;
     at.y = this.groundAt(at.x, at.z) + 1.15;
-    const distance =
-      selection.kind === 'office'
-        ? Math.max(24, 16 / this.camera.aspect)
-        : selection.kind === 'agent'
-          ? 13
-          : 17;
-    const offset = this.camera.position.clone().sub(this.controls.target).setLength(distance);
+    const room = this.roomAt(at.x, at.z);
+    if (selection.kind === 'office' && room) {
+      const shot = officeShot(room, this.camera.aspect);
+      this.inspectTarget = true;
+      this.flyTo(new THREE.Vector3(...shot.target), new THREE.Vector3(...shot.position));
+      return;
+    }
+    const distance = selection.kind === 'agent' ? 6.8 : selection.kind === 'rack' ? 8 : 10;
+    // Approach desks from the glazed side, even after orbiting behind a solid wall.
+    const offset = new THREE.Vector3(0.55, 0.74, 1).setLength(distance);
     this.flyTo(at, at.clone().add(offset));
   }
 
@@ -673,6 +699,7 @@ export class CampusScene {
     | undefined;
 
   private flyTo(target: THREE.Vector3, position: THREE.Vector3): void {
+    this.dirty = true;
     this.viewingOverview = false;
     if (this.options.reducedMotion) {
       this.controls.target.copy(target);
@@ -695,18 +722,21 @@ export class CampusScene {
     this.camera.aspect = clientWidth / clientHeight;
     this.camera.updateProjectionMatrix();
     if (this.viewingOverview) this.frameOverview(false);
+    else if (this.selected?.kind === 'office' && !this.tour && !this.director && this.inspectTarget)
+      this.focus(this.selected);
     if (this.tour && this.model) {
       this.tour.reframe(tourShots(this.model.layout, this.camera.aspect));
       this.tour.update(0);
     }
     this.post.setSize(clientWidth, clientHeight);
-    this.renderOnce();
+    this.dirty = true;
   }
 
   private syncLoop(): void {
     const shouldRun = !this.disposed && this.visible && !document.hidden;
     if (shouldRun && !this.running) {
       this.running = true;
+      this.dirty = true;
       // Resume without a giant first step after a pause.
       this.timer.update();
       this.frame = requestAnimationFrame(this.tick);
@@ -727,6 +757,12 @@ export class CampusScene {
     this.timer.update(timestamp);
     const dt = Math.min(0.1, this.timer.getDelta());
     const time = this.timer.getElapsed();
+    // With animations disabled, only redraw on data, camera, size or sky changes.
+    if (this.options.reducedMotion && !this.dirty && time - this.lastSkyAt <= 10) {
+      this.frame = requestAnimationFrame(this.tick);
+      return;
+    }
+    this.dirty = false;
     this.step(dt, time);
     if (!this.tour?.update(dt)) this.controls.update();
     this.renderOnce();
@@ -761,8 +797,8 @@ export class CampusScene {
       this.lastSkyAt = time;
       this.night = this.skyRig.apply(modeHour(this.timeMode, new Date()));
       const night = this.night;
-      this.renderer.toneMappingExposure = THREE.MathUtils.lerp(0.62, 0.78, night);
-      this.scene.environmentIntensity = THREE.MathUtils.lerp(0.35, 0.04, night);
+      this.renderer.toneMappingExposure = THREE.MathUtils.lerp(0.69, 0.88, night);
+      this.scene.environmentIntensity = THREE.MathUtils.lerp(0.32, 0.09, night);
       (this.scene.fog as THREE.Fog).color.lerpColors(DAY_FOG, NIGHT_FOG, night);
       this.post.setNight(night);
       if (structures) {
@@ -771,7 +807,7 @@ export class CampusScene {
         structures.kitchen.light.intensity = night * 34;
         structures.servers.light.intensity = night * 22;
         structures.world.lampGlow.emissiveIntensity = this.night * 2.4;
-        structures.world.festoon.emissiveIntensity = night * 0.65;
+        structures.world.festoon.emissiveIntensity = night * 3.2;
         structures.world.fountainLight.intensity = night * 9;
       }
     }
@@ -831,7 +867,8 @@ export class CampusScene {
       // Sliding doors part for anyone within a few metres and close behind them.
       animateDoors(structures.doors, this.walkers(), dt, reduced);
       const flag = structures.post.flag;
-      flag.rotation.x = approach(flag.rotation.x, this.unread > 0 ? 0 : -Math.PI / 2, dt * 3);
+      const flagAngle = this.unread > 0 ? 0 : -Math.PI / 2;
+      flag.rotation.x = reduced ? flagAngle : approach(flag.rotation.x, flagAngle, dt * 3);
       animateSpray(structures.world, dt, reduced);
       // Scroll the ripple normals so the pond and basin never look frozen.
       if (!reduced) structures.world.waterNormal.offset.set(time * 0.02, time * 0.013);
@@ -859,14 +896,25 @@ export class CampusScene {
     }
 
     const anchor = this.selected ? this.anchorOf(this.selected, this.marker) : undefined;
-    this.highlight.update(anchor);
+    if (anchor) anchor.y = this.groundAt(anchor.x, anchor.z) + 0.03;
+    this.highlight.update(this.selected?.kind === 'office' ? undefined : anchor);
   }
 
   private placeLabels(): void {
-    placeLabels(this.labels, this.camera, this.container, (id) => this.labelAnchor(id));
+    placeLabels(
+      this.labels,
+      this.camera,
+      this.container,
+      (id) => this.labelAnchor(id),
+      this.selected ? `${this.selected.kind}:${this.selected.id}` : undefined,
+    );
   }
 
   private labelAnchor(id: string): THREE.Vector3 | undefined {
+    if (id.startsWith('office:')) {
+      const office = this.structures?.offices.get(id.slice(7));
+      if (office?.roof.visible) return office.roof.getWorldPosition(this.tmp).setY(5.2);
+    }
     if (id.startsWith('agent:')) {
       const person = this.people.get(id.slice(6));
       if (person?.root.visible && !this.roomAt(person.position.x, person.position.z)?.group.visible)
@@ -882,11 +930,16 @@ export class CampusScene {
 
   private onPointerDown = (event: PointerEvent): void => {
     this.stopTour();
-    this.downAt = { x: event.clientX, y: event.clientY };
+    this.downAt =
+      event.button === 0 && event.isPrimary && !this.downAt
+        ? { x: event.clientX, y: event.clientY }
+        : undefined;
   };
 
   private onPointerMove = (event: PointerEvent): void => {
-    if (this.downAt) return;
+    if (this.downAt && Math.hypot(event.clientX - this.downAt.x, event.clientY - this.downAt.y) > 5)
+      this.downAt = undefined;
+    if (event.buttons || this.downAt) return;
     const now = performance.now();
     if (now - this.hoverAt < 90) return;
     this.hoverAt = now;
@@ -895,6 +948,7 @@ export class CampusScene {
   };
 
   private onPointerLeave = (): void => {
+    this.downAt = undefined;
     this.renderer.domElement.style.cursor = '';
   };
 

@@ -5,7 +5,13 @@
 
 import * as THREE from 'three';
 import type { WorkstationDisplay, WorkstationMode } from '../campus-workstation';
-import { masonryTexture, whiteboardTexture, woodTexture, workstationTexture } from './textures';
+import {
+  masonryTexture,
+  shadeTexture,
+  whiteboardTexture,
+  woodTexture,
+  workstationTexture,
+} from './textures';
 
 export interface Palette {
   concrete: THREE.MeshStandardMaterial;
@@ -25,6 +31,7 @@ export interface Palette {
   soil: THREE.MeshStandardMaterial;
   lampGlow: THREE.MeshStandardMaterial;
   board: THREE.MeshStandardMaterial;
+  shade: THREE.MeshBasicMaterial;
   screens: Record<WorkstationDisplay, THREE.CanvasTexture>;
 }
 
@@ -35,10 +42,10 @@ export function createPalette(): Palette {
     concrete: standard({ color: '#c9c4bb', roughness: 0.92 }),
     wall: standard({ color: '#e3dacf', roughness: 0.88 }),
     masonry: standard({ map: masonryTexture(), roughness: 0.96 }),
-    roofing: standard({ color: '#777a72', roughness: 0.93, metalness: 0.06 }),
-    trim: standard({ color: '#58574f', roughness: 0.66, metalness: 0.18 }),
+    roofing: standard({ color: '#465969', roughness: 0.64, metalness: 0.18 }),
+    trim: standard({ color: '#203446', roughness: 0.52, metalness: 0.24 }),
     glass: standard({
-      color: '#d3dddb',
+      color: '#83cdea',
       roughness: 0.16,
       metalness: 0.08,
       transparent: true,
@@ -56,13 +63,18 @@ export function createPalette(): Palette {
     wood: standard({ map: woodTexture(), roughness: 0.7 }),
     metal: standard({ color: '#b4b8bd', roughness: 0.35, metalness: 0.8 }),
     darkMetal: standard({ color: '#2b2f35', roughness: 0.45, metalness: 0.6 }),
-    fabric: standard({ color: '#555b55', roughness: 0.95 }),
+    fabric: standard({ color: '#346172', roughness: 0.95 }),
     white: standard({ color: '#f4f3ef', roughness: 0.6 }),
     leaf: standard({ color: '#3f7a35', roughness: 0.8, flatShading: true }),
     pot: standard({ color: '#b2633f', roughness: 0.85 }),
     soil: standard({ color: '#4a3524', roughness: 1 }),
     lampGlow: standard({ color: '#fff4d6', emissive: '#ffd27a', emissiveIntensity: 0 }),
     board: standard({ map: whiteboardTexture(), roughness: 0.35 }),
+    shade: new THREE.MeshBasicMaterial({
+      map: shadeTexture(),
+      transparent: true,
+      depthWrite: false,
+    }),
     screens: {
       waiting: workstationTexture('waiting'),
       reading: workstationTexture('reading'),
@@ -142,6 +154,41 @@ export interface DeskHandles {
   mode: WorkstationMode;
 }
 
+/** Batch rigid furniture per room. Screens and lamps retain their per-seat materials. */
+export function batchDeskBoxes(parent: THREE.Group, desks: DeskHandles[]): void {
+  const batches = new Map<string, THREE.Mesh<THREE.BoxGeometry, THREE.Material>[]>();
+  for (const desk of desks) {
+    desk.group.traverse((child) => {
+      if (!(child instanceof THREE.Mesh) || !(child.geometry instanceof THREE.BoxGeometry)) return;
+      const key = `${child.material.uuid}:${child.castShadow}:${child.receiveShadow}`;
+      const batch = batches.get(key) ?? [];
+      batch.push(child);
+      batches.set(key, batch);
+    });
+  }
+  parent.updateWorldMatrix(true, true);
+  const inverse = parent.matrixWorld.clone().invert();
+  const matrix = new THREE.Matrix4();
+  const dimensions = new THREE.Vector3();
+  for (const boxes of batches.values()) {
+    const first = boxes[0];
+    if (!first || boxes.length < 2) continue;
+    const batch = new THREE.InstancedMesh(new THREE.BoxGeometry(), first.material, boxes.length);
+    batch.castShadow = first.castShadow;
+    batch.receiveShadow = first.receiveShadow;
+    boxes.forEach((part, i) => {
+      const { width, height, depth } = part.geometry.parameters;
+      matrix
+        .multiplyMatrices(inverse, part.matrixWorld)
+        .scale(dimensions.set(width, height, depth));
+      batch.setMatrixAt(i, matrix);
+      part.removeFromParent();
+      part.geometry.dispose();
+    });
+    parent.add(batch);
+  }
+}
+
 /**
  * A desk with monitor, keyboard and chair. The group's origin is the seat; the desk stands
  * in front of it along the group's +z axis, so rotating the group by the seat's heading
@@ -149,6 +196,12 @@ export interface DeskHandles {
  */
 export function workstation(palette: Palette, index: number): DeskHandles {
   const group = new THREE.Group();
+  const shade = mesh(new THREE.PlaneGeometry(2.85, 2.8), palette.shade, 0, 0.012, 0.4, {
+    cast: false,
+    receive: false,
+  });
+  shade.rotation.x = -Math.PI / 2;
+  group.add(shade);
   const top = box(palette.wood, 1.6, 0.05, 0.8, 0, 0.72, 0.75);
   group.add(top);
   for (const [lx, lz] of [
@@ -167,14 +220,17 @@ export function workstation(palette: Palette, index: number): DeskHandles {
     roughness: 0.3,
   });
   group.add(box(palette.darkMetal, 0.08, 0.28, 0.08, 0, 0.77, 0.98, { cast: false }));
-  group.add(box(palette.darkMetal, 0.66, 0.42, 0.04, 0, 1.0, 1.0));
-  const panel = mesh(new THREE.PlaneGeometry(0.62, 0.38), screen, 0, 1.21, 0.977, {
+  group.add(box(palette.darkMetal, 0.92, 0.53, 0.05, 0, 1.0, 1.0));
+  const panel = mesh(new THREE.PlaneGeometry(0.87, 0.48), screen, 0, 1.265, 0.971, {
     cast: false,
     receive: false,
   });
   panel.rotation.y = Math.PI;
   group.add(panel);
   group.add(box(palette.darkMetal, 0.46, 0.02, 0.15, 0, 0.77, 0.62, { cast: false }));
+  for (let i = 0; i < 4; i++)
+    group.add(box(palette.fabric, 0.41, 0.006, 0.021, 0, 0.79, 0.57 + i * 0.032, { cast: false }));
+  group.add(box(palette.darkMetal, 0.31, 0.025, 0.19, 0, 0.77, 0.97, { cast: false }));
   group.add(box(palette.darkMetal, 0.17, 0.012, 0.2, 0.37, 0.77, 0.59, { cast: false }));
   group.add(box(palette.trim, 0.07, 0.029, 0.11, 0.37, 0.78, 0.6, { cast: false }));
   if (index % 2 === 0) {
@@ -187,9 +243,9 @@ export function workstation(palette: Palette, index: number): DeskHandles {
   // Desk lamp: glows at night.
   const lamp = palette.lampGlow.clone();
   group.add(cylinder(palette.darkMetal, 0.015, 0.015, 0.4, 0.62, 0.77, 0.95, 6));
-  group.add(
-    mesh(new THREE.ConeGeometry(0.09, 0.12, 12, 1, true), lamp, 0.62, 1.16, 0.9, { cast: false }),
-  );
+  group.add(box(palette.darkMetal, 0.18, 0.025, 0.16, 0.62, 0.77, 0.95, { cast: false }));
+  group.add(box(palette.darkMetal, 0.03, 0.03, 0.16, 0.62, 1.15, 0.89, { cast: false }));
+  group.add(mesh(new THREE.ConeGeometry(0.105, 0.12, 12), lamp, 0.62, 1.13, 0.81, { cast: false }));
   // Chair at the origin.
   group.add(chair(palette));
   return { group, screen, lamp, mode: 'off' };
@@ -206,7 +262,7 @@ export function chair(palette: Palette): THREE.Group {
 
 export function pottedPlant(palette: Palette, x: number, z: number, scale = 1): THREE.Group {
   const group = new THREE.Group();
-  group.position.set(x, 0, z);
+  group.position.set(x, 0.15, z);
   group.scale.setScalar(scale);
   group.add(cylinder(palette.pot, 0.24, 0.18, 0.42, 0, 0, 0, 12));
   group.add(cylinder(palette.soil, 0.22, 0.22, 0.02, 0, 0.4, 0, 12));

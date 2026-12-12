@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 566,
+      "files": 568,
       "typeOnly": 407,
-      "runtimeOrMixed": 191
+      "runtimeOrMixed": 193
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -59,9 +59,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/infrastructure": {
-      "files": 73,
+      "files": 74,
       "typeOnly": 8,
-      "runtimeOrMixed": 68
+      "runtimeOrMixed": 69
     },
     "@wrongstack/core/kernel": {
       "files": 1,
@@ -104,9 +104,9 @@
       "runtimeOrMixed": 62
     },
     "@wrongstack/core/registry": {
-      "files": 226,
+      "files": 227,
       "typeOnly": 87,
-      "runtimeOrMixed": 148
+      "runtimeOrMixed": 149
     },
     "@wrongstack/core/replay": {
       "files": 3,
@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 239,
-      "typeOnly": 70,
-      "runtimeOrMixed": 206
+      "files": 242,
+      "typeOnly": 72,
+      "runtimeOrMixed": 207
     },
     "@wrongstack/core/tasking": {
       "files": 50,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1077,
+      "files": 1078,
       "typeOnly": 80,
-      "runtimeOrMixed": 1033
+      "runtimeOrMixed": 1034
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -1004,6 +1004,12 @@
       "file": "packages/cli/tests/fallback-model.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 3
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/tests/fleet/host-context-audience-memory.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -1904,6 +1910,12 @@
       "file": "packages/sage/src/middleware/tool-call-memory.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/sage/tests/host-delivery.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -5009,6 +5021,12 @@
     },
     {
       "specifier": "@wrongstack/core/infrastructure",
+      "file": "packages/cli/tests/fleet/host-context-audience-memory.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/infrastructure",
       "file": "packages/cli/tests/fleet/memory-companion.live.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -6828,6 +6846,12 @@
     {
       "specifier": "@wrongstack/core/registry",
       "file": "packages/cli/tests/fleet/adaptive-concurrency-cap.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/registry",
+      "file": "packages/cli/tests/fleet/host-context-audience-memory.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -10781,7 +10805,7 @@
     },
     {
       "specifier": "@wrongstack/core/storage",
-      "file": "packages/cli/src/webui-server/connection-handler.ts",
+      "file": "packages/cli/src/webui-server-options.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -11063,6 +11087,18 @@
     },
     {
       "specifier": "@wrongstack/core/storage",
+      "file": "packages/coordination/src/agent-monitor.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/coordination/src/agent-transcript-directory.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
       "file": "packages/coordination/src/checkpoint-wiring.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -11274,6 +11310,12 @@
     {
       "specifier": "@wrongstack/core/storage",
       "file": "packages/runtime/src/container.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/runtime/src/fleet/light-subagent-factory.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -16734,6 +16776,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/sage/src/middleware/evidence-refresh.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/sage/src/middleware/injection-tracker.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

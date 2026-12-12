@@ -195,7 +195,9 @@ export function validateJobSpec(spec: AutomationJobSpec): void {
     )
       throw new Error('Unknown GitHub trigger field');
     if (
+      typeof spec.github.repository !== 'string' ||
       !/^[\w.-]+\/[\w.-]+$/.test(spec.github.repository) ||
+      typeof spec.github.secretEnv !== 'string' ||
       !/^[A-Za-z_][A-Za-z0-9_]*$/.test(spec.github.secretEnv) ||
       !Array.isArray(spec.github.events) ||
       !spec.github.events.length ||
@@ -212,7 +214,7 @@ export function validateJobSpec(spec: AutomationJobSpec): void {
 import { VERSIONED_AUTOMATION_TEMPLATES } from '@wrongstack/webui-protocol';
 import type { CredentialReference } from '../credential-reference.js';
 import { isCredentialEnvName } from '../credential-reference.js';
+import { validateWorkspaceEnvironment } from '../docker-environment.js';
 import { type GitHubFilters, validateGitHubFilters } from './github-filters.js';
 import { type CronSchedule, validateCronSchedule } from './schedule.js';
 import { validateAutomationVerification } from './verification.js';
-import { validateWorkspaceEnvironment } from '../docker-environment.js';

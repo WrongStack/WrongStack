@@ -39,14 +39,25 @@ function finish(texture: THREE.CanvasTexture, repeat?: number): THREE.CanvasText
   return texture;
 }
 
+export function shadeTexture(): THREE.CanvasTexture {
+  const [element, ctx] = canvas(64, 64);
+  const shade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  shade.addColorStop(0, 'rgba(5,15,28,0.54)');
+  shade.addColorStop(0.55, 'rgba(5,15,28,0.23)');
+  shade.addColorStop(1, 'rgba(5,15,28,0)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 64, 64);
+  return finish(new THREE.CanvasTexture(element));
+}
+
 export function grassTexture(repeat: number): THREE.CanvasTexture {
   const [element, ctx] = canvas(256, 256);
   const rand = seeded(7);
-  ctx.fillStyle = '#68794f';
+  ctx.fillStyle = '#579261';
   ctx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 5200; i += 1) {
     const shade = 70 + Math.floor(rand() * 60);
-    ctx.fillStyle = `rgba(${shade - 3}, ${shade + 19}, ${shade - 21}, ${0.17 + rand() * 0.19})`;
+    ctx.fillStyle = `rgba(${shade - 14}, ${shade + 42}, ${shade - 8}, ${0.15 + rand() * 0.16})`;
     ctx.fillRect(rand() * 256, rand() * 256, 1 + rand() * 2, 2 + rand() * 4);
   }
   for (let i = 0; i < 26; i += 1) {

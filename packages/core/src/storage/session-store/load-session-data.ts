@@ -17,10 +17,13 @@ import { scrubPersistedSessionEvent } from '../session-read-scrubber.js';
 import { extractToolCallEnds } from '../session-tool-call-ends.js';
 import {
   applyContextSnapshot,
+  isOwnerEvent,
   isReplayableMessage,
   replayableMessage,
+  replayToolResult,
   trackMessageToolState,
 } from './replay.js';
+import { ResumePrefix } from './resume-prefix.js';
 import { createTranscriptLineReader, stripTranscriptBom } from './transcript-io.js';
 import { MAIN_BRANCH_ID, SessionTreeTracker } from './tree-replay.js';
 
@@ -77,6 +80,7 @@ export async function loadSessionDataFromFile(params: {
   const evictTo = Math.floor(eventBudget * EVICT_TO_FRACTION);
   let retainedBytes = 0;
   let eventsDropped = 0;
+  const prefix = new ResumePrefix();
   let parsedEventIndex = 0;
   /** Per-branch newest snapshot still in `events` (O(1) on unbranched journals). */
   const lastSnapshotByBranch = new Map<string, { event: SnapshotEvent; absIndex: number }>();
@@ -173,7 +177,7 @@ export async function loadSessionDataFromFile(params: {
           // compaction, or the fork replays the uncompacted history instead.
           lastSnapshotByBranch.clear();
         }
-        if (isSnapshotEvent(ev)) {
+        if (isOwnerEvent(ev) && isSnapshotEvent(ev)) {
           const snapBranch = ev.branchId ?? MAIN_BRANCH_ID;
           const prevSnap = lastSnapshotByBranch.get(snapBranch);
           if (prevSnap !== undefined) {
@@ -202,6 +206,8 @@ export async function loadSessionDataFromFile(params: {
           // `shift()` here would be O(n) on every subsequent line.
           let cut = 0;
           while (cut < eventBytes.length && retainedBytes > evictTo) {
+            const dropped = events[cut];
+            if (dropped) prefix.observe(dropped, eventBytes[cut] ?? 0);
             retainedBytes -= eventBytes[cut]!;
             cut++;
           }
@@ -210,6 +216,24 @@ export async function loadSessionDataFromFile(params: {
           eventsDropped += cut;
         }
 
+        if (!isOwnerEvent(ev)) {
+          // Keep the audit trail and sequence numbers, but never borrow a worker's context.
+          treeTracker.observe(ev, eventSeq, events, eventsDropped);
+          if (ev.type === 'llm_response' || ev.type === 'enhance_usage')
+            usage = accumulateUsage(usage, ev);
+          continue;
+        }
+        if (
+          ev.type === 'model_switched' &&
+          ev.reason === 'user' &&
+          typeof ev.to?.model === 'string' &&
+          ev.to.model.trim() &&
+          typeof ev.to.providerId === 'string' &&
+          ev.to.providerId.trim()
+        ) {
+          sessionModel = ev.to.model;
+          sessionProvider = ev.to.providerId;
+        }
         if (ev.type === 'session_start' && !sessionStartEvent) {
           sessionStartEvent = ev;
           sessionModel = ev.model;
@@ -361,7 +385,7 @@ export async function loadSessionDataFromFile(params: {
     ...(permissionOverrides !== undefined ? { permissionOverrides } : {}),
     toolCallEnds,
     ...(pendingToolUseCount !== undefined ? { pendingToolUseCount } : {}),
-    ...(eventsDropped > 0 ? { eventsDropped } : {}),
+    ...(eventsDropped > 0 ? { eventsDropped, resumePrefix: prefix.events() } : {}),
     ...(treeTracker.hasBranched ? { tree: treeTracker.snapshot() } : {}),
   };
 }
@@ -540,7 +564,7 @@ function replaySessionEvent(params: {
     // Refiner spend is journaled outside llm_response; resumed-session usage
     // totals must count it too (same fold as the tracker and summary builder).
     return { exactJournalActive, messageIndexOffset, usage: accumulateUsage(params.usage, ev) };
-  } else if (!exactJournalActive && ev.type === 'tool_result') {
+  } else if (ev.type === 'tool_result' && replayToolResult(ev, exactJournalActive)) {
     if (!openToolUses.has(ev.id)) {
       emitDamaged(params, `Orphan tool_result "${ev.id}" has no matching tool_use`);
       return { exactJournalActive, messageIndexOffset };
@@ -558,7 +582,7 @@ function replaySessionEvent(params: {
       Array.isArray(last.content) &&
       last.content.every((b) => (b as ContentBlock).type === 'tool_result');
     if (lastIsToolResultUser && Array.isArray(last.content)) {
-      last.content.push(resultBlock);
+      messages[messages.length - 1] = { ...last, content: [...last.content, resultBlock] };
     } else {
       messages.push({ role: 'user', content: [resultBlock], ts: ev.ts });
     }

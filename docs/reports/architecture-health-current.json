@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T00:57:50.814Z",
+  "generatedAt": "2026-12-12T02:26:14.375Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,19 +12,21 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6985,
-    "testFiles": 6943,
-    "sourceLines": 1447276,
+    "sourceFiles": 6989,
+    "testFiles": 6954,
+    "sourceLines": 1448533,
     "workspaceEdges": 274,
-    "moduleEdges": 20683,
+    "moduleEdges": 20696,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 32,
+    "typeModuleCycles": 2,
+    "testsWithoutTypecheck": 34,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1130
+    "testOnlyExports": 1132
   },
-  "errors": [],
+  "errors": [
+    "1 unexcepted module cycle(s)"
+  ],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -232,7 +234,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 680,
-      "testFiles": 787,
+      "testFiles": 788,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +287,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 787
+          "testFiles": 788
         }
       ]
     },
@@ -314,7 +316,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 115,
-      "testFiles": 31,
+      "testFiles": 33,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -377,7 +379,7 @@
     {
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
-      "sourceFiles": 193,
+      "sourceFiles": 195,
       "testFiles": 255,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
@@ -403,8 +405,8 @@
     {
       "name": "@wrongstack/core",
       "dir": "packages/core",
-      "sourceFiles": 667,
-      "testFiles": 885,
+      "sourceFiles": 668,
+      "testFiles": 886,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +423,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 885
+          "testFiles": 886
         }
       ]
     },
@@ -456,7 +458,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 50,
+      "testFiles": 51,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +486,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 50
+          "testFiles": 51
         }
       ]
     },
@@ -633,7 +635,7 @@
       "name": "@wrongstack/loom",
       "dir": "packages/loom",
       "sourceFiles": 58,
-      "testFiles": 24,
+      "testFiles": 25,
       "workspaceDependencies": [
         "@wrongstack/primitives"
       ],
@@ -646,7 +648,7 @@
         {
           "path": "packages/loom/tsconfig.test.json",
           "error": null,
-          "testFiles": 24
+          "testFiles": 25
         }
       ]
     },
@@ -809,7 +811,7 @@
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
       "sourceFiles": 348,
-      "testFiles": 76,
+      "testFiles": 77,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -828,7 +830,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 76
+          "testFiles": 77
         }
       ]
     },
@@ -902,7 +904,7 @@
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
       "sourceFiles": 149,
-      "testFiles": 118,
+      "testFiles": 119,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -936,15 +938,15 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 118
+          "testFiles": 119
         }
       ]
     },
     {
       "name": "@wrongstack/sage",
       "dir": "packages/sage",
-      "sourceFiles": 181,
-      "testFiles": 210,
+      "sourceFiles": 182,
+      "testFiles": 213,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -964,7 +966,7 @@
         {
           "path": "packages/sage/tsconfig.test.json",
           "error": null,
-          "testFiles": 210
+          "testFiles": 213
         }
       ]
     },
@@ -1422,12 +1424,27 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/coordination/src/agent-monitor.ts",
+          "packages/coordination/src/agent-transcript-reader.ts"
+        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": []
+    "unexcepted": [
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/coordination/src/agent-monitor.ts",
+          "packages/coordination/src/agent-transcript-reader.ts"
+        ]
+      }
+    ]
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -6484,6 +6501,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/agora-session-work-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/agora-session.test.ts",
         "projects": [
           "root-node"
@@ -11176,6 +11199,12 @@
         ]
       },
       {
+        "file": "packages/codebase/tests/indexer-writer-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/codebase/tests/ipc-client-framing-and-reconnect.test.ts",
         "projects": [
           "root-node"
@@ -11237,6 +11266,12 @@
       },
       {
         "file": "packages/codebase/tests/writer-graph-helpers-nan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/codebase/tests/writer-init.test.ts",
         "projects": [
           "root-node"
         ]
@@ -17272,6 +17307,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/storage/session-worker-isolation.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/storage/session-write-buffer-coverage.test.ts",
         "projects": [
           "root-node"
@@ -18197,6 +18238,12 @@
       },
       {
         "file": "packages/core/tests/wiring/proxy-rewrite.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/fleet/tests/acp-bridge-cache-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -21299,6 +21346,12 @@
       },
       {
         "file": "packages/loom/tests/edit.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/loom/tests/engine-scheduler-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -24748,6 +24801,12 @@
         ]
       },
       {
+        "file": "packages/project-surfaces/tests/office-campus-render.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/project-surfaces/tests/office-diff-rule-parity.test.ts",
         "projects": [
           "root-node"
@@ -26392,6 +26451,12 @@
         ]
       },
       {
+        "file": "packages/runtime/tests/automation-store-contracts-pr-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/runtime/tests/automation-tuneup-unicode.test.ts",
         "projects": [
           "root-node"
@@ -27058,6 +27123,12 @@
         ]
       },
       {
+        "file": "packages/sage/tests/host-delivery.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sage/tests/host-wiring-capture-and-proposals.test.ts",
         "projects": [
           "root-node"
@@ -27232,6 +27303,12 @@
         ]
       },
       {
+        "file": "packages/sage/tests/memory-tool-session-identity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sage/tests/memory-tools-coverage.test.ts",
         "projects": [
           "root-node"
@@ -27257,6 +27334,12 @@
       },
       {
         "file": "packages/sage/tests/middleware-helpers-coverage.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sage/tests/middleware-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -43212,6 +43295,13 @@
         "typecheckProjects": []
       },
       {
+        "file": "packages/codebase/tests/indexer-writer-regressions.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
         "file": "packages/codebase/tests/ipc-client-framing-and-reconnect.test.ts",
         "runtimeProjects": [
           "root-node"
@@ -43283,6 +43373,13 @@
       },
       {
         "file": "packages/codebase/tests/writer-graph-helpers-nan.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
+        "file": "packages/codebase/tests/writer-init.test.ts",
         "runtimeProjects": [
           "root-node"
         ],
@@ -44526,8 +44623,13 @@
     },
     {
       "file": "packages/cli/src/agora/shared-git.ts",
-      "lines": 765,
+      "lines": 772,
       "relativeImports": 1
+    },
+    {
+      "file": "packages/cli/src/boot/tui-session-resume.ts",
+      "lines": 713,
+      "relativeImports": 3
     },
     {
       "file": "packages/cli/src/goal-host.ts",
@@ -44561,8 +44663,8 @@
     },
     {
       "file": "packages/coordination/src/agent-monitor.ts",
-      "lines": 761,
-      "relativeImports": 1
+      "lines": 751,
+      "relativeImports": 3
     },
     {
       "file": "packages/coordination/src/multi-agent-coordinator.ts",
@@ -44636,8 +44738,8 @@
     },
     {
       "file": "packages/core/src/storage/session-recovery.ts",
-      "lines": 709,
-      "relativeImports": 7
+      "lines": 712,
+      "relativeImports": 8
     },
     {
       "file": "packages/fleet/src/host-skill-companion.ts",
@@ -44721,7 +44823,7 @@
     },
     {
       "file": "packages/project-surfaces/src/office/campus/three/campus-scene.ts",
-      "lines": 966,
+      "lines": 1020,
       "relativeImports": 17
     },
     {
@@ -44921,7 +45023,7 @@
     },
     {
       "file": "packages/webui-server/src/server/pre-context-services.ts",
-      "lines": 709,
+      "lines": 710,
       "relativeImports": 12
     },
     {
@@ -45088,7 +45190,7 @@
     },
     {
       "file": "packages/project-surfaces/src/office/campus/three/campus-scene.ts",
-      "lines": 966,
+      "lines": 1020,
       "relativeImports": 17
     },
     {
@@ -45252,14 +45354,14 @@
       "relativeImports": 3
     },
     {
+      "file": "packages/cli/src/agora/shared-git.ts",
+      "lines": 772,
+      "relativeImports": 1
+    },
+    {
       "file": "apps/desktop-v2/src/useFileWorkspace.ts",
       "lines": 767,
       "relativeImports": 19
-    },
-    {
-      "file": "packages/cli/src/agora/shared-git.ts",
-      "lines": 765,
-      "relativeImports": 1
     },
     {
       "file": "packages/plugins/src/adversary-mode/index.ts",
@@ -46459,6 +46561,10 @@
     {
       "file": "packages/codebase-index-mcp/src/main.ts",
       "name": "resolveIndexProjectRoot"
+    },
+    {
+      "file": "packages/codebase/src/writer-init.ts",
+      "name": "seedLangFamilies"
     },
     {
       "file": "packages/codebase/src/writer-maintenance.ts",
@@ -47839,6 +47945,10 @@
     {
       "file": "packages/project-surfaces/src/lib/model-calendar.ts",
       "name": "isCalendarRuleBlocking"
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/campus-layout.ts",
+      "name": "layoutBuildings"
     },
     {
       "file": "packages/project-surfaces/src/office/campus/three/sky.ts",

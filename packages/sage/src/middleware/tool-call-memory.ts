@@ -92,6 +92,8 @@ export interface SageToolCallMiddlewareOptions {
   taskAware?: boolean | undefined;
   triggers?: Partial<Record<MemoryToolTrigger, boolean>> | undefined;
   tracker?: InjectionTracker | undefined;
+  /** Shared hosts count evidence only at the provider-request boundary. */
+  deferInjection?: boolean | undefined;
   events?: EventBus | undefined;
 }
 
@@ -548,12 +550,20 @@ export function createSageToolCallMiddleware(
           const injectedById = new Map(selected.map((memory) => [memory.id, memory]));
           for (const memoryId of rendered.memoryIds) {
             const memory = injectedById.get(memoryId)!;
-            opts.tracker.record(memoryId, memory.text, injectedAt, sessionId, rendered.text);
+            opts.tracker.record(
+              memoryId,
+              memory.text,
+              injectedAt,
+              sessionId,
+              rendered.text,
+              opts.deferInjection ? trigger.trigger : undefined,
+            );
           }
         }
         let auditError: string | undefined;
         try {
-          await opts.memory.recordInjection?.(rendered.memoryIds, trigger.trigger, sessionId);
+          if (!opts.deferInjection || !opts.tracker)
+            await opts.memory.recordInjection?.(rendered.memoryIds, trigger.trigger, sessionId);
         } catch (error) {
           auditError = error instanceof Error ? error.message : String(error);
         }

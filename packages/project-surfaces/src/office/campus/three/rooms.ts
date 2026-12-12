@@ -13,6 +13,7 @@ import {
   terraceBench,
 } from '../campus-scenery';
 import {
+  batchDeskBoxes,
   bench,
   box,
   chair,
@@ -75,6 +76,7 @@ export function roomShell(
   depth: number,
   floor: THREE.Material,
   doorWidth = 2.4,
+  accent = '#58d9ba',
 ): { group: THREE.Group; door: SlidingDoor; roof: THREE.Group } {
   const group = new THREE.Group();
   group.add(box(palette.concrete, width + 0.6, 0.15, depth + 0.6, 0, 0, 0, { cast: false }));
@@ -162,6 +164,58 @@ export function roomShell(
     seams.setMatrixAt(i, seam.makeTranslation(x, WALL_H + 0.552, 0));
   }
   roof.add(seams);
+  // A glazed roof lantern with dark mullions, timber fins and a luminous fascia.
+  const stripe = new THREE.MeshStandardMaterial({
+    color: accent,
+    emissive: accent,
+    emissiveIntensity: 0.62,
+  });
+  const lantern = new THREE.MeshStandardMaterial({
+    color: '#315578',
+    roughness: 0.18,
+    metalness: 0.42,
+    emissive: accent,
+    emissiveIntensity: 0.12,
+  });
+  const span = width * 0.68;
+  const run = Math.min(4.5, depth * 0.44);
+  roof.add(box(palette.trim, span + 0.28, 0.19, run + 0.28, 0, WALL_H + 0.55));
+  const bays = Math.ceil(span / 1.65);
+  const panes = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(span / bays - 0.09, 0.09, run / 2 - 0.06),
+    lantern,
+    bays * 2,
+  );
+  const frame = new THREE.Matrix4();
+  for (let i = 0; i < bays * 2; i++) {
+    panes.setMatrixAt(
+      i,
+      frame.makeTranslation(
+        (((i % bays) + 0.5) / bays - 0.5) * span,
+        WALL_H + 0.78,
+        ((i < bays ? -1 : 1) * run) / 4,
+      ),
+    );
+  }
+  roof.add(panes);
+  const fins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 3.04, 0.26), palette.wood, 12);
+  for (let i = 0; i < 12; i++) {
+    fins.setMatrixAt(
+      i,
+      frame.makeTranslation(
+        (i < 6 ? -1 : 1) * (width / 2 - 0.18 - (i % 6) * 0.34),
+        1.67,
+        depth / 2 + 0.09,
+      ),
+    );
+  }
+  fins.castShadow = true;
+  group.add(fins);
+  for (const side of [-1, 1]) {
+    roof.add(box(stripe, roofWidth, 0.105, 0.04, 0, WALL_H + 0.33, (side * roofDepth) / 2));
+    roof.add(box(stripe, 0.04, 0.105, roofDepth, (side * roofWidth) / 2, WALL_H + 0.33));
+  }
+  group.add(box(stripe, doorWidth + 1.06, 0.075, 0.05, 0, 3, depth / 2 + 1.24));
   group.add(roof);
   group.add(box(palette.trim, doorWidth + 1.05, 0.12, 1.42, 0, 2.97, depth / 2 + 0.52));
   return {
@@ -225,6 +279,11 @@ function ceilingLight(x: number, z: number, color = '#ffe2b0', distance = 16): T
 }
 
 const KIND_HUE: Record<CampusOffice['kind'], number> = { tui: 150, webui: 210, repl: 35 };
+const KIND_COLOR: Record<CampusOffice['kind'], string> = {
+  tui: '#3ae8b0',
+  webui: '#55baff',
+  repl: '#ffac50',
+};
 export function buildOffice(
   palette: Palette,
   office: CampusOffice,
@@ -237,7 +296,8 @@ export function buildOffice(
     map: carpetTexture(KIND_HUE[office.kind]),
     roughness: 1,
   });
-  const room = roomShell(palette, slot.width, slot.depth, carpet, OFFICE_DOOR_WIDTH);
+  const accent = KIND_COLOR[office.kind];
+  const room = roomShell(palette, slot.width, slot.depth, carpet, OFFICE_DOOR_WIDTH, accent);
   const shell = room.group;
   shell.position.set(slot.center.x, 0, slot.center.z);
   group.add(shell);
@@ -253,6 +313,8 @@ export function buildOffice(
     return desk;
   });
 
+  batchDeskBoxes(group, desks);
+
   // Back-wall whiteboard and corner plants.
   const back = slot.center.z - slot.depth / 2 + 0.14;
   group.add(box(palette.trim, 3.3, 1.3, 0.03, slot.center.x, 1.25, back - 0.01, { cast: false }));
@@ -267,18 +329,35 @@ export function buildOffice(
     },
   );
   group.add(board);
+  // Recessed timber slats flank the planning board. Keep the door and desk aisles clear.
+  const slats = new THREE.InstancedMesh(new THREE.BoxGeometry(0.19, 2.88, 0.08), palette.wood, 24);
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < 24; i++) {
+    slats.setMatrixAt(
+      i,
+      matrix.makeTranslation(
+        slot.center.x + (i < 12 ? -1 : 1) * (2.12 + (i % 12) * 0.32),
+        1.6,
+        back + 0.025,
+      ),
+    );
+  }
+  group.add(slats);
+  group.add(
+    box(palette.lampGlow, 3.4, 0.05, 0.18, slot.center.x, 2.67, back + 0.08, { cast: false }),
+  );
   group.add(pottedPlant(palette, slot.center.x - slot.width / 2 + 0.7, back + 0.6));
   group.add(pottedPlant(palette, slot.center.x + slot.width / 2 - 0.7, back + 0.6, 1.2));
 
   // Sign over the door, readable from the plaza.
   const sign = signTexture();
-  sign.draw(roomName, undefined, '#a8a397');
+  sign.draw(roomName, undefined, accent);
   const board2 = signBoard(sign, 2.85);
   board2.position.set(slot.center.x + 2.8, 2.63, slot.center.z + slot.depth / 2 + 0.14);
   group.add(board2);
   // Entrance mat.
   group.add(
-    box(palette.darkMetal, 2, 0.02, 1.2, slot.door.x, 0.15, slot.door.z - 0.4, { cast: false }),
+    box(palette.darkMetal, 2, 0.02, 1.2, slot.door.x, 0.155, slot.door.z - 1.85, { cast: false }),
   );
 
   const light = ceilingLight(
@@ -333,7 +412,14 @@ export function buildKitchen(
     color: '#e8dccb',
   });
   // The shell's local width runs along the door wall (world z).
-  const room = roomShell(palette, kitchen.depth, kitchen.width, tiles, KITCHEN_DOOR_WIDTH);
+  const room = roomShell(
+    palette,
+    kitchen.depth,
+    kitchen.width,
+    tiles,
+    KITCHEN_DOOR_WIDTH,
+    '#ff943e',
+  );
   const door = placeShell(room, kitchen, 'west');
   group.add(room.group);
 
@@ -425,7 +511,7 @@ export function buildServerHall(
     roughness: 0.4,
     metalness: 0.3,
   });
-  const room = roomShell(palette, hall.depth, hall.width, floor, SERVERS_DOOR_WIDTH);
+  const room = roomShell(palette, hall.depth, hall.width, floor, SERVERS_DOOR_WIDTH, '#8b94ff');
   const door = placeShell(room, hall, 'east');
   group.add(room.group);
   freeze(room.group);

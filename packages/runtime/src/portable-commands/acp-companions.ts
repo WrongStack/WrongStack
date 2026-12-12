@@ -31,8 +31,9 @@ async function readCompanions(
 ): Promise<Map<string, Companion>> {
   const links = new Map<string, Companion>();
   if (!store) return links;
-  const { events } = await store.load(session.id);
-  for (const event of events) {
+  const { events, resumePrefix } = await store.load(session.id);
+  // The compacted prefix predates the retained tail, including later forget records.
+  for (const event of resumePrefix ? [...resumePrefix, ...events] : events) {
     if (
       event.type !== 'acp_companion_link' ||
       event.ownerSessionId !== session.id ||

@@ -231,7 +231,7 @@ export class LoomScheduler {
     return [...this.driving.values()].filter((d) => d.trigger === trigger).length;
   }
 
-  private drive(runId: string, trigger: string): void {
+  private drive(runId: string, trigger: string, keepWaitingOnError = false): void {
     this.opts.onRunStarted?.(runId, trigger);
     const done = this.opts.engine
       .drive(runId, this.signal)
@@ -239,7 +239,10 @@ export class LoomScheduler {
         if (outcome.status === 'waiting') this.waiting.add(runId);
         this.opts.onRunEnded?.(outcome);
       })
-      .catch((err) => this.notice(`Run ${runId} could not be driven: ${errorMessage(err)}`))
+      .catch((err) => {
+        if (keepWaitingOnError) this.waiting.add(runId);
+        this.notice(`Run ${runId} could not be driven: ${errorMessage(err)}`);
+      })
       .finally(() => {
         this.driving.delete(runId);
         this.lastRunEnd = this.now();
@@ -418,7 +421,7 @@ export class LoomScheduler {
         continue;
       }
       this.waiting.delete(runId);
-      this.drive(runId, meta?.trigger.key ?? `${meta?.trigger.kind}:waiting`);
+      this.drive(runId, meta?.trigger.key ?? `${meta?.trigger.kind}:waiting`, true);
     }
   }
 }

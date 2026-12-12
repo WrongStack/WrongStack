@@ -60,6 +60,47 @@ afterEach(() => {
 });
 
 describe('CLI WebUI connection-handler errors', () => {
+  it('passes the historical worker links, excluding the leader, to the embedded reader', async () => {
+    const deps = createDeps(async () => undefined);
+    const ts = '2026-01-01T00:00:00Z';
+    const link = {
+      type: 'agent_session_linked' as const,
+      ts,
+      agentId: 'reviewer',
+      agentSessionId: 'probe',
+      transcriptPath: 'archive/probe.jsonl',
+      provider: 'p',
+      model: 'm',
+    };
+    deps.loadReplay = async () => ({
+      messages: [],
+      events: [{ type: 'agent_spawned', agentId: 'leader', role: 'leader', ts }, link],
+    });
+    const load = vi.fn(async () => []);
+    deps.loadAgentSessions = load;
+    const socket = new TestSocket();
+    await createConnectionHandler(deps)(socket as never as WebSocket, request);
+    expect(load).toHaveBeenCalledWith(
+      ['reviewer'],
+      [
+        expect.objectContaining({
+          agentId: 'reviewer',
+          agentSessionId: 'probe',
+          transcriptPath: link.transcriptPath,
+        }),
+      ],
+    );
+    expect(deps.send).toHaveBeenCalledWith(
+      socket,
+      expect.objectContaining({
+        type: 'session.start',
+        payload: expect.objectContaining({
+          agentSessions: [expect.objectContaining({ subagentId: 'reviewer' })],
+        }),
+      }),
+    );
+  });
+
   it('omits replay fields when replay loading fails during initial connect', async () => {
     const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
     const deps = createDeps(async () => undefined);

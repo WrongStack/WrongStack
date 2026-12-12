@@ -401,7 +401,11 @@ export interface AcpPermissionBridgeOptions {
 
 function pick(req: AcpPermissionRequest, allow: boolean) {
   const kinds = allow ? ['allow_once'] : ['reject_once', 'reject_always'];
-  const option = req.options.find((o) => kinds.includes(o.kind));
+  let option: AcpPermissionRequest['options'][number] | undefined;
+  for (const kind of kinds) {
+    option = req.options.find((o) => o.kind === kind);
+    if (option) break;
+  }
   return option
     ? ({ outcome: 'selected', optionId: option.optionId } as const)
     : ({ outcome: 'cancelled' } as const);

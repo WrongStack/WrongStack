@@ -218,12 +218,26 @@ export function CampusLabels({
   onSelect: (selection: CampusSelection) => void;
 }) {
   return (
-    <div className="campus-labels" aria-hidden="true">
+    <div className="campus-labels">
+      {model.offices.map((office) => (
+        <button
+          key={office.id}
+          type="button"
+          className="campus-label campus-office-label"
+          title={office.label}
+          style={{ visibility: 'hidden' }}
+          ref={bind(`office:${office.id}`)}
+          onClick={() => onSelect({ kind: 'office', id: office.id })}
+        >
+          <Building2 className="campus-office-icon" aria-hidden="true" />
+          <span className="truncate">{office.label.replace(' · PID ', ' #')}</span>
+          <strong>{office.agents.length}</strong>
+        </button>
+      ))}
       {model.agents.map((agent) => (
         <button
           key={agent.id}
           type="button"
-          tabIndex={-1}
           ref={bind(`agent:${agent.id}`)}
           onClick={() => onSelect({ kind: 'agent', id: agent.id })}
           className="campus-label pointer-events-auto absolute left-0 top-0 flex max-w-[180px] items-center gap-1 whitespace-nowrap rounded-full border border-border/60 bg-card/90 px-1.5 py-0.5 text-[10px] font-semibold text-foreground shadow-sm backdrop-blur"
@@ -242,11 +256,11 @@ export function CampusLabels({
         <div
           key={machine.id}
           ref={bind(`rack:${machine.id}`)}
-          className="campus-label absolute left-0 top-0 flex items-center gap-1 whitespace-nowrap rounded border border-info/40 bg-card/90 px-1.5 py-0.5 font-mono text-[9px] text-foreground shadow-sm"
+          className="campus-label absolute left-0 top-0 flex max-w-[160px] items-center gap-1 whitespace-nowrap rounded border border-info/40 bg-card/90 px-1.5 py-0.5 font-mono text-[9px] text-foreground shadow-sm"
           style={{ visibility: 'hidden' }}
         >
           <Server className="h-2.5 w-2.5 text-info" />
-          {machine.label}
+          <span className="truncate">{machine.label}</span>
           <span className="text-muted-foreground">
             {machine.busy}/{machine.agentIds.length}
           </span>

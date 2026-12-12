@@ -456,8 +456,7 @@ export function createWebuiRouteContexts({
     // transcripts directory is shared by every session of the project.
     ...(opts.agentTranscripts
       ? {
-          loadAgentSessions: async (subagentIds: readonly string[]) =>
-            (await opts.agentTranscripts?.loadSessionsFromDisk(subagentIds)) ?? [],
+          loadAgentSessions: opts.agentTranscripts.loadSessionsFromDisk.bind(opts.agentTranscripts),
         }
       : {}),
     getForegroundSession,

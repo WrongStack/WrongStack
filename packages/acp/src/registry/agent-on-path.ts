@@ -1,4 +1,4 @@
-import { accessSync, constants, statSync } from 'node:fs';
+import { accessSync, constants, readdirSync, statSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 
 function userBinDirs(env: NodeJS.ProcessEnv, windows: boolean): string[] {
@@ -53,15 +53,8 @@ function userBinDirs(env: NodeJS.ProcessEnv, windows: boolean): string[] {
   return candidates.filter(isAbsolute);
 }
 
-/** Resolve an executable's absolute path without launching it, or `null` if not found. */
-export function resolveAcpCommandPath(
-  command: string,
-  env: NodeJS.ProcessEnv = process.env,
-  platform: NodeJS.Platform = process.platform,
-): string | null {
-  const windows = platform === 'win32';
-  const extensions = windows ? ['', ...(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';')] : [''];
-  const searchDirs = [
+function searchDirectories(env: NodeJS.ProcessEnv, windows: boolean): string[] {
+  return [
     ...new Set([
       ...(env.PATH ?? env.Path ?? '')
         .split(windows ? ';' : ':')
@@ -70,23 +63,71 @@ export function resolveAcpCommandPath(
       ...userBinDirs(env, windows),
     ]),
   ];
+}
+
+/** Resolve an executable's absolute path without launching it, or `null` if not found. */
+export function resolveAcpCommandPath(
+  command: string,
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): string | null {
+  const windows = platform === 'win32';
+  const extensions = windows ? ['', ...(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';')] : [''];
+
   const paths = isAbsolute(command)
     ? [command]
     : /[/\\]/.test(command)
       ? []
-      : searchDirs.map((dir) => join(dir, command));
+      : searchDirectories(env, windows).map((dir) => join(dir, command));
   for (const base of paths) {
     for (const ext of extensions) {
       const file = base + ext;
       try {
-        accessSync(file, windows ? constants.F_OK : constants.X_OK);
-        if (statSync(file).isFile()) return file;
+        // On Windows a full catalog checks thousands of absent PATH × PATHEXT
+        // candidates. Don't construct an exception for each ordinary miss.
+        if (!statSync(file, { throwIfNoEntry: false })?.isFile()) continue;
+        if (!windows) accessSync(file, constants.X_OK);
+        return file;
       } catch {
         // continue searching
       }
     }
   }
   return null;
+}
+
+/** One inventory only. On Windows, avoid thousands of blocking stat calls for
+ * absent combinations of command, search directory and PATHEXT. A hit still
+ * needs the real file check; a directory we cannot enumerate falls back to it. */
+export function createAcpCommandProbe(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): (command: string) => boolean {
+  const direct = (command: string) => acpCommandOnPath(command, env, platform);
+  if (platform !== 'win32') return direct;
+  const directories = new Map<string, Set<string> | null>();
+  const extensions = ['', ...(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';')];
+  const dirs = searchDirectories(env, true);
+  return (command) => {
+    if (/[/\\:]/.test(command)) return direct(command);
+    const candidates = extensions.map((ext) => (command + ext).toLowerCase());
+    for (const dir of dirs) {
+      let names = directories.get(dir);
+      if (names === undefined) {
+        try {
+          names = new Set(readdirSync(dir).map((name) => name.toLowerCase()));
+        } catch (error) {
+          const code = (error as NodeJS.ErrnoException).code;
+          names = code === 'ENOENT' || code === 'ENOTDIR' ? new Set() : null;
+        }
+        directories.set(dir, names);
+      }
+      if (names === null || candidates.some((file) => names.has(file))) {
+        if (direct(join(dir, command))) return true;
+      }
+    }
+    return false;
+  };
 }
 
 /** Check for an executable without launching it. */

@@ -1,5 +1,5 @@
 import type { ProviderAuthOutcome, ProviderConfig } from '@wrongstack/contracts/types';
-import { authProfileAliasError } from '../provider-config-state.js';
+import { accountModelIds, authProfileAliasError } from '../provider-config-state.js';
 
 export interface ApplyProviderAuthOutcomeOptions {
   targetProviderId?: string | undefined;
@@ -29,7 +29,7 @@ export function applyProviderAuthOutcome(
   provider.family = outcome.family;
   if (!provider.baseUrl && outcome.baseUrl) provider.baseUrl = outcome.baseUrl;
   if (outcome.credential.authMethod === 'oauth' || outcome.models.length > 0)
-    provider.models = [...outcome.models];
+    provider.models = accountModelIds(provider, outcome.models);
   const savedKeys = provider.apiKeys?.length
     ? provider.apiKeys
     : provider.apiKey

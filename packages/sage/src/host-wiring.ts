@@ -15,7 +15,10 @@ import { resolveTypeSafeJudge } from '@wrongstack/core/typesafe';
 import { DEFAULT_CONSOLIDATION_CALLS } from './consolidation/run.js';
 import { scheduleConsolidation } from './consolidation/schedule.js';
 import { getSageRetrieval, getSageSurface } from './memory-port.js';
-import { createSageContextMonitorMiddleware } from './middleware/context-monitor.js';
+import {
+  createSageContextMonitorMiddleware,
+  createSageResponseMonitorMiddleware,
+} from './middleware/context-monitor.js';
 import { createSageDomainTermExtractorMiddleware } from './middleware/domain-term-extractor-middleware.js';
 import { createSageEvidenceRefreshMiddleware } from './middleware/evidence-refresh.js';
 import { InjectionTracker } from './middleware/injection-tracker.js';
@@ -131,6 +134,7 @@ export function setupSage(deps: SageHostWiringDeps): () => Promise<void> {
         repeatCooldownMs: cfg?.inject?.repeatCooldownMs,
         verifyOnMutation: cfg?.hygiene?.autoOnFileChange,
         triggers: cfg?.inject?.triggers,
+        deferInjection: true,
         tracker: injectionTracker,
         events: deps.events,
         getSessionId: deps.getSessionId,
@@ -179,6 +183,7 @@ export function setupSage(deps: SageHostWiringDeps): () => Promise<void> {
         // The context monitor below owns usefulness crediting; two owners
         // would scan the same assistant message twice.
         creditUses: false,
+        deferInjection: true,
         getSessionId: deps.getSessionId,
         // Read per turn: used only while a TypeSafe account is configured,
         // `typesafe.judgments.memoryRecall` is not false and the host is up.
@@ -216,16 +221,16 @@ export function setupSage(deps: SageHostWiringDeps): () => Promise<void> {
       }),
     );
   }
-  deps.pipelines.request.use(
-    createSageContextMonitorMiddleware({
-      tracker: injectionTracker,
-      events: deps.events,
-      getSessionId: deps.getSessionId,
-      // Always-on usefulness feedback: `recordUse` is the corpus's only
-      // quality signal and must not depend on opt-in turn-context injection.
-      memory: retrieval,
-    }),
-  );
+  const monitor = {
+    tracker: injectionTracker,
+    events: deps.events,
+    getSessionId: deps.getSessionId,
+    memory: retrieval,
+    responseCredit: Boolean(deps.pipelines.response),
+    onCounterFailure: (counter: string) => deps.logger.debug(`sage ${counter} counter failed`),
+  };
+  deps.pipelines.request.use(createSageContextMonitorMiddleware(monitor));
+  deps.pipelines.response?.use(createSageResponseMonitorMiddleware(monitor));
   // Session-end commit extraction is process-scoped. The function returned
   // by setupSage is invoked by a surface's onDestroy *before* the shared
   // execution cleanup emits `session.ended`, so disposing this listener from

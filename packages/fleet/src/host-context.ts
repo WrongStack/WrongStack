@@ -19,6 +19,7 @@ import { fenceIfUntrusted } from '@wrongstack/core/agent';
 import { formatMemoryEvidenceBlock, formatProjectSuppliedBlock } from '@wrongstack/core/utils';
 import {
   checkInjectionValidity,
+  emitMemoryAccess,
   formatMemoryHintsDetailed,
   getSageRetrieval,
 } from '@wrongstack/sage';
@@ -484,7 +485,18 @@ export async function retrieveHostSubagentMemory(
     } catch {
       // Counters are advisory; the block is still delivered.
     }
-    return formatMemoryEvidenceBlock('sage.subagent-audience', rendered.text);
+    const block = formatMemoryEvidenceBlock('sage.subagent-audience', rendered.text);
+    emitMemoryAccess(
+      deps.events,
+      {
+        source: 'subagent_audience',
+        sessionId,
+        agentId: subCfg.id ?? subCfg.name,
+        agentRole: subCfg.role,
+      },
+      rendered.memoryIds,
+    );
+    return block;
   } catch {
     return undefined;
   }

@@ -143,8 +143,9 @@ export function stripCodeFences(s: string): string | null {
     return inner.length > 0 ? inner : null;
   }
   // Fence embedded in prose: extract the first complete fenced block.
+  // Inline backticks are content until a run matches the opening fence.
   const embedded =
-    /(?<!`)(`{3,})[\w+-]*[ \t]*(?:\r?\n([\s\S]*?)\r?\n|[ \t]+([^\n`]*?))[ \t]*\1`*/.exec(trimmed);
+    /(?<!`)(`{3,})[\w+-]*(?:[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*|[ \t]([^\n]*?))\1`*/.exec(trimmed);
   if (embedded) {
     const inner = (embedded[2] ?? embedded[3] ?? '').trim();
     return inner.length > 0 ? inner : null;

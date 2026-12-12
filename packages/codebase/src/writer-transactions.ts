@@ -15,7 +15,17 @@ export async function runAtomicUpdate<T>(
   host: IndexTransactionHost,
   job: () => Promise<T>,
 ): Promise<T> {
-  if (host.atomicIndexUpdateActive) return job();
+  if (host.atomicIndexUpdateActive) {
+    const savepoint = host.runWithRetry(() => host.beginWriteTransaction());
+    try {
+      const result = await job();
+      host.commitWriteTransaction(savepoint);
+      return result;
+    } catch (error) {
+      host.rollbackWriteTransaction(savepoint);
+      throw error;
+    }
+  }
   host.runWithRetry(() => host.db.exec('BEGIN IMMEDIATE'));
   host.atomicIndexUpdateActive = true;
   try {

@@ -34,21 +34,7 @@ export interface SagePathRemapOptions {
   maxPerHour?: number | undefined;
 }
 
-const recent: number[] = [];
 const HOUR_MS = 60 * 60_000;
-
-/**
- * Hourly rate cap on remap passes. Repeats of the same rename are NOT
- * rejected: a file moved a→b, back b→a, then a→b again must be followed
- * each time, and re-running an already-applied remap is a no-op anyway.
- */
-function allow(_key: string, max: number): boolean {
-  const now = Date.now();
-  while (recent.length > 0 && now - recent[0]! > HOUR_MS) recent.shift();
-  if (recent.length >= max) return false;
-  recent.push(now);
-  return true;
-}
 
 /**
  * Stale memories are remapped too. A rename is exactly what makes the next
@@ -104,6 +90,19 @@ export function createSagePathRemapMiddleware(
   opts: SagePathRemapOptions,
 ): Middleware<ToolCallPipelinePayload> {
   const maxPerHour = opts.maxPerHour ?? 50;
+  const recent: number[] = [];
+  /**
+   * Hourly rate cap on remap passes. Repeats of the same rename are NOT
+   * rejected: a file moved a→b, back b→a, then a→b again must be followed
+   * each time, and re-running an already-applied remap is a no-op anyway.
+   */
+  const allow = (_key: string, max: number): boolean => {
+    const now = Date.now();
+    while (recent.length > 0 && now - recent[0]! > HOUR_MS) recent.shift();
+    if (recent.length >= max) return false;
+    recent.push(now);
+    return true;
+  };
   return {
     name: 'sage.path-remap',
     owner: 'sage',

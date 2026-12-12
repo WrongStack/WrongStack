@@ -33,6 +33,23 @@ describe('Memory Companion claim-level coverage gate', () => {
     expect(verdict?.claims).toHaveLength(2);
   });
 
+  it('requires a separate citation for each repeated sentence', () => {
+    const claim = { claim: claimSlice, verdict: 'supported', evidence: fullEvidence };
+    const review = (count: number) =>
+      parseMemoryCompanionVerdict(
+        JSON.stringify({
+          verdict: 'supported',
+          summary: 'Repeated quota claim.',
+          evidence: fullEvidence,
+          claims: Array.from({ length: count }, () => claim),
+        }),
+        snapshot,
+        `${claimSlice} ${claimSlice}`,
+      );
+    expect(review(1)?.verdict).toBe('partially-supported');
+    expect(review(2)?.verdict).toBe('supported');
+  });
+
   it('downgrades supported that covers only the first of two claims', () => {
     const verdict = parseMemoryCompanionVerdict(
       JSON.stringify({

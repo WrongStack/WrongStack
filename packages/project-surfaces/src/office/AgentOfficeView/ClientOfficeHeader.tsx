@@ -1,5 +1,6 @@
 import {
   Activity,
+  Box,
   Building2,
   Clock3,
   FilePenLine,
@@ -14,7 +15,15 @@ import { cn } from '../../lib/utils';
 import { PageMotif } from '../../ui/PageMotif';
 import { type ClientOfficeModel, formatUptime } from './model.js';
 
-export function ClientOfficeHeader({ office, now }: { office: ClientOfficeModel; now: number }) {
+export function ClientOfficeHeader({
+  office,
+  now,
+  onCampus,
+}: {
+  office: ClientOfficeModel;
+  now: number;
+  onCampus?: ((id: string) => void) | undefined;
+}) {
   const { t } = useAppTranslation();
   const { client, agents, stats } = office;
   const heartbeatAt = client.lastHeartbeatAt ? Date.parse(client.lastHeartbeatAt) : Number.NaN;
@@ -47,6 +56,16 @@ export function ClientOfficeHeader({ office, now }: { office: ClientOfficeModel;
           <span>{client.sublabel || client.sessionId}</span>
         </div>
         <div className="agent-office__client-presence">
+          {onCampus && (
+            <button
+              type="button"
+              className="agent-office__campus-link"
+              onClick={() => onCampus(client.id)}
+              aria-label={`${t('activity:agentOffice.campus')} · ${client.label}`}
+            >
+              <Box aria-hidden="true" /> {t('activity:agentOffice.campus')}
+            </button>
+          )}
           <span className="agent-office__client-agent-count">
             {agents.length} {t('activity:agentOffice.agents')}
           </span>

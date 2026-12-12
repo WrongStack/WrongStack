@@ -4,7 +4,9 @@ import {
   cachedAcpModeSelectors,
   clearAcpRuntimeInspectCache,
   inspectAcpRuntime,
+  warmInstalledAcpRuntimes,
 } from '../src/acp-runtime-config.js';
+import * as bridge from '../src/acp-wrongstack-bridge.js';
 
 describe('cachedAcpModeSelectors', () => {
   it('returns undefined when cached runtime has no modes', () => {
@@ -101,6 +103,21 @@ describe('inspectAcpRuntime negative cache & backoff', () => {
   afterEach(() => {
     clearAcpRuntimeInspectCache();
     vi.restoreAllMocks();
+  });
+
+  it('scans once per warmup, but rechecks installation for direct requests', async () => {
+    const inventory = vi.spyOn(bridge, 'installedAcpAgents').mockReturnValue(['first', 'second']);
+    const start = vi.spyOn(ACPSession, 'start').mockRejectedValue(new Error('offline'));
+    const live = { first: { command: 'first' }, second: { command: 'second' } };
+    const config = {} as Parameters<typeof inspectAcpRuntime>[0];
+    await warmInstalledAcpRuntimes(config, process.cwd(), live);
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(inventory).toHaveBeenCalledTimes(1);
+    inventory.mockReturnValue([]);
+    await expect(inspectAcpRuntime(config, process.cwd(), 'first', {}, live)).rejects.toThrow(
+      'not enabled',
+    );
+    expect(start).toHaveBeenCalledTimes(2);
   });
 
   it('negative-caches failing ACP discovery and retries immediately on bypassCache', async () => {

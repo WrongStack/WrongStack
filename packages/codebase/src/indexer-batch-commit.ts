@@ -158,7 +158,6 @@ export function commitBatchResults(
       contentHash: result.contentHash ?? '',
     });
     deleteForFiles.push(file);
-    noteRewritten(run, file, result.contentHash ?? '');
   }
 
   if (batchEntries.length > 0) {
@@ -199,6 +198,7 @@ export function commitBatchResults(
         langStats[entry.lang] = (langStats[entry.lang] ?? 0) + count;
         run.filesIndexed++;
         run.filesParsed++;
+        noteRewritten(run, entry.file, entry.contentHash);
       }
     } catch (err) {
       // If the batch commit fails, fall back to per-file writes so the
@@ -211,10 +211,6 @@ export function commitBatchResults(
           store.deleteRefsForFile(entry.file);
           store.deleteSymbolsForFile(entry.file);
           const symbolsWithIds = store.insertSymbols(entry.symbols);
-          run.symbolsIndexed += symbolsWithIds.length;
-          langStats[entry.lang] = (langStats[entry.lang] ?? 0) + symbolsWithIds.length;
-          run.filesIndexed++;
-          run.filesParsed++;
           if (entry.refs.length > 0 && symbolsWithIds.length > 0) {
             const fallbackBatch = assignRefsToSymbols(entry.refs, symbolsWithIds);
             if (fallbackBatch.length > 0) store.insertRefsBatch(fallbackBatch);
@@ -231,6 +227,11 @@ export function commitBatchResults(
             lastIndexed: Date.now(),
             contentHash: entry.contentHash,
           });
+          run.symbolsIndexed += symbolsWithIds.length;
+          langStats[entry.lang] = (langStats[entry.lang] ?? 0) + symbolsWithIds.length;
+          run.filesIndexed++;
+          run.filesParsed++;
+          noteRewritten(run, entry.file, entry.contentHash);
         } catch (innerErr) {
           failed.add(entry.file);
           run.filesFailed++;

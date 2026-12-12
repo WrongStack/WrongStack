@@ -252,6 +252,7 @@ export function buildRoutes(
     getSession: state.getSession,
     getSessionStore: state.getSessionStore,
     sessionsDir: deps.wpaths.projectSessions,
+    loadAgentSessions: deps.loadAgentSessions,
     setSession: state.setSession,
     setSessionStartedAt: state.setSessionStartedAt,
     claimSession: cb.claimSession,

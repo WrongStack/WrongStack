@@ -11,6 +11,7 @@ import {
 import { resolveSessionId, sessionIdResolutionError } from './session-id-resolver.js';
 import { scrubPersistedSessionEvent } from './session-read-scrubber.js';
 import { collectSessionIds } from './session-store/directory-session-files.js';
+import { isOwnerEvent } from './session-store/replay.js';
 import {
   createTranscriptLineReader,
   isGzipTranscriptPath,
@@ -260,6 +261,7 @@ export class SessionRecovery {
     let latestBoundary: LifecycleBoundary | null = null;
     for (const event of events) {
       if (!event || typeof event !== 'object' || typeof event.type !== 'string') continue;
+      if (!isOwnerEvent(event)) continue;
       if (event.type === 'checkpoint') {
         lastCheckpoint = event;
         pendingEvents.length = 0;
@@ -401,6 +403,7 @@ export class SessionRecovery {
         // (context, checkpoint preview, interrupted tool args), so a journal
         // written before write-time scrubbing must not leak through it.
         const event = scrubPersistedSessionEvent(parsedEvent, RECOVERY_SCRUBBER);
+        if (!isOwnerEvent(event)) continue;
         sawEvent = true;
         if (event.type === 'checkpoint') {
           lastCheckpoint = event;
@@ -608,7 +611,7 @@ function isLifecycleBoundary(event: SessionEvent): event is LifecycleBoundary {
 function parseLifecycleBoundary(line: Buffer): LifecycleBoundary | null {
   try {
     const parsed = JSON.parse(line.toString('utf8')) as SessionEvent;
-    return isLifecycleBoundary(parsed) ? parsed : null;
+    return isLifecycleBoundary(parsed) && isOwnerEvent(parsed) ? parsed : null;
   } catch {
     return null;
   }

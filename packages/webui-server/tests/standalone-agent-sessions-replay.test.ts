@@ -140,25 +140,114 @@ describe('the standalone engine keeps its workers’ transcripts', () => {
     await delegation?.dispose();
   });
 
-  it('finds a transcript an earlier engine process wrote, through the journal’s session path', async () => {
-    const delegation = installStandaloneDelegation(delegationInput());
-    const oldFleet = sessionScopedPath(join(root, 'sessions'), 'old-boot', '');
-    await writeTranscript(join(oldFleet, 'subagents', 'transcripts'), 'sub-2');
-
-    const rows = await delegation?.loadAgentSessions(
-      ['sub-2'],
-      [
-        {
-          agentId: 'sub-2',
-          status: 'completed',
-          interleavedEventCount: 0,
-          transcriptPath: join(oldFleet, 'subagents', 'old-boot', 'sub-2.jsonl'),
-        },
-      ],
-    );
-
-    expect(rows?.map((row) => row.subagentId)).toEqual(['sub-2']);
-    expect(rows?.[0]?.transcript?.[0]?.content).toBe('refactored the parser');
-    await delegation?.dispose();
+  it('keeps other worker histories when one transcript cannot be read', async () => {
+    const input = delegationInput();
+    const delegation = installStandaloneDelegation(input);
+    if (!delegation) throw new Error('delegation was not installed');
+    try {
+      const dir = join(input.projectSessionsDir, input.session.id, 'subagents', 'transcripts');
+      // A directory in the file slot passes access() but the stream cannot read it.
+      await mkdir(join(dir, 'unreadable', 'transcript.jsonl'), { recursive: true });
+      await writeTranscript(dir, 'healthy');
+      const rows = await delegation.loadAgentSessions(['unreadable', 'healthy']);
+      expect(rows.map((row) => row.subagentId)).toEqual(['healthy']);
+      expect(rows[0]?.transcript?.[0]?.content).toBe(LINE.content);
+    } finally {
+      await delegation.dispose();
+    }
   });
+
+  it('keeps only valid entries belonging to the requested worker in a mixed journal', async () => {
+    const input = delegationInput();
+    const delegation = installStandaloneDelegation(input);
+    if (!delegation) throw new Error('delegation was not installed');
+    try {
+      const dir = join(
+        input.projectSessionsDir,
+        input.session.id,
+        'subagents',
+        'transcripts',
+        'sub-1',
+      );
+      await mkdir(dir, { recursive: true });
+      const entries = [
+        null,
+        LINE,
+        { ...LINE, subagentId: 'other' },
+        { ...LINE, content: {} },
+        false,
+      ];
+      await writeFile(
+        join(dir, 'transcript.jsonl'),
+        entries.map((e) => JSON.stringify(e)).join('\n'),
+      );
+      const rows = await delegation.loadAgentSessions(
+        ['sub-1'],
+        [{ agentId: 'sub-1', status: 'completed', interleavedEventCount: 2 }],
+      );
+      expect(rows.map((row) => row.transcript)).toEqual([[LINE]]);
+    } finally {
+      await delegation.dispose();
+    }
+  });
+
+  it('uses the linked fleet, not a same-name worker in the current engine', async () => {
+    const input = delegationInput();
+    const delegation = installStandaloneDelegation(input);
+    if (!delegation) throw new Error('delegation was not installed');
+    try {
+      const current = join(input.projectSessionsDir, input.session.id, 'subagents', 'transcripts');
+      const previous = join(input.projectSessionsDir, '2026-01-01', 'sess_old', 'subagents');
+      await writeTranscript(current, 'reviewer');
+      const roster = [
+        {
+          agentId: 'reviewer',
+          status: 'completed' as const,
+          interleavedEventCount: 0,
+          transcriptPath: join(previous, '2026-01-01', 'sess_old', 'reviewer.jsonl'),
+        },
+      ];
+      expect(await delegation.loadAgentSessions(['reviewer'], roster)).toEqual([]);
+      await writeTranscript(join(previous, 'transcripts'), 'reviewer');
+      await writeFile(
+        join(previous, 'transcripts', 'reviewer', 'transcript.jsonl'),
+        JSON.stringify({ ...LINE, subagentId: 'reviewer', content: 'previous result' }) + '\n',
+      );
+      const historical = await delegation.loadAgentSessions(['reviewer'], roster);
+      expect(historical.map((row) => row.transcript?.[0]?.content)).toEqual(['previous result']);
+      const live = await delegation.loadAgentSessions(['reviewer']);
+      expect(live[0]?.transcript?.[0]?.content).toBe(LINE.content);
+    } finally {
+      await delegation.dispose();
+    }
+  });
+
+  it.each(['old-boot', '2026-01-01/sess_01JX2S9V7T5M6N7P8Q9R0STXVW'])(
+    'finds a transcript from a previous engine: %s',
+    async (runId) => {
+      const delegation = installStandaloneDelegation(delegationInput());
+      const oldFleet = sessionScopedPath(join(root, 'sessions'), runId, '');
+      await writeTranscript(join(oldFleet, 'subagents', 'transcripts'), 'sub-2');
+
+      const agentSessionId = runId.includes('/')
+        ? 'sub-2--run-01JX2S9V7T5M6N7P8Q9R0STXVW'
+        : 'sub-2';
+      const rows = await delegation?.loadAgentSessions(
+        ['sub-2'],
+        [
+          {
+            agentId: 'sub-2',
+            status: 'completed',
+            interleavedEventCount: 0,
+            agentSessionId,
+            transcriptPath: join(oldFleet, 'subagents', runId, agentSessionId + '.jsonl'),
+          },
+        ],
+      );
+
+      expect(rows?.map((row) => row.subagentId)).toEqual(['sub-2']);
+      expect(rows?.[0]?.transcript?.[0]?.content).toBe('refactored the parser');
+      await delegation?.dispose();
+    },
+  );
 });

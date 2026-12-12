@@ -15,6 +15,65 @@ afterEach(async () =>
 );
 
 describe('domain lifecycle bridge', () => {
+  it('journals SAGE access under the caller rather than the host, without inventing missing IDs', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-memory-access-'));
+    dirs.push(dir);
+    const journal = new ChronicleJournal({ filePath: path.join(dir, 'events.jsonl') });
+    const events = new EventBus();
+    const context = createChronicleContext(
+      { installationId: 'i', machineId: 'm', sessionId: 'boot', agentId: 'leader' },
+      'host-trace',
+    );
+    const off = wireDomainEventsToChronicle({ events, journal, context });
+    const at = '2026-12-11T12:00:00.000Z';
+    const worker = { sessionId: 'owner', agentId: 'worker-1', agentRole: 'reviewer' };
+    const hit = { at, ...worker, resultCount: 1, memoryIds: ['visible'] };
+    events.emit('memory.access', { ...hit, source: 'subagent_audience' });
+    events.emit('memory.access', {
+      ...hit,
+      source: 'explicit_search',
+      toolName: 'memory_search',
+      toolCallId: 'call-1',
+      traceId: 'worker-trace',
+    });
+    events.emit('memory.access', {
+      at,
+      source: 'explicit_search',
+      toolName: 'search_memory',
+      sessionId: 'other-tab',
+      agentId: 'leader',
+      agentRole: undefined,
+      toolCallId: undefined,
+      traceId: undefined,
+      resultCount: 2,
+      memoryIds: [],
+    });
+    off();
+    const records = await journal.readAll();
+    const scope = { sessionId: worker.sessionId, agentId: worker.agentId };
+    expect(records).toMatchObject([
+      {
+        eventType: 'memory.access',
+        scope,
+        attributes: { ...hit, source: 'subagent_audience' },
+      },
+      {
+        eventType: 'memory.access',
+        scope,
+        correlation: { traceId: 'worker-trace', toolCallId: 'call-1' },
+        attributes: { ...hit, source: 'explicit_search', toolName: 'memory_search' },
+      },
+      {
+        eventType: 'memory.access',
+        scope: { sessionId: 'other-tab', agentId: 'leader' },
+        attributes: { toolName: 'search_memory', resultCount: 2, memoryIds: [] },
+      },
+    ]);
+    expect(records[2]?.attributes).not.toHaveProperty('agentRole');
+    expect(records[2]?.attributes).not.toHaveProperty('toolCallId');
+    expect(records[2]?.attributes).not.toHaveProperty('traceId');
+  });
+
   it('keeps subagent numeric file evidence while redacting the output content', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-worker-stats-'));
     dirs.push(dir);

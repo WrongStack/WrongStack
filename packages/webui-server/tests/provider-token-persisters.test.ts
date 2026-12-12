@@ -70,6 +70,26 @@ afterEach(async () => {
 });
 const settle = () => mutateSavedProviders(configPath, vault, () => {});
 
+it('keeps a configured ChatGPT model once across missing and restored snapshots', async () => {
+  const id = 'gpt-6.3-astra';
+  await mutateSavedProviders(configPath, vault, (providers) => {
+    providers['plan'] = {
+      type: 'openai-chatgpt',
+      models: ['stale', id],
+      customModels: { [id]: { name: 'GPT-6.3-Astra' } },
+    };
+  });
+  for (const ids of [['live'], [id, 'live']]) {
+    hooks.models?.(
+      'plan',
+      ids.map((model) => ({ id: model, name: model })),
+    );
+    await settle();
+    const saved = await loadSavedProviders(configPath, vault);
+    expect(saved['plan']?.models).toEqual(ids.includes(id) ? ids : ['live', id]);
+  }
+});
+
 it('rotates the original key, preserves active selection and another account, and encrypts tokens', async () => {
   await mutateSavedProviders(configPath, vault, (providers) => {
     providers['work']!.activeKey = 'b';

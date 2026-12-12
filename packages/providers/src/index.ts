@@ -208,6 +208,7 @@ export {
 } from './prompt-cache-warmer.js';
 export type { OAuthRefreshedTokens, ProviderLiveModel } from './provider-account-types.js';
 export {
+  accountModelIds,
   authProfileAliasError,
   clearStaleProviderDefaults,
   isReservedProviderId,

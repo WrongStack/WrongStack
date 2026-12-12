@@ -43,8 +43,12 @@
       "relativeImports": 17
     },
     "packages/cli/src/agora/shared-git.ts": {
-      "lines": 765,
+      "lines": 772,
       "relativeImports": 1
+    },
+    "packages/cli/src/boot/tui-session-resume.ts": {
+      "lines": 713,
+      "relativeImports": 3
     },
     "packages/cli/src/goal-host.ts": {
       "lines": 705,
@@ -71,8 +75,8 @@
       "relativeImports": 79
     },
     "packages/coordination/src/agent-monitor.ts": {
-      "lines": 761,
-      "relativeImports": 1
+      "lines": 751,
+      "relativeImports": 3
     },
     "packages/coordination/src/multi-agent-coordinator.ts": {
       "lines": 761,
@@ -131,8 +135,8 @@
       "relativeImports": 12
     },
     "packages/core/src/storage/session-recovery.ts": {
-      "lines": 709,
-      "relativeImports": 7
+      "lines": 712,
+      "relativeImports": 8
     },
     "packages/fleet/src/host-skill-companion.ts": {
       "lines": 756,
@@ -199,7 +203,7 @@
       "relativeImports": 10
     },
     "packages/project-surfaces/src/office/campus/three/campus-scene.ts": {
-      "lines": 966,
+      "lines": 1020,
       "relativeImports": 17
     },
     "packages/project-surfaces/src/sage/useMemoryManagerState.ts": {
@@ -359,7 +363,7 @@
       "relativeImports": 32
     },
     "packages/webui-server/src/server/pre-context-services.ts": {
-      "lines": 709,
+      "lines": 710,
       "relativeImports": 12
     },
     "packages/webui-server/src/server/pref-helpers.ts": {

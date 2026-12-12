@@ -162,6 +162,7 @@ export async function resumeSession(
   // post-swap failure instead of leaving the next prompt on the wrong writer.
   let oldWriter: typeof agent.ctx.session | undefined;
   let oldMessages: typeof agent.ctx.messages | undefined;
+  let restoreRuntime: (() => void) | undefined;
   let oldContextEvidence: typeof agent.ctx.contextEvidence | undefined;
   let oldSessionRefCurrent: SessionWriter | undefined;
   // Hoisted sidecar captures for the rollback arm. The pre-swap
@@ -285,6 +286,21 @@ export async function resumeSession(
     setStage('swap_writer');
     oldWriter = agent.ctx.session;
     oldMessages = [...agent.ctx.messages];
+    const priorMeta = { ...agent.ctx.meta };
+    const priorModel = agent.ctx.model;
+    const priorProvider = agent.ctx.provider;
+    const priorTokens = agent.ctx.lastRequestTokens;
+    restoreRuntime = () => {
+      agent.ctx.model = priorModel;
+      agent.ctx.provider = priorProvider;
+      agent.ctx.lastRequestTokens = priorTokens;
+      if (agent.ctx.meta) {
+        for (const key of Object.keys(agent.ctx.meta)) {
+          if (!Object.hasOwn(priorMeta, key)) delete agent.ctx.meta[key];
+        }
+        Object.assign(agent.ctx.meta, priorMeta);
+      }
+    };
     oldContextEvidence = agent.ctx.contextEvidence;
     agent.ctx.session = resumed.writer;
     try {
@@ -587,6 +603,7 @@ export async function resumeSession(
     if (finalizeOldWriter) void finalizeOldWriter();
     return result;
   } catch (err) {
+    restoreRuntime?.();
     await rollbackFailedResume({
       agent,
       state,

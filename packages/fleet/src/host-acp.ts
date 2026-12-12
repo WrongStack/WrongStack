@@ -4,6 +4,7 @@ import {
   type AcpLiveCatalog,
   type PermissionPolicy as AcpPermissionPolicy,
   type AcpSessionSetup,
+  canonicalAcpAgentId,
   defaultPermissionPolicy,
   makeACPSubagentRunner,
   resolveAcpAgentCommand,
@@ -215,7 +216,9 @@ export function buildAcpSubagentRunner(
     // Claude asks before edits and commands only in `default`; left in the
     // user's own mode (often `auto`) it would never consult the policy.
     ...(permissions ? { initialModeId: 'default' } : {}),
-    ...(permissions && subagentId === 'claude-code' ? { requireInitialMode: true } : {}),
+    ...(permissions && canonicalAcpAgentId(subagentId) === 'claude-code'
+      ? { requireInitialMode: true }
+      : {}),
     ...(options?.publishLive ? { publishLive: options.publishLive } : {}),
     ...(sessionSetup ? { sessionSetup } : {}),
     // The leader's `session_note` to a running worker joins its turn.

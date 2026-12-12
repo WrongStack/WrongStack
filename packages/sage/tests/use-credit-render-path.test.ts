@@ -37,6 +37,21 @@ const memory = {
 } as unknown as Sage;
 
 describe('use crediting through the real render path', () => {
+  it.each(['Keep writes atomic', 'Use "atomic" writes during refresh', memory.text])(
+    'matches the rendered identity and revision, not prose: %s',
+    (text) => {
+      const tracker = new InjectionTracker();
+      const row = { ...memory, id: 'm<&"1', text };
+      const rendered = formatMemoryHintsDetailed([row]).text;
+      tracker.record(row.id, text, Date.now(), 'session', rendered);
+      expect(tracker.snapshotContext(rendered, 'session').activeMemoryIds).toEqual([row.id]);
+      expect(tracker.snapshotContext(text, 'session').activeMemoryIds).toEqual([]);
+      const revised = formatMemoryHintsDetailed([{ ...row, revision: 2 }]).text;
+      expect(tracker.snapshotContext(revised, 'session').activeMemoryIds).toEqual([]);
+      expect(tracker.snapshotContext(rendered, 'other').activeMemoryIds).toEqual([]);
+    },
+  );
+
   it('credits a use when the assistant restates an injected memory', async () => {
     const tracker = new InjectionTracker();
     const recordUse = vi.fn();

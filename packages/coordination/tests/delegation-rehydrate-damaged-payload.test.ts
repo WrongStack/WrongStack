@@ -108,6 +108,21 @@ describe('delegation rehydrate tolerates damaged journal fields (F2606)', () => 
     expect(leaderDeliveryHub.pending(SESSION)).toBe(0);
   });
 
+  it('recovers concurrent completed and interrupted workers without redelivering acknowledged work', async () => {
+    leaderDeliveryHub.reset();
+    const { queued, blocks } = await drain([
+      started,
+      { ...started, delegationId: 'lost', target: 'review' },
+      completed,
+      { ...completed, delegationId: 'done', summary: 'already delivered' },
+      { type: 'delegation_delivered', ts: TS, delegationId: 'done' },
+    ]);
+    expect(queued).toBe(2);
+    expect(blocks.join(' ')).toContain('audit finished');
+    expect(blocks.join(' ')).toContain('lost on restart');
+    expect(blocks.join(' ')).not.toContain('already delivered');
+  });
+
   it('ignores events whose delegation id is not a string', async () => {
     leaderDeliveryHub.reset();
     const { queued } = await drain([

@@ -41,6 +41,8 @@ export interface SageTurnMiddlewareOptions {
    * Defaults to a private tracker (turn-context injections only).
    */
   tracker?: InjectionTracker | undefined;
+  /** The shared host monitor, rather than a standalone render, owns counting. */
+  deferInjection?: boolean | undefined;
   getSessionId?: (() => string | undefined) | undefined;
   /**
    * Credit `recordUse` from the latest assistant message. Default true for
@@ -96,7 +98,11 @@ export function createSageTurnMiddleware(opts: SageTurnMiddlewareOptions): Middl
           if (assistantText) {
             const used = tracker.consumeMatches(assistantText, Date.now(), sessionId);
             if (used.length > 0) {
-              await opts.memory.recordUse?.(used, 'assistant_reference', sessionId);
+              try {
+                await opts.memory.recordUse?.(used, 'assistant_reference', sessionId);
+              } catch {
+                // A failed reference counter must not suppress the next recall.
+              }
             }
           }
         }
@@ -157,6 +163,8 @@ export function createSageTurnMiddleware(opts: SageTurnMiddlewareOptions): Middl
           // a recall-correctness change.
           const existingSystem = getNormalizedSystem(request.system);
           const seenText = new Set<string>();
+          const scores = new Map<string, number>();
+          const rejected = { duplicate: 0, alreadyVisible: 0, belowScore: 0, cooldown: 0 };
           const eligible = memories.filter((memory) => {
             // Treat the retriever as an untrusted boundary: even an alternate
             // backend or test double must not put lifecycle history, a
@@ -166,7 +174,14 @@ export function createSageTurnMiddleware(opts: SageTurnMiddlewareOptions): Middl
             if (!isVisibleForModelContext(memory, { includeAudienceScoped: false, sessionId }))
               return false;
             const textKey = normalizeTextKey(memory.text);
-            if (seenText.has(textKey) || existingSystem.includes(textKey)) return false;
+            if (seenText.has(textKey)) {
+              rejected.duplicate++;
+              return false;
+            }
+            if (existingSystem.includes(textKey)) {
+              rejected.alreadyVisible++;
+              return false;
+            }
             const metadataScore =
               (memory.importance * 3 + memory.confidence * 2 + memory.freshness) / 6;
             // Same max-of-both-channels rule the tool-result path uses, so a
@@ -196,7 +211,10 @@ export function createSageTurnMiddleware(opts: SageTurnMiddlewareOptions): Middl
               ),
             );
             const accepted = relevance >= 0.62 && score >= minScore;
-            if (accepted) seenText.add(textKey);
+            if (accepted) {
+              seenText.add(textKey);
+              scores.set(memory.id, score);
+            } else rejected.belowScore++;
             return accepted;
           });
           const validityReviews = await checkInjectionValidity(eligible, opts.projectRoot);
@@ -216,11 +234,7 @@ export function createSageTurnMiddleware(opts: SageTurnMiddlewareOptions): Middl
           const renderedIds = new Set(rendered.text ? rendered.memoryIds : []);
           const previouslyRendered = renderedBySession.get(sessionKey);
           rememberRendered(sessionKey, renderedIds);
-          if (rendered.text) {
-            const entered = rendered.memoryIds.filter((id) => !previouslyRendered?.has(id));
-            if (entered.length > 0) {
-              await opts.memory.recordInjection?.(entered, 'turn_context', sessionId);
-            }
+          if (opts.events) {
             const injected = applicable
               .filter((m) => renderedIds.has(m.id))
               .map((m) => ({
@@ -230,7 +244,7 @@ export function createSageTurnMiddleware(opts: SageTurnMiddlewareOptions): Middl
                 text: m.text,
                 validity: m.validity,
                 validityReview: validityReviews.get(m.id),
-                score: 0,
+                score: scores.get(m.id) ?? 0,
                 relationStrength: 0,
                 anchors: m.anchors.map((a) => a.path).filter(Boolean),
                 tags: m.tags,
@@ -248,7 +262,7 @@ export function createSageTurnMiddleware(opts: SageTurnMiddlewareOptions): Middl
               runId: `turn-memory-${Date.now()}-${sessionId ?? ''}`,
               at: new Date().toISOString(),
               sessionId,
-              outcome: 'injected',
+              outcome: rendered.text ? 'injected' : 'empty',
               trigger: 'turn_context',
               toolName: '',
               queryPreview: '',
@@ -262,20 +276,34 @@ export function createSageTurnMiddleware(opts: SageTurnMiddlewareOptions): Middl
               candidates: memories.length,
               eligible: eligible.length,
               rejected: {
-                duplicate: 0,
-                belowScore: 0,
-                alreadyVisible: 0,
-                cooldown: 0,
+                ...rejected,
                 budget: kept.length - injected.length,
               },
               activated: injected,
               injected,
               injectedChars: rendered.text.length,
             });
+          }
+          if (rendered.text) {
             for (const memory of kept) {
-              if (renderedIds.has(memory.id)) {
-                tracker.record(memory.id, memory.text, Date.now(), sessionId, rendered.text);
+              if (!renderedIds.has(memory.id)) continue;
+              if (previouslyRendered?.has(memory.id)) {
+                tracker.refresh(memory.id, memory.text, sessionId, rendered.text);
+              } else {
+                tracker.record(
+                  memory.id,
+                  memory.text,
+                  Date.now(),
+                  sessionId,
+                  rendered.text,
+                  'turn_context',
+                );
               }
+            }
+            if (!opts.deferInjection && opts.memory.recordInjection) {
+              await tracker.confirmDeliveries(rendered.memoryIds, sessionId, (ids, trigger) =>
+                opts.memory.recordInjection?.(ids, trigger, sessionId),
+              );
             }
             nextRequest = {
               ...request,

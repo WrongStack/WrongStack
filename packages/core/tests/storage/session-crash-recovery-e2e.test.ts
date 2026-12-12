@@ -218,6 +218,34 @@ describe('crash recovery of parallel tool calls', () => {
         return `${message.role}[${parts.join(',')}]`;
       });
 
+  it('survives a second interruption before the host writes its hydration snapshot', async () => {
+    const dir = await tempDir();
+    const writer = await new DefaultSessionStore({ dir }).create({
+      id: 'exact',
+      model: 'm',
+      provider: 'p',
+    });
+    const ts = new Date().toISOString();
+    await writer.writeInFlightMarker('parallel');
+    await writer.append({
+      type: 'message_appended',
+      version: 1,
+      ts,
+      message: {
+        role: 'assistant',
+        content: ['a', 'b'].map((id) => ({ type: 'tool_use', id, name: 'read', input: {} })),
+      },
+    });
+    await writer.close();
+    const first = await new DefaultSessionStore({ dir }).resume('exact');
+    await first.writer.close();
+    const second = await new DefaultSessionStore({ dir }).resume('exact');
+    await second.writer.close();
+    expect(second.data.pendingToolUseCount ?? 0).toBe(0);
+    expect(shape(second.data.messages)).toEqual(['assistant[use:a,use:b]', 'user[res:a,res:b]']);
+    expect(second.data.events.filter((e) => e.type === 'tool_result')).toHaveLength(2);
+  });
+
   it('answers every interrupted call of one turn in one result turn, without duplicating a tool_use', async () => {
     const dir = await tempDir();
     const store = new DefaultSessionStore({ dir });

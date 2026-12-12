@@ -165,13 +165,16 @@ export function runWebuiServerLifecycle({
           await activeSession.flush();
           if (opts.sessionStore) {
             const data = await opts.sessionStore.load(activeSession.id);
-            return { messages: data.messages, events: data.events, usage: data.usage };
+            return {
+              messages: data.messages,
+              events: data.resumePrefix ? [...data.resumePrefix, ...data.events] : data.events,
+              usage: data.usage,
+            };
           }
           const usage = opts.agent.ctx.tokenCounter.total();
           return { messages: opts.agent.ctx.messages, usage };
         },
-        loadAgentSessions: async (subagentIds) =>
-          (await opts.agentTranscripts?.loadSessionsFromDisk(subagentIds)) ?? [],
+        loadAgentSessions: opts.agentTranscripts?.loadSessionsFromDisk.bind(opts.agentTranscripts),
         // What this process is actually holding right now. The browser
         // reconciles its persisted tab strip against it, so a restarted server
         // is not dressed in the previous run's tabs.

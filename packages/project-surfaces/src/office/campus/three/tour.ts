@@ -6,7 +6,7 @@
  */
 
 import { MathUtils, type PerspectiveCamera, Vector3 } from 'three';
-import type { CampusLayout } from '../campus-layout';
+import type { BuildingSlot, CampusLayout } from '../campus-layout';
 
 /** Seconds spent gliding from one framing to the next. */
 export const TOUR_TRAVEL = 4.2;
@@ -28,12 +28,23 @@ export function overviewShot(layout: CampusLayout, aspect: number): TourShot {
     { center: { x: 0, z: 24 }, width: 32, depth: 18 },
     { center: { x: 0, z: -16 }, width: 32, depth: 12 },
   ];
+  return fitShot(areas, aspect, new Vector3(0.34, 0.65, 1));
+}
+
+type Footprint = Pick<BuildingSlot, 'center' | 'width' | 'depth'>;
+
+/** Enter through the glazed side and keep the farthest desk in frame beside the inspector. */
+export function officeShot(room: Footprint, aspect: number): TourShot {
+  return fitShot([room], aspect, new Vector3(0.32, 1.3, 1));
+}
+
+function fitShot(areas: Footprint[], aspect: number, direction: Vector3): TourShot {
   const west = Math.min(...areas.map((b) => b.center.x - b.width / 2));
   const east = Math.max(...areas.map((b) => b.center.x + b.width / 2));
   const north = Math.min(...areas.map((b) => b.center.z - b.depth / 2));
   const south = Math.max(...areas.map((b) => b.center.z + b.depth / 2));
   const focus = new Vector3((west + east) / 2, 1, (north + south) / 2);
-  const direction = new Vector3(0.34, 0.65, 1).normalize();
+  direction.normalize();
   const right = new Vector3(0, 1, 0).cross(direction).normalize();
   const up = direction.clone().cross(right);
   const vertical = Math.tan(MathUtils.degToRad(CAMERA_FOV / 2)) * 0.94;

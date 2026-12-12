@@ -16,7 +16,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 
 /** A whisper of glow by day, a warm halo once the lamps come on. */
 const BLOOM_DAY = 0;
-const BLOOM_NIGHT = 0.15;
+const BLOOM_NIGHT = 0.28;
 /** Above sunlit surfaces by day; low enough after dark for lamps and screens to bleed. */
 const THRESHOLD_DAY = 1.2;
 const THRESHOLD_NIGHT = 0.7;
@@ -42,14 +42,16 @@ export function createPostProcessing(
   camera: THREE.Camera,
 ): PostProcessing {
   const size = renderer.getSize(new THREE.Vector2());
+  const hdr = renderer.extensions.has('EXT_color_buffer_float');
   const target = new THREE.WebGLRenderTarget(size.x, size.y, {
-    type: THREE.HalfFloatType,
+    type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType,
     samples: SAMPLES,
   });
   const composer = new EffectComposer(renderer, target);
   composer.setPixelRatio(Math.min(renderer.getPixelRatio(), MAX_PIXEL_RATIO));
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM_DAY, 0.45, THRESHOLD_DAY);
+  bloom.enabled = false;
   composer.addPass(bloom);
   const output = new OutputPass();
   composer.addPass(output);
@@ -59,6 +61,7 @@ export function createPostProcessing(
       composer.setSize(width, height);
     },
     setNight(night) {
+      bloom.enabled = hdr && night > 0.01;
       bloom.strength = THREE.MathUtils.lerp(BLOOM_DAY, BLOOM_NIGHT, night);
       bloom.threshold = THREE.MathUtils.lerp(THRESHOLD_DAY, THRESHOLD_NIGHT, night);
       bloom.radius = THREE.MathUtils.lerp(RADIUS_DAY, RADIUS_NIGHT, night);

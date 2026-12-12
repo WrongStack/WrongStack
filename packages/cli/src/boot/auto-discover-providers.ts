@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import type { Config, Logger, ModelsDevProvider } from '@wrongstack/contracts/types';
 import type { DefaultModelsRegistry } from '@wrongstack/core/models';
 import {
+  accountModelIds,
   discoverOpenAICompatibleModels,
   discoveryOverlay,
   pruneDiscoveryCache,
@@ -87,7 +88,7 @@ export async function discoverAndMergeProviders(opts: {
       if (target.isCurrent && !target.isCurrent()) return;
       const { cacheKey } = target;
       if (provider) {
-        if (accountCatalog) cfg.models = Object.keys(provider.models);
+        if (accountCatalog) cfg.models = accountModelIds(cfg, Object.keys(provider.models));
         const fetchedAt = new Date().toISOString();
         cache[cacheKey] = { fetchedAt, provider };
         pruneDiscoveryCache(cache, target);
@@ -107,7 +108,7 @@ export async function discoverAndMergeProviders(opts: {
           cacheDirty = true;
         }
         if (pruneDiscoveryCache(cache, target)) cacheDirty = true;
-        if (accountCatalog) cfg.models = Object.keys(cached.provider.models);
+        if (accountCatalog) cfg.models = accountModelIds(cfg, Object.keys(cached.provider.models));
         const merge = discoveryOverlay(target, cached.provider, cached.fetchedAt);
         opts.registry.mergeOverlay(merge.payload, merge.options);
         // A cached catalog is a successful boot fallback. Keep renewal/outage
@@ -119,7 +120,7 @@ export async function discoverAndMergeProviders(opts: {
         );
       } else {
         if (accountCatalog) {
-          cfg.models = [];
+          cfg.models = accountModelIds(cfg, []);
           const merge = discoveryOverlay(target, {
             id,
             name: id,

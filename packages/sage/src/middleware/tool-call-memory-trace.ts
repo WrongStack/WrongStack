@@ -66,7 +66,8 @@ let injectorTraceSequence = 0;
 
 export function emitInjectorTrace(events: EventBus | undefined, input: InjectorTraceInput): void {
   if (!events) return;
-  const sessionId = (input.nextPayload.ctx.session as { id?: string } | undefined)?.id;
+  const { ctx } = input.nextPayload;
+  const sessionId = ctx.activeRunSessionId ?? ctx.session?.id;
   const emit = events.emit as unknown as (event: string, payload: unknown) => void;
   emit.call(events, 'memory.injector_run', {
     runId: `meminj_${Date.now()}_${++injectorTraceSequence}`,

@@ -7,6 +7,7 @@ import type {
   ModelsDevProvider,
 } from '@wrongstack/contracts/types';
 import {
+  accountModelIds,
   type DiscoveryOverlayOptions,
   discoverOpenAICompatibleModels,
   discoveryOverlay,
@@ -85,7 +86,8 @@ export async function discoverAndMergeWebuiProviders(opts: {
       if (validCacheEntry(saved)) {
         const age = Date.now() - Date.parse(saved.fetchedAt);
         if (age >= 0 && age < DISCOVERY_CACHE_TTL_MS) {
-          if (target.accountCatalog) target.cfg.models = Object.keys(saved.provider.models);
+          if (target.accountCatalog)
+            target.cfg.models = accountModelIds(target.cfg, Object.keys(saved.provider.models));
           const merge = discoveryOverlay(target, saved.provider, saved.fetchedAt);
           registry.mergeOverlay(merge.payload, merge.options);
           return;
@@ -125,7 +127,7 @@ export async function discoverAndMergeWebuiProviders(opts: {
       if (target.isCurrent && !target.isCurrent()) return;
       const { cacheKey } = target;
       if (provider) {
-        if (accountCatalog) cfg.models = Object.keys(provider.models);
+        if (accountCatalog) cfg.models = accountModelIds(cfg, Object.keys(provider.models));
         const fetchedAt = new Date().toISOString();
         cache[cacheKey] = { fetchedAt, provider };
         pruneDiscoveryCache(cache, target);
@@ -150,7 +152,7 @@ export async function discoverAndMergeWebuiProviders(opts: {
           cacheDirty = true;
         }
         if (pruneDiscoveryCache(cache, target)) cacheDirty = true;
-        if (accountCatalog) cfg.models = Object.keys(cached.provider.models);
+        if (accountCatalog) cfg.models = accountModelIds(cfg, Object.keys(cached.provider.models));
         const merge = discoveryOverlay(target, cached.provider, cached.fetchedAt);
         registry.mergeOverlay(merge.payload, merge.options);
         // Match CLI boot: a usable cached catalog does not need a warning.
@@ -161,7 +163,7 @@ export async function discoverAndMergeWebuiProviders(opts: {
         );
       } else {
         if (accountCatalog) {
-          cfg.models = [];
+          cfg.models = accountModelIds(cfg, []);
           const merge = discoveryOverlay(target, {
             id,
             name: id,

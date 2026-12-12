@@ -45,6 +45,53 @@ async function snapshotPaths(id: string): Promise<string[]> {
     .flatMap((e) => e.files.map((f) => f.path));
 }
 
+it.each(['dedicated', 'interleaved'])(
+  'isolates %s worker messages across a real writer restart',
+  async (mode) => {
+    const parent = await store.create({ id: 'owner', model: 'm', provider: 'p' });
+    const worker =
+      mode === 'dedicated'
+        ? withParentFileSnapshots(
+            await store.create({ id: 'worker', model: 'm', provider: 'p' }),
+            parent,
+          )
+        : createParentSubagentSessionWriter(parent, 'worker');
+    const ts = new Date().toISOString();
+    await parent.append({
+      type: 'message_appended',
+      ts,
+      version: 1,
+      message: { role: 'user', content: 'main' },
+    });
+    await worker.appendBatch([
+      {
+        type: 'messages_replaced',
+        ts,
+        version: 1,
+        messages: [{ role: 'user', content: 'private' }],
+      },
+      {
+        type: 'message_appended',
+        ts,
+        version: 1,
+        message: { role: 'assistant', content: 'child response' },
+      },
+    ]);
+    await worker.close();
+    await parent.close();
+    const fresh = new DefaultSessionStore({ dir: tmp });
+    const resumed = await fresh.resume('owner');
+    await resumed.writer.close();
+    expect(resumed.data.messages.map((m) => m.content)).toEqual(['main']);
+    if (mode === 'dedicated')
+      expect((await fresh.load('worker')).messages.map((m) => m.content)).toEqual([
+        'private',
+        'child response',
+      ]);
+    else expect(resumed.data.events.filter((e) => e.agentId === 'worker')).toHaveLength(2);
+  },
+);
+
 describe('subagent session writers — rewind evidence', () => {
   it('files the proxy shim`s changes against the parent prompt index', async () => {
     const parent = await store.create({ id: 'leader', model: 'm', provider: 'p' });

@@ -206,25 +206,40 @@ export function inspectAcpRuntime(
   agentId: string,
   values: AcpRuntimeValues = {},
   live: AcpLiveCatalog = readCachedAcpRegistry()?.byId ?? {},
+  options: InspectOptions = {},
+): Promise<AcpRuntimeOptionsResult> {
+  const invalid = acpRuntimeValuesError(values);
+  if (invalid) return Promise.reject(new Error(invalid));
+  if (
+    config.disabledProviders?.includes('acp') ||
+    !installedAcpAgents(config.acp, undefined, live).includes(canonicalAcpAgentId(agentId))
+  )
+    return Promise.reject(new Error('ACP agent is not enabled in the installed agent list'));
+  return inspectInstalledRuntime(config, projectRoot, agentId, values, live, options);
+}
+
+interface InspectOptions {
+  skipUnavailable?: boolean;
+  bypassCache?: boolean;
+  timeoutMs?: number;
+  enableCacheInTests?: boolean;
+}
+
+// Only called with an already verified inventory entry. Warmup checks the catalog
+// once, not again for each worker, cache hit and stale-while-revalidate refresh.
+function inspectInstalledRuntime(
+  config: Config,
+  projectRoot: string,
+  agentId: string,
+  values: AcpRuntimeValues,
+  live: AcpLiveCatalog,
   {
     skipUnavailable = false,
     bypassCache = false,
     timeoutMs = 45_000,
     enableCacheInTests = false,
-  }: {
-    skipUnavailable?: boolean;
-    bypassCache?: boolean;
-    timeoutMs?: number;
-    enableCacheInTests?: boolean;
-  } = {},
+  }: InspectOptions,
 ): Promise<AcpRuntimeOptionsResult> {
-  const invalid = acpRuntimeValuesError(values);
-  if (invalid) return Promise.reject(new Error(invalid));
-  if (
-    !installedAcpAgents(config.acp, undefined, live).includes(canonicalAcpAgentId(agentId)) ||
-    config.disabledProviders?.includes('acp')
-  )
-    return Promise.reject(new Error('ACP agent is not enabled in the installed agent list'));
   const cmd = resolveAcpAgentCommand(agentId, config.acp?.agents, live);
   if (!cmd) return Promise.reject(new Error(`Unknown ACP agent: ${agentId}`));
   const desiredValues =
@@ -240,7 +255,7 @@ export function inspectAcpRuntime(
   if (cached) {
     // Stale-while-revalidate: return cached options immediately and refresh quietly in background.
     if (cached.stale && !pending.has(key) && active < 3) {
-      void inspectAcpRuntime(config, projectRoot, agentId, values, live, {
+      void inspectInstalledRuntime(config, projectRoot, agentId, values, live, {
         skipUnavailable,
         bypassCache: true,
         timeoutMs: 25_000,
@@ -404,7 +419,7 @@ export async function warmInstalledAcpRuntimes(
         const agentId = ordered[cursor++];
         if (!agentId) continue;
         try {
-          await inspectAcpRuntime(config, projectRoot, agentId, {}, live, {
+          await inspectInstalledRuntime(config, projectRoot, agentId, {}, live, {
             skipUnavailable: true,
             timeoutMs: 45_000,
           });

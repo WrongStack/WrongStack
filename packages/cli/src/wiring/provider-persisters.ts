@@ -2,6 +2,7 @@ import type { Config, Logger, SecretVault } from '@wrongstack/contracts/types';
 import type { WstackPaths } from '@wrongstack/core/utils';
 import { startHqVaultBackgroundSync } from '@wrongstack/hq';
 import {
+  accountModelIds,
   applyProviderOAuthRefresh,
   createSubscriptionRefreshTransaction,
   matchesActiveProviderCredential,
@@ -99,7 +100,10 @@ export function installProviderPersisters(args: {
       const p = all[providerId];
       if (!p) return;
       if (source && !matchesActiveProviderCredential(p, source)) return;
-      const live = models.map((m) => m.id);
+      const live = accountModelIds(
+        p,
+        models.map((m) => m.id),
+      );
       // Order matters — the picker shows this list in order, and the backend
       // returns it newest-first. Skip the write when nothing moved so a
       // five-minute catalog re-read does not rewrite config on a timer.

@@ -129,7 +129,7 @@ export async function createAgentServices(input: AgentServicesInput): Promise<Ag
     memoryStore,
     logger,
     events,
-    getSessionId: () => input.sessionGetter().id,
+    getSessionId: () => context.activeRunSessionId ?? input.sessionGetter().id,
     projectRoot,
     // Assigned once the agent exists (its provider chain wraps the calls).
     getLlmCall: () => memoryCuratorLlm,

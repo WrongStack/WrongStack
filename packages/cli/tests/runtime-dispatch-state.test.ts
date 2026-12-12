@@ -125,7 +125,10 @@ describe('prepareRuntimeDispatch', () => {
         getSessionId: expect.any(Function),
       }),
     );
-    expect(mocks.setupSage.mock.calls[0]?.[0].getSessionId()).toBe('session-1');
+    const sageSession = mocks.setupSage.mock.calls[0]?.[0].getSessionId;
+    expect(sageSession()).toBe('session-1');
+    Object.assign(state.input.agent.ctx, { activeRunSessionId: 'running' });
+    expect(sageSession()).toBe('running');
     expect(mocks.setupCodebaseIndexing).toHaveBeenCalledWith(
       expect.objectContaining({ projectRoot: 'C:/repo' }),
     );

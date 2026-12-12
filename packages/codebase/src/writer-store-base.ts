@@ -76,15 +76,24 @@ export abstract class IndexStoreBase {
     fs.mkdirSync(this.indexDir, { recursive: true });
     const Database = loadDatabaseSync();
     this.db = new Database(path.join(this.indexDir, DB_FILE));
-    if (isWrongIndexWriteBlocked(this.indexDir)) {
-      const { ftsAvailable, vectorsAvailable } = openOwnedIndexQueryOnly(this.db);
-      this.ftsAvailable = ftsAvailable;
-      this.vectorsAvailable = vectorsAvailable;
-      this.ownedExternally = true;
-      return;
+    try {
+      if (isWrongIndexWriteBlocked(this.indexDir)) {
+        const { ftsAvailable, vectorsAvailable } = openOwnedIndexQueryOnly(this.db);
+        this.ftsAvailable = ftsAvailable;
+        this.vectorsAvailable = vectorsAvailable;
+        this.ownedExternally = true;
+        return;
+      }
+      applyIndexStorePragmas(this.db);
+      this.initSchema();
+    } catch (err) {
+      try {
+        this.db.close();
+      } catch {
+        /* ignore close errors while propagating constructor failure */
+      }
+      throw err;
     }
-    applyIndexStorePragmas(this.db);
-    this.initSchema();
   }
 
   /** Opened query-only because the WrongIndex service owns this index. */
