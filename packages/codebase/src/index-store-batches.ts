@@ -90,6 +90,7 @@ export function replaceEmptyFile(host: IndexStoreBatchesHost, meta: FileMeta): v
     host
       .stmt('DELETE FROM symbol_rank WHERE symbol_id IN (SELECT id FROM symbols WHERE file = ?)')
       .run(meta.file);
+    host.stmt('DELETE FROM file_rank WHERE file = ?').run(meta.file);
     const deletedChanges = Number(
       host.stmt('DELETE FROM symbols WHERE file = ?').run(meta.file).changes,
     );

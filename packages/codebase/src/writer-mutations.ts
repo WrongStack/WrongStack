@@ -284,6 +284,10 @@ export function replaceEmptyFileWithStatement(
   stmtFn('DELETE FROM refs WHERE from_id IN (SELECT id FROM symbols WHERE file = ?)').run(
     meta.file,
   );
+  stmtFn('DELETE FROM symbol_rank WHERE symbol_id IN (SELECT id FROM symbols WHERE file = ?)').run(
+    meta.file,
+  );
+  stmtFn('DELETE FROM file_rank WHERE file = ?').run(meta.file);
   stmtFn('DELETE FROM symbols WHERE file = ?').run(meta.file);
   stmtFn(
     `INSERT INTO files(file, lang, mtime_ms, content_hash, symbol_count, last_indexed, git_blob)
