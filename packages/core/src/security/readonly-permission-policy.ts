@@ -85,6 +85,11 @@ export function toolMutates(tool: Tool): boolean {
 /** Local alias kept for readability at the call sites below. */
 const hasMutationCapability = toolMutates;
 
+function isReportWriteTool(tool: Tool): boolean {
+  const mutCaps = (tool.capabilities ?? []).filter((c) => MUTATION_CAPABILITIES.has(c));
+  return mutCaps.length > 0 && mutCaps.every((c) => c === ToolCapabilities.FS_WRITE);
+}
+
 /**
  * Check whether a tool input targets a `.md` file under `.temp_files/`.
  * Both the `write` and `edit` tools use `input.path` as the target path.
@@ -166,8 +171,8 @@ export class ReadOnlyPermissionPolicy implements PermissionPolicy {
       return this.inner.evaluate(tool, input, ctx);
     }
 
-    // Exception: writing .md reports to .temp_files/ is allowed.
-    if (isAllowedReportFile(input, this.projectRoot)) {
+    // Exception: writing .md reports to .temp_files/ is allowed only for pure FS_WRITE tools.
+    if (isReportWriteTool(tool) && isAllowedReportFile(input, this.projectRoot)) {
       return this.inner.evaluate(tool, input, ctx);
     }
 
@@ -237,7 +242,10 @@ export class ReadOnlyPermissionPolicy implements PermissionPolicy {
 
     // For read-only tools, show the inner policy's explain trace.
     // For denied tools, produce a synthetic trace with the readonly_mode step.
-    if (!hasMutationCapability(tool) || isAllowedReportFile(input, this.projectRoot)) {
+    if (
+      !hasMutationCapability(tool) ||
+      (isReportWriteTool(tool) && isAllowedReportFile(input, this.projectRoot))
+    ) {
       if (this.inner.explain) return this.inner.explain(tool, input, ctx);
       const decision = await this.evaluate(tool, input, ctx);
       return {
