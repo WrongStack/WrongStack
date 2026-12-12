@@ -80,6 +80,26 @@ beforeEach(() => {
   h.mcpRegistry.forget.mockReturnValue(undefined);
 });
 
+it('lists and controls a live-only server without creating a config entry', async () => {
+  const name = 'agora-mesh';
+  const live = { name, state: 'connected', toolCount: 3 };
+  h.mcpRegistry.list.mockReturnValue([live]);
+  const run = (args: string) => {
+    const parsed = parseMcpArgs(args);
+    if (!parsed) throw new Error(`Invalid MCP args: ${args}`);
+    return runMcpManagementCommand(parsed, deps());
+  };
+  const list = await run('list');
+  expect(list).toContain('Session only');
+  expect(list).toMatch(/agora-mesh.*connected.*3 tools/);
+  await run(`disable ${name}`);
+  expect(h.mcpRegistry.stop).toHaveBeenCalledWith(name);
+  live.state = 'disconnected';
+  await run(`enable ${name}`);
+  expect(h.mcpRegistry.restart).toHaveBeenCalledWith(name);
+  expect(h.updateJsonObjectFile).not.toHaveBeenCalled();
+});
+
 describe('parseMcpArgs', () => {
   it('maps empty/list to list and parses subcommands with names and flags', () => {
     expect(parseMcpArgs('')).toEqual({ action: 'list', name: '' });

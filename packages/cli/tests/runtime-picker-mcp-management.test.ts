@@ -16,7 +16,7 @@ async function harness() {
   let config = { mcpServers: {}, unrelated: 'keep' } as unknown as Config;
   await writeFile(configPath, JSON.stringify(config));
   const registry = {
-    list: () => [],
+    list: vi.fn<() => { name: string; state: string; toolCount: number }[]>(() => []),
     markDisabled: vi.fn(),
     stop: vi.fn(),
     forget: vi.fn(),
@@ -40,6 +40,53 @@ async function harness() {
 }
 
 describe('TUI MCP operations against the active profile', () => {
+  it('reports a failed session start with refreshed items', async () => {
+    const { deps, registry } = await harness();
+    const name = 'agora-mesh';
+    registry.list.mockReturnValue([{ name, state: 'disconnected', toolCount: 0 }]);
+    registry.restart.mockRejectedValueOnce(new Error('start failed'));
+    await expect(deps.onMcpToggle?.(name)).resolves.toMatchObject({
+      error: 'start failed',
+      items: [{ name, sessionOnly: true }],
+    });
+  });
+
+  it('keeps session servers visible through refresh, stop and restart without persisting them', async () => {
+    const { deps, registry, read } = await harness();
+    const name = 'agora-mesh';
+    const live = { name, state: 'connected', toolCount: 3 };
+    registry.list.mockReturnValue([live]);
+    const session = expect.objectContaining({
+      name,
+      sessionOnly: true,
+      status: 'connected',
+      toolCount: 3,
+    });
+    expect(deps.getMcpServers?.()).toEqual([session]);
+    expect((await deps.onMcpRestart?.(name))?.items).toEqual([session]);
+    registry.stop.mockImplementation(() => {
+      live.state = 'disconnected';
+    });
+    registry.restart.mockImplementation(() => {
+      live.state = 'connected';
+    });
+    expect((await deps.onMcpToggle?.(name))?.items).toMatchObject([
+      { name, status: 'disconnected' },
+    ]);
+    expect(registry.stop).toHaveBeenCalledWith(name);
+    expect((await deps.onMcpToggle?.(name))?.items).toEqual([session]);
+    expect(registry.restart).toHaveBeenCalledTimes(2);
+    expect(registry.restart).toHaveBeenLastCalledWith(name);
+    const server = { name, transport: 'stdio', command: 'node' };
+    for (const action of ['add', 'edit', 'remove'] as const) {
+      expect((await deps.onMcpManage?.(action, server))?.error).toContain('Session only');
+    }
+    expect((await read()).mcpServers).toEqual({});
+    const added = await deps.onMcpManage?.('add', { ...server, name: 'saved' });
+    expect(added?.items).toEqual([expect.objectContaining({ name: 'saved' }), session]);
+    expect(Object.keys((await read()).mcpServers)).toEqual(['saved']);
+  });
+
   it('adds, edits and removes a custom server, preserving unrelated and credential settings', async () => {
     const { deps, registry, configPath, read } = await harness();
     const server = {

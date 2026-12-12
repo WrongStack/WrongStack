@@ -158,6 +158,29 @@ describe('createMcpControlTool', () => {
     expect(result).toContain('connected');
   });
 
+  it.each(['agora-mesh', 'filesystem'])(
+    'controls live-only %s without importing a preset',
+    async (server) => {
+      const live = { name: server, state: 'connected', toolCount: 2, enabled: true };
+      registry = fakeRegistry({ describe: () => [live], list: () => [live] });
+      tool = createMcpControlTool({ getConfig, configPath, registry });
+      const run = (action: string) =>
+        tool.execute({ action, server }, undefined as never, {
+          signal: new AbortController().signal,
+        });
+      await run('restart');
+      expect(registry.restart).toHaveBeenCalledWith(server);
+      await run('disable');
+      expect(registry.stop).toHaveBeenCalledWith(server);
+      live.state = 'disconnected';
+      await run('enable');
+      expect(registry.restart).toHaveBeenCalledTimes(2);
+      expect(registry.restart).toHaveBeenLastCalledWith(server);
+      expect(registry.start).not.toHaveBeenCalled();
+      expect(await fs.readdir(tmp)).toEqual([]);
+    },
+  );
+
   it('list and search: show a running server that has no config entry', async () => {
     // Started for this run only (`--mcp-config`): live in the registry, absent
     // from config. It used to be invisible, so in token-saving mode its tools

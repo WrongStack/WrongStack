@@ -119,6 +119,12 @@ describe('--mcp-config tool visibility', () => {
       expect.arrayContaining(['mcp__agora__workspace_status', 'mcp__agora__agents_list']),
     );
 
+    await registry.stop('agora');
+    await registry.restart('agora');
+    expect(toolRegistry.listForProvider().map((t) => t.name)).toEqual(
+      expect.arrayContaining(['mcp__agora__workspace_status', 'mcp__agora__agents_list']),
+    );
+
     const quickCtx = {
       meta: { systemPromptVariant: 'quick' },
       projectRoot: dir,

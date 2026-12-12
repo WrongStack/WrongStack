@@ -172,11 +172,29 @@ async function mcpControlDispatch(
     case 'tools':
       return renderTools(need('tools'), deps);
     case 'enable':
-      return runEnable(need('enable'), deps);
     case 'disable':
-      return runDisable(need('disable'), deps);
-    case 'restart':
-      return runRestart(need('restart'), deps);
+    case 'restart': {
+      const name = need(action);
+      // Preserve the registered launch settings even for same-named presets.
+      // Disabled config records in describe() have no restartable slot.
+      if (!Object.hasOwn(deps.getConfig().mcpServers ?? {}, name)) {
+        const live = deps.registry.describe().find((s) => s.name === name && s.enabled);
+        if (live) {
+          if (action === 'disable') {
+            await deps.registry.stop(name);
+            return 'Disabled for this run only: ' + name;
+          }
+          if (action === 'enable' && (live.state === 'connected' || live.state === 'dormant')) {
+            return 'Server ' + name + ' is already running (this run only).';
+          }
+          await deps.registry.restart(name);
+          return (action === 'enable' ? 'Enabled' : 'Restarted') + ' for this run only: ' + name;
+        }
+      }
+      if (action === 'enable') return runEnable(name, deps);
+      if (action === 'disable') return runDisable(name, deps);
+      return runRestart(name, deps);
+    }
     case 'activate':
       return runActivate(need('activate'), deps);
     case 'deactivate':
@@ -227,7 +245,8 @@ async function renderSearch(query: string, deps: McpControlDispatchDeps): Promis
   const all = permittedServers(allServers(), deps.allowServer);
   const q = query.toLowerCase();
 
-  const configuredNames = new Set(Object.keys(configured));
+  const live = deps.registry.describe();
+  const configuredNames = new Set([...Object.keys(configured), ...live.map((s) => s.name)]);
 
   // Match against configured servers first, then remaining presets
   const configuredEntries = Object.entries(configured).filter(
@@ -242,7 +261,7 @@ async function renderSearch(query: string, deps: McpControlDispatchDeps): Promis
         name.toLowerCase().includes(q) || (cfg.description ?? '').toLowerCase().includes(q),
     );
 
-  const runOnly = runOnlyServers(deps.registry.describe(), configured).filter(
+  const runOnly = runOnlyServers(live, configured).filter(
     (s) => (deps.allowServer?.(s.name) ?? true) && s.name.toLowerCase().includes(q),
   );
 

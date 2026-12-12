@@ -411,6 +411,13 @@ export function tryToolsSettingsPickerKeys(
     if (mode) {
       const item = mode === 'add' ? undefined : state.mcpPicker.items[state.mcpPicker.selected];
       if (mode !== 'add' && !item) return true;
+      if (item?.sessionOnly) {
+        dispatch({
+          type: 'mcpPickerHint',
+          text: 'Session only: change the launch configuration instead.',
+        });
+        return true;
+      }
       dispatch({
         type: 'mcpPickerEditor',
         editor: {

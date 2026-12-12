@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRuntimePickerDeps } from '../src/wiring/runtime-picker-deps.js';
 
 const mcpMocks = vi.hoisted(() => ({
-  listMcp: vi.fn(),
   enableMcp: vi.fn(),
   disableMcp: vi.fn(),
 }));
@@ -12,7 +11,6 @@ vi.mock('@wrongstack/mcp', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@wrongstack/mcp')>();
   return {
     ...actual,
-    listMcp: mcpMocks.listMcp,
     enableMcp: mcpMocks.enableMcp,
     disableMcp: mcpMocks.disableMcp,
   };
@@ -99,18 +97,8 @@ describe('createRuntimePickerDeps', () => {
 
   it('enables, disables, and restarts MCP servers with refreshed items', async () => {
     const { result, liveServers } = harness({} as Config);
+    result.getConfig().mcpServers = { live: { name: 'live', transport: 'stdio', enabled: true } };
     const deps = createRuntimePickerDeps(result as never);
-    mcpMocks.listMcp.mockResolvedValue([
-      {
-        name: 'live',
-        enabled: true,
-        status: 'connected',
-        transport: 'stdio',
-        description: 'server',
-        tools: ['one'],
-        lazy: false,
-      },
-    ]);
     mcpMocks.disableMcp.mockResolvedValue({ ok: true, server: { status: 'connected' } });
 
     await expect(deps.onMcpToggle?.('live')).resolves.toMatchObject({

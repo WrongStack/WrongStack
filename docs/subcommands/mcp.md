@@ -29,6 +29,12 @@ Servers are started automatically when WrongStack boots (REPL/TUI mode).
 
 ## Slash commands (`/mcp`) — REPL/TUI only
 
+Servers supplied by `--mcp-config` without a saved entry appear as **Session only**.
+Use Enter to stop or start one, or `r` to restart it. The same operations work with
+`/mcp disable`, `/mcp enable`, `/mcp restart` and `mcp_control`. They reuse the original
+launch settings without writing them to your profile. Edit or remove these servers
+in the launch configuration instead.
+
 | Usage | Effect |
 |---|---|
 | `/mcp` | List available and configured servers |

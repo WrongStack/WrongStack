@@ -221,6 +221,7 @@ export interface HelpEntry {
 }
 
 export interface McpPickerItem {
+  sessionOnly?: boolean;
   name: string;
   enabled: boolean;
   status: string;

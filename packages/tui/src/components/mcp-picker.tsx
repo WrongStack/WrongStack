@@ -3,20 +3,9 @@ import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
 import { Box, Text } from '../ink.js';
 import { displayWidth } from '../terminal-width.js';
-import type { McpPickerEditor } from '../ui-contracts.js';
+import type { McpPickerEditor, McpPickerItem } from '../ui-contracts.js';
 
-export interface McpPickerItem {
-  name: string;
-  enabled: boolean;
-  status: string;
-  transport: string;
-  description?: string | undefined;
-  toolCount: number;
-  lazy?: boolean | undefined;
-  command?: string | undefined;
-  url?: string | undefined;
-  args?: string[] | undefined;
-}
+export type { McpPickerItem } from '../ui-contracts.js';
 
 interface McpPickerProps {
   maxRows?: number | undefined;
@@ -74,14 +63,20 @@ export function McpPicker({
   // Round border (2) + paddingX (2). The long hint truncates away "Esc" on a
   // 40- or 52-column terminal, so step down until the exit key still fits.
   const hintColumns = Math.max(1, (columns ?? size.columns) - 4);
-  const subheaderText =
-    [
-      '↑/↓ select · a add · e edit · d remove · Enter toggle · r restart · Esc close',
-      'a add · e edit · d del · Enter on/off · r restart · Esc',
-      'a add · e edit · Enter · r · Esc',
-      'a/e · Enter · Esc',
-      'Esc',
-    ].find((text) => displayWidth(text) <= hintColumns) ?? 'Esc';
+  const hints = items[selected]?.sessionOnly
+    ? [
+        '↑/↓ select · a add · Enter start/stop · r restart · Esc close',
+        'Enter start/stop · r restart · Esc',
+        'Enter · r · Esc',
+      ]
+    : [
+        '↑/↓ select · a add · e edit · d remove · Enter toggle · r restart · Esc close',
+        'a add · e edit · d del · Enter on/off · r restart · Esc',
+        'a add · e edit · Enter · r · Esc',
+        'a/e · Enter · Esc',
+        'Esc',
+      ];
+  const subheaderText = hints.find((text) => displayWidth(text) <= hintColumns) ?? 'Esc';
 
   if (editor) {
     const fields = [
@@ -161,7 +156,7 @@ export function McpPicker({
                   {marker} {statusBadge(item.status, item.enabled)}{' '}
                   <Text bold>{item.name.padEnd(18)}</Text>
                   <Text dimColor>
-                    {item.transport.padEnd(14)}
+                    {(item.sessionOnly ? 'Session only' : item.transport).padEnd(14)}
                     {item.toolCount > 0 ? `${item.toolCount} tools` : ''}
                     {item.lazy ? ' lazy' : ''}
                   </Text>

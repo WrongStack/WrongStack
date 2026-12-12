@@ -11,7 +11,12 @@ import { allServers } from '@wrongstack/core/infrastructure';
 import type { ToolRegistry } from '@wrongstack/core/registry';
 import { readJsonObjectFile } from '@wrongstack/core/utils';
 import type { MCPRegistry } from '@wrongstack/mcp';
-import type { PickerDeps, PluginPickerItem, ToolPickerItem } from '../execute-deps.js';
+import type {
+  McpPickerItem,
+  PickerDeps,
+  PluginPickerItem,
+  ToolPickerItem,
+} from '../execute-deps.js';
 import { patchConfig } from '../utils.js';
 
 interface RuntimePickerDepsInput {
@@ -45,73 +50,70 @@ export function createRuntimePickerDeps(input: RuntimePickerDepsInput): PickerDe
       );
     }
   };
-  const listMcpItems = async () => {
-    const { listMcp } = await import('@wrongstack/mcp');
-    const items = await listMcp({
-      configPath: input.profileConfigPath,
-      registry: input.mcpRegistry,
-      presets: allServers(),
+  // Use the same projection on open and after every action. Live slots have
+  // no editable launch details in the profile, but survive stop for restart.
+  const getMcpServers = (): McpPickerItem[] => {
+    const servers = input.getConfig().mcpServers ?? {};
+    const liveMap = new Map(input.mcpRegistry.list().map((server) => [server.name, server]));
+    const items: McpPickerItem[] = Object.entries(servers).map(([name, config]) => {
+      const live = liveMap.get(name);
+      liveMap.delete(name);
+      return {
+        name,
+        enabled: config.enabled !== false,
+        status: live?.state ?? 'stopped',
+        transport: config.transport ?? 'stdio',
+        description: config.description,
+        toolCount: live?.toolCount ?? 0,
+        lazy: config.lazy,
+        command: config.command,
+        url: config.url,
+        args: config.args,
+      };
     });
-    return items.map((server) => ({
-      name: server.name,
-      enabled: server.enabled,
-      status: server.status,
-      transport: server.transport,
-      description: server.description,
-      toolCount: server.tools.length,
-      lazy: server.lazy,
-      command: server.command,
-      url: server.url,
-      args: server.args,
-    }));
+    for (const { name, state, toolCount } of liveMap.values()) {
+      items.push({
+        name,
+        sessionOnly: true,
+        enabled: state !== 'disconnected' && state !== 'idle',
+        status: state,
+        transport: '',
+        toolCount,
+      });
+    }
+    return items;
   };
 
   return {
     getPluginItems: input.getPluginItems,
     onPluginToggle: input.togglePlugin,
-    getMcpServers: () => {
-      const servers = (input.getConfig().mcpServers ?? {}) as Record<
-        string,
-        {
-          name: string;
-          transport: string;
-          enabled?: boolean;
-          description?: string;
-          lazy?: boolean;
-          command?: string;
-          url?: string;
-          args?: string[];
-        }
-      >;
-      const liveMap = new Map(input.mcpRegistry.list().map((server) => [server.name, server]));
-      return Object.entries(servers).map(([name, config]) => {
-        const live = liveMap.get(name);
-        return {
-          name,
-          enabled: config.enabled !== false,
-          status: live ? live.state : 'stopped',
-          transport: config.transport ?? 'stdio',
-          description: config.description,
-          toolCount: live?.toolCount ?? 0,
-          lazy: config.lazy,
-          command: config.command,
-          url: config.url,
-          args: config.args,
-        };
-      });
-    },
+    getMcpServers,
     onMcpToggle: async (name) => {
+      const selected = getMcpServers().find((item) => item.name === name);
+      if (selected?.sessionOnly) {
+        try {
+          if (selected.enabled) await input.mcpRegistry.stop(name);
+          else await input.mcpRegistry.restart(name);
+          return {
+            items: getMcpServers(),
+            message: (selected.enabled ? 'Stopped ' : 'Started ') + name,
+          };
+        } catch (error) {
+          return {
+            items: getMcpServers(),
+            error: error instanceof Error ? error.message : String(error),
+          };
+        }
+      }
       const { enableMcp, disableMcp } = await import('@wrongstack/mcp');
       const deps = {
         configPath: input.profileConfigPath,
         registry: input.mcpRegistry,
         presets: allServers(),
       };
-      const live = input.mcpRegistry.list().find((server) => server.name === name);
-      const configured = input.getConfig().mcpServers?.[name];
-      const isCurrentlyEnabled = configured
-        ? configured.enabled !== false
-        : live !== undefined && live.state !== 'idle';
+      const servers = input.getConfig().mcpServers ?? {};
+      const configured = Object.hasOwn(servers, name) ? servers[name] : undefined;
+      const isCurrentlyEnabled = configured && configured.enabled !== false;
       const result = isCurrentlyEnabled
         ? await disableMcp(name, deps)
         : await enableMcp(name, deps);
@@ -127,7 +129,7 @@ export function createRuntimePickerDeps(input: RuntimePickerDepsInput): PickerDe
       }
       await syncMcpConfig();
       return {
-        items: await listMcpItems(),
+        items: getMcpServers(),
         message: result.ok
           ? result.server
             ? `${result.server.status === 'connected' ? '●' : '○'} ${name}`
@@ -141,18 +143,24 @@ export function createRuntimePickerDeps(input: RuntimePickerDepsInput): PickerDe
         await input.mcpRegistry.restart(name);
       } catch (error) {
         return {
-          items: await listMcpItems(),
+          items: getMcpServers(),
           message: undefined,
           error: error instanceof Error ? error.message : String(error),
         };
       }
       return {
-        items: await listMcpItems(),
+        items: getMcpServers(),
         message: `Restarted "${name}".`,
         error: undefined,
       };
     },
     onMcpManage: async (action, server) => {
+      if (getMcpServers().some((item) => item.name === server.name && item.sessionOnly)) {
+        return {
+          items: getMcpServers(),
+          error: 'Session only: change the launch configuration instead.',
+        };
+      }
       const { addMcp, updateMcp, removeMcp } = await import('@wrongstack/mcp');
       const deps = {
         configPath: input.profileConfigPath,
@@ -173,7 +181,7 @@ export function createRuntimePickerDeps(input: RuntimePickerDepsInput): PickerDe
       // Refresh the in-memory projection from disk in either case.
       await syncMcpConfig();
       return {
-        items: await listMcpItems(),
+        items: getMcpServers(),
         message: result.ok ? result.message : undefined,
         error: result.ok ? result.registryError : result.message,
       };

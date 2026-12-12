@@ -50,6 +50,23 @@ export interface MCPStartOptions {
   exposeToProvider?: boolean | undefined;
 }
 
+function restoreLaunchVisibility(
+  host: RegistryServerLifecycleHost,
+  slot: ServerSlot,
+  generation: number | undefined,
+): void {
+  if (
+    !slot.launchVisibility ||
+    host.servers.get(slot.cfg.name) !== slot ||
+    slot.startupGeneration !== generation
+  )
+    return;
+  activateServer(host, slot.cfg.name);
+  if (slot.launchVisibility === 'provider' && slot.toolNames.length > 0) {
+    host.toolRegistry.exposeToProvider?.(slot.toolNames);
+  }
+}
+
 export async function start(
   host: RegistryServerLifecycleHost,
   cfg: MCPServerConfig,
@@ -87,6 +104,11 @@ export async function start(
   const lazy = !!cfg.lazy && !!host.cacheDir;
   const slot: ServerSlot = {
     cfg,
+    launchVisibility: options?.activate
+      ? options.exposeToProvider
+        ? 'provider'
+        : 'activate'
+      : undefined,
     state: 'idle',
     toolNames: [],
     lazyTools: [],
@@ -101,15 +123,7 @@ export async function start(
   host.servers.set(cfg.name, slot);
   const generation = slot.startupGeneration;
   const startup = (lazy ? host.startLazy(slot) : host.singleFlightConnect(slot)).then(() => {
-    if (!options?.activate) return;
-    if (host.servers.get(cfg.name) !== slot || slot.startupGeneration !== generation) return;
-    activateServer(host, cfg.name);
-    if (options.exposeToProvider && typeof host.toolRegistry.exposeToProvider === 'function') {
-      const current = host.servers.get(cfg.name);
-      if (current && current.toolNames.length > 0) {
-        host.toolRegistry.exposeToProvider(current.toolNames);
-      }
-    }
+    restoreLaunchVisibility(host, slot, generation);
   });
   const settled = startup.then(
     () => {},
@@ -345,6 +359,7 @@ export async function restart(
   await host.stop(name);
   if (host.servers.get(name) !== slot || slot.startupGeneration !== expectedGeneration) return;
   if (nextCfg) {
+    slot.launchVisibility = undefined;
     slot.cfg = nextCfg;
     slot.lazy = !!nextCfg.lazy && !!host.cacheDir;
     slot.discoveredTools = undefined;
@@ -356,4 +371,5 @@ export async function restart(
   } else {
     await host.singleFlightConnect(slot);
   }
+  restoreLaunchVisibility(host, slot, expectedGeneration);
 }

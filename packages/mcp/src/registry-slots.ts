@@ -8,6 +8,8 @@ import type { MCPPrompt, MCPResource, MCPResourceTemplate, MCPServerMetadata } f
 
 export interface ServerSlot {
   cfg: MCPServerConfig;
+  /** Restore explicit launch visibility when restarting the same server. */
+  launchVisibility?: 'activate' | 'provider' | undefined;
   client?: MCPClient | undefined;
   state: ConnectionState;
   /** Tools currently registered in toolRegistry (empty in lazy mode). */

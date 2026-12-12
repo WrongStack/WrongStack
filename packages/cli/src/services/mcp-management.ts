@@ -65,6 +65,23 @@ export async function runMcpManagementCommand(
     ? diskConfig.mcpServers
     : (config.mcpServers ?? {});
 
+  // A stopped session server retains its registry slot and launch settings.
+  const { name, action } = parsed;
+  if (action !== 'list' && action !== 'restart' && !Object.hasOwn(configured, name)) {
+    const live = mcpRegistry.list().find((server) => server.name === name);
+    if (live) {
+      if (action === 'disable') {
+        await mcpRegistry.stop(name);
+        return 'Stopped session server: ' + name;
+      }
+      if (action === 'enable') {
+        if (live.state !== 'connected' && live.state !== 'dormant') await mcpRegistry.restart(name);
+        return 'Enabled session server: ' + name;
+      }
+      return 'Session only: change the launch configuration instead.';
+    }
+  }
+
   switch (parsed.action) {
     case 'list':
       return renderList(configured, mcpRegistry, allServerPresets);
@@ -158,7 +175,17 @@ function renderList(
     lines.push('');
   }
 
-  const unconfigured = Object.entries(all).filter(([n]) => !configuredNames.has(n));
+  const sessionOnly = liveStatus.filter(({ name }) => !configuredNames.has(name));
+  if (sessionOnly.length) {
+    lines.push(color.bold('Session only:'));
+    for (const { name, state, toolCount } of sessionOnly) {
+      lines.push(`  ${color.bold(name)}  ${stateBadge(state)} (${toolCount} tools)`);
+    }
+    lines.push('');
+  }
+  const unconfigured = Object.entries(all).filter(
+    ([n]) => !configuredNames.has(n) && !liveMap.has(n),
+  );
   lines.push(color.bold('Available presets (run `/mcp add <name> --enable` to enable):'));
   if (unconfigured.length === 0) {
     lines.push(`  ${color.dim('All presets are already configured.')}`);

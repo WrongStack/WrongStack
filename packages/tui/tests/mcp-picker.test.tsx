@@ -28,6 +28,20 @@ describe('McpPicker', () => {
     view.unmount();
   });
 
+  it('labels session-only servers and offers lifecycle actions instead of editing', () => {
+    const view = render(
+      React.createElement(McpPicker, {
+        items: [makeItem({ name: 'agora-mesh', sessionOnly: true })],
+        selected: 0,
+      }),
+    );
+    const frame = view.lastFrame() ?? '';
+    expect(frame).toMatch(/connected.*agora-mesh.*Session only.*5 tools/);
+    expect(frame).toContain('restart');
+    expect(frame).not.toContain('edit');
+    view.unmount();
+  });
+
   it('renders empty state when no items and not busy', () => {
     const view = render(
       React.createElement(McpPicker, {
