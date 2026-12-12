@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T19:02:00.154Z",
+  "generatedAt": "2026-12-12T20:38:59.630Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6990,
-    "testFiles": 6974,
-    "sourceLines": 1448664,
+    "testFiles": 6975,
+    "sourceLines": 1448668,
     "workspaceEdges": 274,
     "moduleEdges": 20700,
     "nonCommandSlashImports": 0,
@@ -633,7 +633,7 @@
       "name": "@wrongstack/loom",
       "dir": "packages/loom",
       "sourceFiles": 58,
-      "testFiles": 25,
+      "testFiles": 26,
       "workspaceDependencies": [
         "@wrongstack/primitives"
       ],
@@ -646,7 +646,7 @@
         {
           "path": "packages/loom/tsconfig.test.json",
           "error": null,
-          "testFiles": 25
+          "testFiles": 26
         }
       ]
     },
@@ -21371,6 +21371,12 @@
       },
       {
         "file": "packages/loom/tests/control.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/loom/tests/deepequal-disjoint-keys.test.ts",
         "projects": [
           "root-node"
         ]

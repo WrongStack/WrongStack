@@ -70,7 +70,11 @@ export function deepEqual(a: unknown, b: unknown): boolean {
   const bk = Object.keys(b as object);
   return (
     ak.length === bk.length &&
-    ak.every((k) => deepEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+    ak.every(
+      (k) =>
+        Object.hasOwn(b as object, k) &&
+        deepEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]),
+    )
   );
 }
 
