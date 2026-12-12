@@ -63,8 +63,30 @@ export async function mutateConfigFile<T>(
   });
 }
 
-function pluginEntry(spec: string, enabled: boolean, path?: string): string | PluginConfig {
-  if (path !== undefined) return { name: spec, path, enabled };
+function pluginEntry(
+  spec: string,
+  enabled: boolean,
+  path?: string,
+  existing?: string | PluginConfig,
+): string | PluginConfig {
+  const existingObj = typeof existing === 'object' && existing !== null ? existing : undefined;
+  const resolvedPath = path ?? existingObj?.path;
+  if (existingObj) {
+    const next: PluginConfig = {
+      ...existingObj,
+      name: spec,
+      enabled,
+    };
+    if (resolvedPath !== undefined) next.path = resolvedPath;
+    else delete next.path;
+    const hasExtras =
+      next.path !== undefined ||
+      next.options !== undefined ||
+      Object.keys(next).some((k) => k !== 'name' && k !== 'enabled');
+    if (hasExtras || !enabled) return next;
+    return spec;
+  }
+  if (resolvedPath !== undefined) return { name: spec, path: resolvedPath, enabled };
   return enabled ? spec : { name: spec, enabled: false };
 }
 
@@ -81,8 +103,9 @@ export async function upsertPlugin(
       const current = Array.isArray(existing.plugins)
         ? (existing.plugins as Array<string | PluginConfig>)
         : [];
-      const nextEntry = pluginEntry(spec, opts.enabled, opts.path);
       const firstIdx = current.findIndex((p) => pluginMatchesSpec(p, spec));
+      const existingEntry = firstIdx >= 0 ? current[firstIdx] : undefined;
+      const nextEntry = pluginEntry(spec, opts.enabled, opts.path, existingEntry);
       let nextPlugins: Array<string | PluginConfig>;
       if (firstIdx >= 0) {
         nextPlugins = current
