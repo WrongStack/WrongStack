@@ -19,6 +19,7 @@ import { exerciseNativeAtlas } from './native-atlas.mjs';
 import { exerciseNativeAttachments } from './native-attachments.mjs';
 import { exerciseNativeAutomationManagement } from './native-automation-management.mjs';
 import { exerciseNativeBrainPolicy } from './native-brain-policy.mjs';
+import { exerciseNativeCampus } from './native-campus.mjs';
 import { exerciseNativeChimera } from './native-chimera.mjs';
 import { exerciseNativeGeneratedChimera } from './native-chimera-generated.mjs';
 import { exerciseNativeChronicleExport } from './native-chronicle-export.mjs';
@@ -147,6 +148,7 @@ const serviceHealingOnly = process.argv.includes('--service-healing');
 const chimeraGeneratedOnly = process.argv.includes('--chimera-generated');
 const parityFinishOnly = process.argv.includes('--parity-finish');
 const officeStoryOnly = process.argv.includes('--office-story');
+const campusOnly = process.argv.includes('--campus');
 let artifactDir = resolve(
   root,
   '.temp_files/desktop-v2-native',
@@ -242,6 +244,7 @@ let artifactDir = resolve(
                                                                                         ? 'gap-close'
                                                                                         : '.',
 );
+if (campusOnly) artifactDir = resolve(root, '.temp_files/desktop-v2-native/campus');
 if (designHandoffOnly) artifactDir = resolve(root, '.temp_files/desktop-v2-native/design-handoff');
 if (designInterruptionOnly)
   artifactDir = resolve(root, '.temp_files/desktop-v2-native/design-interruption');
@@ -260,7 +263,7 @@ if (questionRestartOnly)
 if (process.env.WRONGSTACK_DESKTOP_TEST_ARTIFACTS)
   artifactDir = resolve(process.env.WRONGSTACK_DESKTOP_TEST_ARTIFACTS);
 await mkdir(artifactDir, { recursive: true });
-if (modelDraftRestartOnly || modelProfilesOnly)
+if (modelDraftRestartOnly || modelProfilesOnly || campusOnly)
   await rm(join(artifactDir, 'native-result.json'), { force: true });
 const dir = await mkdtemp(join(tmpdir(), 'wrongstack-desktop-v2-'));
 const release = process.argv.includes('--release');
@@ -676,7 +679,7 @@ async function copyTranscripts() {
   }
 }
 
-try {
+async function runNativeSmoke() {
   providerFixture = await startLocalProvider({
     models: refinementPolicyOnly
       ? [fixtureModel, 'profile/refiner', 'explicit/refiner']
@@ -816,6 +819,15 @@ try {
     'Native Markdown links read project files through the engine.',
   );
   const a = await rpc('project.register', { root: repo1 });
+  if (campusOnly) {
+    // The sample campus needs just one project, no Git history or seeded project services.
+    await page.locator('.project-item').filter({ hasText:a.name }).click();
+    const campus = await exerciseNativeCampus({page, project:a, artifactDir});
+    assert.deepEqual(errors, []);
+    assert.equal((await rpc('snapshot')).sessions.length, 0, 'Sample agents stay local to the campus');
+    result = {result:'PASS', scope:'campus', campus, portableIdentity, bundledEngine:bundled, artifacts:artifactDir};
+    return;
+  }
   const b = await rpc('project.register', { root: repo2 });
   for (const [name, source] of [
     [
@@ -2600,6 +2612,10 @@ try {
       };
     }
   }
+}
+
+try {
+  await runNativeSmoke();
 } catch (error) {
   console.error('Native smoke failure:', error);
   await writeFile(
