@@ -104,9 +104,10 @@ export function attachModelsGlobal(opts: {
   vm: QuickJSContext;
   catalogByName: ReadonlyMap<string, Tool>;
   callToolByName: CallToolByNameFn;
+  jsonToHandle?: (value: unknown) => QuickJSHandle;
   tracker: PendingPromiseTracker;
 }): void {
-  const { vm, catalogByName, callToolByName, tracker } = opts;
+  const { vm, catalogByName, callToolByName, jsonToHandle, tracker } = opts;
   const modelsObject = vm.newObject();
 
   const rejectModelUnavailable = (label: string, toolName: string) => {
@@ -146,13 +147,9 @@ export function attachModelsGlobal(opts: {
       ...(complete ? [MODEL_HELPER_TOOLS.complete] : []),
       ...(council ? [MODEL_HELPER_TOOLS.council] : []),
     ];
-    return vm.unwrapResult(
-      vm.evalCode(
-        `JSON.parse(${JSON.stringify(
-          JSON.stringify({ classify, complete, council, tools: availableTools }),
-        )})`,
-      ),
-    );
+    const payload = { classify, complete, council, tools: availableTools };
+    if (jsonToHandle) return jsonToHandle(payload);
+    return vm.unwrapResult(vm.evalCode(`JSON.parse(${JSON.stringify(JSON.stringify(payload))})`));
   });
   vm.setProp(modelsObject, 'available', modelsAvailableFn);
   modelsAvailableFn.dispose();

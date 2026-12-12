@@ -263,6 +263,10 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
     runtime.setMemoryLimit(TOOL_MEMORY_GUARD_BYTES);
     runtime.setMaxStackSize(STACK_LIMIT_BYTES);
     const vm = runtime.newContext();
+    // Capture the pristine intrinsic JSON.parse before any user script runs so
+    // host-to-VM data transfer cannot be hijacked, deleted, or used to execute
+    // unguarded user code outside the unpaused-computation timer.
+    const jsonParseFn = vm.unwrapResult(vm.evalCode('JSON.parse'));
     const state: RunState = {
       vm,
       calls: [],
@@ -292,11 +296,20 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
 
     /** Run code inside the VM, timing the stretch for the unpaused-computation guard. */
     const enter = <T>(fn: () => T): T => {
-      state.enteredAt = Date.now();
+      const prev = state.enteredAt;
+      state.enteredAt ??= Date.now();
       try {
         return fn();
       } finally {
-        state.enteredAt = undefined;
+        state.enteredAt = prev;
+      }
+    };
+    const jsonToHandle = (value: unknown): QuickJSHandle => {
+      const raw = vm.newString(JSON.stringify(value));
+      try {
+        return enter(() => vm.unwrapResult(vm.callFunction(jsonParseFn, vm.undefined, raw)));
+      } finally {
+        raw.dispose();
       }
     };
     const pump = (): void => {
@@ -327,13 +340,7 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
         let value: QuickJSHandle;
         try {
           value =
-            ok && data
-              ? vm.unwrapResult(
-                  vm.evalCode(`JSON.parse(${JSON.stringify(JSON.stringify(data.value))})`),
-                )
-              : ok
-                ? vm.newString(text)
-                : vm.newError(text);
+            ok && data ? jsonToHandle(data.value) : ok ? vm.newString(text) : vm.newError(text);
         } catch {
           ok = false;
           value = vm.newError('Structured tool output could not be transferred into ToolFlow.');
@@ -534,9 +541,7 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
           mutating: tool.mutating,
           ...toolDiscoveryMetadata(tool),
         };
-        return vm.unwrapResult(
-          vm.evalCode(`JSON.parse(${JSON.stringify(JSON.stringify(description))})`),
-        );
+        return jsonToHandle(description);
       });
       vm.setProp(toolsObject, 'describe', describeFn);
       describeFn.dispose();
@@ -547,6 +552,7 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
         vm,
         catalogByName,
         callToolByName,
+        jsonToHandle,
         tracker: {
           pending: state.pending,
           isFinished: () => finished,
@@ -662,6 +668,7 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
       if (state.pending.size === 0) delete ctx.meta[SCRIPT_RUNNING_META_KEY];
       for (const entry of state.pending) entry.dispose();
       try {
+        jsonParseFn.dispose();
         vm.dispose();
         runtime.dispose();
       } catch {
