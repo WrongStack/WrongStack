@@ -124,10 +124,15 @@ export class Container {
     this.resolving.add(token);
     try {
       let value: unknown = entry.factory(this);
-      for (const d of [...entry.decorators]) {
+      const decorators = [...entry.decorators];
+      for (const d of decorators) {
         value = d(value, this);
       }
-      if (entry.singleton) {
+      if (
+        entry.singleton &&
+        this.entries.get(token) === entry &&
+        entry.decorators.length === decorators.length
+      ) {
         entry.cache = value;
         entry.hasCache = true;
       }
