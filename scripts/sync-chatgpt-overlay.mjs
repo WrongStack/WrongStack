@@ -17,7 +17,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
  *
  *   node scripts/sync-chatgpt-overlay.mjs            (report what would change; exit 1 if stale)
  *   node scripts/sync-chatgpt-overlay.mjs --write    (rewrite the two entries)
- *   node scripts/sync-chatgpt-overlay.mjs --catalog saved.json   (use a saved /codex/models body)
+ *   node scripts/sync-chatgpt-overlay.mjs --catalog saved.json --client-version 0.177.1
+ *                                                   (use a saved /codex/models body)
+ *
+ * `client_version`: the live catalog is read at WRONGSTACK_CODEX_CLIENT_VERSION
+ * when set, else at the overlay's current `client_version`, else at the
+ * built-in pin. When that version is above the pin it is written to both
+ * entries, and installed binaries then send it too (the overlay can only raise
+ * the pin, never lower it). So after a Codex release that hides a new model:
+ *
+ *   WRONGSTACK_CODEX_CLIENT_VERSION=$(npm view @openai/codex version) \
+ *     node scripts/sync-chatgpt-overlay.mjs --write
  *
  * Sources, field by field:
  *   - model set, name, description, context (max_context_window), input
@@ -76,13 +86,15 @@ export function buildChatGPTOverlayModels(catalogModels, openaiModels = {}) {
   return out;
 }
 
-async function liveCatalog() {
+async function liveCatalog(overlay) {
   const { DefaultSecretVault } = await import(
     pathToFileURL(resolve(repoRoot, 'packages/core/dist/security/index.js')).href
   );
-  const { codexClientVersion } = await import(
+  const { applyCatalogCodexClientVersion, codexClientVersion } = await import(
     pathToFileURL(resolve(repoRoot, 'packages/providers/dist/oauth/index.js')).href
   );
+  applyCatalogCodexClientVersion(overlay);
+  const clientVersion = codexClientVersion();
   const home = join(homedir(), '.wrongstack');
   const active = JSON.parse(readFileSync(join(home, 'config.json'), 'utf8')).activeProfile;
   const cfg = JSON.parse(
@@ -101,12 +113,27 @@ async function liveCatalog() {
   };
   if (key.accountId) headers['chatgpt-account-id'] = vault.decrypt(key.accountId);
   const res = await fetch(
-    `https://chatgpt.com/backend-api/codex/models?client_version=${encodeURIComponent(codexClientVersion())}`,
+    `https://chatgpt.com/backend-api/codex/models?client_version=${encodeURIComponent(clientVersion)}`,
     { headers },
   );
   if (!res.ok)
     throw new Error(`Account catalog request failed: HTTP ${res.status} (sign in again if 401).`);
-  return (await res.json()).models ?? [];
+  return { models: (await res.json()).models ?? [], clientVersion };
+}
+
+/**
+ * The `client_version` field for the two entries: the version the catalog was
+ * read at when it is above the pin, otherwise none (the pin already covers it).
+ * Pure, exported for tests.
+ */
+export function overlayClientVersion(readAt, pin) {
+  if (typeof readAt !== 'string' || !/^\d+\.\d+\.\d+$/.test(readAt)) return undefined;
+  const a = readAt.split('.').map(Number);
+  const b = pin.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] > b[i] ? readAt : undefined;
+  }
+  return undefined;
 }
 
 function openaiCatalog() {
@@ -119,16 +146,35 @@ function openaiCatalog() {
 async function main(argv) {
   const write = argv.includes('--write');
   const catalogIndex = argv.indexOf('--catalog');
-  const catalog =
+  const versionIndex = argv.indexOf('--client-version');
+  const overlay = JSON.parse(readFileSync(OVERLAY_PATH, 'utf8'));
+  const { models: catalog, clientVersion: readAt } =
     catalogIndex >= 0
-      ? (JSON.parse(readFileSync(argv[catalogIndex + 1], 'utf8')).models ?? [])
-      : await liveCatalog();
+      ? {
+          models: JSON.parse(readFileSync(argv[catalogIndex + 1], 'utf8')).models ?? [],
+          clientVersion: versionIndex >= 0 ? argv[versionIndex + 1] : undefined,
+        }
+      : await liveCatalog(overlay);
   const models = buildChatGPTOverlayModels(catalog, openaiCatalog());
   if (Object.keys(models).length === 0)
     throw new Error('Catalog produced no models; refusing to empty the overlay.');
-  const overlay = JSON.parse(readFileSync(OVERLAY_PATH, 'utf8'));
+  // A saved catalog without --client-version says nothing about the version:
+  // keep whatever the entries carry.
+  const { CODEX_CLIENT_VERSION } = await import(
+    pathToFileURL(resolve(repoRoot, 'packages/providers/dist/oauth/index.js')).href
+  );
+  const keepVersion = readAt === undefined;
+  const clientVersion = keepVersion
+    ? undefined
+    : overlayClientVersion(readAt, CODEX_CLIENT_VERSION);
   let changed = false;
   for (const id of ACCOUNT_PROVIDERS) {
+    if (!keepVersion && overlay[id]?.client_version !== clientVersion) {
+      changed = true;
+      console.log(
+        `${id}: client_version ${overlay[id]?.client_version ?? '(pin)'} -> ${clientVersion ?? '(pin)'}`,
+      );
+    }
     const before = JSON.stringify(overlay[id]?.models ?? {});
     const after = JSON.stringify(models);
     if (before !== after) {
@@ -141,7 +187,9 @@ async function main(argv) {
           ` -[${was.filter((m) => !now.includes(m)).join(', ')}]`,
       );
     }
-    overlay[id] = { ...overlay[id], models };
+    const { client_version: previous, models: _old, ...rest } = overlay[id] ?? {};
+    const version = keepVersion ? previous : clientVersion;
+    overlay[id] = { ...rest, ...(version ? { client_version: version } : {}), models };
   }
   if (!changed) {
     console.log('ChatGPT overlay entries are current.');

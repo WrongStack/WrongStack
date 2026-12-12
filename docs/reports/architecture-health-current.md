@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-11T20:16:03.530Z
+**Generated:** 2026-12-12T00:52:53.205Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 6985 |
-| Production source lines | 1447176 |
-| Test files | 6942 |
+| Production source lines | 1447263 |
+| Test files | 6943 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 20683 |
 | Non-command slash imports | 0 |
@@ -57,7 +57,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/plugins | 171 | 179 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/primitives | 27 | 61 | — |
 | @wrongstack/project-surfaces | 348 | 76 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
-| @wrongstack/providers | 164 | 173 | @wrongstack/contracts, @wrongstack/core |
+| @wrongstack/providers | 164 | 174 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/requirement-intake | 18 | 25 | @wrongstack/core |
 | @wrongstack/requirement-intake-mcp | 6 | 5 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |
 | @wrongstack/runtime | 149 | 118 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/governance, @wrongstack/hq, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/plug-lsp, @wrongstack/plugins, @wrongstack/primitives, @wrongstack/sage, @wrongstack/security-scanner, @wrongstack/telegram, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/wrongtrace |

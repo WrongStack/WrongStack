@@ -49,6 +49,27 @@ describe('ChatGPT curated catalog and account discovery', () => {
     }
   });
 
+  it('records only a client_version above the pin', async () => {
+    const { overlayClientVersion } = await import(
+      // @ts-expect-error -- plain .mjs maintainer script, no declaration file
+      '../../../scripts/sync-chatgpt-overlay.mjs'
+    );
+    expect(overlayClientVersion('0.180.0', '0.177.1')).toBe('0.180.0');
+    expect(overlayClientVersion('0.177.2', '0.177.1')).toBe('0.177.2');
+    expect(overlayClientVersion('0.177.1', '0.177.1')).toBeUndefined();
+    expect(overlayClientVersion('0.170.0', '0.177.1')).toBeUndefined();
+    expect(overlayClientVersion('latest', '0.177.1')).toBeUndefined();
+    expect(overlayClientVersion(undefined, '0.177.1')).toBeUndefined();
+  });
+
+  it('ships only a client_version the runtime accepts (semver, above the pin)', async () => {
+    const { codexClientVersionFromCatalog } = await import('@wrongstack/providers/oauth');
+    for (const id of ['openai-codex', 'openai-chatgpt']) {
+      const value = overlay[id]?.client_version;
+      if (value !== undefined) expect(codexClientVersionFromCatalog(overlay)).toBe(value);
+    }
+  });
+
   it('maps the live catalog with the sync script rules', async () => {
     const { buildChatGPTOverlayModels } = await import(
       // @ts-expect-error -- plain .mjs maintainer script, no declaration file

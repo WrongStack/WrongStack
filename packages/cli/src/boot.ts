@@ -4,6 +4,7 @@ import type { Config, ModelsRegistry, SecretVault } from '@wrongstack/contracts/
 import { DefaultLogger } from '@wrongstack/core/infrastructure';
 import { DefaultModelsRegistry, startCatalog } from '@wrongstack/core/models';
 import { isStdinTTY, toErrorMessage, type WstackPaths, writeErr } from '@wrongstack/core/utils';
+import { followCatalogCodexClientVersion } from '@wrongstack/providers/oauth';
 import { parseArgs } from './arg-parser.js';
 import { resolveAppendedSystemPrompt } from './boot/append-system-prompt.js';
 import { discoverAndMergeProviders } from './boot/auto-discover-providers.js';
@@ -303,6 +304,9 @@ export async function boot(argv: string[]): Promise<BootContext | number> {
     overlayFile: resolveBundledOverlayFile(),
     overlayCacheFile: wpaths.modelsOverlayCache,
   });
+  // The overlay may carry a newer Codex `client_version` than the built-in
+  // pin; follow it from the first publish so account discovery sees new models.
+  followCatalogCodexClientVersion(modelsRegistry);
 
   // Quick path: subcommand dispatch — run BEFORE network I/O so
   // Lightweight subcommands such as `wstack help` and `wstack version` do not

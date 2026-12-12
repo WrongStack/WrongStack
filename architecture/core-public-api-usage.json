@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1076,
+      "files": 1077,
       "typeOnly": 80,
-      "runtimeOrMixed": 1032
+      "runtimeOrMixed": 1033
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -16266,6 +16266,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/providers/src/wire-adapter.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/providers/tests/codex-client-version-overlay.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

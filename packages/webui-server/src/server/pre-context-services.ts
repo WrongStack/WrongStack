@@ -85,6 +85,7 @@ import {
   installCatalogModelOutputLimits,
   setStreamTimeoutDefaults,
 } from '@wrongstack/providers';
+import { followCatalogCodexClientVersion } from '@wrongstack/providers/oauth';
 import { createDefaultContainer } from '@wrongstack/runtime';
 import { registerCanonicalHostTools } from '@wrongstack/runtime/tool-registration';
 import { configureDangerBypass, configureExecPolicy } from '@wrongstack/tools';
@@ -218,6 +219,8 @@ export async function createPreContextServices(
   // WebUI server is long-lived). An injected registry belongs to the host,
   // which owns its refresh schedule.
   if (!opts.services?.modelsRegistry) {
+    // Before the first publish: the overlay may raise the Codex client_version.
+    followCatalogCodexClientVersion(modelsRegistry);
     await startCatalog({ registry: modelsRegistry, logger });
   }
   markBoot('catalog');

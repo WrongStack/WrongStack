@@ -36,13 +36,22 @@ Both ChatGPT account catalogs — `chatgpt.com/backend-api/codex/models` (`opena
 | `0.170.0` (checked 2026-11-18; absent at `0.160.0`) | + gpt-6.2-sol, gpt-6.2-astra (published minimum `0.166.0`) |
 | `0.177.1` (checked 2026-12-11; absent at `0.170.0`) | + gpt-6.3-astra (published minimum `0.166.0`; chat requests succeed at either version) |
 
-WrongStack pinned `0.153.4` and the plan API was queried with no version at all, so 3 of the account's 8 models never appeared. The pin is now `CODEX_CLIENT_VERSION = '0.177.1'` (`packages/providers/src/oauth/codex-protocol.ts`), and it is sent on every catalog request for both providers. To unhide a newer rollout without waiting for a release, set `WRONGSTACK_CODEX_CLIENT_VERSION=<semver>`; compare with `npm view @openai/codex version`. Both providers were checked live with a one-shot request to `gpt-6.1-sol`.
+WrongStack pinned `0.153.4` and the plan API was queried with no version at all, so 3 of the account's 8 models never appeared. The pin is now `CODEX_CLIENT_VERSION = '0.177.1'` (`packages/providers/src/oauth/codex-protocol.ts`), and it is sent on every catalog request for both providers. To unhide a newer rollout without waiting for a release, set `WRONGSTACK_CODEX_CLIENT_VERSION=<semver>`; compare with `npm view @openai/codex version`.
+
+The pin no longer needs a release to move. The curated overlay's two account entries carry an optional `client_version` field, and installed binaries read the overlay from GitHub `main`. When that field is a semver above the built-in pin, it replaces the pin from the first catalog load. It can only raise the pin, never lower it, and `WRONGSTACK_CODEX_CLIENT_VERSION` still takes precedence. After a Codex release that hides a new model:
+
+```sh
+WRONGSTACK_CODEX_CLIENT_VERSION=$(npm view @openai/codex version) \
+  bun scripts/sync-chatgpt-overlay.mjs --write
+```
+
+The script reads the live catalog at that version and writes the new models together with `client_version`. Run `bunx biome format --write packages/cli/data/providers.json`, then push. On 2026-12-12 the overlay moved to `0.177.3` this way. Both providers were checked live with a one-shot request to `gpt-6.1-sol`.
 
 ## What each surface shows, and where it comes from
 
 | Field | Source |
 |---|---|
-| Model list | The account snapshot (live, or the cached snapshot offline). Authoritative. |
+| Model list | Login and discovery replace stale account IDs with the current snapshot, then append any missing `customModels` IDs from that Codex or ChatGPT record. This also applies to aliases. Explicit definitions stay local and do not establish account entitlement. |
 | Context window | The account's `max_context_window` (872K on the 6.x/5.6 line, 272K on gpt-5.5). Codex sends at most that × `effective_context_window_percent` (default 95). The public API's 1.05M is never used for these accounts. |
 | Reasoning efforts | The account's `supported_reasoning_levels`, per model (`max` is absent on gpt-5.5). `ultra` (automatic task delegation) is not offered. |
 | Retirement | The account's `upgrade` → `status: deprecated`. |

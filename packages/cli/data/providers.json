@@ -3,11 +3,12 @@
     "id": "openai-codex",
     "name": "OpenAI Codex (ChatGPT sign-in)",
     "doc": "https://developers.openai.com/codex/models",
+    "client_version": "0.177.3",
     "models": {
       "gpt-6.3-astra": {
         "id": "gpt-6.3-astra",
         "name": "GPT-6.3-Astra",
-        "description": "Our most capable model for complex coding and professional work.",
+        "description": "Our most capable and intuitive model.",
         "release_date": "2026-12-11",
         "knowledge": "2026-05-18",
         "reasoning": true,
@@ -53,7 +54,7 @@
       "gpt-6.2-astra": {
         "id": "gpt-6.2-astra",
         "name": "GPT-6.2-Astra",
-        "description": "Our most capable model for complex coding and professional work.",
+        "description": "Previous generation model for complex coding and professional work.",
         "release_date": "2026-11-17",
         "knowledge": "2026-05-18",
         "reasoning": true,
@@ -285,11 +286,12 @@
   "openai-chatgpt": {
     "id": "openai-chatgpt",
     "name": "OpenAI (ChatGPT plan)",
+    "client_version": "0.177.3",
     "models": {
       "gpt-6.3-astra": {
         "id": "gpt-6.3-astra",
         "name": "GPT-6.3-Astra",
-        "description": "Our most capable model for complex coding and professional work.",
+        "description": "Our most capable and intuitive model.",
         "release_date": "2026-12-11",
         "knowledge": "2026-05-18",
         "reasoning": true,
@@ -335,7 +337,7 @@
       "gpt-6.2-astra": {
         "id": "gpt-6.2-astra",
         "name": "GPT-6.2-Astra",
-        "description": "Our most capable model for complex coding and professional work.",
+        "description": "Previous generation model for complex coding and professional work.",
         "release_date": "2026-11-17",
         "knowledge": "2026-05-18",
         "reasoning": true,

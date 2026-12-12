@@ -28,7 +28,12 @@
 
 import { createRequire } from 'node:module';
 import { arch as osArch, release as osRelease, type as osType } from 'node:os';
-import { FetchError, ParseError, ProviderError } from '@wrongstack/contracts/types';
+import {
+  FetchError,
+  type ModelsRegistry,
+  ParseError,
+  ProviderError,
+} from '@wrongstack/contracts/types';
 
 /** OAuth error codes meaning the stored refresh token can never be used again. */
 const CODEX_DEAD_SESSION_CODES: ReadonlySet<string> = new Set([
@@ -106,7 +111,72 @@ const CODEX_CLIENT_VERSION_ENV = 'WRONGSTACK_CODEX_CLIENT_VERSION';
  */
 export function codexClientVersion(env: NodeJS.ProcessEnv = process.env): string {
   const override = env[CODEX_CLIENT_VERSION_ENV]?.trim();
-  return override && /^\d+\.\d+\.\d+$/.test(override) ? override : CODEX_CLIENT_VERSION;
+  if (override && SEMVER.test(override)) return override;
+  return catalogClientVersion ?? CODEX_CLIENT_VERSION;
+}
+
+const SEMVER = /^\d+\.\d+\.\d+$/;
+
+/** The ChatGPT account providers whose overlay entries carry `client_version`. */
+const CATALOG_CLIENT_VERSION_PROVIDERS = ['openai-codex', 'openai-chatgpt'] as const;
+
+/**
+ * A newer `client_version` taken from the curated overlay, or undefined.
+ *
+ * The pin above ships with the binary, so every Codex rollout that gates a new
+ * model behind a newer version used to need a WrongStack release. Installed
+ * binaries read the overlay (`packages/cli/data/providers.json`) from GitHub
+ * `main`, and `scripts/sync-chatgpt-overlay.mjs` records there the version the
+ * catalog was verified at — so a single push now reaches every install. The
+ * overlay can only RAISE the pin: a value at or below it, or one that is not
+ * plain semver, is ignored. `WRONGSTACK_CODEX_CLIENT_VERSION` still wins.
+ */
+let catalogClientVersion: string | undefined;
+
+function compareSemver(a: string, b: string): number {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/**
+ * The highest valid `client_version` the catalog's ChatGPT account entries
+ * carry, if it is above the pin; otherwise undefined.
+ */
+export function codexClientVersionFromCatalog(payload: unknown): string | undefined {
+  if (!payload || typeof payload !== 'object') return undefined;
+  let best: string | undefined;
+  for (const id of CATALOG_CLIENT_VERSION_PROVIDERS) {
+    const entry = (payload as Record<string, unknown>)[id];
+    if (!entry || typeof entry !== 'object') continue;
+    const raw = (entry as Record<string, unknown>)['client_version'];
+    if (typeof raw !== 'string') continue;
+    const value = raw.trim();
+    if (!SEMVER.test(value)) continue;
+    if (compareSemver(value, CODEX_CLIENT_VERSION) <= 0) continue;
+    if (!best || compareSemver(value, best) > 0) best = value;
+  }
+  return best;
+}
+
+/** Set (or clear) the overlay's `client_version` from a catalog payload. */
+export function applyCatalogCodexClientVersion(payload: unknown): void {
+  catalogClientVersion = codexClientVersionFromCatalog(payload);
+}
+
+/**
+ * Keep {@link codexClientVersion} in step with a models catalog: every publish
+ * (load, refresh, overlay merge) re-reads the overlay's `client_version`.
+ * Returns the unsubscribe function.
+ */
+export function followCatalogCodexClientVersion(
+  registry: Pick<ModelsRegistry, 'onCatalogChanged'>,
+): () => void {
+  return registry.onCatalogChanged?.(applyCatalogCodexClientVersion) ?? (() => {});
 }
 /**
  * The client's own identity, sent as `User-Agent` on every ChatGPT-backend call.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T20:16:03.530Z",
+  "generatedAt": "2026-12-12T00:52:53.205Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6985,
-    "testFiles": 6942,
-    "sourceLines": 1447176,
+    "testFiles": 6943,
+    "sourceLines": 1447263,
     "workspaceEdges": 274,
     "moduleEdges": 20683,
     "nonCommandSlashImports": 0,
@@ -836,7 +836,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 164,
-      "testFiles": 173,
+      "testFiles": 174,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -850,7 +850,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 173
+          "testFiles": 174
         }
       ]
     },
@@ -25108,6 +25108,12 @@
         ]
       },
       {
+        "file": "packages/providers/tests/codex-client-version-overlay.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/providers/tests/codex-errors-nan.test.ts",
         "projects": [
           "root-node"
@@ -44915,7 +44921,7 @@
     },
     {
       "file": "packages/webui-server/src/server/pre-context-services.ts",
-      "lines": 706,
+      "lines": 709,
       "relativeImports": 12
     },
     {

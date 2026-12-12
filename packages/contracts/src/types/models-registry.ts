@@ -98,6 +98,12 @@ export interface ModelsDevProvider {
   api?: string | undefined;
   /** Documentation URL. */
   doc?: string | undefined;
+  /**
+   * ChatGPT account providers only (curated overlay): the Codex
+   * `client_version` the account catalog was verified at. Raises the
+   * built-in pin without a release; never lowers it.
+   */
+  client_version?: string | undefined;
   models: Record<string, ModelsDevModel>;
 }
 

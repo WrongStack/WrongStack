@@ -63,9 +63,12 @@ export {
   CODEX_TOKEN_URL,
   CODEX_USER_AGENT,
   type CodexTokens,
+  applyCatalogCodexClientVersion,
   codexClientVersion,
+  codexClientVersionFromCatalog,
   codexRedirectUri,
   exchangeCodexAuthorizationCode,
+  followCatalogCodexClientVersion,
   readCodexTokenResponse,
   refreshCodexTokens,
 } from './codex-protocol.js';

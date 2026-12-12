@@ -46,7 +46,7 @@ function isReservedKey(key: string): boolean {
  *
  * Precedence rules:
  *  - Provider present in both → scalar fields (`name`, `npm`, `api`, `env`,
- *    `doc`) come from the overlay when set; `models` maps merge by model id.
+ *    `doc`, `client_version`) come from the overlay when set; `models` maps merge by model id.
  *  - Provider only in the overlay → added wholesale.
  *  - Model present in both → overlay model fields override base model fields
  *    (`{ ...base, ...overlay }`), with the nested `limit` / `cost` /
@@ -129,6 +129,7 @@ function mergeProvider(base: ModelsDevProvider, overlay: ModelsDevProvider): Mod
       api: overlay.api,
       env: overlay.env,
       doc: overlay.doc,
+      client_version: overlay.client_version,
     }),
     models,
   };
