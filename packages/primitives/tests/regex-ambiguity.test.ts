@@ -564,6 +564,9 @@ describe('detectQuantifiedAmbiguity — property test vs brute-force oracle', ()
           }
         }
       }
+      // Also check whether repeating the group itself (e.g. `(...){2}`) has
+      // two distinct decompositions of a word (sub-expression self-ambiguity).
+      if (branches.length > 1 && oracleAmbiguous(branches.join('|'))) return true;
     }
     return false;
   }

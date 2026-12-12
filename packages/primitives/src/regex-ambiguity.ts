@@ -179,7 +179,7 @@ function parseAmbiguity(
   budget: Budget,
 ): { ambiguous: boolean; witness?: string } {
   const n = nfa.edges.length;
-  const key = (p: number, q: number): number => p * n + q;
+  const key = (p: number, q: number, d: boolean): number => (p * n + q) * 2 + (d ? 1 : 0);
   // key → [parentKey, stepChar, historyDiverged] (null parent = initial)
   const seen = new Map<number, [number, string, boolean] | null>();
   const completions = new Map<number, string>(); // key → char that completed both tracks
@@ -187,17 +187,18 @@ function parseAmbiguity(
   const queue: Array<{ p: number; q: number; diverged: boolean }> = [];
   for (const p of startSources) {
     for (const q of startSources) {
-      const k = key(p, q);
+      const diverged = p !== q;
+      const k = key(p, q, diverged);
       if (!seen.has(k)) {
         seen.set(k, null);
-        queue.push({ p, q, diverged: p !== q });
+        queue.push({ p, q, diverged });
       }
     }
   }
   while (head < queue.length) {
     if (!budget.spend(4)) return { ambiguous: false };
     const { p, q, diverged } = queue[head++]!;
-    const k = key(p, q);
+    const k = key(p, q, diverged);
     const nextSources = (target: number): number[] =>
       [...epsilonClosure(nfa, [target])].filter((s) => nfa.edges[s]!.some((e) => e.set !== null));
     for (const e1 of nfa.edges[p]!) {
@@ -219,9 +220,9 @@ function parseAmbiguity(
         const stepChar = String.fromCodePoint(anyMember(both));
         for (const p2 of from1) {
           for (const q2 of from2) {
-            const k2 = key(p2, q2);
+            const childDiverged = diverged || p2 !== q2;
+            const k2 = key(p2, q2, childDiverged);
             if (!seen.has(k2)) {
-              const childDiverged = diverged || p2 !== q2;
               seen.set(k2, [k, stepChar, childDiverged]);
               queue.push({ p: p2, q: q2, diverged: childDiverged });
             }
