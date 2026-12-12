@@ -310,13 +310,14 @@ export async function collectChangeset(
       skipped.push({ path: rel, reason: 'binary', detail: 'unreadable, binary or too large' });
       continue;
     }
-    const bytes = Buffer.byteLength(file.patch, 'utf8');
+    const { patch, truncated } = truncatePatch(file.patch, maxPatchBytes);
+    const bytes = Buffer.byteLength(patch, 'utf8');
     if (totalBytes + bytes > maxTotalBytes) {
       skipped.push({ path: rel, reason: 'over_byte_cap' });
       continue;
     }
     totalBytes += bytes;
-    files.push(file);
+    files.push({ ...file, patch, truncated });
   }
 
   return {
