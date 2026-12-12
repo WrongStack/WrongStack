@@ -142,13 +142,17 @@ export function normalizeProjectPath(projectRoot: string, inputPath: string): st
   let abs: string;
   try {
     const realFull = fs.realpathSync(rawAbs);
-    // Use the resolved leaf's parent for the containment check (the
-    // escape vector is when the parent of the resolved path sits
-    // outside the project root). If the resolved leaf is outside, the
-    // path.join below will produce an abs that escapes, and the
-    // startsWith('..') guard catches it.
-    abs = path.join(path.dirname(realFull), callerBasename);
-  } catch {
+    const realRel = path.relative(root, realFull);
+    if (escapesRoot(realRel)) {
+      throw new Error(`Memory path must stay inside the project root: ${inputPath}`);
+    }
+    if (!realRel) return '.';
+    const callerRel = path.relative(root, path.join(realParent, callerBasename));
+    return normalizeSlashes(escapesRoot(callerRel) ? realRel : callerRel || '.');
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('Memory path must stay inside')) {
+      throw err;
+    }
     // Leaf doesn't exist — anchor for a future file. Fall back to the
     // realpath'd parent + caller's basename.
     abs = path.join(realParent, callerBasename);
