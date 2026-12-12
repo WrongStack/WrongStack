@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T21:00:34.987Z",
+  "generatedAt": "2026-12-12T21:02:39.720Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6990,
-    "testFiles": 6987,
-    "sourceLines": 1448766,
+    "testFiles": 6988,
+    "sourceLines": 1448765,
     "workspaceEdges": 274,
     "moduleEdges": 20701,
     "nonCommandSlashImports": 0,
@@ -654,7 +654,7 @@
       "name": "@wrongstack/mailbox-mcp",
       "dir": "packages/mailbox-mcp",
       "sourceFiles": 7,
-      "testFiles": 12,
+      "testFiles": 13,
       "workspaceDependencies": [
         "@wrongstack/coordination",
         "@wrongstack/core",
@@ -669,7 +669,7 @@
         {
           "path": "packages/mailbox-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 12
+          "testFiles": 13
         }
       ]
     },
@@ -21539,6 +21539,12 @@
       },
       {
         "file": "packages/mailbox-mcp/tests/architecture.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mailbox-mcp/tests/cli-admin-revocation-writable.test.ts",
         "projects": [
           "root-node"
         ]

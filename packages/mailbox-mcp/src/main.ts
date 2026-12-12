@@ -106,6 +106,7 @@ export function parseArgs(
     '-h',
     '--help',
   ]);
+  let explicitWritable = false;
   for (let index = 0; index < argv.length; index++) {
     const rawArg = argv[index] ?? '';
     const eqIndex = rawArg.startsWith('--') ? rawArg.indexOf('=') : -1;
@@ -208,14 +209,11 @@ export function parseArgs(
         break;
       }
       case '--writable':
-        parsed.writable = parseSwitch(parsed.writable);
+        explicitWritable = parseSwitch(explicitWritable);
         break;
-      case '--admin': {
-        const nextAdmin = parseSwitch(parsed.admin);
-        parsed.admin = nextAdmin;
-        if (nextAdmin) parsed.writable = true;
+      case '--admin':
+        parsed.admin = parseSwitch(parsed.admin);
         break;
-      }
       case '-h':
       case '--help':
         parsed.help = parseSwitch(parsed.help);
@@ -225,6 +223,7 @@ export function parseArgs(
         break;
     }
   }
+  parsed.writable = explicitWritable || parsed.admin;
   // WS-064: fall back to the environment, and warn when the token came from
   // the command line where other local processes can read it.
   if (parsed.httpToken === undefined) {
