@@ -73,6 +73,14 @@ describe('formatTaskProgress', () => {
     expect(out).toContain('est. 4h');
   });
 
+  it('reserves a full bar for completed task lists', () => {
+    const tasks = Array.from({ length: 50 }, (_, i) => mk({ id: String(i), status: 'completed' }));
+    expect(formatTaskProgress(tasks)).toContain(`[${'█'.repeat(24)}] 100%`);
+
+    tasks[0] = mk({ id: '0', status: 'pending' });
+    expect(formatTaskProgress(tasks)).toContain(`[${'█'.repeat(23)}░] 98%`);
+  });
+
   it('shows tasks in review without counting them as done', () => {
     const out = formatTaskProgress([mk({ id: '1', status: 'review' })]);
     expect(out).toContain('1 in review');

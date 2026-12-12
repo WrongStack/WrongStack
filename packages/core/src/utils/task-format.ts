@@ -141,7 +141,8 @@ export function formatTaskProgress(tasks: TaskItem[]): string {
   const p = computeTaskItemProgress(tasks);
   if (p.total === 0) return 'No tasks.';
   const barWidth = 24;
-  const filled = Math.round((p.percentComplete / 100) * barWidth);
+  const rounded = Math.round((p.percentComplete / 100) * barWidth);
+  const filled = p.percentComplete === 100 ? barWidth : Math.min(rounded, barWidth - 1);
   const empty = barWidth - filled;
   const bar = '█'.repeat(filled) + '░'.repeat(empty);
   const review = p.review > 0 ? ` │ ${STATUS_ICON.review} ${p.review} in review` : '';
