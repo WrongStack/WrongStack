@@ -1,6 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { resolveWstackPaths } from '@wrongstack/core/utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readSessionLogEvents, readToolMetrics } from '../src/session-metrics.js';
@@ -76,7 +77,7 @@ describe('newestJsonl ignores session-store sidecar files', () => {
     // Archive lifecycle (transcript-archive.ts): the hot transcript is gzipped
     // to its cold companion and then unlinked, leaving only `.jsonl.gz`.
     const cold = path.join(sessionsDir, 'sess_archived.jsonl.gz');
-    await fs.writeFile(cold, `${EVENTS}\n`);
+    await fs.writeFile(cold, gzipSync(Buffer.from(`${EVENTS}\n`, 'utf8')));
     // A sidecar beside it must still be excluded.
     await fs.writeFile(path.join(sessionsDir, '_index.jsonl'), '{}\n');
 

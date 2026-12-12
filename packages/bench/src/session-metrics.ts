@@ -1,8 +1,12 @@
 import type { Dirent } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { promisify } from 'node:util';
+import { gunzip as gunzipCallback } from 'node:zlib';
 import { resolveWstackPaths } from '@wrongstack/core/utils';
 import type { TokenMetrics, ToolMetrics } from './types.js';
+
+const gunzip = promisify(gunzipCallback);
 
 /** A minimally typed event from a persisted session JSONL file. */
 export type SessionLogEvent = Record<string, unknown>;
@@ -91,7 +95,7 @@ export async function readTokenMetrics(opts: {
     addUsage(leader, await readJsonlEvents(leaderPath));
     const subDir = path.join(
       path.dirname(leaderPath),
-      path.basename(leaderPath, '.jsonl'),
+      path.basename(leaderPath).replace(/\.jsonl(?:\.gz)?$/i, ''),
       'subagents',
     );
     for (const file of await subagentTranscripts(subDir)) {
@@ -163,7 +167,7 @@ async function subagentTranscripts(dir: string, depth = 0): Promise<string[]> {
     if (entry.isDirectory()) {
       if (entry.name === 'transcripts') continue;
       files.push(...(await subagentTranscripts(full, depth + 1)));
-    } else if (entry.isFile() && isSessionTranscriptName(entry.name)) {
+    } else if (entry.isFile() && isTranscriptFileName(entry.name)) {
       files.push(full);
     }
   }
@@ -189,7 +193,10 @@ async function leaderTranscriptPath(opts: {
 async function readJsonlEvents(file: string): Promise<SessionLogEvent[]> {
   let raw: string;
   try {
-    raw = await fs.readFile(file, 'utf8');
+    const bytes = await fs.readFile(file);
+    raw = file.toLowerCase().endsWith('.gz')
+      ? (await gunzip(bytes)).toString('utf8')
+      : bytes.toString('utf8');
   } catch {
     return [];
   }
@@ -275,17 +282,9 @@ async function newestJsonl(dir: string): Promise<string | undefined> {
     }
   };
 
-  // A session transcript can be archived to its cold `.jsonl.gz` companion
-  // (transcript-archive.ts gzips it and unlinks the hot file). The canonical
-  // `isSessionTranscriptFileName` this file mirrors accepts both, so the
-  // `.jsonl`-only test here silently skipped every archived session and all
-  // bench metrics reported zero.
-  const isTranscriptName = (name: string): boolean =>
-    isSessionTranscriptName(name) || (name.toLowerCase().endsWith('.jsonl.gz') && isSessionTranscriptName(name.slice(0, -3)));
-
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
-    if (isTranscriptName(entry.name)) {
+    if (isTranscriptFileName(entry.name)) {
       await consider(full);
       continue;
     }
@@ -298,11 +297,18 @@ async function newestJsonl(dir: string): Promise<string | undefined> {
       continue;
     }
     for (const child of nested) {
-      if (!isTranscriptName(child.name)) continue;
+      if (!isTranscriptFileName(child.name)) continue;
       await consider(path.join(full, child.name));
     }
   }
   return newest?.path;
+}
+
+function isTranscriptFileName(name: string): boolean {
+  return (
+    isSessionTranscriptName(name) ||
+    (name.toLowerCase().endsWith('.jsonl.gz') && isSessionTranscriptName(name.slice(0, -3)))
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

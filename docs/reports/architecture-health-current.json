@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T23:04:47.925Z",
+  "generatedAt": "2026-12-12T23:06:29.923Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6990,
-    "testFiles": 7004,
-    "sourceLines": 1448996,
+    "testFiles": 7005,
+    "sourceLines": 1449002,
     "workspaceEdges": 274,
     "moduleEdges": 20702,
     "nonCommandSlashImports": 0,
@@ -140,7 +140,7 @@
       "name": "@wrongstack/bench",
       "dir": "packages/bench",
       "sourceFiles": 34,
-      "testFiles": 72,
+      "testFiles": 73,
       "workspaceDependencies": [
         "@wrongstack/core"
       ],
@@ -153,7 +153,7 @@
         {
           "path": "packages/bench/tsconfig.test.json",
           "error": null,
-          "testFiles": 72
+          "testFiles": 73
         }
       ]
     },
@@ -5189,6 +5189,12 @@
       },
       {
         "file": "packages/bench/tests/session-metrics-extra.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/bench/tests/session-metrics-gzip-subagents.test.ts",
         "projects": [
           "root-node"
         ]
