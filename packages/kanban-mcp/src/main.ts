@@ -96,6 +96,7 @@ export function parseArgs(
     '-h',
     '--help',
   ]);
+  let explicitWritable = false;
   for (let index = 0; index < argv.length; index++) {
     const rawArg = argv[index] ?? '';
     const eqIndex = rawArg.startsWith('--') ? rawArg.indexOf('=') : -1;
@@ -134,14 +135,15 @@ export function parseArgs(
     };
     // A switch takes no value, but `--writable=false` used to GRANT the tier it
     // was written to deny. `true`/`1` set the switch; `false`/`0` clear it.
-    const parseSwitch = (current: boolean): boolean => {
+    const parseSwitchValue = (): boolean | undefined => {
       if (inlineValue === undefined) return true;
       const flag = inlineValue.trim().toLowerCase();
       if (flag === 'true' || flag === '1') return true;
       if (flag === 'false' || flag === '0') return false;
       warn('mcp_cli_flag_invalid_switch', `${arg} takes no value; ignoring it.`);
-      return current;
+      return undefined;
     };
+    const parseSwitch = (current: boolean): boolean => parseSwitchValue() ?? current;
     switch (arg) {
       case '--project-root': {
         const next = value();
@@ -187,13 +189,21 @@ export function parseArgs(
         if (next !== undefined) parsed.sessionId = next;
         break;
       }
-      case '--writable':
-        parsed.writable = parseSwitch(parsed.writable);
+      case '--writable': {
+        const nextWritable = parseSwitchValue();
+        if (nextWritable !== undefined) {
+          explicitWritable = nextWritable;
+          if (!nextWritable) parsed.destructive = false;
+          parsed.writable = explicitWritable || parsed.destructive;
+        }
         break;
+      }
       case '--destructive': {
-        const nextDestructive = parseSwitch(parsed.destructive);
-        parsed.destructive = nextDestructive;
-        if (nextDestructive) parsed.writable = true;
+        const nextDestructive = parseSwitchValue();
+        if (nextDestructive !== undefined) {
+          parsed.destructive = nextDestructive;
+          parsed.writable = explicitWritable || parsed.destructive;
+        }
         break;
       }
       case '-h':
