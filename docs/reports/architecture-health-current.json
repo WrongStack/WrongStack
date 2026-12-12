@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T21:11:07.731Z",
+  "generatedAt": "2026-12-12T21:13:07.805Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6990,
-    "testFiles": 6993,
-    "sourceLines": 1448828,
+    "testFiles": 6994,
+    "sourceLines": 1448875,
     "workspaceEdges": 274,
     "moduleEdges": 20701,
     "nonCommandSlashImports": 0,
@@ -879,7 +879,7 @@
       "name": "@wrongstack/requirement-intake-mcp",
       "dir": "packages/requirement-intake-mcp",
       "sourceFiles": 6,
-      "testFiles": 5,
+      "testFiles": 6,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/mcp",
@@ -894,7 +894,7 @@
         {
           "path": "packages/requirement-intake-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 5
+          "testFiles": 6
         }
       ]
     },
@@ -26165,6 +26165,12 @@
       },
       {
         "file": "packages/requirement-intake-mcp/tests/cli.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/requirement-intake-mcp/tests/submit-queue-abort.test.ts",
         "projects": [
           "root-node"
         ]

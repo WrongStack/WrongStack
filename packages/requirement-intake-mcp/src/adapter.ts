@@ -151,19 +151,62 @@ async function defaultResolveProjectId(
 
 const submitQueues = new Map<string, Promise<void>>();
 
-async function serializeSubmit<T>(key: string, fn: () => Promise<T>): Promise<T> {
+function waitForTurn(prev: Promise<void>, signal?: AbortSignal): Promise<void> {
+  if (!signal) return prev;
+  if (signal.aborted) return Promise.reject(abortReason(signal));
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      reject(abortReason(signal));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    prev.then(
+      () => {
+        signal.removeEventListener('abort', onAbort);
+        resolve();
+      },
+      () => {
+        signal.removeEventListener('abort', onAbort);
+        resolve();
+      },
+    );
+  });
+}
+
+function abortReason(signal: AbortSignal): Error {
+  const reason: unknown = signal.reason;
+  if (reason instanceof Error) return reason;
+  return new Error(typeof reason === 'string' && reason.length > 0 ? reason : 'Request cancelled');
+}
+
+async function serializeSubmit<T>(
+  key: string,
+  fn: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  throwIfAborted(signal);
   const prev = submitQueues.get(key) ?? Promise.resolve();
   let release!: () => void;
   const next = new Promise<void>((resolve) => {
     release = resolve;
   });
   submitQueues.set(key, next);
-  await prev;
-  try {
-    return await fn();
-  } finally {
+  const finish = () => {
     release();
     if (submitQueues.get(key) === next) submitQueues.delete(key);
+  };
+  let acquired = false;
+  try {
+    await waitForTurn(prev, signal);
+    acquired = true;
+    return await fn();
+  } finally {
+    if (acquired) {
+      finish();
+    } else {
+      // Aborted while queued behind `prev`: do not release `next` early or a
+      // third queued submission would overlap with the still-running `prev`.
+      void prev.then(finish, finish);
+    }
   }
 }
 
@@ -267,33 +310,37 @@ export function createRequirementIntakeMcpToolHost(
     const projectId = await resolveProjectId(true);
     throwIfAborted(signal);
     const ctx = intakeContext(projectId, actor);
-    return await serializeSubmit(projectId, async () => {
-      throwIfAborted(signal);
-      const result = await service.createIntake(
-        {
-          projectId,
-          originalRequest: request,
-          requestedBy: actor,
-          ...optionalFields,
-        },
-        ctx,
-      );
-      throwIfAborted(signal);
-      const submitted = await service.submitIntake(result.record.id, ctx);
-      throwIfAborted(signal);
-      return {
-        content: {
-          intakeId: submitted.record.id,
-          title: submitted.record.title,
-          requestType: submitted.record.requestType,
-          status: submitted.record.status,
-          projectId,
-          created: result.created,
-          idempotent: result.idempotent || submitted.idempotent,
-        },
-        isError: false,
-      };
-    });
+    return await serializeSubmit(
+      projectId,
+      async () => {
+        throwIfAborted(signal);
+        const result = await service.createIntake(
+          {
+            projectId,
+            originalRequest: request,
+            requestedBy: actor,
+            ...optionalFields,
+          },
+          ctx,
+        );
+        throwIfAborted(signal);
+        const submitted = await service.submitIntake(result.record.id, ctx);
+        throwIfAborted(signal);
+        return {
+          content: {
+            intakeId: submitted.record.id,
+            title: submitted.record.title,
+            requestType: submitted.record.requestType,
+            status: submitted.record.status,
+            projectId,
+            created: result.created,
+            idempotent: result.idempotent || submitted.idempotent,
+          },
+          isError: false,
+        };
+      },
+      signal,
+    );
   }
 
   async function listIntakes(
