@@ -70,7 +70,8 @@ export function reduceLoomFrame(view: LoomViewState, frame: ProtocolEnvelope): L
     }
     case 'loom.run.event': {
       const event = parseLoomRunEvent(frame.payload);
-      const run = event ? view.runs[event.runId] : undefined;
+      const run =
+        event && Object.hasOwn(view.runs, event.runId) ? view.runs[event.runId] : undefined;
       if (!event || !run) return view;
       return {
         ...view,

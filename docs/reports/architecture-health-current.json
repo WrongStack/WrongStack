@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T22:37:34.061Z",
+  "generatedAt": "2026-12-12T22:43:05.749Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6990,
-    "testFiles": 6998,
-    "sourceLines": 1448891,
+    "testFiles": 6999,
+    "sourceLines": 1448892,
     "workspaceEdges": 274,
     "moduleEdges": 20701,
     "nonCommandSlashImports": 0,
@@ -1204,7 +1204,7 @@
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
       "sourceFiles": 109,
-      "testFiles": 69,
+      "testFiles": 70,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
         "@wrongstack/webui-protocol"
@@ -1218,7 +1218,7 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 69
+          "testFiles": 70
         }
       ]
     },
@@ -36029,6 +36029,12 @@
       },
       {
         "file": "packages/vibeui/tests/loom-pipelines.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/vibeui/tests/loom-view-proto-runid.test.ts",
         "projects": [
           "root-node"
         ]
