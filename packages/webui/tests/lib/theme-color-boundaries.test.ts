@@ -82,6 +82,14 @@ const ISOLATED_COLOR_SURFACES = new Map<string, string>([
   ['project-surfaces/office/campus/three/sky.ts', 'Day and night sky and light colors.'],
   ['project-surfaces/office/campus/three/textures.ts', 'Procedural canvas textures.'],
   ['project-surfaces/office/campus/three/world.ts', 'Terrain materials and outdoor lighting.'],
+  [
+    'project-surfaces/office/campus/campus.css',
+    'Office labels drawn over the 3D scene, which has no light/dark theme.',
+  ],
+  [
+    'project-surfaces/office/AgentOfficeView.tsx',
+    'Empty-desk illustration drawn in the campus material palette.',
+  ],
 ]);
 
 const NAMED_TAILWIND_PALETTE =
