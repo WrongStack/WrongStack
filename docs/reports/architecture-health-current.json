@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T21:08:16.291Z",
+  "generatedAt": "2026-12-12T21:09:36.278Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6990,
-    "testFiles": 6991,
-    "sourceLines": 1448793,
+    "testFiles": 6992,
+    "sourceLines": 1448797,
     "workspaceEdges": 274,
     "moduleEdges": 20701,
     "nonCommandSlashImports": 0,
@@ -332,7 +332,7 @@
       "name": "@wrongstack/codebase-index-mcp",
       "dir": "packages/codebase-index-mcp",
       "sourceFiles": 6,
-      "testFiles": 6,
+      "testFiles": 7,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -348,7 +348,7 @@
         {
           "path": "packages/codebase-index-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 6
+          "testFiles": 7
         }
       ]
     },
@@ -11111,6 +11111,12 @@
       },
       {
         "file": "packages/codebase-index-mcp/tests/cli.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/codebase-index-mcp/tests/policy-note-path-preservation.test.ts",
         "projects": [
           "root-node"
         ]
