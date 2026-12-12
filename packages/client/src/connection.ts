@@ -183,6 +183,8 @@ async function handshakeFailure(
   try {
     const response = await fetch(probe, {
       ...(effectiveToken ? { headers: { 'X-WS-Token': effectiveToken } } : {}),
+      // Fetch forwards custom auth headers (X-WS-Token) across redirects.
+      redirect: 'error',
       signal: controller.signal,
     });
     if (response.status === 401) {
