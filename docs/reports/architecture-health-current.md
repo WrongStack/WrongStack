@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-12T20:58:03.923Z
+**Generated:** 2026-12-12T21:00:34.987Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 6990 |
-| Production source lines | 1448752 |
-| Test files | 6986 |
+| Production source lines | 1448766 |
+| Test files | 6987 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 20701 |
 | Non-command slash imports | 0 |
@@ -28,7 +28,7 @@ PASS — no blocking architecture-health errors.
 | Package | Sources | Tests | Workspace dependencies |
 |---|---:|---:|---|
 | @wrongstack/acp | 75 | 108 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/primitives |
-| @wrongstack/agent-catalog | 45 | 23 | @wrongstack/contracts, @wrongstack/persistence, @wrongstack/primitives |
+| @wrongstack/agent-catalog | 45 | 24 | @wrongstack/contracts, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/bench | 34 | 72 | @wrongstack/core |
 | @wrongstack/browser-tools | 14 | 31 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/builtin-plugins | 49 | 57 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/primitives |

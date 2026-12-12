@@ -1,7 +1,10 @@
 import { readFileSync, statSync } from 'node:fs';
 import * as path from 'node:path';
 import { moduleDirFor, resolveWstackPaths } from '@wrongstack/persistence';
-import { buildProjectContextualizedPrompt } from './project-agent-identity.js';
+import {
+  buildProjectContextualizedPrompt,
+  listProjectSkillAugmentations,
+} from './project-agent-identity.js';
 import { assertProjectAgentRole } from './project-agent-paths.js';
 
 /**
@@ -202,7 +205,14 @@ function policyBody(envDir: string): string {
  * `learned.md` is rewritten on every capture; `consolidated.md` on every
  * consolidation pass; `identity.md` on manual/WebUI edits.
  */
-const OVERLAY_FILES = ['identity.md', 'learned.md', 'consolidated.md'] as const;
+const OVERLAY_FILES = [
+  'identity.md',
+  'learned.md',
+  'consolidated.md',
+  'consolidation.json',
+  'learning.json',
+  'knowledge.json',
+] as const;
 
 /**
  * Fingerprint of the project overlay files for a role, as
@@ -232,6 +242,10 @@ function agentOverlayFingerprint(id: string, projectRoot: string): string {
     } catch {
       // File absent — contributes nothing to the overlay.
     }
+  }
+  const skills = listProjectSkillAugmentations(id, projectRoot);
+  if (skills.length > 0) {
+    fp += `skills:${skills.join(',')};`;
   }
   return fp;
 }
