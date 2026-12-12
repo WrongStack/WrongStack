@@ -55,18 +55,22 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.8
+### What's new in 1.8.9
 
-- **Loom Run and Results:** choose a pipeline from **Loom → Run** in WebUI or
-  Desktop, then follow its live progress and final output in **Results**.
-  `/loom run` reviews a run in a dialog without moving the composer.
-- **Local output cap:** `wstack auth local --max-output <tokens>` limits how
-  long one response from a local model can run.
-- **Fixes:** negative string indexes in Loom expressions, Kanban claim
-  retention, Fleet cost totals, and update checks for re-run releases.
+- **Reliable resume:** resumed conversations keep their model, worker settings,
+  earlier workers and unfinished delegations, and worker messages stay out of
+  the leader's context.
+- **Desktop shuts down cleanly:** after the last Desktop window closes, its
+  engines save their work and stop. Terminal sessions stay available.
+- **New ChatGPT models sooner:** the curated model list can raise the Codex
+  client version, and gpt-6.3-astra is listed for ChatGPT accounts.
 
 ### Also new since 1.8.4
 
+- **Loom Run and Results:** choose a pipeline from **Loom → Run** in WebUI or
+  Desktop, then follow its live progress and final output in **Results**.
+- **Local output cap:** `wstack auth local --max-output <tokens>` limits how
+  long one response from a local model can run.
 - **Loom in chat:** review inputs and answer approval requests without leaving
   WebUI, Desktop, or VibeUI chat.
 - **Agora in the terminal:** interactive and single-shot runs can join a
@@ -81,10 +85,10 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.8 release notes](docs/releases/1.8.8.md), the
-[1.8.7](docs/releases/1.8.7.md), [1.8.6](docs/releases/1.8.6.md) and
-[1.8.5](docs/releases/1.8.5.md) notes, and the
-[historical changelog](CHANGELOG.md).
+See the [1.8.9 release notes](docs/releases/1.8.9.md), the
+[1.8.8](docs/releases/1.8.8.md), [1.8.7](docs/releases/1.8.7.md),
+[1.8.6](docs/releases/1.8.6.md) and [1.8.5](docs/releases/1.8.5.md) notes, and
+the [historical changelog](CHANGELOG.md).
 
 > **New here?** Jump to [Install](#install) → [Quick start](#quick-start).
 > **Already running it?** Keep current with [`wstack update`](#staying-current).

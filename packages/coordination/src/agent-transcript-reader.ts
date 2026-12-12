@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import type { AgentTimelineEntry } from './agent-monitor.js';
+import type { AgentTimelineEntry } from './agent-monitor-types.js';
 
 const kinds = new Set<string>([
   'text',

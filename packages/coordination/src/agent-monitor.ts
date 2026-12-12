@@ -21,34 +21,14 @@ import {
 } from '@wrongstack/core/security';
 import type { SessionAgentRecord } from '@wrongstack/core/storage';
 import { expectDefined } from '@wrongstack/core/utils';
+import type { AgentTimelineEntry } from './agent-monitor-types.js';
 import { agentTranscriptDirectory } from './agent-transcript-directory.js';
 import { readAgentTranscript } from './agent-transcript-reader.js';
 import type { FleetBus } from './fleet-bus.js';
 
 // ── Types ────────────────────────────────────────────────────────────────
 
-export interface AgentTimelineEntry {
-  /** Unique entry id (ULID or timestamp-based). */
-  id: string;
-  /** Subagent id this entry belongs to. */
-  subagentId: string;
-  /** Human-readable agent name/role. */
-  agentName: string;
-  /** ISO 8601 timestamp. */
-  ts: string;
-  /** Content type. */
-  kind: 'text' | 'thinking' | 'tool_use' | 'tool_result' | 'error' | 'status' | 'system';
-  /** The message content (text, tool summary, error message, status text). */
-  content: string;
-  /** Iteration index within the subagent's run. */
-  iteration: number;
-  /** For tool entries: tool name. */
-  toolName?: string | undefined;
-  /** For tool entries: whether the tool succeeded. */
-  toolOk?: boolean | undefined;
-  /** Running cost estimate. */
-  costUsd?: number | undefined;
-}
+export type { AgentTimelineEntry } from './agent-monitor-types.js';
 
 export interface AgentVirtualSession {
   subagentId: string;

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.9] — 2026-12-12
+
+Resumed conversations keep their model, worker settings, earlier workers and
+unfinished delegations, and worker messages stay out of the leader's context.
+Desktop stops its engines after the last window closes. The curated model list
+can raise the Codex client version, and gpt-6.3-astra is listed for ChatGPT
+accounts.
+
+This update also fixes crash recovery after two crashes in a row, custom
+ChatGPT model definitions, ACP permission refusals, Desktop spare engines, Loom
+cancellation, and code index counts. See the
+[full release notes](docs/releases/1.8.9.md).
+
 ## [1.8.8] — 2026-12-11
 
 WebUI and Desktop add a Loom menu with Run, Results, Pipelines, and Approvals.

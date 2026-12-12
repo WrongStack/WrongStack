@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T02:26:14.375Z",
+  "generatedAt": "2026-12-12T02:35:22.783Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,21 +12,19 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6989,
+    "sourceFiles": 6990,
     "testFiles": 6954,
-    "sourceLines": 1448533,
+    "sourceLines": 1448536,
     "workspaceEdges": 274,
-    "moduleEdges": 20696,
+    "moduleEdges": 20698,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 2,
+    "typeModuleCycles": 1,
     "testsWithoutTypecheck": 34,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1132
   },
-  "errors": [
-    "1 unexcepted module cycle(s)"
-  ],
+  "errors": [],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -379,7 +377,7 @@
     {
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
-      "sourceFiles": 195,
+      "sourceFiles": 196,
       "testFiles": 255,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
@@ -1424,27 +1422,12 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
-      },
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/coordination/src/agent-monitor.ts",
-          "packages/coordination/src/agent-transcript-reader.ts"
-        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": [
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/coordination/src/agent-monitor.ts",
-          "packages/coordination/src/agent-transcript-reader.ts"
-        ]
-      }
-    ]
+    "unexcepted": []
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -44663,8 +44646,8 @@
     },
     {
       "file": "packages/coordination/src/agent-monitor.ts",
-      "lines": 751,
-      "relativeImports": 3
+      "lines": 731,
+      "relativeImports": 5
     },
     {
       "file": "packages/coordination/src/multi-agent-coordinator.ts",

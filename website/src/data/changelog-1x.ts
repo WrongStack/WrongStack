@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.8 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.9 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,22 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.9',
+    date: '2026-12-12',
+    tagline: 'Reliable resume, clean Desktop shutdown',
+    latest: true,
+    highlights: [
+      'Resumed conversations keep their model, worker settings, earlier workers and unfinished delegations',
+      'Worker messages stay out of the leader context, and a reused worker name keeps every run',
+      'Desktop engines save their work and stop after the last window closes',
+      'The curated model list can raise the Codex client version; gpt-6.3-astra is listed for ChatGPT accounts',
+      'Fixes for crash recovery, custom ChatGPT models, ACP permission refusals, Loom cancellation and the code index',
+    ],
+  },
+  {
     version: '1.8.8',
     date: '2026-12-11',
     tagline: 'Loom Run and Results, local output caps',
-    latest: true,
     highlights: [
       'Start saved pipelines from Loom → Run and follow progress and final output in Results',
       'Review /loom run in a dialog and see conversation runs under Loom activity',

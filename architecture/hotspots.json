@@ -75,8 +75,8 @@
       "relativeImports": 79
     },
     "packages/coordination/src/agent-monitor.ts": {
-      "lines": 751,
-      "relativeImports": 3
+      "lines": 731,
+      "relativeImports": 5
     },
     "packages/coordination/src/multi-agent-coordinator.ts": {
       "lines": 761,
