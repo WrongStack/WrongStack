@@ -1,4 +1,5 @@
 import type { EventBus } from '@wrongstack/contracts/kernel';
+import { sanitizeTerminalText } from './terminal-width.js';
 
 /**
  * Animated terminal/tab title for the TUI.
@@ -13,7 +14,8 @@ import type { EventBus } from '@wrongstack/contracts/kernel';
  */
 
 const SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
-const setTitle = (s: string): string => `\x1b]0;${s}\x07`;
+const sanitizeTitle = (s: string): string => sanitizeTerminalText(s).replace(/\n+/g, ' ').trim();
+const setTitle = (s: string): string => `\x1b]0;${sanitizeTitle(s)}\x07`;
 
 interface TerminalTitleOptions {
   stdout: NodeJS.WriteStream;
