@@ -130,7 +130,13 @@ function realpathWithMissingLeaf(candidate: string, hops = 0): string | null {
       const linkTarget = danglingLinkTarget(current);
       if (linkTarget !== undefined) {
         if (hops >= MAX_DANGLING_LINK_HOPS) return null;
-        const target = resolve(dirname(current), linkTarget);
+        let realParent: string;
+        try {
+          realParent = realpathSync(dirname(current));
+        } catch {
+          return null;
+        }
+        const target = resolve(realParent, linkTarget);
         return realpathWithMissingLeaf(
           missing.reduceRight((parent, part) => join(parent, part), target),
           hops + 1,

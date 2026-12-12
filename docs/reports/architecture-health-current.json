@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T21:14:23.395Z",
+  "generatedAt": "2026-12-12T22:32:55.665Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6990,
-    "testFiles": 6995,
-    "sourceLines": 1448879,
+    "testFiles": 6996,
+    "sourceLines": 1448885,
     "workspaceEdges": 274,
     "moduleEdges": 20701,
     "nonCommandSlashImports": 0,
@@ -741,7 +741,7 @@
       "name": "@wrongstack/plugin-sdk",
       "dir": "packages/plugin-sdk",
       "sourceFiles": 14,
-      "testFiles": 19,
+      "testFiles": 20,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -756,7 +756,7 @@
         {
           "path": "packages/plugin-sdk/tsconfig.test.json",
           "error": null,
-          "testFiles": 19
+          "testFiles": 20
         }
       ]
     },
@@ -23147,6 +23147,12 @@
       },
       {
         "file": "packages/plugin-sdk/tests/runtime-preabort.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/plugin-sdk/tests/runtime-sandbox-dangling-parent.test.ts",
         "projects": [
           "root-node"
         ]
