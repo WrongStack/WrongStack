@@ -110,6 +110,10 @@ export function handleHqUpgrade(
 
   const tokenSet =
     pathname === '/ws/browser' ? deps.mutableAuth.browserTokens : deps.mutableAuth.clientTokens;
+  const tokenObjMap =
+    pathname === '/ws/browser'
+      ? deps.mutableAuth.browserTokenObjs
+      : deps.mutableAuth.clientTokenObjs;
   const needsAuth =
     pathname === '/ws/browser'
       ? HqServerAuth.hqAuthRequired(deps.mutableAuth, deps.requireBrowserAuth)
@@ -138,7 +142,13 @@ export function handleHqUpgrade(
       }
     }
     const matchedTokenKey = HqServerAuth.timingSafeTokenMatch(tokenSet, supplied);
-    const tokenValid = matchedTokenKey !== undefined;
+    const matchedTokenObj =
+      matchedTokenKey !== undefined ? tokenObjMap.get(matchedTokenKey) : undefined;
+    // Expiry is re-checked here, not only at projection time: the set/map
+    // keeps tokens that aged out after the last auth.json apply.
+    const tokenValid =
+      matchedTokenKey !== undefined &&
+      (matchedTokenObj === undefined || !isTokenExpired(matchedTokenObj));
     if (tokenValid && pathname === '/ws/browser') {
       (req as HqUpgradeRequest).hqBrowserTokenKey = matchedTokenKey;
     }
