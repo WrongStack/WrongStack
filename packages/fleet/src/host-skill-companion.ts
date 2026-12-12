@@ -268,7 +268,6 @@ export class HostSkillCompanion {
         ? [
             input.director.onSessionTerminate((terminatedSessionId) => {
               const session = this.sessions.get(terminatedSessionId);
-              if (session) session.resident = undefined;
               for (const [key, probe] of this.pending) {
                 if (probe.sessionId === terminatedSessionId) {
                   this.pending.delete(key);
@@ -277,6 +276,23 @@ export class HostSkillCompanion {
                     session?.families.delete(probe.subject.slice('family:'.length));
                   }
                 }
+              }
+              if (session) {
+                // Replace the session object so any in-flight async continuation
+                // (loader.list, spawnCompanion, judge) fails this.current() and
+                // terminates late-resolving workers instead of dispatching after
+                // session termination.
+                this.sessions.set(terminatedSessionId, {
+                  ...session,
+                  resident: undefined,
+                  subjects: new Set(session.subjects),
+                  families: new Set(session.families),
+                  todos: new Map(session.todos),
+                  recentFiles: [...session.recentFiles],
+                  declared: new Set(session.declared),
+                  emptyEvidence: new Set(session.emptyEvidence),
+                  settled: new Set(session.settled),
+                });
               }
               if (this.active?.sessionId === terminatedSessionId) {
                 this.active.settle();

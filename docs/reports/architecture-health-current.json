@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T20:40:58.111Z",
+  "generatedAt": "2026-12-12T20:43:17.840Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6990,
-    "testFiles": 6976,
-    "sourceLines": 1448678,
+    "testFiles": 6977,
+    "sourceLines": 1448694,
     "workspaceEdges": 274,
     "moduleEdges": 20700,
     "nonCommandSlashImports": 0,
@@ -456,7 +456,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 51,
+      "testFiles": 52,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 51
+          "testFiles": 52
         }
       ]
     },
@@ -18485,6 +18485,12 @@
       },
       {
         "file": "packages/fleet/tests/host-shadow-manager-release-session.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/fleet/tests/host-skill-companion-terminate-race.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44865,7 +44871,7 @@
     },
     {
       "file": "packages/fleet/src/host-skill-companion.ts",
-      "lines": 756,
+      "lines": 772,
       "relativeImports": 3
     },
     {
@@ -45486,6 +45492,11 @@
       "relativeImports": 1
     },
     {
+      "file": "packages/fleet/src/host-skill-companion.ts",
+      "lines": 772,
+      "relativeImports": 3
+    },
+    {
       "file": "apps/desktop-v2/src/useFileWorkspace.ts",
       "lines": 767,
       "relativeImports": 19
@@ -45508,11 +45519,6 @@
     {
       "file": "packages/tools/src/read.ts",
       "lines": 763,
-      "relativeImports": 5
-    },
-    {
-      "file": "packages/tui/src/reducers/panel-pickers.ts",
-      "lines": 762,
       "relativeImports": 5
     }
   ],
