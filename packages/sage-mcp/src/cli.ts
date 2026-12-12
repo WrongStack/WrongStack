@@ -231,27 +231,26 @@ export function parseArgs(
   return out;
 }
 
-/** Convert the parsed absolute override back to SAGE's project-relative path contract. */
-export function projectRelativeStorageDirectory(projectRoot: string, directory: string): string {
-  const canonicalRoot = canonicalProjectRoot(projectRoot);
-  const resolvedDir = path.resolve(directory);
-  let canonicalDir = resolvedDir;
-  let probe = resolvedDir;
+function resolveRealPath(target: string): string {
+  const resolved = path.resolve(target);
+  let probe = resolved;
   while (true) {
     try {
       const realProbe = realpathSync(probe);
-      const suffix = path.relative(probe, resolvedDir);
-      canonicalDir = suffix ? path.join(realProbe, suffix) : realProbe;
-      break;
+      const suffix = path.relative(probe, resolved);
+      return suffix ? path.join(realProbe, suffix) : realProbe;
     } catch {
       const parent = path.dirname(probe);
-      if (parent === probe) {
-        canonicalDir = resolvedDir;
-        break;
-      }
+      if (parent === probe) return resolved;
       probe = parent;
     }
   }
+}
+
+/** Convert the parsed absolute override back to SAGE's project-relative path contract. */
+export function projectRelativeStorageDirectory(projectRoot: string, directory: string): string {
+  const canonicalRoot = resolveRealPath(canonicalProjectRoot(projectRoot));
+  const canonicalDir = resolveRealPath(directory);
   const relative = path.relative(canonicalRoot, canonicalDir);
   if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
     throw new Error('--storage-dir must stay inside the project root');
