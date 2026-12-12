@@ -109,14 +109,20 @@ export function runEngineCommand(
   const entry = engineCommandEntries(context.state).find((item) => item.name === name);
   const draft = `${command.name} ${argument}`.trim();
   if (entry?.destructive && !/(^|\s)--dry-run(\s|$)/.test(argument)) {
-    const at = armed.get(draft);
-    if (!at || Date.now() - at > CONFIRM_WINDOW_MS) {
-      armed.set(draft, Date.now());
+    const now = Date.now();
+    for (const [key, armedAt] of armed) {
+      if (now - armedAt > CONFIRM_WINDOW_MS) armed.delete(key);
+    }
+    const projectRoot = String(context.state.results['session.start']?.['projectRoot'] ?? '');
+    const confirmKey = JSON.stringify([context.state.sessionId, projectRoot, draft]);
+    const at = armed.get(confirmKey);
+    if (!at || now - at > CONFIRM_WINDOW_MS) {
+      armed.set(confirmKey, now);
       return refused(
         `${draft} changes or deletes project data: ${entry.description} Send it again to run it.`,
       );
     }
-    armed.delete(draft);
+    armed.delete(confirmKey);
   }
   const long = LONG_RUNNING_COMMANDS[name];
   const payload = { name, args: argument };

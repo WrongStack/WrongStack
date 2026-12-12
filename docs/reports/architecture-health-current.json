@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T22:46:08.325Z",
+  "generatedAt": "2026-12-12T22:47:30.510Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6990,
-    "testFiles": 6999,
-    "sourceLines": 1448968,
+    "testFiles": 7000,
+    "sourceLines": 1448974,
     "workspaceEdges": 274,
     "moduleEdges": 20702,
     "nonCommandSlashImports": 0,
@@ -429,7 +429,7 @@
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
       "sourceFiles": 628,
-      "testFiles": 439,
+      "testFiles": 440,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 439
+          "testFiles": 440
         }
       ]
     },
@@ -2021,6 +2021,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/desktop-commands.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/desktop-engine-commands-scope.test.ts",
         "projects": [
           "root-node"
         ]
