@@ -12,7 +12,7 @@ import { buildPurl } from '../registry/purl.js';
 import type { DependencyObservation, DependencyScope, EcosystemId, Workspace } from '../types.js';
 import type { EcosystemAdapter, InventoryOptions } from './interface.js';
 import { stripBom, stripInlineComment } from './parse-utils.js';
-import { manifestEvidence } from './paths.js';
+import { manifestEvidence, resolveIn, workspaceRoot } from './paths.js';
 
 interface CppDependency {
   name: string;
@@ -152,12 +152,14 @@ export class CppAdapter implements EcosystemAdapter {
 
   async inventory(
     workspace: Workspace,
-    _options: InventoryOptions,
+    options: InventoryOptions,
   ): Promise<readonly DependencyObservation[]> {
     const observations: DependencyObservation[] = [];
+    const root = workspaceRoot(workspace, options);
     const seen = new Set<string>();
 
-    for (const manifestPath of workspace.manifests) {
+    for (const rawManifestPath of workspace.manifests) {
+      const manifestPath = resolveIn(root, rawManifestPath);
       let content: string;
       try {
         content = readFileSync(manifestPath, 'utf-8');

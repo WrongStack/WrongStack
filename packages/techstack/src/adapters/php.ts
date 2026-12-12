@@ -19,7 +19,13 @@ import type {
 } from '../types.js';
 import type { EcosystemAdapter, InventoryOptions } from './interface.js';
 import { stripBom } from './parse-utils.js';
-import { fileExists, lockfileEvidence, manifestEvidence, workspaceRoot } from './paths.js';
+import {
+  fileExists,
+  lockfileEvidence,
+  manifestEvidence,
+  resolveIn,
+  workspaceRoot,
+} from './paths.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -128,9 +134,12 @@ export class PhpAdapter implements EcosystemAdapter {
     const seen = new Set<string>();
 
     // Find composer.json
-    const composerJsonPath =
-      workspace.manifests.find((m) => m.includes('composer.json')) ||
-      (fileExists(join(root, 'composer.json')) ? join(root, 'composer.json') : undefined);
+    const rawComposerJsonPath = workspace.manifests.find((m) => m.includes('composer.json'));
+    const composerJsonPath = rawComposerJsonPath
+      ? resolveIn(root, rawComposerJsonPath)
+      : fileExists(join(root, 'composer.json'))
+        ? join(root, 'composer.json')
+        : undefined;
     if (!composerJsonPath) return [];
 
     let content: string;

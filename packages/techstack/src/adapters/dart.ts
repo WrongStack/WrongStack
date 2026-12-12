@@ -19,7 +19,13 @@ import type {
 } from '../types.js';
 import type { EcosystemAdapter, InventoryOptions } from './interface.js';
 import { stripInlineComment } from './parse-utils.js';
-import { fileExists, lockfileEvidence, manifestEvidence, workspaceRoot } from './paths.js';
+import {
+  fileExists,
+  lockfileEvidence,
+  manifestEvidence,
+  resolveIn,
+  workspaceRoot,
+} from './paths.js';
 
 // ── Minimal YAML parser (line-based, sufficient for pubspec.yaml) ────────
 
@@ -185,9 +191,12 @@ export class DartAdapter implements EcosystemAdapter {
     const seen = new Set<string>();
 
     // Find pubspec.yaml
-    const pubspecPath =
-      workspace.manifests.find((m) => m.includes('pubspec.yaml')) ||
-      (fileExists(join(root, 'pubspec.yaml')) ? join(root, 'pubspec.yaml') : undefined);
+    const rawPubspecPath = workspace.manifests.find((m) => m.includes('pubspec.yaml'));
+    const pubspecPath = rawPubspecPath
+      ? resolveIn(root, rawPubspecPath)
+      : fileExists(join(root, 'pubspec.yaml'))
+        ? join(root, 'pubspec.yaml')
+        : undefined;
     if (!pubspecPath) return [];
 
     let content: string;

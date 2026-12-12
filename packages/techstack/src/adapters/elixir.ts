@@ -18,7 +18,7 @@ import type {
 } from '../types.js';
 import type { EcosystemAdapter, InventoryOptions } from './interface.js';
 import { stripInlineComment } from './parse-utils.js';
-import { lockfileEvidence, manifestEvidence } from './paths.js';
+import { lockfileEvidence, manifestEvidence, resolveIn, workspaceRoot } from './paths.js';
 
 /**
  * Parse mix.exs `defp deps do` block for `{:name, "version"}` tuples.
@@ -107,11 +107,13 @@ export class ElixirAdapter implements EcosystemAdapter {
 
   async inventory(
     workspace: Workspace,
-    _options: InventoryOptions,
+    options: InventoryOptions,
   ): Promise<readonly DependencyObservation[]> {
     const observations: DependencyObservation[] = [];
-    const mixExsPath = workspace.manifests.find((m) => m.includes('mix.exs'));
-    if (!mixExsPath) return [];
+    const root = workspaceRoot(workspace, options);
+    const rawMixExsPath = workspace.manifests.find((m) => m.includes('mix.exs'));
+    if (!rawMixExsPath) return [];
+    const mixExsPath = resolveIn(root, rawMixExsPath);
 
     let content: string;
     try {
@@ -125,7 +127,8 @@ export class ElixirAdapter implements EcosystemAdapter {
     const seen = new Set<string>();
 
     // Parse lockfile
-    const lockfilePath = workspace.lockfiles.find((l) => l.includes('mix.lock'));
+    const rawLockfilePath = workspace.lockfiles.find((l) => l.includes('mix.lock'));
+    const lockfilePath = rawLockfilePath ? resolveIn(root, rawLockfilePath) : undefined;
     let lockVersions = new Map<string, { version: string; hexPackage: string }>();
     let lockEv: Evidence | undefined;
     if (lockfilePath) {

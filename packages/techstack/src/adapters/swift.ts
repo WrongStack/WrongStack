@@ -6,7 +6,13 @@ import { buildPurl } from '../registry/purl.js';
 import type { DependencyObservation, EcosystemId, Evidence, Workspace } from '../types.js';
 import type { EcosystemAdapter, InventoryOptions } from './interface.js';
 import { stripSlashComments } from './parse-utils.js';
-import { fileExists, lockfileEvidence, manifestEvidence, workspaceRoot } from './paths.js';
+import {
+  fileExists,
+  lockfileEvidence,
+  manifestEvidence,
+  resolveIn,
+  workspaceRoot,
+} from './paths.js';
 
 interface SwiftManifestDependency {
   readonly identity: string;
@@ -100,14 +106,16 @@ export class SwiftAdapter implements EcosystemAdapter {
     options: InventoryOptions,
   ): Promise<readonly DependencyObservation[]> {
     const root = workspaceRoot(workspace, options);
-    const manifestPath =
-      workspace.manifests.find((path) => path.endsWith('Package.swift')) ??
-      join(root, 'Package.swift');
+    const rawManifestPath = workspace.manifests.find((path) => path.endsWith('Package.swift'));
+    const manifestPath = rawManifestPath
+      ? resolveIn(root, rawManifestPath)
+      : join(root, 'Package.swift');
     if (!fileExists(manifestPath)) return [];
     const direct = parsePackageSwift(readFileSync(manifestPath, 'utf8'));
-    const resolvedPath =
-      workspace.lockfiles.find((path) => path.endsWith('Package.resolved')) ??
-      join(root, 'Package.resolved');
+    const rawResolvedPath = workspace.lockfiles.find((path) => path.endsWith('Package.resolved'));
+    const resolvedPath = rawResolvedPath
+      ? resolveIn(root, rawResolvedPath)
+      : join(root, 'Package.resolved');
     const pins = fileExists(resolvedPath)
       ? parsePackageResolved(readFileSync(resolvedPath, 'utf8'))
       : new Map<string, { version?: string; revision?: string }>();
