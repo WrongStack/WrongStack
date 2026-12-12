@@ -65,6 +65,17 @@ describe('Codex client_version carried by the overlay', () => {
     expect(listener).toBeUndefined();
   });
 
+  it('keeps the value where every bundled copy of this module reads it', () => {
+    // The build emits codex-protocol into both the main and the /oauth entry:
+    // boot writes through one copy and account discovery reads through the other.
+    const slot = Symbol.for('wrongstack.providers.codexCatalogClientVersion');
+    const host = globalThis as unknown as Record<symbol, { version?: string }>;
+    applyCatalogCodexClientVersion(overlay(newer));
+    expect(host[slot]?.version).toBe(newer);
+    host[slot] = { version: bump(CODEX_CLIENT_VERSION, 7) };
+    expect(codexClientVersion({})).toBe(bump(CODEX_CLIENT_VERSION, 7));
+  });
+
   it('survives the catalog merge when models.dev also lists the provider', () => {
     const base = { 'openai-codex': { id: 'openai-codex', name: 'base', models: {} } };
     const merged = mergeModelsPayload(base, overlay(newer));

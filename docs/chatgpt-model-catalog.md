@@ -38,7 +38,9 @@ Both ChatGPT account catalogs — `chatgpt.com/backend-api/codex/models` (`opena
 
 WrongStack pinned `0.153.4` and the plan API was queried with no version at all, so 3 of the account's 8 models never appeared. The pin is now `CODEX_CLIENT_VERSION = '0.177.1'` (`packages/providers/src/oauth/codex-protocol.ts`), and it is sent on every catalog request for both providers. To unhide a newer rollout without waiting for a release, set `WRONGSTACK_CODEX_CLIENT_VERSION=<semver>`; compare with `npm view @openai/codex version`.
 
-The pin no longer needs a release to move. The curated overlay's two account entries carry an optional `client_version` field, and installed binaries read the overlay from GitHub `main`. When that field is a semver above the built-in pin, it replaces the pin from the first catalog load. It can only raise the pin, never lower it, and `WRONGSTACK_CODEX_CLIENT_VERSION` still takes precedence. After a Codex release that hides a new model:
+The pin no longer needs a release to move. The curated overlay's two account entries carry an optional `client_version` field, and installed binaries read the overlay from GitHub `main`. When that field is a semver above the built-in pin, it replaces the pin. It can only raise the pin, never lower it, and `WRONGSTACK_CODEX_CLIENT_VERSION` still takes precedence. Only binaries built from this change read the field; older ones still get the overlay's models.
+
+A host that starts from its cached catalog uses the cached overlay at once and fetches the new one in the background. A pushed version therefore applies to account discovery after that refresh (long-lived WebUI and Desktop hosts) or at the next launch (CLI). After a Codex release that hides a new model:
 
 ```sh
 WRONGSTACK_CODEX_CLIENT_VERSION=$(npm view @openai/codex version) \

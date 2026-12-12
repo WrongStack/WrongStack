@@ -112,7 +112,7 @@ const CODEX_CLIENT_VERSION_ENV = 'WRONGSTACK_CODEX_CLIENT_VERSION';
 export function codexClientVersion(env: NodeJS.ProcessEnv = process.env): string {
   const override = env[CODEX_CLIENT_VERSION_ENV]?.trim();
   if (override && SEMVER.test(override)) return override;
-  return catalogClientVersion ?? CODEX_CLIENT_VERSION;
+  return catalogSlot().version ?? CODEX_CLIENT_VERSION;
 }
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
@@ -127,11 +127,24 @@ const CATALOG_CLIENT_VERSION_PROVIDERS = ['openai-codex', 'openai-chatgpt'] as c
  * model behind a newer version used to need a WrongStack release. Installed
  * binaries read the overlay (`packages/cli/data/providers.json`) from GitHub
  * `main`, and `scripts/sync-chatgpt-overlay.mjs` records there the version the
- * catalog was verified at — so a single push now reaches every install. The
+ * catalog was verified at — so a single push reaches every install built
+ * with this code, from its next catalog refresh. The
  * overlay can only RAISE the pin: a value at or below it, or one that is not
  * plain semver, is ignored. `WRONGSTACK_CODEX_CLIENT_VERSION` still wins.
  */
-let catalogClientVersion: string | undefined;
+const CATALOG_SLOT = Symbol.for('wrongstack.providers.codexCatalogClientVersion');
+
+/**
+ * Held on `globalThis`, not in a module variable: the package build emits this
+ * file into both the `@wrongstack/providers` and `@wrongstack/providers/oauth`
+ * bundles. Boot sets the value through `/oauth`, and account discovery reads it
+ * from the main entry, so a module variable would leave discovery on the pin.
+ */
+function catalogSlot(): { version?: string | undefined } {
+  const host = globalThis as unknown as Record<symbol, { version?: string | undefined }>;
+  host[CATALOG_SLOT] ??= {};
+  return host[CATALOG_SLOT];
+}
 
 function compareSemver(a: string, b: string): number {
   const pa = a.split('.').map(Number);
@@ -165,7 +178,7 @@ export function codexClientVersionFromCatalog(payload: unknown): string | undefi
 
 /** Set (or clear) the overlay's `client_version` from a catalog payload. */
 export function applyCatalogCodexClientVersion(payload: unknown): void {
-  catalogClientVersion = codexClientVersionFromCatalog(payload);
+  catalogSlot().version = codexClientVersionFromCatalog(payload);
 }
 
 /**
