@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-12T20:45:16.187Z
+**Generated:** 2026-12-12T20:46:29.027Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 6990 |
-| Production source lines | 1448717 |
-| Test files | 6978 |
+| Production source lines | 1448734 |
+| Test files | 6979 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 20700 |
 | Non-command slash imports | 0 |
@@ -70,7 +70,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/toolflow | 6 | 5 | @wrongstack/contracts |
 | @wrongstack/tools | 352 | 430 | @wrongstack/agent-catalog, @wrongstack/browser-tools, @wrongstack/codebase, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/toolflow |
 | @wrongstack/tui | 530 | 520 | @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/tools |
-| @wrongstack/vector-memory | 18 | 31 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/sage |
+| @wrongstack/vector-memory | 18 | 32 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/sage |
 | @wrongstack/vibeui | 109 | 69 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
 | @wrongstack/webui | 831 | 632 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/webui-protocol | 34 | 26 | @wrongstack/contracts, @wrongstack/core, @wrongstack/hq |

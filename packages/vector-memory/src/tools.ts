@@ -211,21 +211,36 @@ function vectorMemorySearchTool(
       required: ['hits'],
     },
     execute: async (input, ctx) => {
-      const normalizedLimit =
+      const targetLimit =
         typeof input.limit === 'number' && Number.isFinite(input.limit)
           ? Math.max(1, Math.min(100, Math.floor(input.limit)))
-          : undefined;
-      const hits = await store.search(input.query, {
-        limit: normalizedLimit,
-        threshold: input.threshold !== undefined ? input.threshold : undefined,
-        scope: input.scope,
-        kind: input.kind,
-        // An embedding outage must fail the call, not look like "no matches".
-        failOnEmbeddingError: true,
-      });
-      return {
-        hits: await modelVisibleHits(hits, sage, ctx?.session?.id, ctx?.projectRoot),
-      };
+          : 10;
+      const visible: SearchOutput['hits'] = [];
+      let cursor: { score: number; id: string } | undefined;
+      while (visible.length < targetLimit) {
+        const hits = await store.search(input.query, {
+          limit: targetLimit,
+          threshold: input.threshold !== undefined ? input.threshold : undefined,
+          scope: input.scope,
+          kind: input.kind,
+          cursor,
+          // An embedding outage must fail the call, not look like "no matches".
+          failOnEmbeddingError: true,
+        });
+        if (hits.length === 0) break;
+        const pageVisible = await modelVisibleHits(
+          hits,
+          sage,
+          ctx?.session?.id,
+          ctx?.projectRoot,
+          targetLimit - visible.length,
+        );
+        visible.push(...pageVisible);
+        if (hits.length < targetLimit) break;
+        const last = hits[hits.length - 1]!;
+        cursor = { score: last.score, id: last.entry.id };
+      }
+      return { hits: visible };
     },
   };
 }
@@ -236,9 +251,11 @@ async function modelVisibleHits(
   sage: Pick<SageSurface, 'getSage'> | undefined,
   sessionId?: string,
   projectRoot?: string,
+  maxVisible?: number,
 ): Promise<SearchOutput['hits']> {
   const visible: SearchOutput['hits'] = [];
   for (const { entry, score } of hits) {
+    if (maxVisible !== undefined && visible.length >= maxVisible) break;
     if (entry.metadata?.source !== 'sage') {
       visible.push({
         id: entry.id,
