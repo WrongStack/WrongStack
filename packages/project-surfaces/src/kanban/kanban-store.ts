@@ -465,7 +465,7 @@ export const useKanbanStore = create<KanbanState>()((set, get) => ({
       }));
       return;
     }
-    if (Array.isArray(data) && data.every(isColumn)) {
+    if (type.startsWith('kanban.column.') && Array.isArray(data) && data.every(isColumn)) {
       set((state) => ({
         ...(state.activeBoard && state.activeBoard.id === state.activeBoardId
           ? (() => {
@@ -541,7 +541,11 @@ function isActiveSummary(board: KanbanBoardSummary): boolean {
 
 function isColumn(value: unknown): value is KanbanColumn {
   return (
-    Boolean(value) && typeof value === 'object' && typeof (value as KanbanColumn).id === 'string'
+    Boolean(value) &&
+    typeof value === 'object' &&
+    typeof (value as KanbanColumn).id === 'string' &&
+    typeof (value as KanbanColumn).title === 'string' &&
+    typeof (value as KanbanColumn).order === 'number'
   );
 }
 
