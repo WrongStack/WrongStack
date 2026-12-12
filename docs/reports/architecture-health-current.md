@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-12T22:32:55.665Z
+**Generated:** 2026-12-12T22:35:31.356Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 6990 |
-| Production source lines | 1448885 |
-| Test files | 6996 |
+| Production source lines | 1448890 |
+| Test files | 6997 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 20701 |
 | Non-command slash imports | 0 |
@@ -45,7 +45,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/goal | 24 | 49 | @wrongstack/contracts, @wrongstack/core, @wrongstack/worktree |
 | @wrongstack/governance | 45 | 48 | @wrongstack/persistence |
 | @wrongstack/hq | 93 | 98 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
-| @wrongstack/hq-next | 206 | 125 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/hq, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/hq-next | 206 | 126 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/hq, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/kanban | 111 | 137 | @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/kanban-mcp | 6 | 7 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/loom | 58 | 26 | @wrongstack/primitives |

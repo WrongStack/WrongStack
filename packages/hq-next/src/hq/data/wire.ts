@@ -126,26 +126,31 @@ export function applySocketMessage(store: HqStoreApi, message: HqSocketMessage):
  */
 export function armSnapshotRefresh(store: HqStoreApi): () => void {
   let inFlight: Promise<void> | null = null;
+  let disposed = false;
 
   const refresh = (): void => {
-    if (inFlight !== null) return;
+    if (disposed || inFlight !== null) return;
     store.getState().setNeedsSnapshotRefresh(false);
     inFlight = fetchJson<HqSnapshot>('/api/snapshot')
       .then((snapshot) => {
-        store.getState().applySnapshot(snapshot);
+        if (!disposed) store.getState().applySnapshot(snapshot);
       })
       .catch(() => undefined)
       .finally(() => {
         inFlight = null;
         // A reject that landed mid-flight was refused above with the flag still
         // raised (and no further false->true edge will ever fire): serve it now.
-        if (store.getState().needsSnapshotRefresh) refresh();
+        if (!disposed && store.getState().needsSnapshotRefresh) refresh();
       });
   };
 
-  return store.subscribe((state, previous) => {
+  const unsubscribe = store.subscribe((state, previous) => {
     if (state.needsSnapshotRefresh && !previous.needsSnapshotRefresh) refresh();
   });
+  return () => {
+    disposed = true;
+    unsubscribe();
+  };
 }
 
 /** Seed the first paint from HTTP. Never overwrites a snapshot the WS already delivered. */
