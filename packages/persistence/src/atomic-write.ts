@@ -375,6 +375,7 @@ export function createPersistencePrimitives(
       waited = true;
       await new Promise((resolve) => setTimeout(resolve, backoffMs));
     };
+    let staleBreakRetries = 0;
 
     for (;;) {
       // A watcher wake or backoff can resume after the acquisition deadline.
@@ -436,6 +437,7 @@ export function createPersistencePrimitives(
             // identity: coarse timestamp precision can give a replacement
             // inode the same mtime as the stale file we observed.
             const recheck = await fs.stat(lockPath).catch(() => undefined);
+            let broke = false;
             if (
               recheck &&
               recheck.ino === stat.ino &&
@@ -444,7 +446,12 @@ export function createPersistencePrimitives(
               recheck.mtimeMs === stat.mtimeMs &&
               Date.now() - recheck.mtimeMs > staleMs
             ) {
-              await breakStaleLock(lockPath, recheck);
+              broke = await breakStaleLock(lockPath, recheck);
+            }
+            // Breaking a stale lock is forward progress, not live contention:
+            // retry immediately once so `timeoutMs: 0` can acquire the freed lock.
+            if (broke && staleBreakRetries++ === 0) {
+              continue;
             }
             await retryAfterBackoff();
             continue;
@@ -531,7 +538,7 @@ export function createPersistencePrimitives(
 async function breakStaleLock(
   lockPath: string,
   observed: { ino: number; dev: number; birthtimeMs: number },
-): Promise<void> {
+): Promise<boolean> {
   const grave = siblingPathFor(
     lockPath,
     '',
@@ -540,18 +547,19 @@ async function breakStaleLock(
   try {
     await fs.rename(lockPath, grave);
   } catch {
-    return;
+    return false;
   }
   const moved = await fs.stat(grave).catch(() => undefined);
-  if (
-    moved &&
-    (moved.ino !== observed.ino ||
-      moved.dev !== observed.dev ||
-      moved.birthtimeMs !== observed.birthtimeMs)
-  ) {
+  const isObservedStale =
+    moved !== undefined &&
+    moved.ino === observed.ino &&
+    moved.dev === observed.dev &&
+    moved.birthtimeMs === observed.birthtimeMs;
+  if (!isObservedStale) {
     await fs.link(grave, lockPath).catch(() => undefined);
   }
   await fs.unlink(grave).catch(() => undefined);
+  return isObservedStale;
 }
 
 async function waitForLockRelease(lockPath: string, remainingMs: number): Promise<void> {
