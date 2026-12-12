@@ -465,12 +465,12 @@ export const useFileStore = create<FileStoreState>()(
             const target = fileSession.openFiles.find((f) => f.path === filePath);
             const pristine =
               !target || (target.content === '' && !target.dirty && target.savedContent === '');
-            const openFiles =
-              pristine && target
-                ? fileSession.openFiles.filter((file) => file.path !== filePath)
-                : fileSession.openFiles;
+            const removed = Boolean(pristine && target);
+            const openFiles = removed
+              ? fileSession.openFiles.filter((file) => file.path !== filePath)
+              : fileSession.openFiles;
             const activeFilePath =
-              fileSession.activeFilePath === filePath
+              removed && fileSession.activeFilePath === filePath
                 ? (openFiles[0]?.path ?? null)
                 : fileSession.activeFilePath;
             return { ...fileSession, hydratingPaths, openFiles, activeFilePath };

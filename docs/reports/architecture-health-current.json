@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T22:53:56.757Z",
+  "generatedAt": "2026-12-12T22:55:13.298Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 6990,
-    "testFiles": 7002,
+    "testFiles": 7003,
     "sourceLines": 1448987,
     "workspaceEdges": 274,
     "moduleEdges": 20702,
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 831,
-      "testFiles": 632,
+      "testFiles": 633,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 632
+          "testFiles": 633
         }
       ]
     },
@@ -42761,6 +42761,12 @@
       },
       {
         "file": "packages/webui/tests/stores/file-reference-store.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/stores/file-store-hydrate-failed-active.test.ts",
         "projects": [
           "webui-jsdom"
         ]
