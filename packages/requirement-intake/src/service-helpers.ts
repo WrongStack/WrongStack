@@ -488,18 +488,6 @@ export function applyAnswerUpdateToRecord(
   answer.answeredAt = now;
   const latestForField =
     [...record.answers].reverse().find((candidate) => candidate.field === answer.field) ?? answer;
-  const question = record.questions.find((candidate) => candidate.field === answer.field);
-  if (question) {
-    if (answer.field === 'priority' && !isConcretePriorityAnswer(latestForField.answer)) {
-      if (record.priority === 'unspecified') {
-        question.status = 'unanswered';
-        delete question.answer;
-      }
-    } else {
-      question.answer = latestForField.answer;
-      question.status = 'answered';
-    }
-  }
   syncVibeFromAnswer(record, newAnswer, now);
   const mapping = Object.hasOwn(ANSWER_FIELD_MAPPING, answer.field)
     ? ANSWER_FIELD_MAPPING[answer.field]
@@ -542,6 +530,18 @@ export function applyAnswerUpdateToRecord(
     if (contribution) answer.contributedItems = contribution;
     if (mapping.sourceField) {
       record.fieldSources[mapping.sourceField] = 'user';
+    }
+  }
+  const question = record.questions.find((candidate) => candidate.field === answer.field);
+  if (question) {
+    if (answer.field === 'priority' && !isConcretePriorityAnswer(latestForField.answer)) {
+      if (record.priority === 'unspecified') {
+        question.status = 'unanswered';
+        delete question.answer;
+      }
+    } else {
+      question.answer = latestForField.answer;
+      question.status = 'answered';
     }
   }
 }
