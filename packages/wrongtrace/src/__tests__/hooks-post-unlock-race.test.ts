@@ -67,10 +67,7 @@ describe('WrongTrace postToolUse cross-session unlock race', () => {
       return new Response('{}', { status: 200 });
     }) as typeof fetch;
 
-    const pair = createWrongTraceHookPair({
-      sessionId: () => 'sess-1',
-      cwd: () => '/tmp/project',
-    } as never);
+    const pair = createWrongTraceHookPair(() => 'sess-1');
 
     await pair.preToolUse({
       toolName: 'edit',

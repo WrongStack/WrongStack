@@ -48,15 +48,13 @@ describe('isTokenExpired', () => {
     expect(isTokenExpired({ expiresAt: future })).toBe(false);
   });
 
-  it('clock skew shifts the effective expiry earlier', () => {
-    // Token expires 15s in the future. With 10s skew, effective expiry
-    // is 15s - 10s = 5s in the future → still valid.
-    const future = new Date(Date.now() + 15_000).toISOString();
-    expect(isTokenExpired({ expiresAt: future }, Date.now(), 10_000)).toBe(false);
-    // Token expires 5s in the future. With 10s skew, effective expiry
-    // is 5s - 10s = 5s in the PAST → expired.
-    const nearFuture = new Date(Date.now() + 5_000).toISOString();
-    expect(isTokenExpired({ expiresAt: nearFuture }, Date.now(), 10_000)).toBe(true);
+  it('applies clock skew as a grace period after expiry', () => {
+    const token = { expiresAt: '2026-01-01T00:00:00Z' };
+    const expiry = Date.parse(token.expiresAt);
+    expect(isTokenExpired(token, expiry - 5_000, 10_000)).toBe(false);
+    expect(isTokenExpired(token, expiry)).toBe(true);
+    expect(isTokenExpired(token, expiry + 9_999, 10_000)).toBe(false);
+    expect(isTokenExpired(token, expiry + 10_000, 10_000)).toBe(true);
   });
 
   it('accepts a custom "at" timestamp', () => {
