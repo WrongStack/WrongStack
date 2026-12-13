@@ -121,14 +121,18 @@ test('fonts load locally and denied clipboard access is explained', async ({ pag
     }),
   ).toBe(true);
   expect(externalFonts).toEqual([]);
-  await page.locator('main button[aria-label^="Copy "]').first().click();
+  const copy = page.locator('main button[aria-label^="Copy "]').first();
+  await copy.click();
   await expect(page.getByRole('status').filter({ hasText: 'Copy unavailable.' })).toHaveText(
     'Copy unavailable. Select and copy the text manually.',
   );
   const command = page.getByRole('region', { name: 'Install command', exact: true });
-  await command.focus();
+  await page.keyboard.press('Shift+Tab');
   await expect(command).toBeFocused();
+  await expect(command).toHaveCSS('outline-style', 'solid');
   expect(await command.evaluate((element) => getComputedStyle(element).overflowX)).toBe('auto');
+  await page.keyboard.press('Tab');
+  await expect(copy).toBeFocused();
 });
 
 test('content remains readable when intersection animations are unavailable', async ({ page }) => {

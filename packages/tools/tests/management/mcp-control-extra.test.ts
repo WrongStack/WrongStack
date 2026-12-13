@@ -244,16 +244,17 @@ describe('mcp_control restart + enable failures', () => {
   });
 
   it('enables a known preset and reports tools, already-running, and start failure', async () => {
-    // success
+    const servers: ReturnType<MCPRegistryHandle['describe']> = [];
     const reg1 = fakeRegistry({
-      describe: vi
-        .fn()
-        .mockReturnValueOnce([])
-        .mockReturnValue([{ name: 'github', state: 'connected', toolCount: 7, enabled: true }]),
+      describe: () => servers,
+      start: vi.fn(async () => {
+        servers.push({ name: 'github', state: 'connected', toolCount: 7, enabled: true });
+      }),
     });
-    expect(await run(make(reg1), { action: 'enable', server: 'github' })).toContain(
-      'Enabled and started',
-    );
+    const enabled = await run(make(reg1), { action: 'enable', server: 'github' });
+    expect(reg1.start).toHaveBeenCalledTimes(1);
+    expect(enabled).toContain('Enabled and started');
+    expect(enabled).toContain('7 tools registered');
     // already running
     const reg2 = fakeRegistry({
       describe: vi

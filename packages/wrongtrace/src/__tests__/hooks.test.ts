@@ -158,38 +158,6 @@ describe('createWrongTraceHookPair gate events', () => {
     expect(events).not.toContain('lock-released');
   });
 
-  it('skips the daemon entirely while a sibling still holds the path (refcount 2→1)', async () => {
-    let unlockCalls = 0;
-    globalThis.fetch = makeFetch(async (url) => {
-      const u = new URL(url);
-      if (u.pathname === '/api/health') return healthyHealth();
-      if (u.pathname === '/api/file/health') return healthyFileHealth();
-      if (u.pathname === '/api/guardrail/lock')
-        return jsonResponse({ ok: true, path: '', status: 'locked' });
-      if (u.pathname === '/api/guardrail/unlock') {
-        unlockCalls++;
-        return jsonResponse({ ok: true });
-      }
-      return jsonResponse({});
-    });
-
-    // Pre-seeded refcount 2: one sibling is still editing — this release
-    // must only decrement, never hit the daemon, never emit.
-    const counters = new Map<string, number>([[resolve('src/foo.ts'), 2]]);
-    const events: string[] = [];
-    const pair = createWrongTraceHookPair(
-      () => 'sess-test',
-      { emit: (e) => events.push(e.kind) },
-      counters,
-    );
-
-    await pair.postToolUse({ toolName: 'edit', toolInput: { path: 'src/foo.ts' } });
-
-    expect(unlockCalls).toBe(0);
-    expect(events).not.toContain('lock-released');
-    expect(counters.get(resolve('src/foo.ts'))).toBe(1);
-  });
-
   it("does NOT let a lock-conflict-race release a sibling's active claim (refcount participant)", async () => {
     // Regression pin: a racer whose preToolUse failed to acquire counts as
     // an in-flight PARTICIPANT — its own postToolUse decrements its own

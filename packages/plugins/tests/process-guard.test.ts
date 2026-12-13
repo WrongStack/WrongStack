@@ -1,5 +1,8 @@
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
+import { wstackGlobalRoot } from '@wrongstack/core/utils';
+import { getPersistentProcessRegistry, resetPersistentProcessRegistry } from '@wrongstack/tools';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readRegistryFile } from '../../tools/src/process-registry-lock.js';
 import processGuardPlugin from '../src/process-guard/index.js';
 
 interface MockApi {
@@ -51,16 +54,23 @@ describe('process-guard telemetry', () => {
 
   it('registers this process in the persistent registry at setup', async () => {
     const api = makeApi();
+    // The telemetry test can leave the same PID on disk. Require a fresh instance.
+    resetPersistentProcessRegistry();
+    const registry = getPersistentProcessRegistry();
+    const instanceId = registry.getInstanceId();
+    const file = join(wstackGlobalRoot(), 'process-registry.json');
     processGuardPlugin.setup(api as never);
-    const { getPersistentProcessRegistry } = await import('@wrongstack/tools');
     try {
-      // Registration is fire-and-forget inside the registry; wait for the
-      // write instead of assuming it landed synchronously.
+      // Poll the atomic snapshot without taking the writer's lock. Only use the
+      // locking status API once the asynchronous registration has landed.
       await vi.waitFor(async () => {
-        const status = await getPersistentProcessRegistry().getGlobalStatus();
-        const pids = [...status.instances.values()].flat().map((entry) => entry.pid);
-        expect(pids).toContain(process.pid);
+        const { instances } = await readRegistryFile(file);
+        expect([...instances.values()].some((entry) => entry.instanceId === instanceId)).toBe(true);
       });
+      const status = await registry.getGlobalStatus();
+      expect(status.instances.get(instanceId)).toContainEqual(
+        expect.objectContaining({ pid: process.pid, protected: true, spawnMode: 'main' }),
+      );
     } finally {
       processGuardPlugin.teardown!(api as never);
     }

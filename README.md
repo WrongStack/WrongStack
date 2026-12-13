@@ -55,16 +55,22 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.10
+### What's new in 1.8.11
+
+- **Desktop confirmations:** switching sessions or projects means you must
+  confirm destructive commands again.
+- **WebUI file recovery:** if a file fails to load, the active tab stays
+  selected when it has unsaved edits.
+- **Session-only MCP servers:** stop, start or restart a server supplied through
+  `--mcp-config` without changing which tools are visible.
+
+### Also new since 1.8.4
 
 - **Plain-HTTP fixes:** Loom in chat and VibeUI's ACP controls work when WebUI
   is opened from a LAN or Tailscale address.
 - **`/sdd` precision:** task commands prefer an exact title, and `/sdd undo`
   reverts the most recent completion.
 - **Desktop Loom graph:** nodes, edges and controls follow the active theme.
-
-### Also new since 1.8.4
-
 - **Reliable resume:** resumed conversations keep their model, worker settings,
   earlier workers and unfinished delegations, and worker messages stay out of
   the leader's context.
@@ -90,7 +96,8 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.10 release notes](docs/releases/1.8.10.md), the
+See the [1.8.11 release notes](docs/releases/1.8.11.md), the
+[1.8.10](docs/releases/1.8.10.md),
 [1.8.9](docs/releases/1.8.9.md), [1.8.8](docs/releases/1.8.8.md),
 [1.8.7](docs/releases/1.8.7.md), [1.8.6](docs/releases/1.8.6.md) and
 [1.8.5](docs/releases/1.8.5.md) notes, and the

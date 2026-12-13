@@ -135,6 +135,30 @@ describe('registry completion coverage', () => {
     expect(tracker.reopenForServer).not.toHaveBeenCalled();
   });
 
+  it('cleans up a lazy server that finishes starting after shutdown, even if cleanup rejects', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'plug-lsp-late-start-'));
+    directories.push(root);
+    await fs.writeFile(path.join(root, 'a.ts'), 'const a = 1;');
+    const { value, tracker } = registry();
+    await value.bind(root, 'lazy');
+    await value.upsertServer('ts', { command: process.execPath, languages: ['typescript'] });
+    const server = value.get('ts');
+    if (!server) throw new Error('Expected the TypeScript server to be mounted');
+    const shutdown = vi
+      .spyOn(server, 'shutdown')
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('already stopped'));
+    vi.spyOn(server, 'start').mockImplementation(async () => {
+      await value.shutdown();
+      server.state = 'ready';
+    });
+
+    await expect(value.ensureProjectServersReady()).resolves.toBeUndefined();
+    expect(shutdown).toHaveBeenCalledTimes(2);
+    expect(tracker.reopenForServer).not.toHaveBeenCalled();
+    expect(log.warn).not.toHaveBeenCalled();
+  });
+
   it('skips the readiness sweep when servers are not started lazily', async () => {
     const { value } = registry();
     await value.bind(process.cwd(), 'eager');

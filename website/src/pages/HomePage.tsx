@@ -20,7 +20,7 @@ import { ConnectWithPreview } from '@/components/site/ConnectWithPreview';
 import { CoordinationLitePreviews } from '@/components/site/CoordinationLitePreviews';
 import { FleetTopologyPreview } from '@/components/site/FleetTopologyPreview';
 import { OxogMark, OxogWordmark } from '@/components/site/OxogBrand';
-import { CopyCommand, Eyebrow, Reveal, SectionIntro } from '@/components/site/primitives';
+import { CodeBlock, CopyCommand, Eyebrow, Reveal, SectionIntro } from '@/components/site/primitives';
 import { TuiShowcase } from '@/components/site/TuiShowcase';
 import { WrongStackFamily } from '@/components/site/WrongStackFamily';
 import {
@@ -88,12 +88,12 @@ function HeroInstall() {
       <span role="status" className="sr-only">
         {message}
       </span>
-      <section
-        aria-label="Install command"
-        className="col-span-2 row-start-2 mx-2 my-2 min-w-0 wrap-anywhere whitespace-pre-wrap font-mono text-xs font-bold text-fg sm:mx-3 sm:my-0 sm:flex-1 sm:text-sm"
+      <CodeBlock
+        label="Install command"
+        className="col-span-2 row-start-2 mx-2 my-2 min-w-0 font-mono text-xs font-bold text-fg sm:mx-3 sm:my-0 sm:flex-1 sm:text-sm [&>pre]:wrap-anywhere [&>pre]:whitespace-pre-wrap"
       >
         <code>{command}</code>
-      </section>
+      </CodeBlock>
       <button
         type="button"
         onClick={() => copy(command)}

@@ -16,7 +16,7 @@ describe('SqliteMailbox transactionDepth recovery (F3123)', () => {
       const locker = new DatabaseSync(mb.databasePath);
       locker.exec('BEGIN EXCLUSIVE');
       try {
-        expect(() => mb.deleteMessages(['nonexistent'])).toThrow();
+        await expect(mb.softDelete('nonexistent', 'test')).rejects.toThrow(/locked|busy/i);
       } finally {
         locker.exec('COMMIT');
         locker.close();
@@ -29,7 +29,7 @@ describe('SqliteMailbox transactionDepth recovery (F3123)', () => {
         return origExec(sql);
       };
       try {
-        await mb.deleteMessages(['nonexistent']);
+        await expect(mb.softDelete('nonexistent', 'test')).resolves.toBeNull();
       } finally {
         internalDb.exec = origExec;
       }

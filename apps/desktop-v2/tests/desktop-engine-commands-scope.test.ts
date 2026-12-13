@@ -45,14 +45,14 @@ describe('runEngineCommand destructive confirmation scoping (F3173)', () => {
     const b = makeCtx('sess-b', '/proj/b');
     const aOtherProj = makeCtx('sess-a', '/proj/other');
 
-    expect(runDesktopCommand('/prune 14', a.ctx as never).kind).toBe('refused');
-    expect(runDesktopCommand('/prune 14', b.ctx as never).kind).toBe('refused');
+    expect(runDesktopCommand('/prune 14', a.ctx as never)?.kind).toBe('refused');
+    expect(runDesktopCommand('/prune 14', b.ctx as never)?.kind).toBe('refused');
     expect(b.calls).toHaveLength(0);
 
-    expect(runDesktopCommand('/prune 14', aOtherProj.ctx as never).kind).toBe('refused');
+    expect(runDesktopCommand('/prune 14', aOtherProj.ctx as never)?.kind).toBe('refused');
     expect(aOtherProj.calls).toHaveLength(0);
 
-    expect(runDesktopCommand('/prune 14', a.ctx as never).kind).toBe('handled');
+    expect(runDesktopCommand('/prune 14', a.ctx as never)?.kind).toBe('handled');
     expect(a.calls).toHaveLength(1);
   });
 });

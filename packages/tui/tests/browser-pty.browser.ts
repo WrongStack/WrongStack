@@ -1,59 +1,19 @@
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Browser, chromium } from '@playwright/test';
-import { transformSync } from 'esbuild';
 import { spawn } from 'node-pty';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { resolveBunExecutable } from '../../../scripts/lib/bun-executable.mjs';
 import { TerminalWebSocketHandler } from '../../webui-server/src/server/terminal-ws-handler.js';
 import { computeSidebarWidth } from '../src/components/sidebar.js';
+import { createTerminalClientServer, type TerminalClient } from './helpers/browser-pty-client.js';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
-const requireWebui = createRequire(new URL('../../webui/package.json', import.meta.url));
-const xtermJs = readFileSync(requireWebui.resolve('@xterm/xterm/lib/xterm.js'));
-const xtermCss = readFileSync(requireWebui.resolve('@xterm/xterm/css/xterm.css'));
-const unicodeAddon = readFileSync(requireWebui.resolve('@xterm/addon-unicode11'));
+
 // On Linux, the node-pty child can receive SIGHUP before startup under a Bun host.
 // Run the tests on Node and keep the full WrongStack app under Bun in the PTY.
-const transportJs = transformSync(
-  readFileSync(new URL('../../webui/src/lib/terminal-transport.ts', import.meta.url), 'utf8'),
-  { loader: 'ts' },
-).code;
-
-interface TerminalClient {
-  terminal: {
-    cols: number;
-    rows: number;
-    resize(cols: number, rows: number): void;
-    options: { fontFamily: string; fontSize: number };
-    paste(text: string): void;
-    clearSelection(): void;
-    getSelection(): string;
-    buffer: {
-      active: {
-        type: string;
-        baseY: number;
-        viewportY: number;
-        length: number;
-        getLine(row: number):
-          | {
-              translateToString(trim: boolean, start: number, end: number): string;
-              getCell(col: number): { isInverse(): number } | undefined;
-            }
-          | undefined;
-      };
-    };
-  };
-  socket: WebSocket;
-  sendInput(data: string): void;
-  connect(): void;
-  connected: boolean;
-}
-
 describe('full App through PTY / WebSocket / xterm.js', () => {
   it.each([
     ['scroll, resize, paste and reconnect (sidebar=false)', false, false, false],
@@ -74,56 +34,7 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
       let handler: TerminalWebSocketHandler | undefined;
       let terminalExit: Promise<void> | undefined;
       const errors: string[] = [];
-      const server = createServer((req, res) => {
-        if (req.url === '/xterm.js') {
-          res.setHeader('Content-Type', 'text/javascript');
-          res.end(xtermJs);
-        } else if (req.url === '/xterm.css') {
-          res.setHeader('Content-Type', 'text/css');
-          res.end(xtermCss);
-        } else if (req.url === '/unicode11.js' || req.url === '/terminal-transport.js') {
-          res.setHeader('Content-Type', 'text/javascript');
-          res.end(req.url === '/unicode11.js' ? unicodeAddon : transportJs);
-        } else {
-          res.setHeader('Content-Type', 'text/html');
-          res.end(`<!doctype html><link rel="stylesheet" href="/xterm.css"><div id="terminal"></div>
-          <script src="/xterm.js"></script><script src="/unicode11.js"></script><script type="module">
-          import { bindTerminalTransport } from '/terminal-transport.js';
-          const terminal = window.terminal = new Terminal({ cols: 100, rows: 32, fontFamily: 'monospace', fontSize: 14, allowProposedApi: true });
-          terminal.loadAddon(new window.Unicode11Addon.Unicode11Addon());
-          terminal.unicode.activeVersion = '11';
-          terminal.open(document.getElementById('terminal'));
-          const handlers = new Map();
-          let status = () => {};
-          const ws = {
-            send(message) {
-              if (window.socket?.readyState !== WebSocket.OPEN) return false;
-              window.socket.send(JSON.stringify(message));
-              return true;
-            },
-            on(type, fn) { handlers.set(type, fn); return () => handlers.delete(type); },
-            onStatus(fn) { status = fn; return () => { status = () => {}; }; },
-          };
-          const id = 'fixture';
-          window.sendInput = (data) => ws.send({ type: 'terminal.input', payload: { id, data } });
-          bindTerminalTransport({
-            id, term: terminal, ws,
-            onRunning: () => { window.connected = true; terminal.focus(); },
-            onExit: ({ exitCode }) => terminal.write('\\r\\n[terminal exited: ' + exitCode + ']'),
-            onOutput: () => {},
-            onReplayGap: () => { throw new Error('unexpected replay gap'); },
-          });
-          window.connect = () => {
-            const socket = window.socket = new WebSocket('ws://' + location.host);
-            window.connected = false;
-            socket.onopen = () => status({ state: 'open' });
-            socket.onclose = () => { status({ state: 'closed' }); window.connected = false; };
-            socket.onmessage = e => { const message = JSON.parse(e.data); handlers.get(message.type)?.(message); };
-          };
-          connect();
-          </script>`);
-        }
-      });
+      const server = createTerminalClientServer();
       onTestFinished(async () => {
         handler?.dispose();
         for (const client of clients) client.terminate();
@@ -302,7 +213,7 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
             ?.blocks?.map((block) => block.text ?? '')
             .join(''),
         ).toBe('Check importer.\n\n:plan: :kanban:');
-        await frame().toMatch(/PTY completed[^\n]*\n[^\n]*request 1/);
+        await frame().toContain('PTY completed request 1');
         expect(errors).toEqual([]);
         checked('workflow tags insert twice and submit one canonical prompt through xterm.js');
         return;
@@ -831,13 +742,11 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         'reader anchor survives stream growth and resize; paging to tail resumes following output',
       );
       await page.screenshot({ path: join(root, 'reconnected.png') });
-      await expect
-        .poll(async () => (await screen()).some((line) => /WRONGSTACK.*idle/.test(line)))
-        .toBe(true);
+      await expect.poll(async () => (await screen()).join('\n')).toMatch(/WRONGSTACK.*\bReady\b/);
       await page.keyboard.press('Control+u');
       await expect
         .poll(async () => (await screen()).join('\n'))
-        .not.toContain('draft while reading');
+        .not.toContain('DRAFT-ANCHOR while reading');
       const longPaste = `${'a'.repeat(49_960)}🚀\nlong paste end`;
       await page.evaluate(
         (text) => (globalThis as unknown as TerminalClient).terminal.paste(text),

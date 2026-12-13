@@ -375,8 +375,11 @@ export function createWrongTraceHookPair(
       const path = absoluteTarget(target, opts);
       const sid = input.sessionId || sessionId();
       const owner = `wrongstack:${sid}`;
-      const key = claimKey(input, path, sid);
+      // The separate legacy post hook has no session callback. If the payload
+      // omits the session, both legacy phases must use the path alone. The
+      // daemon owner still uses sid, and explicit session IDs stay isolated.
       const counters = countersFor(input);
+      const key = claimKey(input, path, counters === legacyLocks ? '' : sid);
 
       // The host may stop waiting for this hook (its timeout) while the daemon
       // claim below still lands. The post hook then waits for it instead of

@@ -366,12 +366,18 @@ describe('generic envelopes', () => {
 
   it('a column array replaces the open board columns', () => {
     useKanbanStore.setState({ activeBoardId: 'b1', activeBoard: board('b1') as never });
-    result('kanban.column.add', [{ id: 'todo' }, { id: 'doing' }]);
-    expect(state().activeBoard?.columns.map((c) => c.id)).toEqual(['todo', 'doing']);
+    const columns = [
+      { id: 'todo', title: 'Todo', order: 0 },
+      { id: 'doing', title: 'Doing', order: 1 },
+    ];
+    result('kanban.column.add', columns);
+    expect(state().activeBoard?.columns).toEqual(columns);
+    result('kanban.column.add', [{ id: 'invalid' }]);
+    expect(state().activeBoard?.columns).toEqual(columns);
   });
 
   it('a column array with no board open is a no-op', () => {
-    result('kanban.column.add', [{ id: 'todo' }]);
+    result('kanban.column.add', [{ id: 'todo', title: 'Todo', order: 0 }]);
     expect(state()).toMatchObject({ activeBoard: null, loading: false, error: null });
   });
 

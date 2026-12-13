@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.10',
-  title: 'Works over plain HTTP',
+  version: '1.8.11',
+  title: 'Safer Desktop confirmations',
   summary:
-    'Loom in chat and VibeUI work when WebUI is opened from a LAN or Tailscale address. /sdd picks the task you named and undoes the latest completion, and the Desktop Loom graph follows your theme.',
+    'Desktop asks again before running a destructive command in another session or project. WebUI keeps unsaved tabs in focus, and session-only MCP servers preserve tool visibility across restarts.',
   socialDescription:
-    'WrongStack 1.8.10 fixes Loom chat and VibeUI over plain HTTP, makes /sdd pick the task you named, and themes the Desktop Loom graph.',
+    'WrongStack 1.8.11 ties Desktop confirmations to each session and project, keeps unsaved WebUI tabs in focus and preserves tool visibility on MCP restarts.',
   cards: [
     {
-      title: 'Plain-HTTP fixes',
-      body: 'Loom in chat and VibeUI ACP model and effort controls no longer break when WebUI is opened without HTTPS.',
+      title: 'Confirm in the right project',
+      body: 'Confirming a destructive command in one session no longer authorizes it in another session or project.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.10 notes',
+      linkLabel: 'Read 1.8.11 notes',
     },
     {
-      title: 'Precise /sdd commands',
-      body: 'Task commands prefer an exact title, and /sdd undo reverts the most recent completion.',
+      title: 'Keep your place in WebUI',
+      body: 'If a file fails to load, its tab stays active when you have unsaved edits.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'Themed Loom graph',
-      body: 'Nodes, edges, handles and canvas controls in the Desktop Loom editor follow the active light or dark palette.',
+      title: 'Restart session-only servers',
+      body: 'Stop, start or restart an MCP server added with --mcp-config without changing which tools are visible.',
       href: '/changelog',
       linkLabel: 'Explore the release',
     },

@@ -24,7 +24,46 @@ afterEach(() => {
   resetWrongTraceGate();
 });
 
-describe('WrongTrace cross-pair lock reference count (F2350)', () => {
+describe('WrongTrace lock reference count (F2350)', () => {
+  it('skips the daemon entirely while a sibling still holds the path (refcount 2→1)', async () => {
+    resetWrongTraceGate();
+    process.env['WRONGTRACE_URL'] = 'http://localhost:3999';
+    const requests: string[] = [];
+    globalThis.fetch = Object.assign(
+      async (input: string | URL | Request) => {
+        const path = new URL(input instanceof Request ? input.url : input).pathname;
+        requests.push(path);
+        if (path === '/api/health') return Response.json({ ok: true, socket_path: '' });
+        if (path === '/api/file/health') return Response.json({ is_locked: false });
+        return Response.json({ ok: true });
+      },
+      { preconnect: () => undefined },
+    );
+    const events: string[] = [];
+    const counters = new Map<string, number>();
+    const pair = createWrongTraceHookPair(
+      () => SESSION,
+      { emit: (e) => events.push(e.kind) },
+      counters,
+    );
+    const edit = { toolName: 'edit', toolInput: { path: FILE } };
+    const sibling = { ...edit, sessionId: SESSION };
+    await pair.preToolUse(edit);
+    await pair.preToolUse(sibling);
+    expect([...counters.values()]).toEqual([2]);
+
+    const before = requests.length;
+    await pair.postToolUse(edit);
+    expect(requests).toHaveLength(before);
+    expect(events).not.toContain('lock-released');
+    expect([...counters.values()]).toEqual([1]);
+
+    await pair.postToolUse(sibling);
+    expect(counters.size).toBe(0);
+    expect(requests.filter((path) => path === '/api/guardrail/unlock')).toHaveLength(1);
+    expect(events).toContain('lock-released');
+  });
+
   it('keeps the daemon lock until the last finisher of two same-owner pairs', async () => {
     resetWrongTraceGate();
     process.env['WRONGTRACE_URL'] = 'http://localhost:3999';

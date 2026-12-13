@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1079,
+      "files": 1080,
       "typeOnly": 80,
-      "runtimeOrMixed": 1035
+      "runtimeOrMixed": 1036
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -16170,6 +16170,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/plugins/src/workflow-runtime/index.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/plugins/tests/process-guard.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
