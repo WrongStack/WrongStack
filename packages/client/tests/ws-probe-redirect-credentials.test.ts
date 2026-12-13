@@ -41,7 +41,7 @@ describe('WebSocket handshakeFailure probe redirect credential guard (F3151)', (
           url: `http://127.0.0.1:${originPort}`,
           token: 'super-secret-ws-token',
           reconnect: false,
-          connectTimeoutMs: 2000,
+          timeoutMs: 2000,
         });
       } catch (err) {
         caught = err as { kind?: string };

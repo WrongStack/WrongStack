@@ -8,7 +8,6 @@ import { createVectorMemoryTools } from '../src/tools.js';
 describe('vector_memory_search pagination past withheld SAGE mirrors (F3148)', () => {
   it('pages past withheld SAGE mirrors to fill requested limit with visible entries', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'vec-search-page-'));
-    const dbPath = join(dir, 'vec.sqlite');
     const provider = {
       id: 'stub-2d',
       dimensions: 2,
@@ -21,7 +20,7 @@ describe('vector_memory_search pagination past withheld SAGE mirrors (F3148)', (
       },
     };
 
-    const store = new VectorMemoryStore({ projectRoot: dir, dbPath, provider });
+    const store = new VectorMemoryStore({ projectRoot: dir, filename: 'vec.sqlite', provider });
     try {
       await store.remember({
         text: 'hidden mirror 1',

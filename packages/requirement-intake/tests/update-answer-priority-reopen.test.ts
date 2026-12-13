@@ -12,7 +12,7 @@ describe('RequirementIntakeService.updateAnswer priority reopen (F3150)', () => 
   it('reopens the priority question when priority is updated to unspecified and preserves it on non-concrete text', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'intake-priority-reopen-'));
     try {
-      const store = new RequirementIntakeStore({ storageDir: dir });
+      const store = new RequirementIntakeStore({ baseDir: dir });
       const service = new RequirementIntakeService({
         store,
         authorizer: new AllowAllIntakeAuthorizer(),

@@ -28,7 +28,7 @@ describe('ReadOnlyPermissionPolicy report carve-out tool restriction (F3140)', (
 
   it('denies shell and delete tools even when input.path targets .temp_files/*.md', async () => {
     const bash = makeTool('bash', [ToolCapabilities.SHELL_ARBITRARY]);
-    const del = makeTool('delete', [ToolCapabilities.FS_DELETE]);
+    const del = makeTool('memory_delete', [ToolCapabilities.MEMORY_DELETE]);
 
     const bashRes = await policy.evaluate(
       bash,

@@ -15,7 +15,7 @@ describe('SubscriptionOAuthProvider external renewal 401 retry (F3125)', () => {
       authMethod: 'oauth' as const,
       oauthStrategyId: 'kimi',
       expiresAt: new Date(Date.now() - 10_000).toISOString(),
-      source: { kind: 'hq' as const, hqId: 'hq-1', keyId: 'k-1' },
+      source: { kind: 'hq' as const, hqId: 'hq-1', keyId: 'k-1', version: 1 },
     };
     const sseOk = () =>
       new Response(
@@ -39,13 +39,16 @@ describe('SubscriptionOAuthProvider external renewal 401 retry (F3125)', () => {
           expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
         };
       },
-      fetchImpl: (async () => {
-        fetchCalls++;
-        if (fetchCalls === 2) {
-          return Response.json({ error: { message: 'revoked' } }, { status: 401 });
-        }
-        return sseOk();
-      }) as typeof fetch,
+      fetchImpl: Object.assign(
+        async () => {
+          fetchCalls++;
+          if (fetchCalls === 2) {
+            return Response.json({ error: { message: 'revoked' } }, { status: 401 });
+          }
+          return sseOk();
+        },
+        { preconnect: () => undefined },
+      ),
     });
 
     const req = { model: 'kimi-k2', messages: [{ role: 'user' as const, content: 'hi' }] };
