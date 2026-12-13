@@ -3,13 +3,14 @@ import React, { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BugHuntContinuePanel } from '../src/components/bug-hunt-continue-panel.js';
 import { BugHuntRunningPanel } from '../src/components/bug-hunt-running-panel.js';
+import { Box } from '../src/ink.js';
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
 describe('BugHuntRunningPanel', () => {
-  it('renders round label with total rounds', () => {
+  it('shows the active hunt, round and stop timing on one line', () => {
     const view = render(
       React.createElement(BugHuntRunningPanel, {
         currentRound: 2,
@@ -17,21 +18,71 @@ describe('BugHuntRunningPanel', () => {
       }),
     );
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('BUG HUNTING STARTED');
+    expect(frame).not.toContain('\n');
+    expect(frame).toContain('Bug hunting');
     expect(frame).toContain('Round 2/5');
-    expect(frame).toContain('proof-driven scan, reproduce, fix, verify');
-    expect(frame).toContain('/bughunt stop');
+    expect(frame).toContain('/bughunt stop (after this round)');
     view.unmount();
   });
 
-  it('renders round label without total rounds', () => {
+  it('keeps the round and stop command on one narrow line without a total', () => {
     const view = render(
-      React.createElement(BugHuntRunningPanel, {
-        currentRound: 3,
-      }),
+      <Box width={44}>
+        <BugHuntRunningPanel currentRound={3} />
+      </Box>,
     );
     const frame = view.lastFrame() ?? '';
+    expect(frame).not.toContain('\n');
     expect(frame).toContain('Round 3');
+    expect(frame).not.toContain('Round 3/');
+    expect(frame).toContain('Bug hunting');
+    expect(frame.trimEnd()).toMatch(/\/bughunt stop$/);
+    view.unmount();
+  });
+
+  it('shortens a long hunt title before clipping the round or stop command', () => {
+    const view = render(
+      <Box width={44}>
+        <BugHuntRunningPanel
+          currentRound={1}
+          totalRounds={5}
+          commandName="debloat"
+          label="Proof-Driven Dead-Code & Bloat Excisor"
+        />
+      </Box>,
+    );
+    const frame = view.lastFrame() ?? '';
+    expect(frame).not.toContain('\n');
+    expect(frame).toContain('Proof');
+    expect(frame).toContain('Round 1/5');
+    expect(frame.trimEnd()).toMatch(/\/debloat stop$/);
+    view.unmount();
+  });
+
+  it.each([
+    ['bughunt', 'Proof-Driven Bug Hunter'],
+    ['sechunt', 'Proof-Driven Security Hardener'],
+    ['racehunt', 'Proof-Driven Race & Leak Hunter'],
+    ['debloat', 'Proof-Driven Dead-Code & Bloat Excisor'],
+    ['uipolish', 'Proof-Driven UI & Accessibility Ratchet'],
+    ['typehunt', 'Proof-Driven Type & Boundary Guard'],
+    ['testgap', 'Proof-Driven Blind-Spot & Invariant Tester'],
+  ])('keeps the full round and /%s stop at 44 columns', (commandName, label) => {
+    const view = render(
+      <Box width={44}>
+        <BugHuntRunningPanel
+          currentRound={12}
+          totalRounds={20}
+          commandName={commandName}
+          label={label}
+        />
+      </Box>,
+    );
+    const frame = view.lastFrame() ?? '';
+    expect(frame).not.toContain('\n');
+    expect(frame.length).toBeLessThanOrEqual(44);
+    expect(frame.trimEnd()).toContain(`Round 12/20 · /${commandName} stop`);
+    expect(frame).not.toContain('(');
     view.unmount();
   });
 
@@ -45,7 +96,8 @@ describe('BugHuntRunningPanel', () => {
       }),
     );
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('PROOF-DRIVEN DEAD-CODE & BLOAT EXCISOR STARTED');
+    expect(frame).not.toContain('\n');
+    expect(frame).toContain('Proof-Driven Dead-Code & Bloat Excisor');
     expect(frame).toContain('Round 1/5');
     expect(frame).toContain('/debloat stop');
     view.unmount();

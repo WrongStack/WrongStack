@@ -16,22 +16,24 @@ export function BugHuntRunningPanel({
   label,
 }: BugHuntRunningPanelProps): React.ReactElement {
   const roundLabel = totalRounds ? `Round ${currentRound}/${totalRounds}` : `Round ${currentRound}`;
-  const isCustomHunt = Boolean(commandName && commandName !== 'bughunt' && label);
-  const headerText = isCustomHunt ? `◇ ${label!.toUpperCase()} STARTED` : '◇ BUG HUNTING STARTED';
+  const isCustomHunt = commandName && commandName !== 'bughunt' && label;
+  const title = isCustomHunt ? label : 'Bug hunting';
   const stopCmd = isCustomHunt ? `/${commandName} stop` : '/bughunt stop';
 
+  // Only the title can shrink. The optional timing hint wraps out of view as a unit.
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="magenta" paddingX={1}>
-      <Text bold color="magenta">
-        {headerText}
-      </Text>
-      <Text>
-        <Text bold color="cyan">
-          {roundLabel}
-        </Text>
-        <Text dimColor>{'  · proof-driven scan, reproduce, fix, verify'}</Text>
-      </Text>
-      <Text dimColor>{`${stopCmd} · finish this round, then stop`}</Text>
+    <Box height={1} flexWrap="wrap" overflow="hidden">
+      <Box>
+        <Text bold color="magenta" wrap="truncate-end">{`◇ ${title}`}</Text>
+        <Box flexShrink={0}>
+          <Text dimColor>{' · '}</Text>
+          <Text bold color="cyan">
+            {roundLabel}
+          </Text>
+          <Text dimColor>{` · ${stopCmd}`}</Text>
+        </Box>
+      </Box>
+      <Text dimColor>{' (after this round)'}</Text>
     </Box>
   );
 }
