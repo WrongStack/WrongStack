@@ -1,6 +1,6 @@
 import { isExplanatoryText } from '@wrongstack/sdd';
-import { sortTasksForSddDisplay } from '../../slash-commands/sdd-format.js';
 import { sddState } from './state.js';
+import { sortTasksForSddDisplay } from './task-display.js';
 import { matchTaskNode } from './task-manager.js';
 
 export { isExplanatoryText };

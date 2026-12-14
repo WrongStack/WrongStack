@@ -1,33 +1,10 @@
 import type { Specification, TaskGraph, TaskNode, TaskProgress } from '@wrongstack/contracts/types';
 import type { AISpecPhase, CriticalPathAnalysis, SpecIndexEntry } from '@wrongstack/sdd';
+import { taskStatusIcon } from '../services/sdd/task-display.js';
+
+export { sortTasksForSddDisplay, taskStatusIcon } from '../services/sdd/task-display.js';
 
 type FormatElapsed = (ms: number) => string;
-
-export function taskStatusIcon(status: TaskNode['status']): string {
-  return status === 'completed'
-    ? '✅'
-    : status === 'in_progress'
-      ? '🔄'
-      : status === 'failed'
-        ? '❌'
-        : status === 'blocked'
-          ? '🚫'
-          : status === 'review'
-            ? '👁'
-            : '⏳';
-}
-
-export function sortTasksForSddDisplay(nodes: readonly TaskNode[]): TaskNode[] {
-  const order: Record<string, number> = {
-    in_progress: 0,
-    pending: 1,
-    review: 2,
-    blocked: 3,
-    failed: 4,
-    completed: 5,
-  };
-  return [...nodes].sort((a, b) => (order[a.status] ?? 6) - (order[b.status] ?? 6));
-}
 
 export function formatSpecList(entries: readonly SpecIndexEntry[]): string {
   const lines = entries.map((e, i) => {
