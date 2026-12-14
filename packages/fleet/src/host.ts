@@ -312,7 +312,11 @@ export class MultiAgentHost {
 
   private subagentToolRegistry(allow?: string[]): ToolRegistry {
     const sub = new ToolRegistry();
-    for (const t of this.filterTools(allow)) sub.register(t);
+    const selected = this.filterTools(allow);
+    for (const tool of selected) sub.register(tool);
+    // Explicit workers may have no lazy gateways. Preserve their direct surface,
+    // including the result and session tools added by selectSubagentTools.
+    if (allow) sub.setSessionRestriction({ only: selected.map((tool) => tool.name) });
     return sub;
   }
 

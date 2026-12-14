@@ -8,7 +8,9 @@
  * and asserts on the arguments the provider factory was called with, which is
  * the last point before the model id leaves the process.
  */
-import { rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@wrongstack/providers', () => ({
@@ -153,6 +155,39 @@ afterEach(async () => {
 });
 
 describe('subagent model lanes reach the provider', () => {
+  it.each(['kanban', 'codebase-search'])('keeps assigned %s on the first request', async (tool) => {
+    const deps = makeDeps();
+    const tools = [tool, 'read', 'grep', 'glob', 'tree'];
+    for (const name of [...tools, 'write']) {
+      deps.toolRegistry.register({
+        name,
+        description: name,
+        permission: 'auto',
+        mutating: false,
+        inputSchema: { type: 'object' },
+        async execute() {
+          return 'ok';
+        },
+      });
+    }
+    // Use a real worker journal: the parent-only fixture has no provider schema version.
+    const sessionsRoot = await mkdtemp(join(tmpdir(), 'worker-tools-'));
+    tmpRoots.push(sessionsRoot);
+    const host = new MultiAgentHost(deps, { sessionsRoot, directorRunId: 'tools' });
+    try {
+      const { taskId } = await host.spawn('review work', { tools });
+      await host.getDirector()?.awaitTasks([taskId]);
+      const provider = vi.mocked(makeProviderFromConfig).mock.results[0];
+      if (provider?.type !== 'return') throw new Error('Expected worker provider');
+      const request = vi.mocked(provider.value.complete).mock.calls[0]?.[0];
+      expect(request?.tools?.map((t) => t.name).sort()).toEqual(
+        [...tools, 'session_note', 'submit_result'].sort(),
+      );
+    } finally {
+      await host.stopAll();
+    }
+  });
+
   it('renders worker tool guidance from its provider cap without shrinking the assigned catalog', async () => {
     const deps = makeDeps();
     for (const name of ['read', 'write'])
