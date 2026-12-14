@@ -199,10 +199,11 @@ export function mapCompatibleModel(entry: CompatibleModelEntry): ModelsDevModel 
   const id = typeof rawId === 'string' ? rawId : undefined;
   if (!id) return undefined;
 
-  // A gateway lists far more than chat models — embeddings, image, speech,
-  // video. Offering `whisper-1` in a model picker is worse than omitting it.
+  // OpenCode Go calls language models `chat` and lists them alongside decision and embedding models.
   const modelClass = entry.type ?? entry.modelType;
-  if (typeof modelClass === 'string' && modelClass !== 'language') return undefined;
+  if (typeof modelClass === 'string' && modelClass !== 'language' && modelClass !== 'chat') {
+    return undefined;
+  }
 
   const caps = entry.capabilities ?? {};
   const inputModalities =

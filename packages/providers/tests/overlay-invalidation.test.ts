@@ -1,6 +1,7 @@
 import type { ModelsDevPayload } from '@wrongstack/contracts/types';
 import { DefaultModelsRegistry } from '@wrongstack/core/models';
 import { afterEach, describe, expect, it } from 'vitest';
+import { discoverOpenAICompatibleModels, discoveryOverlay } from '../src/auto-discover.js';
 import { capabilitiesFor } from '../src/capabilities.js';
 import { capabilitiesForFamily } from '../src/family-capabilities.js';
 import {
@@ -80,6 +81,31 @@ describe('mergeOverlay invalidates caches built from the catalog', () => {
     // Without the overlay hook this stays undefined and the adapter falls
     // through to the 8192 last resort.
     expect(resolveMaxOutputTokens({ model: 'anthropic/claude-sonnet-5' }, ctx)).toBe(128_000);
+  });
+
+  it('replaces stale OpenCode Go models with only the discovered chat models', async () => {
+    const id = 'opencode-go';
+    const registry = registryWith({
+      [id]: { id, name: 'OpenCode Go', models: { retired: { id: 'retired', name: 'Retired' } } },
+    });
+    const data = [
+      { id: 'new-chat', type: 'chat' },
+      { id: 'router', type: 'decision' },
+      { id: 'embed', type: 'embedding' },
+      { id: 'image-only', type: 'chat', output_modalities: ['image'] },
+    ];
+    const provider = await discoverOpenAICompatibleModels(id, {
+      baseUrl: 'https://opencode.ai/inference/go/v1',
+      modelDiscoveryPath: 'models',
+      fetchImpl: Object.assign(async () => Response.json({ data }), { preconnect: () => {} }),
+    });
+    expect.assert(provider);
+    const { payload, options } = discoveryOverlay(
+      { id, modelDiscoveryAuthoritative: true },
+      provider,
+    );
+    registry.mergeOverlay(payload, options);
+    expect((await registry.getProvider(id))?.models.map((model) => model.id)).toEqual(['new-chat']);
   });
 
   it('preserves authoritative overlay options through both cache wrappers', async () => {
