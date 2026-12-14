@@ -67,6 +67,8 @@ export interface KanbanManagementState {
   reviewedFingerprint?: string | undefined;
   /** Only receipt-validated completions may suppress future reviews. */
   reviewCoverageVersion?: 1 | undefined;
+  /** Shared by all supervisors; separate from the successful review checkpoint. */
+  failureStreak?: { fingerprint: string; count: number; pending: number };
   lastAttemptAt?: number | undefined;
   lastCompletedAt?: number | undefined;
   summary?: string | undefined;

@@ -67,6 +67,16 @@ export async function exerciseNativeSdd({
     createdAt: now,
     updatedAt: now,
   });
+  // The tool count is visible, but must not change the launcher's accessible name.
+  const navigation = page.getByRole('navigation', { name: `${project.name} workspace` });
+  const launcher = navigation.getByRole('button', { name: 'Project tools', exact: true });
+  await launcher.focus();
+  if ((await launcher.getAttribute('aria-expanded')) === 'true') await launcher.press('Space');
+  await navigation.getByRole('button', { name: 'SDD', exact: true }).waitFor({ state: 'hidden' });
+  assert.equal(await launcher.getAttribute('aria-expanded'), 'false');
+  await launcher.press('Enter');
+  await navigation.getByRole('button', { name: 'SDD', exact: true }).waitFor();
+  assert.equal(await launcher.getAttribute('aria-expanded'), 'true');
   await openProjectView(page, project, 'SDD');
   const sdd = page.getByRole('region', { name: 'Project SDD' });
   await sdd.getByRole('button', { name: /Specifications/ }).click();

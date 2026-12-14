@@ -77,6 +77,17 @@ describe('coordinator monitor store', () => {
       });
     });
 
+    it('drops vanished workers on complete snapshots, not count-only updates', () => {
+      store().updateCoordinatorStats({
+        ...stats,
+        subagentStatuses: [{ id: 'a', name: 'A', status: 'running' }],
+      });
+      store().updateCoordinatorStats(stats);
+      expect(store().subagents.has('a')).toBe(true);
+      store().updateCoordinatorStats({ ...stats, total: 0, subagentStatuses: [] });
+      expect(store().subagents.has('a')).toBe(false);
+    });
+
     it('tolerates a stats payload with no subagentStatuses', () => {
       store().updateCoordinatorStats(stats);
       expect(store().subagents.size).toBe(0);

@@ -4,7 +4,10 @@ import * as path from 'node:path';
 import { resolveWstackPaths } from '@wrongstack/core/utils';
 import { SpecStore } from '@wrongstack/sdd';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { onSDDOutput } from '../src/boot/tui-sdd-callback.js';
+import { autoDetectTaskCompletion } from '../src/services/sdd/spec-detection.js';
 import { sddState } from '../src/services/sdd/state.js';
+import { getTaskListText } from '../src/services/sdd/task-manager.js';
 import { buildSddCommand } from '../src/slash-commands/sdd.js';
 import { createMockTracker, createTestSddSession } from './helpers/sdd-test-helpers.js';
 
@@ -71,6 +74,140 @@ function build() {
     paths: resolveWstackPaths({ projectRoot: tmp }),
   } as never);
 }
+
+describe('SDD interface parity', () => {
+  it.each([
+    ['done 1', 'completed'],
+    ['fail 1', 'failed'],
+    ['skip 1', 'pending'],
+    ['review 1', 'review'],
+    ['edit 1 Renamed', 'in_progress'],
+  ])('targets the displayed row for %s', async (command, status) => {
+    const tracker = createMockTracker([
+      ['a', 'Later'],
+      ['b', 'Active', 'in_progress'],
+    ]);
+    const cmd = build();
+    expect((await cmd.run('tasks'))?.message).toMatch(/1 +🔄 +med[i] +Active/);
+    await cmd.run(command);
+    expect(tracker.getNode('b')).toMatchObject({
+      status,
+      title: command.startsWith('edit') ? 'Renamed' : 'Active',
+    });
+    expect(tracker.getNode('a')).toMatchObject({ title: 'Later', status: 'pending' });
+  });
+
+  it('uses one numbered snapshot for the execution context and completion report', () => {
+    const tracker = createMockTracker([
+      ['a', 'Later'],
+      ['b', 'Active', 'in_progress'],
+    ]);
+    expect(autoDetectTaskCompletion('Task 1: done\n/sdd done 1')).toBe(1);
+    expect(tracker.getNode('b')?.status).toBe('completed');
+    tracker.updateNodeStatus('b', 'in_progress');
+    expect(getTaskListText()).toMatch(/^1\. 🔄 .*Active/);
+  });
+
+  it('does not complete tasks from suggestions, code samples or invalid row numbers', async () => {
+    const tracker = createMockTracker([['a', 'Step 99']]);
+    expect(autoDetectTaskCompletion('Try /sdd done 1\n```\nTask 1: done\n```')).toBe(0);
+    expect(autoDetectTaskCompletion('```markdown\n```sh\n/sdd done 1\n```')).toBe(0);
+    await build().run('done 99');
+    expect(tracker.getNode('a')?.status).toBe('pending');
+  });
+
+  it('allows a reviewed task to be completed without reopening a finished row', async () => {
+    const tracker = createMockTracker([['a', 'Ready', 'review']]);
+    const cmd = build();
+    await cmd.run('done 1');
+    expect(tracker.getNode('a')?.status).toBe('completed');
+    await cmd.run('review 1');
+    expect(tracker.getNode('a')?.status).toBe('completed');
+  });
+
+  const spec = {
+    title: 'Export',
+    overview: 'Export records.',
+    requirements: [
+      {
+        id: 'REQ-1',
+        description: 'Write records',
+        priority: 'high',
+        acceptanceCriteria: ['Records are readable'],
+      },
+      { id: 'REQ-2', description: 'Report errors', priority: 'medium', acceptanceCriteria: [] },
+    ],
+  };
+  const fence = (value: unknown) => '```json\n' + JSON.stringify(value) + '\n```';
+  const tasks = fence([
+    { id: 'test', title: 'Check output', dependsOn: ['write'], specRequirementId: 'REQ-1' },
+    { id: 'write', title: 'Write output', requirementId: 'REQ-1' },
+  ]);
+
+  async function startPlanning() {
+    const cmd = build();
+    await cmd.run('new Export');
+    await onSDDOutput(fence(spec));
+    const response = await cmd.run('approve');
+    expect(sddState.getPhase()).toBe('implementation');
+    return { cmd, response };
+  }
+
+  it('requests traceable tasks with the real requirement ids and acceptance criteria', async () => {
+    const { response } = await startPlanning();
+    expect(response?.runText).toContain('REQ-2');
+    expect(response?.runText).toContain('specRequirementId');
+    expect(response?.runText).toContain('Records are readable');
+  });
+
+  it('restores a TUI proposal with forward dependencies and omitted scope after CLI resume', async () => {
+    const { cmd } = await startPlanning();
+    await onSDDOutput(tasks);
+    await sddState.flushTaskWrites();
+    sddState.setBuilder(null);
+    sddState.clearTaskState();
+    await cmd.run('resume');
+    const tracker = sddState.getTaskTracker();
+    const nodes = tracker?.getAllNodes() ?? [];
+    const check = nodes.find((n) => n.title === 'Check output');
+    const write = nodes.find((n) => n.title === 'Write output');
+    expect(tracker?.getBlockers(check?.id ?? '')).toEqual([write?.id]);
+    expect(nodes.map((n) => n.specRequirementId)).toEqual(['REQ-1', 'REQ-1', 'REQ-2']);
+    expect(sddState.getPhase()).toBe('task_review');
+    await cmd.run('approve');
+    expect(write?.status).toBe('in_progress');
+    await onSDDOutput(fence([{ title: 'Unrelated result' }]));
+    expect(tracker?.getProgress().total).toBe(3);
+    await onSDDOutput('Completed: Write output');
+    expect(sddState.getPhase()).toBe('executing');
+    await cmd.run('done Check output');
+    await cmd.run('done 1');
+    expect(tracker?.getProgress().completed).toBe(3);
+    expect(sddState.getPhase()).toBe('done');
+    await cmd.run('undo');
+    expect(sddState.getPhase()).toBe('executing');
+    await onSDDOutput('Task 1: done');
+    expect(sddState.getPhase()).toBe('done');
+  });
+
+  it('detaches the previous graph on revision and generates a new one for a prose plan', async () => {
+    const { cmd } = await startPlanning();
+    await onSDDOutput(tasks);
+    const old = sddState.getTaskGraphId();
+    expect(old).toBeTruthy();
+    await onSDDOutput(fence({ ...spec, title: 'Export revised' }));
+    expect(sddState.getTaskTracker()).toBeNull();
+    expect(sddState.getTaskGraphId()).toBeNull();
+    await cmd.run('approve');
+    await onSDDOutput(
+      'Plan: implement the export writer and check round trips. Report errors to the caller and test the error paths.',
+    );
+    await cmd.run('approve');
+    expect(sddState.getTaskGraphId()).toBeTruthy();
+    expect(sddState.getTaskGraphId()).not.toBe(old);
+    expect(sddState.getTaskTracker()?.getProgress().inProgress).toBe(1);
+  });
+});
 
 describe('/sdd task-status subcommands', () => {
   it('done marks a task complete by number and by title', async () => {

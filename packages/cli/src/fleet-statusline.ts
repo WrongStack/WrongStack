@@ -180,38 +180,43 @@ export class FleetStatusLine {
 
     this.unsubs.push(
       this.events.on('subagent.spawned', (e) => {
-        ensure(e.subagentId, e.name);
+        ensure(e.subagentId, e.name).status = 'running';
         this.activate();
         this.schedulePaint();
       }),
       this.events.on('subagent.task_started', (e) => {
         const s = ensure(e.subagentId);
         s.status = 'running';
+        delete s.endedAt;
         this.activate();
         this.schedulePaint();
       }),
       this.events.on('subagent.tool_executed', (e) => {
-        const s = ensure(e.subagentId);
+        const s = this.states.get(e.subagentId);
+        if (s?.status !== 'running') return;
         s.toolCalls++;
         s.lastTool = e.name;
         this.activate();
         this.schedulePaint();
       }),
       this.events.on('subagent.iteration_summary', (e) => {
-        const s = ensure(e.subagentId);
+        const s = this.states.get(e.subagentId);
+        if (s?.status !== 'running') return;
         s.iterations = e.iteration;
         if (typeof e.toolCalls === 'number') s.toolCalls = e.toolCalls;
         if (e.currentTool) s.lastTool = e.currentTool;
         this.schedulePaint();
       }),
       this.events.on('subagent.budget_extended', (e) => {
-        const s = ensure(e.subagentId);
+        const s = this.states.get(e.subagentId);
+        if (s?.status !== 'running') return;
         s.extensions = e.totalExtensions;
         this.activate();
         this.schedulePaint();
       }),
       this.events.on('subagent.task_completed', (e) => {
-        const s = ensure(e.subagentId);
+        const s = this.states.get(e.subagentId);
+        if (s?.status !== 'running') return;
         s.status = e.status === 'success' ? 'done' : 'failed';
         s.iterations = e.iterations;
         s.toolCalls = e.toolCalls;
@@ -234,7 +239,8 @@ export class FleetStatusLine {
         // entry per retired subagent for the process lifetime (RAM-leak audit
         // 2026-07-31, LOW). Mirrors `cli/src/fleet/status-broadcast.ts`.
         this.states.delete(e.subagentId);
-        this.schedulePaint();
+        if (![...this.states.values()].some((a) => a.status === 'running')) this.deactivate();
+        else this.schedulePaint();
       }),
     );
   }

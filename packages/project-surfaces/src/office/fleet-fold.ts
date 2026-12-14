@@ -13,6 +13,50 @@ import type { AgentTranscriptEntry, SubagentView } from './types';
 /** Roster cap — far above any real fleet; evicts terminal agents first. */
 export const MAX_FLEET_AGENTS = 200;
 
+/** Live presence only; session journals retain the actual results. */
+export const FINISHED_AGENT_GRACE_MS = 2 * 60_000;
+
+/** Monitor frames carry free-form statuses; only known outcomes end a worker. */
+export function terminalFleetStatus(
+  status: string | undefined,
+): Exclude<SubagentView['status'], 'running'> | undefined {
+  switch (status) {
+    case 'cancelled':
+      return 'stopped';
+    case 'budget_exhausted':
+      return 'failed';
+    case 'completed':
+    case 'failed':
+    case 'timeout':
+    case 'stopped':
+      return status;
+    default:
+      return undefined;
+  }
+}
+
+export function fleetExpiry(agent: SubagentView): number {
+  if (agent.isLeader || agent.id === 'leader' || agent.status === 'running') return Infinity;
+  return (agent.completedAt ?? agent.startedAt) + FINISHED_AGENT_GRACE_MS;
+}
+
+/** A bounded replay guard: only an explicit start can reopen a removed id. */
+export function retiredWith(
+  previous: ReadonlySet<string> | undefined,
+  ids: Iterable<string>,
+): Set<string> {
+  const retired = new Set(previous);
+  for (const id of ids) {
+    retired.delete(id);
+    retired.add(id);
+    if (retired.size > MAX_FLEET_AGENTS) {
+      const first = retired.values().next().value;
+      if (first !== undefined) retired.delete(first);
+    }
+  }
+  return retired;
+}
+
 let timelineSeq = 0;
 function makeTimelineId(): string {
   return `tl_${Date.now()}_${++timelineSeq}`;
@@ -20,6 +64,7 @@ function makeTimelineId(): string {
 
 /** The part of a fleet roster that `subagent.event` frames change. */
 export interface FleetFold {
+  retiredIds?: ReadonlySet<string> | undefined;
   agents: Map<string, SubagentView>;
   leaderId: string | undefined;
   fleetTokensIn: number;
@@ -82,6 +127,7 @@ export function applyFleetEvent(
     return {
       agents,
       agentTranscripts,
+      retiredIds: retiredWith(state.retiredIds, removedIds),
       agentTimeline: state.agentTimeline.filter((entry) => !removedIds.has(entry.subagentId)),
       eventTimeline: state.eventTimeline.filter((entry) => !removedIds.has(entry.agentId)),
       leaderId: state.leaderId && removedIds.has(state.leaderId) ? undefined : state.leaderId,
@@ -96,11 +142,13 @@ export function applyFleetEvent(
     // removed agent's tokens otherwise stayed counted forever (only
     // session_stopped ever reset them, unconditionally to zero).
     const departing = agents.get(e.subagentId);
+    if (departing?.sessionId && e.sessionId && departing.sessionId !== e.sessionId) return state;
     agents.delete(e.subagentId);
     agentTranscripts.delete(e.subagentId);
     return {
       agents,
       agentTranscripts,
+      retiredIds: retiredWith(state.retiredIds, [e.subagentId]),
       agentTimeline: state.agentTimeline.filter((entry) => entry.subagentId !== e.subagentId),
       eventTimeline: state.eventTimeline.filter((entry) => entry.agentId !== e.subagentId),
       leaderId: state.leaderId === e.subagentId ? undefined : state.leaderId,
@@ -153,7 +201,29 @@ export function applyFleetEvent(
   if (!e.subagentId) return state;
 
   const prev = agents.get(e.subagentId) ?? blankAgent(e.subagentId, e.name, e.sessionId, now);
+  const starting = e.kind === 'spawned' || e.kind === 'task_started';
+  let retiredIds = state.retiredIds;
+  if (retiredIds?.has(e.subagentId)) {
+    if (!starting) return state;
+    const reopened = new Set(retiredIds);
+    reopened.delete(e.subagentId);
+    retiredIds = reopened;
+  }
+  if (prev.sessionId && e.sessionId && prev.sessionId !== e.sessionId && !starting) return state;
+  if (e.kind === 'task_completed' && e.taskId && prev.taskId && e.taskId !== prev.taskId)
+    return state;
   const next: SubagentView = { ...prev };
+  if (starting) {
+    next.attemptStartedAt =
+      typeof e.attemptStartedAt === 'number' && Number.isFinite(e.attemptStartedAt)
+        ? e.attemptStartedAt
+        : now;
+    next.sessionId = e.sessionId ?? next.sessionId;
+    delete next.completedAt;
+    delete next.error;
+    delete next.failureReason;
+    delete next.finalText;
+  }
   const isLeader = e.subagentId === 'leader' || prev.isLeader;
   let transcriptChanged = false;
 
@@ -164,7 +234,6 @@ export function applyFleetEvent(
       next.model = e.model ?? next.model;
       next.description = e.description ?? next.description;
       next.taskId = e.taskId ?? next.taskId;
-      next.sessionId = e.sessionId ?? next.sessionId;
       next.status = 'running';
       next.sparklineBins = Array(SPARKLINE_BINS).fill(0);
       timeline = pushTimeline(timeline, {
@@ -385,7 +454,7 @@ export function applyFleetEvent(
       if (e.error) next.error = e.error;
       else delete next.error;
       next.currentTool = undefined;
-      next.completedAt = now;
+      next.completedAt ??= now;
       next.failureReason = e.failureReason ?? next.failureReason;
       if (typeof e.finalText === 'string' && e.finalText) {
         // Strip <nextsteps> blocks from subagent output — suggestions belong
@@ -496,6 +565,7 @@ export function applyFleetEvent(
   }
   return {
     agents,
+    retiredIds,
     agentTranscripts: transcriptChanged || evicted ? agentTranscripts : state.agentTranscripts,
     leaderId,
     fleetTokensIn,

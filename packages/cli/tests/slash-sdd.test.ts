@@ -687,6 +687,32 @@ describe('buildSddCommand with an active spec/tasks session', () => {
     expect(resumed?.message).toContain('SDD Session Resumed');
     expect(resumed?.message).toContain('Tasks: 0/1 completed');
     expect(getTaskProgress()).toMatchObject({ total: 1, completed: 0 });
+
+    // A resumed graph stays readable at its last committed version throughout
+    // an append. No intermediate node or dependency writes should reach disk.
+    const store = sddState.getTaskStore();
+    if (!store || !graphId) throw new Error('Expected the resumed task store and graph');
+    const save = store.saveGraph.bind(store);
+    const visibleDuringSave: number[] = [];
+    store.saveGraph = async (candidate) => {
+      visibleDuringSave.push(getTaskProgress()?.total ?? 0);
+      await save(candidate);
+    };
+    try {
+      const proposal = JSON.stringify([{ title: 'Build' }, { title: 'Test', dependsOn: ['t1'] }]);
+      const results = await Promise.all([
+        trySaveTasksFromAIOutput(proposal),
+        trySaveTasksFromAIOutput('[{"title":"Publish"}]'),
+      ]);
+      expect(results).toEqual([true, true]);
+      expect(visibleDuringSave).toEqual([1, 3]);
+      expect(getTaskProgress()?.total).toBe(4);
+      const persisted = await store.loadGraph(graphId);
+      expect(persisted?.nodes.size).toBe(4);
+      expect(persisted?.edges).toHaveLength(1);
+    } finally {
+      store.saveGraph = save;
+    }
   });
 
   it('waits for pending task-store writes before cancelling and deleting artifacts', async () => {

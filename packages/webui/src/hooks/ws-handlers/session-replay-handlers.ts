@@ -9,6 +9,7 @@ import {
   useConfigStore,
   useFileStore,
   useFleetStore,
+  useKanbanStore,
   useProviderStatusStore,
   useSessionStore,
   useSessionTabStore,
@@ -525,6 +526,20 @@ export function handleSessionStart(msg: WSServerMessage) {
 
   if (preservePlainWebView) {
     useUIStore.setState(preservePlainWebView);
+  }
+
+  // Replaying the foreground conversation after a disconnect isn't navigation.
+  // Keep the inspector mounted and fetch changes missed while the socket was down.
+  if (
+    !requested &&
+    !isFirstSightOfLane &&
+    activeId === sessionId &&
+    !payload.needsSetup &&
+    useUIStore.getState().currentView === 'kanban'
+  ) {
+    const boardId = useKanbanStore.getState().activeBoardId;
+    if (boardId) getWSClient().send({ type: 'kanban.get', payload: { sessionId, boardId } });
+    return;
   }
 
   if (hasReplayMessages && !payload.needsSetup && !isRoutePinnedView()) {

@@ -65,6 +65,7 @@ function makeSub(overrides: Partial<SubagentView> & { id: string }): SubagentVie
     extensions: 1,
     startedAt: 1_000_000,
     completedAt: undefined,
+    sparklineBins: [],
     toolLog: [],
     ...overrides,
   };

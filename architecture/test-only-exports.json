@@ -561,9 +561,6 @@
     "packages/cli/src/slash-commands/nextsteps-mode.ts": [
       "parseNextStepsLimit"
     ],
-    "packages/cli/src/slash-commands/sdd-format.ts": [
-      "taskStatusIcon"
-    ],
     "packages/cli/src/slash-commands/slash-deep-help.ts": [
       "resolveSlashSubcommand",
       "slashesWithFocusedHelp",
@@ -1749,6 +1746,9 @@
     "packages/tools/src/search.ts": [
       "__clearSearchCache",
       "__getSearchCacheSizeForTest"
+    ],
+    "packages/tools/src/session-kanban-sync.ts": [
+      "broadcastTodoUpdate"
     ],
     "packages/tools/src/session-wakeup.ts": [
       "_resetSessionWakeups"

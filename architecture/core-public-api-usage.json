@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 568,
+      "files": 569,
       "typeOnly": 407,
-      "runtimeOrMixed": 193
+      "runtimeOrMixed": 194
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -3500,6 +3500,12 @@
       "file": "packages/webui-server/tests/kanban-activity-attribution.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/webui-server/tests/kanban-decomposition-routes.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",

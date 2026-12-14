@@ -31,6 +31,11 @@ export function completeDirectorTask(
 ): void {
   const r = payload.result;
   const settled = host.tasks.settle(r);
+  // Direct/embedded Directors may not have the fleet host's five-minute
+  // default. Bound finished workers there too, without timing out a spawn
+  // still waiting for its first assignment.
+  const idleWindow =
+    host.subagentIdleDelayMs.get(r.subagentId) ?? host.subagentIdleTimeoutMs ?? 300_000;
   if (settled.internal) {
     // Internal tasks (background probes, shadow passes) are exempt from
     // retire-on-complete — that policy is for the leader-visible one-shot
@@ -40,10 +45,7 @@ export function completeDirectorTask(
     // reaped after that window instead of living forever. Never retire-0
     // here — that would kill the resident mid-session, the opposite of
     // the exemption's intent.
-    host.armSubagentIdleRetirement(
-      r.subagentId,
-      host.subagentIdleDelayMs.get(r.subagentId) ?? host.subagentIdleTimeoutMs,
-    );
+    host.armSubagentIdleRetirement(r.subagentId, idleWindow);
     return;
   }
   const title = host.tasks.descriptionFor(r.taskId, payload.task.description ?? r.taskId);
@@ -118,10 +120,5 @@ export function completeDirectorTask(
   } else {
     host.scheduleManifest();
   }
-  host.armSubagentIdleRetirement(
-    r.subagentId,
-    host.retireSubagentOnTaskComplete
-      ? 0
-      : (host.subagentIdleDelayMs.get(r.subagentId) ?? host.subagentIdleTimeoutMs),
-  );
+  host.armSubagentIdleRetirement(r.subagentId, host.retireSubagentOnTaskComplete ? 0 : idleWindow);
 }

@@ -90,6 +90,7 @@ function InlineProjectTools({
         data-ds="true"
         className={`sidebar-tools-toggle ${active && !open ? 'active' : ''}`}
         aria-expanded={open}
+        aria-label={t('rail.projectTools')}
         title={t('rail.projectTools')}
         onClick={toggle}
       >

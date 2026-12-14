@@ -7,6 +7,7 @@ import type {
 } from './types.js';
 
 export interface FleetState {
+  retiredIds?: ReadonlySet<string> | undefined;
   agents: Map<string, SubagentView>;
   /**
    * Process-wide LAST-ANNOUNCED leader (set via leader_updated). Tab-scoped
@@ -46,6 +47,7 @@ export interface FleetState {
       subagentId: string;
       agentName?: string | undefined;
       status?: string | undefined;
+      endedAt?: string | undefined;
       task?: string | undefined;
       transcript?: AgentTranscriptEntry[] | undefined;
     }>,

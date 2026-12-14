@@ -62,6 +62,43 @@ describe('durable board management ownership', () => {
     expect(stored.management?.status).toBe('failed');
     expect(stored.management?.reviewedFingerprint).toBeUndefined();
     expect(stored.management?.error).toContain('review');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + 10_000);
+    const retry = { token: 'retry', fingerprint: 'v1', cooldownMs: 10_000 };
+    expect(await claimBoardManagement(root, board.id, retry)).toBe(true);
+    await finishBoardManagement(root, board.id, retry.token, { status: 'completed' });
+    vi.setSystemTime(Date.now() + 10_000);
+    expect(await claimBoardManagement(root, board.id, { ...retry, token: 'again' })).toBe(false);
+  });
+  it('backs off repeated failures across hosts without delaying changed inputs', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'kanban-manager-retry-'));
+    roots.push(root);
+    const board = await createBoard(root, { title: 'Work' });
+    const cooldownMs = 10_000;
+    const claim = (token: string, fingerprint = 'v1') =>
+      claimBoardManagement(root, board.id, { token, fingerprint, cooldownMs });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const start = Date.now();
+    expect(await claim('first')).toBe(true);
+    expect(await finishBoardManagement(root, board.id, 'first', { status: 'failed' })).toBe(true);
+    vi.setSystemTime(start + cooldownMs);
+    expect(await claim('second')).toBe(true);
+    await finishBoardManagement(root, board.id, 'second', { status: 'failed', error: 'blocked' });
+    vi.setSystemTime(start + 2 * cooldownMs);
+    expect(await claim('other-host')).toBe(false);
+    expect((await getBoard(root, board.id))?.management).toMatchObject({
+      status: 'failed',
+      error: 'blocked',
+    });
+    vi.setSystemTime(start + 3 * cooldownMs);
+    expect(await claim('third')).toBe(true);
+    await finishBoardManagement(root, board.id, 'third', { status: 'failed' });
+    vi.setSystemTime(start + 5 * cooldownMs);
+    expect(await claim('still-too-soon')).toBe(false);
+    expect(await claim('new-work', 'v2')).toBe(true);
+    await finishBoardManagement(root, board.id, 'new-work', { status: 'completed' });
+    vi.setSystemTime(start + 6 * cooldownMs);
+    expect(await claim('previous-input')).toBe(true);
   });
   it('does not duplicate the same manager note, criterion or evidence link on a repeated review', async () => {
     const root = await mkdtemp(join(tmpdir(), 'kanban-manager-repeat-'));

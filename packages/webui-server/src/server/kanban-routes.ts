@@ -56,7 +56,9 @@ export async function handleKanbanRoute(
   // Attribute this message to the tab that sent it. Everything downstream
   // (`activityContext`, `touchTaskPresence`) reads it through
   // `actingSessionId`, so one stamp here covers every route below.
-  const requestSessionId = messageSessionId(msg);
+  // Capture single-session hosts' fallback before the first asynchronous route.
+  const requestSessionId =
+    messageSessionId(msg) ?? rawCtx.requestSessionId ?? rawCtx.context?.session?.id;
   const ctx: KanbanRouteContext = requestSessionId ? { ...rawCtx, requestSessionId } : rawCtx;
 
   try {

@@ -30,6 +30,35 @@ function makeDirector(opts: {
 afterEach(() => vi.useRealTimers());
 
 describe('Director subagent idle lifecycle', () => {
+  it('reclaims stopped slots instead of rearming a busy check forever', async () => {
+    vi.useFakeTimers();
+    const director = makeDirector({ idleMs: 50 });
+    try {
+      await director.spawn({ id: 'halted', name: 'Halted' });
+      await director.coordinator.stop('halted');
+      await vi.advanceTimersByTimeAsync(50);
+      expect(director.status().subagents).toHaveLength(0);
+    } finally {
+      await director.shutdown();
+    }
+  });
+
+  it('bounds reusable workers even without an explicit idle policy', async () => {
+    vi.useFakeTimers();
+    const director = makeDirector({ retireOnComplete: false });
+    try {
+      await director.spawn({ id: 'worker', name: 'Worker' });
+      await director.assign({ id: 'task', description: 'finish', subagentId: 'worker' });
+      await director.awaitTasks(['task']);
+      await vi.advanceTimersByTimeAsync(299_999);
+      expect(director.status().subagents).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(director.status().subagents).toHaveLength(0);
+    } finally {
+      await director.shutdown();
+    }
+  });
+
   it('removes a spawned subagent after the configured idle timeout', async () => {
     vi.useFakeTimers();
     const director = makeDirector({ idleMs: 50 });

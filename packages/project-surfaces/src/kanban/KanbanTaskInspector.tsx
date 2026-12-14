@@ -11,8 +11,8 @@ import { Maximize2, Minimize2, Save, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSurfaceHost } from '../host';
 import { useAppTranslation } from '../lib/i18n';
-import { cn } from '../lib/utils';
-import { useModelCandidates as useProviderModels } from './feed';
+import { cn, safeId } from '../lib/utils';
+import { useKanbanSocket, useModelCandidates as useProviderModels } from './feed';
 import { KanbanBoundaryEditor } from './KanbanBoundaryEditor';
 import { KanbanDecompositionPanel } from './KanbanDecompositionPanel';
 import type { RunLink } from './KanbanRunControls';
@@ -124,8 +124,10 @@ export function KanbanTaskInspector({
   const [newActivityOutcome, setNewActivityOutcome] =
     useState<KanbanManualActivityOutcome>('unknown');
   const [changeReason, setChangeReason] = useState('');
+  const draftVersion = useRef(task?.updatedAt);
 
   useEffect(() => {
+    draftVersion.current = task?.updatedAt;
     const assignmentProvider = kanbanMetadataText(task?.assignment?.provider);
     const assignmentModel = kanbanMetadataText(task?.assignment?.model);
     setAgentId(
@@ -214,21 +216,76 @@ export function KanbanTaskInspector({
       })}`,
   });
 
+  const labels = labelsText
+    .split(',')
+    .map((label) => label.trim())
+    .filter(Boolean);
+  // Advance the edit base after a matching save echo, never merely because
+  // another agent published a newer version while this draft was open.
+  useEffect(() => {
+    if (
+      task &&
+      task.title === title.trim() &&
+      (task.description ?? '') === description &&
+      (task.dueDate ?? '') === dueDate &&
+      (board?.lifecycle?.mode === 'managed' || task.status === status) &&
+      task.priority === priority &&
+      (task.type ?? 'chore') === taskType &&
+      JSON.stringify(task.labels ?? []) === JSON.stringify(labels) &&
+      JSON.stringify(task.dependsOn ?? []) === JSON.stringify(dependsOn) &&
+      (task.estimatedHours ?? 0) === Number(estimatedHours) &&
+      (task.actualHours ?? 0) === Number(actualHours) &&
+      (task.retryPolicy ?? task.assignment?.retryPolicy ?? 'off') === retryPolicy &&
+      (task.costCeilingUsd ?? task.assignment?.costCeilingUsd ?? null) ===
+        (costCeilingUsd ? Number(costCeilingUsd) : null)
+    ) {
+      draftVersion.current = task.updatedAt;
+    }
+  }, [task?.updatedAt]);
+
+  const socket = useKanbanSocket();
+  const pendingChain = useRef<{ requestId: string; apply: () => void } | null>(null);
+  useEffect(() => {
+    pendingChain.current = null;
+    if (!task || !board) return;
+    return socket.on('kanban.task.update', ({ payload }) => {
+      const reply = payload as { requestId?: string; success?: boolean; data?: KanbanTask };
+      const pending = pendingChain.current;
+      if (!pending || reply?.requestId !== pending.requestId) return;
+      pendingChain.current = null;
+      if (reply.success && reply.data?.id === task.id) pending.apply();
+    });
+  }, [socket, board?.id, task?.id]);
+
   const saveDetails = () => {
     if (!board || !task || !title.trim()) return;
+    const expectedUpdatedAt = draftVersion.current;
+    const requestId = `kanban_${safeId()}`;
+    // Never let the second mutation run ahead of a rejected contract edit.
+    pendingChain.current =
+      chainMembers.length > 1
+        ? {
+            requestId,
+            apply: () =>
+              sendKanban('kanban.task.chain', {
+                boardId: board.id,
+                taskIds: chainMembers,
+                enforceDependencies: enforceChainDependencies,
+              }),
+          }
+        : null;
     sendKanban('kanban.task.update', {
+      requestId,
       boardId: board.id,
       taskId: task.id,
+      expectedUpdatedAt,
       title: title.trim(),
       description,
       dueDate: dueDate || null,
       ...(board.lifecycle?.mode !== 'managed' ? { status } : {}),
       priority,
       type: taskType,
-      labels: labelsText
-        .split(',')
-        .map((label) => label.trim())
-        .filter(Boolean),
+      labels,
       dependsOn,
       ...(task.chain && chainMembers.length <= 1 ? { chain: null } : {}),
       estimatedHours: estimatedHours ? Number(estimatedHours) : 0,
@@ -237,14 +294,7 @@ export function KanbanTaskInspector({
       costCeilingUsd: costCeilingUsd ? Number(costCeilingUsd) : null,
       activityNote: changeReason.trim() || 'Task contract edited in WebUI.',
     });
-    if (chainMembers.length > 1) {
-      sendKanban('kanban.task.chain', {
-        boardId: board.id,
-        taskIds: chainMembers,
-        enforceDependencies: enforceChainDependencies,
-      });
-    }
-    setChangeReason('');
+    if (expectedUpdatedAt === task.updatedAt) setChangeReason('');
   };
 
   const managedStageOrder = ['backlog', 'todo', 'running', 'review', 'done'] as const;

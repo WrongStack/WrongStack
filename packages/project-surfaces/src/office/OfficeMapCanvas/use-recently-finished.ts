@@ -6,7 +6,8 @@
  * re-renders so callers only recompute when the fleet roster changes.
  */
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { fleetExpiry } from '../fleet-fold.js';
 import type { SubagentView } from '../types';
 import { FINISHED_AGENT_GRACE_MS, type FinishedFleetAgent } from './resolve.js';
 
@@ -35,7 +36,8 @@ export function useRecentlyFinishedFleetAgents(
   /** Non-terminal agents on the last roster, so one that vanishes can be retained. */
   const live = useRef<Map<string, SubagentView>>(new Map()).current;
 
-  return useMemo(() => {
+  const [tick, refresh] = useReducer((n: number) => n + 1, 0);
+  const snapshot = useMemo(() => {
     const now = Date.now();
 
     // Track every agent the fleet store currently exposes. Terminal entries get
@@ -43,16 +45,19 @@ export function useRecentlyFinishedFleetAgents(
     // doesn't show as a stale break-room seat.
     const seen = new Set<string>();
     for (const agent of fleetAgents.values()) {
+      if (agent.isLeader || agent.id === 'leader') continue;
       seen.add(agent.id);
       if (TERMINAL_STATUSES.has(agent.status)) {
         live.delete(agent.id);
         const prev = retained.get(agent.id);
-        if (prev) {
+        if (fleetExpiry(agent) <= now) {
+          retained.delete(agent.id);
+        } else if (prev) {
           prev.agent = agent;
         } else {
           retained.set(agent.id, {
             agent,
-            finishedAt: agent.completedAt ?? now,
+            finishedAt: agent.completedAt ?? agent.startedAt ?? now,
           });
         }
       } else {
@@ -75,7 +80,7 @@ export function useRecentlyFinishedFleetAgents(
     // Prune expired entries — they're past the grace window and would just be
     // ignored by `resolveClients` anyway, but trimming keeps the map small.
     for (const [id, entry] of retained) {
-      if (now - entry.finishedAt > FINISHED_AGENT_GRACE_MS) {
+      if (now - entry.finishedAt >= FINISHED_AGENT_GRACE_MS) {
         retained.delete(id);
       }
     }
@@ -83,6 +88,19 @@ export function useRecentlyFinishedFleetAgents(
     // Consumers use this object as a memo/effect dependency. Keeping it stable
     // until the fleet snapshot changes prevents a render -> setNodes -> render
     // loop in the React Flow topology canvas.
-    return { map: retained, now };
-  }, [fleetAgents, retained, live]);
+    return { map: retained, now, tick };
+  }, [fleetAgents, retained, live, tick]);
+
+  // No roster event is guaranteed after the final worker leaves. Wake only
+  // for the next expiry, including when a desktop journal still holds the row.
+  useEffect(() => {
+    let deadline = Infinity;
+    for (const entry of snapshot.map.values()) {
+      deadline = Math.min(deadline, entry.finishedAt + FINISHED_AGENT_GRACE_MS);
+    }
+    if (!Number.isFinite(deadline)) return;
+    const timer = setTimeout(refresh, Math.max(0, deadline - Date.now()));
+    return () => clearTimeout(timer);
+  }, [snapshot]);
+  return snapshot;
 }

@@ -17,6 +17,7 @@ import {
   applySessionKanbanBoardToTodos,
   projectSessionTodosToKanban,
 } from '../src/session-kanban.js';
+import { broadcastTodoUpdate } from '../src/session-kanban-sync.js';
 
 describe('session Kanban mailbox awareness', () => {
   let dir: string;
@@ -28,6 +29,23 @@ describe('session Kanban mailbox awareness', () => {
 
   afterEach(async () => {
     await fs.rm(dir, { recursive: true, force: true });
+  });
+
+  it('addresses the owning conversation and uses the registered worker identity', () => {
+    const context = {
+      agentId: 'worker',
+      projectRoot: dir,
+      meta: { sessionId: 'owner', globalAgentId: 'worker@abcd1234' },
+      session: { id: 'private-transcript' },
+    } as unknown as Context;
+    broadcastTodoUpdate(context, []);
+    expect(mailboxMocks.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: 'worker@abcd1234',
+        to: '@session:owner',
+        senderSessionId: 'owner',
+      }),
+    );
   });
 
   it('broadcasts a human-readable summary instead of the complete todo list or a JSON envelope', async () => {

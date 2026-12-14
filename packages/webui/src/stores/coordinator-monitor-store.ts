@@ -285,9 +285,10 @@ const coordinatorMonitorState: StateCreator<CoordinatorMonitorState, [], []> = (
 
   updateCoordinatorStats: (p) =>
     set((s) => {
-      const subagents = new Map(s.subagents);
+      // A roster is authoritative (including []); a count-only frame is not.
+      const subagents = new Map(p.subagentStatuses ? undefined : s.subagents);
       for (const ag of p.subagentStatuses ?? []) {
-        const existing = subagents.get(ag.id);
+        const existing = s.subagents.get(ag.id);
         subagents.set(ag.id, {
           id: ag.id,
           name: ag.name,

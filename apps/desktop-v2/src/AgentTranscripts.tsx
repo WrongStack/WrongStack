@@ -1,5 +1,9 @@
+import {
+  FINISHED_AGENT_GRACE_MS,
+  fleetExpiry,
+} from '@wrongstack/project-surfaces/office/fleet-fold';
 import { Brain, ChevronRight, Trash2, Undo2, Users, Wrench, X } from 'lucide-react';
-import { type KeyboardEvent, useId, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isInactiveAgent, useAgentCleanup } from './agent-cleanup';
 import { type AgentFacts, agentFacts, fleetSummary } from './agent-facts';
@@ -55,7 +59,29 @@ export function SessionAgentRail({
     [state.agents, state.fleet],
   );
   const cleanup = useAgentCleanup(state.sessionId);
-  const all = Object.values(agents);
+  // The journal keeps completed workers for transcript replay. Only the live
+  // rail and its counts expire; wake for the next deadline even when idle.
+  const [, refresh] = useState(0);
+  const now = Date.now();
+  let deadline = Infinity;
+  const all = Object.values(agents).filter((agent) => {
+    const view = state.fleet.agents.get(agent.id);
+    if (!view && state.fleet.retiredIds?.has(agent.id)) return false;
+    const ended = Date.parse(agent.endedAt ?? agent.entries.at(-1)?.ts ?? '');
+    const expiry = view
+      ? fleetExpiry(view)
+      : isInactiveAgent(agent)
+        ? ended + FINISHED_AGENT_GRACE_MS
+        : Infinity;
+    if (!(expiry > now)) return false;
+    deadline = Math.min(deadline, expiry);
+    return true;
+  });
+  useEffect(() => {
+    if (!Number.isFinite(deadline)) return;
+    const timer = setTimeout(() => refresh((n) => n + 1), Math.max(0, deadline - Date.now()));
+    return () => clearTimeout(timer);
+  }, [deadline]);
   const list = all.filter((agent) => !cleanup.hidden(agent));
   const inactive = list.filter(isInactiveAgent);
   const clearedCount = all.length - list.length;
@@ -65,7 +91,7 @@ export function SessionAgentRail({
       : undefined;
   const gauge = state.fleetGauge;
   const summary = fleetSummary(
-    state.fleet.agents.values(),
+    [...state.fleet.agents.values()].filter((view) => fleetExpiry(view) > now),
     state.fleet.leaderId,
     state.fleet.fleetTokensIn,
     state.fleet.fleetTokensOut,

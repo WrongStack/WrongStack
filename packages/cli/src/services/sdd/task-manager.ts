@@ -1,6 +1,16 @@
 import type { TaskProgress } from '@wrongstack/contracts/types';
 import { expectDefined } from '@wrongstack/core/utils';
-import { DefaultTaskStore, renderProgress, TaskTracker } from '@wrongstack/sdd';
+import {
+  type AISpecPhase,
+  appendTaskProposal,
+  DefaultTaskStore,
+  parseTaskProposal,
+  renderProgress,
+  TaskGenerator,
+  TaskTracker,
+  type TaskTrackerChange,
+} from '@wrongstack/sdd';
+import { sortTasksForSddDisplay, taskStatusIcon } from '../../slash-commands/sdd-format.js';
 import { sddState } from './state.js';
 
 /**
@@ -19,61 +29,108 @@ export function formatElapsed(ms: number): string {
   return `${h}h ${remM}m`;
 }
 
-function addTaskToTracker(tracker: TaskTracker, task: Record<string, unknown>): void {
-  tracker.addNode({
-    title: String(task.title),
-    description: String(task.description ?? ''),
-    type: (['feature', 'bugfix', 'refactor', 'docs', 'test', 'chore'].includes(String(task.type))
-      ? String(task.type)
-      : 'feature') as 'feature' | 'bugfix' | 'refactor' | 'docs' | 'test' | 'chore',
-    priority: (['critical', 'high', 'medium', 'low'].includes(String(task.priority))
-      ? String(task.priority)
-      : 'medium') as 'critical' | 'high' | 'medium' | 'low',
-    status: 'pending',
-    estimateHours: Number(task.estimateHours) || 2,
-    tags: Array.isArray(task.tags) ? task.tags.map(String) : [],
-  });
+function acceptsTaskProposals(phase: AISpecPhase): boolean {
+  return phase !== 'executing' && phase !== 'done';
 }
 
 export async function trySaveTasksFromAIOutput(aiOutput: string): Promise<boolean> {
   const builder = sddState.getBuilder();
-  if (!builder) return false;
-  const session = builder.getSession();
-  if (!session.spec) return false;
+  if (!builder || !acceptsTaskProposals(builder.getPhase())) return false;
+  const tasks = parseTaskProposal(aiOutput);
+  return tasks.length > 0 && saveTaskGraph(tasks);
+}
 
-  const json = builder.extractJSONArray(aiOutput);
-  if (!json) return false;
+// Serialize the whole read/modify/save cycle, not just the store writes: two
+// drafts based on the same snapshot would otherwise overwrite each other.
+const graphSaves = new WeakMap<object, Promise<boolean>>();
 
-  let tasks: Array<Record<string, unknown>>;
+/** No proposal: generate the fallback graph from the approved specification. */
+export async function saveTaskGraph(tasks?: Record<string, unknown>[]): Promise<boolean> {
+  const builder = sddState.getBuilder();
+  const spec = builder?.getSession().spec;
+  if (!builder || !spec) return false;
+  const run = () => {
+    if (sddState.getBuilder() !== builder || builder.getSession().spec?.id !== spec.id)
+      return false;
+    // Approval can advance the same builder and spec while this proposal waits.
+    if (tasks && !acceptsTaskProposals(builder.getPhase())) return false;
+    return persistTaskGraph(tasks);
+  };
+  const previous = graphSaves.get(builder) ?? Promise.resolve(true);
+  const pending = previous.then(run, run);
+  graphSaves.set(builder, pending);
   try {
-    tasks = JSON.parse(json);
-  } catch {
-    return false;
+    return await pending;
+  } finally {
+    if (graphSaves.get(builder) === pending) graphSaves.delete(builder);
   }
-  if (!Array.isArray(tasks) || tasks.length === 0) return false;
+}
 
-  const validTasks = tasks.filter(
-    (t) => t && typeof t === 'object' && typeof t.title === 'string' && t.title.length > 0,
-  );
-  if (validTasks.length === 0) return false;
-
-  const existingTracker = sddState.getTaskTracker();
-  if (existingTracker) {
-    for (const task of validTasks) addTaskToTracker(existingTracker, task);
-    return true;
-  }
-
+async function persistTaskGraph(tasks?: Record<string, unknown>[]): Promise<boolean> {
+  const builder = sddState.getBuilder();
+  const spec = builder?.getSession().spec;
+  if (!builder || !spec) return false;
   const store = sddState.getTaskStore() ?? new DefaultTaskStore();
-  const tracker = new TaskTracker({ store });
-  // `createGraph` now awaits `store.saveGraph` (real fs I/O for
-  // TaskGraphStore). ENOSPC / EACCES on the on-disk store used to be
-  // unreachable because the legacy DefaultTaskStore was a no-op; the
-  // contract documented "best-effort persistence" so a failed write must
-  // not reject through the caller. Fall back to tracking in-memory only
-  // when the store rejects — the in-memory tracker still drives the run.
-  let graph: Awaited<ReturnType<typeof tracker.createGraph>>;
+  const tracker = sddState.getTaskTracker() ?? new TaskTracker({ store });
+  const liveGraph = sddState.getTaskGraph();
+  let graph = liveGraph;
+  const changes: TaskTrackerChange[] = [];
+  const isCurrent = () =>
+    sddState.getBuilder() === builder &&
+    builder.getSession().spec?.id === spec.id &&
+    sddState.getTaskGraph() === liveGraph;
   try {
-    graph = await tracker.createGraph(session.spec.id, session.spec.title);
+    await tracker.flushPersistence();
+    if (tasks) {
+      // Synchronous tracker edits bypass graphSaves. Observe them until publication;
+      // addEdge alone does not emit a node change, and updatedAt can tie within a ms.
+      let edited = false;
+      const unsubscribe = tracker.subscribe(() => {
+        edited = true;
+      });
+      try {
+        // Bound retries so a busy tracker cannot starve the builder's queue.
+        let attemptsLeft = 3;
+        while (true) {
+          if (attemptsLeft-- === 0 || !isCurrent() || !acceptsTaskProposals(builder.getPhase()))
+            return false;
+          edited = false;
+          const edgeCount = liveGraph?.edges.length;
+          changes.length = 0;
+          const draft = new TaskTracker({ store: new DefaultTaskStore() });
+          if (liveGraph) {
+            graph = structuredClone(liveGraph);
+            draft.setGraph(graph);
+          } else {
+            graph = await draft.createGraph(spec.id, spec.title);
+          }
+          draft.subscribe((change) => changes.push(change));
+          appendTaskProposal(spec, draft, graph, tasks);
+          await draft.flushPersistence();
+          if (!isCurrent() || !acceptsTaskProposals(builder.getPhase())) return false;
+          if (edited || liveGraph?.edges.length !== edgeCount) continue;
+          await store.saveGraph(graph);
+          if (!liveGraph || (!edited && liveGraph.edges.length === edgeCount)) break;
+          // The stale write may have landed last. Restore the acknowledged graph
+          // before retrying so a failed or cancelled retry cannot leave it lost.
+          await tracker.flushPersistence();
+          if (!isCurrent()) return false;
+          await store.saveGraph(liveGraph);
+        }
+      } finally {
+        unsubscribe();
+      }
+    } else {
+      if (!graph) {
+        graph = await new TaskGenerator({
+          taskTracker: tracker,
+          verificationFromAcceptance: process.env['WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE'] === '1',
+        }).generateFromSpec(spec);
+        await tracker.flushPersistence();
+      }
+      // Coverage reconciliation can change graph metadata after the last node write.
+      await store.saveGraph(graph);
+    }
   } catch (error) {
     console.warn(
       JSON.stringify({
@@ -85,15 +142,13 @@ export async function trySaveTasksFromAIOutput(aiOutput: string): Promise<boolea
     );
     return false;
   }
-  for (const task of validTasks) addTaskToTracker(tracker, task);
+  if (!isCurrent() || !graph.nodes.size) return false;
+  // The board projector holds the original graph as well as the tracker.
+  // Publish the full snapshot before listeners redraw; never replay draft writes.
+  if (tasks && liveGraph) graph = Object.assign(liveGraph, graph);
   sddState.setTaskStore(store);
-  sddState.setTaskTracker(tracker);
-  sddState.setTaskGraphId(graph.id);
-  // Fire-and-forget save is unsafe here — `setTaskGraphId` is awaited precisely
-  // because the next mutation or caller's own `await saveSession()` must not
-  // race a stale fire-and-forget rename that silently reverts the persisted
-  // taskGraphId. The awaited save ensures the persisted snapshot matches
-  // sddState.setTaskGraphId before this function returns.
+  sddState.setTaskTracker(tracker, graph);
+  if (tasks) tracker.setGraph(graph, changes);
   await builder.setTaskGraphId(graph.id);
   return true;
 }
@@ -122,9 +177,9 @@ export function getTaskListText(): string | null {
   if (!tracker) return null;
   const nodes = tracker.getAllNodes();
   if (nodes.length === 0) return null;
-  return nodes
+  return sortTasksForSddDisplay(nodes)
     .map((n, i) => {
-      const status = n.status === 'completed' ? '✅' : n.status === 'in_progress' ? '🔄' : '⏳';
+      const status = taskStatusIcon(n.status);
       return `${i + 1}. ${status} [${n.priority}] ${n.title}`;
     })
     .join('\n');
@@ -153,31 +208,10 @@ export function renderTaskListWithProgress(): string | null {
     '',
   ];
 
-  const sorted = [...nodes].sort((a, b) => {
-    const order: Record<string, number> = {
-      in_progress: 0,
-      pending: 1,
-      review: 2,
-      blocked: 3,
-      failed: 4,
-      completed: 5,
-    };
-    return (order[a.status] ?? 6) - (order[b.status] ?? 6);
-  });
+  const sorted = sortTasksForSddDisplay(nodes);
   for (let i = 0; i < sorted.length; i++) {
     const n = expectDefined(sorted[i]);
-    const status =
-      n.status === 'completed'
-        ? '✅'
-        : n.status === 'in_progress'
-          ? '🔄'
-          : n.status === 'failed'
-            ? '❌'
-            : n.status === 'blocked'
-              ? '🚫'
-              : n.status === 'review'
-                ? '👁'
-                : '⏳';
+    const status = taskStatusIcon(n.status);
     const title = n.title.length > 50 ? n.title.slice(0, 49) + '…' : n.title;
     let elapsed = '';
     if (n.status === 'in_progress' && n.startedAt)
@@ -216,8 +250,8 @@ export function matchTaskNode<T extends { id: string; title: string }>(
   const trimmed = query.trim();
   if (!trimmed) return null;
   const num = Number(trimmed);
-  if (Number.isInteger(num) && num >= 1 && num <= nodes.length) {
-    return nodes[num - 1] ?? null;
+  if (Number.isInteger(num)) {
+    return num >= 1 ? (nodes[num - 1] ?? null) : null;
   }
   const q = trimmed.toLowerCase();
   return (
@@ -230,14 +264,15 @@ export function matchTaskNode<T extends { id: string; title: string }>(
 export function markTaskCompleted(taskTitle: string): boolean {
   const tracker = sddState.getTaskTracker();
   if (!tracker) return false;
-  const nodes = tracker.getAllNodes({ status: ['pending', 'in_progress'] });
-  const match = nodes.find(
-    (n) =>
-      n.title.toLowerCase().includes(taskTitle.toLowerCase()) ||
-      taskTitle.toLowerCase().includes(n.title.toLowerCase()),
-  );
-  if (!match) return false;
+  const match = matchTaskNode(sortTasksForSddDisplay(tracker.getAllNodes()), taskTitle);
+  if (
+    !match ||
+    !['pending', 'in_progress', 'review'].includes(match.status) ||
+    !tracker.canStart(match.id)
+  )
+    return false;
   tracker.updateNodeStatus(match.id, 'completed');
+  sddState.syncExecutionPhase();
   return true;
 }
 

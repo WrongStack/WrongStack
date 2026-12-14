@@ -1,3 +1,4 @@
+import type { TaskGraph } from '@wrongstack/contracts/types';
 import type { Context } from '@wrongstack/core/agent';
 import {
   type AISpecBuilder,
@@ -15,7 +16,7 @@ export class SDDState {
   private builder: AISpecBuilder | null = null;
   private taskStore: TaskStore | null = null;
   private taskTracker: TaskTracker | null = null;
-  private taskGraphId: string | null = null;
+  private taskGraph: TaskGraph | null = null;
   private sessionStartTime: number = Date.now();
   private phaseStartTime: number = Date.now();
   private versioning: SpecVersioning | null = null;
@@ -35,14 +36,31 @@ export class SDDState {
   getTaskTracker(): TaskTracker | null {
     return this.taskTracker;
   }
-  setTaskTracker(t: TaskTracker | null) {
+  setTaskTracker(t: TaskTracker | null, graph: TaskGraph | null = null) {
+    this.taskGraph = graph;
     this.taskTracker = t;
   }
-  getTaskGraphId(): string | null {
-    return this.taskGraphId;
+  /** Only terminal execution can finish or reopen a session, never draft review. */
+  syncExecutionPhase(): void {
+    const builder = this.builder;
+    if (!builder || !this.taskTracker) return;
+    const { completed, total } = this.taskTracker.getProgress();
+    if (total === 0) return;
+    if (completed === total && builder.getPhase() === 'executing') {
+      builder.markDone();
+    } else if (completed < total && builder.getPhase() === 'done') {
+      builder.rewindTo('executing');
+    } else {
+      return;
+    }
+    this.phaseStartTime = Date.now();
   }
-  setTaskGraphId(id: string | null) {
-    this.taskGraphId = id;
+
+  getTaskGraphId(): string | null {
+    return this.taskGraph?.id ?? null;
+  }
+  getTaskGraph(): TaskGraph | null {
+    return this.taskGraph;
   }
   getSessionStartTime(): number {
     return this.sessionStartTime;
@@ -76,7 +94,7 @@ export class SDDState {
   clearTaskState(): void {
     this.taskStore = null;
     this.taskTracker = null;
-    this.taskGraphId = null;
+    this.taskGraph = null;
   }
 
   getContext(): string | null {

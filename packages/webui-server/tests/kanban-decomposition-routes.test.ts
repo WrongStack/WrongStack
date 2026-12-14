@@ -129,6 +129,24 @@ describe('kanban.decomposition.approve/reject routes', () => {
 });
 
 describe('kanban.task.verify route', () => {
+  it('keeps verification evidence in the requesting session only', async () => {
+    const board = await createBoard(tmpDir, { title: 'Verify across tabs' });
+    const added = await addTask(tmpDir, board.id, { title: 'Check session' });
+    if (!added) throw new Error('Missing fixture task');
+    const { ctx } = makeCtx();
+    for (const id of [ctx.requestSessionId, 'another-session']) {
+      const { ws, sent } = makeWs();
+      const context = { session: { id }, projectRoot: tmpDir };
+      await handleKanbanRoute(
+        ws,
+        { type: 'kanban.task.verify', payload: { boardId: board.id, taskId: added.task.id } },
+        { ...ctx, context: context as import('@wrongstack/core/agent').Context },
+      );
+      expect(sent[0]?.payload.success).toBe(true);
+      expect('contextEvidence' in context).toBe(id === ctx.requestSessionId);
+    }
+  });
+
   it('runs verification, persists the report, and brackets with started/completed', async () => {
     const board = await createBoard(tmpDir, { title: 'Verify board' });
     const added = await addTask(tmpDir, board.id, { title: 'Check me' });

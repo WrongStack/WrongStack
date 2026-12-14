@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useKanbanStore } from '../../src/stores/kanban-store';
+import { resetKanbanStore, useKanbanStore } from '../../src/stores/kanban-store';
 
 /**
  * `handleResult` is one long type-switch over every `kanban.*` reply. Each
@@ -44,19 +44,8 @@ function state() {
 }
 
 beforeEach(() => {
-  useKanbanStore.setState({
-    boards: [],
-    boardTotal: 0,
-    activeBoardTotal: 0,
-    orphanedBoardTotal: 0,
-    activeBoardId: null,
-    activeBoard: null,
-    loading: true,
-    error: 'stale',
-    queueHealth: null,
-    supervisorSnapshot: null,
-    verificationActivity: {},
-  });
+  resetKanbanStore();
+  useKanbanStore.setState({ loading: true, error: 'stale' });
 });
 
 describe('failure envelope', () => {

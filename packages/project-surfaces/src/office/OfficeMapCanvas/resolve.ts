@@ -1,4 +1,5 @@
 import { type OfficeSelf, WEBUI_SELF } from '../feed';
+import { FINISHED_AGENT_GRACE_MS, fleetExpiry } from '../fleet-fold';
 /**
  * Pure office-map model resolution — extracted from OfficeMapCanvas.tsx so the
  * (large) canvas component keeps only rendering concerns. Turns the live
@@ -44,8 +45,7 @@ export interface ResolvedAgent {
   presenceSource: 'registry' | 'fleet';
 }
 
-/** How long a finished fleet agent stays visible on its leader's office. */
-export const FINISHED_AGENT_GRACE_MS = 15 * 60 * 1000;
+export { FINISHED_AGENT_GRACE_MS };
 
 /** A fleet agent we still remember after its session finished, with the
  *  timestamp we observed the terminal state. */
@@ -169,6 +169,10 @@ export function resolveClients(
         (!candidateFleet.sessionId || sessionLeaf(candidateFleet.sessionId) === sessionKey)
           ? candidateFleet
           : undefined;
+      if (fleet && fleetExpiry(fleet) <= now) {
+        rendered.add(a.id);
+        continue;
+      }
       const status = mapAgentStatus(fleet?.status ?? a.status);
       // HQ downgrades stale worker telemetry to idle. Keep an idle leader as
       // the session anchor, but do not turn expired workers into office desks.
@@ -289,6 +293,7 @@ export function resolveClients(
   };
 
   for (const a of leftover) {
+    if (fleetExpiry(a) <= now) continue;
     const host = findSessionClient(clients, a.sessionId) ?? ensureFallbackHost();
     const view = fleetAgentView(host.id, a);
     // Don't resurrect a closing/stale/lost session (status 'offline') just
@@ -305,7 +310,7 @@ export function resolveClients(
   // sessionId matches no live client are silently dropped (no ghost office).
   for (const [id, entry] of recentlyFinished) {
     if (rendered.has(id)) continue;
-    if (now - entry.finishedAt > FINISHED_AGENT_GRACE_MS) continue;
+    if (now - entry.finishedAt >= FINISHED_AGENT_GRACE_MS) continue;
     const host = findSessionClient(clients, entry.agent.sessionId);
     if (!host) continue;
     host.agents.push(fleetAgentView(host.id, entry.agent));

@@ -1,28 +1,9 @@
+import { isExplanatoryText } from '@wrongstack/sdd';
+import { sortTasksForSddDisplay } from '../../slash-commands/sdd-format.js';
 import { sddState } from './state.js';
+import { matchTaskNode } from './task-manager.js';
 
-/**
- * Returns true if the text looks like conversational/explanatory output
- * rather than a structured implementation plan.
- */
-export function isExplanatoryText(text: string): boolean {
-  const lower = text.toLowerCase();
-  return (
-    lower.startsWith("i'") ||
-    lower.startsWith('i will') ||
-    lower.startsWith('let me') ||
-    lower.startsWith("here's my") ||
-    lower.startsWith('here is my') ||
-    lower.startsWith("i'm going to") ||
-    lower.startsWith('first, let me') ||
-    lower.startsWith('sure') ||
-    lower.startsWith('of course') ||
-    lower.startsWith('okay') ||
-    lower.startsWith('ok,') ||
-    lower.startsWith('sounds good') ||
-    lower.startsWith('no problem') ||
-    (text.split('\n').length < 3 && !text.includes('.'))
-  );
-}
+export { isExplanatoryText };
 
 /**
  * Parse a spec from AI output text and save it to the active session.
@@ -30,10 +11,14 @@ export function isExplanatoryText(text: string): boolean {
  */
 export async function trySaveSpecFromAIOutput(aiOutput: string): Promise<boolean> {
   const builder = sddState.getBuilder();
-  if (!builder) return false;
+  if (!builder || builder.getPhase() === 'executing' || builder.getPhase() === 'done') return false;
   const spec = builder.tryParseSpecFromOutput(aiOutput);
   if (!spec) return false;
+  await sddState.flushTaskWrites();
+  if (sddState.getBuilder() !== builder) return false;
+  sddState.setTaskTracker(null);
   builder.setSpec(spec);
+  await builder.saveSession();
   return true;
 }
 
@@ -78,81 +63,35 @@ export function trySaveImplementationPlan(aiOutput: string): boolean {
 export function autoDetectTaskCompletion(aiOutput: string): number {
   const tracker = sddState.getTaskTracker();
   if (!tracker) return 0;
-  const pending = tracker.getAllNodes({ status: ['pending', 'in_progress'] });
-  if (pending.length === 0) return 0;
-
+  // Resolve every line against the list the agent saw, even after status changes.
+  const rows = sortTasksForSddDisplay(tracker.getAllNodes());
   let completed = 0;
-  const lines = aiOutput.split('\n');
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-
-    const sddDoneMatch = trimmed.match(/\/sdd\s+done\s+(.+)/i);
-    if (sddDoneMatch?.[1]) {
-      const target = sddDoneMatch[1].trim();
-      const num = Number(target);
-      if (!Number.isNaN(num) && num >= 1 && num <= pending.length) {
-        const node = pending[num - 1];
-        if (node && node.status !== 'completed') {
-          tracker.updateNodeStatus(node.id, 'completed');
-          completed++;
-        }
-      } else {
-        const match = pending.find(
-          (n) =>
-            n.title.toLowerCase().includes(target.toLowerCase()) ||
-            target.toLowerCase().includes(n.title.toLowerCase()),
-        );
-        if (match && match.status !== 'completed') {
-          tracker.updateNodeStatus(match.id, 'completed');
-          completed++;
-        }
-      }
+  let fence: string | undefined;
+  for (const line of aiOutput.split('\n')) {
+    const text = line.trim();
+    const marker = text.match(/^(`{3,}|~{3,})/)?.[1];
+    if (marker) {
+      if (!fence) fence = marker;
+      else if (text === marker && marker.startsWith(fence)) fence = undefined;
       continue;
     }
-
-    const checkmarkMatch = trimmed.match(/^✅\s*(?:Task:\s*)?(.+)/i);
-    if (checkmarkMatch?.[1]) {
-      const title = checkmarkMatch[1].trim();
-      const match = pending.find(
-        (n) =>
-          n.title.toLowerCase().includes(title.toLowerCase()) ||
-          title.toLowerCase().includes(n.title.toLowerCase()),
-      );
-      if (match && match.status !== 'completed') {
-        tracker.updateNodeStatus(match.id, 'completed');
-        completed++;
-      }
+    if (fence) continue;
+    const target =
+      text.match(/^\/sdd\s+done\s+(.+)$/i)?.[1] ??
+      text.match(/^Task\s+(\d+)\s*:\s*(?:complete|done|finished)[.!]?$/i)?.[1];
+    const title = text.match(
+      /^(?:✅\s*(?:Task:\s*)?|(?:Completed|Done|Finished)\s*:\s*)(.+)$/i,
+    )?.[1];
+    const match = target
+      ? matchTaskNode(rows, target)
+      : title
+        ? rows.find((n) => n.title.toLowerCase() === title.trim().toLowerCase())
+        : undefined;
+    if (!match || !['pending', 'in_progress'].includes(match.status) || !tracker.canStart(match.id))
       continue;
-    }
-
-    const taskNumMatch = trimmed.match(/Task\s+(\d+)\s*[:]\s*(?:complete|done|finished)/i);
-    if (taskNumMatch?.[1]) {
-      const num = Number(taskNumMatch[1]);
-      if (num >= 1 && num <= pending.length) {
-        const node = pending[num - 1];
-        if (node && node.status !== 'completed') {
-          tracker.updateNodeStatus(node.id, 'completed');
-          completed++;
-        }
-      }
-      continue;
-    }
-
-    const completedMatch = trimmed.match(/^(?:Completed|Done|Finished)\s*[:]\s*(.+)/i);
-    if (completedMatch?.[1]) {
-      const title = completedMatch[1].trim();
-      const match = pending.find(
-        (n) =>
-          n.title.toLowerCase().includes(title.toLowerCase()) ||
-          title.toLowerCase().includes(n.title.toLowerCase()),
-      );
-      if (match && match.status !== 'completed') {
-        tracker.updateNodeStatus(match.id, 'completed');
-        completed++;
-      }
-    }
+    tracker.updateNodeStatus(match.id, 'completed');
+    completed++;
   }
-
+  if (completed > 0) sddState.syncExecutionPhase();
   return completed;
 }

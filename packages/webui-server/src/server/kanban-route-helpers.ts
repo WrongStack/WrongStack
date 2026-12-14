@@ -35,14 +35,25 @@ export function actingSessionId(ctx: KanbanRouteHelperContext): string | undefin
     : undefined;
 }
 
+/** Board actions are shared; their session side effects belong only to the requesting tab. */
+export function kanbanRequestContext(
+  ctx: KanbanRouteHelperContext,
+  sessionId = actingSessionId(ctx),
+): Context | undefined {
+  const context = ctx.context;
+  return sessionId && context?.session?.id === sessionId && context.projectRoot === ctx.projectRoot
+    ? context
+    : undefined;
+}
+
 export async function syncSessionSource(
   ctx: KanbanRouteHelperContext,
   task: KanbanTask,
   remove = false,
 ): Promise<void> {
-  if (!ctx.context) return;
-  const context = ctx.context;
-  const sessionId = context.session?.id ?? '';
+  const context = kanbanRequestContext(ctx);
+  if (!context) return;
+  const sessionId = context.session.id;
   const projectRoot = context.projectRoot;
   const requestProjectRoot = ctx.projectRoot;
   const update = await applySessionKanbanTaskToSource(context, task, { remove });

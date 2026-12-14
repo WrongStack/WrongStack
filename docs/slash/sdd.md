@@ -21,13 +21,28 @@ questioning -> spec_review -> implementation -> task_review -> executing -> done
 9. **`/sdd next`** - See the next task the AI should work on and what blocks it.
 10. **`/sdd critical`** - Analyze which tasks are on the critical path.
 
+## Task planning and selection
+
+The terminal and wizard use the same task proposal format. Each task can name an
+approved requirement with `specRequirementId` and prerequisites with `dependsOn`
+(an array of task IDs). The planner receives the requirement IDs and acceptance
+criteria. The graph includes a fallback task for each requirement the proposal
+omits. If the terminal receives only a prose plan, approving it generates the
+implementation graph from the spec. Revising the spec detaches the old graph.
+
+Use the row numbers from **the current `/sdd tasks` listing** for `done`, `skip`,
+`fail`, `review`, and `edit`. Status changes can reorder the list. Refresh it
+before the next command, or use a task title where supported. `done` can finish
+a reviewed task; `skip` can return failed or reviewed work to pending.
+
 ## Auto-detection patterns
 
-The session can auto-detect task completion from AI output:
+During terminal execution, report completions on separate lines outside fenced
+code blocks. Numbers in a single reply refer to the same task list:
 
-- `Task: <title>` or `<title>`
-- `Task N: complete/done/finished`
-- `Completed: <title>` or `Done: <title>`
+- `✅ Task: <exact title>` or `✅ <exact title>`
+- `Task N: complete`, `Task N: done`, or `Task N: finished`
+- `Completed: <exact title>`, `Done: <exact title>`, or `Finished: <exact title>`
 - `/sdd done N`
 
 ## Key subcommands

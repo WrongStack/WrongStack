@@ -60,6 +60,8 @@ export interface KanbanResultPayload {
 
 interface KanbanState {
   boards: KanbanBoardSummary[];
+  /** Snapshots may outlive deletion; keep the fence until project reset or explicit creation. */
+  deletedBoardIds: ReadonlySet<string>;
   boardTotal: number;
   activeBoardTotal: number;
   orphanedBoardTotal: number;
@@ -67,6 +69,7 @@ interface KanbanState {
   activeBoard: KanbanBoard | null;
   loading: boolean;
   lastOutboundAction: string | null;
+  lastOutboundBoardId: string | null;
   error: string | null;
   queueHealth: KanbanQueueHealth | null;
   supervisorSnapshot: KanbanSupervisorSnapshot | null;
@@ -101,6 +104,7 @@ interface KanbanState {
 
 export const useKanbanStore = create<KanbanState>()((set, get) => ({
   boards: [],
+  deletedBoardIds: new Set<string>(),
   boardTotal: 0,
   activeBoardTotal: 0,
   orphanedBoardTotal: 0,
@@ -108,6 +112,7 @@ export const useKanbanStore = create<KanbanState>()((set, get) => ({
   activeBoard: null,
   loading: false,
   lastOutboundAction: null,
+  lastOutboundBoardId: null,
   error: null,
   queueHealth: null,
   supervisorSnapshot: null,
@@ -120,27 +125,31 @@ export const useKanbanStore = create<KanbanState>()((set, get) => ({
   setLoading: (loading) => set({ loading }),
   sendKanban: (type, payload) => {
     rememberTaskReplyBoard(type, payload);
-    set({ loading: true, lastOutboundAction: type });
+    set({
+      loading: true,
+      lastOutboundAction: type,
+      lastOutboundBoardId: typeof payload?.boardId === 'string' ? payload.boardId : null,
+    });
     return type;
   },
   transitionTask: (_boardId, _taskId, _to, _extra) => {
     const action = 'kanban.task.transition';
-    set({ loading: true, lastOutboundAction: action });
+    set({ loading: true, lastOutboundAction: action, lastOutboundBoardId: _boardId });
     return action;
   },
   dispatchTask: (_boardId, _taskId, _description) => {
     const action = 'kanban.task.dispatch';
-    set({ loading: true, lastOutboundAction: action });
+    set({ loading: true, lastOutboundAction: action, lastOutboundBoardId: _boardId });
     return action;
   },
   moveTask: (_boardId, _taskId, _targetColumnId) => {
     const action = 'kanban.task.move';
-    set({ loading: true, lastOutboundAction: action });
+    set({ loading: true, lastOutboundAction: action, lastOutboundBoardId: _boardId });
     return action;
   },
   removeTask: (_boardId, _taskId) => {
     const action = 'kanban.task.remove';
-    set({ loading: true, lastOutboundAction: action });
+    set({ loading: true, lastOutboundAction: action, lastOutboundBoardId: _boardId });
     return action;
   },
   // verificationActivity is per-board ephemera like queueHealth /
@@ -160,21 +169,44 @@ export const useKanbanStore = create<KanbanState>()((set, get) => ({
   setQueueHealth: (health) => set({ queueHealth: health }),
   handleResult: (type, payload) => {
     const replyBoardId = BARE_TASK_REPLY_TYPES.has(type) ? takeTaskReplyBoard(payload) : undefined;
-    if (!payload.success) {
-      if (type === 'kanban.task.verification_completed') {
-        const ref = payload.data as { boardId?: string; taskId?: string } | undefined;
-        if (ref?.boardId && ref.taskId) {
-          const verificationActivity = { ...get().verificationActivity };
-          delete verificationActivity[`${ref.boardId}:${ref.taskId}`];
-          set({ verificationActivity });
-        }
+    if (
+      type === 'kanban.task.verification_completed' ||
+      type === 'kanban.task.verification_started'
+    ) {
+      const ref = payload.data as { boardId?: string; taskId?: string } | undefined;
+      const taskId = isTaskEnvelope(payload.data) ? payload.data.task.id : ref?.taskId;
+      const selected = get().activeBoardId;
+      if (type === 'kanban.task.verification_completed' && ref?.boardId && taskId) {
+        const verificationActivity = { ...get().verificationActivity };
+        delete verificationActivity[`${ref.boardId}:${taskId}`];
+        set({ verificationActivity });
       }
+      if (selected && ref?.boardId && ref.boardId !== selected) return;
+    }
+    // A reconnect can miss the delete broadcast. Only the exact get-route
+    // not-found response proves absence; a timeout or partial page does not.
+    if (type === 'kanban.get' && payload.success === false && typeof payload.error === 'string') {
+      const id = /^Board not found: (.+)$/.exec(payload.error)?.[1];
+      // A switch and a list refresh can both overtake this reply. Remember
+      // the missing ID even off-page, and settle the load on every retry.
+      if (id) {
+        set((state) => withoutBoard(state, id, type));
+        return;
+      }
+    }
+    if (!payload.success) {
       set({ loading: false, error: payload.error ?? 'Kanban request failed' });
       return;
     }
     const data = payload.data;
     const incomingBoard = isBoardEnvelope(data) ? data.board : isBoard(data) ? data : null;
     const currentBoard = get().activeBoard;
+    const creating =
+      type === 'kanban.create' || type === 'kanban.duplicate' || type === 'kanban.generate';
+    if (incomingBoard && !creating && get().deletedBoardIds.has(incomingBoard.id)) {
+      if (get().lastOutboundBoardId === incomingBoard.id) set({ loading: false });
+      return;
+    }
     if (
       incomingBoard &&
       currentBoard?.id === incomingBoard.id &&
@@ -210,71 +242,38 @@ export const useKanbanStore = create<KanbanState>()((set, get) => ({
     }
     if (type === 'kanban.list') {
       const paged = isBoardPage(data) ? data : null;
-      const boards = paged
-        ? paged.items
-        : Array.isArray(data)
-          ? (data as KanbanBoardSummary[])
-          : [];
+      const items = paged?.items ?? (Array.isArray(data) ? (data as KanbanBoardSummary[]) : []);
+      const deleted = get().deletedBoardIds;
+      const boards = items.filter((board) => !deleted.has(board.id));
+      const excluded = items.length - boards.length;
+      const excludedActive = excluded
+        ? items.filter((board) => deleted.has(board.id) && isActiveSummary(board)).length
+        : 0;
+      const active = boards.filter(isActiveSummary).length;
       set({
         boards,
-        boardTotal: paged?.total ?? boards.length,
+        boardTotal: paged ? Math.max(0, paged.total - excluded) : boards.length,
         activeBoardTotal:
-          paged?.activeTotal ?? boards.filter((board) => isActiveSummary(board)).length,
+          paged?.activeTotal === undefined
+            ? active
+            : Math.max(0, paged.activeTotal - excludedActive),
         orphanedBoardTotal:
-          paged?.orphanedTotal ?? boards.filter((board) => !isActiveSummary(board)).length,
+          paged?.orphanedTotal === undefined
+            ? boards.length - active
+            : Math.max(0, paged.orphanedTotal - (excluded - excludedActive)),
         loading: false,
         error: null,
       });
       return;
     }
     if (type === 'kanban.delete') {
-      const activeBoardId = get().activeBoardId;
-      const deleteResult = data as { removed?: boolean; boardId?: string } | null;
-      const removed = deleteResult?.removed === true;
-      const removedBoardId = deleteResult?.boardId ?? activeBoardId;
-      set((state) => {
-        // Keep the three totals in step with the filtered list — leaving
-        // them untouched showed stale "N boards · M active" numbers until
-        // the next kanban.list refresh. When the removed board isn't in the
-        // loaded page we can't tell which bucket it was in, so only
-        // boardTotal drops; the next list refresh reconciles.
-        const removedSummary = removed
-          ? state.boards.find((board) => board.id === removedBoardId)
-          : undefined;
-        const removedActive = removedSummary ? isActiveSummary(removedSummary) : undefined;
-        const clearedActive = Boolean(removed && state.activeBoardId === removedBoardId);
-        const verificationActivity =
-          removed && removedBoardId
-            ? Object.fromEntries(
-                Object.entries(state.verificationActivity).filter(
-                  ([key]) => !key.startsWith(`${removedBoardId}:`),
-                ),
-              )
-            : state.verificationActivity;
-        return {
-          boards: removed
-            ? state.boards.filter((board) => board.id !== removedBoardId)
-            : state.boards,
-          boardTotal: removed ? Math.max(0, state.boardTotal - 1) : state.boardTotal,
-          activeBoardTotal:
-            removedActive === true
-              ? Math.max(0, state.activeBoardTotal - 1)
-              : state.activeBoardTotal,
-          orphanedBoardTotal:
-            removedActive === false
-              ? Math.max(0, state.orphanedBoardTotal - 1)
-              : state.orphanedBoardTotal,
-          activeBoardId: clearedActive ? null : state.activeBoardId,
-          activeBoard:
-            removed && state.activeBoard?.id === removedBoardId ? null : state.activeBoard,
-          queueHealth: clearedActive ? null : state.queueHealth,
-          supervisorSnapshot: clearedActive ? null : state.supervisorSnapshot,
-          verificationActivity,
-          boardHistory: clearedActive ? [] : state.boardHistory,
-          loading: false,
-          error: null,
-        };
-      });
+      const result = data as { removed?: boolean; boardId?: string } | null;
+      const id = result?.boardId ?? get().activeBoardId;
+      if (result?.removed === true && typeof id === 'string' && id) {
+        set((state) => withoutBoard(state, id, type));
+      } else {
+        set({ loading: false, error: null });
+      }
       return;
     }
     if (type === 'kanban.task.remove') {
@@ -374,23 +373,14 @@ export const useKanbanStore = create<KanbanState>()((set, get) => ({
       }
       return;
     }
-    if (type === 'kanban.task.verification_completed' && isTaskEnvelope(data)) {
-      const key = `${data.boardId}:${data.task.id}`;
-      set((state) => {
-        const verificationActivity = { ...state.verificationActivity };
-        delete verificationActivity[key];
-        if (state.activeBoard && state.activeBoard.id === data.boardId) {
-          const activeBoard = upsertTask(state.activeBoard, data.task);
-          return {
-            verificationActivity,
-            boards: upsertSummary(state.boards, summarize(activeBoard)),
-            activeBoard,
-            loading: false,
-            error: null,
-          };
-        }
-        return { verificationActivity, loading: false, error: null };
-      });
+    // Neither the direct verification reply nor its broadcast creates a task.
+    // A removal can overtake both while the verifier is running.
+    if (
+      (type === 'kanban.task.verify' || type === 'kanban.task.verification_completed') &&
+      isTaskEnvelope(data) &&
+      !currentBoard?.tasks.some((task) => task.id === data.task.id)
+    ) {
+      set({ loading: false });
       return;
     }
     if (isBoardEnvelope(data)) {
@@ -422,7 +412,7 @@ export const useKanbanStore = create<KanbanState>()((set, get) => ({
       const summary = summarize(data);
       // Only an operation that creates a board should select it. Replies to
       // edits/moves can arrive after the user has selected a different board.
-      if (type !== 'kanban.create' && type !== 'kanban.duplicate' && type !== 'kanban.generate') {
+      if (!creating) {
         set((state) => ({
           ...upsertSummaryWithTotals(state, summary, false),
           activeBoard: state.activeBoardId === data.id ? data : state.activeBoard,
@@ -433,8 +423,11 @@ export const useKanbanStore = create<KanbanState>()((set, get) => ({
       }
       set((state) => {
         const switched = state.activeBoardId !== data.id;
+        const deletedBoardIds = new Set(state.deletedBoardIds);
+        deletedBoardIds.delete(data.id);
         return {
           ...upsertSummaryWithTotals(state, summary, true),
+          deletedBoardIds,
           activeBoardId: data.id,
           activeBoard: data,
           queueHealth: switched ? null : state.queueHealth,
@@ -484,6 +477,44 @@ export const useKanbanStore = create<KanbanState>()((set, get) => ({
     set({ loading: false, error: null });
   },
 }));
+
+function withoutBoard(
+  state: KanbanState,
+  id: string,
+  source: 'kanban.get' | 'kanban.delete',
+): Partial<KanbanState> {
+  const summary = state.boards.find((board) => board.id === id);
+  const active = summary && isActiveSummary(summary);
+  const selected = state.activeBoardId === id;
+  const alreadyDeleted = state.deletedBoardIds.has(id);
+  // Only an explicit deletion reports a change to the off-page total.
+  // A missing read may be confirming a deletion the list already reflects.
+  const counted =
+    !alreadyDeleted &&
+    (summary || (source === 'kanban.delete' && state.boardTotal > state.boards.length));
+  return {
+    deletedBoardIds: alreadyDeleted
+      ? state.deletedBoardIds
+      : new Set(state.deletedBoardIds).add(id),
+    boards: summary ? state.boards.filter((board) => board.id !== id) : state.boards,
+    boardTotal: counted ? Math.max(0, state.boardTotal - 1) : state.boardTotal,
+    activeBoardTotal: active ? Math.max(0, state.activeBoardTotal - 1) : state.activeBoardTotal,
+    orphanedBoardTotal:
+      active === false ? Math.max(0, state.orphanedBoardTotal - 1) : state.orphanedBoardTotal,
+    activeBoardId: selected ? null : state.activeBoardId,
+    activeBoard: state.activeBoard?.id === id ? null : state.activeBoard,
+    queueHealth: selected ? null : state.queueHealth,
+    supervisorSnapshot: selected ? null : state.supervisorSnapshot,
+    verificationActivity: Object.fromEntries(
+      Object.entries(state.verificationActivity).filter(([key]) => !key.startsWith(`${id}:`)),
+    ),
+    boardHistory: selected ? [] : state.boardHistory,
+    // A reply for a deleted board must not settle a newer board's request.
+    loading:
+      state.loading && state.lastOutboundBoardId !== null && state.lastOutboundBoardId !== id,
+    error: selected ? null : state.error,
+  };
+}
 
 function isBoard(value: unknown): value is KanbanBoard {
   return (
@@ -630,6 +661,7 @@ function upsertTask(board: KanbanBoard, task: KanbanTask): KanbanBoard {
 export function resetKanbanStore(): void {
   taskReplyBoards.clear();
   useKanbanStore.setState({
+    deletedBoardIds: new Set<string>(),
     boards: [],
     boardTotal: 0,
     activeBoardTotal: 0,
@@ -638,6 +670,7 @@ export function resetKanbanStore(): void {
     activeBoard: null,
     loading: false,
     lastOutboundAction: null,
+    lastOutboundBoardId: null,
     error: null,
     queueHealth: null,
     supervisorSnapshot: null,

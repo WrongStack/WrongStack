@@ -37,6 +37,19 @@ export function subscribeSubagentStatus(
   on: OnPattern,
 ): Array<() => void> {
   const unsubscribers: Array<() => void> = [];
+  // Late tool/usage events may arrive after completion or removal. Keep a
+  // bounded guard while still supporting attachment to a worker mid-task.
+  const finished = new Set<string>();
+  const finish = (id: string) => {
+    finished.add(id);
+    if (finished.size > 1024) {
+      const oldest = finished.values().next().value;
+      if (oldest !== undefined) finished.delete(oldest);
+    }
+    for (const key of host.subagentPendingTools.keys()) {
+      if (key.startsWith(id + ':')) host.subagentPendingTools.delete(key);
+    }
+  };
   const touch = (id: string): AgentEntry => {
     let entry = host.agents.get(id);
     if (!entry) {
@@ -69,6 +82,7 @@ export function subscribeSubagentStatus(
           }
         | undefined;
       if (!p?.subagentId) return;
+      finished.delete(p.subagentId);
       const entry = touch(p.subagentId);
       entry.name = p.name?.trim() || entry.name;
       if (p.model) entry.model = p.model;
@@ -86,6 +100,7 @@ export function subscribeSubagentStatus(
     on('subagent.ctx_pct', (_e, payload) => {
       const p = payload as { subagentId?: string; load?: number } | undefined;
       if (!p?.subagentId) return;
+      if (finished.has(p.subagentId)) return;
       const entry = touch(p.subagentId);
       if (typeof p.load === 'number') entry.ctxPct = clampPct(Math.round(p.load * 100));
       host.flush();
@@ -98,6 +113,7 @@ export function subscribeSubagentStatus(
         | { subagentId?: string; taskId?: string; description?: string }
         | undefined;
       if (!p?.subagentId) return;
+      finished.delete(p.subagentId);
       const entry = touch(p.subagentId);
       entry.status = 'running';
       if (p.taskId) entry.taskId = p.taskId;
@@ -115,6 +131,7 @@ export function subscribeSubagentStatus(
         | { subagentId?: string; id?: string; name?: string; input?: unknown }
         | undefined;
       if (!p?.subagentId || !p.name) return;
+      if (finished.has(p.subagentId)) return;
       const entry = touch(p.subagentId);
       entry.status = 'running';
       entry.currentTool = p.name;
@@ -131,6 +148,7 @@ export function subscribeSubagentStatus(
     on('subagent.tool_executed', (_e, payload) => {
       const p = payload as (CompletedToolPayload & { subagentId?: string }) | undefined;
       if (!p?.subagentId || !p.name) return;
+      if (finished.has(p.subagentId)) return;
       const entry = touch(p.subagentId);
       entry.status = 'running';
       /* v8 ignore next -- touch() always sets startedAt on creation */
@@ -159,6 +177,7 @@ export function subscribeSubagentStatus(
           }
         | undefined;
       if (!p?.subagentId) return;
+      if (finished.has(p.subagentId)) return;
       const entry = touch(p.subagentId);
       entry.status = 'running';
       /* v8 ignore next -- touch() always sets startedAt on creation */
@@ -191,6 +210,7 @@ export function subscribeSubagentStatus(
         | { subagentId?: string; status?: string; iterations?: number; toolCalls?: number }
         | undefined;
       if (!p?.subagentId) return;
+      finish(p.subagentId);
       // Only update an agent we already know — a completion for an unseen
       // agent isn't worth materialising.
       const entry = host.agents.get(p.subagentId);
@@ -215,6 +235,7 @@ export function subscribeSubagentStatus(
     on('subagent.stopped', (_e, payload) => {
       const p = payload as { subagentId?: string } | undefined;
       if (!p?.subagentId) return;
+      finish(p.subagentId);
       if (host.agents.delete(p.subagentId)) host.flush();
     }),
   );
@@ -222,6 +243,7 @@ export function subscribeSubagentStatus(
     on('subagent.removed', (_e, payload) => {
       const p = payload as { subagentId?: string } | undefined;
       if (!p?.subagentId) return;
+      finish(p.subagentId);
       if (host.agents.delete(p.subagentId)) host.flush();
     }),
   );

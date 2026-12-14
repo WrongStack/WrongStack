@@ -30,6 +30,7 @@ export function registerSetupEventsSubagentHandlers(options: {
 
   on('subagent.spawned', (e) =>
     forwardSubagent('spawned', {
+      attemptStartedAt: Date.now(),
       sessionId: e.sessionId,
       subagentId: e.subagentId,
       taskId: e.taskId,
@@ -41,6 +42,7 @@ export function registerSetupEventsSubagentHandlers(options: {
   );
   on('subagent.task_started', (e) =>
     forwardSubagent('task_started', {
+      attemptStartedAt: Date.now(),
       sessionId: e.sessionId,
       subagentId: e.subagentId,
       taskId: e.taskId,

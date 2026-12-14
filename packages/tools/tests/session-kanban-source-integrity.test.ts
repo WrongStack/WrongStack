@@ -29,6 +29,29 @@ describe('session Kanban source integrity', () => {
       },
     }) as KanbanTask;
 
+  it('prefers a card binding over a coincidentally matching local id', async () => {
+    const unrelated: TodoItem = { id: 'card', content: 'Other work', status: 'pending' };
+    sb.ctx.state.replaceTodos([
+      unrelated,
+      { id: 'mine', content: 'Bound', status: 'pending', kanbanTaskId: 'card' },
+    ]);
+    await applySessionKanbanTaskToSource(sb.ctx, card('todo'));
+    expect(sb.ctx.todos[0]).toEqual(unrelated);
+    expect(sb.ctx.todos[1]?.status).toBe('completed');
+  });
+
+  it('never removes a different binding using a local id fallback', async () => {
+    const other: TodoItem = {
+      id: 'card',
+      content: 'Another card',
+      status: 'pending',
+      kanbanTaskId: 'different',
+    };
+    sb.ctx.state.replaceTodos([other]);
+    await applySessionKanbanTaskToSource(sb.ctx, card('todo'), { remove: true });
+    expect(sb.ctx.todos).toEqual([other]);
+  });
+
   it('does not overwrite a promoted source row that shares a local todo ID', async () => {
     const promoted: TodoItem = {
       id: 'same',

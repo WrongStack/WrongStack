@@ -194,6 +194,10 @@
       "lines": 707,
       "relativeImports": 6
     },
+    "packages/project-surfaces/src/kanban/KanbanTaskInspector.tsx": {
+      "lines": 706,
+      "relativeImports": 18
+    },
     "packages/project-surfaces/src/loom/LoomChat.tsx": {
       "lines": 723,
       "relativeImports": 7

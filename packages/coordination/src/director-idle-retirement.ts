@@ -37,6 +37,12 @@ export class DirectorIdleRetirement {
       // Already gone: nothing to retire. (The normal removal path clears the
       // armed timer itself; re-arming here would chain 1s timers on a dead id.)
       if (entry === undefined) return;
+      // Stopped slots cannot take queued work or become idle again. Removal
+      // drains pinned tasks through the coordinator's normal abort path.
+      if (entry.status === 'stopped') {
+        void this.remove(subagentId).catch((err) => this.onError(err));
+        return;
+      }
       // Busy at the tick: re-arm, never drop. Dropping stranded a resident
       // mid-flight on its only armed timer — it stayed in the fleet forever
       // with nothing left to retire it. Re-arm reuses the SAME window the

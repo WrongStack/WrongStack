@@ -1,4 +1,7 @@
-import type { FleetFold } from '@wrongstack/project-surfaces/office/fleet-fold';
+import {
+  type FleetFold,
+  terminalFleetStatus,
+} from '@wrongstack/project-surfaces/office/fleet-fold';
 import type {
   AgentTranscriptEntry,
   AgentTranscriptKind,
@@ -20,6 +23,7 @@ export interface AgentTranscript {
   entries: AgentTranscriptEntry[];
   /** Counts live frames independently of the retained transcript length. */
   liveEntryCount?: number | undefined;
+  endedAt?: string | undefined;
 }
 export type AgentTranscripts = Readonly<Record<string, AgentTranscript>>;
 
@@ -76,6 +80,13 @@ export function reduceAgentTranscripts(
   };
   if (type === 'agent.status_changed') {
     const status = text(payload['status']) || agent.status;
+    // Capture receipt time once, not on each render of a timestamp-less frame.
+    const ended = Date.parse(base.ts);
+    const now = Date.now();
+    const endedAt = terminalFleetStatus(status)
+      ? (agent.endedAt ??
+        new Date(Number.isFinite(ended) ? Math.min(ended, now) : now).toISOString())
+      : undefined;
     return {
       ...agents,
       [id]: {
@@ -83,6 +94,7 @@ export function reduceAgentTranscripts(
         liveEntryCount,
         name: name || agent.name,
         status,
+        endedAt,
         task: text(payload['task']) || agent.task,
         entries: append(agent.entries, {
           ...base,
@@ -170,6 +182,7 @@ export function hydrateAgentTranscripts(
         id,
         name,
         status: known?.status ?? (text(session['status']) || 'completed'),
+        endedAt: known ? known.endedAt : text(session['endedAt']) || undefined,
         ...(task ? { task } : {}),
         // Replayed entries are older than anything a live frame added since.
         entries: [...fresh, ...current].slice(-MAX_ENTRIES),

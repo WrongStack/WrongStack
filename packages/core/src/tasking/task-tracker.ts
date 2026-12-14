@@ -90,10 +90,13 @@ export class TaskTracker {
 
   /**
    * Attach an existing graph (used by PhaseOrchestrator to associate a tracker
-   * with a phase's pre-built task graph without re-creating it).
+   * with a phase's pre-built task graph without re-creating it). Ordinary
+   * attachment is silent. A staged commit can replay its buffered changes
+   * after the entire graph is visible, without triggering another save.
    */
-  setGraph(graph: TaskGraph): void {
+  setGraph(graph: TaskGraph, committedChanges: readonly TaskTrackerChange[] = []): void {
     this.graph = graph;
+    for (const change of committedChanges) this.notifyChange(change);
   }
 
   async createGraph(specId: string, title: string): Promise<TaskGraph> {

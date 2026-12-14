@@ -1,6 +1,6 @@
 import type { KanbanBoard, KanbanTask } from '@wrongstack/kanban';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useKanbanStore } from '../../src/stores/kanban-store.js';
+import { resetKanbanStore, useKanbanStore } from '../../src/stores/kanban-store.js';
 
 const now = '2026-07-06T00:00:00.000Z';
 
@@ -30,15 +30,7 @@ function board(id: string, tasks: KanbanTask[] = []): KanbanBoard {
 }
 
 describe('kanban-store', () => {
-  beforeEach(() => {
-    useKanbanStore.setState({
-      boards: [],
-      activeBoardId: null,
-      activeBoard: null,
-      loading: false,
-      error: null,
-    });
-  });
+  beforeEach(resetKanbanStore);
 
   it.each(['kanban.get', 'kanban.task.transition'])(
     'does not replace newer board state with a delayed %s snapshot',

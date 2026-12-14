@@ -8,7 +8,11 @@ import { nestedButtons } from '../helpers/nested-buttons.js';
 // beforeEach, and so both factories share a single action+state shape
 // (diverging mocks would silently pass today and break tomorrow).
 const { mockRefs, baseState } = vi.hoisted(() => {
-  const mockRefs = { activeBoard: null as KanbanBoard | null };
+  const mockRefs = {
+    activeBoard: null as KanbanBoard | null,
+    sendKanban: vi.fn(),
+    handlers: new Map<string, (message: unknown) => void>(),
+  };
   const baseState = () => ({
     boards: [] as KanbanBoard[],
     activeBoardId: 'board-1' as string | null,
@@ -23,7 +27,7 @@ const { mockRefs, baseState } = vi.hoisted(() => {
     setLoading: vi.fn(),
     setActiveBoardId: vi.fn(),
     setError: vi.fn(),
-    sendKanban: vi.fn(),
+    sendKanban: mockRefs.sendKanban,
     transitionTask: vi.fn(),
     dispatchTask: vi.fn(),
     moveTask: vi.fn(),
@@ -112,7 +116,7 @@ vi.mock('@wrongstack/project-surfaces/kanban/kanban-cleaner', () => ({
 
 vi.mock('@/lib/ws-client', () => ({
   getWSClient: () => ({
-    handlers: new Map<string, (message: unknown) => void>(),
+    handlers: mockRefs.handlers,
     on(
       this: { handlers: Map<string, (message: unknown) => void> },
       type: string,
@@ -225,6 +229,73 @@ describe('KanbanView — TaskInspector hook-order regression (React error 310)',
 
     fireEvent.click(screen.getByTitle('Close'));
     expect(screen.queryByRole('complementary', { name: 'Task inspector' })).toBeNull();
+  });
+
+  it('saves against the version the draft came from, not a later board broadcast', () => {
+    const task = makeTask({ updatedAt: '2026-01-01T00:00:00Z' });
+    mockRefs.activeBoard = makeBoard(task);
+    const view = renderKanban();
+    fireEvent.click(screen.getByRole('button', { name: `Select task: ${task.title}` }));
+    fireEvent.change(screen.getByDisplayValue(task.title), { target: { value: 'My draft' } });
+    mockRefs.activeBoard = makeBoard({
+      ...task,
+      description: 'Edited by another agent',
+      updatedAt: '2026-01-01T00:00:01Z',
+    });
+    view.rerender(<KanbanView onClose={vi.fn()} />);
+    expect(screen.getByDisplayValue('My draft')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save task contract' }));
+    expect(mockRefs.sendKanban).toHaveBeenCalledWith(
+      'kanban.task.update',
+      expect.objectContaining({ title: 'My draft', expectedUpdatedAt: task.updatedAt }),
+    );
+  });
+
+  it('only writes a chain after the matching task update succeeds', () => {
+    const task = makeTask({ chain: { chainId: 'chain', order: 0 } });
+    const next = makeTask({ id: 'next', title: 'Next', chain: { chainId: 'chain', order: 1 } });
+    mockRefs.activeBoard = { ...makeBoard(task), tasks: [task, next] };
+    renderKanban();
+    fireEvent.click(screen.getByRole('button', { name: `Select task: ${task.title}` }));
+    const save = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save task contract' }));
+      const updates = mockRefs.sendKanban.mock.calls.filter(
+        ([type]) => type === 'kanban.task.update',
+      );
+      return updates.at(-1)?.[1].requestId;
+    };
+    const chains = () =>
+      mockRefs.sendKanban.mock.calls.filter(([type]) => type === 'kanban.task.chain');
+    const failed = save();
+    expect(failed).toBeTruthy();
+    expect(chains()).toHaveLength(0);
+    const reply = mockRefs.handlers.get('kanban.task.update');
+    reply?.({ payload: { requestId: failed, success: false } });
+    const requestId = save();
+    reply?.({ payload: { requestId: failed, success: true, data: task } });
+    expect(chains()).toHaveLength(0);
+    reply?.({ payload: { requestId, success: true, data: task } });
+    reply?.({ payload: { requestId, success: true, data: task } });
+    expect(chains()).toHaveLength(1);
+  });
+
+  it('uses the acknowledged version for a second edit without reopening the task', () => {
+    const task = makeTask({ updatedAt: '2026-01-01T00:00:00Z' });
+    mockRefs.activeBoard = makeBoard(task);
+    const view = renderKanban();
+    fireEvent.click(screen.getByRole('button', { name: `Select task: ${task.title}` }));
+    const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save task contract' }));
+    fireEvent.change(screen.getByDisplayValue(task.title), { target: { value: 'First edit' } });
+    save();
+    const saved = { ...task, title: 'First edit', updatedAt: '2026-01-01T00:00:01Z' };
+    mockRefs.activeBoard = makeBoard(saved);
+    view.rerender(<KanbanView onClose={vi.fn()} />);
+    fireEvent.change(screen.getByDisplayValue(saved.title), { target: { value: 'Second edit' } });
+    save();
+    expect(mockRefs.sendKanban).toHaveBeenCalledWith(
+      'kanban.task.update',
+      expect.objectContaining({ title: 'Second edit', expectedUpdatedAt: saved.updatedAt }),
+    );
   });
 
   it('keeps status and the blocking dependency pinned across every tab', () => {

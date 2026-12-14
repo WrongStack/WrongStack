@@ -225,6 +225,8 @@ export interface SubagentView {
   extensions: number;
   error?: { kind: string | undefined; message: string };
   startedAt: number;
+  /** Most recent explicit spawn/task start; absent for telemetry-only roster entries. */
+  attemptStartedAt?: number | undefined;
   completedAt?: number | undefined;
   /** Accumulated partial text from periodic iteration_summary snapshots.
    *  Last ~200 chars of the subagent's streaming output — gives live

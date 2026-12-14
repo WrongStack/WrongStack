@@ -1,6 +1,7 @@
 import { expectDefined } from '@wrongstack/core/utils';
 import { sddState } from '../services/sdd/state.js';
-import { matchTaskNode } from '../services/sdd/task-manager.js';
+import { markTaskCompleted, matchTaskNode } from '../services/sdd/task-manager.js';
+import { sortTasksForSddDisplay } from './sdd-format.js';
 
 export function executeSddTaskMutation(cmd: string, restJoined: string): { message: string } {
   switch (cmd) {
@@ -15,12 +16,9 @@ export function executeSddTaskMutation(cmd: string, restJoined: string): { messa
         return { message: 'Usage: /sdd done <task title or number>' };
       }
 
-      const nodes = doneTracker.getAllNodes({ status: ['pending', 'in_progress'] });
-      const match = matchTaskNode(nodes, restJoined);
-      if (!match) {
+      if (!markTaskCompleted(restJoined)) {
         return { message: `No pending task matching "${restJoined}".` };
       }
-      doneTracker.updateNodeStatus(match.id, 'completed');
 
       const remaining = doneTracker.getProgress();
       return {
@@ -33,9 +31,13 @@ export function executeSddTaskMutation(cmd: string, restJoined: string): { messa
       if (!skipTracker) return { message: 'No tasks to skip.' };
       if (!restJoined) return { message: 'Usage: /sdd skip <task title or number>' };
 
-      const nodes = skipTracker.getAllNodes({ status: ['pending', 'in_progress', 'blocked'] });
+      const nodes = sortTasksForSddDisplay(skipTracker.getAllNodes());
       const match = matchTaskNode(nodes, restJoined);
-      if (!match) return { message: `No task matching "${restJoined}".` };
+      if (
+        !match ||
+        !['pending', 'in_progress', 'blocked', 'failed', 'review'].includes(match.status)
+      )
+        return { message: `No task matching "${restJoined}".` };
       skipTracker.updateNodeStatus(match.id, 'pending');
 
       const progress = skipTracker.getProgress();
@@ -49,9 +51,10 @@ export function executeSddTaskMutation(cmd: string, restJoined: string): { messa
       if (!failTracker) return { message: 'No tasks to fail.' };
       if (!restJoined) return { message: 'Usage: /sdd fail <task title or number>' };
 
-      const nodes = failTracker.getAllNodes({ status: ['pending', 'in_progress'] });
+      const nodes = sortTasksForSddDisplay(failTracker.getAllNodes());
       const match = matchTaskNode(nodes, restJoined);
-      if (!match) return { message: `No pending/in-progress task matching "${restJoined}".` };
+      if (!match || !['pending', 'in_progress', 'review'].includes(match.status))
+        return { message: `No pending/in-progress task matching "${restJoined}".` };
       failTracker.updateNodeStatus(match.id, 'failed');
 
       const progress = failTracker.getProgress();
@@ -65,20 +68,9 @@ export function executeSddTaskMutation(cmd: string, restJoined: string): { messa
       if (!reviewTracker) return { message: 'No tasks to review.' };
       if (!restJoined) return { message: 'Usage: /sdd review <task title or number>' };
 
-      // Number matches the same sorted order shown by /sdd tasks.
-      const sorted = [...reviewTracker.getAllNodes()].sort((a, b) => {
-        const order: Record<string, number> = {
-          in_progress: 0,
-          pending: 1,
-          review: 2,
-          blocked: 3,
-          failed: 4,
-          completed: 5,
-        };
-        return (order[a.status] ?? 6) - (order[b.status] ?? 6);
-      });
-      const match = matchTaskNode(sorted, restJoined);
-      if (!match) return { message: `No task matching "${restJoined}".` };
+      const match = matchTaskNode(sortTasksForSddDisplay(reviewTracker.getAllNodes()), restJoined);
+      if (!match || !['pending', 'in_progress'].includes(match.status))
+        return { message: `No task matching "${restJoined}".` };
       reviewTracker.updateNodeStatus(match.id, 'review');
 
       const progress = reviewTracker.getProgress();
@@ -97,7 +89,7 @@ export function executeSddTaskMutation(cmd: string, restJoined: string): { messa
       const num = Number(parts[0]);
       if (Number.isNaN(num)) return { message: 'Usage: /sdd edit <N> <new title or description>' };
 
-      const nodes = editTracker.getAllNodes();
+      const nodes = sortTasksForSddDisplay(editTracker.getAllNodes());
       if (num < 1 || num > nodes.length) return { message: `Task #${num} not found.` };
 
       const node = nodes[num - 1];
@@ -138,6 +130,7 @@ export function executeSddTaskMutation(cmd: string, restJoined: string): { messa
         ? expectDefined(undoTracker.getNode(latest.nodeId))
         : completed.reduce((a, b) => ((a.completedAt ?? 0) > (b.completedAt ?? 0) ? a : b));
       undoTracker.updateNodeStatus(last.id, 'pending');
+      sddState.syncExecutionPhase();
       const progress = undoTracker.getProgress();
       return {
         message: `↩ Undo: "${last.title}" back to pending. (${progress.completed}/${progress.total} — ${progress.percentComplete}%)`,

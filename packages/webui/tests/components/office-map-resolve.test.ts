@@ -208,6 +208,21 @@ describe('resolveClients merge + retention fold', () => {
     agents: [{ id: 'leader', name: 'Leader', status: 'running' }],
   };
 
+  it('expires terminal fleet rows even if the registry or local roster still contains them', () => {
+    const expired = { status: 'failed', completedAt: NOW - 3_600_000 } as const;
+    const fleet = new Map([
+      ['w1', fleetAgent(expired)],
+      ['w2', fleetAgent({ id: 'w2', ...expired })],
+      ['w3', fleetAgent({ id: 'w3' })],
+    ]);
+    const session = {
+      ...SESSION,
+      agents: [...SESSION.agents, { id: 'w1', name: 'Worker', status: 'idle' }],
+    };
+    const [client] = resolveClients([session], fleet, [], new Map(), NOW);
+    expect(client?.agents.map((a) => a.serverId)).toEqual(['leader', 'w3']);
+  });
+
   it('merges a live fleet subagent into the matching session client office', () => {
     const fleetAgents = new Map<string, SubagentView>([
       ['w1', fleetAgent({ id: 'w1', sessionId: 'session-a', status: 'running' })],

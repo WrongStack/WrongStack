@@ -64,6 +64,33 @@ describe('useKanbanStore stale board switch & cross-board reply fencing (F533)',
     resetKanbanStore();
   });
 
+  it('does not restore a verification spinner from a board the user left', () => {
+    const store = useKanbanStore.getState();
+    store.setActiveBoardId('b1');
+    const start = { success: true, data: { boardId: 'b1', taskId: 't1' } };
+    store.handleResult('kanban.task.verification_started', start);
+    expect(useKanbanStore.getState().verificationActivity['b1:t1']).toBeDefined();
+    store.setActiveBoardId('b2');
+    store.handleResult('kanban.task.verification_started', start);
+    expect(useKanbanStore.getState().verificationActivity).toEqual({});
+  });
+
+  it('does not resurrect a removed task when verification finishes late', () => {
+    const store = useKanbanStore.getState();
+    const task = makeTask('t1', 'Removed');
+    store.setActiveBoardId('b1');
+    store.handleResult('kanban.get', { success: true, data: makeBoard('b1', [task]) });
+    store.handleResult('kanban.task.remove', {
+      success: true,
+      data: { boardId: 'b1', taskId: task.id, removed: true, board: makeBoard('b1') },
+    });
+    expect(useKanbanStore.getState().activeBoard?.tasks).toEqual([]);
+    for (const type of ['kanban.task.verify', 'kanban.task.verification_completed']) {
+      store.handleResult(type, { success: true, data: { boardId: 'b1', task } });
+      expect(useKanbanStore.getState().activeBoard?.tasks, type).toEqual([]);
+    }
+  });
+
   it('clears mismatched activeBoard on board switch/deselect and drops delayed supervisor, health, and history replies from the previous board', () => {
     const b1 = makeBoard('b1', [makeTask('t1', 'Task 1')]);
     useKanbanStore.getState().setActiveBoardId('b1');

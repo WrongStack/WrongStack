@@ -21,6 +21,20 @@ function context(id = 'session-a') {
 }
 beforeEach(() => source.apply.mockReset());
 describe('Kanban source publication ownership', () => {
+  it.each([
+    ['session-b', 'D:/owned-project'],
+    ['session-a', 'D:/other-project'],
+  ])(
+    'does not mutate the runtime source for a different tab or project (%s, %s)',
+    async (requestSessionId, projectRoot) => {
+      source.apply.mockResolvedValue({ source: 'todo', todos: [] });
+      const ctx = { context: context(), projectRoot, requestSessionId, broadcast: vi.fn() };
+      await syncSessionSource(ctx, { id: 'card' } as KanbanTask);
+      expect(source.apply).not.toHaveBeenCalled();
+      expect(ctx.broadcast).not.toHaveBeenCalled();
+    },
+  );
+
   it.each(['session', 'context', 'project', 'request-project'] as const)(
     'does not broadcast a previous source update after %s changes during the await',
     async (change) => {

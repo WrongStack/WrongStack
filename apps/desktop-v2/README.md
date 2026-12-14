@@ -539,6 +539,12 @@ cargo build --manifest-path apps/desktop-v2/src-tauri/Cargo.toml
 bun run --filter @wrongstack/desktop-v2 test:native-ui
 ```
 
+For the Windows SDD journey with a fresh Vite cache, build the debug shell as
+above, then run `bun apps/desktop-v2/tests/native-sdd-cold.mjs` from the repo
+root **without** a dev server. It owns port 1420, waits for Vite's initial module
+transforms before launching the native test, then closes the server and removes
+its private cache. The normal WebView timeout and SDD assertions still apply.
+
 To verify the actual portable output without a dev server:
 
 ```powershell

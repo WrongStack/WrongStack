@@ -1,3 +1,4 @@
+import { terminalFleetStatus } from '@wrongstack/project-surfaces/office/fleet-fold';
 import { useEffect, useState } from 'react';
 import type { AgentTranscript } from './agent-transcripts';
 
@@ -7,10 +8,7 @@ const keyFor = (sessionId: string) => `wrongstack.desktop.agent-cleanup:${sessio
 
 /** Fail closed: waiting/starting and future statuses are not proof that work has ended. */
 export function isInactiveAgent(agent: Pick<AgentTranscript, 'id' | 'status'>): boolean {
-  return (
-    agent.id !== 'leader' &&
-    ['completed', 'failed', 'timeout', 'stopped', 'cancelled'].includes(agent.status)
-  );
+  return agent.id !== 'leader' && terminalFleetStatus(agent.status) !== undefined;
 }
 
 /** Output fingerprint, not only the id: new attempts reappear without copying transcripts to storage. */

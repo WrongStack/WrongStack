@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T19:28:47.464Z",
+  "generatedAt": "2026-12-14T19:33:37.418Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,19 +12,22 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6990,
-    "testFiles": 7005,
-    "sourceLines": 1449032,
+    "sourceFiles": 6991,
+    "testFiles": 7010,
+    "sourceLines": 1449452,
     "workspaceEdges": 274,
-    "moduleEdges": 20702,
-    "nonCommandSlashImports": 0,
+    "moduleEdges": 20714,
+    "nonCommandSlashImports": 2,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1132
   },
-  "errors": [],
+  "errors": [
+    "packages/cli/src/services/sdd/spec-detection.ts: non-command module imports packages/cli/src/slash-commands/sdd-format.ts; move shared logic to packages/cli/src/services",
+    "packages/cli/src/services/sdd/task-manager.ts: non-command module imports packages/cli/src/slash-commands/sdd-format.ts; move shared logic to packages/cli/src/services"
+  ],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -232,7 +235,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 680,
-      "testFiles": 789,
+      "testFiles": 790,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +288,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 789
+          "testFiles": 790
         }
       ]
     },
@@ -378,7 +381,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 196,
-      "testFiles": 256,
+      "testFiles": 257,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -396,7 +399,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 256
+          "testFiles": 257
         }
       ]
     },
@@ -809,7 +812,7 @@
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
       "sourceFiles": 348,
-      "testFiles": 78,
+      "testFiles": 79,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -828,7 +831,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 78
+          "testFiles": 79
         }
       ]
     },
@@ -995,7 +998,7 @@
     {
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
-      "sourceFiles": 45,
+      "sourceFiles": 46,
       "testFiles": 71,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -1226,7 +1229,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 831,
-      "testFiles": 633,
+      "testFiles": 635,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1255,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 633
+          "testFiles": 635
         }
       ]
     },
@@ -9328,6 +9331,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/sdd-proposal-events.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/sdd-subcommands-gaps.test.ts",
         "projects": [
           "root-node"
@@ -11537,6 +11546,12 @@
       },
       {
         "file": "packages/coordination/tests/agent-status-nan-started.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/agent-status-retirement.test.ts",
         "projects": [
           "root-node"
         ]
@@ -24803,6 +24818,12 @@
       },
       {
         "file": "packages/project-surfaces/tests/i18n-display-decimal-bounds.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/kanban-board-deletion.test.ts",
         "projects": [
           "root-node"
         ]
@@ -41578,6 +41599,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/hooks/kanban-session-replay.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/hooks/lane-reclaim-and-run-state.test.ts",
         "projects": [
           "webui-jsdom"
@@ -42785,6 +42812,12 @@
       },
       {
         "file": "packages/webui/tests/stores/file-store.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/stores/fleet-retirement.test.ts",
         "projects": [
           "webui-jsdom"
         ]
@@ -44872,7 +44905,20 @@
     }
   ],
   "selfImports": [],
-  "nonCommandSlashImports": [],
+  "nonCommandSlashImports": [
+    {
+      "from": "packages/cli/src/services/sdd/spec-detection.ts",
+      "to": "packages/cli/src/slash-commands/sdd-format.ts",
+      "typeOnly": false,
+      "syntax": "import"
+    },
+    {
+      "from": "packages/cli/src/services/sdd/task-manager.ts",
+      "to": "packages/cli/src/slash-commands/sdd-format.ts",
+      "typeOnly": false,
+      "syntax": "import"
+    }
+  ],
   "hotspotCandidates": [
     {
       "file": "packages/acp/src/agent/protocol-session-management.ts",
@@ -45113,6 +45159,11 @@
       "file": "packages/project-surfaces/src/diagnostics/DebugDashboard.tsx",
       "lines": 707,
       "relativeImports": 6
+    },
+    {
+      "file": "packages/project-surfaces/src/kanban/KanbanTaskInspector.tsx",
+      "lines": 706,
+      "relativeImports": 18
     },
     {
       "file": "packages/project-surfaces/src/loom/LoomChat.tsx",
@@ -46641,10 +46692,6 @@
     {
       "file": "packages/cli/src/slash-commands/nextsteps-mode.ts",
       "name": "parseNextStepsLimit"
-    },
-    {
-      "file": "packages/cli/src/slash-commands/sdd-format.ts",
-      "name": "taskStatusIcon"
     },
     {
       "file": "packages/cli/src/slash-commands/slash-deep-help.ts",
@@ -48861,6 +48908,10 @@
     {
       "file": "packages/tools/src/search.ts",
       "name": "__getSearchCacheSizeForTest"
+    },
+    {
+      "file": "packages/tools/src/session-kanban-sync.ts",
+      "name": "broadcastTodoUpdate"
     },
     {
       "file": "packages/tools/src/session-wakeup.ts",

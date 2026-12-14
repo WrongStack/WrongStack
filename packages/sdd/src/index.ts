@@ -181,6 +181,7 @@ export {
   TaskGraphStore,
   type TaskGraphStoreOptions,
 } from './task-graph-store.js';
+export { appendTaskProposal, parseTaskProposal } from './task-proposal.js';
 // Visualization
 export {
   renderProgress,

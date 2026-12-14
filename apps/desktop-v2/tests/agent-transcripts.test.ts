@@ -19,6 +19,28 @@ const timeline = (payload: Record<string, unknown>) => ({
 });
 
 describe('subagent transcripts', () => {
+  it('keeps the journal but not expired worker tabs after routine disposal', () => {
+    let state = { ...emptyEngineState, sessionId: 's' };
+    for (const kind of ['spawned', 'task_completed', 'removed']) {
+      state = reduceEngine(state, {
+        type: 'subagent.event',
+        at: Date.now() - 3_600_000,
+        payload: {
+          sessionId: 's',
+          kind,
+          subagentId: 'w',
+          name: 'PastWorker',
+          status: 'success',
+          reason: 'subagent lifecycle completed',
+        },
+      });
+    }
+    expect(state.fleet.agents.get('w')?.status).toBe('completed');
+    const html = renderToStaticMarkup(createElement(SessionAgentRail, { state, onLink: () => {} }));
+    expect(html).toContain('Leader');
+    expect(html).not.toContain('PastWorker');
+  });
+
   it('keeps distinct, stable live row keys through truncation and overlapping replay', () => {
     let state = { ...emptyEngineState, sessionId: 's' };
     const add = (index: number) => {

@@ -100,7 +100,15 @@ export async function claimBoardManagement(
       return false;
     if (state?.reviewCoverageVersion === 1 && state.reviewedFingerprint === input.fingerprint)
       return false;
-    if (state?.lastAttemptAt && now - state.lastAttemptAt < input.cooldownMs) return false;
+    if (state?.lastAttemptAt !== undefined && now - state.lastAttemptAt < input.cooldownMs)
+      return false;
+    // Check under the lease lock so another host cannot bypass the backoff.
+    // Measure from failure, not dispatch: a slow review can outlast its cooldown.
+    const streak = state?.failureStreak;
+    if (streak?.fingerprint === input.fingerprint && state?.lastCompletedAt !== undefined) {
+      const delay = input.cooldownMs * 2 ** Math.min(streak.count - 1, 6);
+      if (now - state.lastCompletedAt < delay) return false;
+    }
     const active = board.tasks.filter(
       (task) => task.status !== 'completed' && task.status !== 'archived' && !task.mergedIntoTaskId,
     );
@@ -197,6 +205,17 @@ export async function finishBoardManagement(
     if (complete) {
       state.reviewedFingerprint = state.lease.fingerprint;
       state.reviewCoverageVersion = 1;
+      delete state.failureStreak;
+    } else {
+      const { fingerprint } = state.lease;
+      const prior = state.failureStreak;
+      // A partial pass that reviewed more cards is making progress, not looping.
+      const stalled = prior?.fingerprint === fingerprint && pending.length >= prior.pending;
+      state.failureStreak = {
+        fingerprint,
+        count: stalled ? prior.count + 1 : 1,
+        pending: pending.length,
+      };
     }
     state.status = complete ? 'completed' : 'failed';
     state.reviews = reviews;

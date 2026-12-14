@@ -265,6 +265,26 @@ describe('SddInterviewDriver', () => {
     expect(h.driver.phase()).toBe('questioning');
   });
 
+  it('persists task review for a tasks-only reply and waits for explicit execution approval', async () => {
+    const sessionPath = path.join(h.dir, 'review.json');
+    const { driver, specStore, graphStore } = makeDriver({ sessionPath });
+    driver.start('OAuth login');
+    await driver.ingestAgentOutput(SPEC_OUTPUT);
+    expect((await driver.approve()).phase).toBe('implementation');
+    await driver.ingestAgentOutput('```json\n[]\n```');
+    expect(driver.phase()).toBe('implementation');
+
+    const result = await driver.ingestAgentOutput('```json\n[{"title":"Write tests"}]\n```');
+    expect(result).toMatchObject({ tasksDetected: true, implementationDetected: false });
+    expect(driver.phase()).toBe('task_review');
+    const resumed = new SddInterviewDriver({ specStore, graphStore, sessionPath });
+    expect(await resumed.loadExisting()).toBe(true);
+    expect(resumed.snapshot()).toMatchObject({ phase: 'task_review', graphId: result.graphId });
+    expect(resumed.getTracker()?.getProgress().inProgress).toBe(0);
+    expect((await resumed.approve()).phase).toBe('executing');
+    expect(resumed.getGraph()?.id).toBe(result.graphId);
+  });
+
   it('resumes a persisted interview with its graph via loadExisting', async () => {
     const sessionPath = path.join(h.dir, 'session.json');
     const a = makeDriver({ sessionPath });

@@ -27,6 +27,8 @@ export interface SubagentEvent {
   model?: string | undefined;
   description?: string | undefined;
   taskId?: string | undefined;
+  /** Server time in milliseconds on spawn/task start; older hosts may omit it. */
+  attemptStartedAt?: number | undefined;
   toolName?: string | undefined;
   iteration?: number | undefined;
   toolCalls?: number | undefined;

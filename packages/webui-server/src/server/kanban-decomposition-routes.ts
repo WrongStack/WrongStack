@@ -9,7 +9,7 @@ import {
 import { recordKanbanVerificationEvidence } from '@wrongstack/tools';
 import type { WebSocket } from 'ws';
 import { kanbanBoardMessage, publishKanbanBoard } from './kanban-broadcast.js';
-import { activityContext, fail, ok } from './kanban-route-helpers.js';
+import { activityContext, fail, kanbanRequestContext, ok } from './kanban-route-helpers.js';
 import type { WSServerMessage } from './types.js';
 
 interface KanbanDecompositionRouteContext {
@@ -126,7 +126,8 @@ async function handleTaskVerification(
     // The protocol already persisted report and criteria under a revision
     // fence. A second mutation could restore old inputs over a concurrent edit.
     const freshTask = verResult.task;
-    if (ctx.context) recordKanbanVerificationEvidence(ctx.context, verResult.report);
+    const owner = kanbanRequestContext(ctx);
+    if (owner) recordKanbanVerificationEvidence(owner, verResult.report);
     ok(ws, type, { boardId, task: freshTask });
     ctx.broadcast?.({
       type: 'kanban.task.verification_completed',

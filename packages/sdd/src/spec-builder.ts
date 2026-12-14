@@ -348,6 +348,12 @@ export class AISpecBuilder {
    */
   async setTaskGraphId(graphId: string): Promise<void> {
     this.session.taskGraphId = graphId;
+    // Tasks can arrive without a prose plan. Persist review and the graph together;
+    // linking a graph is not approval to execute or to skip specification review.
+    if (this.session.phase === 'implementation' && this.session.spec && graphId.trim()) {
+      this.session.phase = 'task_review';
+      this.session.updatedAt = Date.now();
+    }
     await this.saveSession();
   }
 

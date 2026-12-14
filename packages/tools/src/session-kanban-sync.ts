@@ -1,5 +1,5 @@
 import type { TaskStatus } from '@wrongstack/contracts/types';
-import { getSharedProjectMailbox } from '@wrongstack/coordination';
+import { getSharedProjectMailbox, resolveMailboxIdentity } from '@wrongstack/coordination';
 import type { Context, TodoItem } from '@wrongstack/core/agent';
 import { mutatePlan, mutateTasks, type PlanFile, type TaskFile } from '@wrongstack/core/storage';
 import { formatTodosForModel, resolveWstackPaths } from '@wrongstack/core/utils';
@@ -124,8 +124,10 @@ function sameTodos(left: readonly TodoItem[], right: readonly TodoItem[]): boole
 }
 
 export function broadcastTodoUpdate(context: Context, todos: readonly TodoItem[]): void {
-  const sessionId = context.session?.id ?? '';
-  if (!context.agentId || !sessionId) return;
+  if (!context.agentId || !context.session?.id) return;
+  // A worker's private journal is not its mailbox conversation.
+  const { callerId, sessionId } = resolveMailboxIdentity(context);
+  if (!sessionId) return;
   const statusCounts = { pending: 0, inProgress: 0, completed: 0 };
   for (const todo of todos) {
     if (todo.status === 'completed') statusCounts.completed++;
@@ -148,7 +150,7 @@ export function broadcastTodoUpdate(context: Context, todos: readonly TodoItem[]
   // the `@session:` recipient, the count is in the subject.
   void mailbox
     .send({
-      from: context.agentId,
+      from: callerId,
       to: `@session:${sessionId}`,
       type: 'status',
       subject: `Kanban todo list updated (${todos.length} item${todos.length === 1 ? '' : 's'})`,
@@ -341,20 +343,18 @@ export async function applySessionKanbanTaskToSource(
     task.origin?.system === 'session-task' ||
     task.origin?.system === 'session' ||
     graphId.startsWith('session:');
-  const targetTodo = context.todos?.find(
-    (todo) =>
-      (isTodoOrigin &&
-        originId !== undefined &&
-        todo.id === originId &&
+  // Binding wins regardless of row order. Local ids are only a fallback for
+  // unbound rows, never permission to retarget (or remove) another card.
+  const targetTodo =
+    context.todos?.find((todo) => todo.kanbanTaskId === task.id) ??
+    context.todos?.find(
+      (todo) =>
+        !todo.kanbanTaskId &&
         !todo.promotedFromPlan &&
         !todo.promotedFromTask &&
-        (!todo.kanbanTaskId || todo.kanbanTaskId === task.id)) ||
-      todo.kanbanTaskId === task.id ||
-      ((!task.origin || isTodoOrigin) &&
-        todo.id === task.id &&
-        !todo.promotedFromPlan &&
-        !todo.promotedFromTask),
-  );
+        ((isTodoOrigin && todo.id === originId) ||
+          ((!task.origin || isTodoOrigin) && todo.id === task.id)),
+    );
 
   const reflectTodo = (): TodoItem[] | undefined => {
     if (

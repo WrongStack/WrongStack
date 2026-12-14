@@ -251,6 +251,34 @@ describe('FleetStatusLine', () => {
     sl.stop();
   });
 
+  it('retracts after removal even without task_completed and ignores late telemetry', () => {
+    vi.useFakeTimers();
+    const events = new EventBus();
+    const out = new FakeTty();
+    const sl = new FleetStatusLine({
+      events,
+      out: out as never as NodeJS.WriteStream,
+      throttleMs: 0,
+    });
+    sl.start();
+    try {
+      events.emit('subagent.spawned', { subagentId: 'w', taskId: 't', name: 'Worker' });
+      events.emit('subagent.removed', { subagentId: 'w', reason: 'abort' });
+      events.emit('subagent.iteration_summary', {
+        subagentId: 'w',
+        toolCalls: 1,
+        costUsd: 0,
+        iteration: 1,
+      });
+      vi.advanceTimersByTime(1000);
+      expect(out.writes.join('')).toContain('\x1b[r');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      sl.stop();
+      vi.useRealTimers();
+    }
+  });
+
   it('auto-deactivates after 800ms when all agents finish', () => {
     vi.useFakeTimers();
     const events = new EventBus();

@@ -4,7 +4,7 @@ import { expectDefined } from '@wrongstack/core/utils';
 import { AISpecBuilder, TaskGraphStore, TaskTracker } from '@wrongstack/sdd';
 import { gatherProjectContext } from '../services/sdd/project-context.js';
 import { sddState } from '../services/sdd/state.js';
-import { advanceToNextTask } from '../services/sdd/task-manager.js';
+import { advanceToNextTask, getTaskListText, saveTaskGraph } from '../services/sdd/task-manager.js';
 import { formatExistingSddSessionMessage } from './sdd-command-helpers.js';
 export async function runSddSessionCommand(inputs: {
   cmd: string;
@@ -164,13 +164,25 @@ export async function runSddSessionCommand(inputs: {
       }
 
       if (phase === 'task_review') {
+        if (!sddState.getTaskTracker()) {
+          if (builder.getTaskGraphId()) {
+            return { message: 'Cannot load the saved task graph. Restore it before executing.' };
+          }
+          if (!(await saveTaskGraph())) {
+            return {
+              message: 'No executable task graph. Check the specification and task storage.',
+            };
+          }
+        }
         builder.approve(); // task_review → executing
         sddState.setPhaseStartTime(Date.now()); // reset phase timer
 
         // Auto-start the first ready task when entering executing phase
         advanceToNextTask();
+        await sddState.flushTaskWrites();
+        await builder.saveSession();
 
-        const execPrompt = builder.getAIPrompt();
+        const execPrompt = [getTaskListText(), builder.getAIPrompt()].join('\n\n');
         return {
           message: '✅ Tasks approved! The AI will now execute them one by one.',
           runText: `[SDD SESSION ACTIVE]\n${execPrompt}\n\n---\nUser message:\nStart executing the tasks one by one.`,
@@ -290,19 +302,19 @@ export async function runSddSessionCommand(inputs: {
 
       const session = resumeBuilder.getSession();
 
-      // Restore task graph if it exists
+      // Restore the disk store even when the interview paused before generating tasks.
+      const store = new TaskGraphStore({ baseDir: opts.paths.projectTaskGraphs });
+      sddState.clearTaskState();
+      sddState.setTaskStore(store);
       let taskCount = 0;
       let completedCount = 0;
       const taskGraphId = resumeBuilder.getTaskGraphId();
       if (taskGraphId) {
         try {
-          const store = new TaskGraphStore({ baseDir: opts.paths.projectTaskGraphs });
           const tracker = new TaskTracker({ store });
           const graph = await tracker.loadGraph(taskGraphId);
-          if (graph) {
-            sddState.setTaskStore(store);
-            sddState.setTaskTracker(tracker);
-            sddState.setTaskGraphId(taskGraphId);
+          if (graph && graph.specId === session.spec?.id) {
+            sddState.setTaskTracker(tracker, graph);
             const progress = tracker.getProgress();
             taskCount = progress.total;
             completedCount = progress.completed;

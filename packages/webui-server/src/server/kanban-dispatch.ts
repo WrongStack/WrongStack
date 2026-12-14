@@ -9,6 +9,7 @@ import { requireSessionId } from '@wrongstack/primitives';
 import { recordKanbanVerificationEvidence } from '@wrongstack/tools';
 import type { WebSocket } from 'ws';
 import { kanbanBoardMessage } from './kanban-broadcast.js';
+import { kanbanRequestContext } from './kanban-route-helpers.js';
 import type { WSServerMessage } from './types.js';
 import { errMessage, send } from './ws-utils.js';
 
@@ -256,8 +257,9 @@ export async function handleKanbanTaskDispatch(
                 : undefined,
             });
             // Evidence bridge: link verification report into the session ledger.
-            if (completed?.task.verificationReport && ctx.context) {
-              recordKanbanVerificationEvidence(ctx.context, completed.task.verificationReport);
+            const owner = kanbanRequestContext(ctx, sessionId);
+            if (completed?.task.verificationReport && owner) {
+              recordKanbanVerificationEvidence(owner, completed.task.verificationReport);
             }
           } else {
             await store.failKanbanDispatch({
