@@ -1,4 +1,18 @@
 import { expect, test } from '@playwright/test';
+import { version } from '../../package.json';
+
+test('homepage links to the release notes for the displayed version', async ({ page }) => {
+  await page.goto('/');
+  const notes = page.getByRole('link', { name: `Read ${version} release notes`, exact: true });
+  await expect(notes).toBeVisible();
+  await expect(notes).toHaveAttribute(
+    'href',
+    `https://github.com/WrongStack/WrongStack/blob/v${version}/docs/releases/${version}.md`,
+  );
+  await notes.focus();
+  await expect(notes).toBeFocused();
+  await expect(notes).toBeInViewport();
+});
 
 test('scrolled search stays in the top layer and contains keyboard focus', async ({ page }) => {
   await page.goto('/tools');

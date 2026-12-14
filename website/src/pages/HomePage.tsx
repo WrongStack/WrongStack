@@ -336,7 +336,7 @@ export function HomePage() {
               <p className="mt-4 text-base leading-7 text-muted">{releaseHighlights.summary}</p>
             </div>
             <a
-              href={`${repoUrl}/blob/v${version}/CHANGELOG.md`}
+              href={`${repoUrl}/blob/v${version}/docs/releases/${version}.md`}
               className="group inline-flex shrink-0 items-center gap-2 text-sm font-bold text-fg"
             >
               Read {version} release notes

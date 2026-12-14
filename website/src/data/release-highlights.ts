@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.11',
-  title: 'Safer Desktop confirmations',
+  version: '1.8.12',
+  title: 'A maintenance update',
   summary:
-    'Desktop asks again before running a destructive command in another session or project. WebUI keeps unsaved tabs in focus, and session-only MCP servers preserve tool visibility across restarts.',
+    'The CLI, Desktop and WebUI schemas now report version 1.8.12. If you use 1.8.11, your commands and settings stay the same.',
   socialDescription:
-    'WrongStack 1.8.11 ties Desktop confirmations to each session and project, keeps unsaved WebUI tabs in focus and preserves tool visibility on MCP restarts.',
+    'WrongStack 1.8.12 updates version information across the CLI, Desktop and WebUI schemas. Your configuration and API clients work as before.',
   cards: [
     {
-      title: 'Confirm in the right project',
-      body: 'Confirming a destructive command in one session no longer authorizes it in another session or project.',
+      title: 'Update the CLI',
+      body: 'Run wstack update, then use wstack version to check which release is installed.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.11 notes',
+      linkLabel: 'Read 1.8.12 notes',
     },
     {
-      title: 'Keep your place in WebUI',
-      body: 'If a file fails to load, its tab stays active when you have unsaved edits.',
+      title: 'Keep your settings',
+      body: 'Upgrading from 1.8.11 requires no edits to your project or profile configuration.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'Restart session-only servers',
-      body: 'Stop, start or restart an MCP server added with --mcp-config without changing which tools are visible.',
+      title: 'Use existing clients',
+      body: 'Only the version changed in the WebUI schemas. HTTP requests and WebSocket messages keep the same formats.',
       href: '/changelog',
-      linkLabel: 'Explore the release',
+      linkLabel: 'Compare releases',
     },
   ],
 } as const;

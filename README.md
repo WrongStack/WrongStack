@@ -55,7 +55,13 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.11
+### What's new in 1.8.12
+
+This maintenance release updates the version reported by the CLI, Desktop and
+WebUI schemas. If you're on 1.8.11, you can keep your current configuration.
+The HTTP and WebSocket message formats are unchanged.
+
+### Also new since 1.8.4
 
 - **Desktop confirmations:** switching sessions or projects means you must
   confirm destructive commands again.
@@ -63,9 +69,6 @@ home to.
   selected when it has unsaved edits.
 - **Session-only MCP servers:** stop, start or restart a server supplied through
   `--mcp-config` without changing which tools are visible.
-
-### Also new since 1.8.4
-
 - **Plain-HTTP fixes:** Loom in chat and VibeUI's ACP controls work when WebUI
   is opened from a LAN or Tailscale address.
 - **`/sdd` precision:** task commands prefer an exact title, and `/sdd undo`
@@ -96,8 +99,8 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.11 release notes](docs/releases/1.8.11.md), the
-[1.8.10](docs/releases/1.8.10.md),
+See the [1.8.12 release notes](docs/releases/1.8.12.md), the
+[1.8.11](docs/releases/1.8.11.md), [1.8.10](docs/releases/1.8.10.md),
 [1.8.9](docs/releases/1.8.9.md), [1.8.8](docs/releases/1.8.8.md),
 [1.8.7](docs/releases/1.8.7.md), [1.8.6](docs/releases/1.8.6.md) and
 [1.8.5](docs/releases/1.8.5.md) notes, and the
@@ -418,7 +421,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- Release notes for **v1.8.5** are in the [changelog](CHANGELOG.md). Versions follow semver.
+- See the [1.8.12 release notes](docs/releases/1.8.12.md). Versions follow semver.
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements

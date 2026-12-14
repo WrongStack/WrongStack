@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.11 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.12 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,19 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.12',
+    date: '2026-12-14',
+    tagline: 'Maintenance release with no configuration changes',
+    latest: true,
+    highlights: [
+      'The CLI, Desktop and workspace packages report version 1.8.12',
+      'WebUI schemas carry the new version without changing HTTP or WebSocket message formats',
+    ],
+  },
+  {
     version: '1.8.11',
     date: '2026-12-13',
     tagline: 'Safer Desktop confirmations and reliable MCP restarts',
-    latest: true,
     highlights: [
       'Desktop asks you to confirm destructive commands again if you switch sessions or projects',
       'WebUI keeps the active tab selected when a file fails to load and the tab has unsaved edits',
