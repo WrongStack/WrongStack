@@ -129,6 +129,12 @@ export interface ProviderConfig {
   type: string;
   /** WrongForge queue wait limit in milliseconds (default 120000); excludes execution time. */
   queueTimeoutMs?: number | undefined;
+  /**
+   * WrongForge leader steps per turn. Positive integers are capped at 500;
+   * missing or invalid values use 150. A follow-up resumes the same session.
+   * One-shot requests always use one step.
+   */
+  maxSteps?: number | undefined;
   /** Explicit per-profile native routing settings take precedence over environment fallbacks. */
   cloud?: NativeCloudSettings | undefined;
   /**

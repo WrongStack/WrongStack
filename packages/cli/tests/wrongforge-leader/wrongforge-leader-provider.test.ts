@@ -289,6 +289,79 @@ describe('WrongForge as the leader', () => {
     expect(wf.submitted[1]).toMatchObject({ session_id: 'wsl-S1', prompt: 'and now this' });
   });
 
+  it('pauses at max_steps without a provider error and resumes only on a follow-up', async () => {
+    const script: Scripted = {
+      events: [{ type: 'agent.text', data: { text: 'Partial work.' } }],
+      result: {},
+      failure: { code: 'max_steps', message: 'step limit reached' },
+    };
+    const wf = await fakeWrongForge(script);
+    closers.push(wf.close);
+    process.env['WRONGFORGE_URL'] = wf.url;
+    const provider = new WrongForgeLeaderProvider({
+      bootConfig: {} as Config,
+      buildProvider: () => undefined,
+    });
+    const signal = new AbortController().signal;
+    const events = await drain(provider.stream(req('start'), { signal }));
+    const text = events.flatMap((e) => (e.type === 'text_delta' ? [e.text] : [])).join('');
+    expect(text).toContain('Partial work.');
+    expect(text).toMatch(/150.*continue.*same session/i);
+    expect(events.at(-1)).toMatchObject({ type: 'message_stop', stopReason: 'end_turn' });
+    expect(wf.submitted).toHaveLength(1);
+    expect(wf.submitted[0]).toMatchObject({ session_id: 'wsl-S1', max_steps: 150 });
+
+    script.failure = undefined;
+    script.events = [{ type: 'agent.text', data: { text: 'Finished.' } }];
+    const followUp = req('continue');
+    followUp.messages.unshift(
+      { role: 'user', content: 'start' },
+      { role: 'assistant', content: text },
+    );
+    const resumed = await drain(provider.stream(followUp, { signal }));
+    expect(resumed).toContainEqual({ type: 'text_delta', text: 'Finished.' });
+    expect(wf.submitted[1]).toMatchObject({ session_id: 'wsl-S1', prompt: 'continue' });
+  });
+
+  it('applies the leader step budget per turn without changing one-shot requests', async () => {
+    const wf = await fakeWrongForge({ events: [], result: { text: 'ok' } });
+    closers.push(wf.close);
+    process.env['WRONGFORGE_URL'] = wf.url;
+    const wrongforge = { type: 'wrongforge', maxSteps: 230 };
+    const provider = new WrongForgeLeaderProvider({
+      bootConfig: { ...fakeHost().host.getConfig(), providers: { wrongforge } },
+      buildProvider: () => undefined,
+    });
+    const signal = new AbortController().signal;
+    for (const limit of [230, 501, 0, 1]) {
+      wrongforge.maxSteps = limit;
+      await drain(provider.stream(req('go'), { signal }));
+    }
+    wrongforge.maxSteps = 230;
+    await provider.complete(req('side'), { signal });
+    expect(wf.submitted.map((task) => task['max_steps'])).toEqual([230, 500, 150, 1, 1]);
+  });
+
+  it('still reports a server restart as a server error', async () => {
+    const wf = await fakeWrongForge({
+      events: [],
+      result: {},
+      failure: { code: 'server_restarted', message: 'server restarted' },
+    });
+    closers.push(wf.close);
+    process.env['WRONGFORGE_URL'] = wf.url;
+    const provider = new WrongForgeLeaderProvider({
+      bootConfig: {} as Config,
+      buildProvider: () => undefined,
+    });
+    const signal = new AbortController().signal;
+    await expect(drain(provider.stream(req('go'), { signal }))).rejects.toMatchObject({
+      kind: 'server',
+      status: 500,
+      retryable: true,
+    });
+  });
+
   it('moves an overflowed conversation to a fresh WrongForge session seeded from WrongStack (#422)', async () => {
     const script: Scripted = {
       events: [],

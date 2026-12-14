@@ -85,6 +85,17 @@ Normal in-place retry policy still runs before a transient failure enters the
 fallback layer. Explicit exhausted account/plan quota is different: it is
 non-retryable on the same provider and enters the reset room immediately.
 
+### WrongForge leader step limit
+
+When the WrongForge leader reaches `max_steps`, WrongStack keeps the partial
+output and ends the turn without retrying or switching models. Send a follow-up
+in the same session to continue where the leader stopped.
+
+Set `providers.wrongforge.maxSteps` in your active profile to change the number
+of model steps per leader turn. The default is `150`. WrongStack caps positive
+integers at `500` and uses the default for invalid values. One-shot requests
+still use one step.
+
 ## Reset room semantics
 
 The provider/model status tracker is shared by every worker in the process and

@@ -76,7 +76,11 @@ import { runWrongForgeTask, WfQueueTimeout } from './wrongforge-task.js';
 export const WRONGFORGE_LEADER_PROVIDER_ID = WRONGFORGE_AGENT_ID;
 
 /** Model steps one leader turn may take (WrongForge's own default is 50). */
-const LEADER_MAX_STEPS = 150;
+function leaderMaxSteps(value: number | undefined): number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0
+    ? Math.min(value, 500)
+    : 150;
+}
 /** One leader turn's wall clock on WrongForge's side. */
 const LEADER_TURN_TIMEOUT_MS = 2 * 60 * 60_000;
 
@@ -447,6 +451,8 @@ export class WrongForgeLeaderProvider implements Provider {
     yield { type: 'message_start', model: model ?? req.model };
     const output = new OutputProgress(host?.events, req.cache?.sessionId);
     const run = (async () => {
+      const config = this.config().providers?.[this.id];
+      const maxSteps = leaderMaxSteps(config?.maxSteps);
       const done = await runWrongForgeTask(
         call,
         {
@@ -454,7 +460,7 @@ export class WrongForgeLeaderProvider implements Provider {
           session_id: leader.wfSessionId,
           workdir: host?.projectRoot ?? process.cwd(),
           ...(model ? { model } : {}),
-          max_steps: LEADER_MAX_STEPS,
+          max_steps: maxSteps,
           timeout_ms: LEADER_TURN_TIMEOUT_MS,
           ...wrongForgeRuntime(req.reasoning, req.cache, info),
           system_append: leaderAppend(routed, gateway?.tools ?? []),
@@ -464,7 +470,7 @@ export class WrongForgeLeaderProvider implements Provider {
         },
         opts.signal,
         {
-          queueTimeoutMs: this.config().providers?.[this.id]?.queueTimeoutMs,
+          queueTimeoutMs: config?.queueTimeoutMs,
           onCreated: () => {
             leader.joined = true;
           },
@@ -493,8 +499,16 @@ export class WrongForgeLeaderProvider implements Provider {
           },
         },
       );
+      // The leader's work is already in its WrongForge session. Retrying or
+      // failing over could repeat tool calls. Wait for the next user turn.
+      const paused = done.status === 'failed' && done.error?.code === 'max_steps';
+      if (paused) {
+        blocks.text(
+          `\n\nWrongForge reached the ${maxSteps}-step limit. Send a follow-up to continue in the same session.`,
+        );
+      }
       blocks.close();
-      const failure = taskError(done, this.id);
+      const failure = paused ? undefined : taskError(done, this.id);
       if (failure) throw failure;
       const window = done.result?.context_window ?? 0;
       if (window > 0) this.capabilities.maxContext = window;
@@ -506,7 +520,7 @@ export class WrongForgeLeaderProvider implements Provider {
       }
       queue.push({
         type: 'message_stop',
-        stopReason: done.result?.finish_reason === 'length' ? 'max_tokens' : 'end_turn',
+        stopReason: !paused && done.result?.finish_reason === 'length' ? 'max_tokens' : 'end_turn',
         usage: wfTokens(done.result?.usage),
         ...(leader.context ? { agentContext: leader.context } : {}),
       });
