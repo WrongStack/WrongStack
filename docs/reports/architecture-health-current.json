@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T19:33:37.418Z",
+  "generatedAt": "2026-12-14T19:50:47.591Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,22 +12,19 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6991,
+    "sourceFiles": 6992,
     "testFiles": 7010,
-    "sourceLines": 1449452,
+    "sourceLines": 1449457,
     "workspaceEdges": 274,
-    "moduleEdges": 20714,
-    "nonCommandSlashImports": 2,
+    "moduleEdges": 20716,
+    "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1132
   },
-  "errors": [
-    "packages/cli/src/services/sdd/spec-detection.ts: non-command module imports packages/cli/src/slash-commands/sdd-format.ts; move shared logic to packages/cli/src/services",
-    "packages/cli/src/services/sdd/task-manager.ts: non-command module imports packages/cli/src/slash-commands/sdd-format.ts; move shared logic to packages/cli/src/services"
-  ],
+  "errors": [],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -234,7 +231,7 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 680,
+      "sourceFiles": 681,
       "testFiles": 790,
       "workspaceDependencies": [
         "@wrongstack/acp",
@@ -44905,20 +44902,7 @@
     }
   ],
   "selfImports": [],
-  "nonCommandSlashImports": [
-    {
-      "from": "packages/cli/src/services/sdd/spec-detection.ts",
-      "to": "packages/cli/src/slash-commands/sdd-format.ts",
-      "typeOnly": false,
-      "syntax": "import"
-    },
-    {
-      "from": "packages/cli/src/services/sdd/task-manager.ts",
-      "to": "packages/cli/src/slash-commands/sdd-format.ts",
-      "typeOnly": false,
-      "syntax": "import"
-    }
-  ],
+  "nonCommandSlashImports": [],
   "hotspotCandidates": [
     {
       "file": "packages/acp/src/agent/protocol-session-management.ts",

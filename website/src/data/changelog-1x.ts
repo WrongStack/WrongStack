@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.12 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.13 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.13',
+    date: '2026-12-14',
+    tagline: 'OpenCode Go discovery and reliable task recovery',
+    latest: true,
+    highlights: [
+      'OpenCode Go discovers chat models and drops retired models on authoritative refresh',
+      'WrongForge pauses at the step limit so a follow-up can continue the same session',
+      'Workers get assigned tools immediately and retain transcripts after retirement',
+      'Kanban preserves board selection on reconnect and SDD keeps task dependencies on resume',
+    ],
+  },
+  {
     version: '1.8.12',
     date: '2026-12-14',
     tagline: 'Maintenance release with no configuration changes',
-    latest: true,
     highlights: [
       'The CLI, Desktop and workspace packages report version 1.8.12',
       'WebUI schemas carry the new version without changing HTTP or WebSocket message formats',

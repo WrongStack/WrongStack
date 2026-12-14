@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.12',
-  title: 'A maintenance update',
+  version: '1.8.13',
+  title: 'Resume work without losing your place',
   summary:
-    'The CLI, Desktop and WebUI schemas now report version 1.8.12. If you use 1.8.11, your commands and settings stay the same.',
+    'Kanban keeps your board open after a reconnect. SDD remembers task dependencies, and finished workers leave the roster without losing their transcripts.',
   socialDescription:
-    'WrongStack 1.8.12 updates version information across the CLI, Desktop and WebUI schemas. Your configuration and API clients work as before.',
+    'WrongStack 1.8.13 refreshes OpenCode Go chat models, keeps Kanban boards open on reconnect and preserves SDD task dependencies on resume.',
   cards: [
     {
-      title: 'Update the CLI',
-      body: 'Run wstack update, then use wstack version to check which release is installed.',
+      title: 'Refresh OpenCode Go models',
+      body: 'Discover new chat models and remove retired ones when the provider controls the catalog.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.12 notes',
+      linkLabel: 'Read 1.8.13 notes',
     },
     {
-      title: 'Keep your settings',
-      body: 'Upgrading from 1.8.11 requires no edits to your project or profile configuration.',
+      title: 'Continue a WrongForge turn',
+      body: 'When the leader reaches its step limit, send a follow-up to continue from the partial result.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'Use existing clients',
-      body: 'Only the version changed in the WebUI schemas. HTTP requests and WebSocket messages keep the same formats.',
+      title: 'Keep task dependencies',
+      body: 'Start a task plan in the wizard and resume it in the terminal with the same prerequisites.',
       href: '/changelog',
       linkLabel: 'Compare releases',
     },

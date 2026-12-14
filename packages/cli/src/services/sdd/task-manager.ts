@@ -10,8 +10,8 @@ import {
   TaskTracker,
   type TaskTrackerChange,
 } from '@wrongstack/sdd';
-import { sortTasksForSddDisplay, taskStatusIcon } from '../../slash-commands/sdd-format.js';
 import { sddState } from './state.js';
+import { sortTasksForSddDisplay, taskStatusIcon } from './task-display.js';
 
 /**
  * Format elapsed milliseconds as a human-readable string.
