@@ -73,7 +73,11 @@ export interface GoalHostHooks {
   /** Interactive board: requeue a task to pending so it (re)runs. */
   onGoalRetryTask: (taskId: string) => boolean;
   /** Backs the /worktree slash command (list / merge / prune / clean). */
-  onWorktree: (action: 'list' | 'merge' | 'prune' | 'clean', target?: string) => Promise<string>;
+  onWorktree: (
+    action: 'list' | 'merge' | 'prune' | 'clean',
+    target?: string,
+    base?: string,
+  ) => Promise<string>;
 }
 
 export interface ActiveRun {

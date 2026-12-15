@@ -2,6 +2,27 @@ import type { WorktreeManager } from '@wrongstack/worktree';
 import type { PhaseStore } from './phase-store.js';
 import type { PhaseGraph } from './types.js';
 
+/** Re-read only under ownership. Never run a stale caller snapshot or silently switch workspaces. */
+export async function claimedGoalGraph(
+  store: Pick<PhaseStore, 'load'>,
+  expected: PhaseGraph,
+): Promise<PhaseGraph> {
+  const latest = await store.load(expected.id);
+  if (!latest) {
+    if (expected.revision !== undefined)
+      throw new Error('Goal revision conflict: saved Goal no longer exists.');
+    return expected;
+  }
+  if (
+    latest.id !== expected.id ||
+    latest.revision !== expected.revision ||
+    latest.workspace?.dir !== expected.workspace?.dir ||
+    latest.workspace?.branch !== expected.workspace?.branch
+  )
+    throw new Error('Goal revision conflict: reload before resuming.');
+  return latest;
+}
+
 /** Serialize live and terminal snapshots in the order the host submits them. */
 export class GoalRunPersistence {
   private tail: Promise<void> = Promise.resolve();
@@ -10,7 +31,12 @@ export class GoalRunPersistence {
 
   async save(graph: PhaseGraph): Promise<void> {
     const snapshot = structuredClone(graph);
-    const next = this.tail.then(() => this.store.save(snapshot));
+    const next = this.tail.then(async () => {
+      // Only inherit earlier successful writes from the same live graph.
+      snapshot.revision = graph.revision;
+      await this.store.save(snapshot);
+      graph.revision = snapshot.revision;
+    });
     this.tail = next.catch(() => undefined);
     return next;
   }

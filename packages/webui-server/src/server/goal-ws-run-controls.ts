@@ -1,6 +1,7 @@
 import type { Logger } from '@wrongstack/contracts/types';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import {
+  claimedGoalGraph,
   GoalRunLeaseBusyError,
   type GoalRunPersistence,
   type PhaseGraph,
@@ -140,7 +141,7 @@ export async function handleResumeGraph(
   try {
     const ownerId = `webui-resume:${process.pid}:${graphId}`;
     const saved = host.graph?.id === graphId ? host.graph : await host.store.load(graphId);
-    const graph = saved;
+    let graph = saved;
     // Validate before acquiring any lease: a missing graph must not briefly
     // hold the legacy run lease or surface as a lease-busy error.
     if (!graph) throw new Error(`Saved Goal not found: ${graphId}`);
@@ -148,6 +149,8 @@ export async function handleResumeGraph(
       ? withWorkspaceHold(graphId, await host.store.acquireGoalRunLease(graphId, ownerId))
       : await host.store.acquireRunLease(ownerId);
     if (host.stopping) return;
+    await host.persistence.drain?.();
+    graph = await claimedGoalGraph(host.store, graph);
     const runRoot =
       graph.workspace && host.projectRoot
         ? await prepareGoalWorkspace(host.projectRoot, graph)
@@ -234,7 +237,7 @@ export async function handleStop(host: GoalWsRunControlsHost): Promise<void> {
 
 export async function handleClear(host: GoalWsRunControlsHost): Promise<void> {
   await host.handleStop();
-  if (host.worktrees) await host.worktrees.cleanupAllManaged().catch(() => undefined);
+  // Clearing a board must never sweep another Goal's retained phase checkouts.
   host.orchestrator = null;
   host.graph = null;
   host.runStatus = 'idle';
@@ -247,23 +250,67 @@ export async function handleClear(host: GoalWsRunControlsHost): Promise<void> {
 
 export async function handleRevert(host: GoalWsRunControlsHost): Promise<void> {
   await host.handleStop();
-  if (!host.worktrees || !host.runBase || !host.projectRoot) {
+  const baseline = host.graph?.runBase ?? host.runBase;
+  if (!baseline || !host.projectRoot) {
     host.broadcast({
       type: 'goal.reverted',
       payload: { ok: false, reverted: 0, reason: 'no git baseline was captured for this run' },
     });
     return;
   }
-  await host.worktrees.cleanupAllManaged().catch(() => undefined);
-  const shas = await commitsSince(host.projectRoot, host.runBase.sha, host.runBase.branch);
-  const res = await host.worktrees.revertCommits(host.runBase.branch, shas);
-  host.broadcast({ type: 'goal.reverted', payload: res });
-  if (res.ok) {
-    host.orchestrator = null;
-    host.graph = null;
-    host.runStatus = 'idle';
-    host.runBase = null;
-    host.broadcast({ type: 'goal.cleared', payload: {} });
-    host.broadcast({ type: 'goal.state', payload: host.buildState() });
+  const graph = host.graph;
+  let release: (() => Promise<void>) | undefined;
+  try {
+    if (!graph?.integrationCommits?.length)
+      throw new Error('No recorded Goal integration commits. Review the branch manually.');
+    const owner = 'revert:' + process.pid + ':' + graph.id;
+    release = graph.workspace
+      ? withWorkspaceHold(graph.id, await host.store.acquireGoalRunLease(graph.id, owner))
+      : await host.store.acquireRunLease(owner);
+    await host.persistence.drain();
+    const current = await claimedGoalGraph(host.store, graph);
+    if (
+      current.runBase?.sha !== baseline.sha ||
+      current.runBase.branch !== baseline.branch ||
+      !current.integrationCommits?.length ||
+      (current.workspace && current.workspace.branch !== baseline.branch)
+    )
+      throw new Error('Goal changed. Reload before reverting.');
+    const root = current.workspace
+      ? await prepareGoalWorkspace(host.projectRoot, current)
+      : host.projectRoot;
+    const manager = new WorktreeManager({ projectRoot: root });
+    const history = await commitsSince(root, baseline.sha, baseline.branch);
+    const owned = new Set(current.integrationCommits);
+    const shas = history.filter((sha) => owned.has(sha));
+    if (shas.length !== owned.size)
+      throw new Error('Recorded commits no longer match Goal history.');
+    const result = await manager.revertCommits(baseline.branch, shas);
+    if (result.reverted) {
+      graph.integrationCommits = shas.slice(0, shas.length - result.reverted);
+      graph.finalVerification = undefined;
+      graph.completedAt = undefined;
+      if (graph.runState === 'completed') moveGoalRun(host, graph, undefined);
+      if (graph.runState === undefined) moveGoalRun(host, graph, 'stopped');
+      graph.updatedAt = Date.now();
+      graph.runError = 'Integration reverted. Review the branch before continuing.';
+      await host.persistence.save(graph);
+    }
+    host.broadcast({ type: 'goal.reverted', payload: result });
+    if (result.ok) {
+      host.orchestrator = null;
+      host.graph = null;
+      host.runStatus = 'idle';
+      host.runBase = null;
+      host.broadcast({ type: 'goal.cleared', payload: {} });
+      host.broadcast({ type: 'goal.state', payload: host.buildState() });
+    }
+  } catch (error) {
+    host.broadcast({
+      type: 'goal.reverted',
+      payload: { ok: false, reverted: 0, reason: toErrorMessage(error) },
+    });
+  } finally {
+    await release?.();
   }
 }

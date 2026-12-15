@@ -309,6 +309,25 @@ describe('GoalWebSocketHandler', () => {
       ]);
     });
 
+    it('rejects mixed valid and invalid limits before resolving load with resume', async () => {
+      const handler = new GoalWebSocketHandler(agent, context, logger, '/tmp/store');
+      const ws = makeMockWs();
+      handler.addClient(ws);
+      await handler.handleMessage(ws, {
+        type: 'goal.load',
+        payload: {
+          graphId: 'missing',
+          resume: true,
+          budget: { maxTasks: 2, maxCostUsd: -1 },
+        },
+      });
+      expect(sentMessages(ws)).toContainEqual({
+        type: 'goal.error',
+        payload: { controlOnly: true, message: 'Invalid Goal budget.' },
+      });
+      handler.dispose();
+    });
+
     it('goal.load without a saved graph reports an error', async () => {
       const handler = new GoalWebSocketHandler(agent, context, logger, '/tmp/store');
       const ws = makeMockWs();

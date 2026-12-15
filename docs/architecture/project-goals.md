@@ -84,14 +84,41 @@ Permanent lifecycle, catalog and real Git integration tests are beside Core,
 CLI and WebUI-server source. Browser-component tests cover My Goals selection,
 session filtering and isolation of incoming goal events.
 
+## Execution, accounting and recovery
+
+`GoalExecution` binds the phase orchestrator to the graph's cumulative usage and
+lifecycle for CLI/TUI, both WebUI hosts (including Desktop), and `GoalRunner`.
+Workers report usage via the adapter. Task attempts, including retries, count
+when admitted. Token and cost limits apply to task responses, not planning or
+assessment. Elapsed time spans orchestration, including a live pause, but not
+time between stopped runs. Budgeted work is sequential. A host without prices
+stops a cost-limited run before launching a task. Resume keeps usage; a valid
+replacement budget sets new absolute limits. A skipped check is not a pass.
+
+Saved graphs carry an optional `revision` (legacy: zero). A save compares it
+under the file lock; conflicts require reload. On resume, CLI and WebUI take
+the lease before `claimedGoalGraph` reloads the record and compares its ID,
+revision, checkout directory and branch. A missing revisioned record or a
+mismatch stops setup before workers start. Only an unversioned snapshot can
+pass through when there is no stored record. Do not mix writers from an old
+release with revision-aware writers. A catalog read reuses unchanged graphs
+but checks ownership again. Detailed WebSocket state follows the selected ID.
+Kanban launches bind the first phase using the persisted `sourceBoardId` and
+receive the admitted Goal ID, not a promise that execution has finished.
+
+Revert requires a captured base and recorded integration commits. It takes an
+exclusive lease, checks the current saved revision and branch history, and
+reverts only listed commits. Old runs without attribution require manual
+review. A failed history query is not an empty range.
+
 ## Compatibility boundary
 
-The persistent eternal/parallel mission (`goal.json`, `/goal set`, `/goal refine`)
-remains a separate legacy aggregate. This change makes executable phase goals
-multi-owner; it does not silently migrate the eternal engine's singleton mission
-into multiple simultaneously driven missions. That migration must bind each
-engine iteration to a mission id and session, and protect journal/completion writes
-under the same binding before it can share this catalog safely.
+The project has one persistent mission (`goal.json`, `/goal set`, `/goal refine`)
+and can have multiple executable runs, each with a single owner. The eternal and
+parallel engines check the originating mission's `missionId` and `setAt` against
+the current record inside a locked update. A late journal or completion result
+cannot recreate a cleared mission or complete its replacement. Mission history
+is separate from the task graph; `/goals` lists runs, not missions.
 
 Project-wide maintenance and isolated-goal admission share one short file lock.
 Maintenance refuses while any goal has a live/unknown owner, and new isolated

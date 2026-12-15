@@ -22,7 +22,12 @@ describe('goal revert commit selection', () => {
     ]);
   });
 
-  it.each([null, '', '\n\r\n'])('returns no commits for git output %j', async (output) => {
+  it('distinguishes a failed history inspection from an empty range', async () => {
+    gitStdout.mockResolvedValue(null);
+    await expect(commitsSince('project', 'base', 'branch')).rejects.toThrow(/history/);
+  });
+
+  it.each(['', '\n\r\n'])('returns no commits for git output %j', async (output) => {
     gitStdout.mockResolvedValue(output);
     await expect(commitsSince('project', 'base', 'branch')).resolves.toEqual([]);
   });

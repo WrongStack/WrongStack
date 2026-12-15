@@ -9,13 +9,6 @@ import {
 const USAGE =
   'Use /goal, /goal start <title>, /goal set <mission>, /goal pause|resume|stop|clear|refine|save, or /goal load <name> [--resume].';
 
-/** The newest goal run in one of `statuses`, as the engine last reported it. */
-function goalIn(context: DesktopCommandContext, statuses: readonly string[]): string | undefined {
-  return Object.entries(context.state.goalStates)
-    .reverse()
-    .find(([, goal]) => statuses.includes(String(goal['status'] ?? '')))?.[0];
-}
-
 /**
  * Sends a goal request and opens the goals page, which reports the outcome as the engine
  * broadcasts it: goal runs and the project mission answer no single request.
@@ -66,26 +59,39 @@ export function runGoal(argument: string, context: DesktopCommandContext): Deskt
       return sendGoal(context, 'goal-state.clear', {}, 'Project mission cleared.');
     case 'refine':
       return sendGoal(context, 'goal-state.refine', {}, 'Refining the project mission.');
-    case 'pause': {
-      const goalId = goalIn(context, ['running']);
-      return goalId
-        ? sendGoal(context, 'goal.pause', { goalId }, 'Pausing the running goal.')
-        : sendGoal(context, 'goal-state.pause', {}, 'Project mission paused.');
-    }
-    case 'resume': {
-      const goalId = goalIn(context, ['paused', 'stopped', 'failed']);
-      return goalId
-        ? sendGoal(context, 'goal.resume', { goalId }, 'Resuming the goal.')
-        : sendGoal(context, 'goal-state.resume', {}, 'Project mission resumed.');
-    }
-    case 'stop': {
-      const goalId = goalIn(context, ['running', 'paused']);
-      if (!goalId) return refused('No goal is running in this project.');
-      return sendGoal(context, 'goal.stop', { goalId }, 'Stopping the goal.');
-    }
+    case 'pause':
+    case 'resume':
+    case 'stop':
     case 'save': {
-      const goalId = goalIn(context, ['running', 'paused', 'stopped', 'failed', 'completed']);
-      return sendGoal(context, 'goal.save', goalId ? { goalId } : {}, 'Saving the goal.');
+      const eligible = {
+        pause: ['running'],
+        resume: ['paused', 'stopped', 'failed'],
+        stop: ['running', 'paused'],
+        save: ['running', 'paused', 'stopped', 'failed', 'completed'],
+      }[subcommand];
+      const targets = Object.entries(context.state.goalStates).filter(([, goal]) =>
+        eligible.includes(String(goal['status'])),
+      );
+      if (!words && targets.length > 1)
+        return refused('Multiple Goals match. Specify the Goal ID.');
+      const goalId = words || targets[0]?.[0];
+      if (goalId) {
+        if (!/^[a-zA-Z0-9_-]{1,200}$/.test(goalId)) return refused('Specify one Goal ID.');
+        return sendGoal(
+          context,
+          'goal.' + subcommand,
+          { goalId },
+          'Goal ' + subcommand + ' requested.',
+        );
+      }
+      if (subcommand === 'pause' || subcommand === 'resume')
+        return sendGoal(
+          context,
+          'goal-state.' + subcommand,
+          {},
+          'Project mission ' + subcommand + ' requested.',
+        );
+      return refused('No matching Goal. Specify the Goal ID.');
     }
     case 'load': {
       const resume = rest.includes('--resume');

@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-15T11:06:03.670Z
+**Generated:** 2026-12-15T11:08:53.707Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 6999 |
-| Production source lines | 1450790 |
+| Production source files | 7002 |
+| Production source lines | 1451273 |
 | Test files | 7017 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 20740 |
+| Relative module edges | 20758 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 2 |
@@ -40,9 +40,9 @@
 | @wrongstack/contracts | 139 | 18 | @wrongstack/kanban, @wrongstack/primitives |
 | @wrongstack/coordination | 196 | 257 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/core | 669 | 887 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
-| @wrongstack/desktop-v2 | 628 | 440 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/webui-protocol, @wrongstack/webui-server |
+| @wrongstack/desktop-v2 | 630 | 440 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/webui-protocol, @wrongstack/webui-server |
 | @wrongstack/fleet | 66 | 52 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/codebase-index-mcp, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban-mcp, @wrongstack/mailbox-mcp, @wrongstack/mcp, @wrongstack/providers, @wrongstack/requirement-intake-mcp, @wrongstack/sage, @wrongstack/sage-mcp, @wrongstack/sdd, @wrongstack/toolflow, @wrongstack/worktree |
-| @wrongstack/goal | 24 | 49 | @wrongstack/contracts, @wrongstack/core, @wrongstack/worktree |
+| @wrongstack/goal | 25 | 49 | @wrongstack/contracts, @wrongstack/core, @wrongstack/worktree |
 | @wrongstack/governance | 45 | 48 | @wrongstack/persistence |
 | @wrongstack/hq | 93 | 98 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/hq-next | 206 | 126 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/hq, @wrongstack/tools, @wrongstack/webui-protocol |
@@ -102,7 +102,6 @@ None.
 | 1162 | `packages/core/src/execution/design-md.ts` |
 | 1133 | `packages/webui/src/components/ToolResult.tsx` |
 | 1118 | `packages/project-surfaces/src/atlas/codemap-model.ts` |
-| 1102 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 1097 | `packages/webui/src/components/ChimeraReviewsView.tsx` |
 | 1060 | `apps/desktop-v2/src/SessionComposer.tsx` |
 | 1020 | `packages/project-surfaces/src/office/campus/three/campus-scene.ts` |
@@ -140,6 +139,7 @@ None.
 | 777 | `packages/mailbox-mcp/src/adapter.ts` |
 | 772 | `packages/cli/src/agora/shared-git.ts` |
 | 772 | `packages/fleet/src/host-skill-companion.ts` |
+| 770 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |
 | 763 | `packages/plugins/src/adversary-mode/index.ts` |
 | 763 | `packages/plugins/src/adversary-mode/policy.ts` |

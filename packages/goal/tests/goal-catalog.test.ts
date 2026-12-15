@@ -2,8 +2,11 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { GoalExecution } from '../src/goal-execution.js';
+import { claimedGoalGraph } from '../src/goal-run-lifecycle.js';
 import { summarizeGoal } from '../src/goal-summary.js';
 import { PhaseGraphBuilder } from '../src/phase-graph-builder.js';
+import { PhaseOrchestrator } from '../src/phase-orchestrator.js';
 import { PhaseStore } from '../src/phase-store.js';
 
 async function graph() {
@@ -29,6 +32,70 @@ afterEach(async () => {
 });
 
 describe('project Goal catalog', () => {
+  it('lists every saved goal beyond the 128-entry cache on both cold and warm reads', async () => {
+    const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'goal-catalog-large-'));
+    cleanup.push(() => fs.rm(baseDir, { recursive: true, force: true }));
+    const store = new PhaseStore({ baseDir });
+    const template = await graph();
+    const ids = Array.from({ length: 256 }, (_, i) => `sample-${i}`);
+    for (const id of ids) await store.save({ ...template, id });
+    for (let pass = 0; pass < 2; pass++) {
+      const entries = await store.listGoals();
+      expect(entries).toHaveLength(ids.length);
+      expect(new Set(entries.map((entry) => entry.id))).toEqual(new Set(ids));
+    }
+  }, 30_000);
+
+  it('refreshes cached catalog entries after an external write and removal', async () => {
+    const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'goal-cache-'));
+    cleanup.push(() => fs.rm(baseDir, { recursive: true, force: true }));
+    const writer = new PhaseStore({ baseDir });
+    const reader = new PhaseStore({ baseDir });
+    const item = await graph();
+    await writer.save(item);
+    expect((await reader.listGoals())[0]?.title).toBe('Goal');
+    expect((await reader.list())[0]?.title).toBe('Goal');
+    item.title = 'Updated title';
+    await writer.save(item);
+    expect((await reader.listGoals())[0]?.title).toBe(item.title);
+    await fs.unlink(path.join(baseDir, item.id + '.json'));
+    expect(await reader.listGoals()).toEqual([]);
+  });
+  it('refuses terminal execution and enforces persisted limits before admitting work', async () => {
+    const item = await graph();
+    item.runState = 'completed';
+    let attempts = 0;
+    const run = () =>
+      new GoalExecution(PhaseOrchestrator, item, {
+        ctx: {
+          executeTask: async () => {
+            attempts++;
+          },
+        },
+      }).start();
+    await expect(run()).rejects.toThrow('cannot start');
+    item.runState = 'stopped';
+    item.budget = { maxTasks: 1 };
+    item.budgetUsage = { tasks: 1, elapsedMs: 1 };
+    await run();
+    expect(attempts).toBe(0);
+    expect(item.runState).toBe('stopped');
+    expect(item.runError).toContain('Budget reached');
+  });
+  it('rejects a stale graph without overwriting a later edit', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'goal-catalog-'));
+    cleanup.push(() => fs.rm(dir, { recursive: true, force: true }));
+    const store = new PhaseStore({ baseDir: dir });
+    const first = await graph();
+    await store.save(first);
+    const stale = await store.load(first.id);
+    if (!stale) throw new Error('missing saved goal');
+    first.title = 'Newer';
+    await store.save(first);
+    await expect(store.save(stale)).rejects.toThrow(/revision conflict/i);
+    await expect(claimedGoalGraph(store, stale)).rejects.toThrow(/revision conflict/i);
+    expect((await store.load(first.id))?.title).toBe('Newer');
+  });
   it('tracks distinct isolated owners and refuses a duplicate owner of one goal', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'goal-catalog-'));
     cleanup.push(() => fs.rm(dir, { recursive: true, force: true }));

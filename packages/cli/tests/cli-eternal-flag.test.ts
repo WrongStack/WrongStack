@@ -18,7 +18,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@wrongstack/goal', () => ({
   goalFilePath: mocks.goalFilePath,
   loadGoal: mocks.loadGoal,
-  saveGoal: mocks.saveGoal,
+  updateGoal: async (file: string, change: (prior: unknown) => unknown) =>
+    mocks.saveGoal(file, change(await mocks.loadGoal(file))),
   emptyGoal: mocks.emptyGoal,
 }));
 
@@ -107,12 +108,16 @@ describe('launchEternalFromFlag', () => {
 
     expect(mocks.goalFilePath).toHaveBeenCalledWith('C:/repo');
     expect(mocks.emptyGoal).toHaveBeenCalledWith('Ship safely');
-    expect(mocks.saveGoal).toHaveBeenCalledWith('C:/repo/goal.json', {
-      goal: 'Ship safely',
-      journal: [],
-      setAt: 'empty-set-at',
-      lastActivityAt: 'empty-last-activity',
-    });
+    expect(mocks.saveGoal).toHaveBeenCalledWith(
+      'C:/repo/goal.json',
+      expect.objectContaining({
+        missionId: expect.any(String),
+        goal: 'Ship safely',
+        journal: [],
+        setAt: 'empty-set-at',
+        lastActivityAt: 'empty-last-activity',
+      }),
+    );
     expect(setYolo).toHaveBeenCalledWith(true);
     expect(deps.configRef.current.yolo).toBe(true);
     expect(mocks.engineOptions).toEqual([
@@ -159,6 +164,12 @@ describe('launchEternalFromFlag', () => {
       },
     );
 
+    mocks.emptyGoal.mockImplementationOnce((goal: string) => ({
+      goal,
+      journal: [],
+      setAt: new Date().toISOString(),
+      lastActivityAt: new Date().toISOString(),
+    }));
     await launchEternalFromFlag(deps as never);
 
     expect(warn).toHaveBeenCalledWith('goal warning');

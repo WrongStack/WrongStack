@@ -50,10 +50,6 @@
       "lines": 713,
       "relativeImports": 3
     },
-    "packages/cli/src/goal-host.ts": {
-      "lines": 705,
-      "relativeImports": 6
-    },
     "packages/cli/src/hq-server.ts": {
       "lines": 713,
       "relativeImports": 22
@@ -81,6 +77,10 @@
     "packages/coordination/src/multi-agent-coordinator.ts": {
       "lines": 761,
       "relativeImports": 13
+    },
+    "packages/coordination/src/parallel-eternal-engine.ts": {
+      "lines": 717,
+      "relativeImports": 5
     },
     "packages/coordination/src/provider-status-tracker.ts": {
       "lines": 701,
@@ -122,6 +122,10 @@
       "lines": 1162,
       "relativeImports": 2
     },
+    "packages/core/src/execution/eternal-autonomy.ts": {
+      "lines": 725,
+      "relativeImports": 13
+    },
     "packages/core/src/plugin/loader.ts": {
       "lines": 707,
       "relativeImports": 5
@@ -143,7 +147,7 @@
       "relativeImports": 3
     },
     "packages/goal/src/phase-orchestrator.ts": {
-      "lines": 739,
+      "lines": 746,
       "relativeImports": 10
     },
     "packages/hq/src/commands.ts": {
@@ -423,8 +427,8 @@
       "relativeImports": 12
     },
     "apps/desktop-v2/src/ProjectGoals.tsx": {
-      "lines": 1102,
-      "relativeImports": 12
+      "lines": 770,
+      "relativeImports": 13
     },
     "apps/desktop-v2/src/ProjectMailbox.tsx": {
       "lines": 839,

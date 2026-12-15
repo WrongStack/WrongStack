@@ -1,7 +1,5 @@
 import {
   ArrowLeft,
-  CheckCircle2,
-  Flag,
   LoaderCircle,
   Pause,
   Play,
@@ -15,7 +13,6 @@ import { useDesktopText } from './desktop-i18n';
 import type { EngineSend } from './engine-operations';
 import { type EngineState, entries, record } from './engine-state';
 import { countedPhrase } from './engine-values';
-import { GoalPhaseVerification } from './GoalPhaseVerification';
 import { GoalRevert } from './GoalRevert';
 import { matchingGoalAssessment } from './goal-assessment';
 import { type GoalBudgetWords, goalBudgetPayload, goalBudgetText } from './goal-budget-model';
@@ -24,28 +21,9 @@ import { ProjectMission } from './ProjectMission';
 import { Badge, Button, SearchField } from './ui';
 import './project-goals.css';
 
-const label = (value: unknown, fallback = '—') =>
-  typeof value === 'string' && value ? value : fallback;
-const count = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
-const reportedCount = (value: unknown) =>
-  typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
-/** An engine value without a catalog label, readable as one ("not_run" → "Not run"). */
-const statusText = (value: unknown) => {
-  const text = label(value).replaceAll('_', ' ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
+import { GoalTaskWorkspace } from './GoalTaskWorkspace';
+import { label, reportedCount, statusText, type RequestKind } from './goal-view-values';
 let assessmentSequence = Date.now();
-/** Engine requests the page sends, each with its own waiting notice. */
-type RequestKind =
-  | 'refresh'
-  | 'pause'
-  | 'resume'
-  | 'stop'
-  | 'addTask'
-  | 'statusChange'
-  | 'retry'
-  | 'assignment'
-  | 'moveTask';
 
 /** A project-owned view over the engine's Goal catalog and per-goal state. */
 export function ProjectGoals({
@@ -108,11 +86,6 @@ export function ProjectGoals({
   const [action, setAction] = useState('');
   const [error, setError] = useState('');
   const [stopConfirm, setStopConfirm] = useState(false);
-  const [selectedTask, setSelectedTask] = useState('');
-  const [newTasks, setNewTasks] = useState<Record<string, string>>({});
-  const [agentName, setAgentName] = useState('');
-  const [destination, setDestination] = useState('');
-  const [confirmMove, setConfirmMove] = useState(false);
   const catalog = record(state.results['goal.list']);
   const summaries = entries(catalog['goals']);
   const graphs = entries(catalog['graphs']);
@@ -132,15 +105,6 @@ export function ProjectGoals({
   const summary = goals.find((item) => item['id'] === selected);
   const goalError = selected ? state.goalErrors[selected] : undefined;
   const phases = entries(goal?.['phases']);
-  const task = phases
-    .flatMap((phase) =>
-      entries(phase['tasks']).map<Record<string, unknown>>((item) => ({
-        ...item,
-        phaseId: phase['id'],
-        phaseName: phase['name'],
-      })),
-    )
-    .find((item) => item['id'] === selectedTask);
   const readOnly = goal?.['readOnly'] === true;
   const status = label(goal?.['status'] ?? summary?.['status'], 'unknown');
   const liveBoard = !readOnly && ['running', 'paused'].includes(status);
@@ -160,7 +124,6 @@ export function ProjectGoals({
   }, [send]);
   useEffect(() => {
     if (!selected) return;
-    setSelectedTask('');
     setStopConfirm(false);
     if (selected !== pendingStart) {
       setAction('');
@@ -198,11 +161,6 @@ export function ProjectGoals({
     setAssessing(false);
     setAssessment(result);
   }, [state.results['goal.assess.result']]);
-  useEffect(() => {
-    setAgentName(typeof task?.['assignee'] === 'string' ? task['assignee'] : '');
-    setDestination('');
-    setConfirmMove(false);
-  }, [selectedTask]);
   const assess = async () => {
     const goal = title.trim();
     if (!goal || assessing) return;
@@ -726,305 +684,15 @@ export function ProjectGoals({
               {typeof goal['lastError'] === 'string' && goal['lastError'] && (
                 <p className="session-error">{goal['lastError']}</p>
               )}
-              <div className="goal-workspace">
-                <div className="goal-phase-list">
-                  <header>
-                    <Flag size={15} />
-                    <strong>{t('goals.phasesAndTasks')}</strong>
-                    <span>{t('goals.phaseCount', { count: phases.length })}</span>
-                  </header>
-                  {phases.map((phase) => (
-                    <article key={String(phase['id'])} className="goal-phase">
-                      <div className="goal-phase-head">
-                        <div>
-                          <strong>{label(phase['name'], t('goals.phase'))}</strong>
-                          <p>{label(phase['description'], '')}</p>
-                        </div>
-                        <span>{named(phase['status'])}</span>
-                      </div>
-                      <div className="goal-phase-progress">
-                        <span
-                          style={{
-                            width: `${Math.max(0, Math.min(100, count(phase['progressPercent'])))}%`,
-                          }}
-                        />
-                      </div>
-                      <small>
-                        {t('goals.taskCount', {
-                          done: reportedCount(phase['completedTasks']),
-                          total: countedPhrase(t, 'tasks', phase['taskCount']),
-                        })}
-                        {typeof phase['priority'] === 'string' &&
-                          phase['priority'] &&
-                          ` · ${t('goals.priorityLine', {
-                            priority: t(`goals.priority.${phase['priority']}`, {
-                              defaultValue: phase['priority'],
-                            }),
-                          })}`}
-                      </small>
-                      <GoalPhaseVerification phase={phase} />
-                      <div className="goal-tasks">
-                        {entries(phase['tasks']).map((item) => (
-                          <button
-                            type="button"
-                            key={String(item['id'])}
-                            aria-pressed={selectedTask === item['id']}
-                            onClick={() => setSelectedTask(String(item['id']))}
-                          >
-                            <CheckCircle2 size={14} />
-                            <span>{label(item['title'], t('goals.task'))}</span>
-                            <small>{named(item['status'])}</small>
-                          </button>
-                        ))}
-                      </div>
-                      {liveBoard && (
-                        <form
-                          onSubmit={(event) => {
-                            event.preventDefault();
-                            const phaseId = String(phase['id']);
-                            const newTask = newTasks[phaseId] ?? '';
-                            if (!newTask.trim()) return;
-                            void sendRequest(
-                              'goal.addTask',
-                              { goalId: selected, phaseId: phase['id'], title: newTask.trim() },
-                              'addTask',
-                            );
-                          }}
-                        >
-                          <input
-                            aria-label={t('goals.newTaskFor', {
-                              phase: label(phase['name'], t('goals.phaseLower')),
-                            })}
-                            value={newTasks[String(phase['id'])] ?? ''}
-                            onChange={(event) =>
-                              setNewTasks((current) => ({
-                                ...current,
-                                [String(phase['id'])]: event.target.value,
-                              }))
-                            }
-                            placeholder={t('goals.addTaskPlaceholder')}
-                          />
-                          <button
-                            type="submit"
-                            disabled={
-                              !(newTasks[String(phase['id'])] ?? '').trim() || Boolean(action)
-                            }
-                          >
-                            {t('goals.add')}
-                          </button>
-                        </form>
-                      )}
-                    </article>
-                  ))}
-                  {!phases.length && <p className="goal-empty">{t('goals.noPhases')}</p>}
-                </div>
-                <aside className="goal-inspector">
-                  {task ? (
-                    <>
-                      <span className="eyebrow">{t('goals.taskDetails')}</span>
-                      <h3>{label(task['title'], t('goals.task'))}</h3>
-                      <p>{label(task['description'], t('goals.noDescription'))}</p>
-                      <dl>
-                        {(
-                          [
-                            ['phase', task['phaseName']],
-                            ['status', task['status']],
-                            ['priority', task['priority']],
-                            ['type', task['type']],
-                            ['assignee', task['assignee']],
-                            ['estimateHours', task['estimateHours']],
-                            ['actualHours', task['actualHours']],
-                          ] as const
-                        ).map(([name, value]) => (
-                          <div key={name}>
-                            <dt>{t(`goals.field.${name}`)}</dt>
-                            <dd>
-                              {typeof value === 'number'
-                                ? value
-                                : name === 'status'
-                                  ? named(value)
-                                  : (name === 'priority' || name === 'type') &&
-                                      typeof value === 'string' &&
-                                      value
-                                    ? t(
-                                        `goals.${name === 'priority' ? 'priorityName' : 'taskType'}.${value}`,
-                                        { defaultValue: statusText(value) },
-                                      )
-                                    : label(value)}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                      {Array.isArray(task['tags']) && task['tags'].length > 0 && (
-                        <p>
-                          {t('goals.tags', {
-                            tags: task['tags'].filter((tag) => typeof tag === 'string').join(', '),
-                          })}
-                        </p>
-                      )}
-                      {!readOnly && (
-                        <>
-                          <label>
-                            {t('goals.changeStatus')}
-                            <select
-                              value={label(task['status'], 'pending')}
-                              onChange={(e) =>
-                                void sendRequest(
-                                  'goal.taskStatus',
-                                  { goalId: selected, taskId: task['id'], status: e.target.value },
-                                  'statusChange',
-                                )
-                              }
-                            >
-                              {[
-                                'pending',
-                                'in_progress',
-                                'blocked',
-                                'failed',
-                                'review',
-                                'completed',
-                              ].map((value) => (
-                                <option key={value} value={value}>
-                                  {t(`goals.status.${value}`)}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          {['failed', 'blocked'].includes(String(task['status'])) && (
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              onClick={() =>
-                                void sendRequest(
-                                  'goal.retryTask',
-                                  { goalId: selected, taskId: task['id'] },
-                                  'retry',
-                                )
-                              }
-                            >
-                              {t('goals.retryTask')}
-                            </Button>
-                          )}
-                          {liveBoard && (
-                            <div className="goal-task-actions">
-                              <form
-                                onSubmit={(event) => {
-                                  event.preventDefault();
-                                  void sendRequest(
-                                    'goal.assignTask',
-                                    {
-                                      goalId: selected,
-                                      taskId: task['id'],
-                                      ...(agentName.trim() ? { agentName: agentName.trim() } : {}),
-                                    },
-                                    'assignment',
-                                  );
-                                }}
-                              >
-                                <label>
-                                  {t('goals.assignAgent')}
-                                  <input
-                                    value={agentName}
-                                    onChange={(event) => setAgentName(event.target.value)}
-                                    placeholder={t('goals.agentPlaceholder')}
-                                  />
-                                </label>
-                                <Button
-                                  type="submit"
-                                  variant="secondary"
-                                  disabled={Boolean(action)}
-                                >
-                                  {t('goals.updateAssignment')}
-                                </Button>
-                              </form>
-                              {phases.length > 1 && (
-                                <form
-                                  onSubmit={(event) => {
-                                    event.preventDefault();
-                                    if (destination) setConfirmMove(true);
-                                  }}
-                                >
-                                  <label>
-                                    {t('goals.moveToPhase')}
-                                    <select
-                                      value={destination}
-                                      onChange={(event) => {
-                                        setDestination(event.target.value);
-                                        setConfirmMove(false);
-                                      }}
-                                    >
-                                      <option value="">{t('goals.selectDestination')}</option>
-                                      {phases
-                                        .filter(
-                                          (phase) =>
-                                            typeof phase['id'] === 'string' &&
-                                            phase['id'] !== task['phaseId'],
-                                        )
-                                        .map((phase) => (
-                                          <option
-                                            key={String(phase['id'])}
-                                            value={String(phase['id'])}
-                                          >
-                                            {label(phase['name'], t('goals.phase'))}
-                                          </option>
-                                        ))}
-                                    </select>
-                                  </label>
-                                  {confirmMove ? (
-                                    <>
-                                      <p>{t('goals.moveWarning')}</p>
-                                      <Button
-                                        type="button"
-                                        variant="secondary"
-                                        disabled={Boolean(action)}
-                                        onClick={() => {
-                                          setConfirmMove(false);
-                                          void sendRequest(
-                                            'goal.moveTask',
-                                            {
-                                              goalId: selected,
-                                              taskId: task['id'],
-                                              toPhaseId: destination,
-                                            },
-                                            'moveTask',
-                                          );
-                                        }}
-                                      >
-                                        {t('goals.confirmMove')}
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={() => setConfirmMove(false)}
-                                      >
-                                        {t('goals.cancel')}
-                                      </Button>
-                                    </>
-                                  ) : (
-                                    <Button
-                                      type="submit"
-                                      variant="secondary"
-                                      disabled={!destination || Boolean(action)}
-                                    >
-                                      {t('goals.moveTask')}
-                                    </Button>
-                                  )}
-                                </form>
-                              )}
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <Target size={25} />
-                      <h3>{t('goals.inspectTitle')}</h3>
-                      <p>{t('goals.inspectHelp')}</p>
-                    </>
-                  )}
-                </aside>
-              </div>
+              <GoalTaskWorkspace
+                key={selected}
+                selected={selected}
+                phases={phases}
+                readOnly={readOnly}
+                liveBoard={liveBoard}
+                action={action}
+                sendRequest={sendRequest}
+              />
             </>
           )}
         </>

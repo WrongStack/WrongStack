@@ -36,16 +36,18 @@ it('runs two WebUI goals independently, routes status by id and preserves anothe
     };
   };
   const ws = { readyState: 1, on: vi.fn(), send: vi.fn() } as never;
-  const handler = new GoalWebSocketHandler(
-    {} as never,
-    { cwd: fixture.projectRoot, session: { id: 'web-session' } } as never,
-    { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as never,
-    fixture.storeDir,
-    new EventBus(),
-    fixture.projectRoot,
-    undefined,
-    factory as never,
-  );
+  const makeHandler = () =>
+    new GoalWebSocketHandler(
+      {} as never,
+      { cwd: fixture.projectRoot, session: { id: 'web-session' } } as never,
+      { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as never,
+      fixture.storeDir,
+      new EventBus(),
+      fixture.projectRoot,
+      undefined,
+      factory as never,
+    );
+  let handler = makeHandler();
   handler.addClient(ws);
   const ids = [crypto.randomUUID(), crypto.randomUUID()];
   const store = new PhaseStore({ baseDir: fixture.storeDir });
@@ -99,6 +101,36 @@ it('runs two WebUI goals independently, routes status by id and preserves anothe
         .at(-1)?.payload.goals,
     ).toHaveLength(2);
     expect(await fixture.git('rev-parse', 'HEAD')).toBe(fixture.baseline);
+    const first = await store.load(ids[0]!);
+    if (!first?.workspace) throw new Error('Expected Goal checkout');
+    expect(first.integrationCommits).toHaveLength(1);
+    const dir = first.workspace.dir;
+    await fs.writeFile(path.join(dir, 'manual.txt'), 'manual');
+    await fixture.git('-C', dir, 'add', 'manual.txt');
+    await fixture.git('-C', dir, 'commit', '-m', 'operator work');
+    await handler.handleMessage(ws, { type: 'goal.load', payload: { query: 'Goal 1' } });
+    expect(
+      messages()
+        .filter((m) => m.type === 'goal.state')
+        .at(-1)?.payload,
+    ).toMatchObject({ goalId: ids[1], graphId: ids[1] });
+    handler.dispose();
+    handler = makeHandler();
+    handler.addClient(ws);
+    await handler.handleMessage(ws, { type: 'goal.status', payload: { goalId: ids[0] } });
+    expect(
+      messages()
+        .filter((m) => m.type === 'goal.state')
+        .at(-1)?.payload.revert,
+    ).toEqual(first.runBase);
+    await handler.handleMessage(ws, { type: 'goal.revert', payload: { goalId: ids[0] } });
+    expect(messages().find((m) => m.type === 'goal.reverted')?.payload).toMatchObject({
+      ok: true,
+      reverted: 1,
+    });
+    expect(await fs.readFile(path.join(dir, 'manual.txt'), 'utf8')).toBe('manual');
+    await expect(fs.stat(path.join(dir, 'goal-0.txt'))).rejects.toMatchObject({ code: 'ENOENT' });
+    expect((await store.load(first.id))?.integrationCommits).toEqual([]);
     const external = await new PhaseGraphBuilder({
       title: 'External terminal',
       phases: phase('External') as never,

@@ -208,17 +208,36 @@ async function runBinary(
 export async function verifyGoalProject(
   options: GoalProjectVerifierOptions,
 ): Promise<GoalProjectVerificationResult> {
-  const root = options.projectRoot ?? options.cwd;
+  // Parent checkout tooling must never substitute its source for this checkout.
+  let root = path.resolve(options.cwd);
+  const parent = path.resolve(options.projectRoot ?? root);
+  // Allow a subdirectory only within this checkout, never across a .git boundary.
+  const rel = path.relative(parent, root);
+  if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) {
+    while (
+      root !== parent &&
+      !(await exists(path.join(root, '.git'))) &&
+      !(await exists(path.join(root, 'package.json')))
+    ) {
+      if (
+        (
+          await Promise.all(
+            ['Cargo.toml', 'go.mod', 'pyproject.toml', 'Package.swift', 'pubspec.yaml'].map(
+              (file) => exists(path.join(root, file)),
+            ),
+          )
+        ).some(Boolean)
+      )
+        break;
+      root = path.dirname(root);
+    }
+  }
   const timeoutMs = options.timeoutMs ?? 120_000;
-  const hasCwdPackageJson = await exists(path.join(options.cwd, 'package.json'));
-  const hasPackageJson = hasCwdPackageJson || (await exists(path.join(root, 'package.json')));
+  const hasPackageJson = await exists(path.join(root, 'package.json'));
 
   if (!hasPackageJson) {
-    if (
-      (await exists(path.join(options.cwd, 'Cargo.toml'))) ||
-      (await exists(path.join(root, 'Cargo.toml')))
-    ) {
-      const targetDir = (await exists(path.join(options.cwd, 'Cargo.toml'))) ? options.cwd : root;
+    if (await exists(path.join(root, 'Cargo.toml'))) {
+      const targetDir = root;
       const res = await runBinary(
         'cargo',
         ['check', '--quiet'],
@@ -229,22 +248,14 @@ export async function verifyGoalProject(
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
       return res.ok ? { ok: true } : { ok: false, output: `[cargo check] ${res.output}` };
     }
-    if (
-      (await exists(path.join(options.cwd, 'go.mod'))) ||
-      (await exists(path.join(root, 'go.mod')))
-    ) {
-      const targetDir = (await exists(path.join(options.cwd, 'go.mod'))) ? options.cwd : root;
+    if (await exists(path.join(root, 'go.mod'))) {
+      const targetDir = root;
       const res = await runBinary('go', ['vet', './...'], targetDir, timeoutMs, 'go vet');
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
       return res.ok ? { ok: true } : { ok: false, output: `[go vet] ${res.output}` };
     }
-    if (
-      (await exists(path.join(options.cwd, 'pyproject.toml'))) ||
-      (await exists(path.join(root, 'pyproject.toml')))
-    ) {
-      const targetDir = (await exists(path.join(options.cwd, 'pyproject.toml')))
-        ? options.cwd
-        : root;
+    if (await exists(path.join(root, 'pyproject.toml'))) {
+      const targetDir = root;
       const res = await runBinary(
         'ruff',
         ['check', '--quiet', '.'],
@@ -255,31 +266,20 @@ export async function verifyGoalProject(
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
       return res.ok ? { ok: true } : { ok: false, output: `[ruff check] ${res.output}` };
     }
-    if (
-      (await exists(path.join(options.cwd, 'Package.swift'))) ||
-      (await exists(path.join(root, 'Package.swift')))
-    ) {
-      const targetDir = (await exists(path.join(options.cwd, 'Package.swift')))
-        ? options.cwd
-        : root;
+    if (await exists(path.join(root, 'Package.swift'))) {
+      const targetDir = root;
       const res = await runBinary('swift', ['build'], targetDir, timeoutMs, 'swift build');
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
       return res.ok ? { ok: true } : { ok: false, output: `[swift build] ${res.output}` };
     }
-    if (
-      (await exists(path.join(options.cwd, 'pubspec.yaml'))) ||
-      (await exists(path.join(root, 'pubspec.yaml')))
-    ) {
-      const targetDir = (await exists(path.join(options.cwd, 'pubspec.yaml'))) ? options.cwd : root;
+    if (await exists(path.join(root, 'pubspec.yaml'))) {
+      const targetDir = root;
       const res = await runBinary('dart', ['analyze'], targetDir, timeoutMs, 'dart analyze');
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
       return res.ok ? { ok: true } : { ok: false, output: `[dart analyze] ${res.output}` };
     }
-    if (
-      (await exists(path.join(options.cwd, 'mix.exs'))) ||
-      (await exists(path.join(root, 'mix.exs')))
-    ) {
-      const targetDir = (await exists(path.join(options.cwd, 'mix.exs'))) ? options.cwd : root;
+    if (await exists(path.join(root, 'mix.exs'))) {
+      const targetDir = root;
       const res = await runBinary('mix', ['compile'], targetDir, timeoutMs, 'mix compile');
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
       return res.ok ? { ok: true } : { ok: false, output: `[mix compile] ${res.output}` };
@@ -288,12 +288,14 @@ export async function verifyGoalProject(
 
   if (
     !(await exists(path.join(options.cwd, 'node_modules'))) &&
-    !(await exists(path.join(root, 'node_modules')))
+    !(await exists(path.join(options.projectRoot ?? root, 'node_modules')))
   ) {
     return { ok: true, skipped: true, output: 'verify skipped: node_modules not found' };
   }
 
-  const jsTargetDir = hasCwdPackageJson ? options.cwd : root;
+  if (!hasPackageJson)
+    return { ok: true, skipped: true, output: 'verify skipped: no checkout manifest' };
+  const jsTargetDir = root;
   let scripts: Record<string, string>;
   try {
     scripts = await readScripts(jsTargetDir);
@@ -310,7 +312,7 @@ export async function verifyGoalProject(
     return { ok: true, skipped: true, output: 'verify skipped: no configured scripts' };
   }
 
-  const manager = await detectPackageManager(jsTargetDir, root);
+  const manager = await detectPackageManager(jsTargetDir, parent);
   for (const step of steps) {
     const result = await runStep(manager, step, jsTargetDir, options.timeoutMs ?? 120_000);
     if (!result.ok) return { ok: false, output: `[${step}] ${result.output}` };

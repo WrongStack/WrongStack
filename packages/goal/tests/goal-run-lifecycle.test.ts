@@ -1,6 +1,10 @@
 import type { WorktreeManager } from '@wrongstack/worktree';
 import { describe, expect, it, vi } from 'vitest';
-import { GoalRunPersistence, prepareGoalGraphForResume } from '../src/goal-run-lifecycle.js';
+import {
+  claimedGoalGraph,
+  GoalRunPersistence,
+  prepareGoalGraphForResume,
+} from '../src/goal-run-lifecycle.js';
 import { PhaseGraphBuilder } from '../src/phase-graph-builder.js';
 
 async function graph() {
@@ -26,6 +30,43 @@ async function graph() {
     ],
   }).build();
 }
+
+describe('claimedGoalGraph', () => {
+  it('keeps an unsaved snapshot when no graph exists', async () => {
+    const expected = await graph();
+    await expect(claimedGoalGraph({ load: async () => null }, expected)).resolves.toBe(expected);
+  });
+
+  it('refuses to recreate a deleted saved graph even at revision zero', async () => {
+    const expected = await graph();
+    expected.revision = 0;
+    await expect(claimedGoalGraph({ load: async () => null }, expected)).rejects.toThrow(
+      'Goal revision conflict: saved Goal no longer exists.',
+    );
+  });
+
+  const workspace = { dir: 'checkout', branch: 'goal/build', baseBranch: 'main' };
+  it.each([
+    ['id', { id: 'another-goal' }],
+    ['revision', { revision: 3 }],
+    ['directory', { workspace: { ...workspace, dir: 'another-checkout' } }],
+    ['branch', { workspace: { ...workspace, branch: 'goal/other' } }],
+  ] as const)('rejects a changed %s in isolation', async (_, change) => {
+    const expected = { ...(await graph()), revision: 2, workspace };
+    const latest = { ...expected, ...change };
+    await expect(claimedGoalGraph({ load: async () => latest }, expected)).rejects.toThrow(
+      'Goal revision conflict: reload before resuming.',
+    );
+  });
+
+  it('returns the store copy when identity, revision and checkout match', async () => {
+    const expected = { ...(await graph()), revision: 2, workspace };
+    const latest = structuredClone(expected);
+    const load = vi.fn(async () => latest);
+    await expect(claimedGoalGraph({ load }, expected)).resolves.toBe(latest);
+    expect(load).toHaveBeenCalledWith(expected.id);
+  });
+});
 
 describe('prepareGoalGraphForResume', () => {
   it('preserves completed task evidence and clears a stale final verdict', async () => {

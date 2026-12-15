@@ -8,10 +8,12 @@ import {
   type PhaseNode,
   type PhaseOrchestrator,
   PhaseStore,
+  parseGoalBudget,
   type PhaseTemplate,
 } from '@wrongstack/goal';
 import type { WorktreeManager } from '@wrongstack/worktree';
 import type { WebSocket } from 'ws';
+import { sourceBoard } from './goal-ws-handler-internals.js';
 import { type GoalRunHost, startGoalRun } from './goal-run.js';
 import { buildGoalState } from './goal-state.js';
 import {
@@ -136,8 +138,9 @@ export class GoalWebSocketHandler {
           source: { providerId: string; model: string },
         ) => Promise<number | null>)
       | undefined,
+    sharedStore?: PhaseStore,
   ) {
-    this.store = new PhaseStore({ baseDir: storeDir });
+    this.store = sharedStore ?? new PhaseStore({ baseDir: storeDir });
     this.persistence = new GoalRunPersistence(this.store);
   }
 
@@ -150,8 +153,51 @@ export class GoalWebSocketHandler {
     disposeGoalHandler(this.internals());
   }
 
+  async launchFromBoard(
+    ws: WebSocket,
+    boardId: string,
+    payload: Record<string, unknown>,
+  ): Promise<{ ok: true; goalId: string } | { ok: false; error: string }> {
+    const goalId = crypto.randomUUID();
+    await this.handleMessage(ws, {
+      type: 'goal.start',
+      payload: { ...payload, goalId },
+      [sourceBoard]: boardId,
+    });
+    const child = this.goals.get(goalId);
+    return child?.graph?.id === goalId && child.orchestrator
+      ? { ok: true, goalId }
+      : { ok: false, error: child?.graph?.runError ?? 'Goal launch refused.' };
+  }
+
   async handleMessage(ws: WebSocket, msg: GoalWSMessage): Promise<void> {
-    if (this.disposed) return;
+    if (
+      !this.goalId &&
+      (msg.type === 'goal.start' ||
+        msg.type === 'goal.resume' ||
+        (msg.type === 'goal.load' && msg.payload?.resume === true)) &&
+      msg.payload?.budget !== undefined
+    ) {
+      const raw = msg.payload.budget;
+      const budget = parseGoalBudget(raw);
+      if (
+        !budget ||
+        !raw ||
+        typeof raw !== 'object' ||
+        Object.keys(raw).some((key) => !Object.hasOwn(budget, key))
+      ) {
+        this.broadcast({
+          type: 'goal.error',
+          payload: {
+            goalId: msg.payload.goalId,
+            controlOnly: true,
+            message: 'Invalid Goal budget.',
+          },
+        });
+        return;
+      }
+    }
+    if (this.disposed || ws.readyState === 3) return;
     if (!this.goalId && msg.type === 'goal.list') {
       await this.broadcastCatalog();
       return;
@@ -170,10 +216,13 @@ export class GoalWebSocketHandler {
           this.taskAgentFactory,
           selectedId,
           this.priceUsage,
+          this.store,
         ).internals(),
       ))
     )
       return;
+    if (this.goalId && msg.payload?.graphId !== undefined && msg.payload.graphId !== this.goalId)
+      throw new Error('Goal identity mismatch.');
     await dispatchGoalMessage(this.internals(), ws, msg);
   }
 
@@ -239,10 +288,8 @@ export class GoalWebSocketHandler {
   }
 
   /**
-   * Stop + undo: remove phase worktrees, then history-preservingly `git revert`
-   * every commit this run landed on the base branch (captured `runBase`..HEAD),
-   * then reset to an empty board. Refuses (reports a reason) on a dirty tree or a
-   * conflicting revert rather than leaving the tree half-reverted.
+   * Stop and undo only attributed integration commits under exclusive ownership.
+   * Preserve the board and remaining commit list on failure.
    */
   private async handleRevert(): Promise<void> {
     return handleRevertFromHost(this.goalWsRunControlsHost());
@@ -305,8 +352,26 @@ export class GoalWebSocketHandler {
   }
 
   /** Persist + broadcast after an interactive board mutation. */
-  private afterBoardMutation(): void {
-    if (this.graph) this.persistDetached(this.graph);
+  private async afterBoardMutation(): Promise<void> {
+    const graph = this.graph;
+    if (!graph) return;
+    try {
+      await this.persistence.save(graph);
+    } catch (error) {
+      this.logger.warn(`[Goal ${graph.id}] Board save failed: ${errMessage(error)}`);
+      if (this.graph !== graph) return;
+      if (!this.releaseRunLease) {
+        const saved = await this.store.load(graph.id).catch(() => null);
+        if (saved && this.graph === graph && !this.releaseRunLease) {
+          this.graph = saved;
+          this.orchestrator = null;
+        }
+      }
+      this.broadcast({
+        type: 'goal.error',
+        payload: { controlOnly: true, message: 'Goal edit was not saved. Reload before retrying.' },
+      });
+    }
     this.broadcastState();
   }
 
@@ -338,8 +403,8 @@ export class GoalWebSocketHandler {
       // `goal.revert` works only from the baseline this engine captured for the run; a
       // client must not offer it otherwise (the request would be refused).
       revert:
-        this.worktrees && this.runBase && this.projectRoot
-          ? { branch: this.runBase.branch, sha: this.runBase.sha }
+        this.graph?.integrationCommits?.length && !this.readOnly && this.projectRoot
+          ? (this.graph.runBase ?? null)
           : null,
     };
   }

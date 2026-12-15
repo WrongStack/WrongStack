@@ -29,6 +29,7 @@ export interface GoalCoordinationResult {
 export interface CoordinateGoalIterationOptions {
   projectRoot: string;
   goalPath: string;
+  expectedMission?: GoalFile | undefined;
   finalText: string;
   brain?: BrainArbiter | undefined;
   /**
@@ -133,6 +134,9 @@ export async function coordinateGoalIteration(
 ): Promise<GoalCoordinationResult | null> {
   const current = await loadGoal(options.goalPath, options.events);
   if (!current) return null;
+  const expected = options.expectedMission;
+  if (expected && (expected.missionId !== current.missionId || expected.setAt !== current.setAt))
+    return null;
 
   const completed = parseCompletedGoalDeliverables(options.finalText, current.deliverables ?? []);
   const board = await resolveGoalBoard(options.projectRoot, current);
@@ -216,19 +220,18 @@ export async function coordinateGoalIteration(
       },
     );
   }
-  let persistedGoal: GoalFile = goal;
+  let persistedGoal: GoalFile | undefined;
   await updateGoal(
     options.goalPath,
     (latest) => {
-      if (!latest) return goal;
       if (
-        latest.missionId !== undefined &&
-        current.missionId !== undefined &&
-        latest.missionId !== current.missionId
-      ) {
-        persistedGoal = latest;
+        !latest ||
+        latest.missionId !== current.missionId ||
+        latest.setAt !== current.setAt ||
+        latest.goalState !== current.goalState ||
+        JSON.stringify(latest.deliverables) !== JSON.stringify(current.deliverables)
+      )
         return latest;
-      }
       const addedJournals = goal.journal.slice(current.journal.length);
       let merged: GoalFile = {
         ...latest,
@@ -264,7 +267,7 @@ export async function coordinateGoalIteration(
     },
     options.events,
   );
-  return { goal: persistedGoal, completed, kanbanUpdatedTaskIds, reached };
+  return persistedGoal ? { goal: persistedGoal, completed, kanbanUpdatedTaskIds, reached } : null;
 }
 
 async function resolveGoalBoard(projectRoot: string, goal: GoalFile) {

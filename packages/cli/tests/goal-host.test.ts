@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel';
+import { PhaseGraphBuilder, PhaseStore } from '@wrongstack/goal';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { removeProjectFixtureDirectory } from '../../core/tests/helpers/project-server-harness.js';
 import { createGoalHost, type GoalHostDeps } from '../src/goal-host.js';
@@ -86,6 +87,24 @@ describe('createGoalHost', () => {
       projectRoot,
       worktrees: false,
     });
+
+  it('rejects stale resumes and releases ownership without overwriting newer work', async () => {
+    const store = new PhaseStore({ baseDir: storeDir });
+    const saved = await new PhaseGraphBuilder({ title: 'Saved', phases: [] }).build();
+    await store.save(saved);
+    const stale = structuredClone(saved);
+    saved.title = 'Newer';
+    await store.save(saved);
+    const host = makeHost(fakeHost({ plan: ONE_PHASE_PLAN }), new EventBus());
+
+    await expect(host.onGoalResumeFromGraph(stale)).resolves.toMatchObject({
+      ok: false,
+      error: 'Goal resume failed: Goal revision conflict: reload before resuming.',
+    });
+    expect(host.getGoalRunner()).toBeNull();
+    expect(await store.goalRunOwner(saved)).toBeNull();
+    expect((await store.load(saved.id))?.title).toBe('Newer');
+  });
 
   it('plans, builds, runs to completion and persists the graph', async () => {
     const events = new EventBus();

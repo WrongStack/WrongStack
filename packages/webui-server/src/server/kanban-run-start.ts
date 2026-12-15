@@ -24,7 +24,7 @@ export interface KanbanRunStartDeps {
   events: EventBus;
   /** The project the boards belong to; a run cannot start without one. */
   getProjectRoot: () => string;
-  goalHandler: Pick<GoalWebSocketHandler, 'handleMessage'>;
+  goalHandler: Pick<GoalWebSocketHandler, 'launchFromBoard'>;
   /** Binds the launched run onto the board it came from. */
   kanbanRunMirror?: Pick<KanbanRunMirror, 'bind' | 'bindGoalNext'> | undefined;
   /** SDD runs need worker agents; without a factory only Goal runs can start. */
@@ -120,18 +120,15 @@ export function createKanbanRunStart(
         });
         // Launch-from-board: bind only after phase graph build succeeds so a
         // build failure cannot leave a stale binding for a later unrelated Goal.
-        deps.kanbanRunMirror?.bindGoalNext(boardId);
-        await deps.goalHandler.handleMessage(ws, {
-          type: 'goal.start',
-          payload: {
-            title: exported.board.title,
-            phases,
-            autonomous: payload.autonomous ?? false,
-          },
+        const launch = await deps.goalHandler.launchFromBoard(ws, boardId, {
+          title: exported.board.title,
+          phases,
+          autonomous: payload.autonomous ?? false,
         });
+        if (!launch.ok) return failRun(launch.error);
         send(ws, {
           type: 'kanban.run.start',
-          payload: { success: true, data: { engine: 'goal', boardId } },
+          payload: { success: true, data: { engine: 'goal', boardId, goalId: launch.goalId } },
         });
         return;
       }

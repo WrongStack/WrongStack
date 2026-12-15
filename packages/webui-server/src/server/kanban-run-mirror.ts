@@ -57,6 +57,7 @@ export interface KanbanRunMirrorDeps {
 
 /** Loose shape of the Goal `buildState()` projection we consume. */
 interface GoalState {
+  sourceBoardId?: string | undefined;
   title?: string;
   goal?: string;
   phases?: Array<{
@@ -426,7 +427,8 @@ export function createKanbanRunMirror(deps: KanbanRunMirrorDeps): KanbanRunMirro
       const tags = ['goal', `run:${graphId}`, `graph:${graphId}`, `phase:${phase.id}`];
       const title = `${runTitle} — ${phaseName}`;
       // A board-launched run's one-shot binding attaches to the FIRST phase.
-      if (i === 0 && !boards.has(mapKey('goal', phaseKey)) && pendingGoalBoardId) {
+      if (i === 0 && state.sourceBoardId) boards.set(mapKey('goal', phaseKey), state.sourceBoardId);
+      else if (i === 0 && !boards.has(mapKey('goal', phaseKey)) && pendingGoalBoardId) {
         boards.set(mapKey('goal', phaseKey), pendingGoalBoardId);
         pendingGoalBoardId = undefined;
       }

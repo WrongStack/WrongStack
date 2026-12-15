@@ -113,6 +113,40 @@ function createFakeSocket(readyState = 1): WebSocket {
 }
 
 describe('F70 GoalWebSocketHandler lifecycle and routing leak regressions', () => {
+  it('rejects a ninth resume and mismatched graph addresses before dispatch', async () => {
+    const host = createFakeHost();
+    const ws = createFakeSocket(1);
+    for (let i = 0; i < 8; i++) {
+      const child = createFakeHost(undefined, 'busy' + i);
+      child.startInFlight = true;
+      host.goals.set('busy' + i, child);
+    }
+    const saved = createFakeHost(undefined, 'saved');
+    const { PhaseGraphBuilder } = await import('@wrongstack/goal');
+    saved.graph = await new PhaseGraphBuilder({ title: 'saved', phases: [] }).build();
+    saved.graph.id = 'saved';
+    host.goals.set('saved', saved);
+    saved.handleMessage = vi.fn();
+    await expect(
+      routeToSelectedGoal(
+        host,
+        ws,
+        { type: 'goal.resume', payload: { goalId: 'saved' } },
+        () => saved,
+      ),
+    ).rejects.toThrow('Eight Goals');
+    await expect(
+      routeToSelectedGoal(
+        host,
+        ws,
+        { type: 'goal.resume', payload: { goalId: 'saved', graphId: 'other' } },
+        () => saved,
+      ),
+    ).rejects.toThrow('Conflicting');
+    expect(saved.handleMessage).not.toHaveBeenCalled();
+    disposeGoalHandler(host);
+  });
+
   it('deduplicates repeated addClient(ws) calls and ignores disposed hosts or closed sockets', () => {
     const host = createFakeHost();
     const ws = createFakeSocket(1);
@@ -160,11 +194,10 @@ describe('F70 GoalWebSocketHandler lifecycle and routing leak regressions', () =
     const catalogHost = createFakeHost();
     catalogHost.store = {
       ...catalogHost.store,
-      list: async () => {
+      listGoals: async () => {
         disposeGoalHandler(catalogHost);
         return [];
       },
-      listGoals: async () => [],
     } as never;
     catalogHost.broadcast = () => {
       broadcastedAfterDispose = true;

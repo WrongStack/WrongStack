@@ -232,6 +232,16 @@ describe('/goal', () => {
     expect(context.navigate).toHaveBeenCalledWith({ page: 'goals' });
   });
 
+  it('requires an explicit target when two runs match', () => {
+    const context = contextWith({
+      goalStates: { one: { status: 'running' }, two: { status: 'running' } },
+    });
+    expect(run('/goal stop', context)).toMatchObject({ kind: 'refused' });
+    expect(context.send).not.toHaveBeenCalled();
+    run('/goal stop two', context);
+    expect(context.send).toHaveBeenCalledWith('goal.stop', { goalId: 'two' });
+  });
+
   it('acts on the running goal when there is one', () => {
     const context = contextWith({
       goalStates: { old: { status: 'completed' }, live: { status: 'running' } },

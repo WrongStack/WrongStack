@@ -208,6 +208,23 @@ function reopenPhaseForPendingWork(ctx: PhaseBoardMutationContext, phase: PhaseN
   }
 }
 
+/** Manual edits cannot fabricate a worker or supersede an active worker. */
+export function changePhaseTaskStatus(
+  ctx: PhaseBoardMutationContext,
+  taskId: string,
+  status: TaskNode['status'],
+): boolean {
+  const phase = findPhaseOfTaskInGraph(ctx.graph, taskId);
+  const node = phase?.taskGraph.nodes.get(taskId);
+  if (!node || !phase || node.status === 'in_progress' || status === 'in_progress') return false;
+  if (status === node.status) return true;
+  if (status === 'pending') return requeuePhaseTask(ctx, taskId);
+  ctx.getTrackerForPhase(phase).updateNodeStatus(taskId, status);
+  reopenPhaseForPendingWork(ctx, phase);
+  ctx.graph.updatedAt = Date.now();
+  return true;
+}
+
 export function requeuePhaseTask(ctx: PhaseBoardMutationContext, taskId: string): boolean {
   const phase = findPhaseOfTaskInGraph(ctx.graph, taskId);
   if (!phase) return false;

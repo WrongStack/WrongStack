@@ -84,15 +84,15 @@ describe('dispatchGoalMessage payload-less board-mutation frames', () => {
     expect(mocks.broadcastState).not.toHaveBeenCalled();
   });
 
-  it('still applies a payload-bearing goal.taskStatus (control)', async () => {
+  it('rejects attempts to fabricate in-progress worker ownership', async () => {
     const { host, task, mocks } = createHost();
     await dispatchGoalMessage(host, createWs(), {
       type: 'goal.taskStatus',
       payload: { taskId: 't1', status: 'in_progress' },
     } as GoalWSMessage);
-    expect(task.status).toBe('in_progress');
-    expect(mocks.save).toHaveBeenCalledTimes(1);
-    expect(mocks.broadcastState).toHaveBeenCalledTimes(1);
-    expect(mocks.broadcast).not.toHaveBeenCalled();
+    expect(task.status).toBe('pending');
+    expect(mocks.save).not.toHaveBeenCalled();
+    expect(mocks.broadcastState).not.toHaveBeenCalled();
+    expect(mocks.broadcast).toHaveBeenCalledWith(expect.objectContaining({ type: 'goal.error' }));
   });
 });

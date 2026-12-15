@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T11:06:03.670Z",
+  "generatedAt": "2026-12-15T11:08:53.707Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6999,
+    "sourceFiles": 7002,
     "testFiles": 7017,
-    "sourceLines": 1450790,
+    "sourceLines": 1451273,
     "workspaceEdges": 274,
-    "moduleEdges": 20740,
+    "moduleEdges": 20758,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 2,
@@ -430,7 +430,7 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 628,
+      "sourceFiles": 630,
       "testFiles": 440,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -493,7 +493,7 @@
     {
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
-      "sourceFiles": 24,
+      "sourceFiles": 25,
       "testFiles": 49,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -45024,11 +45024,6 @@
       "relativeImports": 3
     },
     {
-      "file": "packages/cli/src/goal-host.ts",
-      "lines": 705,
-      "relativeImports": 6
-    },
-    {
       "file": "packages/cli/src/hq-server.ts",
       "lines": 713,
       "relativeImports": 22
@@ -45062,6 +45057,11 @@
       "file": "packages/coordination/src/multi-agent-coordinator.ts",
       "lines": 761,
       "relativeImports": 13
+    },
+    {
+      "file": "packages/coordination/src/parallel-eternal-engine.ts",
+      "lines": 717,
+      "relativeImports": 5
     },
     {
       "file": "packages/coordination/src/provider-status-tracker.ts",
@@ -45114,6 +45114,11 @@
       "relativeImports": 2
     },
     {
+      "file": "packages/core/src/execution/eternal-autonomy.ts",
+      "lines": 725,
+      "relativeImports": 13
+    },
+    {
       "file": "packages/core/src/plugin/loader.ts",
       "lines": 707,
       "relativeImports": 5
@@ -45140,7 +45145,7 @@
     },
     {
       "file": "packages/goal/src/phase-orchestrator.ts",
-      "lines": 739,
+      "lines": 746,
       "relativeImports": 10
     },
     {
@@ -45490,8 +45495,8 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "lines": 1102,
-      "relativeImports": 12
+      "lines": 770,
+      "relativeImports": 13
     },
     {
       "file": "apps/desktop-v2/src/ProjectMailbox.tsx",
@@ -45579,11 +45584,6 @@
       "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
       "lines": 1118,
       "relativeImports": 0
-    },
-    {
-      "file": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "lines": 1102,
-      "relativeImports": 12
     },
     {
       "file": "packages/webui/src/components/ChimeraReviewsView.tsx",
@@ -45769,6 +45769,11 @@
       "file": "packages/fleet/src/host-skill-companion.ts",
       "lines": 772,
       "relativeImports": 3
+    },
+    {
+      "file": "apps/desktop-v2/src/ProjectGoals.tsx",
+      "lines": 770,
+      "relativeImports": 13
     },
     {
       "file": "apps/desktop-v2/src/useFileWorkspace.ts",

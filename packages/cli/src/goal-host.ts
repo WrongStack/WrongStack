@@ -23,6 +23,9 @@ export { configureGoalPolicy, isGoalCommandAllowed, resetGoalPolicy } from './go
 import { assignNickname } from '@wrongstack/coordination';
 import {
   GoalPlanner,
+  claimedGoalGraph,
+  GoalExecution,
+  type GoalUsageReporter,
   GoalRunLeaseBusyError,
   GoalRunPersistence,
   type PhaseGraph,
@@ -99,6 +102,7 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
     label: string,
     signal: AbortSignal,
     cwd?: string | undefined,
+    report?: GoalUsageReporter,
   ): Promise<string> {
     const cfg = deps.getConfig();
     if (cfg.provider === 'acp' && cfg.model) {
@@ -130,6 +134,14 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
     }
     const factory = deps.multiAgentHost.makeSubagentFactory(cfg);
     const built = await factory({ name: label, cwd });
+    const unmeter = report
+      ? built.events?.on?.('provider.response', (event) =>
+          report(event.usage, {
+            providerId: String(event.ctx?.provider?.id ?? ''),
+            model: String(event.model ?? ''),
+          }),
+        )
+      : undefined;
     try {
       const result = (await built.agent.run(prompt, { signal })) as RunResult;
       if (result.status !== 'done') {
@@ -137,6 +149,7 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
       }
       return result.finalText ?? '';
     } finally {
+      unmeter?.();
       await built.dispose?.();
     }
   }
@@ -169,13 +182,110 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
     }
   }
 
+  function buildExecution(
+    graph: PhaseGraph,
+    runRoot: string,
+    worktrees: WorktreeManager | undefined,
+    abort: AbortController,
+    verifyEnabled: boolean,
+    resolveEnabled: boolean,
+    usedNicknames: Set<string>,
+  ): GoalExecution {
+    const goal = graph.description || graph.title;
+    const execution: GoalExecution = new GoalExecution(PhaseOrchestrator, graph, {
+      ctx: {
+        onTaskAdmission: () => persistence.save(graph),
+        onIntegration: () => persistence.save(graph),
+        executeTask: async (task, phaseId, env, signal) => {
+          const phase = graph.phases.get(phaseId);
+          const phaseName = phase?.name ?? phaseId;
+          // Give the task a human worker identity (reuse a manual assignment if
+          // one exists) and reflect it onto the node so the board shows who is
+          // running it — both via the periodic state and a live taskAssigned event.
+          let agentName = task.assignee;
+          if (!agentName) {
+            const nick = assignNickname('executor', usedNicknames);
+            usedNicknames.add(nick.key);
+            agentName = nick.display.replace(/\s*\([^)]*\)\s*$/, '');
+            active?.orchestrator.setTaskAssignee(task.id, undefined, agentName);
+          }
+          return runOnce(
+            buildTaskPrompt(task, phaseName, goal),
+            `goal-${agentName}`.slice(0, 48),
+            signal ? AbortSignal.any([abort.signal, signal]) : abort.signal,
+            env?.cwd ?? runRoot,
+            execution.report,
+          );
+        },
+        verifyPhase: verifyEnabled
+          ? async (_phase, env) => runVerify(env?.cwd ?? runRoot)
+          : undefined,
+        verifyGoal: verifyEnabled ? async () => runVerify(runRoot) : undefined,
+        repairPhase: verifyEnabled
+          ? async (phase, failure, attempt, env) => {
+              log(`🔧 Repairing "${phase.name}" (attempt ${attempt}) after verify failure…`);
+              await runOnce(
+                buildRepairPrompt(phase.name, failure, goal, attempt),
+                `goal-repair-${phase.name}`.slice(0, 48),
+                abort.signal,
+                env?.cwd ?? runRoot,
+              );
+            }
+          : undefined,
+        resolveConflict: resolveEnabled
+          ? async (_phase, info) => {
+              log(`🔀 Resolving merge conflict in ${info.conflictFiles.length} file(s)…`);
+              try {
+                await runOnce(
+                  buildConflictPrompt(info.conflictFiles, goal),
+                  'goal-conflict',
+                  abort.signal,
+                  info.cwd,
+                );
+                return true;
+              } catch {
+                return false;
+              }
+            }
+          : undefined,
+        sessionId: graph.sessionId,
+        brain: deps.brain,
+        onTaskUpdate: () => {
+          void persist(graph);
+        },
+        onPhaseComplete: (phase) => {
+          log(`✅ Phase completed: ${phase.name}`);
+          void persist(graph);
+        },
+        onPhaseFail: (phase, error) => {
+          log(`❌ Phase failed: ${phase.name} — ${error.message}`);
+          void persist(graph);
+        },
+      },
+      events: deps.events,
+      worktrees,
+      autonomous: true,
+      // With isolation, parallelizable phases run concurrently; without it,
+      // stay strictly sequential to protect the shared working tree.
+      maxConcurrentPhases: worktrees ? (deps.maxConcurrentPhases ?? WORKTREE_PHASE_CONCURRENCY) : 1,
+      // Within a phase, todos share the phase worktree. Keep writes sequential
+      // by default; explicitly raise WRONGSTACK_GOAL_TASK_CONCURRENCY only for
+      // a task plan whose file ownership is known not to overlap.
+      maxConcurrentTasks: resolveTaskConcurrency(),
+      stopOnFailure: true,
+    });
+
+    return execution;
+  }
+
   function activateRun(
     graph: PhaseGraph,
-    orchestrator: PhaseOrchestrator,
+    execution: GoalExecution,
     abort: AbortController,
     releaseRunLease: () => Promise<void>,
     onStartError: (error: unknown) => void,
   ): void {
+    const orchestrator = execution.orchestrator;
     let finalizing: Promise<void> | null = null;
     const finalize = (): Promise<void> => {
       if (finalizing) return finalizing;
@@ -218,12 +328,18 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
       bus.off('graph.failed', onFailed);
     };
     active = { graph, orchestrator, abort, unsubscribe, releaseRunLease };
-    const runPromise = orchestrator.start();
+    const runPromise = execution.start();
     active.runPromise = runPromise;
-    void runPromise.catch((err) => {
-      onStartError(err);
-      void finalize();
-    });
+    void runPromise.then(
+      () => {
+        if (execution.stopReason) log(execution.stopReason);
+        void finalize();
+      },
+      (err) => {
+        onStartError(err);
+        void finalize();
+      },
+    );
   }
 
   return {
@@ -263,7 +379,7 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
         planningGraph.sessionId = ownerSessionId;
         transitionGoalRun(planningGraph, 'planning', refused);
         planningGraph.leaseScope = isolated ? 'goal' : 'project';
-        await persist(planningGraph);
+        await persistence.save(planningGraph);
         // Stable per-run worker identities, so the board can show "who is on what".
         const usedNicknames = new Set<string>();
 
@@ -309,6 +425,7 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
         }).build();
         graph.sessionId = ownerSessionId;
         graph.id = goalId;
+        graph.revision = planningGraph.revision;
         transitionGoalRun(graph, 'running', refused);
         graph.leaseScope = isolated ? 'goal' : 'project';
         planningGraph = graph;
@@ -316,7 +433,7 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
         const runRoot = isolated
           ? await prepareGoalWorkspace(deps.projectRoot, graph, deps.events)
           : deps.projectRoot;
-        await persist(graph);
+        await persistence.save(graph);
 
         // Per-phase git-worktree isolation. When enabled and inside a git repo,
         // each phase runs in its own worktree+branch so parallelizable phases
@@ -361,90 +478,16 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
         const resolveEnabled = !!worktrees && process.env['WRONGSTACK_GOAL_RESOLVE'] !== '0';
 
         // 3) RUN (background)
-        const orchestrator = new PhaseOrchestrator({
+        const execution = buildExecution(
           graph,
-          ctx: {
-            executeTask: async (task, phaseId, env, signal) => {
-              const phase = graph.phases.get(phaseId);
-              const phaseName = phase?.name ?? phaseId;
-              // Give the task a human worker identity (reuse a manual assignment if
-              // one exists) and reflect it onto the node so the board shows who is
-              // running it — both via the periodic state and a live taskAssigned event.
-              let agentName = task.assignee;
-              if (!agentName) {
-                const nick = assignNickname('executor', usedNicknames);
-                usedNicknames.add(nick.key);
-                agentName = nick.display.replace(/\s*\([^)]*\)\s*$/, '');
-                active?.orchestrator.setTaskAssignee(task.id, undefined, agentName);
-              }
-              return runOnce(
-                buildTaskPrompt(task, phaseName, goal),
-                `goal-${agentName}`.slice(0, 48),
-                signal ? AbortSignal.any([abort.signal, signal]) : abort.signal,
-                env?.cwd ?? runRoot,
-              );
-            },
-            verifyPhase: verifyEnabled
-              ? async (_phase, env) => runVerify(env?.cwd ?? runRoot)
-              : undefined,
-            verifyGoal: verifyEnabled ? async () => runVerify(runRoot) : undefined,
-            repairPhase: verifyEnabled
-              ? async (phase, failure, attempt, env) => {
-                  log(`🔧 Repairing "${phase.name}" (attempt ${attempt}) after verify failure…`);
-                  await runOnce(
-                    buildRepairPrompt(phase.name, failure, goal, attempt),
-                    `goal-repair-${phase.name}`.slice(0, 48),
-                    abort.signal,
-                    env?.cwd ?? runRoot,
-                  );
-                }
-              : undefined,
-            resolveConflict: resolveEnabled
-              ? async (_phase, info) => {
-                  log(`🔀 Resolving merge conflict in ${info.conflictFiles.length} file(s)…`);
-                  try {
-                    await runOnce(
-                      buildConflictPrompt(info.conflictFiles, goal),
-                      'goal-conflict',
-                      abort.signal,
-                      info.cwd,
-                    );
-                    return true;
-                  } catch {
-                    return false;
-                  }
-                }
-              : undefined,
-            sessionId: graph.sessionId,
-            brain: deps.brain,
-            onTaskUpdate: () => {
-              void persist(graph);
-            },
-            onPhaseComplete: (phase) => {
-              log(`✅ Phase completed: ${phase.name}`);
-              void persist(graph);
-            },
-            onPhaseFail: (phase, error) => {
-              log(`❌ Phase failed: ${phase.name} — ${error.message}`);
-              void persist(graph);
-            },
-          },
-          events: deps.events,
+          runRoot,
           worktrees,
-          autonomous: true,
-          // With isolation, parallelizable phases run concurrently; without it,
-          // stay strictly sequential to protect the shared working tree.
-          maxConcurrentPhases: worktrees
-            ? (deps.maxConcurrentPhases ?? WORKTREE_PHASE_CONCURRENCY)
-            : 1,
-          // Within a phase, todos share the phase worktree. Keep writes sequential
-          // by default; explicitly raise WRONGSTACK_GOAL_TASK_CONCURRENCY only for
-          // a task plan whose file ownership is known not to overlap.
-          maxConcurrentTasks: resolveTaskConcurrency(),
-          stopOnFailure: true,
-        });
-
-        activateRun(graph, orchestrator, abort, releaseRunLease, (err) => {
+          abort,
+          verifyEnabled,
+          resolveEnabled,
+          usedNicknames,
+        );
+        activateRun(graph, execution, abort, releaseRunLease, (err) => {
           log(`💥 Goal aborted: ${err instanceof Error ? err.message : String(err)}`);
         });
         releaseRunLease = undefined;
@@ -505,6 +548,8 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
             ? await store.acquireGoalRunLease(graph.id, ownerId)
             : await store.acquireRunLease(ownerId),
         );
+        graph = await claimedGoalGraph(store, graph);
+        graph.sessionId ??= deps.getSessionId?.();
         if (abort.signal.aborted) return { ok: false, error: 'Goal resume was stopped.' };
         const runRoot = graph.workspace
           ? await prepareGoalWorkspace(deps.projectRoot, graph, deps.events)
@@ -527,8 +572,10 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
         }
         await prepareGoalGraphForResume(graph, worktrees);
         if (abort.signal.aborted) return { ok: false, error: 'Goal resume was stopped.' };
+        if (graph.budget?.maxTokens && deps.getConfig().provider === 'acp')
+          throw new Error('ACP cannot meter this Goal token budget.');
         transitionGoalRun(graph, 'running', refused);
-        await persist(graph);
+        await persistence.save(graph);
         // `/goal stop` may land during that save; activating anyway ran the
         // tasks the user just stopped (the start path re-checks here too).
         if (abort.signal.aborted) {
@@ -538,89 +585,16 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
         }
         const verifyEnabled = graph.verifyTasks ?? process.env['WRONGSTACK_GOAL_VERIFY'] !== '0';
         const resolveEnabled = !!worktrees && process.env['WRONGSTACK_GOAL_RESOLVE'] !== '0';
-        const orchestrator = new PhaseOrchestrator({
+        const execution = buildExecution(
           graph,
-          ctx: {
-            executeTask: async (task, phaseId, env, signal) => {
-              const phase = graph.phases.get(phaseId);
-              const phaseName = phase?.name ?? phaseId;
-              let agentName = task.assignee;
-              if (!agentName) {
-                const nick = assignNickname('executor', usedNicknames);
-                usedNicknames.add(nick.key);
-                agentName = nick.display.replace(/\s*\([^)]*\)\s*$/, '');
-                active?.orchestrator.setTaskAssignee(task.id, undefined, agentName);
-              }
-              return runOnce(
-                buildTaskPrompt(task, phaseName, title),
-                'goal-' + agentName.slice(0, 48),
-                signal ? AbortSignal.any([abort.signal, signal]) : abort.signal,
-                env?.cwd ?? runRoot,
-              );
-            },
-            verifyPhase: verifyEnabled
-              ? async (_phase, env) => runVerify(env?.cwd ?? runRoot)
-              : undefined,
-            verifyGoal: verifyEnabled ? async () => runVerify(runRoot) : undefined,
-            repairPhase: verifyEnabled
-              ? async (phase, failure, attempt, env) => {
-                  log(
-                    '🔧 Repairing ' +
-                      phase.name +
-                      ' (attempt ' +
-                      attempt +
-                      ') after verify failure...',
-                  );
-                  await runOnce(
-                    buildRepairPrompt(phase.name, failure, title, attempt),
-                    'goal-repair-' + phase.name.slice(0, 48),
-                    abort.signal,
-                    env?.cwd ?? runRoot,
-                  );
-                }
-              : undefined,
-            resolveConflict: resolveEnabled
-              ? async (_phase, info) => {
-                  log(
-                    '🔀 Resolving merge conflict in ' + info.conflictFiles.length + ' file(s)...',
-                  );
-                  try {
-                    await runOnce(
-                      buildConflictPrompt(info.conflictFiles, title),
-                      'goal-conflict',
-                      abort.signal,
-                      info.cwd,
-                    );
-                    return true;
-                  } catch {
-                    return false;
-                  }
-                }
-              : undefined,
-            sessionId: graph.sessionId,
-            brain: deps.brain,
-            onTaskUpdate: () => {
-              void persist(graph);
-            },
-            onPhaseComplete: (phase) => {
-              log('✅ Phase completed: ' + phase.name);
-              void persist(graph);
-            },
-            onPhaseFail: (phase, error) => {
-              log('❌ Phase failed: ' + phase.name + ' - ' + error.message);
-              void persist(graph);
-            },
-          },
-          events: deps.events,
+          runRoot,
           worktrees,
-          autonomous: true,
-          maxConcurrentPhases: worktrees
-            ? (deps.maxConcurrentPhases ?? WORKTREE_PHASE_CONCURRENCY)
-            : 1,
-          maxConcurrentTasks: resolveTaskConcurrency(),
-          stopOnFailure: true,
-        });
-        activateRun(graph, orchestrator, abort, releaseRunLease, (err) => {
+          abort,
+          verifyEnabled,
+          resolveEnabled,
+          usedNicknames,
+        );
+        activateRun(graph, execution, abort, releaseRunLease, (err) => {
           log('❌ Goal orchestrator error: ' + (err instanceof Error ? err.message : String(err)));
         });
         releaseRunLease = undefined;

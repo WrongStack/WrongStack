@@ -12,6 +12,12 @@ function acceptsGoal(payload: Record<string, unknown>): boolean {
   // run controls) carry no routing key; they must reach the UI even when a
   // goal is selected.
   if (typeof payload.goalId !== 'string' && typeof payload.graphId !== 'string') return true;
+  if (
+    typeof payload.goalId === 'string' &&
+    typeof payload.graphId === 'string' &&
+    payload.goalId !== payload.graphId
+  )
+    return false;
   const selected = useGoalCatalogStore.getState().selectedGoalId;
   return selected
     ? payload.goalId === selected || payload.graphId === selected
@@ -55,6 +61,8 @@ function parseGoalProgress(value: unknown) {
 
 export function handleGoalState(msg: WSServerMessage) {
   const p = msg.payload as Record<string, unknown>;
+  if (p.selected === true && typeof p.goalId === 'string' && p.goalId === p.graphId)
+    useGoalCatalogStore.getState().selectGoal(p.goalId);
   if (!acceptsGoal(p)) return;
   const phases = Array.isArray(p.phases) ? (p.phases as PhaseItem[]) : undefined;
   const explicitStatus =

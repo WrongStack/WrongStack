@@ -28,6 +28,23 @@ async function stoppedBeforeFinalGate() {
   return graph;
 }
 
+it('reopens manual pending work and refuses to replace an active worker', async () => {
+  const graph = await stoppedBeforeFinalGate();
+  const phase = [...graph.phases.values()][0]!;
+  const task = [...phase.taskGraph.nodes.values()][0]!;
+  graph.runState = 'completed';
+  graph.completedAt = 1;
+  graph.finalVerification = { status: 'passed', checkedAt: 1 };
+  const editor = new PhaseOrchestrator({ graph, ctx: { executeTask: vi.fn() } });
+  expect(editor.changeTaskStatus(task.id, 'pending')).toBe(true);
+  expect(graph.finalVerification).toBeUndefined();
+  expect(graph.completedAt).toBeUndefined();
+  expect(phase.status).toBe('pending');
+  task.status = 'in_progress';
+  expect(editor.changeTaskStatus(task.id, 'completed')).toBe(false);
+  expect(task.status).toBe('in_progress');
+});
+
 it('resumes only the final gate after stop without rerunning completed work', async () => {
   const graph = await stoppedBeforeFinalGate();
   await prepareGoalGraphForResume(graph);

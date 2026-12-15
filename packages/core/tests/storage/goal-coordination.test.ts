@@ -274,6 +274,47 @@ describe('goal coordination', () => {
     expect(result?.goal.goalState).toBe('active');
   });
 
+  it('ignores a stale iteration even when the replacement has the same title', async () => {
+    const projectRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'goal-replace-'));
+    roots.push(projectRoot);
+    const goalPath = goalFilePath(projectRoot);
+    await fs.mkdir(path.dirname(goalPath), { recursive: true });
+    const expectedMission = { ...emptyGoal('Ship'), missionId: 'old', deliverables: ['Task'] };
+    const replacement = { ...expectedMission, missionId: 'new' };
+    await saveGoal(goalPath, replacement);
+    const result = await coordinateGoalIteration({
+      goalPath,
+      projectRoot,
+      sessionId: 'test',
+      expectedMission,
+      finalText: '[DONE: 1]',
+    });
+    expect(result).toBeNull();
+    expect(await loadGoal(goalPath)).toMatchObject(replacement);
+  });
+
+  it('does not resurrect a mission cleared while Brain was deciding', async () => {
+    const projectRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'goal-clear-'));
+    roots.push(projectRoot);
+    const goalPath = goalFilePath(projectRoot);
+    await fs.mkdir(path.dirname(goalPath), { recursive: true });
+    await saveGoal(goalPath, { ...emptyGoal('Ship feature'), deliverables: ['Task 1'] });
+    const brain: BrainArbiter = {
+      decide: async () => {
+        await fs.unlink(goalPath);
+        return { type: 'answer', optionId: 'goal_reached', text: 'Complete' };
+      },
+    };
+    await coordinateGoalIteration({
+      sessionId: 'test',
+      projectRoot,
+      goalPath,
+      finalText: '[DONE: 1]',
+      brain,
+    });
+    expect(await loadGoal(goalPath)).toBeNull();
+  });
+
   it('preserves concurrent updateGoal writes during coordinateGoalIteration Brain await (F965)', async () => {
     const projectRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-goal-race-'));
     roots.push(projectRoot);

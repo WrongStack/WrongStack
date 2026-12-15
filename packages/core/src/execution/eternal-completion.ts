@@ -1,13 +1,8 @@
-import {
-  appendJournal,
-  type GoalFile,
-  type JournalEntry,
-  saveGoal,
-} from '../storage/goal-store.js';
+import { type GoalFile, type JournalEntry, updateGoal } from '../storage/goal-store.js';
 import { formatDecisionSummary } from './autonomy-brain.js';
 
 export interface EternalCompletionHost {
-  loadGoal: () => Promise<import('../storage/goal-store.js').GoalFile | null>;
+  mission?: GoalFile | undefined;
   goalPath: string;
   opts: import('./eternal-autonomy-types.js').EternalAutonomyOptions;
   appendIterationEntry: (
@@ -16,67 +11,44 @@ export interface EternalCompletionHost {
   consecutiveBrainstormDone: number;
 }
 
-/** End a journal-field cut on a code-point boundary (never emit half a surrogate pair). */
-function clipJournalText(value: string, max: number): string {
-  if (value.length <= max) return value;
-  let end = max;
-  const last = value.charCodeAt(end - 1);
-  if (last >= 0xd800 && last <= 0xdbff) end -= 1;
-  return value.slice(0, end);
+// Completion removes the active file. Compare and remove under one lock, never
+// reload the current mission and apply an older iteration's verdict to it.
+async function finishMission(host: EternalCompletionHost): Promise<void> {
+  const expected = host.mission;
+  if (!expected) return;
+  let removed = false;
+  await updateGoal(
+    host.goalPath,
+    (current) => {
+      if (
+        !current ||
+        current.missionId !== expected.missionId ||
+        current.setAt !== expected.setAt ||
+        current.goalState === 'paused'
+      )
+        return current;
+      removed = true;
+      return null;
+    },
+    host.opts.events,
+  );
+  if (removed) host.opts.onEternalStop?.();
 }
-
 export async function markGoalCompleted(
   this: EternalCompletionHost,
-  action: { source: JournalEntry['source']; task: string; directive: string },
-  note: string,
+  _action: { source: JournalEntry['source']; task: string; directive: string },
+  _note: string,
 ): Promise<void> {
-  const current = await this.loadGoal();
-  if (!current) return;
-  if (current.goalState === 'completed') return;
-  const withFlag: GoalFile = { ...current, goalState: 'completed' };
-  const withEntry = appendJournal(withFlag, {
-    source: action.source,
-    task: clipJournalText(`MISSION COMPLETE — ${action.task}`, 240),
-    status: 'success',
-    note: clipJournalText(note, 240),
-  });
-  await saveGoal(this.goalPath, withEntry, this.opts.events);
-  // Remove the goal file so it doesn't persist as stale state.
-  // A completed goal should be gone — the user creates a new one
-  // with `/goal set` when they want to work on something else.
-  try {
-    const { unlink } = await import('node:fs/promises');
-    await unlink(this.goalPath);
-  } catch {
-    // best-effort — file may already be gone
-  }
-  // Fire stop callbacks so the REPL knows to exit eternal mode
-  // and show a goal-completion banner. Without this the engine
-  // stops internally but the REPL keeps spinning in the eternal loop.
-  this.opts.onEternalStop?.();
+  return finishMission(this);
 }
-
 export async function clearGoalManually(this: EternalCompletionHost, note: string): Promise<void> {
-  const current = await this.loadGoal();
-  if (current) {
-    const abandoned: GoalFile = { ...current, goalState: 'abandoned' };
-    await saveGoal(this.goalPath, abandoned, this.opts.events);
-  }
-  try {
-    const { unlink } = await import('node:fs/promises');
-    await unlink(this.goalPath);
-  } catch {
-    // best-effort — file may already be gone
-  }
-  this.opts.onEternalStop?.();
-  // Best-effort journal write — a Windows EPERM/ENOENT on the goal file
-  // during /goal clear must not surface as an unhandled rejection.
-  void this.appendIterationEntry({
+  await finishMission(this);
+  await this.appendIterationEntry({
     source: 'manual',
     task: 'goal cleared',
     status: 'success',
-    note: clipJournalText(note, 240),
-  }).catch(() => {});
+    note: note.slice(0, 240).replace(/[\uD800-\uDBFF]$/, ''),
+  });
 }
 
 export async function consultBrainForDone(

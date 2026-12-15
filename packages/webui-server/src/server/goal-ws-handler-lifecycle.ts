@@ -43,7 +43,7 @@ export function attachGoalClient(self: GoalWsHandlerInternals, ws: WebSocket): v
   // Send current state
   self.sendState(client);
   if (!self.goalId) {
-    for (const goal of self.goals.values()) goal.addClient(ws);
+    // Detailed boards are attached on selection; the root only streams the catalog.
     if (!self.catalogTimer) {
       self.catalogTimer = setInterval(() => {
         // Only news goes out on the timer; an identical catalog every two seconds was noise

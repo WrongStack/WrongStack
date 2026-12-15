@@ -7,6 +7,7 @@ import { toErrorMessage } from '@wrongstack/core/utils';
 import type { WorktreeHandle, WorktreeManager } from '@wrongstack/worktree';
 import {
   addPhaseTask,
+  changePhaseTaskStatus,
   findPhaseOfTaskInGraph,
   movePhaseTask,
   requeuePhaseTask,
@@ -290,6 +291,8 @@ export class PhaseOrchestrator {
     if (verdict.ok) {
       this.graph.finalVerification = {
         status: 'passed',
+        ...(this.graph.workspace ? { cwd: this.graph.workspace.dir } : {}),
+        ...(this.graph.revision !== undefined ? { revision: this.graph.revision } : {}),
         checkedAt,
         ...(verdict.skipped ? { skipped: true } : {}),
       };
@@ -666,6 +669,10 @@ export class PhaseOrchestrator {
    */
   requeueTask(taskId: string): boolean {
     return requeuePhaseTask(this.boardMutationContext(), taskId);
+  }
+
+  changeTaskStatus(taskId: string, status: TaskNode['status']): boolean {
+    return changePhaseTaskStatus(this.boardMutationContext(), taskId, status);
   }
 
   private boardMutationContext() {

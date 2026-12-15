@@ -223,11 +223,20 @@ export async function assessGoal(
     const assessor = new GoalAssessor({
       goal,
       runOnce: async (prompt: string) => {
-        const result = (await host.agent.run(prompt, { signal })) as {
-          status: string;
-          finalText?: string | undefined;
-        };
-        return result.status === 'done' ? (result.finalText ?? '') : '';
+        const worker = await host.taskAgentFactory?.({
+          name: 'goal-assessor',
+          role: 'planner',
+          cwd: host.projectRoot,
+          allowedCapabilities: ['fs.read'],
+          skillNames: [],
+        });
+        try {
+          signal.throwIfAborted();
+          const result = await (worker?.agent ?? host.agent).run(prompt, { signal });
+          return result.status === 'done' ? (result.finalText ?? '') : '';
+        } finally {
+          await worker?.dispose?.();
+        }
       },
     });
     const result = await assessor.assess();

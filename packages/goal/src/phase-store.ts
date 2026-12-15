@@ -35,6 +35,10 @@ export class GoalRunLeaseBusyError extends Error {
 }
 
 interface SerializedPhaseGraph {
+  revision?: number | undefined;
+  integrationCommits?: string[] | undefined;
+  sourceBoardId?: string | undefined;
+
   /** Schema version for forward-compatibility. Missing/0 means pre-v1. */
   version: number;
   id: string;
@@ -243,12 +247,37 @@ export class PhaseStore {
     throw new GoalRunLeaseBusyError();
   }
 
+  private async restoreLegacy(graph: PhaseGraph): Promise<void> {
+    const file = this.getFilePath(graph.id);
+    await withFileLock(file, async () => {
+      if (await this.loadFromPath(file))
+        throw new Error('Goal was already recovered. Reload before continuing.');
+      graph.revision = 1;
+      await atomicWrite(file, JSON.stringify(this.serializeGraph(graph), null, 2), { mode: 0o600 });
+    });
+  }
+
   async save(graph: PhaseGraph): Promise<void> {
     const filePath = this.getFilePath(graph.id);
-    const serialized = JSON.stringify(this.serializeGraph(graph), null, 2);
-
+    const expected = graph.revision ?? 0;
+    if (!Number.isSafeInteger(expected) || expected < 0) throw new Error('Invalid Goal revision');
+    const serialized = JSON.stringify(
+      { ...this.serializeGraph(graph), revision: expected + 1 },
+      null,
+      2,
+    );
     await withFileLock(filePath, async () => {
+      const raw = await fsp.readFile(filePath, 'utf8').catch((err: NodeJS.ErrnoException) => {
+        if (err.code === 'ENOENT') return null;
+        throw err;
+      });
+      if (raw !== null) {
+        const previous = JSON.parse(raw);
+        if (previous.id !== graph.id || (previous.revision ?? 0) !== expected)
+          throw new Error('Goal revision conflict: reload ' + graph.id);
+      } else if (expected !== 0) throw new Error('Goal revision conflict: missing ' + graph.id);
       await atomicWrite(filePath, serialized, { mode: 0o600 });
+      graph.revision = expected + 1;
     });
   }
 
@@ -262,29 +291,7 @@ export class PhaseStore {
     });
   }
 
-  async listGoals(): Promise<GoalSummary[]> {
-    const entries = await this.list();
-    const summaries: GoalSummary[] = [];
-    for (const entry of entries) {
-      // Same per-file contract as list(): the id comes from file content and a
-      // persisted graph may lack fields, so one unusable file is skipped
-      // instead of failing the whole catalog.
-      let graph: PhaseGraph | null;
-      try {
-        graph = await this.load(entry.id);
-      } catch {
-        continue;
-      }
-      if (!graph) continue;
-      const ownerId = await this.goalRunOwner(graph);
-      try {
-        summaries.push(summarizeGoal(graph, ownerId));
-      } catch {
-        // Skip invalid files
-      }
-    }
-    return summaries;
-  }
+  private readonly cachedGraphs = new Map<string, { key: string; graph: PhaseGraph }>();
 
   async goalRunOwner(graph: PhaseGraph): Promise<string | null> {
     const isolated = graph.workspace || graph.leaseScope === 'goal';
@@ -324,7 +331,7 @@ export class PhaseStore {
       const legacy = await this.loadFromPath(legacyPath);
       if (!legacy) continue;
       try {
-        await this.save(legacy);
+        await this.restoreLegacy(legacy);
         await this.removeMigratedLegacyFile(legacyDir, legacyPath);
       } catch {
         return null;
@@ -343,43 +350,39 @@ export class PhaseStore {
   }
 
   async list(): Promise<Array<{ id: string; title: string; updatedAt: number; status: string }>> {
+    return (await this.listGoals()).map(({ id, title, updatedAt, status }) => ({
+      id,
+      title,
+      updatedAt,
+      status,
+    }));
+  }
+
+  async listGoals(): Promise<GoalSummary[]> {
     try {
       await this.migrateLegacyGraphs();
       const entries = await fsp.readdir(this.baseDir, { withFileTypes: true });
-      const graphs: Array<{ id: string; title: string; updatedAt: number; status: string }> = [];
+      const graphs: GoalSummary[] = [];
 
+      const previous = new Set(this.cachedGraphs.keys());
       for (const entry of entries) {
         if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+        const file = path.join(this.baseDir, entry.name);
         try {
-          const raw = await fsp.readFile(path.join(this.baseDir, entry.name), 'utf8');
-          const serialized = JSON.parse(raw) as SerializedPhaseGraph;
-          const done = serialized.phases.filter(
-            (phase) => phase.status === 'completed' || phase.status === 'skipped',
-          ).length;
-          const total = serialized.phases.length;
-          const failed =
-            serialized.finalVerification?.status === 'failed' ||
-            serialized.phases.some((phase) => phase.status === 'failed');
-          const running = serialized.phases.some((phase) => phase.status === 'running');
-          // Finished phases are progress, not success: only a run that reached
-          // completion (completedAt, set after final verification) is completed.
-          const completed = total > 0 && done === total && serialized.completedAt !== undefined;
-          graphs.push({
-            id: serialized.id,
-            title: serialized.title,
-            updatedAt: serialized.updatedAt,
-            status: failed
-              ? 'failed'
-              : completed
-                ? 'completed'
-                : running || done > 0
-                  ? 'in_progress'
-                  : 'pending',
-          });
+          const stat = await fsp.stat(file, { bigint: true });
+          const key = [stat.ino, stat.mtimeNs, stat.ctimeNs, stat.size].join(':');
+          const cached = this.cachedGraphs.get(file);
+          const graph = cached?.key === key ? cached.graph : await this.loadFromPath(file);
+          if (!graph) continue;
+          const summary = summarizeGoal(graph, await this.goalRunOwner(graph));
+          previous.delete(file);
+          if (this.cachedGraphs.size < 128 || cached) this.cachedGraphs.set(file, { key, graph });
+          graphs.push(summary);
         } catch {
-          // Skip invalid files
+          /* Ignore an invalid entry, not its valid siblings. */
         }
       }
+      for (const file of previous) this.cachedGraphs.delete(file);
 
       return graphs.sort((a, b) => b.updatedAt - a.updatedAt);
     } catch {
@@ -424,6 +427,7 @@ export class PhaseStore {
     try {
       const raw = await fsp.readFile(filePath, 'utf8');
       const serialized = JSON.parse(raw) as SerializedPhaseGraph;
+      if (path.basename(filePath) !== serialized.id + '.json') return null;
       return this.deserializeGraph(serialized);
     } catch {
       return null;
@@ -447,7 +451,7 @@ export class PhaseStore {
         }
         const graph = await this.loadFromPath(legacyPath);
         if (!graph) continue;
-        await this.save(graph);
+        await this.restoreLegacy(graph);
         await this.removeMigratedLegacyFile(legacyDir, legacyPath);
       }
     }
@@ -498,6 +502,9 @@ export class PhaseStore {
     return {
       version: PHASE_STORE_VERSION,
       id: graph.id,
+      revision: graph.revision,
+      integrationCommits: graph.integrationCommits,
+      sourceBoardId: graph.sourceBoardId,
       sessionId: graph.sessionId,
       runState: graph.runState,
       leaseScope: graph.leaseScope,
@@ -584,6 +591,9 @@ export class PhaseStore {
 
     return {
       id: serialized.id,
+      revision: serialized.revision,
+      integrationCommits: serialized.integrationCommits,
+      sourceBoardId: serialized.sourceBoardId,
       sessionId: serialized.sessionId,
       runState: serialized.runState,
       leaseScope: serialized.leaseScope,

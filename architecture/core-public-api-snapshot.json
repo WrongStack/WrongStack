@@ -1110,7 +1110,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime pilot candidate after R2/R3",
       "sourceFiles": 112,
-      "sourceLines": 31678
+      "sourceLines": 31679
     },
     {
       "directory": "extension",
@@ -1236,7 +1236,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "repositories over dependency-free persistence",
       "sourceFiles": 131,
-      "sourceLines": 30860
+      "sourceLines": 30864
     },
     {
       "directory": "tasking",

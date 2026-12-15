@@ -17,7 +17,7 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-async function setup(options: { tasks?: string[] } = {}) {
+async function setup(options: { tasks?: string[]; refuse?: boolean } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'kanban-run-start-'));
   roots.push(root);
   const board = await createBoard(root, { title: 'Desktop launch' });
@@ -32,8 +32,11 @@ async function setup(options: { tasks?: string[] } = {}) {
     events: {} as never,
     getProjectRoot: () => root,
     goalHandler: {
-      handleMessage: async (_ws, message) => {
-        goalMessages.push(message as never);
+      launchFromBoard: async (_ws, boardId, payload) => {
+        if (options.refuse) return { ok: false, error: 'Goal admission refused' };
+        bound.push(boardId);
+        goalMessages.push({ type: 'goal.start', payload });
+        return { ok: true, goalId: 'accepted' };
       },
     },
     kanbanRunMirror: {
@@ -62,8 +65,17 @@ describe('kanban.run.start', () => {
     expect(titles).toEqual(['Test the parser', 'Write the parser']);
     expect(h.sent.at(-1)).toEqual({
       type: 'kanban.run.start',
-      payload: { success: true, data: { engine: 'goal', boardId: h.boardId } },
+      payload: { success: true, data: { engine: 'goal', boardId: h.boardId, goalId: 'accepted' } },
     });
+  });
+
+  it('reports an admission refusal without binding the next Goal', async () => {
+    const h = await setup({ refuse: true });
+    await h.run({ boardId: h.boardId, engine: 'goal' });
+    expect(h.sent).toEqual([
+      { type: 'kanban.run.start', payload: { success: false, error: 'Goal admission refused' } },
+    ]);
+    expect(h.bound).toEqual([]);
   });
 
   it('preserves same-phase prerequisites when launching a board as a Goal', async () => {

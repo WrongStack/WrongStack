@@ -287,6 +287,7 @@ export async function updateGoal(
     const current = await loadGoal(filePath, events);
     if (current === null) await setAsideUnreadable(filePath);
     const next = fn(current);
+    if (next === current) return;
     if (next) {
       await saveGoal(filePath, next, events);
     } else {
@@ -309,7 +310,7 @@ export async function updateGoal(
           error: toErrorMessage(err),
           recoverable: true,
         });
-        // best-effort — file may not exist
+        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
       }
     }
     events?.emit('storage.write', {

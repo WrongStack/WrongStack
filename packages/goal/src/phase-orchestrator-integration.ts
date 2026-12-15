@@ -158,14 +158,25 @@ async function mergeOne(
           return resolved ?? false;
         }
       : undefined;
+    const subject = 'Goal integration ' + crypto.randomUUID();
     const mergeOpts: {
+      message: string;
       squash: true;
       resolve?: (info: { conflictFiles: string[]; cwd: string }) => Promise<boolean>;
     } = {
       squash: true,
+      message: subject,
     };
     if (resolve !== undefined) mergeOpts.resolve = resolve;
     const result = await int.worktrees.merge(handle, mergeOpts);
+    if (result.ok) {
+      // A no-op squash or intervening operator commit must not become Goal-owned.
+      const owned = await int.worktrees.baseHead?.(handle, subject);
+      if (owned) {
+        int.graph.integrationCommits ??= [];
+        int.graph.integrationCommits.push(owned);
+      }
+    }
     if (result.resolved) {
       int.emit('phase.conflictResolved', { phaseId: phase.id, name: phase.name });
     }
@@ -175,6 +186,7 @@ async function mergeOne(
       conflictFiles: result.conflictFiles,
       error: result.ok || result.conflict ? undefined : result.stderr,
     });
+    await int.ctx.onIntegration?.();
     if (!result.ok && !result.conflict) {
       // An unresolved conflict (ok:false + conflict:true) is a park-and-
       // continue outcome — handle kept needs-review, run continues — not a

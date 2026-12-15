@@ -59,7 +59,12 @@ export {
   type GoalPlannerOptions,
   type GoalPlanResult,
 } from './goal-planner.js';
-export { GoalRunPersistence, prepareGoalGraphForResume } from './goal-run-lifecycle.js';
+export { GoalExecution, type GoalUsageReporter, type GoalPricer } from './goal-execution.js';
+export {
+  claimedGoalGraph,
+  GoalRunPersistence,
+  prepareGoalGraphForResume,
+} from './goal-run-lifecycle.js';
 export {
   canTransitionGoalRun,
   type GoalRunState,

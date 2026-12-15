@@ -193,6 +193,21 @@ describe('verifyGoalProject', () => {
     expect(ruffArgs.join(' ')).toContain('check');
   });
 
+  it('does not verify a parent checkout across an isolated Git boundary', async () => {
+    const checkout = path.join(dir, 'checkout');
+    await fs.mkdir(checkout);
+    await fs.writeFile(path.join(checkout, '.git'), 'gitdir: fixture');
+    await fs.mkdir(path.join(dir, 'node_modules'));
+    await fs.writeFile(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ scripts: { typecheck: 'tsc' } }),
+    );
+    expect(await verifyGoalProject({ cwd: checkout, projectRoot: dir })).toMatchObject({
+      skipped: true,
+    });
+    expect(execFile).not.toHaveBeenCalled();
+  });
+
   it('reads and runs scripts from projectRoot when cwd is a subdirectory without package.json', async () => {
     const subDir = path.join(dir, 'src');
     await fs.mkdir(subDir, { recursive: true });

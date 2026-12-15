@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest';
 vi.mock('@wrongstack/goal', async (original) => {
   const actual = await original<typeof import('@wrongstack/goal')>();
   class Store {
+    load = vi.fn(async () => null);
     save = vi.fn(async () => {});
     acquireRunLease = vi.fn(async () => async () => {});
     acquireGoalRunLease = vi.fn(async () => async () => {});
@@ -57,5 +58,35 @@ it('resumes a goal without phase worktrees in the owned goal checkout', async ()
   expect((await host.onGoalResumeFromGraph(graph)).ok).toBe(true);
   await vi.waitFor(() => expect(host.getGoalRunner()).toBeNull());
   console.log('EXPECTED: owned goal checkout; ACTUAL:', workingDirectories);
+  const next = await new PhaseGraphBuilder({
+    title: 'Budgeted',
+    phases: [
+      {
+        name: 'Next',
+        description: '',
+        priority: 'high',
+        estimateHours: 1,
+        parallelizable: false,
+        taskTemplates: [
+          {
+            title: 'Do not execute',
+            description: '',
+            type: 'chore',
+            priority: 'high',
+            estimateHours: 1,
+          },
+        ],
+      },
+    ],
+  }).build();
+  next.worktrees = false;
+  next.verifyTasks = false;
+  next.budget = { maxTasks: 1 };
+  next.budgetUsage = { tasks: 1, elapsedMs: 0 };
+  next.runState = 'stopped';
+  expect((await host.onGoalResumeFromGraph(next)).ok).toBe(true);
+  await vi.waitFor(() => expect(host.getGoalRunner()).toBeNull());
+  expect(next.runState).toBe('stopped');
+  expect(next.runError).toContain('Budget reached');
   expect(workingDirectories).toEqual(['/owned-goal']);
 });

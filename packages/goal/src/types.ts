@@ -57,6 +57,10 @@ export interface PhaseNode {
 // ─── Phase Graph ────────────────────────────────────────────────────────────
 
 export interface PhaseGraph {
+  revision?: number | undefined;
+  integrationCommits?: string[] | undefined;
+  sourceBoardId?: string | undefined;
+
   id: string;
   /** Durable control state; phase/task status alone cannot represent a paused run. */
   runState?: 'planning' | 'running' | 'paused' | 'stopped' | 'completed' | 'failed' | undefined;
@@ -101,6 +105,8 @@ export interface PhaseGraph {
     | {
         status: 'passed' | 'failed';
         checkedAt: number;
+        cwd?: string | undefined;
+        revision?: number | undefined;
         error?: string | undefined;
         skipped?: boolean | undefined;
       }
@@ -314,6 +320,9 @@ export interface PhaseExecutionContext {
   sessionId?: string | undefined;
   /** Optional global Brain arbiter for the policy, decision, and escalation layer. */
   brain?: BrainArbiter | undefined;
+  /** Persist budget consumption before launching a budgeted task. */
+  onTaskAdmission?: (() => Promise<void>) | undefined;
+  onIntegration?: (() => Promise<void>) | undefined;
   /** Called when a phase completes. */
   onPhaseComplete?: ((phase: PhaseNode) => void) | undefined;
   /** Called when a phase fails. */

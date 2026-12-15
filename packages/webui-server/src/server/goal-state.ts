@@ -127,6 +127,8 @@ export function buildGoalState(
   return {
     title: graph.title,
     graphId: graph.id,
+    revision: graph.revision,
+    sourceBoardId: graph.sourceBoardId,
     // Full operator prompt, shown verbatim in a dedicated goal block (the
     // title is only a short derived heading). Fall back to the title for
     // legacy boards saved before the title/goal split.

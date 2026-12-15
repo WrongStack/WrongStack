@@ -4,8 +4,7 @@ import type { Context } from '@wrongstack/core/agent';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import {
   type GoalRunPersistence,
-  goalBudgetExceeded,
-  goalUsageTokens,
+  GoalExecution,
   type PhaseExecutionContext,
   type PhaseGraph,
   PhaseGraphBuilder,
@@ -202,7 +201,14 @@ export async function startGoalRun(
       verifyTasks,
       chimeraReview,
     }).build());
-  if (host.goalId && !resumeGraph) graph.id = host.goalId;
+  if (host.goalId && !resumeGraph) {
+    graph.id = host.goalId;
+    graph.revision = host.graph?.revision;
+  }
+  if (!resumeGraph && typeof payload?.sourceBoardId === 'string')
+    graph.sourceBoardId = payload.sourceBoardId;
+  const requestedBudget = parseGoalBudget(payload?.budget);
+  if (requestedBudget || !resumeGraph) graph.budget = requestedBudget;
   graph.sessionId = ownerSessionId;
   moveGoalRun(host, graph, 'running');
   graph.leaseScope = host.goalId && !resumeGraph ? 'goal' : graph.leaseScope;
@@ -282,109 +288,74 @@ export async function startGoalRun(
 
   // Budget: a resume keeps the saved one unless the request sets a new one. Usage is counted
   // before each task starts; run time accrues only while this run is active.
-  const requestedBudget = parseGoalBudget(payload?.budget);
-  if (requestedBudget || !resumeGraph) graph.budget = requestedBudget;
-  graph.budgetUsage ??= { tasks: 0, elapsedMs: 0 };
-  // The previous budget stop is history once the run continues.
-  if (graph.runError?.startsWith('Budget reached')) graph.runError = undefined;
-  const usage = graph.budgetUsage;
-  usage.tokens ??= 0;
-  // Prices resolve asynchronously; each task start waits for the ones already reported.
-  let pricing: Promise<void> = Promise.resolve();
-  const price = (
-    reported: import('@wrongstack/contracts/types').Usage,
-    source: { providerId: string; model: string },
-  ) => {
-    const priceUsage = host.priceUsage;
-    if (!priceUsage) return;
-    pricing = pricing.then(async () => {
-      const cost = await priceUsage(reported, source).catch(() => null);
-      if (cost === null) usage.unpricedResponses = (usage.unpricedResponses ?? 0) + 1;
-      else usage.costUsd = (usage.costUsd ?? 0) + cost;
-    });
-  };
-  let accruedAt = Date.now();
-  const accrue = () => {
-    const now = Date.now();
-    usage.elapsedMs += now - accruedAt;
-    accruedAt = now;
-  };
-  let budgetStop: string | undefined;
 
-  const orchestrator = new PhaseOrchestrator({
+  const execution: GoalExecution = new GoalExecution(
+    PhaseOrchestrator,
     graph,
-    ctx: {
-      executeTask: async (task, phaseId, env, signal) => {
-        accrue();
-        await pricing;
-        const exceeded = goalBudgetExceeded(graph.budget, usage);
-        if (exceeded) {
-          // stop() leaves this task pending (resumable) rather than failed.
-          budgetStop = exceeded;
-          graph.runError = exceeded;
-          orchestrator.stop();
-          throw new Error(exceeded);
-        }
-        usage.tasks += 1;
-        host.logger.info(`[Goal] [${phaseId}] Executing: ${task.title}`);
-        const taskEnv = { ...env, cwd: env?.cwd ?? runRoot };
-        const result = await host.executeTaskWithAgent(
-          task,
-          phaseId,
-          taskEnv,
-          signal,
-          (reported, source) => {
-            usage.tokens = (usage.tokens ?? 0) + goalUsageTokens(reported);
-            price(reported, source);
-          },
-        );
-        host.logger.info(`[Goal] [${phaseId}] Completed: ${task.title}`);
+    {
+      ctx: {
+        onTaskAdmission: () => host.persistence.save(graph),
+        onIntegration: () => host.persistence.save(graph),
+        executeTask: async (task, phaseId, env, signal) => {
+          host.logger.info(`[Goal] [${phaseId}] Executing: ${task.title}`);
+          const taskEnv = { ...env, cwd: env?.cwd ?? runRoot };
+          const result = await host.executeTaskWithAgent(
+            task,
+            phaseId,
+            taskEnv,
+            signal,
+            execution.report,
+          );
+          host.logger.info(`[Goal] [${phaseId}] Completed: ${task.title}`);
 
-        // This host owns one Agent. Await the review before the next task so
-        // the Agent's single-flight guard cannot race a background review.
-        if (chimeraReview) {
-          await host.runChimeraReview(task, phaseId, result, taskEnv.cwd);
-        }
+          // This host owns one Agent. Await the review before the next task so
+          // the Agent's single-flight guard cannot race a background review.
+          if (chimeraReview) {
+            await host.runChimeraReview(task, phaseId, result, taskEnv.cwd);
+          }
 
-        return result;
-      },
-      ...maybeVerify,
-      verifyGoal:
-        maybeVerify.verifyPhase && runRoot
-          ? async () => {
-              // Empty-phase graphs (e.g. an empty saved graph resumed with
-              // verifyTasks on) have no phase context to verify — restored
-              // guard, previously `Array.from(graph.phases.values()).at(-1)`.
-              if (graph.phases.size === 0) {
-                return { ok: false, output: 'Goal graph has no phase to verify.' };
+          return result;
+        },
+        ...maybeVerify,
+        verifyGoal:
+          maybeVerify.verifyPhase && runRoot
+            ? async () => {
+                // Empty-phase graphs (e.g. an empty saved graph resumed with
+                // verifyTasks on) have no phase context to verify — restored
+                // guard, previously `Array.from(graph.phases.values()).at(-1)`.
+                if (graph.phases.size === 0) {
+                  return { ok: false, output: 'Goal graph has no phase to verify.' };
+                }
+                return verifyGoalProject({ cwd: runRoot, projectRoot: host.projectRoot });
               }
-              return verifyGoalProject({ cwd: runRoot, projectRoot: host.projectRoot });
-            }
-          : undefined,
-      onTaskUpdate: () => {
-        host.persistDetached(graph);
-        host.broadcastState();
+            : undefined,
+        onTaskUpdate: () => {
+          host.persistDetached(graph);
+          host.broadcastState();
+        },
+        onPhaseComplete: (phase) => {
+          host.logger.info(`[Goal] Phase completed: ${phase.name}`);
+          host.persistDetached(graph);
+          host.broadcastState();
+        },
+        onPhaseFail: (phase, error) => {
+          host.logger.error(`[Goal] Phase failed: ${phase.name} — ${error.message}`);
+          host.persistDetached(graph);
+          host.broadcastState();
+        },
       },
-      onPhaseComplete: (phase) => {
-        host.logger.info(`[Goal] Phase completed: ${phase.name}`);
-        host.persistDetached(graph);
-        host.broadcastState();
-      },
-      onPhaseFail: (phase, error) => {
-        host.logger.error(`[Goal] Phase failed: ${phase.name} — ${error.message}`);
-        host.persistDetached(graph);
-        host.broadcastState();
-      },
+      worktrees: host.worktrees ?? undefined,
+      autonomous,
+      // Must stay 1: phase tasks run on the single shared context whose cwd we
+      // swap per phase, so parallel phases would race on context.cwd.
+      maxConcurrentPhases: 1,
+      // Sequential within a phase: each todo is a full-tool agent editing the
+      // phase worktree, so running two at once risks concurrent writes.
+      maxConcurrentTasks: 1,
     },
-    worktrees: host.worktrees ?? undefined,
-    autonomous,
-    // Must stay 1: phase tasks run on the single shared context whose cwd we
-    // swap per phase, so parallel phases would race on context.cwd.
-    maxConcurrentPhases: 1,
-    // Sequential within a phase: each todo is a full-tool agent editing the
-    // phase worktree, so running two at once risks concurrent writes.
-    maxConcurrentTasks: 1,
-  });
+    host.priceUsage,
+  );
+  const orchestrator = execution.orchestrator;
   host.orchestrator = orchestrator;
   host.runStatus = 'running';
 
@@ -395,7 +366,7 @@ export async function startGoalRun(
   host.startBroadcast();
   host.broadcastState();
 
-  const runPromise = orchestrator.start();
+  const runPromise = execution.start();
   host.runPromise = runPromise;
   /** A run its budget stopped ends `stopped` with the reason, not completed or failed. */
   const finishBudgetStop = async (reason: string) => {
@@ -413,19 +384,11 @@ export async function startGoalRun(
   };
   void runPromise
     .then(async () => {
-      // Count the run's last stretch before the ownership check: a user stop
-      // or dispose clears host.orchestrator first, then persists this graph,
-      // and the time since the last task start must reach that save.
-      accrue();
       if (host.orchestrator !== orchestrator) return;
-      if (budgetStop) return finishBudgetStop(budgetStop);
-      moveGoalRun(
-        host,
-        graph,
-        graph.failedPhaseIds.length > 0 || graph.finalVerification?.status === 'failed'
-          ? 'failed'
-          : 'completed',
-      );
+      if (execution.stopReason) return finishBudgetStop(execution.stopReason);
+      // Execution owns the verdict. A custom orchestrator may settle without emitting an event.
+      if (graph.runState === 'running' || graph.runState === 'paused')
+        moveGoalRun(host, graph, 'completed');
       let saveError: string | undefined;
       try {
         await host.persistence.save(graph);
@@ -435,10 +398,7 @@ export async function startGoalRun(
       }
       if (host.orchestrator !== orchestrator) return;
       host.stopBroadcast();
-      const failed =
-        graph.failedPhaseIds.length > 0 ||
-        graph.finalVerification?.status === 'failed' ||
-        saveError !== undefined;
+      const failed = graph.runState === 'failed' || saveError !== undefined;
       // A failed final save reports the run failed, but the graph itself did
       // complete — the lifecycle table keeps it 'completed'.
       host.runStatus = failed ? 'failed' : 'completed';
@@ -453,9 +413,8 @@ export async function startGoalRun(
       if (host.runPromise === runPromise) host.runPromise = null;
     })
     .catch(async (err: unknown) => {
-      accrue();
       if (host.orchestrator !== orchestrator) return;
-      if (budgetStop) return finishBudgetStop(budgetStop);
+      if (execution.stopReason) return finishBudgetStop(execution.stopReason);
       host.logger.error(`[Goal] Aborted: ${toErrorMessage(err)}`);
       // Flip before saving: saving first persisted the aborted run as 'running'.
       host.runStatus = 'failed';

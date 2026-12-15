@@ -1,8 +1,9 @@
-import type { PhaseGraph } from '@wrongstack/goal';
+import { type PhaseGraph, PhaseStore } from '@wrongstack/goal';
 import { describe, expect, it, vi } from 'vitest';
 import {
   type GoalWsRunControlsHost,
   handleClear,
+  handleResumeGraph,
   handleRevert,
   handleStop,
 } from '../src/server/goal-ws-run-controls.js';
@@ -49,6 +50,35 @@ function makeHost(runStatus: Status, opts: { lease?: boolean } = {}) {
   const sent = () => vi.mocked(host.broadcast).mock.calls.map(([message]) => message.type);
   return { host, graph, save, sent };
 }
+
+describe('handleResumeGraph after acquiring the lease', () => {
+  it.each(['revision', 'branch'])('refuses a changed %s and releases ownership', async (field) => {
+    const { host, graph, save } = makeHost('stopped');
+    graph.revision = 2;
+    graph.workspace = { dir: 'checkout', branch: 'goal/build', baseBranch: 'main' };
+    const latest = structuredClone(graph);
+    if (field === 'revision') latest.revision = 3;
+    else latest.workspace = { ...graph.workspace, branch: 'goal/other' };
+    const release = vi.fn(async () => undefined);
+    host.store = new PhaseStore({ baseDir: 'unused' });
+    const acquire = vi.spyOn(host.store, 'acquireGoalRunLease').mockResolvedValue(release);
+    const load = vi.spyOn(host.store, 'load').mockResolvedValue(latest);
+    host.startRun = vi.fn();
+
+    await handleResumeGraph(host, graph.id);
+
+    expect(acquire).toHaveBeenCalledBefore(load);
+    expect(host.broadcast).toHaveBeenCalledWith({
+      type: 'goal.error',
+      payload: { message: 'Goal resume failed: Goal revision conflict: reload before resuming.' },
+    });
+    expect(host.graph).toBe(graph);
+    expect(host.runStatus).toBe('stopped');
+    expect(host.startRun).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+    expect(release).toHaveBeenCalledOnce();
+  });
+});
 
 describe('handleStop on a finished Goal run', () => {
   for (const status of ['completed', 'failed'] as const) {

@@ -1,5 +1,6 @@
 import { PhaseOrchestrator, summarizeGoal } from '@wrongstack/goal';
 import type { WebSocket } from 'ws';
+import { sourceBoard } from './goal-ws-handler-internals.js';
 import { setGoalRunState } from './goal-run-state-sync.js';
 import type { GoalWSMessage, GoalWsHandlerInternals } from './goal-ws-handler-internals.js';
 
@@ -18,7 +19,7 @@ export async function dispatchGoalMessage(
       await host.handleAssess(ws, msg.payload);
       break;
     case 'goal.start':
-      await host.handleStart(msg.payload);
+      await host.handleStart({ ...msg.payload, sourceBoardId: msg[sourceBoard] });
       break;
     case 'goal.pause':
       // A finished run keeps `host.orchestrator`; the lifecycle table refuses
@@ -92,7 +93,7 @@ export async function dispatchGoalMessage(
     }
     case 'goal.moveTask': {
       const { taskId, toPhaseId } = (msg.payload ?? {}) as { taskId: string; toPhaseId: string };
-      if (boardEditor(host)?.moveTask(taskId, toPhaseId)) afterBoardEdit(host);
+      if (boardEditor(host)?.moveTask(taskId, toPhaseId)) await afterBoardEdit(host);
       break;
     }
     case 'goal.assignTask': {
@@ -101,7 +102,8 @@ export async function dispatchGoalMessage(
         agentId?: string;
         agentName?: string;
       };
-      if (boardEditor(host)?.setTaskAssignee(taskId, agentId, agentName)) afterBoardEdit(host);
+      if (boardEditor(host)?.setTaskAssignee(taskId, agentId, agentName))
+        await afterBoardEdit(host);
       break;
     }
     case 'goal.addTask': {
@@ -113,17 +115,18 @@ export async function dispatchGoalMessage(
         priority?: import('@wrongstack/contracts/types').TaskNode['priority'];
       };
       if (
-        title?.trim() &&
+        typeof title === 'string' &&
+        title.trim() &&
         boardEditor(host)?.addTask(phaseId, { title: title.trim(), description, type, priority })
       ) {
-        afterBoardEdit(host);
+        await afterBoardEdit(host);
       }
       break;
     }
     case 'goal.retryTask':
     case 'goal.runTask': {
       const { taskId } = (msg.payload ?? {}) as { taskId: string };
-      if (boardEditor(host)?.requeueTask(taskId)) afterBoardEdit(host);
+      if (boardEditor(host)?.requeueTask(taskId)) await afterBoardEdit(host);
       break;
     }
     case 'goal.save': {
@@ -157,7 +160,7 @@ function boardEditor(host: GoalWsHandlerInternals): PhaseOrchestrator | null {
     : null;
 }
 
-function afterBoardEdit(host: GoalWsHandlerInternals): void {
+async function afterBoardEdit(host: GoalWsHandlerInternals): Promise<void> {
   // Requeuing, adding or moving in pending work reopens a finished board
   // (phase pending, completedAt and the terminal run state cleared). Kept as
   // `completed`, the host hid Resume and `/goal resume` skipped it, so the
@@ -166,7 +169,7 @@ function afterBoardEdit(host: GoalWsHandlerInternals): void {
     const status = summarizeGoal(host.graph).status;
     host.runStatus = status === 'pending' || status === 'planning' ? 'stopped' : status;
   }
-  host.afterBoardMutation();
+  await host.afterBoardMutation();
 }
 
 async function handleLoad(host: GoalWsHandlerInternals, msg: GoalWSMessage): Promise<void> {
@@ -225,8 +228,9 @@ async function handleTaskStatusChange(
   status: string,
 ): Promise<void> {
   if (!host.graph) return;
-  const allowed = new Set(['pending', 'in_progress', 'blocked', 'failed', 'review', 'completed']);
-  if (!allowed.has(status)) {
+  const allowed = ['pending', 'blocked', 'failed', 'review', 'completed'] as const;
+  const target = allowed.find((value) => value === status);
+  if (!target) {
     host.broadcast({
       type: 'goal.error',
       payload: { message: `Invalid task status: ${status}` },
@@ -234,15 +238,12 @@ async function handleTaskStatusChange(
     return;
   }
 
-  for (const phase of host.graph.phases.values()) {
-    const task = phase.taskGraph.nodes.get(taskId);
-    if (task) {
-      task.status = status as import('@wrongstack/contracts/types').TaskStatus;
-      task.updatedAt = Date.now();
-      host.graph.updatedAt = Date.now();
-      await host.persistence.save(host.graph);
-      host.broadcastState();
-      return;
-    }
+  if (!boardEditor(host)?.changeTaskStatus(taskId, target)) {
+    host.broadcast({
+      type: 'goal.error',
+      payload: { controlOnly: true, message: 'Task not found or owned by a worker.' },
+    });
+    return;
   }
+  await afterBoardEdit(host);
 }

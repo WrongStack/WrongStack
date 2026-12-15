@@ -51,7 +51,7 @@ interface GoalWiring {
  * and throw the moment Goal subscribes.
  */
 export function wireGoal(events: EventBus): GoalWiring {
-  const handlers = new Map<string, (payload: unknown) => void>();
+  const subscriptions = new Set<() => void>();
 
   const onUntyped = events.on.bind(events) as never as (
     event: string,
@@ -66,22 +66,19 @@ export function wireGoal(events: EventBus): GoalWiring {
     const registrations: Array<() => void> = [];
     for (const ev of GOAL_EVENTS) {
       const h = (p: unknown) => handler(ev, p);
-      handlers.set(ev, h);
+
       onUntyped(ev, h);
       registrations.push(() => offUntyped(ev, h));
     }
-    return () => {
+    const unsubscribe = () => {
+      if (!subscriptions.delete(unsubscribe)) return;
       for (const unregister of registrations) unregister();
-      handlers.clear();
     };
+    subscriptions.add(unsubscribe);
+    return unsubscribe;
   };
-
-  const cleanup = (): void => {
-    for (const [ev, h] of handlers) {
-      offUntyped(ev, h);
-    }
-    handlers.clear();
+  const cleanup = () => {
+    for (const unsubscribe of subscriptions) unsubscribe();
   };
-
   return { subscribe, cleanup };
 }

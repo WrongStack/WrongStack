@@ -4,14 +4,7 @@ import type { SlashCommand, Usage } from '@wrongstack/contracts/types';
 import { ConfigError } from '@wrongstack/contracts/types';
 import { buildGoalPreamble } from '@wrongstack/core/execution';
 import type { GoalFile, PhaseGraph, PhaseProgress } from '@wrongstack/goal';
-import {
-  formatGoal,
-  loadGoal,
-  PhaseStore,
-  replaceGoalMission,
-  saveGoal,
-  updateGoal,
-} from '@wrongstack/goal';
+import { formatGoal, loadGoal, PhaseStore, replaceGoalMission, updateGoal } from '@wrongstack/goal';
 import type { SlashCommandContext } from './command-context.js';
 import { refineGoalWithFallback, resolveRefinerTarget } from './goal-refiner.js';
 import { buildGoalsCommand } from './goals.js';
@@ -127,7 +120,7 @@ async function runMissionCommand(
     await updateGoal(
       goalPath,
       (latest) => {
-        if (!latest || latest.goal !== current.goal) return latest;
+        if (!sameMission(latest, current)) return latest;
         updated = {
           ...latest,
           refinedGoal: refined.refinedGoal,
@@ -145,8 +138,18 @@ async function runMissionCommand(
   if (verb === 'clear') {
     const current = await loadGoal(goalPath, opts.events);
     if (!current) return { message: 'No persistent mission to clear.' };
+    let cleared = false;
+    await updateGoal(
+      goalPath,
+      (latest) => {
+        if (!sameMission(latest, current)) return latest;
+        cleared = true;
+        return null;
+      },
+      opts.events,
+    );
+    if (!cleared) return { message: 'Mission changed. Reload before clearing.' };
     opts.onEternalStop?.();
-    await fsp.unlink(goalPath).catch(() => undefined);
     return { message: 'Mission cleared and the eternal loop stopped.' };
   }
 
@@ -168,11 +171,13 @@ async function runMissionCommand(
     if (!current) return { message: `No persistent mission to ${verb}.` };
     if (verb === 'pause') {
       if (current.goalState === 'paused') return { message: 'Mission is already paused.' };
-      await saveGoal(goalPath, { ...current, goalState: 'paused' }, opts.events);
+      if (!(await changeMissionState(goalPath, current, 'paused', opts.events)))
+        return { message: 'Mission changed.' };
       return { message: 'Mission paused; the current eternal iteration may finish first.' };
     }
     if (current.goalState !== 'paused') return { message: 'Mission is not paused.' };
-    await saveGoal(goalPath, { ...current, goalState: 'active' }, opts.events);
+    if (!(await changeMissionState(goalPath, current, 'active', opts.events)))
+      return { message: 'Mission changed.' };
     return { message: 'Mission resumed.' };
   }
 
@@ -240,6 +245,33 @@ async function gatherProjectContext(projectRoot: string): Promise<string | undef
  * the orchestrator — one subagent per task — in the background. Live progress
  * is shown in the TUI PhaseMonitor.
  */
+function sameMission(latest: GoalFile | null, expected: GoalFile): latest is GoalFile {
+  return (
+    !!latest &&
+    latest.missionId === expected.missionId &&
+    latest.setAt === expected.setAt &&
+    latest.goal === expected.goal
+  );
+}
+async function changeMissionState(
+  file: string,
+  expected: GoalFile,
+  goalState: 'active' | 'paused',
+  events: SlashCommandContext['events'],
+): Promise<boolean> {
+  let changed = false;
+  await updateGoal(
+    file,
+    (latest) => {
+      if (!sameMission(latest, expected) || latest.goalState !== expected.goalState) return latest;
+      changed = true;
+      return { ...latest, goalState };
+    },
+    events,
+  );
+  return changed;
+}
+
 export function buildGoalCommand(opts: SlashCommandContext): SlashCommand {
   return {
     name: 'goal',
@@ -344,13 +376,16 @@ export function buildGoalCommand(opts: SlashCommandContext): SlashCommand {
         }
 
         case 'load': {
-          const parts = rest.join(' ').trim();
-          const resumeFlag = parts.startsWith('--resume');
-          const title = resumeFlag ? parts.replace(/^--resume\s*/, '').trim() : parts;
+          const resumeFlag = rest.includes('--resume');
+          const title = rest
+            .filter((part) => part !== '--resume')
+            .join(' ')
+            .trim();
           const graphs = await store.list();
           if (graphs.length === 0) return { message: '❌ No saved projects.' };
           const entry = title
-            ? graphs.find((g) => g.title.toLowerCase().includes(title.toLowerCase()))
+            ? (graphs.find((g) => g.id === title) ??
+              graphs.find((g) => g.title.toLowerCase().includes(title.toLowerCase())))
             : graphs[0];
           if (!entry) return { message: `❌ No saved project matching "${title}".` };
           const graph = await store.load(entry.id);

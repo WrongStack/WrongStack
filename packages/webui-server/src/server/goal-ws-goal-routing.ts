@@ -1,4 +1,5 @@
 import { toErrorMessage } from '@wrongstack/core/utils';
+import { sendGoalFrame } from './goal-ws-handler-broadcast.js';
 import { summarizeGoal } from '@wrongstack/goal';
 import type { WebSocket } from 'ws';
 import type { GoalWSMessage, GoalWsHandlerInternals } from './goal-ws-handler-internals.js';
@@ -17,11 +18,37 @@ export async function routeToSelectedGoal(
   msg: GoalWSMessage,
   createGoal: (goalId: string) => GoalWsHandlerInternals,
 ): Promise<boolean> {
+  for (const key of ['goalId', 'graphId'] as const) {
+    const value = msg.payload?.[key];
+    if (value !== undefined && (typeof value !== 'string' || !value.trim()))
+      throw new Error('Invalid Goal id.');
+  }
   const requestedId = typeof msg.payload?.goalId === 'string' ? msg.payload.goalId : undefined;
-  const selectedId = requestedId ?? host.selections.get(ws);
+  const graphId = typeof msg.payload?.graphId === 'string' ? msg.payload.graphId : undefined;
+  if (requestedId && graphId && requestedId !== graphId) throw new Error('Conflicting Goal ids.');
+  let selectedId = requestedId ?? graphId;
+  if (msg.type === 'goal.load' && !selectedId) {
+    const query = typeof msg.payload?.query === 'string' ? msg.payload.query.trim() : '';
+    const entries = await host.store.list();
+    selectedId = (
+      entries.find((g) => g.id === query) ??
+      entries.find((g) => g.title.toLowerCase().includes(query.toLowerCase()))
+    )?.id;
+    if (!selectedId) {
+      host.broadcast({
+        type: 'goal.error',
+        payload: { message: query ? 'No saved Goal matches ' + query + '.' : 'No saved Goals.' },
+      });
+      return true;
+    }
+  }
+  selectedId ??= msg.type === 'goal.start' ? undefined : host.selections.get(ws);
+  if (msg.type === 'goal.load' && selectedId)
+    msg = { ...msg, payload: { ...msg.payload, graphId: selectedId } };
   if (!selectedId || msg.type === 'goal.assess') return false;
   if (!/^[a-zA-Z0-9_-]{1,200}$/.test(selectedId)) throw new Error('Invalid Goal id.');
-  let goal = host.goals.get(selectedId);
+  const targetId = selectedId;
+  let goal = host.goals.get(targetId);
   let requestGeneration = goal?.stopGeneration ?? 0;
   if (!goal) {
     if (host.goals.size >= 64) {
@@ -43,34 +70,37 @@ export async function routeToSelectedGoal(
     goal = createGoal(selectedId);
     host.goals.set(selectedId, goal);
     requestGeneration = goal.stopGeneration;
-    for (const client of host.clients) goal.addClient(client.ws);
     if (msg.type !== 'goal.start') {
       // An unloadable id must not stay registered: a graph-less entry counts
       // as a live Goal in the concurrency guard above.
       const graph = await host.store.load(selectedId).catch((err: unknown) => {
-        host.goals.delete(selectedId);
+        host.goals.delete(targetId);
         goal?.dispose();
         throw err;
       });
       if (!graph) {
-        host.goals.delete(selectedId);
+        host.goals.delete(targetId);
         goal.dispose();
-        throw new Error(`Goal not found: ${selectedId}`);
+        if (msg.type === 'goal.load') {
+          host.broadcast({
+            type: 'goal.error',
+            payload: { message: 'Graph not found: ' + targetId },
+          });
+          return true;
+        }
+        throw new Error('Goal not found: ' + targetId);
       }
       goal.graph = graph;
-      goal.runStatus = graph.completedAt
-        ? 'completed'
-        : graph.runState === 'failed'
-          ? 'failed'
-          : 'stopped';
+      const status = summarizeGoal(graph).status;
+      goal.runStatus = status === 'planning' || status === 'pending' ? 'stopped' : status;
     } else if (
       await host.store.load(selectedId).catch((err: unknown) => {
-        host.goals.delete(selectedId);
+        host.goals.delete(targetId);
         goal?.dispose();
         throw err;
       })
     ) {
-      host.goals.delete(selectedId);
+      host.goals.delete(targetId);
       goal.dispose();
       throw new Error('This Goal id already exists. Resume it or start a new id.');
     }
@@ -79,7 +109,24 @@ export async function routeToSelectedGoal(
     goal.broadcast({ type: 'goal.stopped', payload: {} });
     return true;
   }
+  const previous = host.selections.get(ws);
+  if (previous && previous !== selectedId) {
+    const old = host.goals.get(previous);
+    if (old)
+      for (const client of old.clients)
+        if (client.ws === ws) {
+          client.cleanup();
+          old.clients.delete(client);
+        }
+  }
   host.selections.set(ws, selectedId);
+  const requester = [...host.clients].find((client) => client.ws === ws);
+  if (msg.type === 'goal.load' && requester)
+    sendGoalFrame(selectedId, requester, {
+      type: 'goal.state',
+      payload: { ...goal.buildState(), selected: true },
+    });
+  goal.addClient(ws);
   if (msg.type === 'goal.start' && goal.graph) {
     goal.broadcast({
       type: 'goal.error',
@@ -119,7 +166,44 @@ export async function routeToSelectedGoal(
       return true;
     }
   }
-  await goal.handleMessage(ws, msg);
+  // Resolve load+resume into one admission, without a second asynchronous load in dispatch.
+  if (msg.type === 'goal.load' && msg.payload?.resume === true)
+    msg = { ...msg, type: 'goal.resume' };
+  const starting = msg.type === 'goal.resume';
+  if (starting && !goal.runPromise && !goal.startInFlight) {
+    const live = [...host.goals.values()].filter(
+      (entry) => entry.startInFlight || entry.runPromise || !entry.graph,
+    );
+    if (live.length >= 8) throw new Error('Eight Goals are already active in this server.');
+    if (!host.taskAgentFactory && live.length)
+      throw new Error('Concurrent Goals require isolated worker agents.');
+  }
+  const edit = [
+    'goal.save',
+    'goal.taskStatus',
+    'goal.addTask',
+    'goal.assignTask',
+    'goal.moveTask',
+    'goal.retryTask',
+    'goal.runTask',
+  ].includes(msg.type);
+  if (edit && goal.graph && !goal.releaseRunLease) {
+    const owner = 'edit:' + process.pid + ':' + targetId;
+    const release = goal.graph.workspace
+      ? await host.store.acquireGoalRunLease(targetId, owner)
+      : await host.store.acquireRunLease(owner);
+    try {
+      const fresh = await host.store.load(targetId);
+      if (!fresh || fresh.revision !== goal.graph.revision)
+        throw new Error('Goal revision conflict: reload before editing.');
+      goal.graph = fresh;
+      goal.orchestrator = null;
+      await goal.handleMessage(ws, msg);
+      await goal.persistence.drain();
+    } finally {
+      await release();
+    }
+  } else await goal.handleMessage(ws, msg);
   // A Goal left without a board — a start that never built one (lease busy,
   // stopped while acquiring it) or a goal.clear / successful goal.revert —
   // would stay registered as a graph-less entry, which the guard above counts
@@ -130,7 +214,7 @@ export async function routeToSelectedGoal(
     !goal.runPromise &&
     host.goals.get(selectedId) === goal
   ) {
-    host.goals.delete(selectedId);
+    host.goals.delete(targetId);
     goal.dispose();
   }
   await host.broadcastCatalog();
@@ -159,7 +243,6 @@ export async function broadcastGoalCatalog(
   if (host.disposed || host.catalogInFlight) return;
   host.catalogInFlight = true;
   try {
-    const graphs = await host.store.list();
     const goals = await host.store.listGoals();
     if (host.disposed) return;
     for (const [id, handler] of host.goals) {
@@ -172,7 +255,10 @@ export async function broadcastGoalCatalog(
       if (index >= 0) goals[index] = summary;
       else goals.unshift(summary);
     }
-    const payload = { graphs, goals };
+    const payload = {
+      graphs: goals.map(({ id, title, updatedAt, status }) => ({ id, title, updatedAt, status })),
+      goals,
+    };
     const key = JSON.stringify(payload);
     const now = Date.now();
     const last = lastCatalog.get(host);

@@ -20,6 +20,14 @@ Use `/goal status <id>` for related inspection and the owning terminal for
 mutations. WebUI **My Goals** projects the same catalog; observing another
 terminal's live run does not transfer control or ownership.
 
+For example, if two runs share a title, copy the full ID from `/goals` and
+inspect `/goals <goal-id>` before using `/goal load <goal-id> --resume` in the
+CLI. A row with all tasks done can still have an outstanding final check.
+
+The catalog reuses unchanged saved graphs but checks ownership again. A row
+is a snapshot, not a reservation. If a revision conflict occurs, reload and
+inspect the latest run before retrying. Do not edit the saved JSON to take over.
+
 Source: [`goals.ts`](../../packages/cli/src/slash-commands/goals.ts).
 See [goal controls](goal.md) and
 [project goal ownership](../architecture/project-goals.md).

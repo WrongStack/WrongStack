@@ -11,7 +11,7 @@ import type {
 import type { Agent } from '@wrongstack/core/agent';
 import { compactionReportStillCurrent } from '@wrongstack/core/execution';
 import type { GoalFile, JournalEntry } from '@wrongstack/core/storage';
-import { appendJournal, goalFilePath, loadGoal, saveGoal } from '@wrongstack/core/storage';
+import { appendJournal, goalFilePath, loadGoal, updateGoal } from '@wrongstack/core/storage';
 import { expectDefined, sleep, toErrorMessage } from '@wrongstack/core/utils';
 import { gitIsolationEnv } from '@wrongstack/primitives';
 import type { AgentFactory } from './agent-subagent-runner.js';
@@ -109,6 +109,30 @@ export class ParallelEternalEngine {
   private iterations = 0;
   private consecutiveFailures = 0;
   private readonly goalPath: string;
+  private mission: GoalFile | undefined;
+
+  private async updateMission(
+    change: (goal: GoalFile) => GoalFile | null,
+  ): Promise<GoalFile | null> {
+    const expected = this.mission;
+    if (!expected) return null;
+    let saved: GoalFile | null = null;
+    await updateGoal(
+      this.goalPath,
+      (current) => {
+        if (
+          !current ||
+          current.missionId !== expected.missionId ||
+          current.setAt !== expected.setAt
+        )
+          return current;
+        saved = change(current);
+        return saved;
+      },
+      this.opts.events,
+    );
+    return saved;
+  }
   private readonly slots: number;
   private readonly timeoutMs: number;
   private readonly noTaskCoolDownMs: number;
@@ -189,6 +213,7 @@ export class ParallelEternalEngine {
 
   async prime(): Promise<void> {
     this.stopRequested = false;
+    this.mission = undefined;
     this.state = 'running';
     await this.persistState('running');
   }
@@ -244,6 +269,15 @@ export class ParallelEternalEngine {
     this.iterations++;
 
     const goal = await this.loadGoal();
+    if (
+      goal &&
+      this.mission &&
+      (goal.missionId !== this.mission.missionId || goal.setAt !== this.mission.setAt)
+    ) {
+      this.stopRequested = true;
+      return false;
+    }
+    if (goal) this.mission = goal;
     if (!goal) {
       this.halt();
       emit({ phase: 'stopped' });
@@ -656,10 +690,8 @@ export class ParallelEternalEngine {
   // -------------------------------------------------------------------------
 
   private async appendIterationEntry(entry: Omit<JournalEntry, 'iteration' | 'at'>): Promise<void> {
-    const current = await this.loadGoal();
-    if (!current) return;
-    const updated = appendJournal(current, entry);
-    await saveGoal(this.goalPath, updated, this.opts.events);
+    const updated = await this.updateMission((current) => appendJournal(current, entry));
+    if (!updated) return;
     const entryWithMeta: JournalEntry = {
       at: (this.opts.now?.() ?? new Date()).toISOString(),
       iteration: updated.iterations,
@@ -673,9 +705,12 @@ export class ParallelEternalEngine {
   }
 
   private async persistState(state: GoalFile['engineState']): Promise<void> {
-    const current = await this.loadGoal();
-    if (!current) return;
-    if (current.engineState === state) return;
-    await saveGoal(this.goalPath, { ...current, engineState: state }, this.opts.events);
+    if (!this.mission && state === 'running') {
+      const current = await this.loadGoal();
+      if (current) this.mission = current;
+    }
+    await this.updateMission((current) =>
+      current.engineState === state ? current : { ...current, engineState: state },
+    );
   }
 }

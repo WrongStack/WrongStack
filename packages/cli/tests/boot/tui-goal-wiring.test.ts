@@ -88,6 +88,18 @@ describe('wireGoal', () => {
     expect(events.off.mock.calls.length).toBe(events.on.mock.calls.length);
   });
 
+  it('keeps independent TUI Goal subscriptions until their own teardown', () => {
+    const events = createEventBusMock();
+    const wiring = wireGoal(events as never);
+    const first = wiring.subscribe(vi.fn());
+    const second = wiring.subscribe(vi.fn());
+    first();
+    first();
+    wiring.cleanup();
+    second();
+    expect(events.off.mock.calls.length).toBe(events.on.mock.calls.length);
+  });
+
   it('cleanup is safe to call multiple times', () => {
     const events = createEventBusMock();
     const wiring = wireGoal(events as never);

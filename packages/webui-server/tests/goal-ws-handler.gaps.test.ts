@@ -33,11 +33,12 @@ vi.mock('@wrongstack/goal', async (importOriginal) => {
   class PhaseStore {
     saved: unknown[] = [];
     graphs = new Map<string, unknown>();
+    goalRunOwner = async () => null;
     save = vi.fn(async (graph: unknown) => {
       this.saved.push(graph);
     });
     list = vi.fn(async () => [{ id: 'g1', title: 'Saved Goal' }]);
-    listGoals = vi.fn(async () => []);
+    listGoals = vi.fn(async () => this.list());
     load = vi.fn(async (id: string) => this.graphs.get(id) ?? null);
     acquireRunLease = vi.fn(async () => vi.fn(async () => undefined));
   }
@@ -735,7 +736,9 @@ describe('GoalWebSocketHandler — board mutations without a live run', () => {
       id: 'done',
       title: 'Done',
       description: 'Finished',
-      phases: new Map([['p1', { id: 'p1', name: 'Build', status: 'completed' }]]),
+      phases: new Map([
+        ['p1', { id: 'p1', name: 'Build', status: 'completed', taskGraph: { nodes: new Map() } }],
+      ]),
       failedPhaseIds: [],
       completedPhaseIds: ['p1'],
       activePhaseIds: [],

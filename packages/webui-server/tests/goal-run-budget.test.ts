@@ -54,6 +54,20 @@ const task = (title: string) => ({
   estimateHours: 1,
 });
 
+it('does not start an unpriceable cost-budgeted run', async () => {
+  const h = host();
+  await startGoalRun(h.value, {
+    title: 'Unpriced',
+    budget: { maxCostUsd: 5 },
+    verifyTasks: false,
+    worktrees: false,
+    phases: [{ name: 'Only', taskTemplates: [task('First')] }],
+  });
+  await h.finished;
+  expect(h.executed).toEqual([]);
+  expect(h.value.graph?.runError).toContain('pricing is unavailable');
+});
+
 it('stops before the task that would exceed the task budget', async () => {
   const h = host();
   await startGoalRun(h.value, {

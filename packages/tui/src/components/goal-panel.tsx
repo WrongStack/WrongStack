@@ -48,7 +48,7 @@ export function GoalPanel({
   useInput((input, key) => {
     if (key.ctrl || key.meta) return;
     if (shortcutsEnabled && (input === 'c' || input === 'C')) {
-      if (onCoordinatorStart && goal && !coordinatorRunning) {
+      if (onCoordinatorStart && goal?.goalState === 'active' && !coordinatorRunning) {
         const goalText = goal.refinedGoal || goal.goal;
         onCoordinatorStart(goalText);
       }
@@ -70,7 +70,7 @@ export function GoalPanel({
       <MonitorShell
         accent={theme.brand}
         icon={glyphs.goal}
-        title="GOAL"
+        title="GOAL · PROJECT MISSION"
         kicker="mission control"
         right={
           <Text color={coordinatorRunning ? theme.success : theme.textMuted}>
@@ -122,7 +122,7 @@ export function GoalPanel({
     <MonitorShell
       accent={theme.brand}
       icon={glyphs.goal}
-      title="GOAL"
+      title="GOAL · PROJECT MISSION"
       kicker="mission control"
       right={
         <Text>
@@ -142,7 +142,7 @@ export function GoalPanel({
           ) : null}
           {coordinatorRunning && onCoordinatorStop ? (
             <KeyCap keepTogether keyName="S" label="stop coordinator" color={theme.error} />
-          ) : !coordinatorRunning && onCoordinatorStart ? (
+          ) : !coordinatorRunning && goal.goalState === 'active' && onCoordinatorStart ? (
             <KeyCap keepTogether keyName="C" label="start coordinator" color={theme.success} />
           ) : null}
           <KeyCap keepTogether keyName="F9/Esc" label="close" color={theme.brand} />

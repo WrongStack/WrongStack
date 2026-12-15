@@ -1,3 +1,5 @@
+import { transitionGoalRun } from './goal-run-state.js';
+import { GoalExecution } from './goal-execution.js';
 import { PhaseGraphBuilder } from './phase-graph-builder.js';
 import { PhaseOrchestrator } from './phase-orchestrator.js';
 import type {
@@ -136,8 +138,7 @@ export class GoalRunner {
     if (this.opts.resolveConflict !== undefined) ctx.resolveConflict = this.opts.resolveConflict;
 
     // Create and start the orchestrator.
-    this.orchestrator = new PhaseOrchestrator({
-      graph: this.graph,
+    const execution = new GoalExecution(PhaseOrchestrator, this.graph, {
       ctx,
       maxConcurrentPhases: this.opts.maxConcurrentPhases,
       maxConcurrentTasks: this.opts.maxConcurrentTasks,
@@ -151,6 +152,7 @@ export class GoalRunner {
       worktrees: this.opts.worktrees,
     });
 
+    this.orchestrator = execution.orchestrator;
     // Register event listeners using the untyped surface to handle custom events.
     // Call through the bus as the receiver — detaching the method (`const f =
     // events.on`) loses `this`, and EventBus.on is a plain prototype method, so
@@ -213,7 +215,7 @@ export class GoalRunner {
 
     this.terminalCallbackFired = false;
     try {
-      await this.orchestrator.start();
+      await execution.start();
       if (!this.terminalCallbackFired && this.graph) {
         if (this.graph.completedAt !== undefined && this.graph.failedPhaseIds.length === 0) {
           this.terminalCallbackFired = true;
@@ -247,14 +249,15 @@ export class GoalRunner {
   }
 
   pause(): void {
-    this.orchestrator?.pause();
+    if (this.graph && transitionGoalRun(this.graph, 'paused')) this.orchestrator?.pause();
   }
 
   resume(): void {
-    this.orchestrator?.resume();
+    if (this.graph && transitionGoalRun(this.graph, 'running')) this.orchestrator?.resume();
   }
 
   stop(): void {
+    if (this.graph) transitionGoalRun(this.graph, 'stopped');
     this.orchestrator?.stop();
     this.cleanup();
   }

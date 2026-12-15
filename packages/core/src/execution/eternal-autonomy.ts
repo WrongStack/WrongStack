@@ -8,7 +8,7 @@ import {
   loadGoal,
   parseProgressFromText,
   recordProgress,
-  saveGoal,
+  updateGoal,
 } from '../storage/goal-store.js';
 import { toErrorMessage } from '../utils/error.js';
 import { sleep } from '../utils/sleep.js';
@@ -80,6 +80,30 @@ export class EternalAutonomyEngine {
   private currentCtrl: AbortController | null = null;
   private iterationsSinceCompact = 0;
   private readonly goalPath: string;
+  private mission: GoalFile | undefined;
+
+  private async updateMission(
+    change: (goal: GoalFile) => GoalFile | null,
+  ): Promise<GoalFile | null> {
+    const expected = this.mission;
+    if (!expected) return null;
+    let saved: GoalFile | null = null;
+    await updateGoal(
+      this.goalPath,
+      (current) => {
+        if (
+          !current ||
+          current.missionId !== expected.missionId ||
+          current.setAt !== expected.setAt
+        )
+          return current;
+        saved = change(current);
+        return saved;
+      },
+      this.opts.events,
+    );
+    return saved;
+  }
 
   constructor(private readonly opts: EternalAutonomyOptions) {
     this.goalPath = goalFilePath(opts.projectRoot);
@@ -149,6 +173,7 @@ export class EternalAutonomyEngine {
    */
   async prime(): Promise<void> {
     this.stopRequested = false;
+    this.mission = undefined;
     this.state = 'running';
     await this.persistEngineState('running').catch(() => {});
   }
@@ -206,6 +231,15 @@ export class EternalAutonomyEngine {
     };
 
     const goal = await this.loadGoal();
+    if (
+      goal &&
+      this.mission &&
+      (goal.missionId !== this.mission.missionId || goal.setAt !== this.mission.setAt)
+    ) {
+      this.stopRequested = true;
+      return false;
+    }
+    if (goal) this.mission = goal;
     if (!goal) {
       // Goal file disappeared — treat as a graceful stop.
       emit({ phase: 'stopped' });
@@ -360,6 +394,7 @@ export class EternalAutonomyEngine {
     let coordinatedProgress: number | undefined;
     if (DONE_DELIVERABLE_MARKER.test(finalText)) {
       const coordinated = await coordinateGoalIteration({
+        expectedMission: goal,
         projectRoot: this.opts.projectRoot,
         goalPath: this.goalPath,
         finalText,
@@ -596,13 +631,7 @@ export class EternalAutonomyEngine {
   }
 
   private async appendIterationEntry(entry: Omit<JournalEntry, 'iteration' | 'at'>): Promise<void> {
-    const current = await this.loadGoal();
-    if (!current) {
-      // Goal was cleared mid-iteration; nothing to write to.
-      return;
-    }
-    const updated = appendJournal(current, entry);
-    await saveGoal(this.goalPath, updated, this.opts.events);
+    await this.updateMission((current) => appendJournal(current, entry));
   }
 
   /**
@@ -612,11 +641,11 @@ export class EternalAutonomyEngine {
    * the counter to rotate past stuck todos once they cross `todoMaxAttempts`.
    */
   private async bumpTodoAttempt(todoId: string): Promise<void> {
-    const current = await this.loadGoal();
-    if (!current) return;
-    const attempts = { ...(current.todoAttempts ?? {}) };
-    attempts[todoId] = (attempts[todoId] ?? 0) + 1;
-    await saveGoal(this.goalPath, { ...current, todoAttempts: attempts }, this.opts.events);
+    await this.updateMission((current) => {
+      const attempts = { ...current.todoAttempts };
+      attempts[todoId] = (attempts[todoId] ?? 0) + 1;
+      return { ...current, todoAttempts: attempts };
+    });
   }
 
   /**
@@ -658,17 +687,17 @@ export class EternalAutonomyEngine {
    * Persist a progress update from the agent's [PROGRESS: N%] output.
    */
   private async updateProgress(progress: number, note?: string): Promise<void> {
-    const current = await this.loadGoal();
-    if (!current) return;
-    const updated = recordProgress(current, progress, note);
-    await saveGoal(this.goalPath, updated, this.opts.events);
+    await this.updateMission((current) => recordProgress(current, progress, note));
   }
 
   private async persistEngineState(state: GoalFile['engineState']): Promise<void> {
-    const current = await this.loadGoal();
-    if (!current) return;
-    if (current.engineState === state) return;
-    await saveGoal(this.goalPath, { ...current, engineState: state }, this.opts.events);
+    if (!this.mission && state === 'running') {
+      const current = await this.loadGoal();
+      if (current) this.mission = current;
+    }
+    await this.updateMission((current) =>
+      current.engineState === state ? current : { ...current, engineState: state },
+    );
   }
 
   private eternalAutonomyDirectivesHost(): EternalAutonomyDirectivesHost {
@@ -684,7 +713,7 @@ export class EternalAutonomyEngine {
 
   private eternalCompletionHost(): EternalCompletionHost {
     // Preserve the owner's instance and check each member against the helper contract.
-    void (this.loadGoal satisfies EternalCompletionHost['loadGoal']);
+    void (this.mission satisfies EternalCompletionHost['mission']);
     void (this.goalPath satisfies EternalCompletionHost['goalPath']);
     void (this.opts satisfies EternalCompletionHost['opts']);
     void (this.appendIterationEntry satisfies EternalCompletionHost['appendIterationEntry']);

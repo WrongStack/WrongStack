@@ -1,6 +1,7 @@
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import { atomicWrite, withFileLock } from '@wrongstack/core/utils';
+import { GoalRunPersistence } from './goal-run-lifecycle.js';
 import { transitionGoalRun } from './goal-run-state.js';
 import type { PhaseStore } from './phase-store.js';
 import type { PhaseGraph, PhaseNode } from './types.js';
@@ -44,6 +45,7 @@ interface SerializedCheckpoint {
  */
 export class CheckpointManager {
   private store: PhaseStore;
+  private readonly persistence: GoalRunPersistence;
   private maxCheckpoints: number;
   private maxCheckpointAgeMs: number;
   private checkpoints = new Map<string, Checkpoint>();
@@ -52,6 +54,7 @@ export class CheckpointManager {
 
   constructor(opts: CheckpointManagerOptions) {
     this.store = opts.store;
+    this.persistence = new GoalRunPersistence(this.store);
     this.maxCheckpoints =
       typeof opts.maxCheckpoints === 'number' &&
       Number.isFinite(opts.maxCheckpoints) &&
@@ -78,7 +81,7 @@ export class CheckpointManager {
       await this.loadFromDisk();
     }
     // Save the graph first.
-    await this.store.save(graph);
+    await this.persistence.save(graph);
 
     // Extract checkpoint information from the active phase (falling back to the root phase).
     const activePhase =
@@ -264,7 +267,7 @@ export class CheckpointManager {
     }
 
     graph.updatedAt = now;
-    await this.store.save(graph);
+    await this.persistence.save(graph);
     return graph;
   }
 

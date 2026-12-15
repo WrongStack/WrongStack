@@ -20,7 +20,10 @@ export interface WSClient {
   cleanup: () => void;
 }
 
+// A board association is in-process metadata, never a field from a JSON frame.
+export const sourceBoard = Symbol('goal.sourceBoard');
 export interface GoalWSMessage {
+  [sourceBoard]?: string | undefined;
   type: string;
   payload?: Record<string, unknown>;
 }
@@ -93,7 +96,7 @@ export interface GoalWsHandlerInternals extends GoalWsRunControlsHost {
     cwd?: string | undefined,
   ): Promise<void>;
   persistDetached(graph: PhaseGraph): void;
-  afterBoardMutation(): void;
+  afterBoardMutation(): void | Promise<void>;
   startBroadcast(): void;
   sendState(client: WSClient): void;
   broadcastCatalog(options?: { onlyIfChanged?: boolean }): Promise<void>;

@@ -72,25 +72,30 @@ export async function launchEternalFromFlag(deps: EternalFlagDeps): Promise<bool
   const { eternalFlag } = deps;
   if (eternalFlag.length === 0) return false;
 
-  const { saveGoal, emptyGoal, goalFilePath, loadGoal } = await import('@wrongstack/goal');
+  const { updateGoal, emptyGoal, goalFilePath, loadGoal } = await import('@wrongstack/goal');
   const goalPath = goalFilePath(deps.projectRoot);
-  const prior = await loadGoal(
-    goalPath,
-    undefined,
-    deps.logger ? (msg) => deps.logger!.warn(msg) : undefined,
-  );
+  await loadGoal(goalPath, undefined, deps.logger ? (msg) => deps.logger!.warn(msg) : undefined);
   // Preserve journal across flag-driven re-launches so the user can run
   // `wstack --eternal "<x>"`, ctrl-c, then `wstack --eternal "<y>"` and
   // still see the prior iteration history under /goal journal.
-  const next = prior
-    ? {
-        ...prior,
-        goal: eternalFlag,
-        setAt: new Date().toISOString(),
-        lastActivityAt: new Date().toISOString(),
-      }
-    : emptyGoal(eternalFlag);
-  await saveGoal(goalPath, next);
+  await updateGoal(goalPath, (prior) => {
+    const fresh = emptyGoal(eternalFlag);
+    return {
+      ...prior,
+      ...fresh,
+      missionId: crypto.randomUUID(),
+      journal: prior?.journal ?? [],
+      iterations: prior?.iterations ?? 0,
+      refinedGoal: undefined,
+      deliverables: undefined,
+      progress: undefined,
+      progressNote: undefined,
+      progressHistory: undefined,
+      progressTrend: undefined,
+      reachedAt: undefined,
+      reachedNote: undefined,
+    };
+  });
   // Force YOLO on, matching the /autonomy eternal path. Explicit deny rules
   // still win, but YOLO itself does not ask for approval.
   const policy = deps.container.resolve(TOKENS.PermissionPolicy);

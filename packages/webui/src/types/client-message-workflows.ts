@@ -3,6 +3,7 @@ export type ClientMessageWorkflows =
   | {
       type: 'goal.start';
       payload: {
+        budget?: import('@wrongstack/goal').GoalBudget | undefined;
         title: string;
         goalId?: string | undefined;
         sessionId?: string | undefined;
@@ -21,7 +22,14 @@ export type ClientMessageWorkflows =
     }
   | { type: 'goal.assess'; payload: { goal: string; seq?: number | undefined } }
   | { type: 'goal.pause'; payload: { goalId?: string | undefined } }
-  | { type: 'goal.resume'; payload: { graphId?: string | undefined; goalId?: string | undefined } }
+  | {
+      type: 'goal.resume';
+      payload: {
+        budget?: import('@wrongstack/goal').GoalBudget | undefined;
+        graphId?: string | undefined;
+        goalId?: string | undefined;
+      };
+    }
   | { type: 'goal.stop'; payload: { goalId?: string | undefined } }
   | { type: 'goal.clear'; payload?: { goalId?: string | undefined } }
   | { type: 'goal.revert'; payload?: { goalId?: string | undefined } }
@@ -123,7 +131,7 @@ export type ClientMessageWorkflows =
   | { type: 'worktree.scan'; payload?: Record<string, never> }
   | { type: 'worktree.cleanup'; payload?: Record<string, never> }
   | { type: 'worktree.remove'; payload: { dir?: string | undefined; branch?: string | undefined } }
-  | { type: 'worktree.merge'; payload: { branch: string } }
+  | { type: 'worktree.merge'; payload: { branch: string; baseBranch?: string | undefined } }
   | { type: 'worktree.diff'; payload: { dir: string; baseBranch?: string | undefined } }
   | { type: 'sdd.spec.start'; payload: { goal: string; force?: boolean | undefined } }
   | { type: 'sdd.spec.message'; payload: { text: string } }

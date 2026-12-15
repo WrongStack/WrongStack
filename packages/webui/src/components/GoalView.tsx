@@ -54,7 +54,8 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
   // Pull the list of persisted boards and current state for this project on mount.
   useEffect(() => {
     client?.send?.({ type: 'goal.list' });
-    client?.send?.({ type: 'goal.status' });
+    const goalId = useGoalCatalogStore.getState().selectedGoalId;
+    client?.send?.(goalId ? { type: 'goal.status', payload: { goalId } } : { type: 'goal.status' });
   }, [client]);
 
   const worktrees = useWorktreeStore((s) => s.worktrees);

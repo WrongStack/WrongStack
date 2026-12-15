@@ -153,7 +153,7 @@ export async function planGoalPhases(
   goal: string,
   signal?: AbortSignal,
 ): Promise<PhaseTemplate[]> {
-  if (self.goalId && self.taskAgentFactory) {
+  if (self.taskAgentFactory) {
     const built = await self.taskAgentFactory({
       name: `goal-planner-${self.goalId}`.slice(0, 48),
       role: 'planner',
