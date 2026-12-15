@@ -112,6 +112,16 @@ describe('/adr user command', () => {
     expect(JSON.parse((await command.run(`check-json ${pending.id}`, ctx))!.message!).status).toBe(
       'pass',
     );
+    expect((await command.run('check #1', ctx))?.message).toContain('compliance: pass');
+    const manual = store.propose(proposal, 'worker');
+    store.review({ ...manual, action: 'accept', reason: 'Reviewed manual boundary.' }, 'user');
+    expect((await command.run('check', ctx))?.message).toContain(
+      `Manual review required: ${manual.id}`,
+    );
+    expect(JSON.parse((await command.run('check-json', ctx))!.message!).unchecked).toEqual([
+      manual.id,
+    ]);
+    expect((await command.run('show #2', ctx))?.message).toContain('No checks configured');
     explain.mockResolvedValue({ decision: { permission: 'deny' } });
     expect((await command.run(`check ${pending.id}`, ctx))?.message).toContain(
       'compliance: blocked',

@@ -137,7 +137,7 @@ export function formatArchitectureDecision(record: ArchitectureDecision): string
         ? [
             `## Compliance checks\n\n\u0060\u0060\u0060json\n${JSON.stringify(record.checks, null, 2)}\n\u0060\u0060\u0060`,
           ]
-        : []),
+        : ['## Compliance checks\n\nNo checks configured. Manual review required.']),
       section('Scope', record.scope.length ? record.scope : ['Entire project']),
       `## Revisit when\n\n${record.revisitWhen || 'No trigger recorded.'}`,
     ].join('\n\n') + '\n'

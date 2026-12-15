@@ -78,6 +78,11 @@ export function buildArchitectureDecisionBlock(
         `Scope: ${record.scope.join(', ') || 'Entire project'}`,
         `Decision: ${record.decision}`,
         ...record.constraints.map((constraint) => `Required: ${constraint}`),
+        ...(!record.checks?.length
+          ? [
+              'Manual review required: no declared checks. Cite tests or inspection evidence for affected work; report any gaps.',
+            ]
+          : []),
         ...(record.checks ?? []).map(
           (check) => `Declared compliance check: ${JSON.stringify(check)}`,
         ),

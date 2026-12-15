@@ -151,23 +151,30 @@ export function AdrDecisionView({
           )}
         </section>
       )}
-      {(!!record.checks?.length || record.status === 'accepted') && (
+      {(!!record.checks?.length ||
+        record.status === 'accepted' ||
+        record.status === 'proposed') && (
         <section className={`${card} space-y-3`}>
           <div className="flex flex-wrap items-center gap-2">
             <ShieldCheck className="size-4 text-muted-foreground" aria-hidden="true" />
             <h4 className={`${sectionTitle} flex-1`}>{t('activity:adr.checks.title')}</h4>
-            {record.status === 'accepted' && (
+            {record.status === 'accepted' && !!record.checks?.length && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={busy}
+                disabled={busy || stale}
                 onClick={onRunChecks}
               >
                 {t('activity:adr.checks.run')}
               </Button>
             )}
           </div>
+          {!record.checks?.length && (
+            <p className="text-sm text-muted-foreground">
+              {t('activity:adr.checks.status.not_configured')}
+            </p>
+          )}
           {record.checks?.map((check) => (
             <p className="break-words font-mono text-xs" key={check.id}>
               <span className="font-semibold">{check.id}</span>:{' '}
@@ -179,7 +186,7 @@ export function AdrDecisionView({
                   : ''}
             </p>
           ))}
-          {checkReport && (
+          {!stale && checkReport && (
             <div role="status" className="space-y-1.5 rounded-lg border border-border p-3 text-xs">
               <p className="font-semibold">
                 {t('activity:adr.checks.result')}:{' '}

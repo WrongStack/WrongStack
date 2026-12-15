@@ -462,7 +462,7 @@ This audit is current as of 2026-06-15. Re-evaluate when:
   the same criteria
 - Three byte-for-byte parity tests enforce the `customBody` contract
   in the test suite:
-  - `auth-local-help.test.ts` — the "delegates to auth-local-help.ts
+  - `per-subcommand-help.test.ts` — the "delegates to auth-local-help.ts
     (single source of truth)" test pins `auth:local`
   - `models-add-help.test.ts` — the "byte-for-byte parity with the
     models:add deep entry" test pins `models:add`

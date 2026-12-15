@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T10:57:57.472Z",
+  "generatedAt": "2026-12-15T11:00:56.269Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6995,
+    "sourceFiles": 6996,
     "testFiles": 7016,
-    "sourceLines": 1449955,
+    "sourceLines": 1450100,
     "workspaceEdges": 274,
-    "moduleEdges": 20729,
+    "moduleEdges": 20733,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 2,
@@ -405,7 +405,7 @@
     {
       "name": "@wrongstack/core",
       "dir": "packages/core",
-      "sourceFiles": 668,
+      "sourceFiles": 669,
       "testFiles": 887,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
@@ -45079,8 +45079,8 @@
     },
     {
       "file": "packages/core/src/core/agent-loop.ts",
-      "lines": 711,
-      "relativeImports": 34
+      "lines": 738,
+      "relativeImports": 35
     },
     {
       "file": "packages/core/src/core/agent-tools.ts",

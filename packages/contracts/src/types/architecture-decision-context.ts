@@ -41,4 +41,11 @@ export interface ArchitectureDecisionContextPort {
     getPermission: () => Pick<PermissionPolicy, 'explain'> | undefined,
     readTool?: Tool,
   ): Promise<TextBlock | undefined>;
+  /** Fresh verdict before reporting a mutation complete. Null targets mean unknown scope. */
+  checkCompletion?(
+    ctx: AgentContext,
+    getPermission: () => Pick<PermissionPolicy, 'explain'> | undefined,
+    readTool: Tool | undefined,
+    targets: ReadonlySet<string> | null,
+  ): Promise<string | undefined>;
 }

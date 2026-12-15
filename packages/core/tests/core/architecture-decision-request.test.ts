@@ -176,6 +176,7 @@ describe('architecture decisions on the real provider request boundary', () => {
       ctx.messages = [{ role: 'user', content: 'Compacted conversation summary' }];
       const next = (await handler.buildAndRunRequestPipeline({})).request;
       expect(JSON.stringify(next.messages)).toContain(accepted.decision);
+      expect(JSON.stringify(next.messages)).toContain('Manual review required: no declared checks');
       expect(JSON.stringify(ctx.messages)).not.toContain(accepted.decision);
       expect(next.system).toEqual(first.system);
       expect(ctx.meta.architectureDecisionSnapshot).toEqual([

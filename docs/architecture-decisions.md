@@ -5,6 +5,27 @@ each project. Agents can propose a lasting choice and explain its alternatives;
 only a user review activates the exact proposal revision. Acceptance records a
 decision, not proof that the implementation follows it.
 
+## Quick start
+
+1. Run `/adr` to list records. Open `/adr show #3` using a number from **your** list.
+2. Before accepting a proposal, inspect its scope, constraints and checks. Review the
+   displayed revision in the panel or use the exact ID, revision, full hash and a
+   reason with `/adr accept`. If the content changed, read the new revision first.
+3. Run `/adr check #3` after acceptance, or `/adr check` for all accepted decisions.
+   Use `/adr history #3` to see who reviewed each revision and `/adr revision #3 1`
+   to inspect its original content. History is read-only.
+
+| Result | What to do |
+|---|---|
+| `pass` | The declared assertions passed. Run behavioral tests for anything they do not cover. |
+| `fail` | Inspect the named rule and target, fix the implementation and check again. |
+| `blocked` | Resolve the permission, input, budget or concurrent review issue and rerun. |
+| `not_configured` | No rules ran. Check the active records and provide manual evidence where needed. |
+
+A mixed report can say `pass` and still list decisions requiring manual review.
+Check `unchecked` in `/adr check-json` before interpreting a project-wide result.
+See [what prevents completion](#what-prevents-an-implementation-from-being-marked-done).
+
 ## Review a decision
 
 Open **ADRs** in the session workspace dock. The panel supports new proposals,
@@ -261,12 +282,31 @@ results, not persistent verification certificates. A changed decision set invali
 in-flight results. The stable system prompt is preserved, and unchanged results do
 not acquire new timestamp text in the model prompt on every iteration.
 
-These checks provide automatic evidence and guidance for scoped work. They do not
-replace the permission boundary or block all mutations: agents still need to edit
-files to repair a failed condition. External ACP/WrongForge workers receive the
-declared rules, while actual automatic evaluation occurs at the WrongStack request
-boundary or through the explicit command; an external agent's private inner loop
-is not certified by a snapshot.
+### What prevents an implementation from being marked done?
+
+The default host rechecks the current accepted rules before `Agent.run()` returns
+`done` after a mutating tool ran, including a failed call that could have written
+partial output. Declined calls and read-only native turns do not trigger this gate.
+Known file targets select intersecting ADR scopes, not just rules naming those
+files. Global decisions always apply. For unknown targets (including shell tools)
+and providers managing their own context, the host conservatively checks all
+accepted decisions. A pre-existing failure in the selected scope also counts.
+
+A failed or blocked verification gives the agent one repair opportunity within the
+normal iteration budget. If still unresolved, the run returns `failed` with the
+first problem instead of a successful final result. Inspect `/adr check` or
+`/adr check #3` for details. The latest completion report is in
+`context.meta.architectureDecisionCompletion`. This is a result gate, not a
+write lock: it does not roll back edits, retract streamed text, block commits or
+certify independent external workers. Separate ACP/WrongForge workers receive
+rules, but their private operations are not verified by a prompt snapshot.
+
+**No checks configured** means manual review, never automated proof. The review
+panel and `/adr show` identify this before acceptance. `/adr check-json` lists
+these accepted IDs in `unchecked` even if all declared checks pass. To add rules,
+propose a replacement, review its scope and exact checks and accept it explicitly.
+For constraints that require behavior, run the corresponding tests and record the
+evidence in review. A file or literal assertion cannot prove that a test passed.
 
 ## Persistence and agent context
 

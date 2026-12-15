@@ -142,13 +142,22 @@ export function buildAdrCommand(host: {
             host.permissionPolicy,
             host.toolRegistry?.get('read'),
           ),
-          rest[0],
+          rest[0] ? resolveAdrId(store, rest[0]) : undefined,
         );
         return {
           message:
             verb === 'check-json'
               ? JSON.stringify(report)
-              : `ADR compliance: ${report.status}\n${report.results.map((result) => `${result.decisionId} | ${result.checkId} | ${result.status} | ${result.path}: ${result.message}`).join('\n')}`,
+              : [
+                  `ADR compliance: ${report.status} (declared checks only)`,
+                  ...report.unchecked.map(
+                    (id) => `Manual review required: ${id} — no checks configured.`,
+                  ),
+                  ...report.results.map(
+                    (result) =>
+                      `${result.decisionId} | ${result.checkId} | ${result.status} | ${result.path}: ${result.message}`,
+                  ),
+                ].join('\n'),
         };
       }
       if (!verb || verb === 'list' || verb === 'list-json') {

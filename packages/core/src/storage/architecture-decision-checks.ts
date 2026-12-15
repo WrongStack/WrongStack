@@ -67,4 +67,25 @@ export async function buildArchitectureDecisionChecksBlock(
 export const storageArchitectureDecisionContext: ArchitectureDecisionContextPort = {
   buildDecisionBlock: buildArchitectureDecisionBlock,
   buildChecksBlock: buildArchitectureDecisionChecksBlock,
+  async checkCompletion(ctx, getPermission, readTool, targets) {
+    try {
+      // Do not trust a pre-provider pass or reparse prompt text. A last tool batch,
+      // owned provider or concurrent review may have changed what must pass.
+      const report = await checkArchitectureDecisions(
+        ctx.projectRoot,
+        (file) => architectureDecisionReadAuthorizer(ctx, getPermission(), readTool)(file),
+        undefined,
+        targets,
+      );
+      ctx.meta.architectureDecisionCompletion = report;
+      if (report.status === 'pass' || report.status === 'not_configured') return;
+      const problem = report.results.find((result) => result.status !== 'pass');
+      return problem
+        ? `ADR verification ${problem.status}: ${problem.decisionId} r${problem.revision}, check ${problem.checkId}. ${problem.message} See /adr check ${problem.decisionId}.`
+        : 'ADR verification blocked: decisions changed during evaluation. Retry /adr check.';
+    } catch {
+      ctx.meta.architectureDecisionCompletion = { status: 'blocked' };
+      return 'ADR verification blocked: registry or checker unavailable. Retry /adr check.';
+    }
+  },
 };

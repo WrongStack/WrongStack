@@ -293,6 +293,7 @@ describe('architecture decision review panel', () => {
     render(<ArchitectureDecisionsPanel sessionId="conversation-a" />);
     fireEvent.click(await screen.findByRole('button', { name: /Provider boundary/ }));
     const reason = (await screen.findByLabelText('activity:adr.reason')) as HTMLTextAreaElement;
+    expect(screen.getByText('activity:adr.checks.status.not_configured')).toBeTruthy();
     fireEvent.change(reason, { target: { value: 'Reviewing the displayed content' } });
     current = {
       ...record,

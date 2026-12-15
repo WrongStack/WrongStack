@@ -50,6 +50,80 @@ describe('accepted ADR compliance checks', () => {
   const propose = (checks: ArchitectureDecisionCheck[]) =>
     store.propose({ ...content, checks }, 'agent');
   const allowed = async () => true;
+  it('selects intersecting scopes and reports only applicable manual decisions', async () => {
+    const scope = ['packages/core'];
+    const scoped = path.join(root, 'packages', 'core');
+    mkdirSync(scoped, { recursive: true });
+    writeFileSync(path.join(scoped, 'contract.txt'), 'ok');
+    const checked = accept(
+      store.propose(
+        {
+          ...content,
+          scope,
+          checks: [{ id: 'contract', kind: 'file_exists', path: 'packages/core/contract.txt' }],
+        },
+        'agent',
+      ),
+    );
+    const manual = accept(store.propose({ ...content, scope }, 'agent'));
+    const other = accept(store.propose({ ...content, scope: ['docs'] }, 'agent'));
+    const authorize = vi.fn(allowed);
+    const check = (targets: Set<string> | null) =>
+      checkArchitectureDecisions(root, authorize, undefined, targets);
+
+    const misses = new Set([path.join(root, 'packages/core-extra'), path.join(dir, 'outside')]);
+    if (process.platform === 'win32') {
+      const drive = path.parse(root).root.toUpperCase().startsWith('Z:') ? 'Y:' : 'Z:';
+      misses.add(path.win32.join(drive, '\\', 'packages', 'core'));
+    }
+    expect(await check(misses)).toMatchObject({
+      status: 'not_configured',
+      results: [],
+      unchecked: [],
+    });
+    expect(authorize).not.toHaveBeenCalled();
+    for (const target of [path.join(scoped, 'src/a.ts'), scoped, path.dirname(scoped)]) {
+      expect(await check(new Set([target]))).toMatchObject({
+        status: 'pass',
+        results: [{ decisionId: checked.id, status: 'pass' }],
+        unchecked: [manual.id],
+      });
+    }
+    expect(await check(new Set([path.join(root, 'docs')]))).toMatchObject({
+      status: 'not_configured',
+      results: [],
+      unchecked: [other.id],
+    });
+    expect((await check(null)).unchecked.sort()).toEqual([manual.id, other.id].sort());
+  });
+
+  it('rejects scopes outside the project before they can become active', () => {
+    for (const prefix of ['../outside', path.join(dir, 'outside')]) {
+      expect(() => store.propose({ ...content, scope: [prefix] }, 'agent')).toThrow(/scope/);
+    }
+    expect(store.list()).toEqual([]);
+  });
+
+  it('blocks a failed global check if an applicable manual ADR became active mid-read', async () => {
+    accept(propose([{ id: 'missing', kind: 'file_exists', path: 'missing.txt' }]));
+    const pending = store.propose({ ...content, scope: ['src'] }, 'agent');
+    const targets = new Set([path.join(root, 'src/a.ts')]);
+    expect((await checkArchitectureDecisions(root, allowed, undefined, targets)).status).toBe(
+      'fail',
+    );
+    const report = await checkArchitectureDecisions(
+      root,
+      async () => {
+        accept(pending);
+        return true;
+      },
+      undefined,
+      targets,
+    );
+    expect(report.status).toBe('blocked');
+    expect(report.results[0]?.message).toContain('changed during');
+  });
+
   it('reports a blocked run when more than 32 accepted checks are configured', async () => {
     writeFileSync(path.join(root, 'a.txt'), 'ok');
     for (let index = 0; index < 3; index++) {

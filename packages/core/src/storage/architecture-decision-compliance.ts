@@ -22,6 +22,8 @@ export interface ArchitectureDecisionCompliance {
   projectId: string;
   checkedAt: string;
   status: 'pass' | 'fail' | 'blocked' | 'not_configured';
+  /** Accepted decisions with no executable assertions, even when other checks pass. */
+  unchecked: string[];
   results: ArchitectureDecisionCheckResult[];
 }
 
@@ -31,11 +33,33 @@ export async function checkArchitectureDecisions(
   projectRoot: string,
   authorizeRead: (absolutePath: string) => Promise<boolean>,
   decisionId?: string,
+  targets?: ReadonlySet<string> | null,
 ): Promise<ArchitectureDecisionCompliance> {
   const store = new ArchitectureDecisionStore(projectRoot);
-  const active = store
-    .list()
-    .filter((record) => record.status === 'accepted' && (!decisionId || record.id === decisionId));
+  const includes = (parent: string, child: string) => {
+    const rel = path.relative(parent, child);
+    return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+  };
+  const applies = (scope: string[]) => {
+    if (!targets || !scope.length) return true;
+    for (const prefix of scope) {
+      const dir = path.resolve(projectRoot, prefix);
+      for (const target of targets) {
+        if (includes(dir, target) || includes(target, dir)) return true;
+      }
+    }
+    return false;
+  };
+  const selected = () =>
+    store
+      .list()
+      .filter(
+        (record) =>
+          record.status === 'accepted' &&
+          (!decisionId || record.id === decisionId) &&
+          applies(record.scope),
+      );
+  const active = selected();
   if (decisionId && !active.length) throw new Error('Only an accepted ADR can be checked.');
   const fingerprint = (records: typeof active) =>
     JSON.stringify(records.map(({ id, revision, contentHash }) => [id, revision, contentHash]));
@@ -155,10 +179,8 @@ export async function checkArchitectureDecisions(
         });
       }
     }
-  const current = store
-    .list()
-    .filter((record) => record.status === 'accepted' && (!decisionId || record.id === decisionId));
-  if (initial !== fingerprint(current))
+  const changed = initial !== fingerprint(selected());
+  if (changed)
     for (const result of results) {
       result.status = 'blocked';
       result.message = 'Accepted decisions changed during evaluation. Run the checks again.';
@@ -166,13 +188,16 @@ export async function checkArchitectureDecisions(
   return {
     projectId: store.projectId,
     checkedAt: new Date().toISOString(),
-    status: !results.length
-      ? 'not_configured'
-      : results.some((result) => result.status === 'blocked')
-        ? 'blocked'
-        : results.some((result) => result.status === 'fail')
-          ? 'fail'
-          : 'pass',
+    unchecked: active.filter((record) => !record.checks?.length).map((record) => record.id),
+    status: changed
+      ? 'blocked'
+      : !results.length
+        ? 'not_configured'
+        : results.some((result) => result.status === 'blocked')
+          ? 'blocked'
+          : results.some((result) => result.status === 'fail')
+            ? 'fail'
+            : 'pass',
     results,
   };
 }

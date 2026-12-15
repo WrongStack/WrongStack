@@ -246,6 +246,18 @@ wstack --webui \
 
 ## UI surfaces
 
+### Review architecture decisions
+
+Open **ADRs** in the workspace dock to see pending proposals first. The badge counts
+proposals, not failed checks. Read the scope, constraints and checks before entering
+a review reason. If the record changed, select **Open current revision** and review
+it again. Accepting a replacement retires its predecessor in the same transaction.
+
+On an accepted record, **Run checks** inspects the declared file conditions.
+**No checks configured** means manual review is needed. A blocked read is not a
+pass. See [the ADR guide](architecture-decisions.md) for `/adr check`, permissions
+and what happens when an agent tries to finish with an unresolved check.
+
 ### Inventory
 
 `ViewRouter.tsx` renders exactly one main view at a time; `VIEWS` in
@@ -273,7 +285,7 @@ short viewports); selecting one collapses the side panel.
 | `roster` | Agent Roster: catalog, live fleet, self-learning, office map |
 | `sddhub` | Spec-Driven Development hub: Requirements Intake, Wizard, board, and specifications |
 | `kanban` | Task board, inspector, verification and contract graph |
-| `goal` | AutoPhase goal runner and phase timeline |
+| `goal` | My Goals: project runs, phase timeline and task board |
 | `codemap` | Code Atlas graph, relations and live activity overlay |
 | `techstack` | Dependency inventory, findings and remediation plans |
 | `chronicle` | Session chronicle metrics, facets and query dashboard |
@@ -281,6 +293,18 @@ short viewports); selecting one collapses the side panel.
 | `chimera` | Chimera post-session review reports |
 | `memory` | SAGE memory manager (+ vector memory as its third lens) |
 | `settings` | Settings panel (lives in the "…" utilities menu, not the bar) |
+
+**My Goals** lists executable runs across the project. Filter by session or
+search by title or ID. Selecting a run changes which board receives detailed
+updates; it does not stop the previous run. A run owned by another terminal
+is read-only here. Use that terminal to pause or stop it. If a board edit
+reports a revision conflict, reload the saved run before applying the edit again.
+
+An authorized Kanban launch returns the board ID and Goal ID together. That
+confirms the run was accepted, not that any task passed. The first phase mirrors
+back to the source board. Inspect the Goal for blockers and final verification.
+See [recovery and budgets](goal-pause-resume-stage-reporting.md) and
+[project ownership](architecture/project-goals.md).
 
 **Unlisted views** — no bar affordance; reached from the command palette
 (`Ctrl`/`⌘`+K), a deep link, or another view's action.

@@ -5,8 +5,9 @@ import { Container } from '@wrongstack/contracts/kernel/container';
 import { EventBus } from '@wrongstack/contracts/kernel/events';
 import { TOKENS } from '@wrongstack/contracts/kernel/tokens';
 import type { Tool } from '@wrongstack/contracts/types/tool';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Agent, createDefaultPipelines } from '../../src/core/agent.js';
+import { ARCHITECTURE_DECISION_CONTEXT } from '../../src/core/agent-coordination.js';
 import { Context } from '../../src/core/context.js';
 import { installDesignTurnGate } from '../../src/execution/design-turn-gate.js';
 import { DefaultErrorHandler } from '../../src/execution/error-handler.js';
@@ -19,6 +20,8 @@ import { ProviderRegistry } from '../../src/registry/provider-registry.js';
 import { ToolRegistry } from '../../src/registry/tool-registry.js';
 import { DefaultPermissionPolicy } from '../../src/security/permission-policy.js';
 import { DefaultSecretScrubber } from '../../src/security/secret-scrubber.js';
+import { storageArchitectureDecisionContext } from '../../src/storage/architecture-decision-checks.js';
+import { ArchitectureDecisionStore } from '../../src/storage/architecture-decision-store.js';
 import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider } from '../helpers/mock-provider.js';
 import { removeProjectFixtureDirectory } from '../helpers/project-server-harness.js';
@@ -96,7 +99,7 @@ async function buildAgent(
     toolExecutor,
     extensions,
   });
-  return { agent, ctx, tmp, pipelines, registry, extensions };
+  return { agent, ctx, tmp, pipelines, registry, extensions, container };
 }
 
 const text = (t: string) => ({
@@ -109,6 +112,95 @@ const call = (id: string, name: string, input: Record<string, unknown>) => ({
 });
 const sent = (provider: MockProvider, index: number) =>
   JSON.stringify(provider.receivedRequests[index]?.messages);
+
+describe('accepted ADR completion checks', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['fail', 'blocked', 'repaired', 'unrelated', 'pending', 'late', 'read-only'] as const)(
+    'gates the actual run result after a write: %s',
+    async (scenario) => {
+      const target = scenario === 'unrelated' ? 'src-other/a.txt' : 'src/a.txt';
+      const provider = new MockProvider([
+        call('change', scenario === 'read-only' ? 'read' : 'write', { path: target }),
+        text('Done.'),
+        ...(scenario === 'repaired' ? [call('repair', 'write', { path: target })] : []),
+        text('Finished.'),
+      ]);
+      let writes = 0;
+      const write: Tool = {
+        name: 'write',
+        description: 'write',
+        permission: 'auto',
+        mutating: true,
+        inputSchema: { type: 'object' },
+        async execute(_, ctx) {
+          await fs.writeFile(
+            path.join(ctx.projectRoot, target),
+            ++writes === 1 && scenario !== 'late' ? 'changed' : 'required',
+          );
+          return 'written';
+        },
+      };
+      const read: Tool = { ...write, name: 'read', mutating: false, execute: async () => '' };
+      const { agent, tmp, container, extensions } = await buildAgent(
+        provider,
+        scenario === 'blocked' ? [write] : [write, read],
+      );
+      vi.stubEnv('WRONGSTACK_HOME', path.join(tmp, 'home'));
+      container.bind(ARCHITECTURE_DECISION_CONTEXT, () => storageArchitectureDecisionContext);
+      await fs.mkdir(path.join(tmp, path.dirname(target)));
+      const store = new ArchitectureDecisionStore(tmp);
+      const pending = store.propose(
+        {
+          title: 'Marker',
+          decision: 'Keep marker',
+          context: 'Public API',
+          scope: ['src'],
+          alternatives: [],
+          consequences: [],
+          constraints: [],
+          revisitWhen: '',
+          checks: [{ id: 'marker', path: 'src/a.txt', kind: 'contains_text', text: 'required' }],
+        },
+        'worker',
+      );
+      if (scenario !== 'pending')
+        store.review({ ...pending, action: 'accept', reason: 'Reviewed' }, 'user');
+      if (scenario === 'late') {
+        extensions.register({
+          name: 'last-writer',
+          beforeTurnEnd: async () => {
+            await fs.writeFile(path.join(tmp, target), 'changed after provider pass');
+            return undefined;
+          },
+        });
+      }
+      const result = await agent.run('Update the file');
+      if (scenario === 'read-only') {
+        expect(writes).toBe(0);
+        expect(result.status).toBe('done');
+        expect(provider.calls).toBe(2);
+        return;
+      }
+      if (scenario === 'late') {
+        expect(sent(provider, 1)).toContain('check result: pass');
+        expect(result.status).toBe('failed');
+        expect(result.error?.message).toContain(pending.id);
+        return;
+      }
+      expect(writes).toBe(scenario === 'repaired' ? 2 : 1);
+      if (scenario === 'fail' || scenario === 'blocked') {
+        expect(sent(provider, 1)).toContain(`check result: ${scenario}`);
+        expect(result.status).toBe('failed');
+        expect(result.error?.message).toContain(pending.id);
+        expect(result.finalText).not.toContain('Finished.');
+      } else {
+        expect(result.status).toBe('done');
+        expect(provider.calls).toBe(scenario === 'repaired' ? 4 : 2);
+      }
+    },
+  );
+});
 
 describe('beforeTurnEnd extension point', () => {
   it('holds the turn with a steer the next request carries', async () => {

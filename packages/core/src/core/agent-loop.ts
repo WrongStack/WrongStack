@@ -3,7 +3,7 @@ import type { RunController } from '@wrongstack/contracts/kernel/run-controller'
 import { TOKENS } from '@wrongstack/contracts/kernel/tokens';
 import type { TextBlock } from '@wrongstack/contracts/types/blocks';
 import { isToolUseBlock } from '@wrongstack/contracts/types/blocks';
-import { toWrongStackError } from '@wrongstack/contracts/types/errors';
+import { AgentError, toWrongStackError } from '@wrongstack/contracts/types/errors';
 import type { Request, Response } from '@wrongstack/contracts/types/provider';
 import { effectiveInputTokens } from '@wrongstack/contracts/types/provider';
 import { reachableTools } from '../registry/session-tool-reach.js';
@@ -14,6 +14,7 @@ import { toErrorMessage } from '../utils/error.js';
 import { commitRequestLayout, recordRequestLayoutUsage } from '../utils/request-layout.js';
 import { formatTodosForModel, hasKanbanBoundTodos, hasOpenTodos } from '../utils/todos-format.js';
 import { getCalibrationState, recordActualUsage } from '../utils/token-estimate.js';
+import { createAdrCompletionGuard } from './agent-adr-completion.js';
 import { resolveAgentCoordination } from './agent-coordination.js';
 import type { AgentInternals } from './agent-internals.js';
 import { createAgentLoopContextManager } from './agent-loop-context.js';
@@ -191,6 +192,30 @@ export function createAgentLoopHandler(
     let todoReconcileSteers = 0;
     // Extension guards (beforeTurnEnd) may hold a turn; bounded per run.
     let turnEndSteers = 0;
+    const adr = createAdrCompletionGuard(a);
+    let adrSteered = false;
+
+    async function finish(text: string): Promise<RunResult | undefined> {
+      const issue = await adr.verify();
+      if (controller.signal.aborted) {
+        return { status: 'aborted', iterations, abortReason: signalAbortReason(controller.signal) };
+      }
+      if (!issue) return { status: 'done', iterations, finalText: text, delegateSummaries };
+      if (!adrSteered) {
+        adrSteered = true;
+        queueLoopSteer(
+          issue +
+            ' Repair the affected work within existing permissions. Do not weaken the decision or claim success while verification is unresolved.',
+        );
+        return;
+      }
+      const error = new AgentError({
+        message: issue,
+        code: 'AGENT_RUN_FAILED',
+        recoverable: false,
+      });
+      return { status: 'failed', error, iterations, finalText: issue, delegateSummaries };
+    }
 
     function queueLoopSteer(text: string): void {
       pendingLoopSteer = pendingLoopSteer ? `${pendingLoopSteer}\n${text}` : text;
@@ -518,13 +543,12 @@ export function createAgentLoopHandler(
             continue;
           }
         }
+        if (keepsOwnContext(responseProvider)) adr.unknownScope();
         if (responseResult.done) {
-          return {
-            status: 'done',
-            iterations,
-            finalText: responseResult.finalText,
-            delegateSummaries,
-          };
+          const result = await finish(responseResult.finalText);
+          if (result) return result;
+          await a.extensions.runAfterIteration(a.ctx, i);
+          continue;
         }
 
         finalText = responseResult.finalText;
@@ -588,16 +612,18 @@ export function createAgentLoopHandler(
             await a.extensions.runAfterIteration(a.ctx, i);
             continue;
           }
-          if (autonomousContinue && responseResult.directive === 'stop') {
-            return { status: 'done', iterations, finalText, delegateSummaries };
-          }
-          return { status: 'done', iterations, finalText, delegateSummaries };
+          const result = await finish(finalText);
+          if (result) return result;
+          await a.extensions.runAfterIteration(a.ctx, i);
+          continue;
         }
 
         try {
           // No tool may change the workspace before this turn's checkpoint has captured it.
           await sessionWriter.workspaceCheckpointSettled?.();
+          const cwd = a.ctx.workingDir;
           const toolExecution = await handlers.tools.executeTools(toolUses);
+          adr.record(toolUses, toolExecution.settlements, cwd);
           const completedLoopCheck = controller.signal.aborted
             ? { cut: false }
             : loopDetector.checkIteration(
@@ -688,7 +714,8 @@ export function createAgentLoopHandler(
           continue;
         }
         if (autonomousContinue && responseResult.directive === 'stop') {
-          return { status: 'done', iterations, finalText, delegateSummaries };
+          const result = await finish(finalText);
+          if (result) return result;
         }
       }
     } finally {
