@@ -100,8 +100,15 @@ export async function integrateTaskWorktree(params: {
     await wt.commitAll(handle, `sdd(${task.title}): ${task.id}`);
     const baseShaBefore = await wt.baseHead(handle);
     const baseSha = opts.conflictResolver ? baseShaBefore : null;
+    const verify = opts.verifyTask;
     const res = await wt.merge(handle, {
       squash: true,
+      ...(verify
+        ? {
+            verify: ({ cwd }: { cwd: string }) =>
+              verify({ task, result: result ?? ({} as TaskResult), cwd }),
+          }
+        : {}),
       ...(opts.conflictResolver
         ? {
             resolve: (info: { conflictFiles: string[]; cwd: string }) =>
@@ -114,7 +121,9 @@ export async function integrateTaskWorktree(params: {
         : {}),
     });
     if (res.ok) {
-      if (res.resolved && opts.verifyTask && baseSha) {
+      // Compatibility only: older hosts do not implement candidate verification
+      // or return a publication result. Never reset after a verified publication.
+      if (res.publishedSha === undefined && res.resolved && opts.verifyTask && baseSha) {
         let regressed: string | undefined;
         try {
           const verdict = await opts.verifyTask({
@@ -142,7 +151,8 @@ export async function integrateTaskWorktree(params: {
           return { ok: false, conflictFiles: [], reason: regressed };
         }
       }
-      const baseShaAfter = await wt.baseHead(handle);
+      const baseShaAfter =
+        res.publishedSha === undefined ? await wt.baseHead(handle) : res.publishedSha;
       if (baseShaAfter && baseShaAfter !== baseShaBefore) {
         state.mergedCommits.push({ taskId: task.id, sha: baseShaAfter, title: task.title });
         emit('sdd.task.merged', { runId, taskId: task.id, sha: baseShaAfter });

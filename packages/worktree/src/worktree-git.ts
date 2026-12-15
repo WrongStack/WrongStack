@@ -14,7 +14,7 @@ import type { RunResult } from './worktree-types.js';
 const MAX_SLUG = 40;
 
 /** Shape of the `git` runner the manager threads through these helpers. */
-export type GitRunner = (args: string[], cwd: string) => Promise<RunResult>;
+export type GitRunner = (args: string[], cwd: string, indexFile?: string) => Promise<RunResult>;
 
 export function makeSlug(hint: string, usedSlugs: Set<string>): string {
   let base = hint
@@ -80,7 +80,12 @@ const READ_SUBCOMMANDS: ReadonlySet<string> = new Set([
   'show',
 ]);
 
-export async function defaultRun(gitBin: string, args: string[], cwd: string): Promise<RunResult> {
+export async function defaultRun(
+  gitBin: string,
+  args: string[],
+  cwd: string,
+  indexFile?: string,
+): Promise<RunResult> {
   let env: Record<string, string> | undefined;
   if (READ_SUBCOMMANDS.has(args[0] ?? '')) {
     env = await gitFilterIsolationEnv(gitBin, cwd);
@@ -97,7 +102,7 @@ export async function defaultRun(gitBin: string, args: string[], cwd: string): P
   // scans for CONFLICT lines). 1 MB matches grep.ts's buffer cap.
   const { code, stdout, stderr } = await runVcs(gitBin, args, cwd, {
     maxOutputBytes: 1_000_000,
-    env,
+    env: indexFile ? { ...env, GIT_INDEX_FILE: indexFile } : env,
   });
   return { code, stdout, stderr };
 }

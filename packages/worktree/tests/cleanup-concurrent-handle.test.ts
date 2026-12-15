@@ -1,3 +1,5 @@
+import * as path from 'node:path';
+import { gitSafetyFixture } from './git-safety-fixture.js';
 import { describe, expect, it } from 'vitest';
 import { cleanupAllManaged, type ManagedOpsContext } from '../src/worktree-managed-ops.js';
 import type { WorktreeHandle } from '../src/worktree-types.js';
@@ -30,6 +32,7 @@ describe('cleanupAllManaged concurrent handle ownership', () => {
     });
     const deletedBranches: string[] = [];
 
+    const safety = gitSafetyFixture([[stale.branch, path.resolve(stale.dir)]]);
     const ctx: ManagedOpsContext = {
       projectRoot,
       worktreesRoot,
@@ -37,6 +40,8 @@ describe('cleanupAllManaged concurrent handle ownership', () => {
       usedSlugs: new Set([stale.slug]),
       emit: () => {},
       runGit: async (args) => {
+        const reply = safety(args);
+        if (reply) return reply;
         if (args[0] === 'worktree' && args[1] === 'list') {
           return {
             code: 0,
@@ -51,8 +56,8 @@ describe('cleanupAllManaged concurrent handle ownership', () => {
         if (args[0] === 'branch' && args[1] === '--list') {
           return { code: 0, stdout: `${stale.branch}\n${live.branch}\n`, stderr: '' };
         }
-        if (args[0] === 'branch' && args[1] === '-D') {
-          deletedBranches.push(args[3]!);
+        if (args[0] === 'update-ref' && args[2] === '-d') {
+          deletedBranches.push(args[3]!.slice('refs/heads/'.length));
           return { code: 0, stdout: '', stderr: '' };
         }
         return { code: 0, stdout: '', stderr: '' };

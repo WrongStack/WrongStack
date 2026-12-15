@@ -76,6 +76,17 @@ describe('buildWorktreeCommand', () => {
     expect(onWorktree).toHaveBeenNthCalledWith(3, 'clean');
   });
 
+  it('confirms the explicit destination for legacy merges and respects refusal', async () => {
+    const onWorktree = vi.fn().mockResolvedValue('OK');
+    const confirm = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const cmd = buildWorktreeCommand({ ...ctx(), onWorktree, confirm });
+    await cmd.run('merge wstack/ap/legacy main', ctx());
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('"main"'), false);
+    expect(onWorktree).not.toHaveBeenCalled();
+    await cmd.run('merge wstack/ap/legacy main', ctx());
+    expect(onWorktree).toHaveBeenCalledWith('merge', 'wstack/ap/legacy', 'main');
+  });
+
   it('reports unknown subcommands', async () => {
     const onWorktree = vi.fn().mockResolvedValue('OK');
     const cmd = buildWorktreeCommand({ ...ctx(), onWorktree });

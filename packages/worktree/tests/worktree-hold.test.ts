@@ -167,6 +167,7 @@ describe('managed worktree holds', () => {
       const manager = new WorktreeManager({
         projectRoot: root,
         run: async (args) => {
+          if (args.includes('--git-common-dir')) return { code: 0, stdout: root, stderr: '' };
           if (args[0] === 'worktree' && args[1] === 'list') {
             return {
               code: 0,
@@ -177,8 +178,8 @@ describe('managed worktree holds', () => {
           if (args[0] === 'branch' && args[1] === '--list') {
             return { code: 0, stdout: 'wstack/ap/goal-detached-111111\n', stderr: '' };
           }
-          if (args[0] === 'branch' && args[1] === '-D') {
-            deletedBranches.push(args[args.length - 1]!);
+          if (args[0] === 'update-ref' && args[2] === '-d') {
+            deletedBranches.push(args[3]!.slice('refs/heads/'.length));
             return { code: 0, stdout: '', stderr: '' };
           }
           if (args[0] === 'diff' && args[1] === '--cached' && args[2] === '--quiet') {
@@ -233,6 +234,7 @@ describe('managed worktree holds', () => {
     const manager = new WorktreeManager({
       projectRoot: root,
       run: async (args) => {
+        if (args.includes('--git-common-dir')) return { code: 0, stdout: root, stderr: '' };
         if (args[0] === 'rev-parse') return { code: 0, stdout: 'main\n', stderr: '' };
         if (args[0] === 'worktree' && args[1] === 'add') return { code: 0, stdout: '', stderr: '' };
         if (args[0] === 'worktree' && args[1] === 'list') {
@@ -241,8 +243,8 @@ describe('managed worktree holds', () => {
         if (args[0] === 'branch' && args[1] === '--list') {
           return { code: 0, stdout: 'wstack/ap/live-owner-123456\n', stderr: '' };
         }
-        if (args[0] === 'branch' && args[1] === '-D') {
-          deletedBranches.push(args[args.length - 1]!);
+        if (args[0] === 'update-ref' && args[2] === '-d') {
+          deletedBranches.push(args[3]!.slice('refs/heads/'.length));
           return { code: 0, stdout: '', stderr: '' };
         }
         if (args[0] === 'diff') {

@@ -1,3 +1,4 @@
+import { gitSafetyFixture } from './git-safety-fixture.js';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,9 +19,12 @@ describe('WorktreeManager cleanupAllManaged allocating race (F3130)', () => {
       });
       const deletedBranches: string[] = [];
 
+      const safety = gitSafetyFixture();
       const wm = new WorktreeManager({
         projectRoot,
         run: async (args) => {
+          const reply = safety(args);
+          if (reply) return reply;
           if (args[0] === 'worktree' && args[1] === 'add') {
             addEntered();
             await addGate;
@@ -37,8 +41,8 @@ describe('WorktreeManager cleanupAllManaged allocating race (F3130)', () => {
             const liveBranch = wm.list()[0]?.branch ?? '';
             return { code: 0, stdout: `${liveBranch}\nwstack/ap/orphan-1\n`, stderr: '' };
           }
-          if (args[0] === 'branch' && args[1] === '-D') {
-            deletedBranches.push(args[3] ?? '');
+          if (args[0] === 'update-ref' && args[2] === '-d') {
+            deletedBranches.push(args[3]!.slice('refs/heads/'.length));
             return { code: 0, stdout: '', stderr: '' };
           }
           return { code: 0, stdout: '', stderr: '' };

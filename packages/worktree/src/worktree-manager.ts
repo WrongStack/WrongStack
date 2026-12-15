@@ -4,15 +4,17 @@ import type { WorktreeManagerPort } from '@wrongstack/contracts/types/worktree';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import { NOTHING_TO_COMMIT } from './worktree-conflict-resolution-contracts.js';
 import { parseConflictPaths } from './worktree-git.js';
+import { withBranchLock } from './worktree-hold.js';
+import { integrateIsolated } from './worktree-integration.js';
 import {
   cleanupAllManaged,
   cleanupStale,
   listManaged,
-  managedPathKey,
   removeBranch,
   removeOne,
 } from './worktree-managed-ops.js';
 import { WorktreeManagerCore } from './worktree-manager-core.js';
+import { managedPathKey, prepareMerge, recordBase, rollbackAllocation } from './worktree-safety.js';
 import type { AllocateOpts, MergeOpts, MergeResult, WorktreeHandle } from './worktree-types.js';
 
 export { assertSafePath, parseConflictPaths } from './worktree-git.js';
@@ -106,15 +108,31 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
     const finishAllocation = (async (): Promise<WorktreeHandle> => {
       try {
         await mkdir(this.worktreesRoot(), { recursive: true });
-        // git worktree add -b <branch> <path> <base> — path before commit-ish.
-        const res = await this.runGit(
-          ['worktree', 'add', '-b', branch, dir, baseBranch],
-          this.projectRoot,
-        );
-        if (res.code !== 0) {
-          this.usedSlugs.delete(slug);
-          return this.fail(handle, res.stderr || 'git worktree add failed', 'allocate');
-        }
+        const ctx = this.managedOpsContext();
+        // Serialize branch creation and destination recording with managed deletion.
+        const failure = await withBranchLock(ctx, branch, async (commonDir) => {
+          const res = await this.runGit(
+            ['worktree', 'add', '-b', branch, dir, baseBranch],
+            this.projectRoot,
+          );
+          if (res.code !== 0) throw new Error(res.stderr || 'git worktree add failed');
+          try {
+            const saved = await recordBase(ctx, branch, baseBranch);
+            if (saved.code !== 0)
+              throw new Error(saved.stderr || `git config exited ${saved.code}`);
+          } catch (err) {
+            const error = `Cannot record worktree destination: ${toErrorMessage(err)}`;
+            try {
+              await rollbackAllocation(ctx, commonDir, branch, baseBranch, dir);
+            } catch (cleanup) {
+              // Retain the slug while the checkout or branch may still exist.
+              return `${error}; cleanup failed for ${branch}: ${toErrorMessage(cleanup)}`;
+            }
+            throw new Error(error);
+          }
+          return undefined;
+        });
+        if (failure) return this.fail(handle, failure, 'allocate');
       } catch (err) {
         this.usedSlugs.delete(slug);
         return this.fail(handle, toErrorMessage(err), 'allocate');
@@ -239,8 +257,28 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
     // `diff --cached --quiet` exits 1 when there are staged changes, 0 when none.
     const staged = await this.runGit(['diff', '--cached', '--quiet'], handle.dir);
     if (staged.code === 0) {
+      // Workers can commit independently. An empty index alone proves nothing.
+      const integrated = await this.runGit(
+        ['merge-base', '--is-ancestor', 'HEAD', `refs/heads/${handle.baseBranch}`],
+        handle.dir,
+      );
+      if (integrated.code === 1) {
+        Object.assign(handle, await this.collectStats(handle.dir));
+        this.emitCommitted(handle, true);
+        return { committed: true };
+      }
+      if (integrated.code !== 0) {
+        const error = integrated.stderr || 'Cannot verify worktree history';
+        this.fail(handle, error, 'commit');
+        return { committed: false, error };
+      }
       this.emitCommitted(handle, false);
       return { committed: false };
+    }
+    if (staged.code !== 1) {
+      const error = staged.stderr || 'Cannot inspect staged changes';
+      this.fail(handle, error, 'commit');
+      return { committed: false, error };
     }
 
     const idArgs = await this.identityArgs(handle.dir);
@@ -264,7 +302,6 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
 
   /** Merge the worktree branch back into the base branch (squash by default). */
   async merge(handle: WorktreeHandle, opts: MergeOpts = {}): Promise<MergeResult> {
-    const squash = opts.squash ?? true;
     this.setStatus(handle, 'merging');
     this.emit('worktree.merging', {
       handleId: handle.id,
@@ -273,140 +310,116 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
       baseBranch: handle.baseBranch,
     });
 
-    // Only committed work travels with the branch. Uncommitted edits left in
-    // the checkout (a refused commitAll) would make this merge a "successful"
-    // no-op and the caller's release() would then force-remove the only copy.
-    // Fail instead: a failed handle is kept on disk by release().
-    const pending = await this.runGit(['status', '--porcelain'], handle.dir);
-    // F2026101028: a failed status is not a clean tree. Unreadable checkout
-    // state must fail closed, or release() can delete the only copy.
-    if (pending.code !== 0) {
-      const reason = 'could not read worktree status — kept for review';
-      this.fail(handle, reason, 'merge');
-      return { ok: false, stderr: reason };
-    }
-    if (pending.stdout.trim().length > 0) {
-      const reason = `worktree ${handle.branch} has uncommitted changes — kept for review`;
-      this.fail(handle, reason, 'merge');
-      return { ok: false, stderr: reason };
-    }
+    return this.integrate(handle.branch, handle.baseBranch, opts, handle);
+  }
 
-    const status = await this.runGit(
-      ['status', '--porcelain', '--untracked-files=no'],
-      this.projectRoot,
-    );
-    // F2026101029: same fail-closed rule as mergeBranch(). Empty stdout with a
-    // non-zero status is an unread index, not a clean base.
-    if (status.code !== 0) {
-      const reason = 'could not read working tree status — commit or stash first';
-      this.fail(handle, reason, 'merge');
-      return { ok: false, stderr: reason };
+  /** Manual integration uses the same checks, without synthetic handle events. */
+  async mergeBranch(
+    branch: string,
+    baseBranch?: string,
+  ): Promise<{ ok: boolean; conflict?: boolean; conflictFiles?: string[]; reason?: string }> {
+    const result = await this.integrate(branch, baseBranch, {});
+    if (result.ok) return { ok: true };
+    if (result.conflict)
+      return {
+        ok: false,
+        conflict: true,
+        conflictFiles: result.conflictFiles ?? [],
+        reason: result.stderr || 'merge conflict',
+      };
+    return { ok: false, reason: result.stderr || 'merge failed' };
+  }
+
+  private async integrate(
+    branch: string,
+    base: string | undefined,
+    opts: MergeOpts,
+    handle?: WorktreeHandle,
+  ): Promise<MergeResult> {
+    const ctx = this.managedOpsContext();
+    const squash = opts.squash ?? true;
+    const failed = (stderr: string): MergeResult => {
+      if (handle) this.fail(handle, stderr, 'merge');
+      return { ok: false, stderr };
+    };
+    const source = await prepareMerge(ctx, branch, base, handle?.dir);
+    if ('reason' in source) return failed(source.reason);
+    let result: MergeResult;
+    try {
+      result = await integrateIsolated(ctx, branch, source, opts, (dir) =>
+        new WorktreeManager({ projectRoot: dir, run: this.runGit }).buildCandidate(
+          branch,
+          source.sha,
+          opts,
+          handle,
+        ),
+      );
+    } catch (error) {
+      return failed(toErrorMessage(error));
     }
-    if (status.stdout.trim().length > 0) {
-      const reason = 'working tree has uncommitted changes — commit or stash first';
-      this.fail(handle, reason, 'merge');
-      return { ok: false, stderr: reason };
-    }
-
-    const checkout = await this.runGit(['checkout', handle.baseBranch], this.projectRoot);
-    if (checkout.code !== 0) {
-      this.fail(handle, checkout.stderr || `checkout ${handle.baseBranch} failed`, 'merge');
-      return { ok: false, stderr: checkout.stderr };
-    }
-
-    // Thread the identity fallback into BOTH merge forms. --no-ff creates its
-    // merge commit directly; --squash commits nothing, yet a real three-way
-    // merge still refuses to start on an identity-less machine ("Committer
-    // identity unknown", exit 128, tree untouched) — which is exactly the
-    // "conflict with empty probes" shape Linux CI kept producing.
-    const idArgs = await this.identityArgs(this.projectRoot);
-    const mergeArgs = squash
-      ? [...idArgs, 'merge', '--squash', handle.branch]
-      : [...idArgs, 'merge', '--no-ff', handle.branch];
-    const merged = await this.runGit(mergeArgs, this.projectRoot);
-
-    // Detect conflicts from BOTH the exit code AND the index/output probes.
-    // Some git versions exit 0 on a --squash conflict (when core.whitespace
-    // or merge.conflictStyle differ from defaults), leaving markers in the
-    // working tree without a non-zero exit signal. Never commit a tree that
-    // carries conflict markers — always check the index and parse the output.
-    const fromOutput = parseConflictPaths(`${merged.stdout}\n${merged.stderr}`);
-    const fromIndex = await this.unmergedFiles();
-    let conflictFiles = [...new Set([...fromOutput, ...fromIndex])];
-    if (merged.code !== 0 && conflictFiles.length === 0) {
-      // Last resort for a git that reports neither: name the files that carry
-      // markers, so a resolver is told WHICH files to fix.
-      const changed = await this.runGit(['diff', '--name-only', '-z', 'HEAD'], this.projectRoot);
-      conflictFiles = await this.conflictMarkedFiles(changed.stdout.split('\0').filter(Boolean));
-    }
-
-    if (merged.code !== 0 && conflictFiles.length === 0) {
-      // Failed without conflicting (identity, refs, a locked index…). There is
-      // nothing for a resolver to resolve: handing it an empty list let it
-      // "resolve" an untouched tree, and the stage-everything that followed
-      // committed unrelated files. Undo any partial state and report failure.
-      await this.runGit(['reset', '--hard', 'HEAD'], this.projectRoot);
-      this.fail(handle, merged.stderr || merged.stdout || 'merge failed', 'merge');
-      return { ok: false, stderr: merged.stderr };
-    }
-
-    if (conflictFiles.length > 0) {
-      // Caller-driven resolution: leave the conflicted tree in place, hand the
-      // marked files to the resolver, and finalize the merge commit only if it
-      // cleared every marker. Any failure falls through to the safe reset below,
-      // so the base tree is never left dirty.
-      if (opts.resolve) {
-        const finalized = await this.tryResolveConflict(handle, conflictFiles, opts);
-        if (finalized) return finalized;
-      }
-
-      // `merge --squash` leaves no MERGE_HEAD, so `merge --abort` won't work;
-      // hard-reset the base tree — the work is safe on the branch.
-      await this.runGit(['reset', '--hard', 'HEAD'], this.projectRoot);
-      handle.conflictFiles = conflictFiles;
-      this.setStatus(handle, 'needs-review', { lastError: merged.stderr });
+    if (!result.ok && !result.conflict) return failed(result.stderr || 'merge failed');
+    if (!handle) return result;
+    if (result.conflictFiles) handle.conflictFiles = result.conflictFiles;
+    if (result.conflict) {
+      this.setStatus(handle, 'needs-review', { lastError: result.stderr });
       this.emit('worktree.conflict', {
         handleId: handle.id,
         ownerId: handle.ownerId,
-        branch: handle.branch,
-        conflictFiles,
+        branch,
+        conflictFiles: result.conflictFiles ?? [],
       });
+    } else {
+      this.setStatus(handle, 'merged');
+      this.emit('worktree.merged', {
+        handleId: handle.id,
+        ownerId: handle.ownerId,
+        branch,
+        baseBranch: source.base,
+        squash,
+      });
+    }
+    return result;
+  }
+
+  /** Invoked on a separate manager rooted at the disposable, detached checkout. */
+  private async buildCandidate(
+    branch: string,
+    sha: string,
+    opts: MergeOpts,
+    handle?: WorktreeHandle,
+  ): Promise<MergeResult> {
+    const squash = opts.squash ?? true;
+    const idArgs = await this.identityArgs(this.projectRoot);
+    const merged = await this.runGit(
+      [...idArgs, 'merge', squash ? '--squash' : '--no-ff', sha],
+      this.projectRoot,
+    );
+    // Check both the index and output: some Git versions report conflicts with exit 0.
+    const fromOutput = parseConflictPaths(`${merged.stdout}\n${merged.stderr}`);
+    let conflictFiles = [...new Set([...fromOutput, ...(await this.unmergedFiles())])];
+    if (merged.code !== 0 && !conflictFiles.length) {
+      const changed = await this.runGit(['diff', '--name-only', '-z', 'HEAD'], this.projectRoot);
+      conflictFiles = await this.conflictMarkedFiles(changed.stdout.split('\0').filter(Boolean));
+      if (!conflictFiles.length)
+        return { ok: false, stderr: merged.stderr || merged.stdout || 'merge failed' };
+    }
+    if (conflictFiles.length) {
+      if (handle && opts.resolve) {
+        const resolved = await this.tryResolveConflict(handle, conflictFiles, opts);
+        if (resolved) return resolved;
+      }
       return { ok: false, conflict: true, conflictFiles, stderr: merged.stderr };
     }
-
     if (squash) {
-      // --squash stages the changes but does not commit; finish the commit.
-      const msg = opts.message ?? `merge ${handle.branch} (squash)`;
-      const idArgs = await this.identityArgs(this.projectRoot);
+      const msg = opts.message ?? `merge ${branch} (squash)`;
       const commit = await this.runGit([...idArgs, 'commit', '-m', msg], this.projectRoot);
       if (commit.code !== 0 && !NOTHING_TO_COMMIT.test(commit.stdout + commit.stderr)) {
-        // A refused squash commit (pre-commit hook) leaves the squash staged on
-        // base, which then blocks every later merge as "uncommitted changes".
-        // Base was clean before the merge and the work is on the branch.
-        await this.runGit(['reset', '--hard', 'HEAD'], this.projectRoot);
-        this.fail(handle, commit.stderr || commit.stdout || 'squash commit failed', 'merge');
-        return { ok: false, stderr: commit.stderr || commit.stdout };
+        return { ok: false, stderr: commit.stderr || commit.stdout || 'squash commit failed' };
       }
     }
-
-    this.setStatus(handle, 'merged');
-    this.emit('worktree.merged', {
-      handleId: handle.id,
-      ownerId: handle.ownerId,
-      branch: handle.branch,
-      baseBranch: handle.baseBranch,
-      squash,
-    });
     return { ok: true };
   }
-  /**
-   * Force-remove EVERY managed worktree + branch this project owns, without
-   * relying on the in-memory `handles` map — so it works post-run (a fresh
-   * manager can clean up a previous run's leftovers). Enumerates
-   * `git worktree list --porcelain`, removes every checkout living under the
-   * `.wrongstack/worktrees` root, deletes every `wstack/ap/*` branch, then prunes.
-   * Returns the number of worktrees removed. Never throws — best-effort cleanup.
-   */
+  /** Sweep only clean worktrees with proof of integration. */
   async cleanupAllManaged(): Promise<{ removed: number }> {
     return cleanupAllManaged(this.managedOpsContext());
   }
@@ -426,7 +439,7 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
   }
 
   /**
-   * Force-remove ONE managed worktree + (optionally) its branch — the targeted
+   * Safely remove ONE managed worktree + (optionally) its branch — the targeted
    * counterpart to `cleanupAllManaged`. Used by the WebUI worktree panel's
    * per-row Remove/Discard. Path-guarded so only checkouts under the project's
    * worktrees root can be removed. Best-effort; never throws.
@@ -442,11 +455,9 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
   /**
    * Detect and clean up stale worktrees left behind by crashed subagents.
    *
-   * P2 #B6 (sprint2 audit): when a subagent crashes (OOM, SIGKILL), its
-   * worktree checkout and branch remain on disk. `cleanupAllManaged()`
-   * sweeps everything, but is never called automatically — only via
-   * `/worktree clean`. This method runs on Director boot (or any other
-   * entry point) to clean up leftovers from a previous crashed run.
+   * A crashed subagent can leave a checkout and branch on disk. Detection
+   * does not authorize removal: the sweep still verifies integration and
+   * checks for dirty or held checkouts.
    *
    * Unlike `cleanupAllManaged()`, this method is a no-op when no stale
    * worktrees are detected — it doesn't clear in-memory handles or emit
@@ -468,21 +479,11 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
     // (locked dir, OS file handles) leaves the worktree, branch, and commits
     // on disk — keep the handle registered and report kept:true so manager
     // state stays in sync and a later release can retry.
-    let removed = false;
-    if (!keep) {
-      const rm = await this.runGit(['worktree', 'remove', '--force', handle.dir], this.projectRoot);
-      removed = rm.code === 0;
-      if (removed) {
-        await this.runGit(['branch', '-D', handle.branch], this.projectRoot);
-        await this.runGit(['worktree', 'prune'], this.projectRoot);
-        if (this.handles.get(handle.ownerId) === handle) {
-          this.handles.delete(handle.ownerId);
-        }
-        const slugStillLive = [...this.handles.values()].some(
-          (other) => other.slug === handle.slug,
-        );
-        if (!slugStillLive) this.usedSlugs.delete(handle.slug);
-      }
+    const removed = !keep && (await this.removeOne(handle.dir, handle.branch)).removed;
+    // The owner may already have a different handle, so removeOne's by-dir
+    // lookup won't see this old slug. Never free a replacement's reservation.
+    if (removed && ![...this.handles.values()].some((h) => h.slug === handle.slug)) {
+      this.usedSlugs.delete(handle.slug);
     }
     this.emit('worktree.released', {
       handleId: handle.id,

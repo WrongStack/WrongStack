@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T19:50:47.591Z",
+  "generatedAt": "2026-12-15T10:57:57.472Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,19 +12,21 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 6992,
-    "testFiles": 7010,
-    "sourceLines": 1449457,
+    "sourceFiles": 6995,
+    "testFiles": 7016,
+    "sourceLines": 1449955,
     "workspaceEdges": 274,
-    "moduleEdges": 20716,
+    "moduleEdges": 20729,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 1,
+    "typeModuleCycles": 2,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1132
   },
-  "errors": [],
+  "errors": [
+    "1 unexcepted module cycle(s)"
+  ],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -1326,8 +1328,8 @@
     {
       "name": "@wrongstack/worktree",
       "dir": "packages/worktree",
-      "sourceFiles": 10,
-      "testFiles": 17,
+      "sourceFiles": 13,
+      "testFiles": 23,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -1341,7 +1343,7 @@
         {
           "path": "packages/worktree/tsconfig.test.json",
           "error": null,
-          "testFiles": 17
+          "testFiles": 23
         }
       ]
     },
@@ -1422,12 +1424,27 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/worktree/src/worktree-branch-ownership.ts",
+          "packages/worktree/src/worktree-safety.ts"
+        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": []
+    "unexcepted": [
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/worktree/src/worktree-branch-ownership.ts",
+          "packages/worktree/src/worktree-safety.ts"
+        ]
+      }
+    ]
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -43252,6 +43269,12 @@
         ]
       },
       {
+        "file": "packages/worktree/tests/isolated-integration.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/worktree/tests/list-managed-path.test.ts",
         "projects": [
           "root-node"
@@ -43300,6 +43323,12 @@
         ]
       },
       {
+        "file": "packages/worktree/tests/worktree-lifecycle.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/worktree/tests/worktree-list-blank-dir.test.ts",
         "projects": [
           "root-node"
@@ -43312,7 +43341,31 @@
         ]
       },
       {
+        "file": "packages/worktree/tests/worktree-merge.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/worktree/tests/worktree-receipts.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/worktree/tests/worktree-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/worktree/tests/worktree-release-and-adopt-ownership.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/worktree/tests/worktree-safety.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45383,6 +45436,11 @@
       "file": "packages/webui-server/src/server/provider-routes.ts",
       "lines": 805,
       "relativeImports": 6
+    },
+    {
+      "file": "packages/webui-server/src/server/worktree-ws-handler.ts",
+      "lines": 703,
+      "relativeImports": 3
     },
     {
       "file": "apps/desktop-v2/src/AutomationWorkspace.tsx",

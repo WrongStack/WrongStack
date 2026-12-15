@@ -46,7 +46,7 @@ describe('createWorktreeCommandHost', () => {
     return { host, events, acquireGoalRunLease, releaseLease };
   }
 
-  it('refuses to clean while a run in this process owns a worktree, then allows it', async () => {
+  it('protects live worktrees and retains dirty work after release until it is integrated', async () => {
     const { host, events, releaseLease } = makeHost();
     // The manager emits on the shared bus exactly as a Goal/fleet run would.
     const wm = new WorktreeManager({ projectRoot, events });
@@ -58,8 +58,13 @@ describe('createWorktreeCommandHost', () => {
     expect(await host.onWorktree('merge', h.branch)).toContain('belongs to a running task');
 
     await wm.release(h, { keep: true });
+    expect(await host.onWorktree('clean')).toContain('Kept 1 worktree');
+    expect(await fs.readFile(path.join(h.dir, 'wip.txt'), 'utf8')).toBe('in progress\n');
+    expect(await host.onWorktree('merge', h.branch)).toContain('uncommitted changes');
+    await wm.commitAll(h, 'finish');
+    expect(await host.onWorktree('merge', h.branch)).toContain('✓ Merged');
     expect(await host.onWorktree('clean')).toBe('🧹 Removed 1 worktree(s) and 1 branch(es).');
-    expect(releaseLease).toHaveBeenCalledOnce();
+    expect(releaseLease).toHaveBeenCalledTimes(2);
     expect((await wm.listManaged()).worktrees).toEqual([]);
     host.dispose();
   }, 60_000);

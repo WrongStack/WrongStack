@@ -12,8 +12,10 @@
  */
 import { basename, resolve, sep } from 'node:path';
 import type { EventBus } from '@wrongstack/contracts/kernel/events';
+import { deleteUnreservedBranch } from './worktree-branch-ownership.js';
 import type { GitRunner } from './worktree-git.js';
-import { isManagedWorktreeHeld } from './worktree-hold.js';
+import { isManagedWorktreeHeld, withBranchLock } from './worktree-hold.js';
+import { disposable, managedPathKey } from './worktree-safety.js';
 import type { WorktreeHandle } from './worktree-types.js';
 
 /** Manager state these operations read and mutate. */
@@ -26,15 +28,6 @@ export interface ManagedOpsContext {
   handles: Map<string, WorktreeHandle>;
   usedSlugs: Set<string>;
   emit: (event: Parameters<EventBus['emit']>[0], payload: Parameters<EventBus['emit']>[1]) => void;
-}
-
-/**
- * Comparison key for a checkout path. Windows paths compare case-insensitively:
- * git prints the drive letter upper-case whatever case the caller passed.
- */
-export function managedPathKey(p: string): string {
-  const abs = resolve(p);
-  return process.platform === 'win32' ? abs.toLowerCase() : abs;
 }
 
 function isUnderRoot(dir: string, root: string): boolean {
@@ -113,13 +106,13 @@ export async function cleanupAllManaged(ctx: ManagedOpsContext): Promise<{ remov
       // A checkout held by a live owner (a running isolated Goal, here or in
       // another process) is not a leftover: keep it and its branch, exactly
       // like a checkout whose removal failed.
-      if (await isManagedWorktreeHeld(root, rec.dir)) {
+      if (!rec.branch || !listSucceeded || !(await disposable(ctx, rec.branch, rec.dir))) {
         failedDirs.add(managedPathKey(rec.dir));
         protectManagedBranches(survivingBranches, rec);
         continue;
       }
       try {
-        const rm = await ctx.runGit(['worktree', 'remove', '--force', rec.dir], ctx.projectRoot);
+        const rm = await ctx.runGit(['worktree', 'remove', '--', rec.dir], ctx.projectRoot);
         if (rm.code === 0) {
           removed++;
         } else {
@@ -142,10 +135,8 @@ export async function cleanupAllManaged(ctx: ManagedOpsContext): Promise<{ remov
       survivingBranches.add(h.branch);
     }
   }
-  // Delete every wstack/ap/* branch (covers branches whose worktree was already
-  // gone, e.g. a merged task whose checkout was released but branch lingered),
-  // except branches belonging to checkouts whose removal failed. Only sweep
-  // branches when `worktree list` succeeded so held checkouts could be identified.
+  // Recheck integration for each branch, including branch-only orphans.
+  // Only sweep when the inventory succeeded so holds could be identified.
   if (listSucceeded) {
     try {
       const branches = await ctx.runGit(
@@ -158,7 +149,7 @@ export async function cleanupAllManaged(ctx: ManagedOpsContext): Promise<{ remov
           .map((s) => s.trim())
           .filter(Boolean)) {
           if (survivingBranches.has(b) || b.startsWith('-')) continue;
-          await ctx.runGit(['branch', '-D', '--', b], ctx.projectRoot);
+          await removeBranch(ctx, b);
         }
       }
     } catch {
@@ -254,7 +245,7 @@ export async function listManaged(ctx: ManagedOpsContext): Promise<{
 }
 
 /**
- * Force-remove ONE managed worktree + (optionally) its branch — the targeted
+ * Remove ONE clean, integrated managed worktree and its branch — the targeted
  * counterpart to `cleanupAllManaged`. Used by the WebUI worktree panel's
  * per-row Remove/Discard. Path-guarded so only checkouts under the project's
  * worktrees root can be removed. Best-effort; never throws.
@@ -270,10 +261,14 @@ export async function removeOne(
   if (!isUnderRoot(abs, root)) {
     return { removed: false };
   }
-  if (await isManagedWorktreeHeld(root, abs)) return { removed: false };
+  const targetBranch =
+    branch ??
+    [...ctx.handles.values()].find((h) => managedPathKey(h.dir) === managedPathKey(abs))?.branch ??
+    `wstack/ap/${basename(abs)}`;
+  if (!(await disposable(ctx, targetBranch, abs))) return { removed: false };
   let removed = false;
   try {
-    const rm = await ctx.runGit(['worktree', 'remove', '--force', abs], ctx.projectRoot);
+    const rm = await ctx.runGit(['worktree', 'remove', '--', abs], ctx.projectRoot);
     removed = rm.code === 0;
   } catch {
     // best-effort
@@ -288,12 +283,7 @@ export async function removeOne(
   const matchingHandles = [...ctx.handles.entries()].filter(
     ([, h]) => managedPathKey(h.dir) === managedPathKey(abs),
   );
-  const targetBranch = branch ?? matchingHandles[0]?.[1].branch;
-  // Defense-in-depth: only delete managed `wstack/ap/*` branches (matching
-  // `removeBranch`), never arbitrary user branches or flags.
-  if (targetBranch?.startsWith('wstack/ap/')) {
-    await ctx.runGit(['branch', '-D', '--', targetBranch], ctx.projectRoot).catch(() => undefined);
-  }
+  await removeBranch(ctx, targetBranch);
   await ctx.runGit(['worktree', 'prune'], ctx.projectRoot).catch(() => undefined);
   // Drop any in-memory handle pointing at this dir and free its slug.
   for (const [ownerId, h] of matchingHandles) {
@@ -308,18 +298,27 @@ export async function removeOne(
 
 /**
  * Delete ONE managed branch that has no checkout — the panel's Remove on a
- * branch-only orphan. Only `wstack/ap/*` refs; git itself refuses a branch a
- * worktree still has checked out. Best-effort; never throws.
+ * branch-only orphan. Require a verified, unchecked-out tip and delete only
+ * that exact revision. A concurrent commit must survive.
  */
 export async function removeBranch(
   ctx: ManagedOpsContext,
   branch: string,
 ): Promise<{ removed: boolean }> {
-  if (!branch.startsWith('wstack/ap/')) return { removed: false };
-  const rm = await ctx
-    .runGit(['branch', '-D', '--', branch], ctx.projectRoot)
-    .catch(() => undefined);
-  return { removed: rm?.code === 0 };
+  const tip = await disposable(ctx, branch);
+  if (!tip) return { removed: false };
+  return withBranchLock(ctx, branch, async (commonDir) => {
+    // Revalidate after waiting: the destination or checkout may have changed.
+    if ((await disposable(ctx, branch)) !== tip) return { removed: false };
+    if (!(await deleteUnreservedBranch(ctx, commonDir, branch, tip))) return { removed: false };
+    // Keep metadata cleanup inside the same lease as deletion and allocation.
+    for (const key of ['wrongstackBase', 'wrongstackLanded']) {
+      await ctx
+        .runGit(['config', '--local', '--unset-all', `branch.${branch}.${key}`], ctx.projectRoot)
+        .catch(() => undefined);
+    }
+    return { removed: true };
+  }).catch(() => ({ removed: false }));
 }
 
 export async function cleanupStale(

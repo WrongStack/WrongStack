@@ -1,8 +1,7 @@
 /**
  * State, git plumbing and base-branch history operations of the
  * {@link WorktreeManager} (worktree-manager.ts): the handle map, event
- * emission, conflict-resolution host, and the handle-free merge / revert /
- * diff operations on the base branch.
+ * emission, conflict-resolution host, and revert / diff operations on the base branch.
  */
 
 import { join, resolve } from 'node:path';
@@ -14,14 +13,7 @@ import {
   tryResolveConflict as tryResolveConflictFromHost,
   type WorktreeConflictResolutionHost,
 } from './worktree-conflict-resolution.js';
-import { NOTHING_TO_COMMIT } from './worktree-conflict-resolution-contracts.js';
-import {
-  collectStats,
-  defaultRun,
-  identityArgs,
-  makeSlug,
-  parseConflictPaths,
-} from './worktree-git.js';
+import { collectStats, defaultRun, identityArgs, makeSlug } from './worktree-git.js';
 import type { ManagedOpsContext } from './worktree-managed-ops.js';
 import type {
   MergeOpts,
@@ -37,7 +29,7 @@ export abstract class WorktreeManagerCore {
   protected readonly events?: EventBus | undefined;
   protected readonly sessionIdSource: string | (() => string | undefined) | undefined;
   protected readonly gitBin: string;
-  protected readonly runGit: (args: string[], cwd: string) => Promise<RunResult>;
+  protected readonly runGit: NonNullable<WorktreeManagerOptions['run']>;
   /** Keyed by ownerId. */
   protected readonly handles = new Map<string, WorktreeHandle>();
   protected readonly inFlightAllocations = new Map<string, Promise<WorktreeHandle>>();
@@ -48,7 +40,7 @@ export abstract class WorktreeManagerCore {
     this.events = opts.events;
     this.sessionIdSource = opts.sessionId;
     this.gitBin = opts.gitBin ?? 'git';
-    this.runGit = opts.run ?? ((args, cwd) => this.defaultRun(args, cwd));
+    this.runGit = opts.run ?? ((args, cwd, indexFile) => this.defaultRun(args, cwd, indexFile));
   }
   /**
    * Current tip SHA of a handle's base branch (without checking it out). Capture
@@ -56,8 +48,18 @@ export abstract class WorktreeManagerCore {
    * commit — unambiguous even when a squash produced no diff. Returns null on
    * failure (caller then skips the revert).
    */
-  async baseHead(handle: WorktreeHandle): Promise<string | null> {
-    const res = await this.runGit(['rev-parse', handle.baseBranch], this.projectRoot);
+  async baseHead(handle: WorktreeHandle, expectedSubject?: string): Promise<string | null> {
+    // A short name can resolve to a tag before the branch we actually integrated.
+    const ref = `refs/heads/${handle.baseBranch}`;
+    if (expectedSubject !== undefined) {
+      const result = await this.runGit(
+        ['log', '-1', '--format=%H%n%s', ref, '--'],
+        this.projectRoot,
+      );
+      const [sha, subject] = result.stdout.trim().split(/\r?\n/);
+      return result.code === 0 && sha && subject === expectedSubject ? sha : null;
+    }
+    const res = await this.runGit(['rev-parse', '--verify', ref], this.projectRoot);
     const sha = res.stdout.trim();
     return res.code === 0 && sha ? sha : null;
   }
@@ -110,70 +112,6 @@ export abstract class WorktreeManagerCore {
     const head = await this.runGit(['rev-parse', 'HEAD'], this.projectRoot);
     const sha = head.stdout.trim();
     return head.code === 0 && sha ? { branch, sha } : null;
-  }
-  /**
-   * Squash-merge an arbitrary `wstack/ap/*` branch into the base branch from the
-   * main checkout — the handle-free counterpart to {@link merge}, used by the
-   * WebUI worktree panel's per-row "Merge to base". On conflict it hard-resets
-   * the base tree (never leaves it dirty) and reports the conflicted paths.
-   * Refuses on a dirty base tree so uncommitted work is never clobbered.
-   */
-  async mergeBranch(
-    branch: string,
-    baseBranch?: string | undefined,
-  ): Promise<{ ok: boolean; conflict?: boolean; conflictFiles?: string[]; reason?: string }> {
-    const base = baseBranch ?? (await this.detectBaseBranch());
-    // Defense-in-depth: a ref that begins with `-` could be parsed as a git
-    // flag (argv smuggling). The WebUI boundary already restricts to managed
-    // branches; this guards every other caller too.
-    if (
-      !branch.trim() ||
-      branch.trim().startsWith('-') ||
-      !base.trim() ||
-      base.trim().startsWith('-')
-    ) {
-      return { ok: false, reason: 'invalid ref' };
-    }
-
-    // Untracked files don't block: `merge --squash` refuses on its own to
-    // overwrite one, and the `reset --hard` rollbacks below leave them alone.
-    const status = await this.runGit(
-      ['status', '--porcelain', '--untracked-files=no'],
-      this.projectRoot,
-    );
-    if (status.code !== 0 || status.stdout.trim().length > 0) {
-      return { ok: false, reason: 'working tree has uncommitted changes — commit or stash first' };
-    }
-    const co = await this.runGit(['checkout', base], this.projectRoot);
-    if (co.code !== 0) {
-      return { ok: false, reason: co.stderr || `checkout ${base} failed` };
-    }
-    // Identity fallback on the merge too: see merge() — a squash still needs it.
-    const idArgs = await this.identityArgs(this.projectRoot);
-    const merged = await this.runGit([...idArgs, 'merge', '--squash', branch], this.projectRoot);
-    const fromOutput = parseConflictPaths(`${merged.stdout}\n${merged.stderr}`);
-    const fromIndex = await this.unmergedFiles();
-    const conflictFiles = [...new Set([...fromOutput, ...fromIndex])];
-    if (merged.code !== 0 || conflictFiles.length > 0) {
-      // `merge --squash` leaves no MERGE_HEAD — hard-reset to undo cleanly.
-      await this.runGit(['reset', '--hard', 'HEAD'], this.projectRoot).catch(() => undefined);
-      return {
-        ok: false,
-        conflict: conflictFiles.length > 0,
-        conflictFiles,
-        reason: merged.stderr || (conflictFiles.length > 0 ? 'merge conflict' : 'merge failed'),
-      };
-    }
-    const commit = await this.runGit(
-      [...idArgs, 'commit', '-m', `merge ${branch} (squash)`],
-      this.projectRoot,
-    );
-    if (commit.code !== 0 && !NOTHING_TO_COMMIT.test(commit.stdout + commit.stderr)) {
-      // Same rollback as merge(): never leave the squash staged on base.
-      await this.runGit(['reset', '--hard', 'HEAD'], this.projectRoot).catch(() => undefined);
-      return { ok: false, reason: commit.stderr || commit.stdout || 'squash commit failed' };
-    }
-    return { ok: true };
   }
 
   /**
@@ -260,8 +198,8 @@ export abstract class WorktreeManagerCore {
    * Run the caller-supplied resolver against a conflicted squash-merge, then
    * commit if it cleared every marker. Returns a successful `MergeResult` on a
    * clean resolution, or `null` to signal the caller should fall back to the
-   * abort path. Never leaves the base tree committed-but-dirty: a partial or
-   * failed resolution returns `null` and the caller hard-resets.
+   * abort path. Only run on the detached candidate, which the caller discards
+   * on failure without touching the destination.
    */
   protected async tryResolveConflict(
     handle: WorktreeHandle,
@@ -409,8 +347,8 @@ export abstract class WorktreeManagerCore {
     return typeof value === 'string' && value.length > 0 ? value : undefined;
   }
 
-  protected defaultRun(args: string[], cwd: string): Promise<RunResult> {
-    return defaultRun(this.gitBin, args, cwd);
+  protected defaultRun(args: string[], cwd: string, indexFile?: string): Promise<RunResult> {
+    return defaultRun(this.gitBin, args, cwd, indexFile);
   }
 
   /** Bundle of manager state the handle-free managed-artifact ops operate on. */

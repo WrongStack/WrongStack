@@ -13,7 +13,11 @@ vi.mock('@/hooks/useWebSocket', () => ({
   useWebSocket: () => ({ client: { send: sendMock } }),
 }));
 const confirmMock = vi.fn(async () => true);
+const promptMock = vi.fn(
+  async ({ defaultValue }: { defaultValue?: string }) => defaultValue ?? null,
+);
 vi.mock('@/components/ConfirmModal', () => ({
+  promptModal: (options: { defaultValue?: string }) => promptMock(options),
   confirmModal: (...args: unknown[]) => confirmMock(...(args as [])),
 }));
 
@@ -106,17 +110,42 @@ describe('WorktreeTimelineView', () => {
     expect(within(detail).getByText('kept on disk')).toBeTruthy();
     expect(within(detail).getByText('checkout still on disk')).toBeTruthy();
 
-    fireEvent.click(within(detail).getByRole('button', { name: 'Merge into base' }));
+    await act(async () => {
+      fireEvent.click(within(detail).getByRole('button', { name: 'Merge into base' }));
+    });
     await vi.waitFor(() =>
       expect(sendMock).toHaveBeenCalledWith({
         type: 'worktree.merge',
-        payload: { branch: 'wstack/ap/db-2' },
+        payload: { branch: 'wstack/ap/db-2', baseBranch: 'main' },
       }),
     );
     fireEvent.click(within(detail).getByRole('button', { name: 'Open in terminal' }));
     expect(sendMock).toHaveBeenCalledWith({
       type: 'shell.open',
       payload: { path: `${DIR}/db-2`, target: 'terminal' },
+    });
+  });
+
+  it('allows an explicit destination after restart and sends nothing on cancellation', async () => {
+    useWorktreeStore.setState({ timelineEvents: lifecycle(), baseBranch: '' });
+    render(<WorktreeTimelineView sessionId="s1" />);
+    fireEvent.click(screen.getByRole('button', { name: 'db-2 — failed' }));
+    const merge = screen.getByRole('button', { name: 'Merge into base' });
+    promptMock.mockResolvedValueOnce(null).mockResolvedValueOnce('release/v1');
+    await act(async () => {
+      fireEvent.click(merge);
+    });
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(confirmMock).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(merge);
+    });
+    expect(confirmMock).toHaveBeenCalledWith(
+      expect.objectContaining({ title: expect.stringContaining('release/v1') }),
+    );
+    expect(sendMock).toHaveBeenCalledWith({
+      type: 'worktree.merge',
+      payload: { branch: 'wstack/ap/db-2', baseBranch: 'release/v1' },
     });
   });
 

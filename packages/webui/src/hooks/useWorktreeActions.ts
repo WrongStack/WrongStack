@@ -1,6 +1,6 @@
 import { shortWorktreeBranch } from '@wrongstack/contracts/types/worktree-timeline';
 import { useEffect, useMemo, useState } from 'react';
-import { confirmModal } from '@/components/ConfirmModal';
+import { confirmModal, promptModal } from '@/components/ConfirmModal';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAppTranslation } from '@/i18n';
 import { useWorktreeStore } from '@/stores';
@@ -42,17 +42,25 @@ export function useWorktreeActions() {
     },
     merge: async (branch: string | undefined) => {
       if (!branch) return;
+      // The panel's last observed base is only a suggestion, not branch metadata.
+      const destination = await promptModal({
+        title: `${t('activity:worktrees.actMerge')} · ${label(branch)}`,
+        message: t('activity:worktrees.mergeConfirmMsg'),
+        placeholder: t('activity:worktrees.baseLabel'),
+        defaultValue: baseBranch,
+      });
+      if (!destination) return;
       const ok = await confirmModal({
         title: t('activity:worktrees.mergeConfirmTitle', {
           branch: label(branch),
-          base: baseBranch || t('activity:worktrees.baseLabel'),
+          base: destination,
         }),
         message: t('activity:worktrees.mergeConfirmMsg'),
         confirmLabel: t('activity:worktrees.mergeAction'),
       });
       if (!ok) return;
       setBusyBranch(branch);
-      send?.({ type: 'worktree.merge', payload: { branch } });
+      send?.({ type: 'worktree.merge', payload: { branch, baseBranch: destination } });
     },
     remove: async (target: { dir?: string | undefined; branch?: string | undefined }) => {
       const ok = await confirmModal({

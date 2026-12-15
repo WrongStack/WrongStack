@@ -1,3 +1,4 @@
+import { gitSafetyFixture } from './git-safety-fixture.js';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { type ManagedOpsContext, removeOne } from '../src/worktree-managed-ops.js';
@@ -36,6 +37,7 @@ describe('removeOne slug ownership', () => {
     });
     let releaseBranch!: () => void;
 
+    const safety = gitSafetyFixture([['wstack/ap/feat', dir]]);
     const ctx: ManagedOpsContext = {
       projectRoot,
       worktreesRoot,
@@ -43,7 +45,9 @@ describe('removeOne slug ownership', () => {
       usedSlugs,
       emit: () => {},
       runGit: async (args) => {
-        if (args[0] === 'branch') {
+        const reply = safety(args);
+        if (reply) return reply;
+        if (args[0] === 'update-ref') {
           branchEnteredResolve();
           await new Promise<void>((resolve) => {
             releaseBranch = resolve;

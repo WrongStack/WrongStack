@@ -59,15 +59,7 @@ export async function tryResolveConflict(
     return null;
   }
 
-  handle.conflictFiles = conflictFiles;
-  host.setStatus(handle, 'merged');
-  host.emit('worktree.merged', {
-    handleId: handle.id,
-    ownerId: handle.ownerId,
-    branch: handle.branch,
-    baseBranch: handle.baseBranch,
-    squash,
-  });
+  // Resolution is only a candidate. The owner emits merged after publication.
   return { ok: true, resolved: true, conflictFiles };
 }
 

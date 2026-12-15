@@ -13,8 +13,8 @@ vi.mock('@wrongstack/sdd', () => ({
   sddRunLiveReason: vi.fn(async () => undefined),
 }));
 
-import { WorktreeManager } from '@wrongstack/worktree';
 import { cleanupStaleSddWorktrees } from '@wrongstack/sdd';
+import { WorktreeManager } from '@wrongstack/worktree';
 import { WorktreeWebSocketHandler } from '../src/server/worktree-ws-handler.js';
 
 const managerMock = WorktreeManager as unknown as { mockImplementation: (impl: unknown) => void };
@@ -134,6 +134,29 @@ describe('WorktreeWebSocketHandler — timeline log', () => {
     ]);
     expect(timelineEvents(ws).at(-1)).toMatchObject({ kind: 'failed', stage: 'commit' });
     handler.dispose();
+  });
+
+  it('forwards the confirmed destination of a legacy worktree to the manager', async () => {
+    const mergeBranch = vi.fn(async () => ({ ok: true }));
+    managerWith({ listManaged: async () => ({ worktrees: [], branches: [] }), mergeBranch });
+    const handler = new WorktreeWebSocketHandler(events, logger(), {
+      projectRoot: PROJ,
+      boardsDir: '/boards',
+    });
+    try {
+      await handler.handleMessage({
+        type: 'worktree.merge',
+        payload: { branch: 'wstack/ap/legacy', baseBranch: 'release/v1' },
+      });
+      expect(mergeBranch).toHaveBeenCalledWith('wstack/ap/legacy', 'release/v1');
+      await handler.handleMessage({
+        type: 'worktree.merge',
+        payload: { branch: 'wstack/ap/legacy', baseBranch: 123 },
+      });
+      expect(mergeBranch).toHaveBeenCalledOnce();
+    } finally {
+      handler.dispose();
+    }
   });
 
   it('records panel merges, removals and the cleanup sweep, which emit no bus events', async () => {

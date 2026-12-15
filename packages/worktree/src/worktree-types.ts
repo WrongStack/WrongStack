@@ -32,5 +32,5 @@ export interface WorktreeManagerOptions {
    * Test seam. When provided, replaces the real `git` spawn so the manager's
    * sequencing/arg vectors can be asserted without touching a repo.
    */
-  run?: (args: string[], cwd: string) => Promise<RunResult>;
+  run?: (args: string[], cwd: string, indexFile?: string) => Promise<RunResult>;
 }

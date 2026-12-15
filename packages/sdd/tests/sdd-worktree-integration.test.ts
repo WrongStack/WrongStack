@@ -119,6 +119,46 @@ describe('sdd-worktree-integration', () => {
     expect(state.taskWorktrees.size).toBe(0);
   });
 
+  it('checks a resolved candidate before publication and records only its exact commit', async () => {
+    const task = makeTask('verified');
+    const state = makeState();
+    state.taskWorktrees.set(task.id, makeHandle(task.id));
+    const verifyTask = vi.fn(async () => ({ ok: true }));
+    const revertBaseTo = vi.fn();
+    const worktrees = {
+      commitAll: vi.fn().mockResolvedValue({ committed: true }),
+      baseHead: vi.fn().mockResolvedValueOnce('before').mockResolvedValue('other-session'),
+      merge: async (
+        _handle: unknown,
+        options: { verify: (info: { cwd: string; resolved: boolean }) => Promise<{ ok: boolean }> },
+      ) => {
+        const verdict = await options.verify({ cwd: '/candidate', resolved: true });
+        return { ok: verdict.ok, resolved: true, publishedSha: 'verified-tip' };
+      },
+      revertBaseTo,
+      release: vi.fn().mockResolvedValue(undefined),
+    };
+    const result = await integrateTaskWorktree({
+      opts: {
+        worktrees,
+        verifyTask,
+        conflictResolver: async () => true,
+        projectRoot: '/root',
+      } as unknown as SddParallelRunOptions,
+      state,
+      task,
+      runId: 'run',
+      emit: vi.fn(),
+      abortRun: vi.fn(),
+    });
+    expect(result.ok).toBe(true);
+    expect(verifyTask).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ cwd: '/candidate' }),
+    );
+    expect(revertBaseTo).not.toHaveBeenCalled();
+    expect(state.mergedCommits.map((c) => c.sha)).toEqual(['verified-tip']);
+  });
+
   it('integrateTaskWorktree covers conflict rollback failure and release rejections', async () => {
     const task = makeTask('t-fail');
     const state = makeState();

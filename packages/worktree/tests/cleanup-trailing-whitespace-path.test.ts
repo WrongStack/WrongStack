@@ -1,3 +1,4 @@
+import { gitSafetyFixture } from './git-safety-fixture.js';
 /**
  * Regression test for cleanupAllManaged() and cleanupStale() porcelain path
  * parsing (F3097): preserve trailing Unicode whitespace such as U+00A0 verbatim
@@ -22,6 +23,7 @@ describe('cleanupAllManaged / cleanupStale exact porcelain paths (F3097)', () =>
 
     try {
       const removedPaths: string[] = [];
+      const safety = gitSafetyFixture([['wstack/ap/example', exactDir]]);
       const ctx: ManagedOpsContext = {
         projectRoot: rootDir,
         worktreesRoot,
@@ -29,6 +31,8 @@ describe('cleanupAllManaged / cleanupStale exact porcelain paths (F3097)', () =>
         usedSlugs: new Set(),
         emit: () => {},
         runGit: async (args) => {
+          const reply = safety(args);
+          if (reply) return reply;
           if (args[0] === 'worktree' && args[1] === 'list') {
             return {
               code: 0,

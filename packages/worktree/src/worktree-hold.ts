@@ -16,8 +16,44 @@
  * @module worktree/worktree-hold
  */
 import * as fsp from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
-import { atomicWrite, isPidAlive } from '@wrongstack/core/utils';
+import { basename, isAbsolute, join, resolve } from 'node:path';
+import { atomicWrite, isPidAlive, withFileLock } from '@wrongstack/core/utils';
+import type { GitRunner } from './worktree-git.js';
+
+type Repository = { projectRoot: string; runGit: GitRunner };
+
+async function withRepositoryLock<T>(
+  ctx: Repository,
+  key: string,
+  run: (commonDir: string) => Promise<T>,
+): Promise<T> {
+  const common = await ctx.runGit(['rev-parse', '--git-common-dir'], ctx.projectRoot);
+  const path = common.stdout.replace(/\r?\n$/, '');
+  if (common.code !== 0 || !path || /[\r\n]/.test(path))
+    throw new Error('Cannot locate repository lock directory');
+  const commonDir = isAbsolute(path) ? path : resolve(ctx.projectRoot, path);
+  return withFileLock(join(commonDir, key), () => run(commonDir), {
+    timeoutMs: 5_000,
+    staleMs: 120_000,
+  });
+}
+
+/** All linked checkouts share the publication lock. */
+export function withIntegrationLock<T>(
+  ctx: Repository,
+  publish: (commonDir: string) => Promise<T>,
+) {
+  return withRepositoryLock(ctx, 'wrongstack-integration', publish);
+}
+
+/** A blocked allocation must not prevent cleanup of unrelated managed branches. */
+export function withBranchLock<T>(
+  ctx: Repository,
+  branch: string,
+  run: (commonDir: string) => Promise<T>,
+) {
+  return withRepositoryLock(ctx, `wrongstack-branch-${encodeURIComponent(branch)}`, run);
+}
 
 interface HoldMarker {
   pid: number;

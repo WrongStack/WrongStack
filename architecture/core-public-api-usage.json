@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1080,
+      "files": 1081,
       "typeOnly": 80,
-      "runtimeOrMixed": 1036
+      "runtimeOrMixed": 1037
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -18984,6 +18984,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/worktree/src/worktree-manager.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/worktree/tests/isolated-integration.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

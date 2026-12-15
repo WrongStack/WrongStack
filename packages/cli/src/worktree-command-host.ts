@@ -3,7 +3,7 @@
  *
  * Merge and clean go through {@link WorktreeManager} — the same code the WebUI
  * worktree panel uses — so both surfaces share its rollback, identity fallback
- * and conflict detection. Clean force-removes checkouts, so it refuses while
+ * and conflict detection. Clean removes integrated checkouts, so it refuses while
  * anything could be working in one:
  *   - a managed worktree a run in this process still owns (tracked from the
  *     `worktree.*` events every WorktreeManager here emits: Goal, fleet, SDD);
@@ -30,7 +30,7 @@ export interface WorktreeCommandHostDeps {
 }
 
 export interface WorktreeCommandHost {
-  onWorktree: (action: WorktreeAction, target?: string) => Promise<string>;
+  onWorktree: (action: WorktreeAction, target?: string, base?: string) => Promise<string>;
   dispose: () => void;
 }
 
@@ -66,26 +66,22 @@ export function createWorktreeCommandHost(deps: WorktreeCommandHostDeps): Worktr
     return false;
   };
 
-  async function merge(target: string | undefined): Promise<string> {
+  async function merge(target: string | undefined, requestedBase?: string): Promise<string> {
     const root = deps.projectRoot;
-    if (!target) return 'Usage: /worktree merge <branch>';
+    if (!target) return 'Usage: /worktree merge <branch> [base]';
     if (target.startsWith('-')) return `Refusing unsafe branch name: ${target}`;
     if (isLiveBranch(target)) {
       return `⚠ "${target}" belongs to a running task — let it finish (or stop the run) before merging.`;
     }
     const base = (await gitText(['rev-parse', '--abbrev-ref', 'HEAD'], root)).out || 'HEAD';
-    const res = await new WorktreeManager({ projectRoot: root }).mergeBranch(target);
+    const res = await new WorktreeManager({ projectRoot: root }).mergeBranch(target, requestedBase);
     if (res.ok) return `✓ Merged "${target}" into ${base} (squash).`;
     if (res.conflict) {
       const files = res.conflictFiles?.length ? `\n  ${res.conflictFiles.join('\n  ')}` : '';
       return `⚠ Merge of "${target}" into ${base} hit conflicts and was rolled back.${files}`;
     }
     const reason = (res.reason ?? 'unknown error').trim();
-    if (/uncommitted changes/.test(reason)) {
-      return `⚠ Working tree has uncommitted changes — commit or stash them before merging "${target}".`;
-    }
-    // mergeBranch never leaves base dirty: a refused merge or commit is reset.
-    return `⚠ Merge of "${target}" into ${base} failed and was rolled back.\n${reason}`;
+    return `⚠ Merge of "${target}" failed: ${reason}`;
   }
 
   async function clean(): Promise<string> {
@@ -121,8 +117,8 @@ export function createWorktreeCommandHost(deps: WorktreeCommandHostDeps): Worktr
       const removedDirs = before.worktrees.length - after.worktrees.length;
       const removedBranches = before.branches.length - after.branches.length;
       const left =
-        after.worktrees.length > 0
-          ? `\n⚠ ${after.worktrees.length} worktree(s) could not be removed (files in use?).`
+        after.worktrees.length > 0 || after.branches.length > 0
+          ? `\nKept ${after.worktrees.length} worktree(s) and ${after.branches.length} branch(es) for review (in use, unmerged, dirty or unavailable).`
           : '';
       return `🧹 Removed ${removedDirs} worktree(s) and ${removedBranches} branch(es).${left}`;
     } finally {
@@ -131,7 +127,7 @@ export function createWorktreeCommandHost(deps: WorktreeCommandHostDeps): Worktr
   }
 
   return {
-    async onWorktree(action, target) {
+    async onWorktree(action, target, base) {
       const root = deps.projectRoot;
       if (!(await isGitRepo(root))) return '⚠ Not a git repository — worktrees unavailable.';
       switch (action) {
@@ -145,7 +141,7 @@ export function createWorktreeCommandHost(deps: WorktreeCommandHostDeps): Worktr
           return `Pruned stale worktree entries.\n${out}`;
         }
         case 'merge':
-          return merge(target);
+          return merge(target, base);
         case 'clean':
           return clean();
         default:

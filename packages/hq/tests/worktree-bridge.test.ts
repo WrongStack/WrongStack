@@ -187,7 +187,13 @@ describe('startWorktreeTelemetryBridge', () => {
       run: async (args) => {
         calls.push(args);
         if (args[0] === 'status') return { code: 0, stdout: '', stderr: '' };
-        if (args[0] === 'checkout') return { code: 0, stdout: '', stderr: '' };
+        if (args.includes('--git-common-dir')) return { code: 0, stdout: process.cwd(), stderr: '' };
+        if (args.includes('--verify')) return { code: 0, stdout: 'b'.repeat(40), stderr: '' };
+        if (args[0] === 'symbolic-ref') return { code: 0, stdout: 'refs/heads/main', stderr: '' };
+        if (args[0] === 'for-each-ref') {
+          return { code: 0, stdout: `refs/heads/wstack/ap/feat\0${'a'.repeat(40)}\0`, stderr: '' };
+        }
+        if (args.includes('--get-all')) return { code: 1, stdout: '', stderr: '' };
         if (args[0] === 'config') return { code: 0, stdout: 'Test\n', stderr: '' };
         if (args.includes('merge') && args.includes('--squash')) {
           return {

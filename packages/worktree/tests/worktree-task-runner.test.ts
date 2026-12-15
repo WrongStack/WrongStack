@@ -12,19 +12,8 @@ import {
   wrapSubagentRunnerWithWorktrees,
 } from '@wrongstack/coordination';
 import { describe, expect, it, vi } from 'vitest';
-import type { RunResult } from '../src/worktree-manager.js';
+import { stubRunner } from './manager-fixtures.js';
 import { WorktreeManager } from '../src/worktree-manager.js';
-
-function stubRunner(
-  script: (args: string[]) => RunResult = () => ({ code: 0, stdout: '', stderr: '' }),
-) {
-  const calls: Array<{ args: string[]; cwd: string }> = [];
-  const run = async (args: string[], cwd: string): Promise<RunResult> => {
-    calls.push({ args, cwd });
-    return script(args);
-  };
-  return { calls, run };
-}
 
 function makeCtx(over: Partial<SubagentRunContext> = {}): SubagentRunContext {
   return {

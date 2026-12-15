@@ -1,3 +1,4 @@
+import { gitSafetyFixture } from './git-safety-fixture.js';
 /**
  * Regression tests for WorktreeManager concurrent handle/slug ownership:
  * - F3095: release() must not delete handle.slug from usedSlugs while another
@@ -43,10 +44,13 @@ describe('WorktreeManager release() and adopt() ownership (F3095, F3096)', () =>
       releaseBranch = r;
     });
 
+    const safety = gitSafetyFixture([['wstack/ap/feat', dir]]);
     const mgr = new WorktreeManager({
       projectRoot,
       run: async (args) => {
-        if (args[0] === 'branch') {
+        const reply = safety(args);
+        if (reply) return reply;
+        if (args[0] === 'update-ref') {
           entered();
           await branchGate;
         }

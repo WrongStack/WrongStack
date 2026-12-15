@@ -11,14 +11,14 @@ export function buildWorktreeCommand(opts: SlashCommandContext): SlashCommand {
     category: 'Config',
     aliases: ['wt'],
     description: 'Inspect/manage git worktrees used for Goal per-phase isolation.',
-    argsHint: '[list | merge <branch> | prune | clean]',
+    argsHint: '[list | merge <branch> [base] | prune | clean]',
     help: [
       'Usage: /worktree [subcommand]',
       '',
       '  list             List active worktrees (default).',
-      '  merge <branch>   Squash-merge <branch> into the current branch.',
+      '  merge <branch> [base]   Squash into the recorded base; name it for legacy branches.',
       '  prune            Remove stale worktree administrative entries.',
-      '  clean            Remove all wstack-managed worktrees and branches.',
+      '  clean            Remove clean, integrated managed worktrees and branches.',
       '',
       'merge and clean are destructive — they prompt for confirmation. Pass',
       '--yes (-y) to skip the prompt. Goal allocates one worktree per phase',
@@ -48,17 +48,24 @@ export function buildWorktreeCommand(opts: SlashCommandContext): SlashCommand {
           return { message: await opts.onWorktree('list') };
         case 'merge': {
           const branch = positional[1];
-          if (!branch) return { message: 'Usage: /worktree merge <branch> [--yes]' };
-          if (!(await confirmDestructive(`Squash-merge "${branch}" into the current branch?`))) {
+          const base = positional[2];
+          if (!branch || positional.length > 3 || base?.startsWith('-')) {
+            return { message: 'Usage: /worktree merge <branch> [base] [--yes]' };
+          }
+          const destination = base ? `"${base}"` : 'its recorded base';
+          if (!(await confirmDestructive(`Squash-merge "${branch}" into ${destination}?`))) {
             return { message: 'Merge cancelled.' };
           }
-          return { message: await opts.onWorktree('merge', branch) };
+          const message = base
+            ? await opts.onWorktree('merge', branch, base)
+            : await opts.onWorktree('merge', branch);
+          return { message };
         }
         case 'prune':
           return { message: await opts.onWorktree('prune') };
         case 'clean': {
           if (
-            !(await confirmDestructive('Remove ALL wstack-managed worktrees and their branches?'))
+            !(await confirmDestructive('Remove clean, integrated managed worktrees and branches?'))
           ) {
             return { message: 'Clean cancelled.' };
           }

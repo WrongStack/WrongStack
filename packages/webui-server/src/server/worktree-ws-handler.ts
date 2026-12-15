@@ -113,7 +113,7 @@ export class WorktreeWebSocketHandler {
       return true;
     }
     if (msg.type === 'worktree.merge') {
-      await this.mergeBranch(str(msg.payload?.['branch']));
+      await this.mergeBranch(str(msg.payload?.['branch']), msg.payload?.['baseBranch']);
       return true;
     }
     if (msg.type === 'worktree.diff') {
@@ -411,7 +411,20 @@ export class WorktreeWebSocketHandler {
   }
 
   /** Squash-merge ONE branch into base. Refused while a live run owns it. */
-  private async mergeBranch(branch?: string): Promise<void> {
+  private async mergeBranch(branch?: string, baseBranch?: unknown): Promise<void> {
+    if (
+      baseBranch !== undefined &&
+      (typeof baseBranch !== 'string' ||
+        !baseBranch ||
+        /^-|\s/.test(baseBranch) ||
+        baseBranch.includes('\0'))
+    ) {
+      this.broadcast({
+        type: 'worktree.merge_result',
+        payload: { ok: false, branch: branch ?? '', reason: 'invalid destination branch' },
+      });
+      return;
+    }
     if (!this.management || !branch) {
       this.broadcast({
         type: 'worktree.merge_result',
@@ -450,7 +463,7 @@ export class WorktreeWebSocketHandler {
       return;
     }
     const wt = new WorktreeManager({ projectRoot: this.management.projectRoot });
-    const res = await wt.mergeBranch(branch);
+    const res = await wt.mergeBranch(branch, baseBranch);
     if (this.disposed) return;
     // Handle-free merge emits nothing; the managed branch's slug is its handle id.
     if (res.ok) {

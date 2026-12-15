@@ -386,6 +386,10 @@
       "lines": 805,
       "relativeImports": 6
     },
+    "packages/webui-server/src/server/worktree-ws-handler.ts": {
+      "lines": 703,
+      "relativeImports": 3
+    },
     "apps/desktop-v2/src/AutomationWorkspace.tsx": {
       "lines": 853,
       "relativeImports": 17

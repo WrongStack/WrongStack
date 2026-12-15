@@ -1,0 +1,241 @@
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync } from 'node:fs';
+import { readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defaultRun } from '../src/worktree-git.js';
+import { WorktreeManager } from '../src/worktree-manager.js';
+import { GIT_ENV, makeRepo } from './manager-fixtures.js';
+
+let root: string;
+let wm: WorktreeManager;
+function git(dir: string, ...args: string[]) {
+  return execFileSync('git', args, {
+    cwd: dir,
+    env: GIT_ENV,
+    encoding: 'utf8',
+    timeout: 15_000,
+  }).trim();
+}
+const head = (dir: string) => git(dir, 'rev-parse', 'HEAD');
+async function worker(name = 'work.txt') {
+  const h = await wm.allocate(name);
+  await writeFile(join(h.dir, name), 'worker');
+  expect((await wm.commitAll(h, 'worker')).committed).toBe(true);
+  return h;
+}
+
+beforeEach(async () => {
+  root = await makeRepo();
+  wm = new WorktreeManager({ projectRoot: root });
+});
+afterEach(async () => {
+  await rm(root, { force: true, recursive: true, maxRetries: 5 });
+});
+
+describe('isolated integration', () => {
+  it('rejects a failed check before changing the destination and releases the candidate', async () => {
+    const h = await worker();
+    const before = head(root);
+    const inventory = git(root, 'worktree', 'list', '--porcelain');
+    const verify = vi.fn(async ({ cwd }: { cwd: string }) => {
+      expect(cwd).not.toBe(root);
+      expect(cwd).not.toBe(h.dir);
+      expect(git(cwd, 'branch', '--show-current')).toBe('');
+      expect(await readFile(join(cwd, 'work.txt'), 'utf8')).toBe('worker');
+      expect(existsSync(join(root, 'work.txt'))).toBe(false);
+      return { ok: false, reason: 'integration regressed' };
+    });
+    const result = await wm.merge(h, { verify });
+    expect(result).toMatchObject({ ok: false, stderr: 'integration regressed' });
+    expect(verify).toHaveBeenCalledOnce();
+    expect(head(root)).toBe(before);
+    expect(git(root, 'worktree', 'list', '--porcelain')).toBe(inventory);
+    expect(h.status).toBe('failed');
+    await wm.release(h);
+    expect(existsSync(h.dir)).toBe(true);
+  }, 60_000);
+
+  it('resolves and verifies conflicts away from the destination before publishing', async () => {
+    const h = await worker('seed.txt');
+    await writeFile(join(root, 'seed.txt'), 'operator');
+    git(root, 'commit', '-qam', 'operator');
+    const before = head(root);
+    let candidate = '';
+    const result = await wm.merge(h, {
+      resolve: async ({ cwd }) => {
+        candidate = cwd;
+        expect(await readFile(join(root, 'seed.txt'), 'utf8')).toBe('operator');
+        await writeFile(join(cwd, 'seed.txt'), 'resolved');
+        return true;
+      },
+      verify: async ({ cwd, resolved }) => {
+        expect(resolved).toBe(true);
+        expect(cwd).toBe(candidate);
+        expect(head(root)).toBe(before);
+        expect(h.status).toBe('merging');
+        expect(await readFile(join(cwd, 'seed.txt'), 'utf8')).toBe('resolved');
+        return { ok: true };
+      },
+    });
+    expect(candidate).not.toBe(root);
+    expect(result).toMatchObject({ ok: true, resolved: true });
+    expect(await readFile(join(root, 'seed.txt'), 'utf8')).toBe('resolved');
+    expect(existsSync(candidate)).toBe(false);
+  }, 60_000);
+
+  it.each(['source', 'destination', 'candidate', 'operator edit'])(
+    'blocks %s drift during verification',
+    async (where) => {
+      const h = await worker();
+      let expected = head(root);
+      const result = await wm.merge(h, {
+        verify: async ({ cwd }) => {
+          if (where === 'operator edit') await writeFile(join(root, 'seed.txt'), 'precious');
+          else
+            git(
+              where === 'source' ? h.dir : where === 'candidate' ? cwd : root,
+              'commit',
+              '-qm',
+              'advanced',
+              '--allow-empty',
+            );
+          expected = head(root);
+          return { ok: true };
+        },
+      });
+      expect(result.ok).toBe(false);
+      expect(head(root)).toBe(expected);
+      expect(existsSync(join(root, 'work.txt'))).toBe(false);
+      if (where === 'operator edit')
+        expect(await readFile(join(root, 'seed.txt'), 'utf8')).toBe('precious');
+    },
+    60_000,
+  );
+
+  it('rejects a same-tip branch switch after destination validation', async () => {
+    const h = await worker();
+    const before = head(root);
+    git(root, 'branch', 'other');
+    let validated = false;
+    let switched = false;
+    const manager = new WorktreeManager({
+      projectRoot: root,
+      run: async (args, cwd, indexFile) => {
+        const result = await defaultRun('git', args, cwd, indexFile);
+        if (
+          validated &&
+          !switched &&
+          cwd === root &&
+          args.join(' ') === 'rev-parse --verify HEAD'
+        ) {
+          git(root, 'switch', '-q', 'other');
+          switched = true;
+        }
+        return result;
+      },
+    });
+    const result = await manager.merge(h, {
+      verify: async () => {
+        validated = true;
+        return { ok: true };
+      },
+    });
+    expect(switched).toBe(true);
+    expect(git(root, 'branch', '--show-current')).toBe('other');
+    expect(git(root, 'rev-parse', 'other')).toBe(before);
+    expect(git(root, 'rev-parse', 'main')).toBe(before);
+    expect(result.ok).toBe(false);
+    expect(git(root, 'status', '--porcelain', '--untracked-files=no')).toBe('');
+    expect(existsSync(join(root, 'work.txt'))).toBe(false);
+  }, 60_000);
+
+  it('protects the checkout during publication and restores it on ref rejection', async () => {
+    const h = await worker();
+    const before = head(root);
+    git(root, 'branch', 'other');
+    let blocked = false;
+    const manager = new WorktreeManager({
+      projectRoot: root,
+      run: async (args, cwd, indexFile) => {
+        if (cwd === root && args[0] === 'update-ref') {
+          const attempt = await defaultRun('git', ['switch', '-q', 'other'], root);
+          blocked = attempt.code !== 0 && attempt.stderr.includes('index.lock');
+          return { code: 1, stdout: '', stderr: 'ref rejected' };
+        }
+        return defaultRun('git', args, cwd, indexFile);
+      },
+    });
+    expect(await manager.mergeBranch(h.branch)).toMatchObject({
+      ok: false,
+      reason: 'ref rejected',
+    });
+    expect(blocked).toBe(true);
+    expect(head(root)).toBe(before);
+    expect(git(root, 'branch', '--show-current')).toBe('main');
+    expect(git(root, 'status', '--porcelain', '--untracked-files=no')).toBe('');
+    expect(existsSync(join(root, 'work.txt'))).toBe(false);
+    expect(existsSync(join(root, '.git', 'index.lock'))).toBe(false);
+  }, 60_000);
+
+  it('serializes competing publishers and rejects the stale candidate', async () => {
+    const a = await worker('first');
+    const b = await worker('second');
+    let unblock!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      unblock = resolve;
+    });
+    let checks = 0;
+    const verify = async () => {
+      if (++checks === 2) unblock();
+      await gate;
+      return { ok: true };
+    };
+    const results = await Promise.all([
+      wm.merge(a, { verify }),
+      new WorktreeManager({ projectRoot: root }).merge(b, { verify }),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.find((r) => !r.ok)?.stderr).toMatch(/changed|stale/i);
+    expect(git(root, 'rev-list', '--count', 'HEAD')).toBe('2');
+    expect(git(root, 'status', '--porcelain', '--untracked-files=no')).toBe('');
+  }, 60_000);
+
+  it('honors a separate process holding the repository publication lock', async () => {
+    const h = await worker();
+    const before = head(root);
+    const script = `import { withFileLock } from '@wrongstack/core/utils';
+      await withFileLock(process.argv[1], async () => {
+        console.log('locked');
+        await new Promise(resolve => process.stdin.once('data', resolve));
+      });`;
+    const child = spawn('bun', ['-e', script, join(root, '.git', 'wrongstack-integration')], {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      timeout: 30_000,
+    });
+    const exited = once(child, 'exit');
+    try {
+      const [data] = await once(child.stdout, 'data', { signal: AbortSignal.timeout(10_000) });
+      expect(String(data)).toContain('locked');
+      const observed = vi.fn();
+      const other = new WorktreeManager({
+        projectRoot: root,
+        run: async (args, cwd) => {
+          if (cwd === root && ['read-tree', 'update-ref', 'merge'].includes(args[0] ?? ''))
+            observed();
+          return defaultRun('git', args, cwd);
+        },
+      });
+      const result = await other.mergeBranch(h.branch);
+      expect(result.ok).toBe(false);
+      expect(result.reason).toMatch(/lock|busy/i);
+      expect(observed).not.toHaveBeenCalled();
+      expect(head(root)).toBe(before);
+    } finally {
+      child.stdin.end('release');
+      await exited;
+    }
+    expect((await wm.mergeBranch(h.branch)).ok).toBe(true);
+  }, 60_000);
+});

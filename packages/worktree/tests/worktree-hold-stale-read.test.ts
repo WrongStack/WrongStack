@@ -1,3 +1,4 @@
+import { gitSafetyFixture } from './git-safety-fixture.js';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,8 +21,11 @@ import { type RunResult, WorktreeManager } from '../src/worktree-manager.js';
 
 /** Scripted git runner: gated list, recording remove, branch listing. */
 function makeRunner(opts: { dir: string; branch: string; listGate?: Promise<void> }) {
+  const safety = gitSafetyFixture([[opts.branch, opts.dir]]);
   const removals: string[] = [];
   const run = async (args: string[], _cwd: string): Promise<RunResult> => {
+    const reply = safety(args);
+    if (reply) return reply;
     if (args[0] === 'worktree' && args[1] === 'list') {
       if (opts.listGate) await opts.listGate;
       return {

@@ -54,19 +54,18 @@ export interface MergeOpts {
   squash?: boolean | undefined;
   message?: string | undefined;
   /**
-   * Optional conflict resolver. Invoked when the squash-merge conflicts, with
-   * the conflicted paths and the base working tree (`cwd`). It must resolve the
-   * conflict markers in place and return `true` when done. If it returns `true`
-   * and no conflict markers remain, the merge is committed and `merge()` returns
-   * `{ ok: true, resolved: true }`. Otherwise the merge is aborted (hard reset)
-   * and the handle is parked `needs-review` — exactly as if no resolver were
-   * provided, so the base tree is never left dirty.
+   * Resolve markers in the temporary candidate checkout, never in the destination.
+   * Return true to stage the resolved files. Failure parks the work for review.
    */
   resolve?: (info: { conflictFiles: string[]; cwd: string }) => Promise<boolean>;
+  /** Check the committed, detached candidate before publication. A failed or thrown check blocks it. */
+  verify?: (info: { cwd: string; resolved: boolean }) => Promise<{ ok: boolean; reason?: string }>;
 }
 
 export interface MergeResult {
   ok: boolean;
+  /** Commit this operation published, null for a verified no-op. Absent on legacy hosts. */
+  publishedSha?: string | null;
   conflict?: boolean | undefined;
   conflictFiles?: string[] | undefined;
   stderr?: string | undefined;
