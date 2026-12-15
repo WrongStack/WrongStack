@@ -463,7 +463,7 @@
         "export { AutonomousRunner, type AutonomousRunnerOptions, type DoneCheckResult, DoneConditionChecker, } from './autonomous-runner.js';",
         "export { BRAIN_EVALUATION_CASE_VERSION, type BrainEvaluationCaseResult, type BrainEvaluationCaseV1, type BrainEvaluationCaseValidation, type BrainEvaluationExpectations, type BrainEvaluationFailure, type BrainEvaluationFailureCode, type BrainEvaluationMetrics, type BrainEvaluationReport, runBrainEvaluation, validateBrainEvaluationCase, } from './brain-evaluation.js';",
         "export { BUILTIN_COUNCIL_PERSONA_IDS, BUILTIN_COUNCIL_PERSONAS, CouncilPersonaRegistry, createCouncilPersonaRegistry, DEFAULT_COUNCIL_PERSONA_REGISTRY, } from './council-personas.js';",
-        "export { BUILTIN_COUNCIL_PROFILES, CouncilProfileRegistry, createCouncilProfileRegistry, DEFAULT_COUNCIL_APPROVAL_FRACTION, DEFAULT_COUNCIL_OVERALL_TIMEOUT_MS, DEFAULT_COUNCIL_PER_CALL_TIMEOUT_MS, DEFAULT_COUNCIL_PROFILE_REGISTRY, DEFAULT_COUNCIL_QUORUM_FRACTION, normalizeCouncilProfile, resolveCouncilProfile, } from './council-profiles.js';",
+        "export { BUILTIN_COUNCIL_PROFILES, CouncilProfileRegistry, createCouncilProfileRegistry, DEFAULT_COUNCIL_APPROVAL_FRACTION, DEFAULT_COUNCIL_OVERALL_TIMEOUT_MS, DEFAULT_COUNCIL_PER_CALL_TIMEOUT_MS, DEFAULT_COUNCIL_PROFILE_REGISTRY, DEFAULT_COUNCIL_QUORUM_FRACTION, MAX_COUNCIL_DELIBERATION_ROUNDS, normalizeCouncilProfile, resolveCouncilProfile, } from './council-profiles.js';",
         "export { COUNCIL_REFUSAL_OPTION_ID, CouncilOrchestrator, type CouncilOrchestratorOptions, DEFAULT_COUNCIL_MAX_CONCURRENCY, MAX_COUNCIL_CONCURRENCY, } from './council-orchestrator.js';",
         "export { COUNCIL_REFUSE_OPTION_ID, type CouncilBrainOptions, type CouncilVoter, createCouncilBrainArbiter, } from './council-brain.js';",
         "export { DefaultPromptLoader, type PromptLoaderOptions, renderPrompt } from './prompt-loader.js';",
@@ -489,6 +489,7 @@
         "export { describePriceCliffForContext, type PriceCliffSummary, } from './compaction-thresholds.js';",
         "export { getHistoryRetention } from './history-retention.js';",
         "export { installSubagentAutoCompaction } from './subagent-compaction.js';",
+        "export { mergeBrainConfigPatch } from './brain-runtime-patch.js';",
         "export { nextEnhanceTimeout, resolveConfiguredRefinerRef, resolveEnhanceFallbackRef, } from './enhance-recovery.js';",
         "export { projectRefineResult, type RefineErrorKind, type RefineFailureDecision, type RefineFailureNextStep, type RefinePreviewDecision, type RefinePreviewTexts, type RefineResultAction, type RefineResultPayload, type RefineSendPlan, resolveFailureNextStep, resolvePreviewAction, } from './refine-decisions.js';",
         "export { startFreshTopicContext, type TopicShiftAdvice, TopicShiftAdvisor, type TopicShiftAdvisorInput, type TopicShiftAdvisorOptions, type TopicShiftDiagnostic, } from './topic-shift-advisor.js';",
@@ -1095,7 +1096,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core",
       "sourceFiles": 83,
-      "sourceLines": 17887
+      "sourceLines": 17915
     },
     {
       "directory": "design",
@@ -1109,7 +1110,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime pilot candidate after R2/R3",
       "sourceFiles": 112,
-      "sourceLines": 31676
+      "sourceLines": 31678
     },
     {
       "directory": "extension",

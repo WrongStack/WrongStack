@@ -16,7 +16,11 @@ export interface FallbackManageToolOptions {
    * Persist config mutations and let the host mirror the result into its
    * in-memory store.
    */
-  updateConfig: (mutate: (cfg: Record<string, unknown>) => void) => Promise<void>;
+  updateConfig: (
+    mutate: (cfg: Record<string, unknown>) => void,
+    /** For leaf updates, project only touched branches onto the layered live config. */
+    livePatch?: (current: Config) => Partial<Config>,
+  ) => Promise<void>;
   /** Optional secure interactive input callback for secrets such as API keys. */
   requestInput?: ((prompt: string) => Promise<string>) | undefined;
   /**

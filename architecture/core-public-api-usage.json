@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 569,
+      "files": 570,
       "typeOnly": 407,
-      "runtimeOrMixed": 194
+      "runtimeOrMixed": 195
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -39,9 +39,9 @@
       "runtimeOrMixed": 17
     },
     "@wrongstack/core/execution": {
-      "files": 118,
+      "files": 121,
       "typeOnly": 25,
-      "runtimeOrMixed": 107
+      "runtimeOrMixed": 110
     },
     "@wrongstack/core/execution/refine-decisions": {
       "files": 2,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1081,
+      "files": 1083,
       "typeOnly": 80,
-      "runtimeOrMixed": 1037
+      "runtimeOrMixed": 1039
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -2178,6 +2178,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/tools/src/management/mcp-use.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/tools/src/management/settings-patch.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -4487,6 +4493,18 @@
     },
     {
       "specifier": "@wrongstack/core/execution",
+      "file": "packages/tools/src/management/settings-patch.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/tools/src/management/settings-schema.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
       "file": "packages/tools/tests/bash-timeout-hermetic.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -4494,6 +4512,12 @@
     {
       "specifier": "@wrongstack/core/execution",
       "file": "packages/tools/tests/builtin-executor-smoke.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/tools/tests/management/settings-tools.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -17423,6 +17447,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/tools/src/management/settings-patch.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/tools/src/outdated.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -17598,6 +17628,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/tools/tests/language-package-real-outputs.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/tools/tests/management/settings-tools.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

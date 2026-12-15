@@ -3,7 +3,7 @@ import type { ToolRegistry } from '@wrongstack/core/registry';
 import { updateJsonObjectFile } from '@wrongstack/core/utils';
 import { catalogProviderIdFor } from '@wrongstack/providers';
 import {
-  createFallbackManageTools,
+  createManagementTools,
   createPluginManagerTool,
   type PluginManagerHookRunner,
 } from '@wrongstack/tools/management';
@@ -133,7 +133,8 @@ export function registerCliManagementTools({
     });
   }
 
-  const fallbackManageTools = createFallbackManageTools({
+  const managementTools = createManagementTools({
+    profileConfigPath,
     getConfig: () => configStore.get(),
     getCurrentTier: () => tierState.currentTier,
     getContextTokens: () => (tierState.contextTokens > 0 ? tierState.contextTokens : undefined),
@@ -202,11 +203,11 @@ export function registerCliManagementTools({
     // mcp_control uses on this very file — the previous bare
     // readFile→JSON.parse→writeFile raced it and could drop concurrent
     // updates (and tore the file on a crash mid-write).
-    updateConfig: async (mutate: (cfg: Record<string, unknown>) => void) => {
+    updateConfig: async (mutate, livePatch) => {
       const next = await updateJsonObjectFile(profileConfigPath, (cfg) => {
         mutate(cfg);
       });
-      configStore.update(next as Partial<Config>);
+      configStore.update(livePatch ? livePatch(configStore.get()) : (next as Partial<Config>));
     },
     ...(getSwitchProviderAndModel
       ? {
@@ -238,7 +239,7 @@ export function registerCliManagementTools({
         }
       : {}),
   });
-  for (const tool of fallbackManageTools) toolRegistry.register(tool);
+  for (const tool of managementTools) toolRegistry.register(tool);
 
   toolRegistry.register(
     createPluginManagerTool({

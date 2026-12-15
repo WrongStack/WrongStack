@@ -76,6 +76,45 @@ describe('DefaultSystemPromptBuilder — H-area guidance section gating', () => 
     return blocks.map((bl) => bl.text).join('\n');
   }
 
+  it('guides settings changes only through reachable tools, including deferred Quick tools', async () => {
+    const builder = new DefaultSystemPromptBuilder({ tokenSavingMode: 'aggressive' });
+    const gateway = ['tool_search', 'tool_use'].map((name) => mkTool(name, 'Discovery'));
+    const settings = ['config_describe', 'config_get', 'config_preview', 'config_apply'].map(
+      (name) => mkTool(name, 'Settings'),
+    );
+    async function render(tools: Tool[], catalogTools: Tool[], subagent = false) {
+      const blocks = await builder.build({
+        cwd: tmp,
+        projectRoot: tmp,
+        tools,
+        catalogTools,
+        subagent,
+        systemVariant: 'quick',
+      });
+      return (
+        blocks
+          .map((block) => block.text)
+          .join('\n')
+          .split('\n')
+          .find((line) => line.startsWith('WrongStack settings:')) ?? ''
+      );
+    }
+    const full = [...gateway, ...settings];
+    const deferred = await render(gateway, full);
+    expect(deferred).toMatch(/config_describe.*config_get.*config_preview.*config_apply.*revision/);
+    expect(deferred).toMatch(/tool_search.*tool_use/);
+    expect(deferred).toContain('config JSON');
+    const direct = await render(settings, settings);
+    expect(direct).toContain('config_apply');
+    expect(direct).not.toContain('tool_search');
+    const readOnly = await render(gateway, [...gateway, ...settings.slice(0, 2)]);
+    expect(readOnly).toContain('config_get');
+    expect(readOnly).not.toMatch(/config_apply|config_preview/);
+    expect(await render(gateway, gateway)).toBe('');
+    expect(await render(gateway.slice(0, 1), full)).toBe('');
+    expect(await render(gateway, full, true)).toBe('');
+  });
+
   describe('H1 — section presence/absence per tier', () => {
     // Canonical expected behavior (matches code at audit time):
     //

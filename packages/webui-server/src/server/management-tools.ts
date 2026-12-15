@@ -1,6 +1,6 @@
 /**
  * The leader's provider/model/fallback management tools for the standalone engine
- * (CLI parity: cli/wiring/management-tools.ts → `createFallbackManageTools`).
+ * (CLI parity: cli/wiring/management-tools.ts → `createManagementTools`).
  *
  * The engine registered none of them, so a leader in the desktop could not change its model,
  * fallback chain, favorites or providers the way it can under `wstack`. Writes go through the
@@ -16,13 +16,14 @@ import type { ToolRegistry } from '@wrongstack/core/registry';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import { catalogProviderIdFor } from '@wrongstack/providers';
 import {
-  createFallbackManageTools,
+  createManagementTools,
   LEADER_EFFORT_SET_TOOL_NAME,
   type LeaderTierProposal,
   type ManageToolCallerContext,
 } from '@wrongstack/tools/management';
 
 export interface EngineManagementToolsDeps {
+  profileConfigPath: string;
   toolRegistry: Pick<ToolRegistry, 'registerDefault'>;
   getConfig: () => Config;
   /** Replace the live config (state + config store) after a persisted write. */
@@ -116,10 +117,16 @@ export function registerEngineManagementTools(deps: EngineManagementToolsDeps): 
       return target?.model === live.model && (target.provider ?? config.provider) === live.provider;
     });
   };
-  const tools = createFallbackManageTools({
+  const tools = createManagementTools({
+    profileConfigPath: deps.profileConfigPath,
     getConfig: deps.getConfig,
-    updateConfig: async (mutate) => {
+    updateConfig: async (mutate, livePatch) => {
       await deps.persist(mutate);
+      if (livePatch) {
+        const current = deps.getConfig();
+        deps.applyConfig({ ...current, ...livePatch(current) });
+        return;
+      }
       const next = structuredClone(deps.getConfig()) as unknown as Record<string, unknown>;
       mutate(next);
       deps.applyConfig(next as unknown as Config);

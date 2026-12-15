@@ -60,3 +60,4 @@ export {
   SESSION_RENAME_TOOL_NAME,
   type SessionRenameToolOptions,
 } from './session-rename.js';
+export { createManagementTools } from './settings-tools.js';

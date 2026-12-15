@@ -23,13 +23,19 @@ function setup(extra: Partial<Config> = {}) {
   const tools: RegisteredTool[] = [];
   const switches: Array<[string, string, string | undefined]> = [];
   let failSwitch = '';
+  const calls = { persist: 0, applyConfig: 0 };
   const registered = registerEngineManagementTools({
+    profileConfigPath: 'fixture/profile',
     toolRegistry: { registerDefault: (tool: never) => tools.push(tool) } as never,
     getConfig: () => live,
     applyConfig: (next) => {
+      calls.applyConfig++;
       live = next;
     },
-    persist: async (mutate) => mutate(file),
+    persist: async (mutate) => {
+      calls.persist++;
+      mutate(file);
+    },
     switchModel: async (providerId, modelId, sessionId) => {
       if (failSwitch) throw new Error(failSwitch);
       switches.push([providerId, modelId, sessionId]);
@@ -40,6 +46,7 @@ function setup(extra: Partial<Config> = {}) {
     registered,
     tool,
     file,
+    calls,
     switches,
     live: () => live,
     failNextSwitch: (message: string) => {
@@ -62,6 +69,51 @@ describe('leader management tools in the standalone engine', () => {
       ]),
     );
     expect(registered).not.toContain('leader_effort_set');
+  });
+  it('previews without writing, then applies the same scoped changes to profile and live state', async () => {
+    const h = setup({
+      brain: { council: { quorum: 0.6 } },
+      extensions: { 'wstack-chimera': { enabled: true }, other: { untouched: true } },
+      fallbackProfiles: { strong: ['zai/glm-a'] },
+    });
+    h.file['brain'] = { council: { quorum: 0.8 } };
+    h.file['extensions'] = { 'wstack-chimera': { enabled: false }, profileOnly: { saved: true } };
+    expect(h.registered).toEqual(
+      expect.arrayContaining(['config_get', 'config_describe', 'config_preview', 'config_apply']),
+    );
+    const changes = {
+      brain: { council: { deliberationRounds: 2 } },
+      chimera: { fallbackProfile: 'strong', maxFiles: 30 },
+    };
+    const profileBefore = structuredClone(h.file);
+    const liveBefore = structuredClone(h.live());
+    const untouched = h.live().extensions?.['other'];
+    const preview = (await h.tool('config_preview').execute({ changes }, tab)) as {
+      revision: string;
+    };
+    expect(h.file).toEqual(profileBefore);
+    expect(h.live()).toEqual(liveBefore);
+    expect(h.calls).toEqual({ persist: 0, applyConfig: 0 });
+    await h.tool('config_apply').execute({ changes, revision: preview.revision }, tab);
+    expect(h.calls).toEqual({ persist: 1, applyConfig: 1 });
+    expect(h.file).toEqual({
+      ...profileBefore,
+      brain: { council: { quorum: 0.8, deliberationRounds: 2 } },
+      extensions: {
+        'wstack-chimera': { enabled: false, fallbackProfile: 'strong', maxFiles: 30 },
+        profileOnly: { saved: true },
+      },
+    });
+    expect(h.live()).toEqual({
+      ...liveBefore,
+      brain: { council: { quorum: 0.6, deliberationRounds: 2 } },
+      extensions: {
+        'wstack-chimera': { enabled: true, fallbackProfile: 'strong', maxFiles: 30 },
+        other: { untouched: true },
+      },
+    });
+    // Replaying the profile mutator on a deep clone would replace untouched live branches.
+    expect(h.live().extensions?.['other']).toBe(untouched);
   });
   it('switches the calling tab, then persists and applies the selection', async () => {
     const h = setup();
@@ -128,6 +180,7 @@ describe('leader_tier_set guards per conversation', () => {
       ...tiers(mode),
     } as unknown as Config;
     registerEngineManagementTools({
+      profileConfigPath: 'fixture/profile',
       toolRegistry: { registerDefault: (tool: never) => tools.push(tool) } as never,
       getConfig: () => live,
       applyConfig: (next) => {

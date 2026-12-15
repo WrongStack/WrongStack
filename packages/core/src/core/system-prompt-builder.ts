@@ -128,7 +128,10 @@ export class DefaultSystemPromptBuilder
     const toolFlowDiscovery = deferredToolFlow
       ? 'To compose multi-step tool calls in JavaScript/TypeScript and return only compact results, search `tool_script` with `tool_search`, then call it with `tool_use`.'
       : '';
-    const layer2 = [toolGuidance, taskStart, planDiscovery, toolFlowDiscovery]
+    // The enabled catalog can change even when the direct tools array (and
+    // its cached usage block) stays the same, especially in Quick.
+    const settingsGuide = settingsGuidance(ctx);
+    const layer2 = [toolGuidance, taskStart, planDiscovery, toolFlowDiscovery, settingsGuide]
       .filter(Boolean)
       .join('\n\n');
     const layer3 = await this.buildEnvironment(ctx);
@@ -350,4 +353,29 @@ function leanSkillPointer(ctx: BuildContext): string {
   if (!catalog.some((tool) => tool.name === 'skill')) return '';
   if (!ctx.tools.some((tool) => tool.name === 'tool_search')) return '';
   return 'Domain skills (documents, media, security, testing playbooks) are not listed here: when a task needs one, find it with `tool_search` and load it with the `skill` tool through `tool_use`.';
+}
+
+function settingsGuidance(ctx: BuildContext): string {
+  if (ctx.subagent) return '';
+  const direct = new Set(ctx.tools.map((tool) => tool.name));
+  const gateway = direct.has('tool_search') && direct.has('tool_use');
+  const reachable = (name: string) =>
+    direct.has(name) || (gateway && ctx.catalogTools?.some((tool) => tool.name === name));
+  if (!reachable('config_describe') || !reachable('config_get')) return '';
+  const preview = reachable('config_preview');
+  const apply = preview && reachable('config_apply');
+  const deferred =
+    !direct.has('config_describe') ||
+    !direct.has('config_get') ||
+    (preview && !direct.has('config_preview')) ||
+    (apply && !direct.has('config_apply'));
+  return [
+    'WrongStack settings: use `config_describe` for supported fields and `config_get` for current values (e.g. Brain or Chimera). Do not read or edit the config JSON.',
+    deferred && 'Find deferred tools by exact name with `tool_search`, then invoke via `tool_use`.',
+    preview && 'For requested changes, inspect the `config_preview` diff first.',
+    apply &&
+      'After approval, call `config_apply` with the exact changes and revision. Re-preview stale changes and verify with `config_get`.',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }

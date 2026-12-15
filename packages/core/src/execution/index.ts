@@ -67,6 +67,7 @@ export {
   createBrainRuntime,
   resolveBrainConfigDefaults,
 } from './brain-runtime.js';
+export { mergeBrainConfigPatch } from './brain-runtime-patch.js';
 export {
   createSystemOneBrainTier,
   probeSystemOneBrain,
@@ -112,6 +113,7 @@ export {
   DEFAULT_COUNCIL_PER_CALL_TIMEOUT_MS,
   DEFAULT_COUNCIL_PROFILE_REGISTRY,
   DEFAULT_COUNCIL_QUORUM_FRACTION,
+  MAX_COUNCIL_DELIBERATION_ROUNDS,
   normalizeCouncilProfile,
   resolveCouncilProfile,
 } from './council-profiles.js';

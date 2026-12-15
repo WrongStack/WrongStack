@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   updateJsonObjectFile: vi.fn(),
   diskConfig: {} as Record<string, unknown>,
-  createFallbackManageTools: vi.fn(),
+  createManagementTools: vi.fn(),
   createPluginManagerTool: vi.fn(),
   runPluginManagementCommand: vi.fn(),
   createInterface: vi.fn(),
@@ -45,7 +45,7 @@ vi.mock('@wrongstack/core/utils', () => ({
 }));
 
 vi.mock('@wrongstack/tools/management', () => ({
-  createFallbackManageTools: mocks.createFallbackManageTools,
+  createManagementTools: mocks.createManagementTools,
   createPluginManagerTool: mocks.createPluginManagerTool,
 }));
 
@@ -89,7 +89,7 @@ beforeEach(() => {
       return next;
     },
   );
-  mocks.createFallbackManageTools.mockImplementation((options) => {
+  mocks.createManagementTools.mockImplementation((options) => {
     mocks.fallbackOptions = options;
     return [
       { name: 'manage-provider', permission: 'confirm' },
@@ -103,6 +103,21 @@ beforeEach(() => {
 });
 
 describe('registerCliManagementTools', () => {
+  it('projects settings onto live state without copying inherited fields to the profile', async () => {
+    const state = harness(false);
+    const options =
+      mocks.fallbackOptions as import('@wrongstack/tools/management').FallbackManageToolOptions;
+    const livePatch = vi.fn(() => ({ brain: { council: { quorum: 0.6, enabled: true } } }));
+    await options.updateConfig((profile) => {
+      profile.brain = { council: { enabled: true } };
+    }, livePatch);
+    expect(livePatch).toHaveBeenCalledWith(state.config);
+    expect(mocks.diskConfig).toEqual({ brain: { council: { enabled: true } } });
+    expect(state.configStore.update).toHaveBeenCalledWith({
+      brain: { council: { quorum: 0.6, enabled: true } },
+    });
+  });
+
   it('registers fallback and plugin tools with the projected catalog', () => {
     const state = harness(false);
 

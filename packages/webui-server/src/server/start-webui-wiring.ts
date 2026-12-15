@@ -195,6 +195,7 @@ export function wireStandaloneWebuiRuntime(
   // through the serialized config writer and applied live; a model switch targets the tab whose
   // leader called the tool, through the same switch `model.switch` uses.
   registerEngineManagementTools({
+    profileConfigPath,
     toolRegistry: deps.toolRegistry,
     getConfig: () => state.getConfig(),
     applyConfig: (next) => {
