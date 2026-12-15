@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.13 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.14 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,23 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.14',
+    date: '2026-12-15',
+    tagline: 'Loom and settings from chat, safer Goals and merges',
+    latest: true,
+    highlights: [
+      'Ask the agent to find, explain and run a Loom workflow; it asks before every start',
+      'Set time and cost limits with --run-wall-ms and --run-cost-usd on wstack loom run',
+      'Preview and apply supported settings from chat in the CLI and standalone WebUI',
+      'Accepted architecture decisions are rechecked before a run that may have changed files reports done',
+      'Goal limits carry over on resume, and an interrupted final check does not repeat completed tasks',
+      '/worktree merge runs from the destination branch and checks the result before updating it',
+    ],
+  },
+  {
     version: '1.8.13',
     date: '2026-12-14',
     tagline: 'OpenCode Go discovery and reliable task recovery',
-    latest: true,
     highlights: [
       'OpenCode Go discovers chat models and drops retired models on authoritative refresh',
       'WrongForge pauses at the step limit so a follow-up can continue the same session',

@@ -55,15 +55,23 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.13
+### What's new in 1.8.14
 
-- **OpenCode Go** discovers chat models and removes retired entries on authoritative refresh.
-- **WrongForge** keeps partial output at the step limit. Send a follow-up to continue.
-- **Workers** get their assigned tools from the start and leave the roster when finished.
-- **Kanban and SDD** keep board selection on reconnect and task dependencies on resume.
+- **Loom from chat:** ask the agent to find, explain and run a workflow. It asks
+  before every start and can report which checks passed.
+- **Settings from chat:** preview a supported change, then confirm it.
+- **Goal runs** keep their task, time, token and cost limits when you resume.
+- **Architecture decisions** are rechecked before a run that may have changed
+  files reports done.
+- **Worktree merges** are checked in a separate checkout first. Run
+  `/worktree merge` from the destination branch.
 
 ### Also new since 1.8.4
 
+- **OpenCode Go models:** discovery finds chat models and removes retired ones.
+- **WrongForge step limit:** send a follow-up to continue from partial output.
+- **Kanban and SDD:** board selection survives a reconnect, and task
+  dependencies survive a resume.
 - **Desktop confirmations:** switching sessions or projects means you must
   confirm destructive commands again.
 - **WebUI file recovery:** if a file fails to load, the active tab stays
@@ -100,7 +108,8 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.13 release notes](docs/releases/1.8.13.md), the
+See the [1.8.14 release notes](docs/releases/1.8.14.md), the
+[1.8.13](docs/releases/1.8.13.md), [1.8.12](docs/releases/1.8.12.md),
 [1.8.11](docs/releases/1.8.11.md), [1.8.10](docs/releases/1.8.10.md),
 [1.8.9](docs/releases/1.8.9.md), [1.8.8](docs/releases/1.8.8.md),
 [1.8.7](docs/releases/1.8.7.md), [1.8.6](docs/releases/1.8.6.md) and
@@ -422,7 +431,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- See the [1.8.13 release notes](docs/releases/1.8.13.md). Versions follow semver.
+- See the [1.8.14 release notes](docs/releases/1.8.14.md). Versions follow semver.
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements

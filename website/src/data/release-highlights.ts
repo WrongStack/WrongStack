@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.13',
-  title: 'Resume work without losing your place',
+  version: '1.8.14',
+  title: 'Run proven workflows from chat',
   summary:
-    'Kanban keeps your board open after a reconnect. SDD remembers task dependencies, and finished workers leave the roster without losing their transcripts.',
+    'Ask your agent to find a Loom workflow, review the plan and start it when you agree. Goal runs keep their limits when you resume, and worktree merges are checked before they reach your branch.',
   socialDescription:
-    'WrongStack 1.8.13 refreshes OpenCode Go chat models, keeps Kanban boards open on reconnect and preserves SDD task dependencies on resume.',
+    'WrongStack 1.8.14 lets your agent run Loom workflows and change settings from chat, keeps Goal limits on resume and checks worktree merges first.',
   cards: [
     {
-      title: 'Refresh OpenCode Go models',
-      body: 'Discover new chat models and remove retired ones when the provider controls the catalog.',
+      title: 'Ask for a workflow',
+      body: 'The agent finds a Loom workflow, explains its steps and waits for your confirmation before it starts.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.13 notes',
+      linkLabel: 'Read 1.8.14 notes',
     },
     {
-      title: 'Continue a WrongForge turn',
-      body: 'When the leader reaches its step limit, send a follow-up to continue from the partial result.',
+      title: 'Change settings in chat',
+      body: 'Preview a settings change as a diff, then confirm it. The settings tools do not expose credentials.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'Keep task dependencies',
-      body: 'Start a task plan in the wizard and resume it in the terminal with the same prerequisites.',
+      title: 'Resume within your limits',
+      body: 'Goal runs carry task, time, token and cost usage across restarts, even in a different host.',
       href: '/changelog',
       linkLabel: 'Compare releases',
     },
