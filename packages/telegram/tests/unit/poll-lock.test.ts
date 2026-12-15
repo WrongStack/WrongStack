@@ -74,6 +74,22 @@ describe('PollLock', () => {
     expect(second.tryAcquire()).toBe(true);
   });
 
+  it('expires the default heartbeat only after 30 seconds', () => {
+    setup();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    try {
+      const first = makeLock();
+      const second = makeLock();
+      expect(first.tryAcquire()).toBe(true);
+      now.mockReturnValue(130_000);
+      expect(second.tryAcquire()).toBe(false);
+      now.mockReturnValue(130_001);
+      expect(second.tryAcquire()).toBe(true);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it('release is idempotent and only removes own lock', () => {
     setup();
     const first = makeLock();

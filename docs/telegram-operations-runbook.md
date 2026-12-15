@@ -260,7 +260,7 @@ time per token.
 | Another wstack instance (TUI + WebUI) | One holds the lock; the other stands by. This is normal. Check `/telegram-health` for the lock owner. |
 | Another bot polling the same token outside wstack | Find and stop the other process. If it's a webhook, call `deleteWebhook`. |
 | A registered webhook conflicts with polling | Call `deleteWebhook` to remove the webhook; polling resumes automatically. |
-| Stale lock file from a crashed instance | The lock file auto-expires after 45s (30s in v0.295+). Wait for the stale heartbeat timeout. |
+| Stale lock file from a crashed instance | A standby can reclaim the lock on its next retry if the owner is no longer alive or the heartbeat is older than 30 seconds. |
 
 ### Resolving webhook conflicts
 
@@ -284,11 +284,8 @@ If a webhook was previously registered (e.g., via another bot framework):
    cat ~/.wrongstack/telegram/poll-<hash>.lock
    ```
 2. Stop the external process or configure it to use a different token.
-3. The wstack lock file may take up to 45s to expire. Wait, or delete the
-   lock file manually if you are certain no other instance is polling:
-   ```
-   rm ~/.wrongstack/telegram/poll-<hash>.lock
-   ```
+3. Wait for the next acquisition attempt and check `/telegram-health`.
+   Do not delete the lock to force takeover: the holder may still be polling.
 
 ### Rollback
 
@@ -306,7 +303,9 @@ to webhook mode.
 When a wstack instance fails to acquire the poll lock (another instance
 holds it), it enters **standby mode**. The standby:
 - Does NOT call `getUpdates` (Telegram never sends it updates).
-- Retries lock acquisition every 15s (10s in v0.295+).
+- Retries lock acquisition every 15 seconds by default.
+- Calls `getMe` every 30 seconds to check API reachability without consuming updates.
+  A failed probe is logged and does not delay a lock attempt.
 - Shows `Mode: standby` in `/telegram-health`.
 - Returns stale buffered messages for `telegram_read`.
 - Cannot receive callback queries for `telegram_approve`.
@@ -318,24 +317,16 @@ The standby takes over polling when:
 1. **The current holder stops gracefully.** The holder's `stop()` method
    releases the lock file. The next standby retry acquires it.
 
-2. **The current holder's heartbeat expires.** The holder writes a heartbeat
-   to the lock file every 15s (10s in v0.295+). If the heartbeat is older
-   than 45s (30s in v0.295+), the lock is considered stale. The next standby
-   retry acquires it.
-
-3. **The lock file is deleted manually.** The standby acquires the lock on
-   the next retry.
+2. **The holder stops responding.** A dead owner process or a heartbeat older
+   than 30 seconds makes the lock eligible for takeover. The holder normally
+   refreshes the heartbeat every 10 seconds. The 30-second threshold is not a
+   takeover deadline: a standby still has to win a subsequent retry.
 
 ### Accelerating takeover
 
-1. Stop the holding instance gracefully (exit wstack or disable the plugin).
-2. The lock file is released immediately.
-3. The standby acquires it within the retry interval (15s/10s).
-
-If the holding instance is unreachable (crashed, network partition), wait
-for the staleness timeout (45s/30s). **Do not delete the lock file manually**
-unless you are certain no other instance is alive — deleting a live lock
-creates a race condition.
+Stop the holding instance gracefully (exit wstack or disable the plugin) to
+release the lock without waiting for a stale heartbeat. Allow for the next
+standby retry. **Do not delete a live lock**: two instances could poll at once.
 
 ### Verifying takeover
 

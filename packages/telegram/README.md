@@ -3,6 +3,15 @@
 Telegram bridge for WrongStack — connect your agent to Telegram.
 Send messages, receive instructions, get notified when long tasks finish.
 
+## Standby and takeover
+
+Only the poll-lock holder receives updates and approval callbacks. A standby can
+send, but its inbox and approvals are not shared with the holder. It checks API
+reachability with `getMe` every 30 seconds; this does not consume updates.
+The holder heartbeats every 10 seconds. A heartbeat older than 30 seconds is
+stale; takeover also depends on the next acquisition attempt (15 seconds by
+default). Check /telegram-health to see which instance is polling.
+
 ## Features
 
 - **`telegram_read`** — Agent reads incoming Telegram messages (newest first, filtered by chat, with ack support)

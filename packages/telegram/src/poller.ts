@@ -15,6 +15,7 @@ export class Poller {
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private standbyTimer: ReturnType<typeof setTimeout> | null = null;
   private standbyAnnounced = false;
+  private healthTimer: ReturnType<typeof setInterval> | undefined;
   private pollActive = false;
   private _startedAt: number | null = null;
   private offset = 0;
@@ -85,6 +86,7 @@ export class Poller {
   }
   stop(): void {
     this.pollActive = false;
+    this.stopStandbyHealth();
     this.standbyAnnounced = false;
     this.chainEpoch += 1;
     this.controller.abort();
@@ -102,6 +104,7 @@ export class Poller {
     if (this.lock && !this.lock.tryAcquire()) {
       if (!this.standbyAnnounced) {
         this.standbyAnnounced = true;
+        this.startStandbyHealth();
         this.log.info(
           'Telegram: another wstack instance is already polling this bot token — standing by; will take over when it stops.',
         );
@@ -117,6 +120,7 @@ export class Poller {
     // in practice (no await), so the offset is current before schedulePoll.
     void this.loadOffset();
     if (this.standbyAnnounced) {
+      this.stopStandbyHealth();
       this.standbyAnnounced = false;
       this.log.info('Telegram: poll lock acquired — taking over polling.');
     } else this.log.info(`Telegram bot polling started (${this.api().safeBaseUrl})`);
@@ -139,8 +143,28 @@ export class Poller {
       'Telegram: poll lock lost to another instance — pausing polling and standing by.',
     );
     this.standbyAnnounced = true;
+    this.startStandbyHealth();
     this.standbyTimer = setTimeout(() => this.acquireAndPoll(), this.standbyRetryMs);
     this.standbyTimer.unref?.();
+  }
+  private startStandbyHealth(): void {
+    if (this.healthTimer) return;
+    // Never consume updates or delay lock acquisition on a slow health check.
+    this.healthTimer = setInterval(async () => {
+      if (!this.standby) return;
+      const { signal } = this.controller;
+      try {
+        await this.api().getMe({ signal: AbortSignal.any([signal, AbortSignal.timeout(5_000)]) });
+      } catch {
+        if (!signal.aborted && this.standby)
+          this.log.warn('Telegram: standby health check failed.');
+      }
+    }, 30_000);
+    this.healthTimer.unref?.();
+  }
+  private stopStandbyHealth(): void {
+    if (this.healthTimer) clearInterval(this.healthTimer);
+    this.healthTimer = undefined;
   }
   schedulePoll(): void {
     if (!this.pollActive) return;

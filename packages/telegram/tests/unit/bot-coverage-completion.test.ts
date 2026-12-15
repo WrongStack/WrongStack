@@ -9,7 +9,7 @@ import {
 } from '../../src/api-client.js';
 import { TelegramBot, truncateForTelegram } from '../../src/bot.js';
 import type { OffsetStore } from '../../src/offset-store.js';
-import type { PollLock } from '../../src/poll-lock.js';
+import { PollLock } from '../../src/poll-lock.js';
 
 interface BotInternals {
   api: {
@@ -158,6 +158,44 @@ afterEach(() => {
 });
 
 describe('TelegramBot lifecycle completion', () => {
+  it('checks standby reachability every 30s without consuming updates or delaying takeover', async () => {
+    vi.useFakeTimers();
+    const lock = new PollLock('standby-test.lock');
+    const held = vi.spyOn(lock, 'held', 'get').mockReturnValue(false);
+    const acquire = vi.spyOn(lock, 'tryAcquire').mockReturnValue(false);
+    vi.spyOn(lock, 'release').mockImplementation(() => {});
+    // The fourth retry (62s) falls inside the second probe's five-second deadline.
+    const bot = makeBot({ lock, standbyRetryMs: 15_500 });
+    const api = installApi(bot);
+    const probe = Promise.withResolvers<void>();
+    api.getMe.mockRejectedValueOnce(new Error('offline')).mockReturnValueOnce(probe.promise);
+    api.getUpdates.mockResolvedValue([]);
+    bot.start();
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(api.getMe).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(api.getMe).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(api.getMe).toHaveBeenCalledTimes(2);
+    expect(api.getUpdates).not.toHaveBeenCalled();
+    acquire.mockImplementation(() => {
+      held.mockReturnValue(true);
+      return true;
+    });
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(bot.standby).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(api.getUpdates).toHaveBeenCalledTimes(1);
+    probe.resolve();
+    await vi.advanceTimersByTimeAsync(27_000);
+    expect(api.getMe).toHaveBeenCalledTimes(2);
+    held.mockReturnValue(false);
+    lock.onLost?.();
+    bot.stop();
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(api.getMe).toHaveBeenCalledTimes(2);
+  });
+
   it('stands by, takes over, and handles lock loss only while active', async () => {
     vi.useFakeTimers();
     let held = false;

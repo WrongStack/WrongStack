@@ -25,9 +25,9 @@ interface LockFilePayload {
 
 export interface PollLockOptions {
   log?: Logger | undefined;
-  /** How often the holder refreshes its heartbeat. Default: 15s. */
+  /** How often the holder refreshes its heartbeat. Default: 10s. */
   heartbeatMs?: number | undefined;
-  /** A lock whose heartbeat is older than this is considered stale. Default: 45s. */
+  /** A lock whose heartbeat is older than this is considered stale. Default: 30s. */
   staleMs?: number | undefined;
 }
 
@@ -57,11 +57,11 @@ export class PollLock {
       Number.isFinite(opts.heartbeatMs) &&
       opts.heartbeatMs > 0
         ? Math.min(2_147_483_647, opts.heartbeatMs)
-        : 15_000;
+        : 10_000;
     this.staleMs =
       typeof opts?.staleMs === 'number' && Number.isFinite(opts.staleMs) && opts.staleMs > 0
         ? opts.staleMs
-        : 45_000;
+        : 30_000;
     this.log = opts?.log;
   }
 
