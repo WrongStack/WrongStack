@@ -13,6 +13,7 @@ import { commandGuidance } from '@/data/deep-dives';
 import { Link, useRouter } from '@/lib/router';
 
 const commandDeepGuides: Partial<Record<string, { href: string; label: string }>> = {
+  '/adr': { href: '/tools/architecture-decisions', label: 'See what agents can propose' },
   '/mode': { href: '/modes', label: 'Compare all 19 session modes' },
   '/fleet': { href: '/agent-roster', label: 'Browse the full fleet roster' },
   '/spawn': { href: '/agent-roster', label: 'Choose a specialist role' },
@@ -279,9 +280,15 @@ export function CommandDetailPage() {
             ))}
           </div>
           <div className="mt-8">
-            <ExternalDoc path="docs/slash/README.md">
-              Open the canonical slash-command index
-            </ExternalDoc>
+            {command.name === '/adr' ? (
+              <ExternalDoc path="docs/architecture-decisions.md">
+                Read the ADR review and verification guide
+              </ExternalDoc>
+            ) : (
+              <ExternalDoc path="docs/slash/README.md">
+                Open the canonical slash-command index
+              </ExternalDoc>
+            )}
           </div>
         </div>
       </section>

@@ -203,7 +203,7 @@ export const moreNav = [
   {
     href: '/workflows',
     label: 'Workflows',
-    description: 'Goals, SDD, Goal and reviews',
+    description: 'Missions, Goal runs, SDD and reviews',
     icon: Workflow,
     group: 'learn',
   },
@@ -217,7 +217,7 @@ export const moreNav = [
   {
     href: '/goal',
     label: 'Goal',
-    description: 'Autonomous worktrees with checkpoint rollback',
+    description: 'Phased runs, budgets and recovery',
     icon: GitBranch,
     group: 'work',
   },

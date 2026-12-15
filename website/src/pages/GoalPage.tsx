@@ -1,5 +1,6 @@
 import { CheckCircle, GitBranch, Play, RotateCcw, Target, Timer } from 'lucide-react';
 import { ExternalDoc, PageHero, PageNext, SectionIntro } from '@/components/site/primitives';
+import { Link } from '@/lib/router';
 
 export function GoalPage() {
   return (
@@ -9,13 +10,13 @@ export function GoalPage() {
         eyebrow="Goal"
         title={
           <>
-            Full autonomy <span className="text-brand">across worktrees.</span>
+            From a task list to a <span className="text-brand">branch you can review.</span>
           </>
         }
-        description="Goal combines a durable mission with autonomous phased runs. My Goals tracks project runs by goal id and session, with task/phase progress, blockers and verification. Git-backed goals run in their own checkouts and retain branches for review before integration."
+        description="Describe what to build and how to check it. WrongStack plans the work in phases, saves progress and shows which checks ran. You decide when to merge."
         aside={
           <ExternalDoc path="docs/architecture/project-goals.md">
-            Open project goal guide
+            Open the project Goal guide
           </ExternalDoc>
         }
       />
@@ -23,38 +24,31 @@ export function GoalPage() {
       <section className="site-section site-container">
         <SectionIntro
           index="01"
-          eyebrow="Architecture"
-          title="Worktree isolation and durable run state."
-          description="New git-backed goals own a managed checkout and branch. Phase worktrees integrate into that goal branch, which remains available for review before project integration."
+          eyebrow="Choose a workflow"
+          title="An ongoing mission or a specific change?"
+          description="A project can have one persistent mission and several independent Goal runs. You can start a run without setting a mission first."
         />
-        <div className="mt-12 grid gap-6 lg:grid-cols-4">
+        <div className="mt-12 grid gap-6 md:grid-cols-2">
           {[
             {
-              icon: GitBranch,
-              title: 'Checkout per goal',
-              body: 'Each new git-backed goal gets its own branch and checkout. Phase worktrees integrate there; another terminal can run a different goal without switching the project branch.',
-            },
-            {
-              icon: RotateCcw,
-              title: 'Durable progress',
-              body: 'Task and phase transitions are persisted so interrupted runs can resume without treating completed work as new.',
+              icon: Target,
+              title: 'Project mission',
+              command: '/goal set Keep imports reliable',
+              body: 'Give eternal or parallel autonomy an ongoing objective. Follow its iterations with /goal journal. Setting the mission does not start a phase run.',
             },
             {
               icon: Play,
-              title: 'Autonomous execution',
-              body: 'Set a goal, define phases, and let Goal run. Plans, implements, tests, and reports without interactive steering.',
+              title: 'Executable Goal',
+              command: '/goal start Reject CSV rows with missing headers',
+              body: 'Start a run with its own ID, tasks and verification results. Use /goals to find it again, even if another run has the same title.',
             },
-            {
-              icon: Target,
-              title: 'Goal tracking',
-              body: 'My Goals and /goals separate task progress, phase status, blockers and final verification. A goal with no tasks shows unknown progress; observing another owner does not grant control.',
-            },
-          ].map(({ icon: Icon, title, body }) => (
-            <div key={title} className="rounded-xl border border-line bg-card p-6">
+          ].map(({ icon: Icon, title, command, body }) => (
+            <article key={title} className="rounded-xl border border-line bg-card p-6">
               <Icon className="size-5 text-brand" />
-              <h2 className="mt-4 text-lg font-black text-fg">{title}</h2>
-              <p className="mt-2 text-sm leading-6 text-muted">{body}</p>
-            </div>
+              <h3 className="mt-6 text-lg font-black text-fg">{title}</h3>
+              <code className="mt-3 block font-mono text-sm text-brand">{command}</code>
+              <p className="mt-3 text-sm leading-6 text-muted">{body}</p>
+            </article>
           ))}
         </div>
       </section>
@@ -64,111 +58,161 @@ export function GoalPage() {
           <SectionIntro
             index="02"
             eyebrow="Phase lifecycle"
-            title="A planned lifecycle with explicit gates."
-            description="The planner creates goal-specific phases and tasks. Execution, verification, and worktree integration then advance from persisted state."
+            title="Follow a CSV change through the checks."
+            description="For example, the importer and its tests might depend on a shared header parser. The planner can put that parser first. Normal tool permissions and approvals still apply."
           />
-          <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
+          <ol className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
             {[
               [
                 '01',
                 'Plan',
-                'The agent reads the goal and produces a structured task breakdown with file targets, dependency order, and estimated risk per step.',
+                'Break the request into tasks and dependencies. Save the plan under the run ID.',
               ],
               [
                 '02',
                 'Implement',
-                'Each planned step executes in its own worktree. Code is written, files created, refactors run — fully autonomous.',
+                'Workers pick up ready tasks. An isolated Git run has its own checkout. Separate phase worktrees are optional.',
               ],
               [
                 '03',
-                'Test',
-                'When verification is enabled, configured checks run against the phase worktree. Failures trigger a bounded repair-and-reverify loop.',
+                'Verify',
+                'Run configured checks in the checkout being changed. A failed phase check can trigger a limited number of repairs and rechecks.',
               ],
               [
                 '04',
                 'Review',
-                'A final review pass checks the diff for anti-patterns, security issues, and style violations. Results written to the phase journal.',
+                'Phase changes land on the Goal branch. Inspect the combined diff and final check before merging into the project.',
               ],
             ].map(([step, title, body]) => (
-              <article key={step} className="bg-card p-7">
+              <li key={step} className="bg-card p-7">
                 <span className="font-mono text-xs font-black text-brand-2">{step}</span>
-                <h2 className="mt-8 text-xl font-black text-fg">{title}</h2>
+                <h3 className="mt-8 text-xl font-black text-fg">{title}</h3>
                 <p className="mt-3 text-sm leading-7 text-muted">{body}</p>
-              </article>
+              </li>
             ))}
-          </div>
+          </ol>
+          <p className="mt-6 max-w-3xl text-sm leading-7 text-muted">
+            <strong className="text-fg">All tasks done, final check skipped?</strong> The checklist
+            is complete, but the result is still unverified. Run the relevant checks on the Goal
+            branch before you merge.
+          </p>
         </div>
       </section>
 
       <section className="site-section site-container">
         <SectionIntro
           index="03"
-          eyebrow="Recovery"
-          title="Three layers of safety for autonomous runs."
+          eyebrow="Execution budgets"
+          title="Decide when the next task can start."
+          description="Budgeted runs work on one task at a time. WrongStack checks limits before each attempt. A running task can cross a limit. The run then stops before the next task and keeps its progress."
         />
-        <div className="mt-12 grid gap-6 lg:grid-cols-3">
+        <dl className="mt-10 divide-y divide-line border-y border-line">
           {[
-            {
-              icon: RotateCcw,
-              title: 'Durable task state',
-              body: 'Task and phase transitions are saved throughout execution, including stopped and failed runs.',
-            },
-            {
-              icon: Timer,
-              title: 'Automatic retry',
-              body: 'Task failures receive bounded retries; verification failures receive bounded repair attempts before the phase fails closed.',
-            },
-            {
-              icon: CheckCircle,
-              title: 'Manual intervention',
-              body: 'Pause stops admitting new tasks while active work settles. Stop fences late verification results; a stopped final gate can resume without replaying completed tasks.',
-            },
-          ].map(({ icon: Icon, title, body }) => (
-            <article key={title} className="rounded-2xl border border-line bg-card p-7">
-              <Icon className="size-5 text-brand" />
-              <h2 className="mt-8 text-xl font-black text-fg">{title}</h2>
-              <p className="mt-3 text-sm leading-7 text-muted">{body}</p>
-            </article>
+            [
+              'Task attempts',
+              'Retries count. If you have used 50 attempts, raising the limit to 80 leaves up to 30 more.',
+            ],
+            [
+              'Elapsed time',
+              'A live pause counts toward the limit. Time between stopping and resuming does not.',
+            ],
+            [
+              'Worker tokens',
+              'Counts reported input, output and cache usage for task responses. Planning and assessment are separate.',
+            ],
+            [
+              'Estimated cost',
+              'Uses prices for task responses, not the entire session. A host without pricing cannot start a cost-limited task.',
+            ],
+          ].map(([label, body]) => (
+            <div key={label} className="grid gap-2 py-5 sm:grid-cols-[1fr_3fr] sm:gap-8">
+              <dt className="font-bold text-fg">{label}</dt>
+              <dd className="max-w-3xl text-sm leading-6 text-muted">{body}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
       </section>
 
       <section className="border-y border-line bg-surface">
         <div className="site-section site-section--short site-container">
           <SectionIntro
             index="04"
-            eyebrow="Commands"
-            title="Start, pause, resume, status."
-            description="Executable phase runs use the project catalog. The persistent goal.json mission used by eternal/parallel autonomy remains a separate workflow."
+            eyebrow="Recovery"
+            title="Pick up work or undo an integration."
+            description="Each live run has one owner. Use its controls for changes. If a saved revision, checkout or branch no longer matches, reload and inspect the run before retrying."
           />
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid gap-6 lg:grid-cols-3">
             {[
               {
-                cmd: '/goals',
-                desc: 'List project runs, owners, blockers, progress and verification.',
+                icon: Timer,
+                title: 'Pause or stop',
+                body: 'Pause lets active tasks finish without starting new ones. Stop cancels work in progress. Neither action undoes commits.',
               },
               {
-                cmd: '/goal start "refactor auth"',
-                desc: 'Plan executable phases and begin an autonomous run.',
+                icon: CheckCircle,
+                title: 'Resume or retry',
+                body: 'Resume keeps recorded usage. Retry requeues eligible work. If only final verification was interrupted, resume can repeat just that check.',
               },
               {
-                cmd: '/goal status <id>',
-                desc: 'Inspect one project goal without taking over its owning terminal.',
+                icon: RotateCcw,
+                title: 'Revert',
+                body: 'Revert checks Git history and targets only recorded Goal integration commits. Review older branches manually if the commit record is missing.',
               },
-              {
-                cmd: '/goal pause',
-                desc: 'Pause new task admission in the owning terminal. Resume with /goal resume.',
-              },
-            ].map(({ cmd, desc }) => (
-              <div key={cmd} className="rounded-xl border border-line bg-card p-5">
-                <code className="font-mono text-sm font-black text-brand">{cmd}</code>
-                <p className="mt-2 text-xs leading-5 text-muted">{desc}</p>
-              </div>
+            ].map(({ icon: Icon, title, body }) => (
+              <article key={title} className="rounded-2xl border border-line bg-card p-7">
+                <Icon className="size-5 text-brand" />
+                <h3 className="mt-8 text-xl font-black text-fg">{title}</h3>
+                <p className="mt-3 text-sm leading-7 text-muted">{body}</p>
+              </article>
             ))}
+          </div>
+          <div className="mt-6 flex flex-wrap gap-5">
+            <Link href="/checkpoints" className="text-sm font-bold text-brand">
+              Compare resume and file restoration →
+            </Link>
+            <ExternalDoc path="docs/goal-pause-resume-stage-reporting.md">
+              Budget and recovery examples
+            </ExternalDoc>
           </div>
         </div>
       </section>
 
+      <section className="site-section site-container">
+        <SectionIntro
+          index="05"
+          eyebrow="My Goals"
+          title="Find the right run across sessions."
+          description="Use the CLI or TUI to inspect the project catalog. In WebUI and Desktop, select a Goal to follow its board. Switching views does not stop another run or transfer control from its owner."
+        />
+        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+          {[
+            ['/goals', 'Find the full run ID and owning session.'],
+            ['/goal status <id>', 'Inspect task progress, blockers, branch and verification.'],
+            [
+              '/goal resume',
+              'Continue a paused run in its terminal. With no attached run, this targets the mission.',
+            ],
+            ['/goal load <id> --resume', 'Use the full ID in the CLI to reopen a stopped run.'],
+          ].map(([cmd, desc]) => (
+            <div key={cmd} className="rounded-xl border border-line bg-card p-5">
+              <code className="font-mono text-sm font-black text-brand">{cmd}</code>
+              <p className="mt-2 text-sm leading-6 text-muted">{desc}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-8 flex items-start gap-4">
+          <GitBranch className="mt-1 size-5 shrink-0 text-brand" />
+          <p className="max-w-3xl text-sm leading-7 text-muted">
+            <strong className="text-fg">Starting from Kanban?</strong> An authorized launch returns
+            the board ID and Goal ID together. The board mirrors the first phase. A launch confirms
+            the run was accepted, not that it passed verification.
+          </p>
+        </div>
+        <div className="mt-6 flex flex-wrap gap-5 text-sm font-bold text-brand">
+          <Link href="/commands/goal">Goal controls →</Link>
+          <Link href="/commands/goals">Catalog commands →</Link>
+        </div>
+      </section>
       <PageNext
         label="Ensemble"
         title="Parallel multi-agent reviews"

@@ -25,6 +25,8 @@ test('hero shows the complete install command for either platform', async ({ pag
 
 const detailRoutes = [
   '/commands/help',
+  '/commands/goal',
+  '/commands/goals',
   '/tools/dead-code-scan',
   '/features/brain-council',
   '/plugins/wstack-prompts',

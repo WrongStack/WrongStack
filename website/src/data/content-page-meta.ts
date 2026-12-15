@@ -60,7 +60,7 @@ export const pageMeta: Record<SiteRoute, { title: string; description: string }>
   '/workflows': {
     title: 'Workflows — WrongStack',
     description:
-      'Choose between goals, SDD, Goal, BTW, collaboration, ensemble and review workflows.',
+      'Compare project missions, phased Goal runs, SDD, collaboration, ensemble and review workflows.',
   },
   '/fleet': {
     title: 'Fleet & Brain — WrongStack',
@@ -169,7 +169,7 @@ export const pageMeta: Record<SiteRoute, { title: string; description: string }>
   '/goal': {
     title: 'Goal — WrongStack',
     description:
-      'Fully autonomous phased workflows with git worktree isolation and checkpoint rollback.',
+      'Plan phased Goal runs, set budgets, resume saved work and review verification on a dedicated Git branch.',
   },
   '/loom': {
     title: 'Loom pipelines — WrongStack',
@@ -203,7 +203,7 @@ export const pageMeta: Record<SiteRoute, { title: string; description: string }>
   },
   '/checkpoints': {
     title: 'Checkpoints — WrongStack',
-    description: 'File state snapshots before risky edits. Roll back to the last known-good state.',
+    description: 'Compare session rewind, file snapshots, Goal resume and Git integration revert.',
   },
   '/commit-workflow': {
     title: 'Commit workflow — WrongStack',

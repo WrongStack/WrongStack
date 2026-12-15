@@ -8,7 +8,18 @@ export const commandDetailsPart1: CommandDetailMap = {
     before: 'Start an executable run with `/goal start <goal>` or inspect an existing project.',
     during: 'Read ownership, reachability and verification separately from task progress.',
     after:
-      'Send pause, stop or retry through the owning terminal. Review the retained goal branch before integration.',
+      'Use the owning terminal for controls. Copy the full ID for `/goal load <id> --resume` after a stop. If a revision conflict occurs, inspect the latest saved run before retrying.',
+  },
+  '/adr': {
+    purpose: 'Review architecture decisions and verify their declared checks.',
+    behavior:
+      'Agents can propose a decision, not approve it. Only a user can accept the exact revision and content hash with a reason. The previous decision stays active until its replacement is accepted. A pass covers only the declared file checks. Decisions without checks need manual review.',
+    before:
+      'Open ADRs in the workspace or use /adr show #3. Check the scope, constraints and file assertions. Use the full ID when sharing a decision: numbers are local.',
+    during:
+      'Accepted decisions reach the next model request. The default host rechecks applicable rules before marking a run with mutations done. Unknown write targets trigger a project-wide check.',
+    after:
+      'Run /adr check to inspect failures and blocked reads. The agent gets one repair opportunity within the iteration budget. Unresolved checks prevent a successful result, but do not undo edits. Use tests to verify behavior beyond file checks.',
   },
   '/nextsteps': {
     purpose: 'Choose how finished turns propose more work and bound automatic continuation.',
@@ -207,13 +218,13 @@ export const commandDetailsPart1: CommandDetailMap = {
     purpose:
       'Create an executable phase goal or maintain a persistent eternal/parallel mission, with explicit ownership and recorded progress.',
     behavior:
-      '`/goal start <goal>` creates an executable phase run. New git-backed runs use a dedicated goal checkout; phase worktrees integrate into that retained goal branch. `/goals` and `/goal status <id>` inspect all project runs, and other terminals retain their own control. `/goal set`, `refine` and `journal` operate the separate persistent goal.json mission used by eternal/parallel autonomy; the catalog does not migrate that aggregate into multiple missions.',
+      '`/goal start <goal>` plans a deliverable in phases. New isolated Git runs keep phase changes on a dedicated Goal branch. `/goal set <mission>` instead records the ongoing project mission for eternal or parallel autonomy. Use `/goal journal` to read its history.',
     before:
-      'Formulate a concrete, achievable mission statement. Goals work best when they are scoped to a session or a few sessions. List the deliverables you expect the agent to finish — the engine uses them for both the Kanban board and the progress bar.',
+      'Describe a result you can check. If you already started the work, use `/goals` to find its ID rather than creating another run.',
     during:
-      'Inspect task progress, phase state, owner, blockers and final verification independently. Pause stops admitting new tasks while active work settles; stop fences late verification results. Another terminal’s snapshot is observable without granting mutation rights.',
+      'In the owning terminal, `/goal pause` lets active tasks finish and `/goal resume` continues the attached run. Without an attached run these commands target the mission. Budget checks happen before each task attempt, including retries.',
     after:
-      'Review the goal branch and verification evidence before integration. A stopped final gate can resume without replaying completed tasks; inspect unmerged phases first. Use `/goal journal` for the separate persistent mission’s recorded history.',
+      'For a stopped run use `/goal load <id> --resume` in the CLI. Recorded usage carries over. If the revision changed, reload and inspect the latest branch and blockers. Check final verification before merging, even if all tasks are complete.',
   },
 
   '/autonomy': {

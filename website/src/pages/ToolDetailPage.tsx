@@ -56,6 +56,14 @@ export function ToolDetailPage() {
             <p className="mt-4 text-base leading-8 text-muted">
               {detail?.longDescription ?? tool.summary}
             </p>
+            {tool.name === 'architecture_decisions' && (
+              <Link
+                href="/commands/adr"
+                className="mt-4 inline-block text-sm font-bold text-brand hover:underline"
+              >
+                Review proposals and check implementation with /adr
+              </Link>
+            )}
             {detail?.notes && detail.notes.length > 0 && (
               <ul className="mt-6 space-y-3">
                 {detail.notes.map((note) => (

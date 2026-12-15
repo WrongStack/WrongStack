@@ -16,9 +16,9 @@ const workflows = [
     '/commands/help',
   ],
   [
-    'Goal',
-    'A durable mission that can pause, resume, journal progress and drive autonomy.',
-    '/goal set "finish the migration"',
+    'Project mission',
+    'Give eternal or parallel autonomy one ongoing objective and follow its journal.',
+    '/goal set Keep imports reliable',
     '/commands/goal',
   ],
   [
@@ -28,10 +28,10 @@ const workflows = [
     '/commands/sdd',
   ],
   [
-    'Goal',
-    'A phase-based autonomous run with worktree-aware task execution and persisted state.',
-    '/goal start',
-    '/commands/goal',
+    'Executable Goal',
+    'Plan a deliverable in phases. Inspect progress with /goals and check the result before merging the Goal branch.',
+    '/goal start Add CSV validation',
+    '/goal',
   ],
   [
     'Review / fix',
@@ -162,7 +162,7 @@ export function WorkflowsPage() {
             [
               GitBranch,
               'Pause / resume',
-              'Stop durable goal progress without clearing its journal.',
+              'Pause new Goal tasks while active work finishes. Resume the attached run with /goal resume.',
             ],
             [
               Workflow,
@@ -193,7 +193,7 @@ export function WorkflowsPage() {
             {
               href: '/goal',
               label: 'Goal',
-              desc: 'Fully autonomous phased work with worktree isolation and rollback.',
+              desc: 'Set limits, resume saved work and verify the Goal branch before merging.',
             },
             {
               href: '/checkpoints',
@@ -235,13 +235,13 @@ export function WorkflowsPage() {
             },
             {
               when: 'Complex multi-day effort',
-              use: 'Goal',
-              why: 'Autonomous worktrees + checkpoint rollback.',
+              use: 'Executable Goal',
+              why: 'Resume saved phases and review the combined changes on the Goal branch.',
             },
             {
               when: 'Quick fix or refactor',
-              use: 'BTW / Goals',
-              why: 'Lightweight. No phase overhead.',
+              use: 'Direct prompt',
+              why: 'Ask for one change without planning phases.',
             },
             {
               when: 'Independent perspectives',
@@ -259,14 +259,14 @@ export function WorkflowsPage() {
               why: 'Cross-session steer and fleet monitoring.',
             },
             {
-              when: 'CI/CD autonomous',
-              use: 'Goal',
-              why: 'Zero-interaction pipeline with manifest.',
+              when: 'Ongoing project objective',
+              use: 'Project mission',
+              why: 'Set a direction for eternal or parallel autonomy and follow its journal.',
             },
             {
-              when: 'Learning / exploring',
-              use: 'Goals',
-              why: 'Loosely structured, adapts as you go.',
+              when: 'Check work in another terminal',
+              use: '/goals',
+              why: 'Inspect the owner, blockers and final check without taking control.',
             },
           ].map(({ when, use, why }) => (
             <div key={when} className="rounded-xl border border-line bg-card p-4">

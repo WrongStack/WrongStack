@@ -38,7 +38,7 @@ export function CheckpointsPage() {
             {
               icon: Archive,
               title: 'Goal run state',
-              body: 'Executable goals persist phases, tasks, ownership and verification. Resuming a stopped final gate is different from rewinding source files. Review retained branches and unmerged phases through the owning goal workflow.',
+              body: 'Resume continues a saved Goal in its recorded checkout. It does not restore files. If only final verification was interrupted, resume can run that check without repeating completed tasks.',
             },
           ].map(({ icon: Icon, title, body }) => (
             <article key={title} className="rounded-2xl border border-line bg-card p-7">
@@ -101,6 +101,11 @@ export function CheckpointsPage() {
           restored state. Session checkpoints are separate from dead-code-fix backups: cleanup undo
           reports files changed after cleanup and requires an explicit force choice to overwrite
           conflicts.
+        </p>
+        <p className="mt-4 max-w-4xl text-sm leading-7 text-muted">
+          To undo a Goal integration, use Revert on the Goal board. It checks the saved Git baseline
+          and targets only the integration commits recorded for that run. If an older run has no
+          commit record, review the branch manually. Revert does not rewind the conversation.
         </p>
         <div className="mt-6 flex flex-wrap gap-5">
           <ExternalDoc path="packages/plugins/src/checkpoint/index.ts">

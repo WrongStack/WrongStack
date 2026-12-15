@@ -331,7 +331,7 @@ export function GettingStartedPage() {
       <PageNext
         label="Workflows"
         title="Choose how the work should run"
-        body="Direct prompts are only the beginning. Compare goals, SDD, Goal, reviews and collaboration."
+        body="Compare project missions, phased Goal runs, SDD, reviews and collaboration."
         href="/workflows"
       />
     </>
