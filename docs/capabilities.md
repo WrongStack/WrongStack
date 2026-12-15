@@ -79,9 +79,15 @@ owned live browsers. See [automation](subcommands/automation.md),
 [offline quality experiments](subcommands/bench-experiments.md) and
 [cloud routing profiles](subcommands/provider-cloud.md).
 
-`/goal` locks a verifiable contract and the eternal / parallel engines — two
-run modes that keep looping through plan → act → check — run until it's done,
-surfacing a live stage chip (`⟳ DECIDE` / `⚡ EXECUTE` / `◎ REFLECT`).
+[`/goal set <mission>`](slash/goal.md) records one ongoing project mission for
+eternal or parallel autonomy. Its journal tracks iterations (`⟳ DECIDE` /
+`⚡ EXECUTE` / `◎ REFLECT`), separately from the tasks in executable runs.
+
+Use `/goal start <objective>` for a specific deliverable. The planner breaks it
+into phases and tasks. A run can have limits on attempts, time, worker tokens
+and estimated cost. The next task waits when a limit is reached; resuming in a
+different host keeps the usage already recorded. See [budget and recovery examples](goal-pause-resume-stage-reporting.md).
+
 The **Brain** governs risky decisions with deterministic rules, decision traces,
 quality gates, and circuit breaking.
 Its optional Jev System One tier handles bounded lower-risk choices; high-risk

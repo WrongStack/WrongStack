@@ -49,7 +49,7 @@ This is the on-ramp to the WrongStack documentation. If you're new to the projec
 | [kanban-contract-graph.md](kanban-contract-graph.md) | Goodhart-safe objective, impact, guardrail, risk, and verification graph for autonomous coding tasks | Read before changing contract-graph types, completion enforcement, or autonomous Kanban instructions |
 | [kanban-workbench.md](kanban-workbench.md) | Bounded cross-board Now, Next, Blocked, Review, alerts, and shared WebUI/TUI visibility | Read before changing global Kanban navigation, work-surface projections, or task-flow presentation |
 | [kanban-orchestration-contract.md](kanban-orchestration-contract.md) | Canonical task/assignment lifecycle contract for Kanban-backed LLM, Director, subagent, review, and recovery work | Read before changing Kanban queue semantics, assignment lifecycle, stale recovery, or orchestration prompts |
-| [architecture/project-goals.md](architecture/project-goals.md) | Goal ids, workspaces, leases, My Goals and verification | Read before changing phase goals |
+| [architecture/project-goals.md](architecture/project-goals.md) | Goal ownership, workspaces, budgets, verification and recovery | Read before changing [Goal runs](slash/goal.md) or the [project catalog](slash/goals.md) |
 | [todos_architecture.md](todos_architecture.md) | Todo/plan/queue storage architecture | Read when working on `packages/core/src/storage/` |
 | [goal-pause-resume-stage-reporting.md](goal-pause-resume-stage-reporting.md) | Goal-driven autonomous run lifecycle (pause / resume / stage reporting) | Read when working on `/goal` or `autonomous-runner` |
 | [collab-debug.md](collab-debug.md) | 3-agent parallel collab-debug flow (BugHunter + RefactorPlanner + Critic) | Read when working on `/collab debug` |
@@ -159,7 +159,9 @@ For the full index, see [slash/README.md](slash/README.md), which lists every bu
 
 ## Architecture Decision Records (ADRs)
 
-ADRs capture significant architectural decisions, the alternatives considered, and the reasons. They're the historical record for "why is it this way?".
+The files below explain why a design was chosen. Their status is the status recorded in Markdown, **not** the live approval state. Use [the project registry](architecture-decisions.md) to see which decisions bind agents. `/adr docs-import` creates proposals, never approvals. A filename such as `adr-003` is not a registry number such as `#3`.
+
+Use `/adr check` to see which declared rules pass, fail or are blocked and which decisions still require manual review. [How completion checks work](architecture-decisions.md#what-prevents-an-implementation-from-being-marked-done).
 
 | ADR | Date | Status | Decision |
 |---|---|---|---|
