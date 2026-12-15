@@ -103,6 +103,7 @@ import { markBoot } from './boot-timing.js';
 import { seedContextMeta } from './context-meta.js';
 import type { CustomModeStore } from './custom-context-modes.js';
 import { createCustomModeStore } from './custom-context-modes.js';
+import { createLoomAgentTools } from './loom-agent-tools.js';
 import { discoverAndMergeWebuiProviders } from './model-auto-discovery.js';
 import { resolveProviderModelMetadata } from './model-catalog.js';
 import { readPromptOnlineAgents } from './prompt-online-agents.js';
@@ -358,6 +359,16 @@ export async function createPreContextServices(
       kanbanGovernance: config.tools?.kanbanGovernance,
       skillLoader,
       coordinationTools: [
+        ...createLoomAgentTools(
+          opts.trustBoundary,
+          config.features.memory
+            ? {
+                sage: (await import('@wrongstack/sage')).getSageService(memoryStore),
+                projectDir: wpaths.projectDir,
+                disabledTools: config.tools?.disabledTools,
+              }
+            : undefined,
+        ),
         makeMailboxTool({ projectDir: wpaths.projectDir, events }),
         makeMailSendTool({ projectDir: wpaths.projectDir, events }),
         makeMailInboxTool({ projectDir: wpaths.projectDir, events }),

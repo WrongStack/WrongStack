@@ -14,6 +14,7 @@ export interface NodeOutcome {
 }
 
 export interface ChildOutcome {
+  costUsd?: number;
   runId: string;
   status: RunStatus;
   output: Record<string, unknown> | null;
@@ -27,7 +28,12 @@ export interface ChildRuns {
    * exists (created now if the engine died before creating it), else a new id
    * journalled BEFORE the run is created, so a resume never starts a second child.
    */
-  ensure(index: number, ref: string, inputs: Record<string, unknown>): Promise<string>;
+  ensure(
+    index: number,
+    ref: string,
+    inputs: Record<string, unknown>,
+    itemCount?: number,
+  ): Promise<string>;
   /** Drive a child run until it stops; an interrupted parent interrupts it too. */
   drive(childRunId: string): Promise<ChildOutcome>;
 }

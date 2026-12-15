@@ -26,8 +26,10 @@ import { configureSandboxPolicy } from '@wrongstack/core/sandbox';
 import type { WstackPaths } from '@wrongstack/core/utils';
 import { configureChildEnvGitIdentity } from '@wrongstack/core/utils';
 import { registerCanonicalHostTools } from '@wrongstack/runtime/tool-registration';
+import { getSageService } from '@wrongstack/sage';
 import { configureDangerBypass, configureExecPolicy } from '@wrongstack/tools';
 import type { VectorMemoryStore } from '@wrongstack/vector-memory';
+import { createLoomAgentTools } from '@wrongstack/webui-server';
 import { configureGoalPolicy } from '../goal-host.js';
 
 interface RegisterBuiltinToolsDeps {
@@ -102,6 +104,16 @@ export function registerBuiltinTools(deps: RegisterBuiltinToolsDeps): void {
     kanbanGovernance: deps.config.tools?.kanbanGovernance,
     skillLoader: deps.skillLoader,
     coordinationTools: [
+      ...createLoomAgentTools(
+        undefined,
+        deps.config.features.memory && deps.memoryStore
+          ? {
+              sage: getSageService(deps.memoryStore),
+              projectDir: deps.wpaths.projectDir,
+              disabledTools: deps.config.tools?.disabledTools,
+            }
+          : undefined,
+      ),
       makeMailboxTool({ projectDir: deps.wpaths.projectDir, events: deps.events }),
       makeMailSendTool({ projectDir: deps.wpaths.projectDir, events: deps.events }),
       makeMailInboxTool({ projectDir: deps.wpaths.projectDir, events: deps.events }),

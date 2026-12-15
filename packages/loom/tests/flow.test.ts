@@ -139,6 +139,35 @@ edges:
     expect(await engine.rootOf(childId)).toBe(outcome.runId);
   });
 
+  it('shares the remaining budget across parallel children and counts their cost once', async () => {
+    await save(
+      'work',
+      `loom: 1
+id: work
+nodes:
+  review: { type: agent, profile: bundled:reviewer, prompt: review }
+`,
+    );
+    const agent = new FakeAgent(() => done('ok', undefined, 0.25));
+    const engine = engineFor(box, agent, shell());
+    const text = `loom: 1
+id: parent
+nodes:
+  each: { type: map, items: "{{ [1, 2] }}", pipeline: work, concurrency: 2 }
+  finish: { type: pipeline, ref: work }
+edges:
+  - each -> finish
+`;
+    const result = await engine.start(
+      { pipeline: { text, label: 'parent' }, inputs: {}, limits: { maxCostUsd: 2 } },
+      signal(),
+    );
+    expect(result.status).toBe('success');
+    expect(agent.requests.map((r) => r.maxCostUsd)).toEqual([1, 1, 1.5]);
+    expect(result.state.costUsd).toBe(0.75);
+    expect((await box.runs.readMeta(result.runId)).totals?.costUsd).toBe(0.75);
+  });
+
   it('maps over items with bounded concurrency, keeps order, and fails on a failed child', async () => {
     await save('child', CHILD);
     const events: LoomEvent[] = [];

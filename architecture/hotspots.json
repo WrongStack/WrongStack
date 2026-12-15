@@ -154,6 +154,10 @@
       "lines": 708,
       "relativeImports": 4
     },
+    "packages/loom/src/engine/runner-core.ts": {
+      "lines": 709,
+      "relativeImports": 17
+    },
     "packages/mailbox-mcp/src/adapter.ts": {
       "lines": 777,
       "relativeImports": 3
@@ -343,7 +347,7 @@
       "relativeImports": 14
     },
     "packages/webui-protocol/src/loom.ts": {
-      "lines": 743,
+      "lines": 788,
       "relativeImports": 0
     },
     "packages/webui-server/src/server/completion-handlers.ts": {
@@ -366,6 +370,10 @@
       "lines": 723,
       "relativeImports": 3
     },
+    "packages/webui-server/src/server/loom-host.ts": {
+      "lines": 704,
+      "relativeImports": 1
+    },
     "packages/webui-server/src/server/memory-handlers.ts": {
       "lines": 790,
       "relativeImports": 5
@@ -375,8 +383,8 @@
       "relativeImports": 32
     },
     "packages/webui-server/src/server/pre-context-services.ts": {
-      "lines": 710,
-      "relativeImports": 12
+      "lines": 721,
+      "relativeImports": 13
     },
     "packages/webui-server/src/server/pref-helpers.ts": {
       "lines": 713,

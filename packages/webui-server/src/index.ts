@@ -22,3 +22,4 @@ export type {
 } from '@wrongstack/kanban';
 export * from '@wrongstack/webui-protocol';
 export * from './server/index.js';
+export { createLoomAgentTools } from './server/loom-agent-tools.js';

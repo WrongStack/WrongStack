@@ -283,20 +283,22 @@ export class LoomHost {
 
   async state(): Promise<LoomState> {
     const cli = await resolveCli(this.globalRoot);
-    const { runs } = await this.parts();
+    const { runs, L } = await this.parts();
     const metas = (await runs.list()).slice(0, RUNS_SHOWN);
     const approvals: LoomApprovalView[] = [];
     for (const meta of metas) {
       if (meta.status !== 'waiting') continue;
-      const waiting = (await this.journal(meta).catch(() => null))?.state.waiting;
-      if (waiting) {
+      const pending = await L.pendingChatApproval(runs, meta).catch(() => null);
+      if (pending) {
+        const { node, message, options, expiresAt } = pending.request;
         approvals.push({
           runId: meta.runId,
           pipelineId: meta.pipelineId,
-          node: waiting.node,
-          message: waiting.message,
-          options: waiting.options,
-          ...(waiting.expiresAt ? { expiresAt: waiting.expiresAt } : {}),
+          seq: pending.seq,
+          node,
+          message,
+          options,
+          expiresAt,
         });
       }
     }
@@ -488,15 +490,36 @@ export class LoomHost {
     verb: LoomVerb,
     runId: string,
     args: string[],
+    serializedInputs?: string,
+    agentRequest?: { signal: AbortSignal; onExit: (code: number | null) => void },
   ): Promise<{ ok: boolean; message: string }> {
     const cli = await resolveCli(this.globalRoot);
     if (!('cli' in cli)) return { ok: false, message: cli.reason };
     const logs = this.driversDir();
     await fsp.mkdir(logs, { recursive: true });
     const logFile = path.join(logs, `${runId}.${verb}.log`);
+    // The host owns the hand-off file, never the caller or a different run.
+    let inputFile: string | undefined;
+    const cleanupInputs = async () => {
+      if (inputFile) await fsp.unlink(inputFile).catch(() => undefined);
+    };
     const fd = openSync(logFile, 'w');
     let child: ChildProcess;
     try {
+      if (verb === 'start' && serializedInputs !== undefined) {
+        const dir = path.join(logs, 'inputs');
+        await fsp.mkdir(dir, { recursive: true });
+        const file = path.join(dir, runId + '.json');
+        const handle = await fsp.open(file, 'wx', 0o600);
+        inputFile = file;
+        try {
+          await handle.writeFile(serializedInputs);
+        } finally {
+          await handle.close();
+        }
+        args = [...args, '--inputs-file', file];
+      }
+      agentRequest?.signal.throwIfAborted();
       child = spawn(cli.cli.command, [...cli.cli.prefix, 'loom', ...args], {
         cwd: this.projectRoot,
         env: process.env,
@@ -504,14 +527,25 @@ export class LoomHost {
         windowsHide: true,
       });
     } catch (err) {
-      return { ok: false, message: `Could not start wstack: ${(err as Error).message}` };
+      await cleanupInputs();
+      return {
+        ok: false,
+        message: `Could not start wstack: ${err instanceof Error ? err.message : String(err)}`,
+      };
     } finally {
       closeSync(fd);
     }
     const exited = new Promise<number | null>((resolve) => {
       child.once('error', () => resolve(null));
       child.once('close', (code) => resolve(code));
-    });
+    }).finally(cleanupInputs);
+    if (agentRequest) {
+      // Tools read the durable journal; the UI's existing project watcher owns push.
+      void exited.then(agentRequest.onExit).catch(() => undefined);
+      if (verb !== 'cancel' && verb !== 'pause') {
+        return { ok: true, message: 'Driver launched. Check the run status for the outcome.' };
+      }
+    }
     if (verb === 'cancel' || verb === 'pause') {
       const code = await exited;
       const log = (await fsp.readFile(logFile, 'utf8').catch(() => '')).trim();
@@ -523,7 +557,7 @@ export class LoomHost {
     this.drivers.set(runId, child);
     this.watch();
     void exited.then(async (code) => {
-      this.drivers.delete(runId);
+      if (this.drivers.get(runId) === child) this.drivers.delete(runId);
       const { runs } = await this.parts();
       const meta = await runs.readMeta(runId).catch(() => null);
       const open = !meta || meta.status === 'running';

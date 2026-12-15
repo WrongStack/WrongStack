@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { locateCli } from '../src/server/loom-host.js';
+import { locateCli, loomHostFor } from '../src/server/loom-host.js';
 import { handleLoomRoute, type LoomRouteContext } from '../src/server/loom-routes.js';
 
 /**
@@ -72,10 +72,10 @@ beforeAll(() => {
 id: gated
 nodes:
   first: { type: check, run: "echo first" }
-  ask: { type: approval, message: "Ship it?", options: [go, stop] }
+  ask: { type: approval, message: "Ship it?", options: [go, stop, ship it] }
 edges:
   - first -> ask
-  - { from: ask, to: end.success, when: "ask.output.choice == 'go'" }
+  - { from: ask, to: end.success, when: "ask.output.choice == 'ship it'" }
   - { from: ask, to: end.failure, when: else }
 `,
   );
@@ -114,13 +114,38 @@ describe('loom.* routes', () => {
 
     await until(async () => ((await runStatus(runId)) === 'waiting' ? true : undefined));
     const state = await request('loom.state.get');
-    const approvals = state.payload['approvals'] as { runId: string; options: string[] }[];
-    expect(approvals.find((a) => a.runId === runId)?.options).toEqual(['go', 'stop']);
+    const approvals = state.payload['approvals'] as {
+      runId: string;
+      options: string[];
+      seq: number;
+    }[];
+    const approval = approvals.find((a) => a.runId === runId);
+    expect(approval?.options).toEqual(['go', 'stop', 'ship it']);
     const snapshot = await request('loom.run.get', { runId });
     const types = (snapshot.payload['events'] as { type: string }[]).map((e) => e.type);
     expect(types).toContain('approval.requested');
 
-    const approved = await request('loom.run.approve', { runId, choice: 'go' });
+    const events = snapshot.payload['events'] as { type: string; seq: number }[];
+    const approvalSeq = events.find((e) => e.type === 'approval.requested')?.seq;
+    if (!approvalSeq) throw new Error('Missing approval request');
+    expect(approval?.seq).toBe(approvalSeq);
+    for (const invalid of [undefined, 0, 1.5, '1']) {
+      expect(
+        (await request('loom.run.approve', { runId, choice: 'go', approvalSeq: invalid })).type,
+      ).toBe('loom.error');
+    }
+    await request('loom.run.approve', { runId, choice: 'go', approvalSeq: approvalSeq + 1 });
+    await until(async () =>
+      pushed.find(
+        (m) =>
+          m.type === 'loom.error' &&
+          m.payload['runId'] === runId &&
+          String(m.payload['message']).includes('stale'),
+      ),
+    );
+    expect(await runStatus(runId)).toBe('waiting');
+    pushed.length = 0;
+    const approved = await request('loom.run.approve', { runId, choice: 'ship it', approvalSeq });
     expect(approved.payload['ok']).toBe(true);
     await until(async () => ((await runStatus(runId)) === 'success' ? true : undefined));
 
@@ -136,6 +161,10 @@ describe('loom.* routes', () => {
         : undefined,
     );
     expect(pushed.some((m) => m.type === 'loom.state')).toBe(true);
+
+    const host = loomHostFor(project, ctx().broadcast);
+    await until(async () => !host.activeDrivers().includes(runId) || undefined);
+    expect(existsSync(path.join(host.driversDir(), 'inputs', runId + '.json'))).toBe(false);
 
     // A finished run cannot be retried: the CLI refuses, the server reports it.
     await request('loom.run.retry', { runId });
@@ -174,5 +203,9 @@ describe('loom.* routes', () => {
     expect(denied.payload['ok']).toBe(false);
     expect(String(denied.payload['message'])).toMatch(/Denied/);
     allow = true;
+    const host = loomHostFor(project, ctx().broadcast);
+    expect(
+      existsSync(path.join(host.driversDir(), 'inputs', denied.payload['runId'] + '.json')),
+    ).toBe(false);
   });
 });

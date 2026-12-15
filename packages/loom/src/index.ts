@@ -32,6 +32,7 @@ export { errorMessage, LoomError, type LoomErrorKind } from './errors.js';
 export { evaluateSource, truthy } from './expr/eval.js';
 export { FUNCTIONS } from './expr/functions.js';
 export { renderTemplate, renderText } from './expr/template.js';
+export { contentHash as pipelineRevision } from './fs-util.js';
 export type {
   ApprovalRequest,
   LoomEvent,

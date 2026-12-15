@@ -28,6 +28,7 @@ import { agentOutcome } from './nodes/agent.js';
 import type { ChildOutcome, NodeContext, NodeOutcome } from './nodes/context.js';
 import { runNode } from './nodes/dispatch.js';
 import { decideRoute } from './route.js';
+import { childLimits, runBudget } from './run-budget.js';
 import { buildScope, resolveInputs } from './scope.js';
 
 export interface EngineOptions {
@@ -49,7 +50,7 @@ export interface EngineOptions {
 
 export interface StartRequest {
   /** Library ref (`tier:id` or id), or inline text with a label. */
-  pipeline: { ref: string } | { text: string; label: string };
+  pipeline: { ref: string; expectedRevision?: string } | { text: string; label: string };
   inputs: Record<string, unknown>;
   trigger?:
     | {
@@ -59,6 +60,7 @@ export interface StartRequest {
         key?: string | undefined;
       }
     | undefined;
+  limits?: RunMeta['budget'];
   /** Pre-chosen run id (child runs journal theirs before creating the run). */
   runId?: string | undefined;
   parent?: RunMeta['parent'];
@@ -131,6 +133,13 @@ export class LoomEngineCore {
       const item = await library.read('pipeline', request.pipeline.ref, request.fromTier, {
         forRun: true,
       });
+      const expected = request.pipeline.expectedRevision;
+      if (expected !== undefined && expected !== item.hash) {
+        throw new LoomError(
+          'validation',
+          'The pipeline changed. Inspect it again before starting.',
+        );
+      }
       text = item.text;
       ref = item.ref;
       label = formatRef(item.ref);
@@ -148,6 +157,7 @@ export class LoomEngineCore {
       pipelineRef: ref,
       revision: contentHash(text),
       pipelineText: text,
+      budget: runBudget(pipeline.budget, request.limits),
       // A pipeline outside the library is the user's own file: it resolves like the user tier.
       tier: ref?.tier ?? 'user',
       projectRoot: this.opts.projectRoot,
@@ -174,6 +184,7 @@ export class LoomEngineCore {
     const { runs } = this.opts;
     const meta = await runs.readMeta(runId);
     const { pipeline } = this.opts.library.parsePipelineText(meta.pipelineText, meta.pipelineId);
+    if (meta.budget) pipeline.budget = meta.budget;
     await runs.repairTail(runId);
     const state = replay(pipeline, initialVars(pipeline, meta), await runs.events(runId));
     return { meta, pipeline, state };
@@ -448,6 +459,7 @@ export class LoomEngineCore {
       status: outcome.status,
       output: outcome.state.output ?? null,
       vars: outcome.state.vars,
+      costUsd: outcome.state.costUsd,
       ...(outcome.error ? { error: outcome.error } : {}),
     };
   }
@@ -489,7 +501,7 @@ export class LoomEngineCore {
         throw new LoomError('waiting', `Waiting for approval at '${id}'`);
       },
       children: {
-        ensure: async (index, ref, inputs) => {
+        ensure: async (index, ref, inputs, itemCount = 1) => {
           const known = run.state.open?.children?.[index];
           if (known) {
             const exists = await this.opts.runs.readMeta(known).then(
@@ -505,6 +517,12 @@ export class LoomEngineCore {
             pipeline: { ref },
             inputs,
             runId: childRunId,
+            limits: childLimits(
+              run.pipeline.budget,
+              run.state.costUsd,
+              this.now().getTime() - Date.parse(run.meta.createdAt),
+              itemCount,
+            ),
             parent: { runId: run.meta.runId, node: id, attempt, index },
             fromTier: run.meta.tier,
             trigger: { kind: 'pipeline', detail: `${run.meta.runId}/${id}` },

@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 570,
+      "files": 571,
       "typeOnly": 407,
-      "runtimeOrMixed": 195
+      "runtimeOrMixed": 196
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -39,9 +39,9 @@
       "runtimeOrMixed": 17
     },
     "@wrongstack/core/execution": {
-      "files": 121,
+      "files": 122,
       "typeOnly": 25,
-      "runtimeOrMixed": 110
+      "runtimeOrMixed": 111
     },
     "@wrongstack/core/execution/refine-decisions": {
       "files": 2,
@@ -59,9 +59,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/infrastructure": {
-      "files": 74,
+      "files": 75,
       "typeOnly": 8,
-      "runtimeOrMixed": 69
+      "runtimeOrMixed": 70
     },
     "@wrongstack/core/kernel": {
       "files": 1,
@@ -104,9 +104,9 @@
       "runtimeOrMixed": 62
     },
     "@wrongstack/core/registry": {
-      "files": 227,
+      "files": 228,
       "typeOnly": 87,
-      "runtimeOrMixed": 149
+      "runtimeOrMixed": 150
     },
     "@wrongstack/core/replay": {
       "files": 3,
@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 318,
-      "typeOnly": 31,
-      "runtimeOrMixed": 290
+      "files": 321,
+      "typeOnly": 32,
+      "runtimeOrMixed": 292
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 242,
+      "files": 243,
       "typeOnly": 72,
-      "runtimeOrMixed": 207
+      "runtimeOrMixed": 208
     },
     "@wrongstack/core/tasking": {
       "files": 50,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1083,
+      "files": 1086,
       "typeOnly": 80,
-      "runtimeOrMixed": 1039
+      "runtimeOrMixed": 1042
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -1038,6 +1038,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/cli/tests/light-subagent-rate-limit-end-to-end.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/tests/loom-agent-loop.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -4229,6 +4235,12 @@
     },
     {
       "specifier": "@wrongstack/core/execution",
+      "file": "packages/cli/tests/loom-agent-loop.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
       "file": "packages/cli/tests/multi-agent.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -5064,6 +5076,12 @@
     {
       "specifier": "@wrongstack/core/infrastructure",
       "file": "packages/cli/tests/fleet/subagent-session-audit.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/infrastructure",
+      "file": "packages/cli/tests/loom-agent-loop.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -6905,6 +6923,12 @@
     },
     {
       "specifier": "@wrongstack/core/registry",
+      "file": "packages/cli/tests/loom-agent-loop.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/registry",
       "file": "packages/cli/tests/mcp-config-visibility.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -8735,6 +8759,12 @@
     },
     {
       "specifier": "@wrongstack/core/security",
+      "file": "packages/cli/tests/loom-agent-loop.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
       "file": "packages/cli/tests/mcp-serve.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -9648,6 +9678,18 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/webui-server/src/server/http-server/vector-memory-handlers.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
+      "file": "packages/webui-server/src/server/loom-agent-tools.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/security",
+      "file": "packages/webui-server/src/server/loom-agent-views.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -10974,6 +11016,12 @@
     {
       "specifier": "@wrongstack/core/storage",
       "file": "packages/cli/tests/light-subagent-rate-limit-end-to-end.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/cli/tests/loom-agent-loop.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -14945,6 +14993,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/tests/loom-agent-loop.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/mailbox-bridge-mutation.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -18455,6 +18509,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/src/server/loom-agent-tools.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/webui-server/src/server/loom-chat-routes.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -18908,6 +18968,12 @@
       "file": "packages/webui-server/tests/http-server.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 2
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/tests/loom-outcomes.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/utils",

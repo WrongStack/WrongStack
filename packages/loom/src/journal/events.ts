@@ -1,4 +1,4 @@
-import type { LibraryRef } from '../types.js';
+import type { Budget, LibraryRef } from '../types.js';
 
 /** `waiting` = parked on a human decision (an approval node, here or in a child run). */
 export type RunStatus = 'running' | 'waiting' | 'success' | 'failure' | 'cancelled' | 'interrupted';
@@ -22,6 +22,8 @@ export interface RunMeta {
   revision: string;
   /** The exact pipeline text, so resume never picks up a later edit. */
   pipelineText: string;
+  /** Effective launch limits survive a pause, approval or retry. */
+  budget?: Budget | undefined;
   /** Tier the pipeline came from; profile/prompt refs resolve from here. */
   tier: LibraryRef['tier'];
   projectRoot: string;

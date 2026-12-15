@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T11:12:32.030Z",
+  "generatedAt": "2026-12-15T15:12:36.137Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7002,
-    "testFiles": 7017,
-    "sourceLines": 1451273,
+    "sourceFiles": 7013,
+    "testFiles": 7022,
+    "sourceLines": 1453155,
     "workspaceEdges": 274,
-    "moduleEdges": 20758,
+    "moduleEdges": 20793,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 2,
@@ -234,7 +234,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 681,
-      "testFiles": 790,
+      "testFiles": 791,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -287,7 +287,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 790
+          "testFiles": 791
         }
       ]
     },
@@ -634,7 +634,7 @@
     {
       "name": "@wrongstack/loom",
       "dir": "packages/loom",
-      "sourceFiles": 58,
+      "sourceFiles": 59,
       "testFiles": 26,
       "workspaceDependencies": [
         "@wrongstack/primitives"
@@ -1261,7 +1261,7 @@
     {
       "name": "@wrongstack/webui-protocol",
       "dir": "packages/webui-protocol",
-      "sourceFiles": 34,
+      "sourceFiles": 35,
       "testFiles": 26,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -1284,8 +1284,8 @@
     {
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
-      "sourceFiles": 382,
-      "testFiles": 489,
+      "sourceFiles": 391,
+      "testFiles": 493,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1321,7 +1321,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 489
+          "testFiles": 493
         }
       ]
     },
@@ -8608,6 +8608,12 @@
       },
       {
         "file": "packages/cli/tests/light-subagent-rate-limit-end-to-end.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/loom-agent-loop.test.ts",
         "projects": [
           "root-node"
         ]
@@ -37749,6 +37755,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/loom-agent-tools.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/loom-chat-push.test.ts",
         "projects": [
           "root-node"
@@ -37773,13 +37785,31 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/loom-outcomes.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/loom-progress.test.ts",
         "projects": [
           "root-node"
         ]
       },
       {
+        "file": "packages/webui-server/tests/loom-recommendations.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/loom-routes.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/loom-work-guidance.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45154,6 +45184,11 @@
       "relativeImports": 4
     },
     {
+      "file": "packages/loom/src/engine/runner-core.ts",
+      "lines": 709,
+      "relativeImports": 17
+    },
+    {
       "file": "packages/mailbox-mcp/src/adapter.ts",
       "lines": 777,
       "relativeImports": 3
@@ -45390,7 +45425,7 @@
     },
     {
       "file": "packages/webui-protocol/src/loom.ts",
-      "lines": 743,
+      "lines": 788,
       "relativeImports": 0
     },
     {
@@ -45419,6 +45454,11 @@
       "relativeImports": 3
     },
     {
+      "file": "packages/webui-server/src/server/loom-host.ts",
+      "lines": 704,
+      "relativeImports": 1
+    },
+    {
       "file": "packages/webui-server/src/server/memory-handlers.ts",
       "lines": 790,
       "relativeImports": 5
@@ -45430,8 +45470,8 @@
     },
     {
       "file": "packages/webui-server/src/server/pre-context-services.ts",
-      "lines": 710,
-      "relativeImports": 12
+      "lines": 721,
+      "relativeImports": 13
     },
     {
       "file": "packages/webui-server/src/server/pref-helpers.ts",
@@ -45736,6 +45776,11 @@
       "relativeImports": 5
     },
     {
+      "file": "packages/webui-protocol/src/loom.ts",
+      "lines": 788,
+      "relativeImports": 0
+    },
+    {
       "file": "packages/plugins/src/branch-guard/index.ts",
       "lines": 787,
       "relativeImports": 1
@@ -45794,11 +45839,6 @@
       "file": "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx",
       "lines": 763,
       "relativeImports": 6
-    },
-    {
-      "file": "packages/tools/src/read.ts",
-      "lines": 763,
-      "relativeImports": 5
     }
   ],
   "testOnlyExports": [

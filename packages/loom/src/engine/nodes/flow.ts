@@ -45,9 +45,11 @@ export async function runPipelineNode(ctx: NodeContext): Promise<NodeOutcome> {
   const outcome = await ctx.children.drive(childId);
   rethrowPause(outcome);
   const output = childResult(outcome);
-  if (outcome.status === 'success') return { ok: true, output };
+  const usage = outcome.costUsd ? { costUsd: outcome.costUsd } : undefined;
+  if (outcome.status === 'success') return { ok: true, output, usage };
   return {
     ok: false,
+    usage,
     output,
     error: {
       kind: 'child-failed',
@@ -81,6 +83,7 @@ export async function runMapNode(ctx: NodeContext): Promise<NodeOutcome> {
           index,
           ref,
           renderDeep(node.with ?? {}, scope) as Record<string, unknown>,
+          items.length,
         );
         const outcome = await ctx.children.drive(childId);
         results[index] = outcome;
@@ -114,9 +117,12 @@ export async function runMapNode(ctx: NodeContext): Promise<NodeOutcome> {
 
   const output = results.map((r) => (r ? childResult(r) : null));
   const failed = results.filter((r) => r && r.status !== 'success');
-  if (failed.length === 0) return { ok: true, output };
+  const costUsd = results.reduce((sum, r) => sum + (r?.costUsd ?? 0), 0);
+  const usage = costUsd ? { costUsd } : undefined;
+  if (failed.length === 0) return { ok: true, output, usage };
   return {
     ok: false,
+    usage,
     output,
     error: {
       kind: 'child-failed',

@@ -185,7 +185,17 @@ async function main(args: string[], deps: SubcommandDeps): Promise<number> {
         );
         inputs = { ...fromFile, ...inputs };
       }
-      const pipeline = await pipelineSource(arg, deps.cwd, setup.projectLibrary);
+      // A reviewed launch must resolve as a library item, never a similarly named file.
+      const expectedRevision = flags['expected-revision'];
+      if (
+        expectedRevision !== undefined &&
+        (typeof expectedRevision !== 'string' || !expectedRevision)
+      ) {
+        throw new UsageError('--expected-revision needs the revision from loom_inspect');
+      }
+      const pipeline = expectedRevision
+        ? { ref: arg, expectedRevision }
+        : await pipelineSource(arg, deps.cwd, setup.projectLibrary);
       // --run-id: a host (the WebUI) names the run up front so it can follow it.
       const runId = typeof flags['run-id'] === 'string' ? flags['run-id'] : undefined;
       if (runId && !/^lr_[0-9]{14}_[0-9a-f]{6}$/.test(runId)) {
@@ -194,7 +204,22 @@ async function main(args: string[], deps: SubcommandDeps): Promise<number> {
       const detail = typeof flags['trigger-detail'] === 'string' ? flags['trigger-detail'] : 'cli';
       return drive(deps, setup, json, (engine, signal) =>
         engine.start(
-          { pipeline, inputs, trigger: { kind: 'manual', detail }, ...(runId ? { runId } : {}) },
+          {
+            pipeline,
+            inputs,
+            trigger: { kind: 'manual', detail },
+            ...(runId ? { runId } : {}),
+            limits: {
+              maxCostUsd:
+                flags['run-cost-usd'] === undefined
+                  ? undefined
+                  : Number(String(flags['run-cost-usd'])),
+              maxWallMs:
+                flags['run-wall-ms'] === undefined
+                  ? undefined
+                  : Number(String(flags['run-wall-ms'])),
+            },
+          },
           signal,
         ),
       );

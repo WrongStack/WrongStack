@@ -103,7 +103,7 @@ describe('loom frames', () => {
         { kind: 'nope', tier: 'user', ref: 'user:y', id: 'y' },
       ],
       runs: [run, { runId: 'bad' }],
-      approvals: [{ runId: run.runId, node: 'ask', options: ['go', 1], message: 'Go?' }],
+      approvals: [{ seq: 4, runId: run.runId, node: 'ask', options: ['go', 1], message: 'Go?' }],
     });
     expect(state.available).toBe(true);
     expect(state.library.map((l) => l.ref)).toEqual(['bundled:x']);
@@ -224,7 +224,15 @@ describe('loom parsers keep only well-formed parts', () => {
         { runId: 'r', options: ['a'] },
         { runId: 'r', node: 'n', options: 'a' },
         { runId: 'r', node: 'n', options: [] },
-        { runId: 'r', node: 'n', options: ['a'], pipelineId: 'p', message: 'm', expiresAt: 'e' },
+        {
+          seq: 5,
+          runId: 'r',
+          node: 'n',
+          options: ['a'],
+          pipelineId: 'p',
+          message: 'm',
+          expiresAt: 'e',
+        },
       ],
     });
     expect(state.available).toBe(false);
@@ -278,14 +286,27 @@ describe('loom parsers keep only well-formed parts', () => {
       },
     ]);
     expect(state.approvals).toEqual([
-      { runId: 'r', node: 'n', options: ['a'], pipelineId: 'p', message: 'm', expiresAt: 'e' },
+      {
+        seq: 5,
+        runId: 'r',
+        node: 'n',
+        options: ['a'],
+        pipelineId: 'p',
+        message: 'm',
+        expiresAt: 'e',
+      },
     ]);
     expect(parseLoomState({ library: 'x', runs: 'x', approvals: 'x' }).library).toEqual([]);
     expect(
-      parseLoomState({ approvals: [{ runId: 'r', node: 'n', options: ['a'] }] }).approvals,
-    ).toEqual([
-      { runId: 'r', node: 'n', options: ['a'], pipelineId: '', message: '', expiresAt: undefined },
-    ]);
+      parseLoomState({
+        approvals: [undefined, 0, 1.5, 6].map((seq) => ({
+          seq,
+          runId: 'r',
+          node: 'n',
+          options: ['a'],
+        })),
+      }).approvals,
+    ).toEqual([{ seq: 6, runId: 'r', node: 'n', options: ['a'], pipelineId: '', message: '' }]);
   });
 
   it('parses run snapshots and their graphs', () => {
@@ -713,7 +734,7 @@ describe('loom run view folding', () => {
       type: 'approval.requested',
       request: { node: 'ask', options: 'x' },
     });
-    expect(view.waiting).toEqual({ node: 'ask', message: '', options: [] });
+    expect(view.waiting).toEqual({ seq: 2, node: 'ask', message: '', options: [] });
     view = applyLoomEvent(view, { seq: 3, at, type: 'approval.resolved', node: 'ask' });
     expect(view.waiting).toBeUndefined();
     expect(view.nodes['ask']?.state).toBe('running');

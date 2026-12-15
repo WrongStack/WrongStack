@@ -209,6 +209,7 @@ export {
   type LoomChatRunStatus,
   type LoomChatRunView,
   type LoomChatState,
+  type LoomCheckAttempt,
   type LoomEventView,
   type LoomGraph,
   type LoomGraphEdge,
@@ -269,6 +270,7 @@ export {
   parseLoomValidation,
   SERVER_LOOM_LIBRARY_MESSAGE_TYPES,
 } from './loom-library.js';
+export { eligibleLoomTask, recommendLoomWorkflow } from './loom-suggestions.js';
 export type { MCPTaskView } from './mcp-tasks.js';
 export {
   type ChatProjection,

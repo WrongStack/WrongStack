@@ -1,6 +1,4 @@
-import { promises as fsp } from 'node:fs';
 import * as os from 'node:os';
-import * as path from 'node:path';
 import { sessionScopedPath } from '@wrongstack/core/utils';
 import { chatScope } from '@wrongstack/loom';
 import type { LoomChatState } from '@wrongstack/webui-protocol';
@@ -16,6 +14,7 @@ import { chatStateFor } from './loom-chat-view.js';
 import { loomCorrelation } from './loom-correlation.js';
 import { isLoomRunId, type LoomHost } from './loom-host.js';
 import type { LoomRouteContext } from './loom-route-context.js';
+import { approvalArgs } from './loom-run-args.js';
 import { authorizeWebUIAction } from './privileged-actions.js';
 import type { WSClientMessage } from './types.js';
 import { send } from './ws-utils.js';
@@ -58,17 +57,6 @@ function validSessionId(sessionId: unknown): sessionId is string {
   } catch {
     return false;
   }
-}
-
-/** A choice may contain spaces (`ship it`); it just must not read as a flag. */
-function validChoice(choice: unknown): choice is string {
-  return (
-    typeof choice === 'string' &&
-    choice.trim().length > 0 &&
-    choice.length <= 128 &&
-    !choice.startsWith('-') &&
-    !/[\x00-\x1f]/.test(choice)
-  );
 }
 
 export async function handleLoomChatRoute(
@@ -147,14 +135,9 @@ export async function handleLoomChatRoute(
         fail('runId must be a Loom run id');
         return true;
       }
-      const approvalSeq = p['approvalSeq'];
-      if (typeof approvalSeq !== 'number' || !Number.isInteger(approvalSeq) || approvalSeq <= 0) {
-        fail('approvalSeq must be the seq of the approval being answered');
-        return true;
-      }
-      const choice = p['choice'];
-      if (!validChoice(choice)) {
-        fail('choice must be one of the options');
+      const args = approvalArgs(runId, p, 'webui-chat');
+      if (typeof args === 'string') {
+        fail(args);
         return true;
       }
       if (!(await readChatFile(file)).sessions[sessionId]?.some((r) => r.runId === runId)) {
@@ -180,15 +163,7 @@ export async function handleLoomChatRoute(
       // reaches the waiting request and exits refused (2), which the launch
       // watcher reports as loom.error. A launch that never happened is an
       // error here — the ack must not imply the decision was taken.
-      const launched = await host.launch('approve', runId, [
-        'approve',
-        runId,
-        choice,
-        '--by',
-        'webui-chat',
-        '--approval-seq',
-        String(approvalSeq),
-      ]);
+      const launched = await host.launch('approve', runId, args);
       if (!launched.ok) {
         fail(launched.message);
         return true;
@@ -249,23 +224,22 @@ async function startChatRun(
     await writeChatFile(file, content);
     return chatStateFor(host, sessionId, token, file);
   }
-  const dir = path.join(host.driversDir(), 'inputs');
-  await fsp.mkdir(dir, { recursive: true });
-  const inputsFile = path.join(dir, `${runId}.json`);
-  await fsp.writeFile(inputsFile, serializedInputs, 'utf8');
   // No --allow: a chat start never adds capability grants.
-  const launched = await host.launch('start', runId, [
-    'run',
-    ref,
-    '--inputs-file',
-    inputsFile,
-    '--run-id',
+  const launched = await host.launch(
+    'start',
     runId,
-    '--trigger-detail',
-    // The same conversation stamp the terminal's /loom run uses, so one
-    // scope reads both surfaces' runs.
-    chatScope(sessionId),
-  ]);
+    [
+      'run',
+      ref,
+      '--run-id',
+      runId,
+      '--trigger-detail',
+      // The same conversation stamp the terminal's /loom run uses, so one
+      // scope reads both surfaces' runs.
+      chatScope(sessionId),
+    ],
+    serializedInputs,
+  );
   if (!launched.ok) {
     record.startError = launched.message;
     await writeChatFile(file, content);

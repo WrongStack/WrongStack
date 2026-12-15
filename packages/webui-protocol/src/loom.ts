@@ -11,7 +11,7 @@
  * - `loom.pipeline.get {ref}`: one pipeline's graph and inputs (`loom.pipeline`).
  * - `loom.run.get {runId}`: one run with its graph and journal (`loom.run.snapshot`).
  * - `loom.run.start {ref, inputs, allow?}`, `loom.run.resume|pause|cancel {runId}`,
- *   `loom.run.retry {runId, node?}`, `loom.run.approve {runId, choice}`
+ *   `loom.run.retry {runId, node?}`, `loom.run.approve {runId, approvalSeq, choice}`
  *   (and `loom.run.skip`, see loom-library.ts):
  *   answered by `loom.run.action`.
  *
@@ -97,13 +97,9 @@ export interface LoomRunSummary {
   parentRunId?: string | undefined;
 }
 
-export interface LoomApprovalView {
+export interface LoomApprovalView extends LoomChatApprovalView {
   runId: string;
   pipelineId: string;
-  node: string;
-  message: string;
-  options: string[];
-  expiresAt?: string | undefined;
 }
 
 export interface LoomState {
@@ -224,7 +220,21 @@ export interface LoomChatApprovalView {
   expiresAt?: string | undefined;
 }
 
+export interface LoomCheckAttempt {
+  step: string;
+  attempt: number;
+  outcome: 'passed' | 'failed' | 'skipped';
+  exitCode?: number | undefined;
+}
+
 export interface LoomChatRunView {
+  /** Absent on older hosts. Never infer the initiator from a pipeline name. */
+  startedBy?: 'agent' | 'user' | undefined;
+  workRef?: string | undefined;
+  maxCostUsd?: number | undefined;
+  /** Most recent direct check attempts; omitted if evidence is unavailable. */
+  checks?: LoomCheckAttempt[] | undefined;
+  earlierChecks?: number | undefined;
   runId: string;
   ref: string;
   status: LoomChatRunStatus;
@@ -370,19 +380,9 @@ export function parseLoomState(payload: unknown): LoomState {
   for (const raw of Array.isArray(p['approvals']) ? p['approvals'] : []) {
     if (!isRecord(raw)) continue;
     const runId = str(raw['runId']);
-    const node = str(raw['node']);
-    const options = Array.isArray(raw['options'])
-      ? raw['options'].filter((o): o is string => typeof o === 'string')
-      : [];
-    if (!runId || !node || options.length === 0) continue;
-    approvals.push({
-      runId,
-      node,
-      options,
-      pipelineId: str(raw['pipelineId']) ?? '',
-      message: str(raw['message']) ?? '',
-      expiresAt: str(raw['expiresAt']),
-    });
+    const approval = parseApproval(raw);
+    if (runId && approval)
+      approvals.push({ ...approval, runId, pipelineId: str(raw['pipelineId']) ?? '' });
   }
   return {
     available: p['available'] === true,
@@ -502,14 +502,20 @@ export function parseLoomRunAction(payload: unknown): LoomRunActionResult | null
 
 const CHAT_STATUSES: ReadonlySet<string> = new Set([...STATUSES, 'starting', 'start-failed']);
 
-function parseChatApproval(raw: unknown): LoomChatApprovalView | null {
+function parseApproval(raw: unknown): LoomChatApprovalView | null {
   if (!isRecord(raw)) return null;
   const seq = raw['seq'];
   const node = str(raw['node']);
   const options = Array.isArray(raw['options'])
     ? raw['options'].filter((o): o is string => typeof o === 'string')
     : [];
-  if (typeof seq !== 'number' || !Number.isFinite(seq) || !node || options.length === 0)
+  if (
+    typeof seq !== 'number' ||
+    !Number.isSafeInteger(seq) ||
+    seq <= 0 ||
+    !node ||
+    options.length === 0
+  )
     return null;
   const expiresAt = str(raw['expiresAt']);
   return {
@@ -535,8 +541,38 @@ export function parseLoomChatState(payload: unknown): LoomChatState {
     const ref = str(raw['ref']);
     const status = str(raw['status']);
     if (!runId || !ref || !status || !CHAT_STATUSES.has(status)) continue;
-    const approval = parseChatApproval(raw['approval']);
+    const approval = parseApproval(raw['approval']);
     const costUsd = amount(raw['costUsd']);
+    const startedBy = raw['startedBy'];
+    const workRef = str(raw['workRef']);
+    const maxCostUsd = amount(raw['maxCostUsd']);
+    const earlierChecks = amount(raw['earlierChecks']);
+    const checks = Array.isArray(raw['checks'])
+      ? raw['checks'].slice(-20).flatMap((entry): LoomCheckAttempt[] => {
+          if (!isRecord(entry)) return [];
+          const { step, attempt, outcome, exitCode } = entry;
+          if (
+            typeof step !== 'string' ||
+            !step ||
+            step.length > 200 ||
+            typeof attempt !== 'number' ||
+            !Number.isSafeInteger(attempt) ||
+            attempt < 1 ||
+            (outcome !== 'passed' && outcome !== 'failed' && outcome !== 'skipped')
+          )
+            return [];
+          return [
+            {
+              step,
+              attempt,
+              outcome,
+              ...(typeof exitCode === 'number' && Number.isSafeInteger(exitCode)
+                ? { exitCode }
+                : {}),
+            },
+          ];
+        })
+      : undefined;
     const elapsedMs = amount(raw['elapsedMs']);
     const startedAt = str(raw['startedAt']);
     const updatedAt = str(raw['updatedAt']);
@@ -544,6 +580,16 @@ export function parseLoomChatState(payload: unknown): LoomChatState {
       runId,
       ref,
       status: status as LoomChatRunStatus,
+      ...(startedBy === 'agent' || startedBy === 'user' ? { startedBy } : {}),
+      ...(startedBy === 'agent' &&
+      workRef &&
+      workRef.length <= 200 &&
+      /^(?:fleet:[\w.-]+|(?:sdd|goal|kanban):[\w.-]+:[\w.-]+)$/.test(workRef)
+        ? { workRef }
+        : {}),
+      ...(maxCostUsd !== undefined ? { maxCostUsd } : {}),
+      ...(checks ? { checks } : {}),
+      ...(checks && Number.isSafeInteger(earlierChecks) ? { earlierChecks } : {}),
       message: str(raw['message']),
       ...(approval ? { approval } : {}),
       result: str(raw['result']),
@@ -591,9 +637,7 @@ export interface LoomRunView {
   /** Highest journal seq folded in (later frames with a lower seq are ignored). */
   seq: number;
   costUsd: number;
-  waiting?:
-    | { node: string; message: string; options: string[]; expiresAt?: string | undefined }
-    | undefined;
+  waiting?: LoomChatApprovalView | undefined;
   error?: { kind: string; message: string } | undefined;
 }
 
@@ -672,6 +716,7 @@ export function applyLoomEvent(previous: LoomRunView, event: LoomEventView): Loo
         view.nodes[at] = { ...nodeOf(view, at), state: 'waiting' };
         const expiresAt = str(request['expiresAt']);
         view.waiting = {
+          seq: event.seq,
           node: at,
           message: str(request['message']) ?? '',
           options: Array.isArray(request['options'])

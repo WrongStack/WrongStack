@@ -9,6 +9,9 @@ import { atomicWrite, resolveWstackPaths, withFileLock } from '@wrongstack/core/
  * processes: more than one desktop conversation can share this project store.
  */
 
+/** Browser request IDs cannot contain a slash. Keep agent attribution server-owned. */
+export const AGENT_REQUEST_PREFIX = 'agent/';
+
 export interface LoomChatRunRecord {
   runId: string;
   ref: string;
@@ -16,6 +19,10 @@ export interface LoomChatRunRecord {
   requestId: string;
   sessionId: string;
   createdAt: string;
+  /** Optional source task for an agent launch. Attribution only, never a permission. */
+  workRef?: string | undefined;
+  /** Root package manifest at launch, for matching a check without storing its script. */
+  checkManifestHash?: string | undefined;
   /** Set when the `wstack loom run` process could not be launched. */
   startError?: string | undefined;
 }

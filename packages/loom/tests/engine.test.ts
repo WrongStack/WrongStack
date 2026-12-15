@@ -231,6 +231,28 @@ edges:
     expect(agent.requests.map((r) => r.maxCostUsd)).toEqual([1, 0.4]);
   });
 
+  it('keeps the tighter launch or pipeline budget after reopening a run', async () => {
+    const agent = new FakeAgent(() => done('x', undefined, 0.6));
+    const text = INLINE(`budget: { maxCostUsd: 1 }
+nodes:
+  a: { type: agent, profile: bundled:reviewer, prompt: one }
+  b: { type: agent, profile: bundled:reviewer, prompt: two }
+edges:
+  - a -> b
+`);
+    const make = () => engineFor(box, agent, fakeShell(() => exit(0)).runner);
+    for (const limit of [0.5, 3]) {
+      const meta = await make().create({
+        pipeline: { text, label: 'inline' },
+        inputs: {},
+        limits: { maxCostUsd: limit },
+      });
+      const outcome = await make().drive(meta.runId, controller().signal);
+      expect(outcome.status).toBe(limit < 1 ? 'failure' : 'success');
+    }
+    expect(agent.requests.map((r) => r.maxCostUsd)).toEqual([0.5, 1, 0.4]);
+  });
+
   it('refuses to drive a run another live engine holds', async () => {
     const engine = engineFor(box, reviewAgent(['pass']), fakeShell(() => exit(0)).runner);
     const meta = await engine.create({

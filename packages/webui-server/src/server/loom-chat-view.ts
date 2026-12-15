@@ -7,7 +7,8 @@ import {
   type LoomChatRunView,
   type LoomChatState,
 } from '@wrongstack/webui-protocol';
-import { type LoomChatRunRecord, readChatFile } from './loom-chat-store.js';
+import { AGENT_REQUEST_PREFIX, type LoomChatRunRecord, readChatFile } from './loom-chat-store.js';
+import { readLoomChecks } from './loom-checks.js';
 import type { LoomHost } from './loom-host.js';
 
 /**
@@ -42,9 +43,16 @@ export async function chatStateFor(
 
 /** One chat run's view: launch state, the engine's status, its approval or result. */
 async function chatRunView(host: LoomHost, record: LoomChatRunRecord): Promise<LoomChatRunView> {
-  const base = { runId: record.runId, ref: record.ref } as const;
+  const agent = record.requestId.startsWith(AGENT_REQUEST_PREFIX);
+  const base = {
+    runId: record.runId,
+    ref: record.ref,
+    startedBy: agent ? 'agent' : 'user',
+    ...(agent && record.workRef ? { workRef: record.workRef } : {}),
+  } as const;
   if (record.startError) return { ...base, status: 'start-failed', message: record.startError };
-  const { runs } = await host.parts();
+  const parts = await host.parts();
+  const { runs } = parts;
   const meta = await runs.readMeta(record.runId).catch(() => null);
   if (!meta) {
     // The start child exited without creating the run: surface why in the list.
@@ -62,6 +70,12 @@ async function chatRunView(host: LoomHost, record: LoomChatRunRecord): Promise<L
     ...(meta.totals?.costUsd !== undefined ? { costUsd: meta.totals.costUsd } : {}),
     ...(elapsedMs !== undefined ? { elapsedMs } : {}),
   };
+  if (meta.budget?.maxCostUsd !== undefined) view.maxCostUsd = meta.budget.maxCostUsd;
+  if (meta.status === 'success' || meta.status === 'failure' || meta.status === 'cancelled') {
+    // Missing history must not hide the run, or imply that zero checks ran.
+    const evidence = await readLoomChecks(parts, meta).catch(() => undefined);
+    if (evidence) Object.assign(view, evidence);
+  }
   if (meta.status === 'failure' && meta.error) view.message = meta.error.message;
   if (meta.status === 'success') {
     // A run without a pipeline `output:` has no result to show.
@@ -93,19 +107,11 @@ async function parkedApproval(
   host: LoomHost,
   meta: RunMeta,
 ): Promise<LoomChatApprovalView | undefined> {
-  const { L, library, runs } = await host.parts();
-  const { pipeline } = library.parsePipelineText(meta.pipelineText, meta.pipelineId);
-  const events = await runs.events(meta.runId);
-  const state = L.replay(pipeline, {}, events);
-  const requested = events.findLast((event) => event.type === 'approval.requested');
-  if (!state.waiting || !requested) return undefined;
-  return {
-    seq: requested.seq,
-    node: state.waiting.node,
-    message: state.waiting.message,
-    options: state.waiting.options,
-    ...(state.waiting.expiresAt ? { expiresAt: state.waiting.expiresAt } : {}),
-  };
+  const { L, runs } = await host.parts();
+  const pending = await L.pendingChatApproval(runs, meta);
+  if (!pending) return undefined;
+  const { node, message, options, expiresAt } = pending.request;
+  return { seq: pending.seq, node, message, options, expiresAt };
 }
 
 /** Wall clock between the run's creation and last update, in ms. */

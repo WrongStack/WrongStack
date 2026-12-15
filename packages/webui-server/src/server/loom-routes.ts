@@ -1,5 +1,3 @@
-import { promises as fsp } from 'node:fs';
-import * as path from 'node:path';
 import { CLIENT_LOOM_LIBRARY_MESSAGE_TYPES } from '@wrongstack/webui-protocol';
 import type { WebSocket } from 'ws';
 import { correlatedReply } from './correlated-reply.js';
@@ -9,6 +7,7 @@ import { loomCorrelation } from './loom-correlation.js';
 import { isLoomRunId, type LoomVerb, loomHostFor } from './loom-host.js';
 import { handleLoomLibraryRoute, LOOM_LIBRARY_REPLIES } from './loom-library-routes.js';
 import type { LoomRouteContext } from './loom-route-context.js';
+import { approvalArgs } from './loom-run-args.js';
 import { authorizeWebUIAction } from './privileged-actions.js';
 import type { WSClientMessage } from './types.js';
 import { errMessage, send } from './ws-utils.js';
@@ -82,10 +81,8 @@ function actionArgs(
       };
     }
     case 'approve': {
-      const choice = p['choice'];
-      if (typeof choice !== 'string' || !WORD.test(choice))
-        return 'choice must be one of the options';
-      return { runId, args: ['approve', runId, choice, '--by', 'webui'] };
+      const args = approvalArgs(runId, p, 'webui');
+      return typeof args === 'string' ? args : { runId, args };
     }
   }
 }
@@ -107,9 +104,8 @@ async function authorize(ctx: LoomRouteContext, verb: LoomVerb, runId: string) {
 }
 
 async function start(
-  ctx: LoomRouteContext,
   p: Record<string, unknown>,
-): Promise<{ runId: string; args: string[]; inputsFile: string } | string> {
+): Promise<{ runId: string; args: string[]; serializedInputs: string } | string> {
   const ref = p['ref'];
   if (typeof ref !== 'string' || !WORD.test(ref)) return 'ref must be a library ref';
   const inputs = record(p['inputs']);
@@ -120,19 +116,12 @@ async function start(
   }
   const L = await import('@wrongstack/loom');
   const runId = L.RunStore.newRunId();
-  const host = loomHostFor(ctx.getProjectRoot(), ctx.broadcast);
-  const dir = path.join(host.driversDir(), 'inputs');
-  await fsp.mkdir(dir, { recursive: true });
-  const inputsFile = path.join(dir, `${runId}.json`);
-  await fsp.writeFile(inputsFile, JSON.stringify(inputs), 'utf8');
   return {
     runId,
-    inputsFile,
+    serializedInputs: JSON.stringify(inputs),
     args: [
       'run',
       ref,
-      '--inputs-file',
-      inputsFile,
       '--run-id',
       runId,
       '--trigger-detail',
@@ -232,7 +221,8 @@ export async function handleLoomRoute(
       fail(`Unknown Loom request ${msg.type}`);
       return true;
     }
-    const plan = verb === 'start' ? await start(ctx, p) : actionArgs(verb, p);
+    const plan: { runId: string; args: string[]; serializedInputs?: string } | string =
+      verb === 'start' ? await start(p) : actionArgs(verb, p);
     if (typeof plan === 'string') {
       fail(plan);
       return true;
@@ -251,7 +241,7 @@ export async function handleLoomRoute(
       });
       return true;
     }
-    const result = await host.launch(verb, plan.runId, plan.args);
+    const result = await host.launch(verb, plan.runId, plan.args, plan.serializedInputs);
     send(ws, {
       type: 'loom.run.action',
       payload: { action: verb, runId: plan.runId, ...result, ...correlation },
