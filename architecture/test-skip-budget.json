@@ -1232,12 +1232,17 @@
       "fingerprint": "34242864260a2ab8"
     },
     {
-      "file": "packages/worktree/tests/worktree-manager.test.ts",
+      "file": "packages/worktree/tests/worktree-lifecycle.test.ts",
       "kind": "skipIf",
-      "fingerprint": "5fa25ae1a877547c"
+      "fingerprint": "24ca2bc88663aee7"
     },
     {
-      "file": "packages/worktree/tests/worktree-manager.test.ts",
+      "file": "packages/worktree/tests/worktree-merge.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "39910316c5b3733c"
+    },
+    {
+      "file": "packages/worktree/tests/worktree-merge.test.ts",
       "kind": "skipIf",
       "fingerprint": "a869eae099367227"
     },

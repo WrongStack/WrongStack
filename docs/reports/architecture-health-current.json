@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T15:14:56.848Z",
+  "generatedAt": "2026-12-15T16:25:15.043Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,20 +13,18 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7014,
-    "testFiles": 7022,
-    "sourceLines": 1453300,
+    "testFiles": 7024,
+    "sourceLines": 1453301,
     "workspaceEdges": 274,
     "moduleEdges": 20798,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 2,
+    "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1132
   },
-  "errors": [
-    "1 unexcepted module cycle(s)"
-  ],
+  "errors": [],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -1262,7 +1260,7 @@
       "name": "@wrongstack/webui-protocol",
       "dir": "packages/webui-protocol",
       "sourceFiles": 35,
-      "testFiles": 26,
+      "testFiles": 28,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1277,7 +1275,7 @@
         {
           "path": "packages/webui-protocol/tsconfig.test.json",
           "error": null,
-          "testFiles": 26
+          "testFiles": 28
         }
       ]
     },
@@ -1424,27 +1422,12 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
-      },
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/worktree/src/worktree-branch-ownership.ts",
-          "packages/worktree/src/worktree-safety.ts"
-        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": [
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/worktree/src/worktree-branch-ownership.ts",
-          "packages/worktree/src/worktree-safety.ts"
-        ]
-      }
-    ]
+    "unexcepted": []
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -36441,7 +36424,19 @@
         ]
       },
       {
+        "file": "packages/webui-protocol/tests/loom-chat-evidence.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-protocol/tests/loom-library.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-protocol/tests/loom-suggestions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45455,7 +45450,7 @@
     },
     {
       "file": "packages/webui-server/src/server/loom-host.ts",
-      "lines": 704,
+      "lines": 705,
       "relativeImports": 1
     },
     {

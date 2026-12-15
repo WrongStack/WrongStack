@@ -40,7 +40,7 @@
     },
     "@wrongstack/core/execution": {
       "files": 122,
-      "typeOnly": 25,
+      "typeOnly": 26,
       "runtimeOrMixed": 111
     },
     "@wrongstack/core/execution/refine-decisions": {
@@ -4704,7 +4704,7 @@
     {
       "specifier": "@wrongstack/core/execution",
       "file": "packages/webui-server/tests/backend-services.test.ts",
-      "typeOnly": 0,
+      "typeOnly": 1,
       "runtimeOrMixed": 1
     },
     {

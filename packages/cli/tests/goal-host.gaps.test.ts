@@ -528,6 +528,7 @@ describe('createGoalHost — verify gate', () => {
 describe('createGoalHost — worktree actions', () => {
   let storeDir: string;
   let projectRoot: string;
+  let base: string;
 
   beforeEach(async () => {
     storeDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ap-store-'));
@@ -538,6 +539,10 @@ describe('createGoalHost — worktree actions', () => {
     await fs.writeFile(path.join(projectRoot, 'a.txt'), 'a\n', 'utf8');
     await execFileAsync('git', ['add', '.'], { cwd: projectRoot });
     await execFileAsync('git', ['commit', '-q', '-m', 'init'], { cwd: projectRoot });
+    const { stdout } = await execFileAsync('git', ['branch', '--show-current'], {
+      cwd: projectRoot,
+    });
+    base = stdout.trim();
   });
 
   afterEach(async () => {
@@ -596,7 +601,7 @@ describe('createGoalHost — worktree actions', () => {
     );
 
     const host = makeHost();
-    const merged = await host.onWorktree('merge', 'feature');
+    const merged = await host.onWorktree('merge', 'feature', base);
     expect(merged).toContain('Merged "feature"');
 
     // A conflicting second merge is rolled back with a warning.
@@ -609,7 +614,7 @@ describe('createGoalHost — worktree actions', () => {
     await execFileAsync('git', ['add', '.'], { cwd: projectRoot });
     await execFileAsync('git', ['commit', '-q', '-m', 'base'], { cwd: projectRoot });
 
-    const conflict = await host.onWorktree('merge', 'conflicter');
+    const conflict = await host.onWorktree('merge', 'conflicter', base);
     expect(conflict).toContain('rolled back');
   });
 
@@ -624,7 +629,7 @@ describe('createGoalHost — worktree actions', () => {
     await execFileAsync('git', ['checkout', '-q', '-'], { cwd: projectRoot });
     await fs.writeFile(path.join(projectRoot, 'a.txt'), 'unsaved work\n', 'utf8');
 
-    const reply = await makeHost().onWorktree('merge', 'feature');
+    const reply = await makeHost().onWorktree('merge', 'feature', base);
     expect(reply).toContain('uncommitted changes');
     expect(await fs.readFile(path.join(projectRoot, 'a.txt'), 'utf8')).toBe('unsaved work\n');
   });
@@ -638,7 +643,7 @@ describe('createGoalHost — worktree actions', () => {
     await execFileAsync('git', ['commit', '-q', '-am', 'same change'], { cwd: projectRoot });
     await fs.writeFile(path.join(projectRoot, 'notes.log'), 'untracked\n', 'utf8');
 
-    expect(await makeHost().onWorktree('merge', 'feature')).toContain('Merged "feature"');
+    expect(await makeHost().onWorktree('merge', 'feature', base)).toContain('Merged "feature"');
     expect(await fs.readFile(path.join(projectRoot, 'notes.log'), 'utf8')).toBe('untracked\n');
   });
 
@@ -650,7 +655,7 @@ describe('createGoalHost — worktree actions', () => {
     await execFileAsync('git', ['checkout', '-q', '-'], { cwd: projectRoot });
     await fs.writeFile(path.join(projectRoot, 'u.txt'), 'mine\n', 'utf8');
 
-    expect(await makeHost().onWorktree('merge', 'feature')).toContain('failed and was rolled back');
+    expect(await makeHost().onWorktree('merge', 'feature', base)).toContain('would be overwritten');
     expect(await fs.readFile(path.join(projectRoot, 'u.txt'), 'utf8')).toBe('mine\n');
   });
 

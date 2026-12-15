@@ -94,7 +94,8 @@ const autoCompactors = vi.hoisted(
     }>,
 );
 
-vi.mock('@wrongstack/core/execution', () => ({
+vi.mock('@wrongstack/core/execution', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@wrongstack/core/execution')>()),
   AutoCompactionMiddleware: class {
     handler = vi.fn(() => vi.fn());
     setMaxContext = vi.fn();

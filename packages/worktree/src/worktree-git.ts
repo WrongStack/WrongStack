@@ -158,3 +158,9 @@ export function assertSafePath(dir: string, projectRoot: string): void {
     throw new Error(`worktree path escapes project root: ${dir}`);
   }
 }
+
+export interface GitWorkspace {
+  runGit: GitRunner;
+  projectRoot: string;
+  worktreesRoot: string;
+}

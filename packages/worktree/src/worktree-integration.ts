@@ -1,7 +1,7 @@
 import { open, readFile, rename, unlink } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
+import type { GitWorkspace } from './worktree-git.js';
 import { withIntegrationLock } from './worktree-hold.js';
-import type { GitWorkspace } from './worktree-safety.js';
 import { prepareMerge, recordSquash } from './worktree-safety.js';
 import type { MergeOpts, MergeResult } from './worktree-types.js';
 

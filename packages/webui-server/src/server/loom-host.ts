@@ -7,6 +7,7 @@ import {
   isStandaloneBinary,
   resolveWstackPaths,
   standaloneMain,
+  toErrorMessage,
 } from '@wrongstack/core/utils';
 import type { LoomEvent, PipelineDef, RunMeta } from '@wrongstack/loom';
 import {
@@ -530,7 +531,7 @@ export class LoomHost {
       await cleanupInputs();
       return {
         ok: false,
-        message: `Could not start wstack: ${err instanceof Error ? err.message : String(err)}`,
+        message: `Could not start wstack: ${toErrorMessage(err)}`,
       };
     } finally {
       closeSync(fd);

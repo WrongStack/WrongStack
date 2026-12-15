@@ -1,13 +1,7 @@
 import { basename, resolve, sep } from 'node:path';
 import { deleteUnreservedBranch } from './worktree-branch-ownership.js';
-import type { GitRunner } from './worktree-git.js';
+import type { GitWorkspace } from './worktree-git.js';
 import { isManagedWorktreeHeld } from './worktree-hold.js';
-
-export interface GitWorkspace {
-  runGit: GitRunner;
-  projectRoot: string;
-  worktreesRoot: string;
-}
 
 export function managedPathKey(p: string): string {
   const abs = resolve(p);
