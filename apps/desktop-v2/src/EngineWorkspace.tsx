@@ -33,8 +33,8 @@ import { workspaceFilePath } from './file-model';
 import { InputRequestCard } from './InputRequestCard';
 import { clearInputAnswerDraft, inputAnswerDraft } from './input-answer-draft';
 import type { InputDraft } from './input-form-model';
-import { Modal } from './Modal';
 import { LoomChatPanel, useLoomChatReview } from './LoomChatPanel';
+import { Modal } from './Modal';
 import { markdownTarget } from './markdown-target';
 import { useMessagePins } from './message-pins';
 import type { Session } from './model';
@@ -329,7 +329,15 @@ export function EngineWorkspace({
   );
   const navigate = (target: DesktopNavigation) =>
     'tab' in target ? setTab(target.tab) : onOpen(target);
-  const loomReview = useLoomChatReview({ id, projectId, scopeKey, state, active: chatActive, navigate });
+  const loomReview = useLoomChatReview({
+    id,
+    projectId,
+    scopeKey,
+    state,
+    active: chatActive,
+    navigate,
+    composer: { draft, draftConflict, focusComposer, onDraftChange, onError },
+  });
   const shortcuts = useConversationShortcuts(navigate, display.keyboardShortcuts, focusComposer);
   useRunSounds(state);
   const finder = useTranscriptFind({
@@ -627,7 +635,7 @@ export function EngineWorkspace({
                   shortcuts={state.synced}
                   queueRef={approvalQueue}
                 />
-                <LoomChatPanel {...loomReview.panel} onError={onError} />
+                <LoomChatPanel {...loomReview.panel} />
                 {state.inputs.length > 0 && (
                   <div className="input-waiting-controls">
                     <span>{t('chatView.answerForm')}</span>

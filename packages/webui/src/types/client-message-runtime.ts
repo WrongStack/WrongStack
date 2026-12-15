@@ -178,7 +178,7 @@ export type ClientMessageRuntime =
     }
   | { type: 'loom.run.resume' | 'loom.run.pause' | 'loom.run.cancel'; payload: { runId: string } }
   | { type: 'loom.run.retry'; payload: { runId: string; node?: string | undefined } }
-  | { type: 'loom.run.approve'; payload: { runId: string; choice: string } }
+  | { type: 'loom.run.approve'; payload: { runId: string; approvalSeq: number; choice: string } }
   // Loom library and editor requests: the shared surface builds and checks these payloads.
   | {
       type:

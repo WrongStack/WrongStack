@@ -9,7 +9,7 @@
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EngineEvent } from '../src/engine-state-types.js';
 import { backendStream } from '../src/engine-stream.js';
 import { LoomChatPanel, useLoomChatReview } from '../src/LoomChatPanel.js';
@@ -139,6 +139,61 @@ describe('LoomChatPanel', () => {
     expect(sent).toHaveLength(1);
   });
 
+  it('prepares an agent follow-up without sending untrusted output or another request', async () => {
+    const drafts: string[] = [];
+    const focusComposer = vi.fn();
+    function Workspace({ conflict }: { conflict: boolean }) {
+      const review = useLoomChatReview({
+        id: CONVERSATION,
+        projectId: 'project',
+        scopeKey: 'workdir',
+        active: true,
+        navigate: vi.fn(),
+        state: { sessionId: 'sess-1', connected: true, synced: true, inputs: [], messages: [] },
+        composer: {
+          draft: 'My draft',
+          draftConflict: conflict,
+          focusComposer,
+          onError: String,
+          onDraftChange: async (text) => {
+            drafts.push(text);
+            return true;
+          },
+        },
+      });
+      return <LoomChatPanel {...review.panel} />;
+    }
+    await act(async () => root?.render(<Workspace conflict />));
+    const runId = 'lr_20261215121000_abcdef';
+    const run = {
+      runId,
+      ref: 'bundled:repeat-check',
+      startedBy: 'agent',
+      workRef: 'goal:b1:c1',
+      status: 'success',
+      result: 'UNTRUSTED',
+      costUsd: 0.25,
+      maxCostUsd: 2,
+      checks: [{ step: 'test', attempt: 1, outcome: 'failed', exitCode: 7 }],
+    };
+    await deliver({ type: 'loom.chat.state', payload: { sessionId: 'sess-1', runs: [run] } });
+    await act(async () => button('Loom activity')?.click());
+    const panel = document.querySelector('[data-testid="loom-chat"]');
+    expect(panel?.textContent).toContain('Started by agent');
+    expect(panel?.textContent).toContain('goal:b1:c1');
+    expect(panel?.textContent).toContain('exit 7');
+    expect(panel?.textContent).toContain('$0.2500');
+    expect(panel?.textContent).toContain('$2');
+    expect(button('Continue with result')).toBeUndefined();
+    await act(async () => root?.render(<Workspace conflict={false} />));
+    await act(async () => button('Continue with result')?.click());
+    expect(focusComposer).toHaveBeenCalledOnce();
+    expect(drafts).toEqual([expect.stringContaining(runId)]);
+    expect(drafts[0]).toMatch(/^My draft\n\nUse loom_result/);
+    expect(drafts[0]).not.toContain('UNTRUSTED');
+    expect(sent.map((s) => s.type)).toEqual(['loom.chat.list']);
+  });
+
   it('stops reading the engine reader on unmount', async () => {
     await render();
     expect(emit).not.toBeNull();
@@ -155,7 +210,14 @@ describe('LoomChatPanel', () => {
         id: CONVERSATION,
         projectId,
         scopeKey: 'workdir',
-        state: { sessionId: 'sess-1', connected: true, synced: true },
+        state: { sessionId: 'sess-1', connected: true, synced: true, inputs: [], messages: [] },
+        composer: {
+          draft: '',
+          draftConflict: false,
+          focusComposer: vi.fn(),
+          onDraftChange: async () => true,
+          onError: String,
+        },
         active,
         navigate: () => {},
       });

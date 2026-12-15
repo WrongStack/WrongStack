@@ -35,6 +35,34 @@ const run = {
 beforeEach(() => resetLoomStore());
 
 describe('loom store', () => {
+  it('does not replace a live result with a late snapshot of an unanswered request', () => {
+    const waiting = {
+      type: 'loom.run.snapshot',
+      payload: {
+        run: { ...run, status: 'waiting' },
+        graph,
+        events: [
+          {
+            seq: 4,
+            at: '',
+            type: 'approval.requested',
+            request: { node: 'a', message: 'Ship?', options: ['yes'] },
+          },
+        ],
+      },
+    };
+    applyLoomFrame(waiting);
+    applyLoomFrame({
+      type: 'loom.run.event',
+      payload: { runId, event: { seq: 5, at: '', type: 'run.finished', status: 'success' } },
+    });
+    applyLoomFrame(waiting);
+    const open = useLoomStore.getState().runs[runId];
+    expect(open?.view.status).toBe('success');
+    expect(open?.view.waiting).toBeUndefined();
+    expect(open?.snapshot.events.at(-1)?.seq).toBe(5);
+  });
+
   it('opens a run from its snapshot and folds live lines into it', () => {
     applyLoomFrame({
       type: 'loom.run.snapshot',

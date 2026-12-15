@@ -207,8 +207,8 @@
       "relativeImports": 18
     },
     "packages/project-surfaces/src/loom/LoomChat.tsx": {
-      "lines": 723,
-      "relativeImports": 7
+      "lines": 764,
+      "relativeImports": 8
     },
     "packages/project-surfaces/src/office/campus/CampusStationContent.tsx": {
       "lines": 731,
@@ -411,7 +411,7 @@
       "relativeImports": 22
     },
     "apps/desktop-v2/src/EngineWorkspace.tsx": {
-      "lines": 792,
+      "lines": 800,
       "relativeImports": 63
     },
     "apps/desktop-v2/src/ModelCatalogSettings.tsx": {

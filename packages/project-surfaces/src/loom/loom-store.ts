@@ -1,5 +1,6 @@
 import {
   applyLoomEvent,
+  LOOM_SNAPSHOT_MAX_EVENTS,
   LOOM_SNAPSHOT_MAX_PROGRESS,
   type LoomCatalogView,
   type LoomPipelineView,
@@ -174,11 +175,11 @@ export function applyLoomFrame(frame: { type: string; payload?: unknown }): void
     case 'loom.run.snapshot': {
       const snapshot = parseLoomRunSnapshot(frame.payload);
       if (!snapshot) return;
+      // A refreshed snapshot can race a newer journal push on the same connection.
+      const current = useLoomStore.getState().runs[snapshot.run.runId];
+      if (current && current.view.seq > (snapshot.events.at(-1)?.seq ?? 0)) return;
       useLoomStore.setState((s) => ({
-        runs: {
-          ...s.runs,
-          [snapshot.run.runId]: { snapshot, view: loomRunViewOf(snapshot) },
-        },
+        runs: { ...s.runs, [snapshot.run.runId]: { snapshot, view: loomRunViewOf(snapshot) } },
       }));
       return;
     }
@@ -190,7 +191,7 @@ export function applyLoomFrame(frame: { type: string; payload?: unknown }): void
         if (!open) return s;
         const view = applyLoomEvent(open.view, line.event);
         if (view === open.view) return s;
-        const events = [...open.snapshot.events, line.event].slice(-2_000);
+        const events = [...open.snapshot.events, line.event].slice(-LOOM_SNAPSHOT_MAX_EVENTS);
         return {
           runs: { ...s.runs, [line.runId]: { snapshot: { ...open.snapshot, events }, view } },
         };

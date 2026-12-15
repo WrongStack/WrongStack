@@ -493,6 +493,19 @@ export function ChatView() {
               sessionId={hydratedSessionId}
               draft={loomRequest?.scope === loomScope ? loomRequest.draft : undefined}
               onDraftConsumed={consumeLoomDraft}
+              task={
+                isRestoringTranscript
+                  ? undefined
+                  : state.messages.findLast((m) => m.role === 'user')?.content
+              }
+              onContinue={
+                subagentMode || isRestoringTranscript
+                  ? undefined
+                  : (text) => {
+                      state.setInputCollapsed(false);
+                      useUIStore.getState().requestPromptInsert(text);
+                    }
+              }
             />
           </div>
         )}

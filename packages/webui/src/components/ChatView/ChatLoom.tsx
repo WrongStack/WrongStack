@@ -8,7 +8,8 @@ export function ChatLoom({
   sessionId,
   draft,
   onDraftConsumed,
-}: {
+  ...actions
+}: import('@wrongstack/project-surfaces/loom/LoomChat').LoomChatActions & {
   sessionId: string;
   draft?: LoomChatDraft | undefined;
   onDraftConsumed?: ((draft: LoomChatDraft) => void) | undefined;
@@ -56,6 +57,7 @@ export function ChatLoom({
   );
   return (
     <LoomChat
+      {...actions}
       presentation="dialog"
       sessionId={sessionId}
       scopeKey={JSON.stringify([url, projectRoot])}

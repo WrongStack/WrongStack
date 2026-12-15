@@ -106,6 +106,7 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
     }
     return folded;
   }, [replaying, liveView, snapshot.graph, events, at]);
+  const waiting = view.waiting;
   const status = liveView.status;
   const latestOutcome = events.findLast(
     (event) =>
@@ -233,27 +234,29 @@ export function LoomRunView({ snapshot, view: liveView, live, available, onOpenR
         </div>
       ) : null}
 
-      {!replaying && view.waiting ? (
+      {!replaying && waiting ? (
         <div
           className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2"
           data-testid="loom-approval"
         >
-          <span className="font-medium text-sm">{view.waiting.message}</span>
-          <span className="text-muted-foreground text-xs">({view.waiting.node})</span>
-          {view.waiting.expiresAt ? (
+          <span className="font-medium text-sm">{waiting.message}</span>
+          <span className="text-muted-foreground text-xs">({waiting.node})</span>
+          {waiting.expiresAt ? (
             <span className="text-muted-foreground text-xs">
               {t('loom.run.expiresAt', {
-                at: new Date(view.waiting.expiresAt).toLocaleString(displayLocale()),
+                at: new Date(waiting.expiresAt).toLocaleString(displayLocale()),
               })}
             </span>
           ) : null}
           <div className="ml-auto flex gap-1.5">
-            {view.waiting.options.map((choice) => (
+            {waiting.options.map((choice) => (
               <Button
                 key={choice}
                 size="sm"
                 disabled={!available}
-                onClick={() => sendLoom('loom.run.approve', { runId, choice })}
+                onClick={() =>
+                  sendLoom('loom.run.approve', { runId, choice, approvalSeq: waiting.seq })
+                }
               >
                 {choice}
               </Button>

@@ -85,6 +85,7 @@ const STATE = {
       runId: 'lr_1',
       pipelineId: 'gated',
       node: 'ask',
+      seq: 7,
       message: 'Ship it?',
       options: ['ship', 'hold'],
     },
@@ -138,7 +139,7 @@ describe('LoomPipelines', () => {
     await click(byText('ship'));
     expect(sent.at(-1)).toEqual({
       type: 'loom.run.approve',
-      payload: { runId: 'lr_1', choice: 'ship' },
+      payload: { runId: 'lr_1', choice: 'ship', approvalSeq: 7 },
     });
   });
 
@@ -268,7 +269,7 @@ describe('LoomPipelines', () => {
     await click(byText('yes'));
     expect(sent.at(-1)).toEqual({
       type: 'loom.run.approve',
-      payload: { runId: 'lr_new', choice: 'yes' },
+      payload: { runId: 'lr_new', choice: 'yes', approvalSeq: 3 },
     });
   });
 

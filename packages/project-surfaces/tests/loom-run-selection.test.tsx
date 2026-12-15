@@ -5,9 +5,10 @@ import { expect, it, vi } from 'vitest';
 import { LoomSurface } from '../src/loom/LoomSurface';
 import { applyLoomFrame, resetLoomStore } from '../src/loom/loom-store';
 
+const send = vi.fn();
 vi.mock('../src/host', () => ({
   useSurfaceHost: () => ({ useConnected: () => true }),
-  surfaceClient: () => ({ send: () => {} }),
+  surfaceClient: () => ({ send }),
 }));
 vi.mock('../src/loom/LoomGraph', () => ({ LoomGraph: () => null }));
 
@@ -100,6 +101,27 @@ it('opens each cached run at its live position while preserving replay for updat
       }),
     );
     expect(container.querySelector('pre')).toBeNull();
+    await act(() =>
+      applyLoomFrame({
+        type: 'loom.run.event',
+        payload: {
+          runId: first.runId,
+          event: {
+            seq: 8,
+            at: '',
+            type: 'approval.requested',
+            request: { node: 'step', options: ['ship it'] },
+          },
+        },
+      }),
+    );
+    await act(() =>
+      container.querySelector<HTMLButtonElement>('[data-testid="loom-approval"] button')?.click(),
+    );
+    expect(send).toHaveBeenCalledWith({
+      type: 'loom.run.approve',
+      payload: { runId: first.runId, choice: 'ship it', approvalSeq: 8 },
+    });
   } finally {
     await act(() => root.unmount());
     resetLoomStore();

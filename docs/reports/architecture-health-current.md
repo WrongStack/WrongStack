@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-15T15:12:36.137Z
+**Generated:** 2026-12-15T15:14:56.848Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7013 |
-| Production source lines | 1453155 |
+| Production source files | 7014 |
+| Production source lines | 1453300 |
 | Test files | 7022 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 20793 |
+| Relative module edges | 20798 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 2 |
@@ -56,7 +56,7 @@
 | @wrongstack/plugin-sdk | 14 | 20 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugins | 171 | 180 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/primitives | 27 | 62 | — |
-| @wrongstack/project-surfaces | 348 | 79 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/project-surfaces | 349 | 79 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/providers | 164 | 175 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/requirement-intake | 18 | 26 | @wrongstack/core |
 | @wrongstack/requirement-intake-mcp | 6 | 6 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |
@@ -127,10 +127,10 @@ None.
 | 831 | `packages/core/src/execution/design-draw.ts` |
 | 826 | `apps/desktop-v2/src/WrongStackSettings.tsx` |
 | 805 | `packages/webui-server/src/server/provider-routes.ts` |
+| 800 | `apps/desktop-v2/src/EngineWorkspace.tsx` |
 | 800 | `apps/desktop-v2/src/RosterRuntimeEditor.tsx` |
 | 800 | `packages/runtime/src/portable-commands/acp.ts` |
 | 800 | `packages/vibeui/src/components/resource-hub.tsx` |
-| 792 | `apps/desktop-v2/src/EngineWorkspace.tsx` |
 | 790 | `packages/webui-server/src/server/memory-handlers.ts` |
 | 788 | `packages/webui-protocol/src/loom.ts` |
 | 787 | `packages/plugins/src/branch-guard/index.ts` |
@@ -142,9 +142,9 @@ None.
 | 772 | `packages/fleet/src/host-skill-companion.ts` |
 | 770 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |
+| 764 | `packages/project-surfaces/src/loom/LoomChat.tsx` |
 | 763 | `packages/plugins/src/adversary-mode/index.ts` |
 | 763 | `packages/plugins/src/adversary-mode/policy.ts` |
-| 763 | `packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx` |
 
 ## Exports only tests reference
 

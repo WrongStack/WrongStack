@@ -55,6 +55,50 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+it('matches only a trusted bundled workflow and leaves selection and launch to the user', async () => {
+  await act(() =>
+    root.render(
+      <LoomChat
+        scopeKey="workspace"
+        sessionId="first"
+        connected
+        send={send}
+        subscribe={subscribe}
+        task="Fix the failing parser tests"
+      />,
+    ),
+  );
+  await click('Run Loom pipeline');
+  const item = {
+    kind: 'pipeline',
+    tier: 'bundled',
+    id: 'make-it-pass',
+    ref: 'bundled:make-it-pass',
+  };
+  await emit('loom.state', {
+    ...req('loom.state.get'),
+    available: true,
+    runs: [],
+    approvals: [],
+    library: [item, { ...item, tier: 'project', ref: 'project:make-it-pass' }],
+  });
+  expect(container.textContent).toContain('Run the failing command');
+  expect(req('loom.pipeline.get')).toBeUndefined();
+  await click('Review suggestion');
+  expect(req('loom.pipeline.get')).toMatchObject({ ref: item.ref });
+  expect(req('loom.chat.start')).toBeUndefined();
+  await render('second');
+  await click('Run Loom pipeline');
+  await emit('loom.state', {
+    ...req('loom.state.get'),
+    available: true,
+    runs: [],
+    approvals: [],
+    library: [item],
+  });
+  expect(container.textContent).not.toContain('Review suggestion');
+});
+
 it('requests the run list on connection when HTTP leaves crypto.randomUUID unavailable', async () => {
   vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
   await render('first');

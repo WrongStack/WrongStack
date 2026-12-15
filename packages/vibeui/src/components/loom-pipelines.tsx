@@ -172,7 +172,13 @@ function Home({
                     type="button"
                     className="secondary-button"
                     key={choice}
-                    onClick={() => onAct('loom.run.approve', { runId: approval.runId, choice })}
+                    onClick={() =>
+                      onAct('loom.run.approve', {
+                        runId: approval.runId,
+                        choice,
+                        approvalSeq: approval.seq,
+                      })
+                    }
                   >
                     {choice}
                   </button>
@@ -358,6 +364,7 @@ function RunDetail({
   // The journal view knows waiting from running; only the summary knows a driver died.
   const status =
     isActive(run.view.status) && !isActive(summary.status) ? summary.status : run.view.status;
+  const waiting = run.view.waiting;
   const children = (view.state?.runs ?? []).filter((r) => r.parentRunId === runId);
   return (
     <section className="loom-run" aria-label={`Run ${runId}`}>
@@ -412,17 +419,19 @@ function RunDetail({
         )}
       </div>
       {run.view.error && <p className="form-error">{run.view.error.message}</p>}
-      {run.view.waiting && (
+      {waiting && (
         <div className="loom-approval">
-          <p>{run.view.waiting.message}</p>
+          <p>{waiting.message}</p>
           <div className="loom-choices">
-            {run.view.waiting.options.map((choice) => (
+            {waiting.options.map((choice) => (
               <button
                 type="button"
                 className="secondary-button"
                 key={choice}
                 disabled={!online}
-                onClick={() => onAct('loom.run.approve', { runId, choice })}
+                onClick={() =>
+                  onAct('loom.run.approve', { runId, choice, approvalSeq: waiting.seq })
+                }
               >
                 {choice}
               </button>

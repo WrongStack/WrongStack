@@ -402,7 +402,13 @@ export function LoomSurface({ className }: { className?: string | undefined }) {
                           type="button"
                           disabled={!available}
                           className="rounded border border-border px-2 py-0.5 text-xs hover:bg-accent disabled:opacity-50"
-                          onClick={() => sendLoom('loom.run.approve', { runId: a.runId, choice })}
+                          onClick={() =>
+                            sendLoom('loom.run.approve', {
+                              runId: a.runId,
+                              choice,
+                              approvalSeq: a.seq,
+                            })
+                          }
                         >
                           {choice}
                         </button>

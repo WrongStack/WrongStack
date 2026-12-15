@@ -20,18 +20,23 @@ const sessionId = 'loom-smoke';
 const ref = 'bundled:fixture';
 useLocalPrefs.getState().set({ uiLocale: 'en', enhanceEnabled: false });
 useSessionStore.setState({ session: { id: sessionId, startedAt: 1, provider: 'fixture', model: 'fixture' } });
-useChatStore.getState().addMessage({ role: 'user', content: 'Test this conversation' });
+useChatStore.getState().addMessage({ role: 'user', content: 'Fix the failing parser tests' });
 const client = getWSClient(useConfigStore.getState().wsUrl);
 Object.defineProperty(client, 'isConnected', { get: () => useConfigStore.getState().wsStatus.state === 'open' });
 window.loomFixture = { launches: [], approvals: [], chat: [], mode: 'ready' };
 window.loomFixture.connect = (connected) => useConfigStore.getState().setWsStatus({ state: connected ? 'open' : 'closed' });
 window.loomFixture.connect(true);
 const emit = (type, payload) => queueMicrotask(() => client.emit({ type, payload }));
+window.loomFixture.finishAgent = () => {
+  const run = { runId: 'lr_20261215121000_abcdef', ref:'bundled:repeat-check', status:'success', startedBy:'agent', workRef:'goal:b1:c1', costUsd:0.25, maxCostUsd:2, result:'PRIVATE_OUTPUT', checks:[{step:'test',attempt:1,outcome:'failed',exitCode:7}] };
+  window.loomFixture.runs = [run, ...window.loomFixture.runs];
+  emit('loom.chat.state', {sessionId, runs:window.loomFixture.runs});
+};
 client.send = ({ type, payload }) => {
   const fixture = window.loomFixture;
   if (type === 'user_message') fixture.chat.push(payload);
   if (type === 'loom.state.get' && fixture.mode !== 'loading') {
-    emit('loom.state', { ...payload, available: true, runs: [], approvals: [], library: fixture.mode === 'empty' ? [] : [{ kind: 'pipeline', tier: 'bundled', id: 'fixture', ref }] });
+    emit('loom.state', { ...payload, available: true, runs: [], approvals: [], library: fixture.mode === 'empty' ? [] : [{ kind: 'pipeline', tier: 'bundled', id: 'fixture', ref }, { kind: 'pipeline', tier: 'bundled', id:'make-it-pass', ref:'bundled:make-it-pass' }] });
   } else if (type === 'loom.pipeline.get') {
     emit('loom.pipeline', { ...payload, inputs: [{ name: 'task', type: 'string', required: true }], issues: [] });
   } else if (type === 'loom.chat.list') {
@@ -144,8 +149,35 @@ try {
   await expect(panel.getByText('Succeeded')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(activity).toBeFocused();
+  await input.fill('Keep this draft');
+  await page.evaluate(() => window.loomFixture.finishAgent());
+  await activity.click();
+  const followUp = panel.getByRole('button', { name: 'Continue with result' });
+  await expect(panel.getByText('exit 7')).toBeVisible();
+  await expect(panel.getByText('goal:b1:c1')).toBeVisible();
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 700],
+    [1280, 480],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await followUp.scrollIntoViewIfNeeded();
+    await expect(followUp).toBeInViewport({ ratio: 0.99 });
+    assert(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  }
+  await followUp.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue(
+    /^Keep this draft\nUse loom_result for run lr_20261215121000_abcdef/,
+  );
+  assert(!(await input.inputValue()).includes('PRIVATE_OUTPUT'));
+  assert.deepEqual(await page.evaluate(() => window.loomFixture.chat), []);
   await input.fill('/loom run');
   await input.press('Enter');
+  await review.getByRole('button', { name: 'Review suggestion' }).press('Enter');
+  await expect(review.getByLabel('Pipeline')).toHaveValue('bundled:make-it-pass');
+  await expect(review.getByRole('textbox', { name: /task/ })).toHaveValue('');
   await review.getByLabel('Pipeline').selectOption('bundled:fixture');
   const task = review.getByRole('textbox', { name: /task/ });
   await expect(task).toBeVisible();

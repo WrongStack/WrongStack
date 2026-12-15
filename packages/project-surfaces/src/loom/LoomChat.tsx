@@ -4,13 +4,15 @@ import {
   type LoomPipelineView,
   parseLoomPipeline,
   parseLoomState,
+  recommendLoomWorkflow,
 } from '@wrongstack/webui-protocol';
 import { Workflow } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { displayDecimal, useAppTranslation } from '../lib/i18n';
+import { useAppTranslation } from '../lib/i18n';
 import { safeId } from '../lib/utils';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog';
+import { LoomChatEvidence } from './LoomChatEvidence';
 import { LOOM_CHAT_COMMAND, type LoomChatDraft } from './loom-chat-command';
 import { type LoomChatRun, readChatRuns, record, statusLabel } from './loom-chat-wire';
 import { INVALID_INPUT, inputValue } from './loom-run-input';
@@ -20,7 +22,14 @@ interface Frame {
   payload?: unknown;
 }
 
-interface Props {
+export interface LoomChatActions {
+  /** Last user message, matched locally only when the picker is open. */
+  task?: string | undefined;
+  /** Append to this conversation's composer without sending. */
+  onContinue?: ((text: string) => void) | undefined;
+}
+
+interface Props extends LoomChatActions {
   scopeKey: string;
   sessionId: string;
   connected: boolean;
@@ -63,6 +72,8 @@ function ConversationLoom({
   draft,
   onDraftConsumed,
   presentation,
+  task,
+  onContinue,
 }: Props) {
   const { t } = useAppTranslation('activity');
   const dialog = presentation === 'dialog';
@@ -362,9 +373,7 @@ function ConversationLoom({
     }
     const signature = JSON.stringify([ref, inputs]);
     const requestId =
-      submitted.current?.signature === signature
-        ? submitted.current.requestId
-        : safeId();
+      submitted.current?.signature === signature ? submitted.current.requestId : safeId();
     submitted.current = { signature, requestId };
     if (dialog) setActivityOpen(true);
     const token = safeId();
@@ -393,6 +402,13 @@ function ConversationLoom({
     setOpen(false);
     setActivityOpen(false);
   };
+  const pipelines = chatPipelines(catalog ?? undefined);
+  const suggestion =
+    open && !ref && !draftError && catalog?.available && task
+      ? recommendLoomWorkflow(task)
+      : undefined;
+  const suggested =
+    suggestion && pipelines.find((item) => item.tier === 'bundled' && item.ref === suggestion.ref);
   const announcementRegion = (
     <p aria-live="polite" className="sr-only" data-testid="loom-chat-announcement">
       {announcement}
@@ -456,6 +472,27 @@ function ConversationLoom({
               {draftError}
             </p>
           )}
+          {suggested && suggestion && (
+            <div className="space-y-2 border-s-2 border-primary bg-muted/40 p-3">
+              <strong>
+                {t('common:loom.suggested', { defaultValue: 'Suggested for this conversation' })}:{' '}
+                {suggested.title ?? suggested.ref}
+              </strong>
+              <p>{suggestion.reason}</p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!connected || pending}
+                onClick={() => {
+                  choose(suggested.ref);
+                  pipelinePicker.current?.focus();
+                }}
+              >
+                {t('common:loom.reviewSuggestion', { defaultValue: 'Review suggestion' })}
+              </Button>
+            </div>
+          )}
           <label className="flex flex-col gap-1">
             Pipeline
             <select
@@ -466,7 +503,7 @@ function ConversationLoom({
               disabled={pending || !connected}
             >
               <option value="">Choose a pipeline</option>
-              {chatPipelines(catalog ?? undefined).map((item) => (
+              {pipelines.map((item) => (
                 <option key={item.ref} value={item.ref}>
                   {item.title ?? item.id} ({item.ref})
                 </option>
@@ -477,7 +514,7 @@ function ConversationLoom({
           {catalog && !catalog.available && (
             <p role="status">{catalog.unavailableReason ?? 'Loom is unavailable.'}</p>
           )}
-          {catalog?.available && !chatPipelines(catalog).length && (
+          {catalog?.available && !pipelines.length && (
             <p role="status">
               No trusted pipelines. Add or trust a pipeline in the full Loom view.
             </p>
@@ -618,15 +655,19 @@ function ConversationLoom({
                 <span role="status">{statusLabel(run.status)}</span>
                 <code>{run.runId}</code>
               </div>
-              {run.costUsd !== undefined || run.elapsedMs !== undefined ? (
-                <p className="text-xs opacity-75">
-                  {run.costUsd !== undefined ? `$${displayDecimal(run.costUsd, 4)}` : ''}
-                  {run.costUsd !== undefined && run.elapsedMs !== undefined ? ' · ' : ''}
-                  {run.elapsedMs !== undefined
-                    ? `${displayDecimal(run.elapsedMs / 1000, 1)} s`
-                    : ''}
-                </p>
-              ) : null}
+              <LoomChatEvidence
+                run={run}
+                disabled={!connected || pending}
+                onContinue={
+                  !open && onContinue
+                    ? (text) => {
+                        returnFocus.current = null;
+                        closeDialog();
+                        onContinue(text);
+                      }
+                    : undefined
+                }
+              />
               {run.message && <p>{run.message}</p>}
               {run.result && (
                 <details>

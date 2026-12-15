@@ -1,9 +1,17 @@
 # Loom — agent pipelines
 
-Loom runs **pipelines**: graphs whose steps are headless agent runs, shell
-checks and routing decisions. When a check or a reviewer says "not yet", a
-loop edge sends the work back with the feedback, until it passes or the loop
-bound is hit.
+A **pipeline** is a saved workflow. A **run** is one attempt to carry it out.
+For example, `implement-review` makes a change, runs your checks and asks a
+reviewer to assess the work. If the checks or review fail, the implementer
+gets the feedback and can try again up to a limit.
+
+Use Loom for repeatable work with several steps, a decision, or an independent
+review. For a one-line edit or a single question, ask the agent directly.
+
+- **Ask the agent** to [find and run a workflow](#ask-the-agent-to-use-loom).
+- **Choose it yourself** in WebUI or Desktop: open **Loom → Run**, review the
+  inputs, then start. **Results** shows what happened.
+- **Use a terminal** for [commands and examples](#quick-start).
 
 Pipelines live in a **library** with three tiers:
 
@@ -15,12 +23,206 @@ Pipelines live in a **library** with three tiers:
 
 Design and roadmap: [designs/loom-design.md](designs/loom-design.md).
 
+## Ask the agent to use Loom
+
+You don't need to know a pipeline name or write YAML. In an interactive CLI,
+WebUI or Desktop conversation, try:
+
+> Find a Loom workflow for reviewing the login changes. Compare the options,
+> explain what each one does and what it might change, then wait for me to choose.
+
+For one focused review, look at `bundled:review-one`. For an implementation
+followed by checks and a review, consider `bundled:implement-review`. Give it
+your project's actual test command: its default `git status --short` lists
+changed files but does **not** test them.
+
+### When the agent suggests a workflow
+
+With Tool Coach enabled, the agent can get one short suggestion for a matching
+request. You don't need to mention Loom. For example:
+
+| What you ask | Suggested workflow | Why |
+|---|---|---|
+| “Fix the failing parser tests.” | `bundled:make-it-pass` | Runs the failing command again after each fix. |
+| “Investigate intermittent parser test failures.” | `bundled:flaky-test-hunt` | Repeats the test to see whether it fails consistently. |
+| “Refactor the parser without changing behavior.” | `bundled:safe-refactor` | Checks the baseline before making changes and tests again afterward. |
+
+These are suggestions, not automatic starts. The rules look for specific English
+phrases, not every possible task. Say **“without Loom”** to suppress the hint.
+Automatic hints name only bundled workflows. An explicit search also finds your
+own and project workflows, and explains why a suggested match ranks first.
+
+**Choosing a check:** When a workflow takes `checks`, `check` or `command`,
+`loom_inspect` can show commands and the root manifest they came from. For
+example, in a Bun project with a `test` script, the agent might propose
+`bun run test` for `inputs.checks`. Check the script and scope first: a root
+script may test the entire repository. If you need one workspace, give the
+agent the narrower command to run from the project root. If no reliable command
+is found, the agent should ask rather than guess. Inspection never runs these
+commands or changes defaults. Your launch confirmation shows the actual inputs.
+
+### Learning from runs
+
+Ask: “Compare the workflows you ran in this conversation. Which checks passed
+on the first try, which needed fixes, and what did we spend?”
+
+`loom_outcomes` summarizes the agent's recent runs in this conversation,
+grouped by workflow and revision. Use `ref: "bundled:repeat-check"` to narrow
+it down. The conversation keeps up to 50 launch records. The report shows up
+to 15 groups and counts unfinished runs, unavailable evidence and launch
+failures separately. It doesn't read other conversations or count child runs
+again. A retry stays part of the original run.
+
+- **Succeeded** means the workflow reached its success branch. A **clean run**
+  also recorded at least one direct check, every check attempt passed with exit
+  code 0, and no step was skipped. **Recovered** means a check failed earlier
+  but the last attempt at each direct check passed, with no skips, and the
+  workflow succeeded. Neither label proves the task was completed.
+- The report counts approval requests, not human decisions. Elapsed time
+  includes pauses. Cost per clean run divides the group's total recorded spend
+  (including unsuccessful runs) by the number of clean runs. It is unavailable
+  if any cost is missing or there were no clean runs.
+
+**Remember one check.** Ask: “Remember the check from that clean run for
+future reviews in this project.” With SAGE enabled, `loom_remember_check`
+takes the run ID and asks you to confirm a project memory. It needs one
+unambiguous root package check from a bundled workflow. The observation records
+its command, workflow revision and a fingerprint of `package.json`, not logs,
+script bodies or conversation IDs. A later `loom_inspect` can highlight the
+check if the memory is active, the same revision and manifest still match,
+and the project still offers that command. It never sets an input. You can
+review the observation in SAGE under the `loom-check` tag.
+
+**Draft a reusable workflow.** Ask: “Turn our repeated checks into a draft
+called `parser-checks`. Show me the steps without saving or running it.”
+`loom_propose` takes the original `ref` and a new `id`. Each proposed command
+must have passed in two separate clean runs of the current revision with the
+same root manifest. No SAGE memory is required. Both features recognize only
+root `test`, `typecheck`, `lint` and `build` scripts offered by the project
+planner. Older runs without a manifest fingerprint can appear in the report
+but cannot supply checks.
+
+Review the JSON draft and the actual scripts before saving it in the Loom
+editor. Scripts can change files or use the network. The draft asks for
+approval before the first command and stops on a failed check. Generating it
+doesn't save, trust, schedule or run anything.
+
+### Connecting a run to a task
+
+Try: “Read the parser card on our Kanban board. If a workflow fits, explain
+why and show me the checks before starting it.”
+
+Tool Coach can suggest one workflow per turn. If your request didn't already
+get a suggestion, two kinds of results can supply the missing context:
+
+- **Kanban, Goal and SDD:** When the agent reads a single card with `kanban`
+  (`get_task`), Loom considers pending or ready work. Cards mirrored from a
+  Goal phase or a spec-driven development (SDD) task keep their source label.
+  A board listing alone doesn't select a card.
+- **Fleet:** When `await_tasks` returns a successful worker's structured report,
+  Loom considers the suggested next steps, not the work already done. Partial
+  reports, clipped rows and free-form summaries don't trigger suggestions.
+
+The suggestion includes a **work reference** (`workRef`), such as
+`goal:board7:card3` or `fleet:task5`. The agent can pass it to `loom_run` to
+link the run to that card or worker task. Use the reference from the recent
+result in this turn, not a guessed ID. If the result has left the conversation
+context, read the card again or start a separate, unlinked run.
+
+The confirmation shows the link. Ask “Which checks passed for that task?” to
+have the agent match `loom_status` and `loom_result` to the same reference.
+The link records **why** you started the run. It doesn't reserve the task,
+transfer its permissions or budget, or satisfy its acceptance criteria. Check
+that no other worker is already doing it. The original owner still verifies and
+closes the work. The Kanban Companion cannot launch runs.
+
+### From request to result
+
+1. **Find a workflow.** `loom_search` ranks names, tags and descriptions.
+   A match is a suggestion, not permission to run it. `bundled:`, `user:` and
+   `project:` tell you exactly which copy the agent is considering.
+2. **Review the plan.** `loom_inspect` shows the steps, required inputs,
+   defaults, expected output fields, declared budget and known effects.
+   Check the actual command, not just the title. A step that doesn't declare
+   writes can still run a shell command. Project items require your trust;
+   references chosen during a run are checked when Loom uses them.
+3. **Decide.** `loom_run` asks before launching. The normal tool permission
+   prompt may appear first. Choose **Yes, proceed once** only after reviewing
+   the project, workflow and values. Declining, dismissing, delegating the
+   choice or having no interactive prompt does not authorize a start.
+4. **Follow progress.** `loom_status` without an ID lists recent requests;
+   with a run ID it reports progress. A launch receipt means **starting**,
+   not finished. The workflow continues independently of the conversation.
+   Use **Loom → Results** for the full history or ask “How is that run going?”
+5. **Use the evidence.** `loom_result` returns the declared output on success,
+   recent check attempts, errors and recorded cost. Ask “Which checks actually
+   passed, what remains unverified, and what should we do about it?”
+
+If a run is **waiting**, a person must answer in Loom or the terminal. The agent
+can request `pause`, `resume`, `cancel` or `retry` with `loom_control`, each
+with your confirmation. Pausing interrupts work; resuming can repeat the
+interrupted step. Cancelling doesn't undo changes. The tools cannot approve a
+step, skip it or grant trust. A Loom worker cannot start another agent run
+through these tools.
+
+### Waiting and spending limits
+
+Try: “Run the review with a $2 budget and a ten-minute time limit. Wait up to
+20 seconds for the result, then tell me what still needs my attention.”
+
+- **How long the agent waits:** `loom_status` with a `runId` and `waitMs: 20000`
+  returns as soon as the workflow stops, needs approval or finishes. It includes
+  the available evidence. The maximum wait is 30 seconds; omit `waitMs` for an
+  immediate snapshot. `waitExpired: true` means only that the agent stopped
+  waiting. Interrupting the wait doesn't cancel the workflow.
+- **How long the workflow can run:** `maxWallMs: 600000` on `loom_run` sets a
+  ten-minute elapsed-time limit from the start, including time spent paused or
+  awaiting approval. `maxCostUsd: 2` limits recorded model costs. Both are
+  optional and can only tighten the pipeline's own limits. Resuming or retrying
+  does not reset them. In the terminal, use `--run-wall-ms 600000` and
+  `--run-cost-usd 2` with `wstack loom run`.
+- **What the limits enforce:** Loom checks before starting another step. A step
+  already in progress can finish over budget. These are not hard billing caps.
+  A child workflow inherits the remaining limits. A `map` step divides the
+  remaining cost budget equally among its items, even if they run in parallel.
+  The parent records child costs when the step finishes.
+
+### Worked example: check a command
+
+Ask: “Use Loom's repeat-check to record the installed Node version. Show me
+the command before you run it and tell me the exit code afterward.” This is a
+small example to learn the flow, not a reason to use a pipeline for every command.
+
+| Agent tool | What to provide |
+|---|---|
+| `loom_search` | `query: "repeat-check"` |
+| `loom_inspect` | `ref: "bundled:repeat-check"` |
+| `loom_run` | The same `ref`, the returned `revision`, `requestId: "node-version-1"` and `inputs: {"command":"node --version"}` |
+| `loom_status`, then `loom_result` | The `runId` returned by `loom_run` |
+
+**Read both results.** `repeat-check` records a command's outcome even if it
+fails. `status: success` means Loom completed the workflow. `output.ok: false`
+with `exitCode: 7` means the command failed. A skipped check isn't a pass.
+The report shows the last 20 direct check attempts, not every child run. Long
+outputs are marked as previews; inspect the project result for details.
+
+**If something changes:** `revision` identifies the pipeline text reviewed by
+the agent. If the definition changes before launch, inspect it again. A
+`requestId` names one intended start; reuse it with identical inputs after a
+lost reply, not to request another run. This protection lasts while the request
+is in the conversation's 50-entry Loom history. The `runId` identifies the
+actual execution. These tools only manage agent requests in the current
+conversation; older runs remain accessible through project history until pruned.
+Never put secrets in workflow inputs: run records persist on disk.
+
 ## Quick start
 
-```bash
+To run a workflow yourself from PowerShell, first list the library, then run
+an example in a project that defines `lint` and `test` scripts:
+
+```powershell
 wstack loom list
-wstack loom run implement-review task="Add input validation to the signup form" \
-  checks="bun run lint && bun run test" maxFix=3
+wstack loom run bundled:implement-review task="Add input validation to the signup form" checks="bun run lint && bun run test" maxFix=3
 ```
 
 `Ctrl+C` pauses a run. `wstack loom resume <run-id>` continues it from the
@@ -380,9 +582,22 @@ pipeline; submitting the command itself only opens the review. The command
 isn't sent to the model and does not include chat attachments or file references.
 
 In WebUI and Desktop, the review opens in a dialog without moving the composer.
+If your last message matches a bundled workflow, `/loom run` can show why it
+fits. **Review suggestion** loads its input fields; it doesn't send your
+message to the workflow or start a run. An explicit pipeline choice takes priority.
+
 Once the conversation has Loom runs, **Loom activity** opens its own results and
 pending approvals. Reopening the conversation reloads its history. For the
 project-wide run history, full graph, and journal, use **Loom → Results**.
+
+For agent runs, the activity card shows the linked task when available,
+recorded spending and the cost limit if set. The limit isn't a price estimate.
+Check attempts appear separately from workflow status: a successful workflow
+can still report a failed command. Only the last 20 direct attempts are shown.
+
+Choose **Continue with result** on a finished agent run to add a question to
+your draft. It refers to the run by ID without copying its output. Edit it or
+remove it before sending. This action never restarts the workflow.
 
 Chat-driven runs are manual runs: they do not require arming or `wstack loom
 serve`. The normal trust and execution permissions still apply. The chat action
@@ -490,8 +705,13 @@ lives. The first list is current behavior; the second is what is not built.
    child — trust, leases and grants stay with the CLI — and the WebUI's own
    trust boundary must first allow the `process.spawn` capability
    (`process.terminate` for cancel/pause)
-   (`webui-server/src/server/loom-routes.ts`). Start inputs are written to
-   `<state>/loom/drivers/inputs/<run-id>.json`.
+   (`webui-server/src/server/loom-routes.ts`). After authorization the host
+   stages start inputs in `<state>/loom/drivers/inputs/<run-id>.json` and
+   attempts to remove that hand-off file on launch failure or driver exit.
+   This does not erase the run journal. Project and chat approval buttons
+   send the displayed request's `approvalSeq`; the CLI checks it under the
+   run lease. A stale answer cannot approve a later request. Clients without
+   sequence support must update before answering through the UI.
 7. **Driver logs.** A verb the WebUI starts writes its output to
    `<state>/loom/drivers/<run-id>.<verb>.log`; a detached `serve` writes
    `drivers/serve.log`. A child that exits with the run still open broadcasts

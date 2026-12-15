@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T15:12:36.137Z",
+  "generatedAt": "2026-12-15T15:14:56.848Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7013,
+    "sourceFiles": 7014,
     "testFiles": 7022,
-    "sourceLines": 1453155,
+    "sourceLines": 1453300,
     "workspaceEdges": 274,
-    "moduleEdges": 20793,
+    "moduleEdges": 20798,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 2,
@@ -810,7 +810,7 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 348,
+      "sourceFiles": 349,
       "testFiles": 79,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -45250,8 +45250,8 @@
     },
     {
       "file": "packages/project-surfaces/src/loom/LoomChat.tsx",
-      "lines": 723,
-      "relativeImports": 7
+      "lines": 764,
+      "relativeImports": 8
     },
     {
       "file": "packages/project-surfaces/src/office/campus/CampusStationContent.tsx",
@@ -45505,7 +45505,7 @@
     },
     {
       "file": "apps/desktop-v2/src/EngineWorkspace.tsx",
-      "lines": 792,
+      "lines": 800,
       "relativeImports": 63
     },
     {
@@ -45751,6 +45751,11 @@
       "relativeImports": 6
     },
     {
+      "file": "apps/desktop-v2/src/EngineWorkspace.tsx",
+      "lines": 800,
+      "relativeImports": 63
+    },
+    {
       "file": "apps/desktop-v2/src/RosterRuntimeEditor.tsx",
       "lines": 800,
       "relativeImports": 11
@@ -45764,11 +45769,6 @@
       "file": "packages/vibeui/src/components/resource-hub.tsx",
       "lines": 800,
       "relativeImports": 12
-    },
-    {
-      "file": "apps/desktop-v2/src/EngineWorkspace.tsx",
-      "lines": 792,
-      "relativeImports": 63
     },
     {
       "file": "packages/webui-server/src/server/memory-handlers.ts",
@@ -45826,6 +45826,11 @@
       "relativeImports": 19
     },
     {
+      "file": "packages/project-surfaces/src/loom/LoomChat.tsx",
+      "lines": 764,
+      "relativeImports": 8
+    },
+    {
       "file": "packages/plugins/src/adversary-mode/index.ts",
       "lines": 763,
       "relativeImports": 5
@@ -45834,11 +45839,6 @@
       "file": "packages/plugins/src/adversary-mode/policy.ts",
       "lines": 763,
       "relativeImports": 2
-    },
-    {
-      "file": "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx",
-      "lines": 763,
-      "relativeImports": 6
     }
   ],
   "testOnlyExports": [

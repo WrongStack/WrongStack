@@ -73,6 +73,24 @@ describe('readChatRuns', () => {
     expect(waiting?.[2]?.approval).toBeUndefined();
   });
 
+  it('validates agent attribution, limits and check attempts independently of workflow success', () => {
+    const check = { step: 'test', attempt: 1, outcome: 'failed', exitCode: 7 };
+    const run = {
+      runId: 'lr_1',
+      ref: 'bundled:repeat-check',
+      status: 'success',
+      startedBy: 'agent',
+      workRef: 'goal:b1:c1',
+      maxCostUsd: 2,
+    };
+    const runs = readChatRuns([
+      { ...run, checks: [check, { ...check, outcome: 'unknown' }, { ...check, attempt: -1 }] },
+      { ...run, startedBy: 'fake', maxCostUsd: -2, workRef: 'not a link', checks: 'passed' },
+    ]);
+    expect(runs?.[0]).toMatchObject({ ...run, checks: [check] });
+    expect(runs?.[1]).toEqual({ runId: 'lr_1', ref: 'bundled:repeat-check', status: 'success' });
+  });
+
   it('answers undefined for a value that is not a run list', () => {
     expect(readChatRuns(undefined)).toBeUndefined();
     expect(readChatRuns({ runs: [] })).toBeUndefined();

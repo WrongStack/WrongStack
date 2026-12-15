@@ -1,6 +1,7 @@
 import { LoomChat } from '@wrongstack/project-surfaces/loom/LoomChat';
 import type { LoomChatDraft } from '@wrongstack/project-surfaces/loom/loom-chat-command';
 import { useCallback, useState } from 'react';
+import { appendToDraft } from './composer-resources-model';
 import type { DesktopCommandContext } from './desktop-command-context';
 import type { DesktopNavigation } from './desktop-commands';
 import type { EngineState } from './engine-state';
@@ -15,7 +16,7 @@ const LOOM_CHAT_FRAME_TYPES = new Set([
   'loom.error',
 ]);
 
-type LoomChatPanelProps = {
+type LoomChatPanelProps = import('@wrongstack/project-surfaces/loom/LoomChat').LoomChatActions & {
   /** The conversation whose engine reader carries this panel's frames. */
   id: string;
   sessionId: string;
@@ -31,17 +32,30 @@ export function useLoomChatReview({
   id,
   projectId,
   scopeKey,
-  state: { sessionId, connected, synced },
+  state: { sessionId, connected, synced, messages, inputs },
   active,
   navigate,
+  composer,
 }: {
   id: string;
   projectId: string;
   scopeKey: string;
-  state: Pick<EngineState, 'sessionId' | 'connected' | 'synced'>;
+  state: Pick<EngineState, 'sessionId' | 'connected' | 'synced' | 'messages' | 'inputs'>;
   active: boolean;
   navigate: (target: DesktopNavigation) => void;
+  composer: {
+    draft: string;
+    draftConflict: boolean;
+    focusComposer: () => void;
+    onDraftChange: (text: string) => Promise<boolean>;
+    onError: (error: unknown) => void;
+  };
 }) {
+  const canContinue = active && synced && connected && !inputs.length && !composer.draftConflict;
+  const continueLoom = (text: string) => {
+    composer.focusComposer();
+    void composer.onDraftChange(appendToDraft(composer.draft, text)).catch(composer.onError);
+  };
   const owner = JSON.stringify([projectId, scopeKey, id, sessionId]);
   const [pending, setPending] = useState<{ owner: string; draft: LoomChatDraft }>();
   if (pending && pending.owner !== owner) setPending(undefined);
@@ -62,6 +76,9 @@ export function useLoomChatReview({
       sessionId,
       scopeKey: owner,
       connected,
+      task: synced && active ? messages.findLast((m) => m.role === 'user')?.text : undefined,
+      onContinue: canContinue ? continueLoom : undefined,
+      onError: composer.onError,
       draft: pending?.owner === owner ? pending.draft : undefined,
       onDraftConsumed,
     },
@@ -82,6 +99,7 @@ export function LoomChatPanel({
   onError,
   draft,
   onDraftConsumed,
+  ...actions
 }: LoomChatPanelProps) {
   const stream = backendStream('engine', id);
   const subscribe = useCallback(
@@ -104,6 +122,7 @@ export function LoomChatPanel({
   );
   return (
     <LoomChat
+      {...actions}
       presentation="dialog"
       scopeKey={scopeKey}
       sessionId={sessionId}
