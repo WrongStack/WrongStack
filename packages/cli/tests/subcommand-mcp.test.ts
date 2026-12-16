@@ -39,6 +39,30 @@ function mkDeps(over: Record<string, unknown> = {}) {
 }
 
 describe('mcpCmd subcommand', () => {
+  // ── search ────────────────────────────────────────────────────────────────
+
+  it('search lists matching bundled presets with pin state and writes no config', async () => {
+    const code = await mcpCmd(['search', 'playwright'], mkDeps());
+    expect(code).toBe(0);
+    const out = writes.join('');
+    expect(out).toMatch(/playwright\s+stdio\s+pinned/);
+    expect(out).toContain('wstack mcp add <name>');
+    await expect(fs.access(configPath)).rejects.toThrow();
+  });
+
+  it('search warns when a result is unpinned', async () => {
+    await mcpCmd(['search', 'brave-search'], mkDeps());
+    const out = writes.join('');
+    expect(out).toMatch(/brave-search\s+stdio\s+unpinned/);
+    expect(out).toContain('unpinned = a package runner with no exact version');
+  });
+
+  it('search reports no match without failing', async () => {
+    const code = await mcpCmd(['search', 'zzz-no-such-server'], mkDeps());
+    expect(code).toBe(0);
+    expect(writes.join('')).toContain('No bundled MCP server matches "zzz-no-such-server"');
+  });
+
   // ── list ──────────────────────────────────────────────────────────────────
 
   it('list (no args) reports "no MCP servers configured" when empty', async () => {

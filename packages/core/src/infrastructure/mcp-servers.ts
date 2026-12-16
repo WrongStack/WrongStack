@@ -20,7 +20,7 @@ export const filesystemServer = (): MCPServerConfig => ({
   description: 'Read, write, and navigate the local filesystem (read-heavy tools)',
   transport: 'stdio',
   command: 'npx',
-  args: ['-y', '@modelcontextprotocol/server-filesystem', '.'],
+  args: ['-y', '@modelcontextprotocol/server-filesystem@2.4.3', '.'],
   permission: 'confirm',
 });
 
@@ -97,7 +97,7 @@ export const sqliteServer = (): MCPServerConfig => ({
   description: 'SQLite database inspection and queries (mcp-server-sqlite)',
   transport: 'stdio',
   command: 'uvx',
-  args: ['mcp-server-sqlite', '--db-path', './database.db'],
+  args: ['mcp-server-sqlite@2025.4.25', '--db-path', './database.db'],
   permission: 'confirm',
 });
 
@@ -109,7 +109,7 @@ export const gitServer = (): MCPServerConfig => ({
   description: 'Git repository inspection, diffs, log, commit (mcp-server-git)',
   transport: 'stdio',
   command: 'uvx',
-  args: ['mcp-server-git', '--repository', '.'],
+  args: ['mcp-server-git@2026.12.11', '--repository', '.'],
   permission: 'confirm',
 });
 
@@ -122,7 +122,7 @@ export const memoryServer = (): MCPServerConfig => ({
   description: 'Knowledge Graph persistent memory (@modelcontextprotocol/server-memory)',
   transport: 'stdio',
   command: 'npx',
-  args: ['-y', '@modelcontextprotocol/server-memory'],
+  args: ['-y', '@modelcontextprotocol/server-memory@2.2.3'],
   // Persistent cross-conversation memory is a write surface the operator should
   // see at least once, and it is reached through the same npx path as every
   // other preset (security-check 2026-09-17).

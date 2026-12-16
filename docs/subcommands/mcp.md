@@ -18,6 +18,7 @@ Servers are started automatically when WrongStack boots (REPL/TUI mode).
 |---|---|
 | `wstack mcp` | List all configured servers |
 | `wstack mcp list` | Same |
+| `wstack mcp search [query]` | Search the bundled presets by name or description. Read-only: writes no config and uses no network. The `pin` column shows `pinned` (exact version), `unpinned` (re-resolved on every start), `remote` or `local` |
 | `wstack mcp add <name>` | Add server preset to config (disabled by default) |
 | `wstack mcp add <name> --enable` | Add and immediately enable |
 | `wstack mcp remove <name>` | Remove a server from config |

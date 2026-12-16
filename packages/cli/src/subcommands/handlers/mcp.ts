@@ -7,6 +7,7 @@ import {
   setJsonPath,
   updateJsonObjectFile,
 } from '@wrongstack/core/utils';
+import { searchMcpPresets } from '@wrongstack/mcp';
 import { serveMcpStdio } from '../../mcp-serve.js';
 import { isProjectMcpServer, serveProjectMcp } from '../../mcp-serve-project.js';
 import { activeProfileConfigPath } from '../../profile-config-path.js';
@@ -49,6 +50,9 @@ export const mcpCmd: SubcommandHandler = async (args, deps) => {
     }
     return 0;
   }
+  if (sub === 'search') {
+    return searchMcpCatalog(args.slice(1).join(' '), deps);
+  }
   if (sub === 'add') {
     return addMcpServer(args, deps);
   }
@@ -69,6 +73,32 @@ export const mcpCmd: SubcommandHandler = async (args, deps) => {
   deps.renderer.writeError(`Unknown mcp subcommand: ${sub}`);
   return 1;
 };
+
+/**
+ * Read-only: lists bundled presets that match the query. Writes nothing and
+ * contacts nothing. The pin column shows whether the executable is fixed to an
+ * exact version (`pinned`) or re-resolved on every start (`unpinned`).
+ */
+function searchMcpCatalog(query: string, deps: SubcommandDeps): number {
+  const hits = searchMcpPresets(BUILT_IN_MCP, query);
+  if (hits.length === 0) {
+    deps.renderer.write(`No bundled MCP server matches "${query}".\n`);
+    return 0;
+  }
+  for (const hit of hits) {
+    const desc = hit.description ? `  # ${hit.description}` : '';
+    deps.renderer.write(
+      `  ${hit.name.padEnd(22)} ${hit.transport.padEnd(16)} ${hit.pin.padEnd(9)}${desc}\n`,
+    );
+  }
+  if (hits.some((hit) => hit.pin === 'unpinned')) {
+    deps.renderer.write(
+      'unpinned = a package runner with no exact version; the code that runs can change between starts.\n',
+    );
+  }
+  deps.renderer.write('Add one with `wstack mcp add <name>`.\n');
+  return 0;
+}
 
 async function addMcpServer(args: string[], deps: SubcommandDeps): Promise<number> {
   const configPath = activeProfileConfigPath(deps.paths, deps.config);

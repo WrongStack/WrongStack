@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T12:11:48.827Z",
+  "generatedAt": "2026-12-16T22:09:49.157Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7017,
-    "testFiles": 7024,
-    "sourceLines": 1453117,
+    "sourceFiles": 7019,
+    "testFiles": 7027,
+    "sourceLines": 1453386,
     "workspaceEdges": 274,
-    "moduleEdges": 20804,
+    "moduleEdges": 20806,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1132
+    "testOnlyExports": 1135
   },
   "errors": [],
   "packageCycles": [],
@@ -676,8 +676,8 @@
     {
       "name": "@wrongstack/mcp",
       "dir": "packages/mcp",
-      "sourceFiles": 77,
-      "testFiles": 133,
+      "sourceFiles": 79,
+      "testFiles": 136,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -691,7 +691,7 @@
         {
           "path": "packages/mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 133
+          "testFiles": 136
         }
       ]
     },
@@ -21706,6 +21706,12 @@
         ]
       },
       {
+        "file": "packages/mcp/tests/binary-artifacts.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/mcp/tests/client-coverage.test.ts",
         "projects": [
           "root-node"
@@ -21953,6 +21959,18 @@
       },
       {
         "file": "packages/mcp/tests/operations.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/preset-pin-ratchet.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/preset-search.test.ts",
         "projects": [
           "root-node"
         ]
@@ -47948,6 +47966,18 @@
     {
       "file": "packages/loom/src/shell/process-control.ts",
       "name": "isKillablePid"
+    },
+    {
+      "file": "packages/mcp/src/binary-artifacts.ts",
+      "name": "_resetMcpArtifactSweepForTests"
+    },
+    {
+      "file": "packages/mcp/src/binary-artifacts.ts",
+      "name": "MAX_ARTIFACT_BYTES"
+    },
+    {
+      "file": "packages/mcp/src/binary-artifacts.ts",
+      "name": "mcpArtifactDir"
     },
     {
       "file": "packages/mcp/src/client-lifecycle.ts",

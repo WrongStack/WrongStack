@@ -1163,6 +1163,11 @@
     "packages/loom/src/shell/process-control.ts": [
       "isKillablePid"
     ],
+    "packages/mcp/src/binary-artifacts.ts": [
+      "_resetMcpArtifactSweepForTests",
+      "MAX_ARTIFACT_BYTES",
+      "mcpArtifactDir"
+    ],
     "packages/mcp/src/client-lifecycle.ts": [
       "notifyListeners"
     ],

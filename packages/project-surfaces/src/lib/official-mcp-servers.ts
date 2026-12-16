@@ -30,7 +30,7 @@ export const OFFICIAL_SERVERS: OfficialServer[] = [
     description: 'Read, write, and navigate the local filesystem. Good for exploring projects.',
     transport: 'stdio',
     command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-filesystem', '.'],
+    args: ['-y', '@modelcontextprotocol/server-filesystem@2.4.3', '.'],
   },
   {
     name: 'github',

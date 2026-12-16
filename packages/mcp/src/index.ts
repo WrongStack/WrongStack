@@ -197,6 +197,12 @@ export {
   MCPVaultTokenStore,
 } from './token-store.js';
 export {
+  type McpPinState,
+  type McpPresetHit,
+  mcpPinState,
+  searchMcpPresets,
+} from './preset-search.js';
+export {
   type HttpTransportOptions,
   SSEReader,
   SSETransport,

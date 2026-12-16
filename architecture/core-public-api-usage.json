@@ -59,9 +59,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/infrastructure": {
-      "files": 75,
+      "files": 76,
       "typeOnly": 8,
-      "runtimeOrMixed": 70
+      "runtimeOrMixed": 71
     },
     "@wrongstack/core/kernel": {
       "files": 1,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1087,
+      "files": 1088,
       "typeOnly": 80,
-      "runtimeOrMixed": 1043
+      "runtimeOrMixed": 1044
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -5232,6 +5232,12 @@
     {
       "specifier": "@wrongstack/core/infrastructure",
       "file": "packages/goal/src/phase-orchestrator.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/infrastructure",
+      "file": "packages/mcp/tests/preset-pin-ratchet.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -16008,6 +16014,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/mcp/src/authorization-discovery.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/mcp/src/binary-artifacts.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

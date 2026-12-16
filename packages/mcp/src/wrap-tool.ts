@@ -13,6 +13,7 @@ import {
   type MCPBackgroundCallRegistry,
   resolveMcpAutoBackgroundMs,
 } from './background-calls.js';
+import { saveMcpBinaryPayload } from './binary-artifacts.js';
 import type { MCPClient } from './client.js';
 import type { MCPTool, ToolCallResult } from './contracts.js';
 import type { ElicitationRequester } from './elicitation.js';
@@ -360,7 +361,11 @@ function renderContentBlock(item: Record<string, unknown>): string {
     const data = typeof item['data'] === 'string' ? item['data'] : '';
     const kb = data.length === 0 ? 0 : Math.max(1, Math.round((data.length * 3) / 4 / 1024));
     const titlePrefix = title ? `"${title}", ` : '';
-    return `[${type} content: ${titlePrefix}${mime}, ~${kb} KB — binary payload not inlined]`;
+    // Images are forwarded to the model as image blocks; audio has no model
+    // path, so keep the bytes on disk and say where.
+    const saved = type === 'audio' ? saveMcpBinaryPayload(data, mime) : undefined;
+    const tail = saved ? `saved to ${saved}` : 'binary payload not inlined';
+    return `[${type} content: ${titlePrefix}${mime}, ~${kb} KB — ${tail}]`;
   }
   if (type === 'resource' && item['resource'] && typeof item['resource'] === 'object') {
     const resource = item['resource'] as Record<string, unknown>;
@@ -371,7 +376,13 @@ function renderContentBlock(item: Record<string, unknown>): string {
     if (typeof resource['blob'] === 'string') {
       const mime = typeof resource['mimeType'] === 'string' ? `${resource['mimeType']}, ` : '';
       const kb = Math.max(1, Math.round((resource['blob'].length * 3) / 4 / 1024));
-      return `[resource ${label}: ${mime}~${kb} KB — binary payload not inlined]`;
+      const mimeType = typeof resource['mimeType'] === 'string' ? resource['mimeType'] : undefined;
+      // Image blobs travel as image blocks; every other blob is retained.
+      const saved = mimeType?.toLowerCase().startsWith('image/')
+        ? undefined
+        : saveMcpBinaryPayload(resource['blob'], mimeType);
+      const tail = saved ? `saved to ${saved}` : 'binary payload not inlined';
+      return `[resource ${label}: ${mime}~${kb} KB — ${tail}]`;
     }
     return JSON.stringify(item);
   }
