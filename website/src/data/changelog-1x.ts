@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.14 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.15 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,22 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.15',
+    date: '2026-12-16',
+    tagline: 'Chimera follow-ups on your terms, faster Desktop start',
+    latest: true,
+    highlights: [
+      'The Follow up button in chat and the Chimera review hub sends one prompt to the reviewed session, only when it is open and idle',
+      'autoFix is a legacy setting: leader follow-up is manual, and cascadeOn controls correction workers',
+      'Chimera settings trim provider and model entries and fall back to defaults for invalid limits',
+      'Desktop opens its window while the session host is still starting',
+      'The Desktop model picker filters again after a profile selector resets the field',
+    ],
+  },
+  {
     version: '1.8.14',
     date: '2026-12-15',
     tagline: 'Loom and settings from chat, safer Goals and merges',
-    latest: true,
     highlights: [
       'Ask the agent to find, explain and run a Loom workflow; it asks before every start',
       'Set time and cost limits with --run-wall-ms and --run-cost-usd on wstack loom run',

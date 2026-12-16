@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.14',
-  title: 'Run proven workflows from chat',
+  version: '1.8.15',
+  title: 'Follow up on reviews when you choose',
   summary:
-    'Ask your agent to find a Loom workflow, review the plan and start it when you agree. Goal runs keep their limits when you resume, and worktree merges are checked before they reach your branch.',
+    'A Chimera review never starts work by itself. Use Follow up to send the report to the session it reviewed, and Desktop opens without waiting for its session host.',
   socialDescription:
-    'WrongStack 1.8.14 lets your agent run Loom workflows and change settings from chat, keeps Goal limits on resume and checks worktree merges first.',
+    'WrongStack 1.8.15 makes every Chimera follow-up your decision, sends it only to the reviewed session and opens Desktop without waiting for the session host.',
   cards: [
     {
-      title: 'Ask for a workflow',
-      body: 'The agent finds a Loom workflow, explains its steps and waits for your confirmation before it starts.',
+      title: 'Follow up on a review',
+      body: 'One click sends the report to the reviewed session when it is open and idle. Each report is followed up once.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.14 notes',
+      linkLabel: 'Read 1.8.15 notes',
     },
     {
-      title: 'Change settings in chat',
-      body: 'Preview a settings change as a diff, then confirm it. The settings tools do not expose credentials.',
+      title: 'Keep correction workers separate',
+      body: 'autoFix no longer selects a mode. Use cascadeOn to control the agents that act on verified findings.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'Resume within your limits',
-      body: 'Goal runs carry task, time, token and cost usage across restarts, even in a different host.',
+      title: 'Open Desktop sooner',
+      body: 'The window appears while the session host starts, and commands wait until it is ready.',
       href: '/changelog',
       linkLabel: 'Compare releases',
     },
