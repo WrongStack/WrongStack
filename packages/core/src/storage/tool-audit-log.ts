@@ -300,12 +300,13 @@ export class ToolAuditLog {
     const fp = this.filePath(sessionId);
     const t0 = Date.now();
     let entries: AuditEntry[];
+    let unreadable: { brokenAt: number; reason: string } | undefined;
     try {
-      entries = await this.readAll(sessionId);
+      ({ entries, unreadable } = await this.readStrict(sessionId));
     } catch (err) {
-      // The file exists but can't be read (permissions, corruption). We
-      // can't verify it, so emit a read failure for observability and
-      // degrade gracefully — this method's contract is "never throws".
+      // The file exists but can't be read (permissions, I/O). A verifier that
+      // cannot read the log has NOT verified it, so this reports a failure —
+      // never "ok, 0 entries". The method's contract stays "never throws".
       this.events?.emit('storage.read', {
         sessionId,
         store: 'audit',
@@ -316,13 +317,19 @@ export class ToolAuditLog {
         error: toErrorMessage(err),
         ...(this.traceId !== undefined ? { traceId: this.traceId } : {}),
       });
-      return { ok: true, entries: 0 };
+      return {
+        ok: false,
+        brokenAt: 0,
+        reason: `audit log could not be read: ${toErrorMessage(err)}`,
+      };
     }
 
     // Walk the chain into a verdict, then emit a single storage.read whose
     // outcome reflects the verification result (a broken chain is a failure).
     const verdict = ((): VerifyResult => {
-      if (entries.length === 0) return { ok: true, entries: 0 };
+      if (entries.length === 0) {
+        return unreadable ? { ok: false, ...unreadable } : { ok: true, entries: 0 };
+      }
       // The first entry's prevHash must be the all-zeros genesis marker.
       if (entries[0]?.prevHash !== GENESIS_PREV) {
         return {
@@ -366,6 +373,10 @@ export class ToolAuditLog {
         }
         prevHash = e.hash;
       }
+      // Every parsed entry chains. A line that did not parse is not "nothing":
+      // it is an entry that was damaged, cut short or replaced, and skipping it
+      // silently would report a mangled tail as an intact log.
+      if (unreadable) return { ok: false, ...unreadable };
       return { ok: true, entries: entries.length };
     })();
 
@@ -421,6 +432,51 @@ export class ToolAuditLog {
     // legitimate; traversal is rejected. A plain slash ban would throw
     // for every modern session id the moment record() gets wired in.
     return sessionScopedPath(this.dir, sessionId, '.audit.jsonl');
+  }
+
+  /**
+   * Like `readAll`, but reports a damaged FINAL line instead of skipping it.
+   * Used by `verify`; `load` keeps the lenient reader so a damaged log can
+   * still be displayed.
+   *
+   * Only the final line is reported. An unparseable line in the middle is
+   * either the fragment of an interrupted write (the writer starts the next
+   * entry on a fresh line and chains it from the last valid entry) or a
+   * damaged entry; in both cases the chain check decides: a damaged entry
+   * leaves the next entry's `prevHash` pointing at a hash that is no longer
+   * there, which `verify` reports as a break. A damaged FINAL line has no
+   * successor to expose it, so it must be reported here.
+   */
+  private async readStrict(
+    sessionId: string,
+  ): Promise<{ entries: AuditEntry[]; unreadable?: { brokenAt: number; reason: string } }> {
+    let raw: string;
+    try {
+      raw = await fs.readFile(this.filePath(sessionId), 'utf8');
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { entries: [] };
+      throw err;
+    }
+    const entries: AuditEntry[] = [];
+    let badTail = false;
+    for (const line of raw.split('\n')) {
+      if (!line.trim()) continue;
+      const parsed = safeParse<AuditEntry>(line);
+      if (parsed.ok && parsed.value) {
+        entries.push(parsed.value);
+        badTail = false;
+      } else {
+        badTail = true;
+      }
+    }
+    if (!badTail) return { entries };
+    return {
+      entries,
+      unreadable: {
+        brokenAt: entries.length,
+        reason: `incomplete final line after ${entries.length} valid entries (an interrupted write, or the log was cut mid-entry)`,
+      },
+    };
   }
 
   private async readAll(sessionId: string): Promise<AuditEntry[]> {

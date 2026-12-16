@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T23:20:33.349Z",
+  "generatedAt": "2026-12-16T23:23:31.070Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7022,
-    "testFiles": 7029,
-    "sourceLines": 1454267,
+    "testFiles": 7030,
+    "sourceLines": 1454323,
     "workspaceEdges": 274,
     "moduleEdges": 20819,
     "nonCommandSlashImports": 0,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 669,
-      "testFiles": 887,
+      "testFiles": 888,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 887
+          "testFiles": 888
         }
       ]
     },
@@ -17501,6 +17501,12 @@
       },
       {
         "file": "packages/core/tests/storage/tool-audit-log-hardening.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/storage/tool-audit-log-strict-verify.test.ts",
         "projects": [
           "root-node"
         ]

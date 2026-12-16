@@ -259,7 +259,7 @@ describe('ToolAuditLog', () => {
     await fsp.writeFile(fp, '{not json\n', 'utf8');
     const fresh = new ToolAuditLog({ dir });
     expect(await fresh.verify('s1')).toEqual({ ok: true, entries: 1 });
-    expect(await fresh.verify('s2')).toEqual({ ok: true, entries: 0 });
+    expect(await fresh.verify('s2')).toMatchObject({ ok: false, brokenAt: 0 });
   });
 
   it('rejects path-traversal session ids', async () => {
@@ -353,7 +353,7 @@ describe('ToolAuditLog', () => {
     );
   });
 
-  it('emits storage.read with outcome failure when verify() encounters an unreadable file', async () => {
+  it('reports a failure (never ok) and emits storage.read failure when verify() cannot read the file', async () => {
     const events: EventBus = { emit: vi.fn() } as never;
     const loggedLog = new ToolAuditLog({ dir, events });
     // Write a real audit file so readAll finds it.
@@ -376,7 +376,8 @@ describe('ToolAuditLog', () => {
     try {
       const fresh = new ToolAuditLog({ dir, events });
       const result = await fresh.verify('s1');
-      expect(result).toEqual({ ok: true, entries: 0 }); // graceful degradation
+      expect(result).toMatchObject({ ok: false, brokenAt: 0 });
+      expect((result as { reason: string }).reason).toContain('EACCES');
       expect(events.emit).toHaveBeenCalledWith(
         'storage.read',
         expect.objectContaining({
