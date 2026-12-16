@@ -18,7 +18,8 @@ vi.mock('@wrongstack/core/storage', () => ({
     get: async () => ({ projectRoot: '/project', status: 'running' }),
   }),
 }));
-vi.mock('@wrongstack/coordination', () => ({
+vi.mock('@wrongstack/coordination', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@wrongstack/coordination')>()),
   getSharedProjectMailbox: () => ({ send: mockSend }),
   mailboxSessionTag: (id: string) => id,
 }));

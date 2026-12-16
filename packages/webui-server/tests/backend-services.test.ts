@@ -31,7 +31,8 @@ vi.mock('@wrongstack/core/agent', async (importOriginal) => ({
 }));
 vi.mock('@wrongstack/core/typesafe', () => ({ resolveTypeSafeJudge: vi.fn(() => undefined) }));
 
-vi.mock('@wrongstack/coordination', () => ({
+vi.mock('@wrongstack/coordination', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@wrongstack/coordination')>()),
   BrainDecisionLedger: class {
     constructor(public options: any) {
       brainHostInstances.ledgers.push(this);
