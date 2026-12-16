@@ -149,8 +149,11 @@ describe('spawnStream spool integration', () => {
     expect(r.spoolPath).toBeTruthy();
     expect(r.spoolBytes).toBe(150000);
     expect(r.stdout).toContain('[output truncated — full 150000 bytes at ');
-    const onDisk = await fsp.readFile(r.spoolPath!, 'utf8');
-    expect(onDisk.length).toBe(150000);
+    // finalize() ends the write stream without waiting for it to flush, so the
+    // file can still be empty right after the command returns under load.
+    await expect
+      .poll(async () => (await fsp.readFile(r.spoolPath!, 'utf8')).length, { timeout: 10_000 })
+      .toBe(150000);
   });
 
   it('does not spool when output stays under maxBytes', async () => {
