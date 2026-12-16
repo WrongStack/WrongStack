@@ -114,6 +114,7 @@ export function isHqMailboxMessageSummary(x: unknown): x is HqMailboxMessageSumm
     typeof v.priority === 'string' &&
     typeof v.timestamp === 'string' &&
     typeof v.completed === 'boolean' &&
+    (v.deleted === undefined || typeof v.deleted === 'boolean') &&
     typeof v.hasBody === 'boolean'
   );
 }
@@ -134,11 +135,22 @@ export function isHqMailboxAgentSummary(x: unknown): x is HqMailboxAgentSummary 
   );
 }
 
+export function validMailboxOrdering(v: Record<string, unknown>): boolean {
+  return (
+    (v.machineId === undefined || typeof v.machineId === 'string') &&
+    (v.revision === undefined ||
+      (typeof v.revision === 'number' && Number.isSafeInteger(v.revision) && v.revision >= 0))
+  );
+}
+
 export function isHqMailboxSnapshotPayload(x: unknown): x is HqMailboxSnapshotPayload {
   if (typeof x !== 'object' || x === null) return false;
   const v = x as Record<string, unknown>;
   if (
+    !validMailboxOrdering(v) ||
     typeof v.mailboxId !== 'string' ||
+    (v.observedAt !== undefined &&
+      (typeof v.observedAt !== 'string' || !Number.isFinite(Date.parse(v.observedAt)))) ||
     (v.scope !== 'project' && v.scope !== 'global') ||
     !Array.isArray(v.messages) ||
     !Array.isArray(v.agents) ||

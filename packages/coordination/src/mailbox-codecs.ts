@@ -73,6 +73,7 @@ export const SEND_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'priority',
   'audience',
   'replyTo',
+  'idempotencyKey',
   'senderSessionId',
   'ttlMs',
   'taskContext',
@@ -192,6 +193,7 @@ export interface ParsedSendInput {
   priority: 'low' | 'normal' | 'high';
   audience: MailboxAudience;
   replyTo: string | undefined;
+  idempotencyKey?: string | undefined;
   ttlMs?: number | undefined;
   taskContext?: MailboxTaskContext | undefined;
   // No `sessionAffinity`: see SEND_ALLOWED_FIELDS. The token is stamped only
@@ -264,6 +266,13 @@ export function parseMailboxSendInput(
 
   // Validate replyTo.
   const replyTo = optionalString(payload, 'replyTo', 'send');
+  const idempotencyKey = payload['idempotencyKey'];
+  if (idempotencyKey !== undefined && typeof idempotencyKey !== 'string')
+    throw new MailboxValidationError(
+      'VALIDATION_ERROR',
+      'idempotencyKey',
+      'idempotencyKey must be a string',
+    );
 
   // Validate optional ttlMs.
   const rawTtlMs = payload['ttlMs'];
@@ -345,6 +354,7 @@ export function parseMailboxSendInput(
     priority,
     audience,
     replyTo,
+    ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
     ...(ttlMs !== undefined ? { ttlMs } : {}),
     ...(taskContext !== undefined ? { taskContext } : {}),
   };

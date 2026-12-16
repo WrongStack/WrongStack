@@ -132,6 +132,7 @@ export interface MailboxReceiptRecordV2 {
 export interface ActorMailboxMessage
   extends Omit<MailboxMessage, 'readBy' | 'completed' | 'completedBy' | 'completedAt' | 'outcome'> {
   readByMe: boolean;
+  processedAt?: string | undefined;
   completedByMe: boolean;
   actionRequiredForMe: boolean;
   myOutcome?: string | undefined;
@@ -189,7 +190,16 @@ export interface RegisteredAgent {
   source?: 'cli' | 'webui' | 'mcp' | 'acp' | 'http' | undefined;
 }
 
+export interface MailboxMessageTotals {
+  messages: number;
+  unread: number;
+  incomplete: number;
+  highPriority: number;
+}
+
 export interface MailboxQuery {
+  /** Runtime delivery: include actionable mail until evaluated even if already read. */
+  pendingProcessing?: boolean | undefined;
   ids?: readonly string[] | undefined;
   to?: string | undefined;
   from?: string | undefined;
@@ -219,7 +229,18 @@ export interface MailboxQuery {
   replyTo?: string | undefined;
 }
 
+export interface MailboxProcessingInput {
+  actorId: string;
+  sessionId: string;
+  messageIds: readonly string[];
+}
+
+/** A successful response may commit only the batch folded into that request. */
+export type CaptureMailboxProcessing = (commit: () => Promise<void>) => void;
+
 export interface MailboxSendInput {
+  /** Stable across retries of one logical send; scoped to the sender in this project. */
+  idempotencyKey?: string | undefined;
   from: string;
   to: string;
   type: MailboxMessageType;
@@ -358,6 +379,12 @@ export interface AutoCompactResult {
 }
 
 export interface Mailbox {
+  /** Runtime only. Ordinary acknowledgements cannot record model evaluation. */
+  recordProcessing?(input: MailboxProcessingInput): Promise<void>;
+  /** All retained, non-deleted messages, independently of the preview page. */
+  messageTotals?(): Promise<MailboxMessageTotals | undefined>;
+  /** Committed message/receipt watermark. Undefined for legacy owners. */
+  messageRevision?(): Promise<number | undefined> | number;
   send(input: MailboxSendInput): Promise<MailboxMessage>;
   query(query: MailboxQuery): Promise<MailboxMessage[]>;
   ack(input: MailboxAckInput): Promise<MailboxMessage | null>;
@@ -387,6 +414,7 @@ export interface Mailbox {
 }
 
 export interface MailboxRecipientState {
+  processedAt?: string | undefined;
   actorId: string;
   readAt?: string | undefined;
   completedAt?: string | undefined;

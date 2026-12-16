@@ -104,6 +104,30 @@ function mailboxSummaryRecord(
 }
 
 describe('groupMailboxEvents', () => {
+  it('replaces revisioned pages, preserving newer deltas and rejecting delayed or unversioned copies', () => {
+    const msg = messageSummary({ mailId: 'm' });
+    const page = (revision: number, messages: HqMailboxMessageSummary[]) => {
+      const snap = mailboxSnapshot('demo', messages);
+      return { ...snap, payload: { ...snap.payload, revision, machineId: 'A' } };
+    };
+    const delta = (revision: number, deleted: boolean) => {
+      const evt = mailboxEvent('m', { ...msg, deleted }, 'demo', revision);
+      return { ...evt, payload: { ...evt.payload, revision, machineId: 'A' } };
+    };
+    const rows = (events: HqEventEnvelope[]) =>
+      groupMailboxEvents(null, events).projects[0]?.messages.map((row) => row.message);
+    const history = [
+      page(5, [{ ...msg, completed: true, deleted: true }]),
+      page(1, [msg]),
+      delta(3, false),
+      mailboxSnapshot('demo', [msg]),
+      mailboxEvent('m', msg),
+    ];
+    expect(rows(history)).toMatchObject([{ completed: true, deleted: true }]);
+    expect(rows([...history, delta(8, true), delta(6, false)])).toMatchObject([{ deleted: true }]);
+    expect(rows([...history, delta(6, false)])).toMatchObject([{ deleted: false }]);
+    expect(rows([...history, page(9, [])])).toEqual([]);
+  });
   it('returns an empty list when both snapshot and events are empty', () => {
     const result = groupMailboxEvents(null, []);
     expect(result.projects).toEqual([]);

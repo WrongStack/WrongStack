@@ -24,7 +24,7 @@ type Action = 'mark-read' | 'acknowledge' | 'reopen' | 'soft-delete' | 'restore'
 
 const DONE_TEXT: Record<Action, string> = {
   'mark-read': 'Marked as read.',
-  acknowledge: 'Marked as done.',
+  acknowledge: 'Your acknowledgement was recorded. Recipient completion is separate.',
   reopen: 'Reopened.',
   'soft-delete': 'Deleted — agents no longer see this message.',
   restore: 'Restored.',
@@ -192,7 +192,7 @@ export function MessageDetail({
                 onClick={() => void run('acknowledge')}
                 className={button}
               >
-                {pending === 'acknowledge' ? 'Marking…' : 'Mark done'}
+                {pending === 'acknowledge' ? 'Acknowledging…' : 'Acknowledge for me'}
               </button>
             )}
             <button

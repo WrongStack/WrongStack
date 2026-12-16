@@ -64,6 +64,18 @@ describe('eager skill budget', () => {
   const addendum = (bytes: number) =>
     `PROJECT-PRACTICE-MARKER\n${'X'.repeat(Math.max(0, bytes - 24))}`;
 
+  it('fits a fourth requested body within the same prompt budget', async () => {
+    const requestedSkills = ['chimera', 'bug-hunter', 'testing', 'docker-deploy'];
+    const report = await resolveHostSubagentSkillResolution(
+      deps({ ...bodies, 'docker-deploy': 'D'.repeat(4_000) }),
+      {},
+      { name: 'helper', requestedSkills },
+    );
+    expect(report.selected).toEqual(requestedSkills);
+    expect(report.trimmed).toContain('docker-deploy');
+    expect(report.content.length).toBeLessThanOrEqual(16_000);
+  });
+
   it('keeps the project addendum and shortens the generic body instead', async () => {
     saveProjectSkillAugmentation('reviewer', 'chimera', addendum(1_926), projectRoot);
     saveProjectSkillAugmentation('reviewer', 'testing', addendum(2_174), projectRoot);

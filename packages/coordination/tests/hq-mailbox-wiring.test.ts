@@ -82,6 +82,36 @@ afterEach(async () => {
 });
 
 describe('project mailbox HQ publisher wiring', () => {
+  it('re-reads the owner on HQ reconnect and releases the subscription on close', async () => {
+    let connected: (() => void) | undefined;
+    const unsubscribe = vi.fn();
+    const publisher = {
+      ...makePublisher(),
+      onConnected: (callback: () => void) => {
+        connected = callback;
+        return unsubscribe;
+      },
+    };
+    const mailbox = open(publisher);
+    await mailbox.initialize();
+    await expect.poll(() => publishSnapshot.mock.calls.length).toBe(1);
+    const first = await mailbox.messageRevision();
+    expect(first).toBe(0);
+    await mailbox.send({
+      from: 'worker',
+      to: 'leader',
+      type: 'note',
+      subject: 'sync',
+      body: 'one',
+    });
+    await expect.poll(() => publishEvent.mock.calls[0]?.[0]?.revision).toBeGreaterThan(0);
+    expect(publishEvent.mock.calls[0]?.[0]?.revision).toBe(await mailbox.messageRevision());
+    connected?.();
+    await expect.poll(() => publishSnapshot.mock.calls.length, { timeout: 2500 }).toBe(2);
+    await mailbox.close();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
   it('behaves normally when no HQ publisher is configured', async () => {
     const mailbox = open();
     const msg = await mailbox.send({ from: 'a', to: 'b', type: 'note', subject: 's', body: 'b' });

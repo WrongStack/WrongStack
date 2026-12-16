@@ -4,6 +4,7 @@ import { useHqStore } from '@hq/data/store/index';
 
 import { type FlatMessage, groupMailboxEvents } from '@hq/domain/mailbox-grouping';
 import { useBackfilledEvents } from '@hq/domain/use-backfilled-events';
+import { useMailboxPages } from '@hq/domain/use-mailbox-pages';
 import type { HqMailboxSummary, HqProjectRecord } from '@wrongstack/hq';
 import { ArrowLeft, Inbox, MailPlus, Search, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -50,10 +51,11 @@ export function MailboxView(): ReactNode {
   const mailboxes = snapshot?.mailboxes ?? EMPTY_MAILBOXES;
   const projects = snapshot?.projects ?? EMPTY_PROJECTS;
   const { events, loading } = useBackfilledEvents('mailbox.event', BACKFILL_LIMIT);
+  const { pages, failed } = useMailboxPages(fullSnapshot?.mailboxes ?? EMPTY_MAILBOXES);
   const [filters, setFilters] = useState<MailFilters>(DEFAULT_FILTERS);
-  // Soft-deleted in this tab: the HQ feed has no deletion event, so the tab
-  // remembers what it removed and offers the restore.
-  const [deleted, setDeleted] = useState<ReadonlySet<string>>(new Set());
+  // Reflect a successful HTTP action immediately. A subsequent wire event wins.
+  const [deleted, setDeleted] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const isDeleted = (row: FlatMessage) => deleted.get(row.key) ?? row.message.deleted === true;
   const listRef = useRef<HTMLUListElement>(null);
   const now = useNow();
 
@@ -61,10 +63,10 @@ export function MailboxView(): ReactNode {
   // outside the scope still opens it; only the list follows the scope.
   const everything = useMemo(
     () =>
-      groupMailboxEvents(fullSnapshot, events)
+      groupMailboxEvents(fullSnapshot, events, pages)
         .projects.flatMap((group) => group.messages)
         .sort((left, right) => right.message.timestamp.localeCompare(left.message.timestamp)),
-    [fullSnapshot, events],
+    [fullSnapshot, events, pages],
   );
   const all = useMemo(
     () =>
@@ -150,7 +152,11 @@ export function MailboxView(): ReactNode {
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 flex-wrap items-baseline gap-x-5 gap-y-1 px-6 pb-3 pt-5">
         <h2 className="font-display text-xl font-semibold">
-          {figures.unread > 0 ? `${plural(figures.unread, 'message')} unread` : 'Nothing unread'}
+          {failed
+            ? 'Mailbox details unavailable'
+            : figures.unread > 0
+              ? `${plural(figures.unread, 'message')} unread`
+              : 'Nothing unread'}
         </h2>
         <span className="text-sm text-muted-foreground">
           <span className="tabular font-semibold text-foreground">{figures.open}</span> open
@@ -283,7 +289,7 @@ export function MailboxView(): ReactNode {
                     flat={flat}
                     projectName={projectIds.length > 1 ? nameOf(flat.projectId) : undefined}
                     selected={selected?.message.mailId === flat.message.mailId}
-                    deleted={deleted.has(flat.message.mailId)}
+                    deleted={isDeleted(flat)}
                     now={now}
                     onOpen={() => open(flat)}
                     onKeyDown={onListKey}
@@ -325,14 +331,9 @@ export function MailboxView(): ReactNode {
               key={selected.message.mailId}
               flat={selected}
               projectName={nameOf(selected.projectId)}
-              deleted={deleted.has(selected.message.mailId)}
-              onDeletedChange={(isDeleted) =>
-                setDeleted((current) => {
-                  const next = new Set(current);
-                  if (isDeleted) next.add(selected.message.mailId);
-                  else next.delete(selected.message.mailId);
-                  return next;
-                })
+              deleted={isDeleted(selected)}
+              onDeletedChange={(value) =>
+                setDeleted((current) => new Map(current).set(selected.key, value))
               }
               onReply={() => go({ compose: '1', reply: selected.message.mailId })}
             />

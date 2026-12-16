@@ -87,7 +87,7 @@
       "relativeImports": 4
     },
     "packages/coordination/src/sqlite-mailbox.ts": {
-      "lines": 760,
+      "lines": 769,
       "relativeImports": 14
     },
     "packages/coordination/src/subagent-budget.ts": {
@@ -99,7 +99,7 @@
       "relativeImports": 8
     },
     "packages/core/src/core/agent-loop.ts": {
-      "lines": 738,
+      "lines": 767,
       "relativeImports": 35
     },
     "packages/core/src/core/agent-tools.ts": {
@@ -159,7 +159,7 @@
       "relativeImports": 17
     },
     "packages/mailbox-mcp/src/adapter.ts": {
-      "lines": 777,
+      "lines": 786,
       "relativeImports": 3
     },
     "packages/plugins/src/adversary-mode/evaluator.ts": {

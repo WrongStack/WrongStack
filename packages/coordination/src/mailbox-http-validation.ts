@@ -364,6 +364,11 @@ export function validateSend(
     priority: priority as MailboxSendInput['priority'],
     ...(audience !== undefined ? { audience: audience as MailboxSendInput['audience'] } : {}),
   };
+  const key = object['idempotencyKey'];
+  if (key !== undefined) {
+    if (typeof key !== 'string') throw validationError('idempotencyKey must be a string');
+    result.idempotencyKey = key;
+  }
   const replyTo = optionalString(object, 'replyTo');
   if (replyTo !== undefined) result.replyTo = replyTo;
   const ttlMs = optionalNumber(object, 'ttlMs');

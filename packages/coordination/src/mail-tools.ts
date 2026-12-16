@@ -204,6 +204,12 @@ export function makeMailSendTool(opts: MailToolsOptions = {}) {
           description:
             'Delivery audience. "leaders" hides the mail from subagent inboxes and agent-loop injection.',
         },
+        idempotencyKey: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 128,
+          description: 'Reuse for retries of one send only; changed content conflicts.',
+        },
         replyTo: { type: 'string', description: 'Message id this replies to.' },
       },
       required: ['to', 'subject', 'body'],
@@ -279,6 +285,7 @@ export function makeMailSendTool(opts: MailToolsOptions = {}) {
         body: parsed.body,
         priority: parsed.priority,
         replyTo: parsed.replyTo,
+        ...(parsed.idempotencyKey !== undefined ? { idempotencyKey: parsed.idempotencyKey } : {}),
         senderSessionId: identity.sessionId,
         ...scopeAgentMailToOwningSession(ctx, delivery.to, identity.sessionId),
       });

@@ -395,6 +395,7 @@ export class HqPublisher {
   }
 
   publishMailboxEvent(input: {
+    revision?: number;
     mailboxId: string;
     action: HqMailboxEventAction;
     message?: MailboxMessage;
@@ -407,6 +408,7 @@ export class HqPublisher {
     const payload = createMailboxEventPayload({
       mailboxId: input.mailboxId,
       action: input.action,
+      ...(input.revision !== undefined ? { revision: input.revision } : {}),
       ...(input.message !== undefined ? { message: input.message } : {}),
       ...(input.agent !== undefined ? { agent: input.agent } : {}),
       ...(input.summary !== undefined ? { summary: input.summary } : {}),

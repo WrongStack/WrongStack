@@ -33,6 +33,7 @@ import {
   tokenHasCapability,
 } from '@wrongstack/hq';
 import type { WebSocket } from 'ws';
+import { olderReport } from './mailbox-projection.js';
 import { broadcastEvent, sendGuarded } from './snapshot.js';
 import type { ConnectedClient, HqSnapshotBroadcaster, TranscriptRing } from './types.js';
 import {
@@ -219,11 +220,18 @@ export function handleIncomingClientEvent(
   if (event.type === 'mailbox.snapshot') {
     const payloadResult = parseHqEventPayload(event.type, event.payload);
     if (payloadResult.ok) {
-      const payload = payloadResult.payload as HqMailboxSnapshotPayload;
-      client.mailboxes.set(client.projectId + ':' + payload.mailboxId, payload);
-      persistEvent(event);
+      const payload = {
+        ...(payloadResult.payload as HqMailboxSnapshotPayload),
+        machineId: client.machineId || client.project.machineId || '',
+      };
+      const key = client.projectId + ':' + payload.mailboxId;
+      const previous = client.mailboxes.get(key);
+      if (previous && olderReport(payload, previous)) return;
+      client.mailboxes.set(key, payload);
+      const stamped = { ...event, payload };
+      persistEvent(stamped);
       snapshotBroadcaster.broadcast();
-      broadcastEvent(event, browsers);
+      broadcastEvent(stamped, browsers);
       return;
     }
     return;
@@ -236,10 +244,14 @@ export function handleIncomingClientEvent(
     }
     const payload = payloadResult.payload as HqMailboxEventPayload;
     const sanitizedSummary = truncateHqSummary(payload.summary, 280);
-    const sanitizedEvent =
-      sanitizedSummary === undefined
-        ? event
-        : { ...event, payload: { ...payload, summary: sanitizedSummary } };
+    const sanitizedEvent = {
+      ...event,
+      payload: {
+        ...payload,
+        machineId: client.machineId || client.project.machineId || '',
+        ...(sanitizedSummary !== undefined ? { summary: sanitizedSummary } : {}),
+      },
+    };
     persistEvent(sanitizedEvent);
     broadcastEvent(sanitizedEvent, browsers);
     return;

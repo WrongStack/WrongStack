@@ -133,7 +133,7 @@ independent receipt. TUI and actor-aware WebUI responses derive
 
 ## Protocol
 
-Protocol version 3 uses newline-delimited JSON over the local socket/pipe.
+Protocol version 4 uses newline-delimited JSON over the local socket/pipe.
 Requests carry a numeric ID, operation name, and typed arguments. Responses
 carry the same ID and either a result or a serialized error name/message.
 Server events are pushed on the same connection.
@@ -144,6 +144,7 @@ The operations are:
 ping
 send                    sendRuntimeControl
 query                   unreadCount
+messageTotals           (when ping advertises supportsMessageTotals)
 ack                     ackMany
 softDelete              restore
 registerAgent           deregisterAgent
@@ -164,6 +165,27 @@ shutdown
 `ping` is the authoritative health response. It includes protocol version,
 owner PID, project directory, endpoint, start time, connected IPC clients,
 pending requests, database path, and `storageKind: "sqlite"`.
+
+## Retry and processing guarantees
+
+A caller may supply `idempotencyKey` (1–128 characters, no surrounding whitespace
+or NUL) on send. Keep it stable for retries, not for new work. Within a project
+and sender, SQLite commits the message and the normalized request fingerprint
+in `mailbox_send_keys` together. Matching retries reuse the ID and original TTL
+without another send event. Changed content conflicts (HTTP 409). Soft deletion
+does not release the key; physical removal does. Unkeyed sends remain distinct.
+
+For ask, assign, steer and review, inline agent delivery is **at least once**.
+The runtime calls `recordProcessing` only after successful, non-aborted response
+handling for a request containing the mail. The owner stamps the first
+`processedAt` in `mailbox_processing` per message and actor, together with a read
+receipt. Ordinary read and completion actions cannot manufacture this receipt.
+Reading by itself does not suppress delivery. Unprocessed, unfinished work can
+be offered again after an interrupted turn, restart or failed receipt write,
+subject to normal eligibility, expiry and retention. This includes previously
+read work without a processing receipt after upgrade. Processing does not mean
+the task succeeded, and a crash before commit can repeat model evaluation.
+Upgrade the project owner for these guarantees (IPC `supportsProcessing`).
 
 ## Addressing and receipts
 
@@ -190,9 +212,12 @@ sweep runs every five minutes:
 
 - explicit `expiresAt` is honored;
 - `status` defaults to a 30-minute TTL;
+- unfinished actionable messages (ask, assign, steer and review) use the
+  incomplete age ceiling rather than the ordinary TTL or read cleanup;
+  explicit message deadlines and type-specific TTLs still apply;
 - other types default to 24 hours when no explicit TTL exists;
-- messages read by every currently eligible online agent can be removed after
-  10 minutes;
+- ordinary incomplete messages read by all online audience members can
+  be removed after 10 minutes;
 - completed messages default to a one-day stale threshold;
 - incomplete messages default to a seven-day stale threshold.
 
@@ -214,8 +239,29 @@ code.
   `SQLite · IPC pid <pid>`.
   Settings → Connections also probes the project owner and shows its PID,
   endpoint, database path, client/request counts, latency, and uptime.
-- **HQ:** mailbox snapshots include service storage kind, owner PID, connected
-  clients, pending requests, and protocol version for each project.
+- **HQ:** publishers send recent summaries and agent presence via /ws/client.
+  The owner computes totals over all retained non-deleted mail separately
+  from the preview (50 by default). Older owners without messageTotals
+  supply only page counts. HTTP project detail and /ws/browser summaries
+  select one report per machine, project and mailbox by SQLite message revision,
+  preferring a revisioned report over an unversioned one. Observation time
+  breaks ties between equal revisions or two unversioned reports. Revisions
+  advance transactionally with message and receipt writes (including purges),
+  survive owner restarts, and may skip numbers. They do not order presence.
+  The publisher checks the revision before and after reading the preview and
+  totals; it retries a mixed read rather than publishing an inconsistent page.
+  Reconnecting schedules a fresh page after the publisher's cached replay.
+  The dashboard recovers missing pages from GET /api/projects/:id and applies
+  only newer per-message deltas. A revisioned page replaces its recent window,
+  including soft-deleted rows so restore remains possible. It is not a complete
+  archive; legacy publishers still use event history without revision guarantees.
+  This is best-effort telemetry, not a durable delivery receipt. Project
+  mailbox HTTP writes resolve against the HQ host's local registry; a
+  remote publisher being visible does not make its mailbox writable.
+  HTTP 202 status accepted (legacy delivered: true) confirms persistence
+  only. A runtime read receipt records presentation, not successful model
+  evaluation or completion. Failed read writes are logged and retried if
+  the same reader encounters that unread message again.
 - **CLI:** `/mailbox` exposes inbox, agents, online agents, send, broadcast,
   history, clear, and stale purge.
 - **HTTP bridge:** `wstack mailbox serve` is a network façade. Its handlers

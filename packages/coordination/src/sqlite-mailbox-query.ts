@@ -1,8 +1,8 @@
 import { isMessageCompletedForActor } from './global-mailbox-completion.js';
 
 import { normalizeMailboxMessageType } from './mailbox-message-codec.js';
-
 import { projectMailboxCompletion } from './mailbox-retention-state.js';
+import { MAILBOX_TYPE_PROPERTIES } from './mailbox-type-properties.js';
 
 import type {
   MailboxAgentStatus,
@@ -97,8 +97,11 @@ export async function query(
   ) {
     where.push("COALESCE(json_extract(data, '$.audience'), 'all') <> 'leaders'");
   }
+  const delivery =
+    query.pendingProcessing === true && !query.incompleteOnly && query.unreadBy !== undefined;
   if (query.unreadBy !== undefined) {
     if (!query.incompleteOnly) {
+      const start = where.length;
       where.push(`NOT EXISTS (
           SELECT 1 FROM message_receipts AS unread_receipt
           WHERE unread_receipt.message_id = messages.id
@@ -116,7 +119,25 @@ export async function query(
           WHERE legacy_read.key = ?
         )`);
       params.push(query.unreadBy);
-    } else {
+      if (delivery) {
+        // Presentation (including an operator read) is not evaluation. Apply
+        // both branches before LIMIT, including legacy read map checks.
+        const unread = where.splice(start).join(' AND ');
+        const types = Object.entries(MAILBOX_TYPE_PROPERTIES)
+          .filter(([, v]) => v.requiresAction)
+          .map(([type]) => type);
+        where.push('((' + unread + ') OR type IN (' + types.map(() => '?').join(',') + '))');
+        params.push(...types);
+        where.push(
+          'NOT EXISTS (SELECT 1 FROM mailbox_processing p WHERE p.message_id=messages.id AND p.actor_id=?)',
+        );
+        params.push(query.unreadBy);
+        // ISO years beyond 9999 start with '+' and sort before ordinary dates.
+        where.push("(expires_at IS NULL OR expires_at LIKE '+%' OR expires_at > ?)");
+        params.push(new Date().toISOString());
+      }
+    }
+    if (query.incompleteOnly || delivery) {
       where.push('legacy_global_completion = 0');
       where.push(`NOT EXISTS (
           SELECT 1 FROM message_receipts AS completed_receipt
@@ -133,10 +154,25 @@ export async function query(
         )`);
     }
   }
+  // Resolve ordinary session targets in SQLite before LIMIT. Legacy report-only
+  // affinity needs the caller's resolver; never drop it on the deferred path.
+  const scoped =
+    !!query.currentSessionId && !query.sessionAffinityCtx?.resolveChimeraReportSessionId;
+  if (scoped) {
+    const path = "json_extract(data, '$.sessionAffinity.sessionId')";
+    const unscoped = query.sessionAffinityCtx?.allowUnscoped
+      ? "json_extract(data, '$.sessionAffinity') IS NULL OR " +
+        path +
+        ' IS NULL OR ' +
+        path +
+        " = ''"
+      : "json_type(data, '$.sessionAffinity') IS NULL";
+    where.push('(' + unscoped + ' OR ' + path + ' = ?)');
+    params.push(query.currentSessionId ?? '');
+  }
   const canPreLimit =
     (!query.incompleteOnly || query.unreadBy !== undefined) &&
-    query.currentSessionId === undefined &&
-    query.sessionAffinityCtx === undefined;
+    (scoped || (query.currentSessionId === undefined && query.sessionAffinityCtx === undefined));
   let sql = 'SELECT id, data, legacy_global_completion FROM messages';
   if (where.length > 0) sql += ` WHERE ${where.join(' AND ')}`;
   // `rowid DESC` breaks ties: two sends can land in the same millisecond and
@@ -164,6 +200,7 @@ export async function query(
     if (
       !query.incompleteOnly &&
       query.unreadBy !== undefined &&
+      !(delivery && MAILBOX_TYPE_PROPERTIES[message.type]?.requiresAction) &&
       Object.hasOwn(message.readBy, query.unreadBy)
     )
       return false;

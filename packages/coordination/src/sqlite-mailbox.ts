@@ -1,8 +1,9 @@
-import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { EventBus } from '@wrongstack/contracts/kernel/events';
+import type { MailboxProcessingInput } from '@wrongstack/contracts/types/mailbox';
+import { isMailboxMessageUnread } from '@wrongstack/contracts/types/mailbox';
 import {
   AGENT_STALE_MS,
   AUTO_COMPACT_INTERVAL_MS,
@@ -15,8 +16,8 @@ import type {
   MailboxCredential,
 } from './mailbox-credential-store.js';
 import type { MailboxEventEmitter } from './mailbox-events.js';
-import { normalizeMailboxMessageType } from './mailbox-message-codec.js';
 import { applyAckToMessage, isFanOutRecipient } from './mailbox-receipt-folding.js';
+import { resolveMailboxRetentionState } from './mailbox-retention-state.js';
 import {
   mapRegisteredAgentsToStatuses,
   mapRegisteredClientsToStatuses,
@@ -38,15 +39,11 @@ import type {
   MailboxQuery,
   MailboxRecipientState,
   MailboxSendInput,
+  MailboxSessionAffinityContext,
   PurgeOptions,
   PurgeResult,
   RegisteredAgent,
   RegisteredClient,
-} from './mailbox-types.js';
-import {
-  type MailboxSessionAffinityContext,
-  normalizeRecipient,
-  validateSendType,
 } from './mailbox-types.js';
 import { autoCompact, type CompactionContext, purgeStale } from './sqlite-mailbox-compaction.js';
 import {
@@ -58,6 +55,7 @@ import {
   credentialStatusCounts,
   credentialVerify,
 } from './sqlite-mailbox-credentials.js';
+import { acceptSend, commitProcessing } from './sqlite-mailbox-delivery.js';
 import {
   claimMailboxOwnership,
   type MailboxOwnerIdentity,
@@ -104,13 +102,6 @@ export const SQLITE_MAILBOX_FILE = '_mailbox.sqlite';
  */
 const HEARTBEAT_TRACKING_MAX_ENTRIES = 512;
 const HEARTBEAT_TRACKING_TTL_MS = 30 * 60_000;
-/**
- * Largest epoch-ms value an ECMAScript Date can represent (±100,000,000 days),
- * matching the ceiling the CLI's TTL parser uses (utils/hq-ttl.ts). A send's
- * `ttlMs` has no upper bound at any boundary, so an unrepresentable expiry
- * must be clamped rather than thrown from `toISOString()`.
- */
-const MAX_EXPIRES_AT_MS = 8_640_000_000_000_000;
 
 export class SqliteMailbox implements Mailbox {
   readonly databasePath: string;
@@ -215,6 +206,39 @@ export class SqliteMailbox implements Mailbox {
     return materializeMessageRows(this.db, rows);
   }
 
+  messageRevision(): number {
+    const revision = Number(
+      this.stmt("SELECT value FROM mailbox_meta WHERE key='message_revision'").get()?.value,
+    );
+    if (!Number.isSafeInteger(revision) || revision < 0)
+      throw new Error('Invalid mailbox revision');
+    return revision;
+  }
+
+  async messageTotals() {
+    const statuses = await this.getAgentStatuses();
+    const totals = { messages: 0, unread: 0, incomplete: 0, highPriority: 0 };
+    // Use the same actor-aware completion fold as query(), without returning
+    // all message bodies over IPC or materializing an unbounded page.
+    const scan = this.stmt(
+      'SELECT rowid AS cursor, id, data, legacy_global_completion FROM messages WHERE deleted_at IS NULL AND rowid > ? ORDER BY rowid LIMIT 128',
+    );
+    let cursor = 0;
+    for (;;) {
+      const rows = scan.all(cursor) as unknown as (MessageRow & { cursor: number })[];
+      if (!rows.length) break;
+      for (const m of this.materializeMessageRows(rows)) {
+        const { completed } = resolveMailboxRetentionState(m, statuses);
+        totals.messages++;
+        if (!completed) totals.incomplete++;
+        if (isMailboxMessageUnread({ completed, readBy: m.readBy })) totals.unread++;
+        if (m.priority === 'high') totals.highPriority++;
+      }
+      cursor = rows[rows.length - 1]!.cursor;
+    }
+    return totals;
+  }
+
   private readMessages(): MailboxMessageProjection[] {
     const rows = this.stmt(
       'SELECT id, data, legacy_global_completion FROM messages',
@@ -243,37 +267,11 @@ export class SqliteMailbox implements Mailbox {
     input: MailboxSendInput,
     allowRuntimeControl: boolean,
   ): Promise<MailboxMessage> {
-    const type = normalizeMailboxMessageType(input.type);
-    const to = normalizeRecipient(input.to, input.senderSessionId);
-    if (!(allowRuntimeControl && type === 'control')) validateSendType(type, to);
-    const timestamp = new Date().toISOString();
-    const message: MailboxMessage = {
-      id: randomUUID(),
-      from: input.from,
-      to,
-      type,
-      ...(input.audience !== undefined && input.audience !== 'all'
-        ? { audience: input.audience }
-        : {}),
-      subject: input.subject,
-      body: input.body,
-      priority: input.priority ?? 'normal',
-      readBy: {},
-      completed: false,
-      timestamp,
-      ...(input.replyTo !== undefined ? { replyTo: input.replyTo } : {}),
-      ...(input.taskContext !== undefined ? { taskContext: input.taskContext } : {}),
-      ...(input.senderSessionId !== undefined ? { senderSessionId: input.senderSessionId } : {}),
-      ...(input.sessionAffinity !== undefined ? { sessionAffinity: input.sessionAffinity } : {}),
-      ...(input.ttlMs !== undefined
-        ? {
-            expiresAt: new Date(
-              Math.min(Date.now() + input.ttlMs, MAX_EXPIRES_AT_MS),
-            ).toISOString(),
-          }
-        : {}),
-    };
-    this.persistMessage(message);
+    const { message, replay } = this.transaction(() =>
+      acceptSend(this.db, input, allowRuntimeControl),
+    );
+    if (replay) return message;
+    const timestamp = message.timestamp;
     this.events?.emitCustom('mailbox.message_sent', {
       messageId: message.id,
       from: message.from,
@@ -310,12 +308,21 @@ export class SqliteMailbox implements Mailbox {
   ): void {
     this.eventEmitter?.emit({
       type,
+      revision: this.messageRevision(),
       messageId: message.id,
       from: message.from,
       to: message.to,
       audience: message.audience,
       timestamp,
     });
+  }
+
+  async recordProcessing(input: MailboxProcessingInput): Promise<void> {
+    const now = new Date().toISOString();
+    const changed = this.transaction(() =>
+      commitProcessing(this.db, input, (id) => this.findMessage(id), now),
+    );
+    for (const message of changed) this.emitMessageEvent('message.acked', message, now);
   }
 
   async ack(input: MailboxAckInput): Promise<MailboxMessage | null> {
@@ -603,7 +610,8 @@ export class SqliteMailbox implements Mailbox {
   }
 
   async clearAll(): Promise<void> {
-    this.stmt('DELETE FROM messages').run();
+    if (this.stmt('DELETE FROM messages').run().changes)
+      this.events?.emitCustom('mailbox.messages_pruned', { revision: this.messageRevision() });
   }
 
   async purgeStale(options?: PurgeOptions): Promise<PurgeResult> {
@@ -641,6 +649,7 @@ export class SqliteMailbox implements Mailbox {
   private deleteMessages(ids: readonly string[]): void {
     if (ids.length === 0) return;
     this.transaction(() => deleteMessages(this.db, ids));
+    this.events?.emitCustom('mailbox.messages_pruned', { revision: this.messageRevision() });
   }
 
   credentialGet(credentialId: string): MailboxCredential | null {

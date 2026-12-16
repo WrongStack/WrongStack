@@ -146,6 +146,7 @@ export async function handleMailboxSend(
       body: payload.body,
       priority: payload.priority,
       replyTo: payload.replyTo,
+      ...(payload.idempotencyKey !== undefined ? { idempotencyKey: payload.idempotencyKey } : {}),
       ...(payload.sessionId ? { senderSessionId: payload.sessionId } : {}),
       ...scopeToSenderSession(payload),
     });
@@ -373,6 +374,7 @@ export async function handleMailboxMessages(
             senderSessionId: m.senderSessionId,
             taskContext: m.taskContext,
             ...(actorView !== undefined ? { readByMe, completedByMe, actionRequiredForMe } : {}),
+            ...(actorView?.processedAt !== undefined ? { processedAt: actorView.processedAt } : {}),
           };
         }),
       },

@@ -45,6 +45,12 @@ export async function dispatchMailboxOperation(
       const args = rawArgs as MailboxServerOperations['sendRuntimeControl']['args'];
       return activeMailbox.sendRuntimeControl(args.input);
     }
+    case 'recordProcessing':
+      return activeMailbox.recordProcessing(
+        (rawArgs as MailboxServerOperations['recordProcessing']['args']).input,
+      );
+    case 'messageTotals':
+      return activeMailbox.messageTotals();
     case 'query': {
       const args = rawArgs as MailboxServerOperations['query']['args'];
       return activeMailbox.query(args.query);

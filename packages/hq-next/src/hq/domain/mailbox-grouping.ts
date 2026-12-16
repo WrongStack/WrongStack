@@ -30,6 +30,7 @@ import type {
 export type MessageSource = 'event' | 'snapshot';
 
 export interface FlatMessage {
+  authority?: string;
   message: HqMailboxMessageSummary;
   /** Where this record came from (live event vs. snapshot replay). */
   source: MessageSource;
@@ -72,11 +73,13 @@ function isMailboxMessage(value: unknown): value is HqMailboxMessageSummary {
   );
 }
 
-function isMailboxSnapshot(payload: unknown): payload is HqMailboxSnapshotPayload {
+export function isMailboxSnapshot(payload: unknown): payload is HqMailboxSnapshotPayload {
   if (typeof payload !== 'object' || payload === null) return false;
   const v = payload as Record<string, unknown>;
   return (
     typeof v.mailboxId === 'string' &&
+    (v.machineId === undefined || typeof v.machineId === 'string') &&
+    (v.revision === undefined || validRevision(v.revision)) &&
     (v.scope === 'project' || v.scope === 'global') &&
     Array.isArray(v.messages) &&
     Array.isArray(v.agents) &&
@@ -137,17 +140,100 @@ function deriveCountersFromMessages(messages: readonly FlatMessage[]): {
 function dedupeByMailId(messages: FlatMessage[]): FlatMessage[] {
   const deduped = new Map<string, FlatMessage>();
   for (const m of messages) {
-    const prev = deduped.get(m.message.mailId);
+    const key = JSON.stringify([m.authority, m.message.mailId]);
+    const prev = deduped.get(key);
     // Prefer the event copy when both snapshot + event exist for the same
     // mailId — events carry a fresh timestamp + completion flag. Between two
     // snapshots (one is re-sent on every reconnect) the later one is current.
     if (prev === undefined || m.source === 'event' || prev.source === 'snapshot') {
-      deduped.set(m.message.mailId, m);
+      deduped.set(key, m);
     }
   }
   return Array.from(deduped.values()).sort((a, b) =>
     b.message.timestamp.localeCompare(a.message.timestamp),
   );
+}
+
+export interface MailboxPage {
+  projectId: string;
+  payload: HqMailboxSnapshotPayload;
+}
+
+function validRevision(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+export function authorityKey(
+  projectId: string,
+  box: { machineId?: string; mailboxId: string },
+): string {
+  return JSON.stringify([projectId, box.machineId ?? '', box.mailboxId]);
+}
+
+// A revisioned page replaces its own window, including an empty page after
+// purge. Newer per-message deltas overlay it regardless of network order.
+function reconcile(
+  seen: Map<string, ProjectGroup>,
+  summaries: readonly HqMailboxSummary[],
+  events: readonly HqEventEnvelope[],
+  pages: readonly MailboxPage[],
+): HqEventEnvelope[] {
+  const floors = new Map<string, number>();
+  const versioned = new Set<string>();
+  const heads = new Map<string, MailboxPage>();
+  function advance(projectId: string, box: HqMailboxSnapshotPayload | HqMailboxSummary) {
+    if (!validRevision(box.revision)) return;
+    const key = authorityKey(projectId, box);
+    versioned.add(JSON.stringify([projectId, box.mailboxId]));
+    if (box.revision < (floors.get(key) ?? -1)) return;
+    floors.set(key, box.revision);
+    if ('messages' in box) heads.set(key, { projectId, payload: box });
+  }
+  for (const s of summaries) advance(s.projectId, s);
+  for (const page of pages) advance(page.projectId, page.payload);
+  for (const e of events)
+    if (e.type === 'mailbox.snapshot' && isMailboxSnapshot(e.payload))
+      advance(e.projectId, e.payload);
+  const rows = new Map<string, FlatMessage>();
+  const latest = new Map<string, number>();
+  function put(
+    projectId: string,
+    box: HqMailboxSnapshotPayload | HqMailboxEventPayload,
+    message: HqMailboxMessageSummary,
+    source: MessageSource,
+  ) {
+    if (!validRevision(box.revision) || !isMailboxMessage(message)) return;
+    const authority = authorityKey(projectId, box);
+    const key = JSON.stringify([authority, message.mailId]);
+    if ((latest.get(key) ?? -1) >= box.revision) return;
+    latest.set(key, box.revision);
+    rows.set(key, { authority, message, source, projectId, key: key + ':' + box.revision });
+  }
+  for (const { projectId, payload } of heads.values()) {
+    ensureGroup(seen, projectId);
+    for (const message of payload.messages) put(projectId, payload, message, 'snapshot');
+  }
+  const legacy = events.filter((e) => {
+    const p = e.payload;
+    if (e.type === 'mailbox.snapshot' && isMailboxSnapshot(p))
+      return (
+        !floors.has(authorityKey(e.projectId, p)) &&
+        (p.machineId !== undefined || !versioned.has(JSON.stringify([e.projectId, p.mailboxId])))
+      );
+    if (e.type !== 'mailbox.event' || !isMailboxEvent(p) || !p.message) return true;
+    const floor = floors.get(authorityKey(e.projectId, p));
+    if (p.revision === undefined)
+      return (
+        floor === undefined &&
+        (p.machineId !== undefined || !versioned.has(JSON.stringify([e.projectId, p.mailboxId])))
+      );
+    if (validRevision(p.revision) && p.revision > (floor ?? -1))
+      put(e.projectId, p, p.message, 'event');
+    return false;
+  });
+  for (const row of rows.values())
+    if (row.projectId !== undefined) ensureGroup(seen, row.projectId).messages.push(row);
+  return legacy;
 }
 
 /**
@@ -160,7 +246,8 @@ function dedupeByMailId(messages: FlatMessage[]): FlatMessage[] {
  */
 export function groupMailboxEvents(
   snapshot: Pick<HqSnapshot, 'mailboxes'> | null,
-  events: readonly HqEventEnvelope[],
+  incoming: readonly HqEventEnvelope[],
+  pages: readonly MailboxPage[] = [],
 ): GroupingResult {
   const seen = new Map<string, ProjectGroup>();
 
@@ -171,15 +258,16 @@ export function groupMailboxEvents(
       const g = ensureGroup(seen, m.projectId);
       g.mailboxId = m.mailboxId;
       g.scope = m.scope;
-      g.onlineAgentCount = m.onlineAgentCount;
-      g.highPriorityCount = m.highPriorityCount;
-      g.unreadCount = m.unreadCount;
-      g.incompleteCount = m.incompleteCount;
+      g.onlineAgentCount += m.onlineAgentCount;
+      g.highPriorityCount += m.highPriorityCount;
+      g.unreadCount += m.unreadCount;
+      g.incompleteCount += m.incompleteCount;
       g.countersFromSnapshot = true;
     }
   }
 
-  // 2. Walk every mailbox.snapshot envelope to pull its message list and agent roster.
+  const events = reconcile(seen, snapshot?.mailboxes ?? [], incoming, pages);
+  // 2. Walk legacy mailbox.snapshot envelopes to pull their message list and agent roster.
   const agentOnline = new Map<ProjectGroup, Map<string, boolean>>();
   for (const evt of events) {
     if (evt.type !== 'mailbox.snapshot' || !isMailboxSnapshot(evt.payload)) continue;
@@ -239,7 +327,7 @@ export function groupMailboxEvents(
       owner.messages.push({
         message: p.message,
         source: 'event',
-        key: `e:${p.message.mailId}:${evt.seq}`,
+        key: `e:${p.message.mailId}:${evt.id}:${evt.seq}`,
         projectId: evt.projectId,
       });
     }

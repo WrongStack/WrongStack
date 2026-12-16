@@ -109,7 +109,9 @@ export function resetMailboxHqPublishersForTests(): void {
 export function attachMailboxChecker(
   a: AgentInternals,
   source?: 'cli' | 'webui',
-): () => Promise<MailboxMessage[]> {
+): (
+  capture?: import('@wrongstack/contracts/types/mailbox').CaptureMailboxProcessing,
+) => Promise<MailboxMessage[]> {
   // Mailbox integration is best-effort — it must NEVER be the reason Agent
   // construction fails. Ephemeral/test contexts without a projectRoot get a
   // no-op checker, and any setup error degrades to the same.
@@ -126,7 +128,9 @@ export function attachMailboxChecker(
 function attachMailboxCheckerInner(
   a: AgentInternals,
   source?: 'cli' | 'webui',
-): () => Promise<MailboxMessage[]> {
+): (
+  capture?: import('@wrongstack/contracts/types/mailbox').CaptureMailboxProcessing,
+) => Promise<MailboxMessage[]> {
   // Lazy mailbox getter: re-derives projectRoot on every call so that
   // an in-process project switch (which mutates a.ctx.projectRoot) is
   // picked up automatically without re-creating the loop handler.
@@ -267,6 +271,7 @@ function attachMailboxCheckerInner(
     ack: false as const,
   };
   const checkMailbox = createMailboxChecker({
+    pendingProcessing: true,
     ...mailboxCheckerOptions,
     // The session-affinity wrapper owns delivered-message dedup (see
     // applySessionAffinityFilter below). With inner tracking left enabled,
@@ -325,6 +330,8 @@ function attachMailboxCheckerInner(
     getAgentId: ensureRegistered,
     getMailbox,
     affinityCtx: sessionAffinityCtx,
+    onReceiptFailure: (count: number) =>
+      a.logger.warn('Mailbox read receipt failed; retrying on next unread poll', { count }),
     sharedDeliveredIds,
   };
   const sessionScopedCheckMailbox = applySessionAffinityFilter(
@@ -455,6 +462,7 @@ export function applySessionAffinityFilter(
     getAgentId: () => string;
     getMailbox: () => Mailbox;
     affinityCtx: MailboxSessionAffinityContext;
+    onReceiptFailure?: (count: number) => void;
     /**
      * Cross-path delivered-id ledger shared with the sibling wrapper
      * (inline ↔ awareness). Optional so composition tests can exercise the
@@ -466,7 +474,9 @@ export function applySessionAffinityFilter(
      */
     sharedDeliveredIds?: Set<string>;
   },
-): () => Promise<MailboxMessage[]> {
+): (
+  capture?: import('@wrongstack/contracts/types/mailbox').CaptureMailboxProcessing,
+) => Promise<MailboxMessage[]> {
   // Accepted-message dedup, owned by the wrapper because both production
   // inner checkers use `trackInjected: false`. That keeps a wrapper-DROPPED
   // message (its sessionAffinity token names another session) redeliverable
@@ -476,8 +486,13 @@ export function applySessionAffinityFilter(
   // same HQ FYI/BTW into another pending BTW note. Same 1000/500 GC shape as
   // createMailboxChecker's injectedIds.
   const deliveredIds = new Set<string>();
-  return async (): Promise<MailboxMessage[]> => {
+  const retryReceipts = new Set<string>();
+  return async (
+    capture?: import('@wrongstack/contracts/types/mailbox').CaptureMailboxProcessing,
+  ): Promise<MailboxMessage[]> => {
     const currentSessionId = deps.getSessionId();
+    const owner = ack && capture ? deps.getMailbox() : undefined;
+    const pending: string[] = [];
     // Capture the identity BEFORE awaiting the checker, so the ack is
     // stamped by the same identity that read the messages. The identity
     // getter re-derives from the live session on every call, so an
@@ -499,7 +514,22 @@ export function applySessionAffinityFilter(
     // returned — the model saw the body once and must not see it again.
     const absorbed: MailboxMessage[] = [];
     for (const m of messages) {
-      if (deliveredIds.has(m.id)) continue;
+      // Actionable delivery belongs to this provider request, not the
+      // process-local preview/dedup ledger. No success means no consumption.
+      if (owner?.recordProcessing && MAILBOX_TYPE_PROPERTIES[m.type]?.requiresAction) {
+        if (await acceptMailboxMessageForSession(m, currentSessionId, deps.affinityCtx)) {
+          pending.push(m.id);
+          shared?.add(m.id); // Suppress a concurrent preview, not inline redelivery.
+          filtered.push(m);
+        }
+        continue;
+      }
+      if (deliveredIds.has(m.id)) {
+        // Retry only for the reader that actually received the message, and
+        // only if the owner still reports it unread after the failed write.
+        if (agentId && retryReceipts.has(agentId + '\0' + m.id)) absorbed.push(m);
+        continue;
+      }
       if (!(await acceptMailboxMessageForSession(m, currentSessionId, deps.affinityCtx))) {
         continue;
       }
@@ -527,17 +557,41 @@ export function applySessionAffinityFilter(
     // NOT ack — otherwise actionable messages are consumed before the
     // inline checker can deliver them. Absorbed messages are acked too:
     // "read" means the model saw this content once (via the preview).
-    if (ack && filtered.length + absorbed.length > 0 && agentId) {
+    if (pending.length && capture && owner && agentId) {
+      const record = owner.recordProcessing?.bind(owner);
+      if (record)
+        capture(async () => {
+          if (
+            deps.getSessionId() !== currentSessionId ||
+            deps.getAgentId() !== agentId ||
+            deps.getMailbox() !== owner
+          )
+            throw new Error('Mailbox identity changed during evaluation');
+          await record({ actorId: agentId, sessionId: currentSessionId, messageIds: pending });
+        });
+    }
+    if (ack && filtered.length + absorbed.length > pending.length && agentId) {
+      const batch = [...filtered.filter((m) => !pending.includes(m.id)), ...absorbed];
+      const keys = batch.map((m) => agentId + '\0' + m.id);
       void deps
         .getMailbox()
         .ackMany({
-          acks: [...filtered, ...absorbed].map((m) => ({
-            messageId: m.id,
-            readerId: agentId,
-            read: true,
-          })),
+          acks: batch.map((m) => ({ messageId: m.id, readerId: agentId, read: true })),
         })
-        .catch(() => {});
+        .then(
+          () => {
+            for (const key of keys) retryReceipts.delete(key);
+          },
+          () => {
+            for (const key of keys) retryReceipts.add(key);
+            while (retryReceipts.size > 1000) {
+              const oldest = retryReceipts.values().next().value;
+              if (oldest === undefined) break;
+              retryReceipts.delete(oldest);
+            }
+            deps.onReceiptFailure?.(batch.length);
+          },
+        );
     }
     // GC — mirrors createMailboxChecker's injectedIds trim.
     if (deliveredIds.size > 1000) {

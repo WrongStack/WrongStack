@@ -130,6 +130,7 @@ export type MailboxSendType =
   | 'review';
 
 export interface MailboxSendInput {
+  idempotencyKey?: string;
   projectId?: string | undefined;
   sessionId?: string | undefined;
   type: MailboxSendType;
@@ -141,6 +142,8 @@ export interface MailboxSendInput {
 }
 
 export interface MailboxSendResult {
+  status?: 'accepted';
+  deliveryState?: 'pending';
   delivered: boolean;
   messageId?: string;
   to: string;

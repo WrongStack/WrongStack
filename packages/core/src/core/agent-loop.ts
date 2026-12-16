@@ -42,7 +42,11 @@ import { clearPendingNextSteps } from './next-steps-slot.js';
 import { runProviderWithRetry } from './provider-runner.js';
 import { publishResidency } from './request-layout-capture.js';
 import { providerBoundToRequest } from './request-provider-binding.js';
-import { addRequestScopedBlock, clearRequestScopedBlocks } from './request-scoped-context.js';
+import {
+  addRequestScopedBlock,
+  clearRequestScopedBlocks,
+  removeRequestScopedBlock,
+} from './request-scoped-context.js';
 import { isSealedAgent } from './sealed-agent.js';
 import { createToolCoach, isToolCoachEnabled } from './tool-coach.js';
 import { createTurnToolGuidance } from './turn-tool-guidance.js';
@@ -382,12 +386,24 @@ export function createAgentLoopHandler(
           })
           .catch(() => {});
 
+        const evaluation = mailboxResult.evaluation;
+        let evaluated = false;
         let res: Response;
         try {
           const historyVersion = requestHistoryVersion(req) ?? contextHistoryVersion(a.ctx);
           stepRequestId = randomUUID();
           commitRequestLayout(a.ctx, req);
+          const presented =
+            evaluation &&
+            req.messages.some(({ content }) =>
+              typeof content === 'string'
+                ? content.includes(evaluation.block.text)
+                : content.some(
+                    (block) => block.type === 'text' && block.text.includes(evaluation.block.text),
+                  ),
+            );
           res = await customRunner(a.ctx, req);
+          evaluated = !!presented;
           recordRequestLayoutUsage(req, res.usage);
           publishResidency(a.events, a.ctx, requestProvider, req, res);
           // Usage belongs to the route captured for this request, even if the
@@ -427,6 +443,10 @@ export function createAgentLoopHandler(
           }
           recoveryRetries = 0;
         } catch (err) {
+          // A recovery response is not proof the provider saw the mail. A
+          // retried request polls the owner again instead of appending twice.
+          evaluated = false;
+          if (evaluation) removeRequestScopedBlock(a.ctx, evaluation.block);
           if (controller.signal.aborted) {
             a.events.emit('error', {
               sessionId: resolveEventSessionId(a.ctx),
@@ -519,6 +539,15 @@ export function createAgentLoopHandler(
 
         const responseProvider = providerBoundToRequest(req) ?? requestProvider;
         const responseResult = await handlers.response.processResponse(res, req, responseProvider);
+        if (evaluated && evaluation && !responseResult.aborted && !controller.signal.aborted) {
+          try {
+            await evaluation.commit();
+          } catch {
+            a.logger.warn(
+              'Mailbox processing receipt failed; pending work remains eligible for redelivery',
+            );
+          }
+        }
         await loopContext.refreshProviderContextLimit(responseProvider, req.model, {
           probe: false,
         });

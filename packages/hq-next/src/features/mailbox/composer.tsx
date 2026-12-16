@@ -8,7 +8,7 @@ import { type MailboxSendType, postMailboxSend } from '@hq/data/api';
 import type { FlatMessage } from '@hq/domain/mailbox-grouping';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { ComposeDraft } from './model';
 
@@ -45,7 +45,9 @@ export function Composer({
   const [draft, setDraft] = useState<ComposeDraft>(initial);
   const [state, setState] = useState<SendState>({ phase: 'idle' });
   const id = useId();
+  const sendKey = useRef<string | undefined>(undefined);
   const set = (patch: Partial<ComposeDraft>): void => {
+    sendKey.current = undefined;
     setDraft((current) => ({ ...current, ...patch }));
     if (state.phase !== 'sending') setState({ phase: 'idle' });
   };
@@ -57,7 +59,10 @@ export function Composer({
     if (!canSend) return;
     setState({ phase: 'sending' });
     try {
+      // Keep the key across ambiguous failures, never across edits or success.
+      sendKey.current ??= Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
       const result = await postMailboxSend({
+        idempotencyKey: sendKey.current,
         projectId: draft.projectId,
         type: draft.type as MailboxSendType,
         // A broadcast has no single recipient; sending `to` would misroute it.
@@ -67,6 +72,7 @@ export function Composer({
         priority: draft.priority,
         audience: draft.leadersOnly ? 'leaders' : 'all',
       });
+      sendKey.current = undefined;
       setState({ phase: 'sent', to: result.to });
       setDraft((current) => ({ ...current, subject: '', body: '' }));
     } catch (cause) {
@@ -246,7 +252,7 @@ export function Composer({
             )}
           >
             {state.phase === 'sent'
-              ? `Delivered to ${state.to}. It appears in the list once the project reports it.`
+              ? `Accepted by the mailbox for ${state.to}. Recipient processing is pending.`
               : state.message}
           </p>
         )}

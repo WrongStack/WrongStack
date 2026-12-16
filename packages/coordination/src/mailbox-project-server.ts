@@ -218,6 +218,9 @@ function serverStatus(): MailboxServerOperations['ping']['result'] {
     messagePath: databasePath,
     databasePath,
     storageKind: 'sqlite',
+    supportsMessageTotals: true,
+    supportsProcessing: true,
+    ...(mailbox ? { messageRevision: mailbox.messageRevision() } : {}),
   };
 }
 

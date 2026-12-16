@@ -57,6 +57,23 @@ describe('Skill Companion signals', () => {
     expect(evidenceSignature(ranked)).toBe('cloudflare:cloudflare,workers,wrangler');
   });
 
+  it.each([
+    'Use Angular. Do not change Docker.',
+    'Do not change Docker; use Angular.',
+    "Use Angular, but don't modify Docker.",
+    'Use Angular without Docker.',
+    'Never deploy Docker. Use Angular.',
+    'Use Angular instead of Docker.',
+    'Use Angular, not Docker.',
+    'No Docker changes. Check Angular.',
+    'Without changing Docker, implement Angular components.',
+    'Out of scope:\n- Docker changes\n\nWork:\nImplement Angular components.',
+  ])('does not boost prohibited work in %s', (request) => {
+    const terms = workTerms([request], []);
+    expect(terms.has('angular')).toBe(true);
+    expect(terms.has('docker')).toBe(false);
+  });
+
   it('reads ecosystem terms from extensions and ignores filler words', () => {
     const terms = workTerms(['Please make the new one'], ['src/settings/Panel.tsx']);
     expect([...terms.values()]).toEqual(['settings', 'panel', 'tsx', 'react', 'component']);

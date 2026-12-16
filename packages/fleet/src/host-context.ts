@@ -111,8 +111,8 @@ export async function resolveHostSubagentSkillResolution(
   // the leader may know a method fits from context no ranking can see. They
   // join the pool rather than replace it; an empty explicit list (companions)
   // still means none.
-  const requested = subCfg.requestedSkills?.filter((name) => name.trim()) ?? [];
-  if (requested.length > 0 && explicitSkills?.length !== 0) {
+  const requested = new Set(subCfg.requestedSkills?.map((name) => name.trim()).filter(Boolean));
+  if (requested.size > 0 && explicitSkills?.length !== 0) {
     ranked = [...new Set([...requested, ...ranked])];
   }
 
@@ -147,12 +147,12 @@ export async function resolveHostSubagentSkillResolution(
     }
   };
 
-  // Walk the ranking until the eager slots are full. Everything examined on
-  // the way that could not load is reported, so the omission is never silent.
+  // Inspect every leader request (including the fourth allowed by both tools).
+  // Only backfill from the automatic pool up to the normal eager limit.
   const loadable: { name: string; skill: LoadableSkill }[] = [];
   const examined = new Set<string>();
   for (const skillName of ranked) {
-    if (loadable.length >= EAGER_SKILL_LIMIT) break;
+    if (loadable.length >= EAGER_SKILL_LIMIT && !requested.has(skillName)) break;
     examined.add(skillName);
     const outcome = await inspect(skillName);
     if ('reason' in outcome) dropped[skillName] = outcome.reason;

@@ -152,6 +152,7 @@ export async function handleApiMailboxSend(
   }
 
   let mbody: {
+    idempotencyKey?: string;
     sessionId?: string;
     projectId?: string;
     type?: string;
@@ -171,6 +172,11 @@ export async function handleApiMailboxSend(
     mbody = parsed as typeof mbody;
   } catch (error) {
     writeInvalidBody(res, error);
+    return;
+  }
+  if (mbody.idempotencyKey !== undefined && typeof mbody.idempotencyKey !== 'string') {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'idempotencyKey must be a string' }));
     return;
   }
   if (typeof mbody.type !== 'string' || typeof mbody.body !== 'string') {
@@ -276,6 +282,7 @@ export async function handleApiMailboxSend(
         ? mbody.sessionId
         : undefined;
     const sent = await mailbox.send({
+      ...(mbody.idempotencyKey !== undefined ? { idempotencyKey: mbody.idempotencyKey } : {}),
       from,
       to: deliveryTo,
       type: mailboxType,
@@ -288,7 +295,9 @@ export async function handleApiMailboxSend(
     res.writeHead(202, { 'Content-Type': 'application/json' });
     res.end(
       JSON.stringify({
-        delivered: true,
+        status: 'accepted',
+        deliveryState: 'pending',
+        delivered: true, // Legacy field: owner accepted the write, not proof of agent processing.
         messageId: sent?.id,
         to: sent?.to ?? deliveryTo,
         type: mailboxType,
@@ -296,6 +305,16 @@ export async function handleApiMailboxSend(
       }),
     );
   } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.name === 'MailboxIdempotencyConflict' || err.name === 'InvalidMailboxIdempotencyKey')
+    ) {
+      res.writeHead(err.name === 'MailboxIdempotencyConflict' ? 409 : 400, {
+        'Content-Type': 'application/json',
+      });
+      res.end(JSON.stringify({ error: err.name }));
+      return;
+    }
     res.writeHead(500, { 'Content-Type': 'application/json' });
     // WS-066: `String(err)` here forwarded the raw throw — absolute paths and
     // whatever the mailbox layer quoted back — to the browser, while the

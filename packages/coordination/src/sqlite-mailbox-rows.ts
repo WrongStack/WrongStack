@@ -32,6 +32,7 @@ export interface ReceiptRow {
   message_id: string;
   actor_id: string;
   read_at: string | null;
+  processed_at: string | null;
   completed_at: string | null;
   completed_by: string | null;
   outcome: string | null;
@@ -156,8 +157,8 @@ export function materializeMessageRows(
     400,
   )) {
     const receiptSql = `
-        SELECT message_id, actor_id, read_at, completed_at, completed_by, outcome
-        FROM message_receipts
+        SELECT message_id, actor_id, read_at, completed_at, completed_by, outcome, processed_at
+        FROM message_receipts LEFT JOIN mailbox_processing USING(message_id, actor_id)
         WHERE message_id IN (${ids.map(() => '?').join(', ')})
       `;
     receiptRows.push(...(db.prepare(receiptSql).all(...ids) as unknown as ReceiptRow[]));
@@ -169,6 +170,7 @@ export function materializeMessageRows(
     states[row.actor_id] = {
       actorId: row.actor_id,
       ...(row.read_at !== null ? { readAt: row.read_at } : {}),
+      ...(row.processed_at !== null ? { processedAt: row.processed_at } : {}),
       ...(row.completed_at !== null ? { completedAt: row.completed_at } : {}),
       ...(row.completed_by !== null ? { completedBy: row.completed_by } : {}),
       ...(row.outcome !== null ? { outcome: row.outcome } : {}),

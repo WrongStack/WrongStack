@@ -72,6 +72,12 @@ const BASE_SCHEMA: Record<string, unknown> = {
     body: { type: 'string' },
     priority: { type: 'string', enum: ['low', 'normal', 'high'] },
     audience: { type: 'string', enum: ['all', 'leaders'] },
+    idempotencyKey: {
+      type: 'string',
+      minLength: 1,
+      maxLength: 128,
+      description: 'Reuse for retries of one send only; changed content conflicts.',
+    },
     replyTo: { type: 'string' },
     messageId: { type: 'string' },
     messageIds: {
@@ -455,6 +461,9 @@ async function executeManage(
             : {}),
           ...(optionalString(args, 'replyTo') !== undefined
             ? { replyTo: optionalString(args, 'replyTo') }
+            : {}),
+          ...(args['idempotencyKey'] !== undefined
+            ? { idempotencyKey: requiredString(args, 'idempotencyKey', false) }
             : {}),
           ...(sendTtlMs(args) !== undefined ? { ttlMs: sendTtlMs(args) } : {}),
         }),

@@ -29,7 +29,11 @@ import type {
  * agent-loop type graph (the architecture gate fails on new type cycles).
  */
 export interface AgentCoordinationPort<A = unknown> {
-  attachMailboxChecker(a: A): () => Promise<MailboxMessage[]>;
+  attachMailboxChecker(
+    a: A,
+  ): (
+    capture?: import('@wrongstack/contracts/types/mailbox').CaptureMailboxProcessing,
+  ) => Promise<MailboxMessage[]>;
   attachSessionNotes(a: A): void;
   attachFleetPulse(
     a: A,

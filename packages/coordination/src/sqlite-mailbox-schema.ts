@@ -78,6 +78,19 @@ export function initializeSchema(ctx: SchemaContext): void {
         outcome TEXT,
         PRIMARY KEY (message_id, actor_id)
       );
+      CREATE TABLE IF NOT EXISTS mailbox_send_keys (
+        sender TEXT NOT NULL,
+        key TEXT NOT NULL,
+        fingerprint TEXT NOT NULL,
+        message_id TEXT NOT NULL UNIQUE REFERENCES messages(id) ON DELETE CASCADE,
+        PRIMARY KEY(sender, key)
+      );
+      CREATE TABLE IF NOT EXISTS mailbox_processing (
+        message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+        actor_id TEXT NOT NULL,
+        processed_at TEXT NOT NULL,
+        PRIMARY KEY(message_id, actor_id)
+      );
       CREATE TABLE IF NOT EXISTS agents (
         agent_id TEXT PRIMARY KEY,
         session_id TEXT NOT NULL,
@@ -143,6 +156,15 @@ export function initializeSchema(ctx: SchemaContext): void {
       String(SQLITE_MAILBOX_SCHEMA_VERSION),
       'schema_version',
     );
+  }
+  // Advance inside the mutation transaction, including cascades and retention.
+  // Revisions are watermarks, not contiguous event sequence numbers.
+  db.exec("INSERT OR IGNORE INTO mailbox_meta(key,value) VALUES ('message_revision','0')");
+  for (const table of ['messages', 'message_receipts', 'mailbox_processing']) {
+    for (const action of ['INSERT', 'UPDATE', 'DELETE']) {
+      db.exec(`CREATE TRIGGER IF NOT EXISTS rev_${table}_${action} AFTER ${action} ON ${table}
+        BEGIN UPDATE mailbox_meta SET value=CAST(value AS INTEGER)+1 WHERE key='message_revision'; END;`);
+    }
   }
   migrateLegacyCredentials(ctx);
 }

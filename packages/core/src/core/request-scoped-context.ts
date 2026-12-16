@@ -87,6 +87,15 @@ export function stageDeferredToolSchema(
 }
 
 /** Drop the blocks once a response evaluated them (or the run ends). */
+export function removeRequestScopedBlock(ctx: object, block: TextBlock): void {
+  const entries = scoped.get(ctx);
+  if (entries)
+    scoped.set(
+      ctx,
+      entries.filter((entry) => entry.block !== block),
+    );
+}
+
 export function clearRequestScopedBlocks(ctx: object): void {
   scoped.delete(ctx);
   deferred.delete(ctx);

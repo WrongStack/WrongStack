@@ -24,6 +24,7 @@ export type HqMailboxEventAction =
 
 export interface MailboxHqPublisherPort {
   connect(): void;
+  onConnected?(listener: () => void): () => void;
   close(): void;
   publishMailboxSnapshot(
     mailbox: Pick<Mailbox, 'query' | 'getAgentStatuses'>,
@@ -32,6 +33,7 @@ export interface MailboxHqPublisherPort {
   publishMailboxEvent(input: {
     mailboxId: string;
     action: HqMailboxEventAction;
+    revision?: number;
     message?: MailboxMessage;
     agent?: MailboxAgentStatus;
     summary?: string;

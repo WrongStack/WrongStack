@@ -210,6 +210,12 @@ export function makeMailboxTool(opts: MailboxToolOptions = {}): Tool {
           enum: ['all', 'leaders'],
           description: 'Delivery audience. "leaders" prevents subagent consumption.',
         },
+        idempotencyKey: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 128,
+          description: 'Reuse for retries of one send only; changed content conflicts.',
+        },
         replyTo: { type: 'string', description: 'Reply to a specific message id.' },
         messageId: {
           type: 'string',
@@ -340,7 +346,14 @@ async function executeCheck(
     `@session:${sessionId}`,
   ];
   const batches = await queryMailboxTargets(targets, (to) =>
-    mb.query({ to, unreadBy: agentId, readerRole: role, limit, minPriority: 'low' }),
+    mb.query({
+      to,
+      unreadBy: agentId,
+      readerRole: role,
+      currentSessionId: sessionId,
+      limit,
+      minPriority: 'low',
+    }),
   );
   const seen = new Set<string>();
   const candidates = batches.flat().filter((m) => {
@@ -433,7 +446,10 @@ async function executeSend(
   const typeResult = resolveSendTypeSafe(tp as MailboxMessageType, delivery.to);
   if (!typeResult.ok) return invalid('type', `"type" is invalid: ${typeResult.error}`);
 
+  if (i.idempotencyKey !== undefined && typeof i.idempotencyKey !== 'string')
+    return invalid('idempotencyKey', 'idempotencyKey must be a string');
   const msg = await mb.send({
+    ...(i.idempotencyKey !== undefined ? { idempotencyKey: i.idempotencyKey } : {}),
     from: identity.callerId,
     to: delivery.to,
     type: typeResult.type,
@@ -509,6 +525,7 @@ async function executeQuery(
     minPriority: i.minPriority as 'low' | 'normal' | 'high' | undefined,
     since: i.since as string | undefined,
     sessionId: i.sessionId as string | undefined,
+    currentSessionId: sessionId,
     limit,
   });
   const visible: MailboxMessage[] = [];
@@ -587,7 +604,7 @@ async function executeUnread(
     `@session:${sessionId}`,
   ];
   const batches = await queryMailboxTargets(targets, (to) =>
-    mb.query({ to, unreadBy: agentId, readerRole: role, limit: 200 }),
+    mb.query({ to, unreadBy: agentId, readerRole: role, currentSessionId: sessionId, limit: 200 }),
   );
   // Session-affinity filter: every read path that touches cross-session
   // mail must wire the same filter — check (line 284) and query (line 412)

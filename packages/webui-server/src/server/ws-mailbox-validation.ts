@@ -122,6 +122,7 @@ export function validateMailboxActionPayload(
 const MAILBOX_SEND_TYPES: ReadonlySet<string> = new Set(MAILBOX_SENDABLE_MESSAGE_TYPES);
 
 export interface MailboxSendPayload {
+  idempotencyKey?: string;
   requestId: string;
   from?: string | undefined;
   to: string;
@@ -230,6 +231,9 @@ export function validateMailboxSendPayload(
       message: `mailbox.send payload.type is invalid: ${sendTypeCheck.error}`,
     };
   }
+  const idempotencyKey = payload['idempotencyKey'];
+  if (idempotencyKey !== undefined && typeof idempotencyKey !== 'string')
+    return { ok: false, message: 'mailbox.send idempotencyKey must be a string' };
   if (rawSubject.trim().length > MAILBOX_MAX_SUBJECT_LENGTH) {
     return {
       ok: false,
@@ -254,6 +258,7 @@ export function validateMailboxSendPayload(
       subject: rawSubject.trim(),
       body: rawBody.trim(),
       priority: rawPriority,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
       ...(trimmedReplyTo.length > 0 ? { replyTo: trimmedReplyTo } : {}),
       ...(senderSessionId !== undefined ? { sessionId: senderSessionId } : {}),
     },

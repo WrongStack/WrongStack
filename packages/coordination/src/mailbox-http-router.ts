@@ -206,8 +206,14 @@ export function createMailboxHttpRouter(options: MailboxHttpRouterOptions): Mail
         );
       } catch (error) {
         const code =
-          error instanceof MailboxHttpValidationError ? 'VALIDATION_ERROR' : 'INTERNAL_ERROR';
-        const status = code === 'VALIDATION_ERROR' ? 400 : 500;
+          error instanceof Error && error.name === 'MailboxIdempotencyConflict'
+            ? 'IDEMPOTENCY_CONFLICT'
+            : error instanceof MailboxHttpValidationError ||
+                (error instanceof Error && error.name === 'InvalidMailboxIdempotencyKey')
+              ? 'VALIDATION_ERROR'
+              : 'INTERNAL_ERROR';
+        const status =
+          code === 'VALIDATION_ERROR' ? 400 : code === 'IDEMPOTENCY_CONFLICT' ? 409 : 500;
         writeJson(response, status, {
           error: {
             code,

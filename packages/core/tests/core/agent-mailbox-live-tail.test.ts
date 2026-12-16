@@ -19,6 +19,10 @@ import type { Capabilities } from '@wrongstack/contracts/types/provider';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Agent, createDefaultPipelines } from '../../src/core/agent.js';
 import {
+  AGENT_COORDINATION,
+  type AgentCoordinationPort,
+} from '../../src/core/agent-coordination.js';
+import {
   pendingUserBtwInstructions,
   setBtwNote,
   setUserBtwInstruction,
@@ -56,7 +60,10 @@ class AutomaticCacheProvider extends MockProvider {
 
 const MAIL = '[MAILBOX BTW] fleet@explore: indexing finished, 0 errors';
 
-async function buildAgent(provider: MockProvider): Promise<{ agent: Agent; tmp: string }> {
+async function buildAgent(
+  provider: MockProvider,
+  coordination?: AgentCoordinationPort,
+): Promise<{ agent: Agent; tmp: string }> {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-mail-tail-'));
   const container = new Container();
   container.bind(TOKENS.Logger, () => new DefaultLogger({ level: 'error', stderr: false }));
@@ -93,6 +100,7 @@ async function buildAgent(provider: MockProvider): Promise<{ agent: Agent; tmp: 
     perIterationOutputCapBytes: 100_000,
     tracer: undefined,
   });
+  if (coordination) container.bind(AGENT_COORDINATION, () => coordination);
   const agent = new Agent({
     container,
     tools,
@@ -112,6 +120,52 @@ describe('mailbox mail rides the live-context tail', () => {
     for (const dir of tmpDirs)
       await removeProjectFixtureDirectory(dir, { maxRetries: 5, retryDelay: 100 });
     tmpDirs = [];
+  });
+
+  it('commits only after a successful provider evaluation and retries a failed turn', async () => {
+    const provider = new MockProvider([{ content: [{ type: 'text', text: 'ok' }] }]);
+    let processed = 0;
+    const { agent, tmp } = await buildAgent(provider, {
+      attachSessionNotes: () => {},
+      attachFleetPulse: () => async () => null,
+      drainLeaderDeliveries: async () => 0,
+      attachMailboxChecker: () => async (capture) => {
+        capture?.(async () => {
+          processed++;
+        });
+        return [
+          {
+            id: 'test-id',
+            from: 'sender',
+            to: 'leader',
+            type: 'ask',
+            timestamp: new Date().toISOString(),
+            priority: 'normal',
+            subject: 'test',
+            body: 'recoverable mail',
+            readBy: {},
+            completed: false,
+          },
+        ];
+      },
+    });
+    tmpDirs.push(tmp);
+    const complete = provider.complete.bind(provider);
+    provider.complete = async () => {
+      throw new Error('test evaluation failed');
+    };
+    try {
+      expect((await agent.run('first')).status).toBe('failed');
+      expect(processed).toBe(0);
+      provider.complete = complete;
+      expect((await agent.run('retry')).status).toBe('done');
+      expect(JSON.stringify(provider.receivedRequests.at(-1)?.messages)).toContain(
+        'recoverable mail',
+      );
+      expect(processed).toBe(1);
+    } finally {
+      await agent.ctx.session.close();
+    }
   });
 
   it('reads a human BTW after a tool call as an instruction, not peer FYI', async () => {

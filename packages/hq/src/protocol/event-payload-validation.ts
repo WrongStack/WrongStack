@@ -8,6 +8,7 @@ import {
   isHqMailboxSnapshotPayload,
   isHqMcpServerHealth,
   isHqSessionSnapshotPayload,
+  validMailboxOrdering,
 } from './event-payload-snapshot-guards.js';
 import type { HqFleetEventPayload, HqWorktreeEventPayload } from './fleet.js';
 import { type HqGovernanceSnapshotPayload, isHqGovernanceSnapshotPayload } from './governance.js';
@@ -108,7 +109,7 @@ const HQ_MAILBOX_EVENT_ACTIONS = new Set<string>([
 function isHqMailboxEventPayload(x: unknown): x is HqMailboxEventPayload {
   if (typeof x !== 'object' || x === null) return false;
   const v = x as Record<string, unknown>;
-  if (typeof v.mailboxId !== 'string') return false;
+  if (typeof v.mailboxId !== 'string' || !validMailboxOrdering(v)) return false;
   if (typeof v.action !== 'string' || !HQ_MAILBOX_EVENT_ACTIONS.has(v.action)) return false;
   // `message` and `agent` are optional but, when present, must satisfy
   // their respective shape guard so a downstream consumer can rely on

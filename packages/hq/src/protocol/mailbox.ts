@@ -42,6 +42,8 @@ export interface HqMailboxMessageSummary {
   replyTo?: string;
   senderSessionId?: string;
   completed: boolean;
+  /** Explicit false distinguishes restore from legacy publishers. */
+  deleted?: boolean;
   completedBy?: string;
   completedAt?: string;
   unreadCount?: number;
@@ -74,6 +76,10 @@ export interface HqMailboxAgentSummary {
 }
 
 export interface HqMailboxSnapshotPayload {
+  /** Owner message/receipt watermark, not the publisher envelope sequence. */
+  revision?: number;
+  machineId?: string;
+  observedAt?: string;
   mailboxId: string;
   scope: 'project' | 'global';
   messages: readonly HqMailboxMessageSummary[];
@@ -88,6 +94,8 @@ export interface HqMailboxSnapshotPayload {
 }
 
 export interface HqMailboxEventPayload {
+  revision?: number;
+  machineId?: string;
   mailboxId: string;
   action: HqMailboxEventAction;
   message?: HqMailboxMessageSummary;
@@ -96,6 +104,8 @@ export interface HqMailboxEventPayload {
 }
 
 export interface HqMailboxSummary {
+  revision?: number;
+  machineId?: string;
   mailboxId: string;
   projectId: string;
   scope: 'project' | 'global';

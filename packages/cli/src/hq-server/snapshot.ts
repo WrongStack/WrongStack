@@ -145,6 +145,8 @@ export function reapStaleClientState(
 
 // ── buildSnapshot ──────────────────────────────────────────────────────────
 
+import { latestMailboxReports } from './mailbox-projection.js';
+
 export function buildSnapshot(
   clients: Map<WebSocket, ConnectedClient>,
   options?: {
@@ -173,7 +175,21 @@ export function buildSnapshot(
   // mailbox publisher + a telemetry publisher) sharing the same clientId.
   const clientRecordById = new Map<string, HqClientRecord>();
   const projectMap = new Map<string, HqProjectRecord>();
-  const mailboxSummaries: HqMailboxSummary[] = [];
+  const mailboxSummaries: HqMailboxSummary[] = latestMailboxReports(clients.values()).map(
+    ({ snapshot, projectId, machineId, lastActivityAt }) => ({
+      mailboxId: snapshot.mailboxId,
+      ...(snapshot.revision !== undefined ? { revision: snapshot.revision } : {}),
+      projectId,
+      machineId,
+      scope: snapshot.scope,
+      messageCount: snapshot.totals.messages,
+      unreadCount: snapshot.totals.unread,
+      incompleteCount: snapshot.totals.incomplete,
+      highPriorityCount: snapshot.totals.highPriority,
+      onlineAgentCount: snapshot.totals.onlineAgents,
+      lastActivityAt,
+    }),
+  );
   // Live sessions, deduped by sessionId across sockets (latest wins).
   const sessionById = new Map<string, HqSessionSnapshotPayload>();
   // Fleet snapshots, deduped by runId across sockets (latest wins).
@@ -254,20 +270,6 @@ export function buildSnapshot(
         ...tracked.payload,
         clientId: client.clientId,
         ...(clientVersion !== undefined ? { clientVersion } : {}),
-      });
-    }
-
-    for (const snapshot of client.mailboxes.values()) {
-      mailboxSummaries.push({
-        mailboxId: snapshot.mailboxId,
-        projectId: client.projectId,
-        scope: snapshot.scope,
-        messageCount: snapshot.totals.messages,
-        unreadCount: snapshot.totals.unread,
-        incompleteCount: snapshot.totals.incomplete,
-        highPriorityCount: snapshot.totals.highPriority,
-        onlineAgentCount: snapshot.totals.onlineAgents,
-        lastActivityAt: now,
       });
     }
 

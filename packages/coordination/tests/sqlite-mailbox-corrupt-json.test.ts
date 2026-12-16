@@ -17,6 +17,7 @@ describe('SQLite mailbox corrupt JSON row resilience (F390, F391)', () => {
       'CREATE TABLE message_receipts (message_id TEXT, actor_id TEXT, read_at TEXT, completed_at TEXT, completed_by TEXT, outcome TEXT)',
     );
 
+    db.exec('CREATE TABLE mailbox_processing (message_id TEXT, actor_id TEXT, processed_at TEXT)');
     const res = materializeMessageRows(db, [
       {
         id: 'm1',

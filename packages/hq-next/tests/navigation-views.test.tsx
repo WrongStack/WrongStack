@@ -241,10 +241,10 @@ function mailEvent(
     scope: 'project',
     ...overrides,
   };
-  return event(`event-${message.mailId}-${action}`, {
-    type: 'mailbox.event',
+  return {
+    ...event(`event-${message.mailId}-${action}`, { type: 'mailbox.event' }),
     payload: { mailboxId: 'project-1:mailbox', action, message },
-  });
+  };
 }
 
 describe('Mailbox', () => {
@@ -252,7 +252,83 @@ describe('Mailbox', () => {
     useHqStore.setState({ snapshot: mailboxSnapshot() });
   });
 
-  it('marks a message read, completes it, and reopens it using the original project route', async () => {
+  it('hydrates a revisioned page on reconnect without event history and rejects a delayed send', async () => {
+    const meta = {
+      projectId: 'project-1',
+      machineId: 'A',
+      mailboxId: 'project-1:mailbox',
+      revision: 4,
+      scope: 'project' as const,
+      messageCount: 1,
+      unreadCount: 0,
+      incompleteCount: 0,
+      highPriorityCount: 0,
+      onlineAgentCount: 0,
+      lastActivityAt: T0,
+    };
+    navigation.params = new URLSearchParams('mail=mail-review');
+    const mail = mailEvent();
+    const payload = {
+      ...meta,
+      agents: [],
+      messages: [{ ...mail.payload.message, completed: true, readCount: 1 }],
+      totals: { messages: 1, unread: 0, incomplete: 0, highPriority: 0, onlineAgents: 0 },
+    };
+    let unavailable = true;
+    fetchHq.mockImplementation(async (path) =>
+      path === '/api/projects/project-1'
+        ? unavailable
+          ? new Response(null, { status: 503 })
+          : Response.json({ mailboxes: [payload] })
+        : Response.json({ events: [] }),
+    );
+    useHqStore.setState({
+      snapshot: { ...mailboxSnapshot(), mailboxes: [meta] },
+      events: [],
+      connected: false,
+    });
+    render(<MailboxView />);
+    expect(await screen.findByText('Mailbox details unavailable')).toBeVisible();
+    unavailable = false;
+    act(() => useHqStore.setState({ connected: true }));
+    const article = within(await screen.findByRole('article', { name: 'Review checklist' }));
+    expect(article.getByRole('button', { name: 'Reopen' })).toBeVisible();
+    act(() =>
+      useHqStore
+        .getState()
+        .applyEvent({ ...mail, payload: { ...mail.payload, machineId: 'A', revision: 2 } }),
+    );
+    expect(article.getByRole('button', { name: 'Reopen' })).toBeVisible();
+    const reopened = mailEvent({ readCount: 1 }, 'message.updated');
+    act(() =>
+      useHqStore.getState().applyEvent({
+        ...reopened,
+        seq: 5,
+        payload: { ...reopened.payload, machineId: 'A', revision: 5 },
+      }),
+    );
+    expect(article.getByRole('button', { name: 'Acknowledge for me' })).toBeVisible();
+    const empty = {
+      ...payload,
+      revision: 6,
+      messages: [],
+      totals: { ...payload.totals, messages: 0 },
+    };
+    act(() =>
+      useHqStore
+        .getState()
+        .applyEvent(event('cleared', { type: 'mailbox.snapshot', seq: 7, payload: empty })),
+    );
+    expect(screen.queryByRole('article')).toBeNull();
+    act(() =>
+      useHqStore
+        .getState()
+        .applyEvent(event('stale', { type: 'mailbox.snapshot', seq: 8, payload })),
+    );
+    expect(screen.queryByRole('article')).toBeNull();
+  });
+
+  it('marks a message read, acknowledges it, and reopens it using the original project route', async () => {
     navigation.params = new URLSearchParams('mail=mail-review');
     const route = '/api/mailbox/messages/mail-review/action';
     const summary: Partial<HqMailboxMessageSummary> = {
@@ -286,8 +362,12 @@ describe('Mailbox', () => {
     );
     expect(article.queryByRole('button', { name: 'Mark read' })).toBeNull();
     expect(article.getByText(/^read · waiting/)).toBeVisible();
-    fireEvent.click(article.getByRole('button', { name: 'Mark done' }));
-    expect(await article.findByText('Marked as done.')).toBeVisible();
+    fireEvent.click(article.getByRole('button', { name: 'Acknowledge for me' }));
+    expect(
+      await article.findByText(
+        'Your acknowledgement was recorded. Recipient completion is separate.',
+      ),
+    ).toBeVisible();
     act(() =>
       useHqStore.getState().applyEvent(
         mailEvent(
@@ -311,7 +391,7 @@ describe('Mailbox', () => {
     act(() =>
       useHqStore.getState().applyEvent(mailEvent({ ...summary, readCount: 0 }, 'message.updated')),
     );
-    expect(article.getByRole('button', { name: 'Mark done' })).toBeEnabled();
+    expect(article.getByRole('button', { name: 'Acknowledge for me' })).toBeEnabled();
     expect(article.queryByRole('heading', { name: 'Outcome' })).toBeNull();
     expect(
       fetchHq.mock.calls
@@ -440,14 +520,19 @@ describe('Mailbox', () => {
     expect(message).toHaveValue('Release notes reviewed.');
     fireEvent.click(send);
 
-    expect(await reply.findByRole('status')).toHaveTextContent('Delivered to reviewer.');
+    expect(await reply.findByRole('status')).toHaveTextContent(
+      'Accepted by the mailbox for reviewer. Recipient processing is pending.',
+    );
     expect(message).toHaveValue('');
+    const { idempotencyKey } = JSON.parse(String(fetchHq.mock.calls[1]?.[1]?.body));
+    expect(idempotencyKey).toMatch(/^\d+(?:-\d+){3}$/);
     expect(fetchHq.mock.calls.slice(1)).toEqual(
       Array.from({ length: 2 }, () => [
         '/api/mailbox-send',
         expect.objectContaining({
           method: 'POST',
           body: JSON.stringify({
+            idempotencyKey,
             projectId: 'project-1',
             type: 'result',
             to: 'reviewer',

@@ -87,6 +87,9 @@ export class RemoteMailbox implements Mailbox {
   private readonly eventEmitter?: MailboxEventEmitter | undefined;
   private readonly unsubscribeEvent: () => void;
   private readonly unsubscribeMailboxEvent: () => void;
+  private unsubscribeHq: (() => void) | undefined;
+  private boundPublisher: MailboxHqPublisherPort | undefined;
+  private readonly unsubscribeOwner?: (() => void) | undefined;
   private cacheEviction: (() => void) | undefined;
   private closed = false;
   /** Pending coalesced HQ snapshot; see {@link scheduleHqSnapshot}. */
@@ -150,7 +153,15 @@ export class RemoteMailbox implements Mailbox {
       this.sharedConnectionKey = this.projectDir;
       this.ownsConnection = false;
     }
+    const refresh = () => this.scheduleHqSnapshot(`${path.basename(this.projectDir)}:mailbox`);
+    if (this.hqPublisherRef) {
+      this.unsubscribeOwner = this.connection.onStateChange((state) => {
+        if (state.connected) refresh();
+      });
+      if (this.connection.getState().connected) refresh();
+    }
     this.unsubscribeEvent = this.connection.onEvent((event, payload) => {
+      if (event === 'mailbox.messages_pruned' && this.hqPublisher) refresh();
       this.events?.emitCustom(event, payload);
       this.publishHqRegistryEvent(event, payload);
     });
@@ -188,14 +199,37 @@ export class RemoteMailbox implements Mailbox {
     return this.connection.status();
   }
 
-  send(input: MailboxSendInput): Promise<MailboxMessage> {
+  private async requireDeliverySupport(): Promise<void> {
+    if (!(await this.status()).supportsProcessing)
+      throw new Error('Mailbox owner upgrade required for reliable delivery');
+  }
+
+  async recordProcessing(
+    input: import('@wrongstack/contracts/types/mailbox').MailboxProcessingInput,
+  ): Promise<void> {
+    await this.requireDeliverySupport();
+    return this.connection.call('recordProcessing', { input });
+  }
+
+  async send(input: MailboxSendInput): Promise<MailboxMessage> {
+    if (input.idempotencyKey !== undefined) await this.requireDeliverySupport();
     return this.connection.call('send', { input });
   }
 
-  sendRuntimeControl(
+  async sendRuntimeControl(
     input: Omit<MailboxSendInput, 'type'> & { type?: 'control' },
   ): Promise<MailboxMessage> {
+    if (input.idempotencyKey !== undefined) await this.requireDeliverySupport();
     return this.connection.call('sendRuntimeControl', { input });
+  }
+
+  async messageRevision() {
+    return (await this.status()).messageRevision;
+  }
+
+  async messageTotals() {
+    if (!(await this.status()).supportsMessageTotals) return undefined;
+    return this.connection.call('messageTotals', {});
   }
 
   query(query: MailboxQuery): Promise<MailboxMessage[]> {
@@ -337,6 +371,9 @@ export class RemoteMailbox implements Mailbox {
     this.cacheEviction = undefined;
     this.unsubscribeEvent();
     this.unsubscribeMailboxEvent();
+    this.unsubscribeHq?.();
+    this.boundPublisher = undefined;
+    this.unsubscribeOwner?.();
     if (this.ownsConnection) {
       this.connection.close();
       return;
@@ -380,7 +417,22 @@ export class RemoteMailbox implements Mailbox {
   }
 
   private get hqPublisher(): MailboxHqPublisherPort | undefined {
-    return typeof this.hqPublisherRef === 'function' ? this.hqPublisherRef() : this.hqPublisherRef;
+    const publisher =
+      typeof this.hqPublisherRef === 'function' ? this.hqPublisherRef() : this.hqPublisherRef;
+    if (!this.closed && publisher !== this.boundPublisher) {
+      this.unsubscribeHq?.();
+      this.boundPublisher = publisher;
+      this.unsubscribeHq = publisher?.onConnected?.(() => {
+        if (this.closed) return;
+        // A replay contains the last cached page, not necessarily today's
+        // owner state. Expedite one refresh, preserving the single-flight gate.
+        if (this.hqSnapshotTimer !== undefined) clearTimeout(this.hqSnapshotTimer);
+        this.hqSnapshotTimer = undefined;
+        this.hqSnapshotLastAt = 0;
+        this.scheduleHqSnapshot(`${path.basename(this.projectDir)}:mailbox`);
+      });
+    }
+    return publisher;
   }
 
   /**
@@ -409,7 +461,9 @@ export class RemoteMailbox implements Mailbox {
         try {
           await publisher.publishMailboxSnapshot(this, { mailboxId: pendingMailboxId });
         } catch {
-          // HQ telemetry remains best-effort.
+          // Retry a torn read on the next throttled tick, not in a tight loop.
+          if (!this.closed && this.hqPublisher)
+            this.hqSnapshotPendingMailboxId ??= pendingMailboxId;
         } finally {
           this.hqSnapshotInFlight = undefined;
           const nextMailboxId = this.hqSnapshotPendingMailboxId;
@@ -456,15 +510,16 @@ export class RemoteMailbox implements Mailbox {
         publisher.publishMailboxEvent({
           mailboxId,
           action,
+          ...(event.revision !== undefined ? { revision: event.revision } : {}),
           ...(message ? { message } : {}),
           timestamp: event.timestamp,
         });
-        this.scheduleHqSnapshot(mailboxId);
       })
       .catch(() => {
-        // HQ telemetry remains best-effort.
+        // Failed event lookups are repaired by the snapshot below.
       })
       .finally(() => {
+        this.scheduleHqSnapshot(mailboxId);
         this.hqEventInFlight = undefined;
         this.drainHqEvents();
       });

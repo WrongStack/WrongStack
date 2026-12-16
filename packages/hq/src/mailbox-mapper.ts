@@ -111,6 +111,7 @@ export function mapMailboxMessageToHqSummary(
     ...(message.replyTo !== undefined ? { replyTo: message.replyTo } : {}),
     ...(message.senderSessionId !== undefined ? { senderSessionId: message.senderSessionId } : {}),
     completed: message.completed,
+    deleted: message.deletedAt !== undefined,
     ...(message.completedBy !== undefined ? { completedBy: message.completedBy } : {}),
     ...(message.completedAt !== undefined ? { completedAt: message.completedAt } : {}),
     readCount: readCount(message),
@@ -162,6 +163,7 @@ export function createMailboxSnapshotPayload(
 
   return {
     mailboxId: options.mailboxId,
+    observedAt: new Date().toISOString(),
     scope: options.scope ?? 'project',
     messages: summaries,
     agents: agentSummaries,
@@ -176,7 +178,7 @@ export function createMailboxSnapshotPayload(
 }
 
 export async function createMailboxSnapshotPayloadFromMailbox(
-  mailbox: Pick<Mailbox, 'query' | 'getAgentStatuses'>,
+  mailbox: Pick<Mailbox, 'query' | 'getAgentStatuses' | 'messageTotals' | 'messageRevision'>,
   options: HqMailboxSnapshotOptions,
 ): Promise<HqMailboxSnapshotPayload> {
   const limit =
@@ -185,14 +187,25 @@ export async function createMailboxSnapshotPayloadFromMailbox(
       : Number.isFinite(options.limit)
         ? Math.max(0, Math.floor(options.limit))
         : 0;
-  const [messages, agents] = await Promise.all([
-    mailbox.query({ limit }),
-    mailbox.getAgentStatuses(),
-  ]);
-  return createMailboxSnapshotPayload(messages, agents, options);
+  // Page and totals are separate IPC calls. Never stamp a mixed read with a
+  // newer watermark: that would suppress deltas for changes the page missed.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const revision = await mailbox.messageRevision?.();
+    const [messages, agents, totals] = await Promise.all([
+      mailbox.query(revision === undefined ? { limit } : { limit, includeDeleted: true }),
+      mailbox.getAgentStatuses(),
+      mailbox.messageTotals?.(),
+    ]);
+    if (revision !== undefined && revision !== (await mailbox.messageRevision?.())) continue;
+    const snapshot = createMailboxSnapshotPayload(messages, agents, options);
+    if (revision !== undefined) snapshot.revision = revision;
+    return totals ? { ...snapshot, totals: { ...snapshot.totals, ...totals } } : snapshot;
+  }
+  throw new Error('Mailbox changed while reading HQ snapshot');
 }
 
 export function createMailboxEventPayload(input: {
+  revision?: number;
   mailboxId: string;
   action: HqMailboxEventAction;
   message?: MailboxMessage;
@@ -209,6 +222,7 @@ export function createMailboxEventPayload(input: {
   return {
     mailboxId: input.mailboxId,
     action: input.action,
+    ...(input.revision !== undefined ? { revision: input.revision } : {}),
     ...(input.message !== undefined
       ? { message: mapMailboxMessageToHqSummary(input.message, summaryOptions) }
       : {}),

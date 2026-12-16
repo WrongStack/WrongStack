@@ -4,13 +4,9 @@
  *
  * @module hq-server/project-detail
  */
-import type {
-  HqClientCapability,
-  HqClientRecord,
-  HqMailboxSnapshotPayload,
-  HqProjectRecord,
-} from '@wrongstack/hq';
+import type { HqClientCapability, HqClientRecord, HqProjectRecord } from '@wrongstack/hq';
 import type { WebSocket } from '../ws-runtime.js';
+import { latestMailboxReports } from './mailbox-projection.js';
 import type { ConnectedClient, ProjectDetail } from './types.js';
 
 export function buildProjectDetail(
@@ -38,14 +34,13 @@ export function buildProjectDetail(
     capabilities: c.capabilities as readonly HqClientCapability[],
   }));
 
-  const mailboxPayloads: HqMailboxSnapshotPayload[] = [];
-  let latestActivity = now;
-  for (const c of projectClients) {
-    for (const snap of c.mailboxes.values()) {
-      mailboxPayloads.push(snap);
-      if (snap.totals.messages > 0) latestActivity = now;
-    }
-  }
+  const reports = latestMailboxReports(projectClients);
+  const mailboxPayloads = reports.map(({ snapshot, machineId }) => ({ ...snapshot, machineId }));
+  const latestActivity =
+    reports
+      .map((report) => report.lastActivityAt)
+      .sort()
+      .at(-1) ?? now;
 
   const primaryProject = projectClients[0]!.project;
   const machineIds = Array.from(new Set(projectClients.map((client) => client.project.machineId)));

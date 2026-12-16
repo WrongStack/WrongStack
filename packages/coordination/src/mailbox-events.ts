@@ -22,6 +22,7 @@ export type MailboxEventType =
   | 'message.restored';
 
 export interface MailboxEvent {
+  revision?: number;
   type: MailboxEventType;
   messageId: string;
   from?: string | undefined;

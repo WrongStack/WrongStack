@@ -99,6 +99,47 @@ describe('RemoteMailbox single-owner IPC', () => {
     await replacement.close();
   });
 
+  it('deduplicates sends and commits one processing receipt across IPC clients', async () => {
+    const first = new RemoteMailbox({ projectDir, isolatedConnection: true });
+    const second = new RemoteMailbox({ projectDir, isolatedConnection: true });
+    try {
+      const actorId = 'worker@ipc';
+      const input = {
+        from: 'leader@ipc',
+        to: actorId,
+        type: 'assign',
+        subject: 'work',
+        body: 'once',
+        idempotencyKey: 'request-1',
+      } as const;
+      const sent = await Promise.all(
+        Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? first : second).send(input)),
+      );
+      expect(new Set(sent.map((m) => m.id)).size).toBe(1);
+      await expect(second.send({ ...input, body: 'changed' })).rejects.toMatchObject({
+        name: 'MailboxIdempotencyConflict',
+      });
+      const query = { to: actorId, unreadBy: actorId, pendingProcessing: true };
+      expect(await second.query(query)).toHaveLength(1);
+      const receipt = { actorId, sessionId: 'ipc', messageIds: [sent[0]!.id] };
+      await Promise.all([first.recordProcessing(receipt), second.recordProcessing(receipt)]);
+      expect(await first.query(query)).toHaveLength(0);
+      expect(await second.query({ to: actorId, includeReceiptState: true })).toMatchObject([
+        {
+          completed: false,
+          recipientState: {
+            [actorId]: { processedAt: expect.any(String), readAt: expect.any(String) },
+          },
+        },
+      ]);
+    } finally {
+      await Promise.all([first.close(), second.close()]);
+      const control = new MailboxProjectServerConnection(projectDir);
+      await control.shutdown('delivery-test-complete').catch(() => undefined);
+      control.close();
+    }
+  });
+
   it('reference-counts the shared process connection across independent wrappers', async () => {
     const previousInline = process.env['WRONGSTACK_MAILBOX_INLINE'];
     delete process.env['WRONGSTACK_MAILBOX_INLINE'];
@@ -173,6 +214,12 @@ describe('RemoteMailbox single-owner IPC', () => {
       expect(secondStatus.pid).toBe(firstStatus.pid);
       expect(secondStatus.clients).toBe(2);
       expect(secondStatus.storageKind).toBe('sqlite');
+      expect(await second.messageTotals()).toEqual({
+        messages: 1,
+        unread: 1,
+        incomplete: 1,
+        highPriority: 0,
+      });
       expect(secondStatus.databasePath).toBe(path.join(projectDir, '_mailbox.sqlite'));
       expect(received.some((message) => message.id === sent.id)).toBe(true);
       await expect(fs.access(path.join(projectDir, '_mailbox.jsonl'))).rejects.toThrow();

@@ -20,6 +20,8 @@ export class MailboxSnapshotMemory {
   >();
 
   remember(payload: HqMailboxSnapshotPayload, sessionId: string | undefined): void {
+    const previous = this.latest.get(payload.mailboxId)?.payload;
+    if ((previous?.revision ?? -1) > (payload.revision ?? -1)) return;
     this.latest.delete(payload.mailboxId);
     this.latest.set(payload.mailboxId, { payload, sessionId });
     if (this.latest.size > MAX_REMEMBERED_MAILBOXES) {

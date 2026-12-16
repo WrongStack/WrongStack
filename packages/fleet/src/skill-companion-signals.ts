@@ -170,6 +170,19 @@ function words(text: string): string[] {
     .filter((w) => (w.length >= 3 || SHORT_TERMS.has(w)) && !STOP_WORDS.has(w));
 }
 
+/** Ranking evidence only: never change the brief or the restrictions shown to a worker.
+ * Delegate/assign_task append a non-goal list whose items need not contain a negation.
+ * In ordinary prose, skip prohibitions before tokenization discards words like `not`.
+ */
+function positiveWorkText(text: string): string {
+  const exclusions = text.search(/^[ \t]*(?:out of scope|non-goals)\b[^\n:]*:/im);
+  const work = exclusions < 0 ? text : text.slice(0, exclusions);
+  return work
+    .split(/[;\n]|[.!?](?=\s|$)|\b(?:but|instead)\b/i)
+    .map((clause) => clause.split(/\b(?:do not|don['’]t|must not|never|without|avoid)\b/i, 1)[0])
+    .join(' ');
+}
+
 /** Work terms keyed by stem, each with the first spelling seen (shown to the judge). */
 export function workTerms(texts: readonly string[], files: readonly string[]): Map<string, string> {
   const terms = new Map<string, string>();
@@ -177,7 +190,7 @@ export function workTerms(texts: readonly string[], files: readonly string[]): M
     const key = stem(word);
     if (!terms.has(key)) terms.set(key, word);
   };
-  for (const text of texts) for (const word of words(text)) add(word);
+  for (const text of texts) for (const word of words(positiveWorkText(text))) add(word);
   for (const file of files) {
     for (const word of words(file.replace(/\\/g, '/'))) add(word);
     const ext = /\.([a-z0-9]+)$/i.exec(file)?.[1]?.toLowerCase();

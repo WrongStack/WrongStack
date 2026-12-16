@@ -274,6 +274,7 @@ describe('filterMailboxSendPayload', () => {
       priority: 'high',
       audience: 'leaders',
       replyTo: 'msg-001',
+      idempotencyKey: 'send-1',
       senderSessionId: 'sess-1',
       ttlMs: 60_000,
       taskContext: { taskId: 't-1' },

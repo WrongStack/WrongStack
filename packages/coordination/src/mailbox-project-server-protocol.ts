@@ -66,6 +66,9 @@ export interface MailboxProjectServerStatus extends MailboxProjectServerInfo {
   messagePath: string;
   databasePath: string;
   storageKind: 'sqlite' | 'legacy-test-adapter';
+  supportsMessageTotals?: boolean;
+  supportsProcessing?: boolean;
+  messageRevision?: number;
 }
 
 export interface MailboxServerOperations {
@@ -74,6 +77,14 @@ export interface MailboxServerOperations {
   sendRuntimeControl: {
     args: { input: Omit<MailboxSendInput, 'type'> & { type?: 'control' } };
     result: MailboxMessage;
+  };
+  recordProcessing: {
+    args: { input: import('@wrongstack/contracts/types/mailbox').MailboxProcessingInput };
+    result: void;
+  };
+  messageTotals: {
+    args: Record<string, never>;
+    result: import('@wrongstack/contracts/types/mailbox').MailboxMessageTotals;
   };
   query: { args: { query: MailboxQuery }; result: MailboxMessage[] };
   ack: { args: { input: MailboxAckInput }; result: MailboxMessage | null };
@@ -169,6 +180,8 @@ const MAILBOX_SERVER_OPERATION_NAMES: Readonly<Record<MailboxServerOperationName
   ping: true,
   send: true,
   sendRuntimeControl: true,
+  recordProcessing: true,
+  messageTotals: true,
   query: true,
   ack: true,
   ackMany: true,
@@ -218,6 +231,7 @@ function isMailboxServerOperationArgs(op: MailboxServerOperationName, value: unk
   if (!isRecord(value)) return false;
   switch (op) {
     case 'ping':
+    case 'messageTotals':
     case 'getAgentStatuses':
     case 'getOnlineAgents':
     case 'getClientStatuses':
@@ -226,6 +240,7 @@ function isMailboxServerOperationArgs(op: MailboxServerOperationName, value: unk
     case 'credentialList':
     case 'credentialStatusCounts':
       return true;
+    case 'recordProcessing':
     case 'send':
     case 'sendRuntimeControl':
     case 'ack':

@@ -15,6 +15,7 @@ import {
   AUTO_COMPACT_TYPE_TTL_MS,
 } from './mailbox-constants.js';
 import { resolveMailboxRetentionState } from './mailbox-retention-state.js';
+import { MAILBOX_TYPE_PROPERTIES } from './mailbox-type-properties.js';
 import type {
   AutoCompactOptions,
   AutoCompactResult,
@@ -85,21 +86,24 @@ export async function autoCompact(
 
   for (const message of messages) {
     const messageTime = new Date(message.timestamp).getTime();
+    const retention = resolveMailboxRetentionState(message, statuses);
+    // Reading work does not resolve it. Explicit deadlines and the incomplete
+    // age ceiling still bound retention, even when no agent is online.
+    const openWork = !retention.completed && MAILBOX_TYPE_PROPERTIES[message.type]?.requiresAction;
     const expiry =
       message.expiresAt !== undefined
         ? new Date(message.expiresAt).getTime()
-        : messageTime + (typeTtlMs[message.type] ?? defaultTtlMs);
+        : messageTime + (typeTtlMs[message.type] ?? (openWork ? incompleteMaxAgeMs : defaultTtlMs));
     if (expiry < now) {
       expiredRemoved++;
       ids.push(message.id);
       continue;
     }
 
-    const retention = resolveMailboxRetentionState(message, statuses);
     const eligible = online.filter((status) =>
       isMailboxMessageVisibleTo(message, status.agentId, status.role),
     );
-    if (!retention.completed && eligible.length > 0) {
+    if (!openWork && !retention.completed && eligible.length > 0) {
       const readByAll = eligible.every((status) => Object.hasOwn(message.readBy, status.agentId));
       const latestRead = Math.max(
         ...eligible.map((status) => new Date(message.readBy[status.agentId] ?? 0).getTime()),

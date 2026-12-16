@@ -44,6 +44,7 @@ export function stripAggregateReceiptState(
       completedByMe,
       legacyGlobalCompletion,
     }),
+    ...(actorState?.processedAt !== undefined ? { processedAt: actorState.processedAt } : {}),
     ...(actorState?.outcome !== undefined ? { myOutcome: actorState.outcome } : {}),
     ...(legacyGlobalCompletion ? { legacyGlobalCompletion: true } : {}),
   } as ActorMailboxMessage;
@@ -94,7 +95,14 @@ export async function queryMessagesForActor(
     ? 'leader'
     : (actor.role ?? 'member');
   const batches = await Promise.all(
-    recipients.map((to) => mailbox.query({ readerRole: effectiveReaderRole, ...query, to })),
+    recipients.map((to) =>
+      mailbox.query({
+        readerRole: effectiveReaderRole,
+        ...query,
+        to,
+        ...(actor.sessionId ? { currentSessionId: actor.sessionId } : {}),
+      }),
+    ),
   );
   const seen = new Set<string>();
   const visible = batches.flat().filter((message) => {

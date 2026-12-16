@@ -74,6 +74,7 @@ export interface MailboxLoopOptions {
    * caller).
    */
   trackInjected?: boolean | undefined;
+  pendingProcessing?: boolean | undefined;
   /**
    * ISO timestamp below which project-wide broadcasts (`to: '*'`) are ignored.
    * Defaults to the moment this checker is constructed — i.e. a broadcast is
@@ -103,8 +104,9 @@ export function createMailboxChecker(opts: MailboxLoopOptions): () => Promise<Ma
     typeof opts.mailbox === 'function' ? opts.mailbox : () => opts.mailbox as Mailbox;
   const currentId =
     typeof opts.agentId === 'function' ? opts.agentId : () => opts.agentId as string;
+  const sessionSource = opts.sessionId;
   const currentSessionId =
-    typeof opts.sessionId === 'function' ? opts.sessionId : () => opts.sessionId;
+    typeof sessionSource === 'function' ? sessionSource : () => sessionSource;
   const currentRole: () => string | undefined =
     typeof opts.role === 'function' ? opts.role : () => opts.role as string | undefined;
 
@@ -132,7 +134,22 @@ export function createMailboxChecker(opts: MailboxLoopOptions): () => Promise<Ma
       const batches = await Promise.all(
         targets.map((to) =>
           mailbox
-            .query({ to, unreadBy: agentId, readerRole: role, limit: 10 })
+            .query({
+              to,
+              unreadBy: agentId,
+              readerRole: role,
+              limit: 10,
+              ...(opts.pendingProcessing ? { pendingProcessing: true } : {}),
+              ...(sessionId
+                ? {
+                    currentSessionId: sessionId,
+                    // The runtime wrapper resolves legacy report-only affinity locally.
+                    ...(opts.trackInjected === false
+                      ? { sessionAffinityCtx: { allowUnscoped: true } }
+                      : {}),
+                  }
+                : {}),
+            })
             .catch(() => [] as MailboxMessage[]),
         ),
       );
@@ -342,6 +359,7 @@ export function buildMailboxBlock(messages: MailboxMessage[]): { type: 'text'; t
 
 /** Result of an inject pass — signals an out-of-band control request. */
 interface MailboxInjectResult {
+  evaluation?: { block: { type: 'text'; text: string }; commit: () => Promise<void> };
   /** A fresh `control:interrupt` message asked this agent to stop. */
   interrupt: boolean;
   /** Operator-supplied reason for the interrupt, if any. */
@@ -349,16 +367,22 @@ interface MailboxInjectResult {
 }
 
 export async function injectPendingMailboxMessages(
-  checkMailbox: () => Promise<MailboxMessage[]>,
+  checkMailbox: (
+    capture?: import('@wrongstack/contracts/types/mailbox').CaptureMailboxProcessing,
+  ) => Promise<MailboxMessage[]>,
   foldFn: (block: { type: 'text'; text: string }) => void,
   a: {
     events: { emit: (type: string, payload: unknown) => void };
     logger: { debug?: (...args: unknown[]) => void };
   },
 ): Promise<MailboxInjectResult> {
+  let commit: (() => Promise<void>) | undefined;
+  let evaluation: MailboxInjectResult['evaluation'];
   let messages: MailboxMessage[];
   try {
-    messages = await checkMailbox();
+    messages = await checkMailbox((callback) => {
+      commit = callback;
+    });
   } catch {
     return { interrupt: false };
   }
@@ -385,7 +409,9 @@ export async function injectPendingMailboxMessages(
 
   if (content.length > 0) {
     try {
-      foldFn(buildMailboxBlock(content));
+      const block = buildMailboxBlock(content);
+      foldFn(block);
+      if (commit) evaluation = { block, commit };
     } catch (err) {
       (a.logger.debug ?? console.debug)?.(
         `mailbox: failed to fold messages: ${toErrorMessage(err)}`,
@@ -403,5 +429,5 @@ export async function injectPendingMailboxMessages(
         interrupt: true,
         interruptReason: interruptMsg.body || interruptMsg.subject || 'operator interrupt',
       }
-    : { interrupt: false };
+    : { interrupt: false, ...(evaluation ? { evaluation } : {}) };
 }

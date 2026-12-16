@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import type { SubagentConfig } from '@wrongstack/contracts/types';
-import { FLEET_ROSTER } from '@wrongstack/coordination';
+import { composeBoundedTaskDescription, FLEET_ROSTER } from '@wrongstack/coordination';
 import type { MultiAgentDeps } from '@wrongstack/fleet';
 import { resolveHostSubagentSkillResolution } from '@wrongstack/fleet';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -140,6 +140,36 @@ describe('task-aware skill selection', () => {
     expect((await resolveHostSubagentSkillResolution(deps(), {}, companion, [])).selected).toEqual(
       [],
     );
+  });
+
+  it('admits all four requested skills in order, but never expands the automatic pool', async () => {
+    const requestedSkills = ['docker-deploy', 'chimera', 'angular-modern', 'code-review'];
+    const cfg = { ...rosterSpawn('reviewer'), requestedSkills };
+    const report = await resolveHostSubagentSkillResolution(deps(), FLEET_ROSTER, cfg);
+    expect(report.selected).toEqual(requestedSkills);
+    expect(report.content).toContain('BODY-OF-code-review');
+
+    const missing = await resolveHostSubagentSkillResolution(deps(), FLEET_ROSTER, {
+      ...cfg,
+      requestedSkills: ['docker-deploy', 'chimera', 'angular-modern', 'missing'],
+    });
+    expect(missing.selected).toEqual(requestedSkills.slice(0, 3));
+    expect(missing.dropped).toEqual({ missing: 'not-found' });
+  });
+
+  it('ranks the objective and scope, not the non-goals in a delegated brief', async () => {
+    const task = composeBoundedTaskDescription('Check Angular signals.', {
+      scope: 'Inspect the Docker compose configuration.',
+      outOfScope: ['Security scanner changes', 'Do not review the diff.'],
+    });
+    const helper = { name: 'helper' };
+    const report = await resolveHostSubagentSkillResolution(deps(), {}, helper, [], task);
+    expect(report.selected.sort()).toEqual(['angular-modern', 'docker-deploy']);
+    expect(report.content).not.toContain('BODY-OF-security-scanner');
+
+    const handoff = `${task}\n\nPrior checkpoint summary:\nFinished.\n\nRemaining work:\nRun Chimera.`;
+    const next = await resolveHostSubagentSkillResolution(deps(), {}, helper, [], handoff);
+    expect(next.selected.sort()).toEqual(['angular-modern', 'chimera', 'docker-deploy']);
   });
 
   it('keeps a project override of a role skill list verbatim', async () => {
