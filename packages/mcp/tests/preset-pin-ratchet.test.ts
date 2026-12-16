@@ -11,22 +11,18 @@ import { searchMcpPresets } from '../src/preset-search.js';
  * delete it here. A new preset must be pinned (or be remote/local) to land.
  */
 const KNOWN_UNPINNED = [
-  'aws',
+  // Every package below is deprecated or archived on its registry, so there is
+  // no maintained version to pin. They are replace-or-remove decisions
+  // (ADR-005), not pin candidates.
   'block',
   'brave-search',
-  'docker',
   'everart',
-  'fetch',
   'github',
   'gitlab',
   'google-maps',
-  'minimax-vision',
   'postgres',
   'puppeteer',
-  'sentry',
-  'sequential-thinking',
   'slack',
-  'ssh',
 ];
 
 describe('bundled MCP preset pinning ratchet', () => {
@@ -40,10 +36,21 @@ describe('bundled MCP preset pinning ratchet', () => {
     expect(unpinned).toEqual([...KNOWN_UNPINNED].sort());
   });
 
-  it.each(['filesystem', 'memory', 'git', 'sqlite', 'playwright', 'zai-vision'])(
-    '%s stays pinned to an exact version',
-    (name) => {
-      expect(hits.find((hit) => hit.name === name)?.pin).toBe('pinned');
-    },
-  );
+  it.each([
+    'aws',
+    'docker',
+    'fetch',
+    'filesystem',
+    'git',
+    'memory',
+    'minimax-vision',
+    'playwright',
+    'sentry',
+    'sequential-thinking',
+    'sqlite',
+    'ssh',
+    'zai-vision',
+  ])('%s stays pinned to an exact version', (name) => {
+    expect(hits.find((hit) => hit.name === name)?.pin).toBe('pinned');
+  });
 });

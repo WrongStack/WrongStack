@@ -28,11 +28,32 @@ export const filesystemServer = (): MCPServerConfig => ({
 export const githubServer = (): MCPServerConfig => ({
   name: 'github',
   description:
-    'GitHub API — issues, PRs, repos, search, file ops (requires GITHUB_PERSONAL_ACCESS_TOKEN)',
+    'GitHub API — issues, PRs, repos, search, file ops (requires GITHUB_PERSONAL_ACCESS_TOKEN). Deprecated package: prefer github-official',
   transport: 'stdio',
   command: 'npx',
   args: ['-y', '@modelcontextprotocol/server-github'],
   passthroughEnv: ['GITHUB_PERSONAL_ACCESS_TOKEN', 'GITHUB_TOKEN'],
+  permission: 'confirm',
+});
+
+/**
+ * GitHub — GitHub's own MCP server, hosted by GitHub. Replaces the archived
+ * `@modelcontextprotocol/server-github` (deprecated on npm: "Archived and
+ * unmaintained; no security guarantees"), which the `github` preset still runs
+ * so existing configs keep their behavior (ADR-005).
+ *
+ * Remote: tool calls and the token go to GitHub's hosted endpoint, not to a
+ * local process. The hosted endpoint does not serve GitHub Enterprise Server;
+ * those users run GitHub's local server instead. Requires a personal access
+ * token in GITHUB_PERSONAL_ACCESS_TOKEN, sent as a bearer token.
+ */
+export const githubOfficialServer = (): MCPServerConfig => ({
+  name: 'github-official',
+  description:
+    "GitHub's own MCP server — issues, PRs, repos, search (hosted by GitHub, requires GITHUB_PERSONAL_ACCESS_TOKEN)",
+  transport: 'streamable-http',
+  url: 'https://api.githubcopilot.com/mcp/',
+  bearerTokenEnv: 'GITHUB_PERSONAL_ACCESS_TOKEN',
   permission: 'confirm',
 });
 
@@ -139,7 +160,7 @@ export const sequentialThinkingServer = (): MCPServerConfig => ({
     'Sequential thinking and problem solving (@modelcontextprotocol/server-sequential-thinking)',
   transport: 'stdio',
   command: 'npx',
-  args: ['-y', '@modelcontextprotocol/server-sequential-thinking'],
+  args: ['-y', '@modelcontextprotocol/server-sequential-thinking@2.2.1'],
   // Lowest-risk of the three (no network, no filesystem), changed with them so
   // the newly added presets share one posture rather than three
   // (security-check 2026-09-17).
@@ -166,7 +187,7 @@ export const dockerServer = (): MCPServerConfig => ({
   description: 'Docker container, image, and log management (docker-mcp)',
   transport: 'stdio',
   command: 'npx',
-  args: ['-y', 'docker-mcp'],
+  args: ['-y', 'docker-mcp@1.0.0'],
   permission: 'confirm',
 });
 
@@ -178,7 +199,7 @@ export const fetchServer = (): MCPServerConfig => ({
   description: 'Web page fetching and markdown conversion (mcp-server-fetch)',
   transport: 'stdio',
   command: 'uvx',
-  args: ['mcp-server-fetch'],
+  args: ['mcp-server-fetch@2026.12.11'],
   // `confirm`, unlike the other read-only-looking presets: this server fetches
   // arbitrary URLs WITHOUT the SSRF controls in tools/src/_fetch-guard.ts that
   // the built-in `fetch` tool is held to — no private/loopback/metadata block,
@@ -189,14 +210,17 @@ export const fetchServer = (): MCPServerConfig => ({
 });
 
 /**
- * Sentry — error and crash tracking via sentry-mcp. Requires SENTRY_AUTH_TOKEN.
+ * Sentry — error and crash tracking via Sentry's own `@sentry/mcp-server`
+ * (published by Sentry, requires Node 22.15+). Requires SENTRY_AUTH_TOKEN, or a
+ * stored login from `npx -y @sentry/mcp-server auth login`. Replaced an
+ * unverified single-maintainer `sentry-mcp` package (ADR-005).
  */
 export const sentryServer = (): MCPServerConfig => ({
   name: 'sentry',
-  description: 'Sentry error and crash tracking (sentry-mcp, requires SENTRY_AUTH_TOKEN)',
+  description: 'Sentry error and crash tracking (@sentry/mcp-server, requires SENTRY_AUTH_TOKEN)',
   transport: 'stdio',
   command: 'npx',
-  args: ['-y', 'sentry-mcp'],
+  args: ['-y', '@sentry/mcp-server@4.8.0'],
   passthroughEnv: ['SENTRY_AUTH_TOKEN'],
   permission: 'confirm',
 });
@@ -248,7 +272,7 @@ export const awsServer = (): MCPServerConfig => ({
   description: 'AWS — EC2, S3, Lambda, IAM, CloudFormation, CloudWatch (yawlabs/aws-mcp)',
   transport: 'stdio',
   command: 'npx',
-  args: ['-y', '@yawlabs/aws-mcp'],
+  args: ['-y', '@yawlabs/aws-mcp@2.7.7'],
   passthroughEnv: [
     'AWS_ACCESS_KEY_ID',
     'AWS_SECRET_ACCESS_KEY',
@@ -363,7 +387,7 @@ export const miniMaxVisionServer = (): MCPServerConfig => ({
   description: 'MiniMax MCP — image understanding via understand_image',
   transport: 'stdio',
   command: 'uvx',
-  args: ['minimax-coding-plan-mcp', '-y'],
+  args: ['minimax-coding-plan-mcp@0.0.5', '-y'],
   env: {
     MINIMAX_MCP_BASE_PATH: './.wrongstack/minimax-output',
     MINIMAX_API_HOST: 'https://api.minimax.io',
@@ -385,7 +409,7 @@ export const sshManagerServer = (): MCPServerConfig => ({
     'Remote SSH management — execute commands, transfer files, tunnels, health checks (mcp-ssh-manager)',
   transport: 'stdio',
   command: 'npx',
-  args: ['-y', 'mcp-ssh-manager'],
+  args: ['-y', 'mcp-ssh-manager@4.4.11'],
   env: {
     MCP_SSH_COMPACT_JSON: 'true',
     MCP_SSH_DEFAULT_TIMEOUT: '120000',
@@ -505,6 +529,7 @@ export function resolveMcpServerConfig(
 export const allServers = (): Record<string, MCPServerConfig> => ({
   filesystem: { ...filesystemServer(), enabled: false },
   github: { ...githubServer(), enabled: false },
+  'github-official': { ...githubOfficialServer(), enabled: false },
   gitlab: { ...gitlabServer(), enabled: false },
   postgres: { ...postgresServer(), enabled: false },
   sqlite: { ...sqliteServer(), enabled: false },

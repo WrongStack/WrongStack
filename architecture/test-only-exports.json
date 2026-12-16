@@ -821,6 +821,7 @@
       "getToolErrorInfo"
     ],
     "packages/core/src/infrastructure/mcp-servers.ts": [
+      "githubOfficialServer",
       "kanbanServer",
       "mailboxServer",
       "requirementIntakeServer"

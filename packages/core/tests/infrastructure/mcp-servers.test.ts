@@ -11,6 +11,7 @@ import {
   everArtServer,
   fetchServer,
   filesystemServer,
+  githubOfficialServer,
   githubServer,
   gitlabServer,
   gitServer,
@@ -65,6 +66,7 @@ describe('built-in MCP server presets (V0-D)', () => {
   const presets: Array<[string, () => MCPServerConfig]> = [
     ['filesystem', filesystemServer],
     ['github', githubServer],
+    ['github-official', githubOfficialServer],
     ['gitlab', gitlabServer],
     ['postgres', postgresServer],
     ['sqlite', sqliteServer],
@@ -129,6 +131,16 @@ describe('built-in MCP server presets (V0-D)', () => {
       expect(key).toBe(cfg.name);
       assertValidShape(cfg);
     }
+  });
+
+  it('github-official is a remote preset that sends the PAT only as a bearer token', () => {
+    const cfg = githubOfficialServer();
+    expect(cfg.transport).toBe('streamable-http');
+    expect(cfg.url).toBe('https://api.githubcopilot.com/mcp/');
+    expect(cfg.bearerTokenEnv).toBe('GITHUB_PERSONAL_ACCESS_TOKEN');
+    expect(cfg.command).toBeUndefined();
+    expect(cfg.permission).toBe('confirm');
+    expect(allServers()['github-official']?.enabled).toBe(false);
   });
 
   it('vision presets are read-only adapter candidates by default', () => {

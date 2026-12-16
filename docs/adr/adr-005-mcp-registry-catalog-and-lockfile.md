@@ -14,11 +14,14 @@ The bundled MCP presets (`packages/core/src/infrastructure/mcp-servers.ts`) are 
 catalog today. `wstack mcp search` (read-only, bundled presets only) now reports how each
 server's executable is pinned. Of 30 bundled presets:
 
-- **16 unpinned** — a package runner (`npx -y`, `uvx`) with no exact version. The code that
-  runs can change between two starts with no change to the preset or to the user's config.
-- **6 pinned** — `playwright`, `zai-vision`, and (since 2026-12-17) `filesystem`, `memory`,
-  `git`, `sqlite`, each fixed to the version that `latest` resolved to on that date, so their
-  behavior did not change.
+- **9 unpinned** — `block`, `brave-search`, `everart`, `github`, `gitlab`, `google-maps`,
+  `postgres`, `puppeteer`, `slack`. Every one points at a package that is deprecated or
+  archived on npm ("Archived and unmaintained; no security guarantees" or "no longer
+  supported"), so there is no maintained version to pin.
+- **17 pinned** — `playwright`, `zai-vision`, and (since 2026-12-17) `aws`, `docker`, `fetch`,
+  `filesystem`, `git`, `memory`, `minimax-vision`, `sentry` (now `@sentry/mcp-server`), `sequential-thinking`, `sqlite`,
+  `ssh`, each fixed to the version `latest` resolved to on that date, so behavior did not
+  change.
 - **4 remote** — HTTP endpoints; the server operator controls the code.
 - **4 local** — WrongStack's own `wstack mcp serve …` servers.
 
@@ -54,13 +57,24 @@ not meet that bar today.
 
 ## Open owner decisions
 
-- **Pin the 16 remaining unpinned presets.** Each needs a verified version and a decision on
-  who bumps it. Until then they re-resolve on every start.
-- **`github` preset targets an archived package.** `@modelcontextprotocol/server-github` is
-  marked deprecated on npm ("Archived and unmaintained; no security guarantees"), so pinning
-  it does not help. Replace it (for example with GitHub's own MCP server) or remove it. The
-  same applies to `mcp-server-sqlite`, whose last release is 2025-04-25; it is pinned to that
-  release but is not receiving updates.
+- **Replace or remove the 9 deprecated presets.** Pinning an archived package only freezes
+  unmaintained code. `github` now has a first-party alternative, the `github-official` preset
+  (GitHub's hosted server at `api.githubcopilot.com/mcp/`, PAT sent as a bearer token; not
+  available for GitHub Enterprise Server). It is additive: `github` keeps running the
+  archived package so no existing config changes behavior or sends its token somewhere new.
+  Open: whether to retire `github` and how to migrate configs. `gitlab` has no replacement
+  yet (GitLab's own MCP server has not been evaluated); `postgres`/`block` and `sqlite` need an owner choice;
+  `brave-search`, `everart`, `google-maps`, `puppeteer` and `slack` have no maintained
+  `@modelcontextprotocol` successor (`playwright` already covers browser use).
+- **`sentry` ran an unverified package — replaced (2026-12-17).** The preset ran
+  `sentry-mcp@0.0.1`, published by one individual with no repository, and handed it a Sentry
+  token. It now runs Sentry's own `@sentry/mcp-server@4.8.0` (maintained by `sentry-bot`),
+  a stdio server that takes the same `SENTRY_AUTH_TOKEN`. Tool names may differ from the old
+  package; self-hosted Sentry needs `SENTRY_HOST`/`SENTRY_URL`, which the preset does not yet
+  pass through.
+- **Single-maintainer packages.** `docker-mcp` (one individual) and `mcp-ssh-manager` (one
+  individual) are pinned but not vetted; `aws` (`@yawlabs/aws-mcp`) is a company package last
+  published the day before it was pinned.
 - **Catalog source.** Default is no remote source; a user-supplied catalog file or URL is
   opt-in. Whether a first-party hosted catalog exists is undecided.
 - **Digest scheme.** npm `integrity` (sha512) and PyPI hashes differ; pick one
