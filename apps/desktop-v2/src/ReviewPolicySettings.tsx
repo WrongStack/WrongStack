@@ -1,8 +1,8 @@
 import { Bug, ScanEye } from 'lucide-react';
 import { useDesktopText } from './desktop-i18n';
 import { record } from './engine-values';
-import { ModelReferenceField } from './ModelReferenceField';
 import { type PolicyProps, ProfileSelect } from './ModelPolicySettings';
+import { ModelReferenceField } from './ModelReferenceField';
 import { reviewChainPreview, reviewModelChange, reviewModelReference } from './review-policy-model';
 import { ModelCatalogProvider } from './saved-model-catalog';
 
@@ -89,13 +89,10 @@ export function ReviewPolicySettings({
               1,
               t('reviewPolicy.chimeraMaxFilesHelp'),
             )}
-            {select('chimeraAutoFix', t('reviewPolicy.chimeraFollowUp'), [
-              ['off', t('reviewPolicy.followUp.off')],
-              ['ask', t('reviewPolicy.followUp.ask')],
-              ['auto', t('reviewPolicy.followUp.auto')],
-            ])}
           </div>
-          <p className="field-help">{t('reviewPolicy.chimeraNote')}</p>
+          <p className="field-help">
+            {t('reviewPolicy.followUp.off')} · {t('chimeraMessage.hint')}
+          </p>
         </article>
         <article className="policy-profile">
           <header>

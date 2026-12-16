@@ -14,6 +14,15 @@ const REOPEN_GRACE: Duration = Duration::from_secs(2);
 
 #[cfg(any(feature = "desktop", test))]
 pub(crate) fn attach(dir: &Path) -> std::io::Result<std::fs::File> {
+    attach_with_wait(dir, Duration::from_secs(15), thread::sleep)
+}
+
+#[cfg(any(feature = "desktop", test))]
+fn attach_with_wait(
+    dir: &Path,
+    timeout: Duration,
+    mut wait: impl FnMut(Duration),
+) -> std::io::Result<std::fs::File> {
     std::fs::create_dir_all(dir)?;
     let lease = OpenOptions::new()
         .create(true)
@@ -21,8 +30,22 @@ pub(crate) fn attach(dir: &Path) -> std::io::Result<std::fs::File> {
         .read(true)
         .write(true)
         .open(dir.join("desktop.lock"))?;
-    lease.lock_shared()?;
-    Ok(lease)
+    let deadline = Instant::now() + timeout;
+    loop {
+        match lease.try_lock_shared() {
+            Ok(()) => return Ok(lease),
+            Err(std::fs::TryLockError::WouldBlock) if Instant::now() < deadline => {
+                wait(Duration::from_millis(50));
+            }
+            Err(std::fs::TryLockError::WouldBlock) => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::TimedOut,
+                    "Timed out waiting for the previous desktop engine shutdown",
+                ))
+            }
+            Err(std::fs::TryLockError::Error(error)) => return Err(error),
+        }
+    }
 }
 
 /// Return the exclusive lease while no Desktop is attached. Only contention, not
@@ -141,6 +164,49 @@ fn cleanup_helpers(_dir: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn startup_waits_for_exclusive_shutdown_then_holds_a_shared_lease() {
+        let dir = std::env::temp_dir().join(format!("desktop-lease-{}", uuid::Uuid::new_v4()));
+        attach(&dir).unwrap().unlock().unwrap();
+        let shutdown = detached(&dir).unwrap().unwrap();
+        let mut waits = 0;
+        let lease = attach_with_wait(&dir, Duration::from_secs(15), |delay| {
+            assert_eq!(delay, Duration::from_millis(50));
+            // Force a second contention check, then unlock explicitly rather than
+            // relying on Windows to release a closed handle's lock immediately.
+            waits += 1;
+            match waits {
+                1 => (),
+                2 => shutdown.unlock().unwrap(),
+                _ => thread::sleep(delay),
+            }
+        })
+        .unwrap();
+        assert!(waits >= 2, "must retry while shutdown holds the lock");
+        drop(shutdown);
+        assert!(detached(&dir).unwrap().is_none());
+        let second = attach(&dir).unwrap();
+        drop((lease, second));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn startup_timeout_preserves_the_exclusive_shutdown_lease() {
+        let dir = std::env::temp_dir().join(format!("desktop-lease-{}", uuid::Uuid::new_v4()));
+        drop(attach(&dir).unwrap());
+        let shutdown = detached(&dir).unwrap().unwrap();
+        let error =
+            attach_with_wait(&dir, Duration::ZERO, |_| panic!("deadline passed")).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
+        assert!(error
+            .to_string()
+            .contains("previous desktop engine shutdown"));
+        assert!(detached(&dir).unwrap().is_none());
+        drop(shutdown);
+        drop(attach(&dir).unwrap());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn only_the_last_desktop_releases_the_host_and_other_profiles_are_independent() {

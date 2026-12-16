@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import * as fsp from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import type { EventBus } from '@wrongstack/contracts/kernel/events';
+
 import type { Plugin } from '@wrongstack/contracts/types/plugin';
 import type { SlashCommand } from '@wrongstack/contracts/types/slash-command';
 import { resolveChronicleFileLineage } from '@wrongstack/core/agent';
@@ -64,12 +64,7 @@ interface ChimeraConfig {
   provider?: string | undefined;
   model?: string | undefined;
   maxFiles?: number | undefined;
-  /**
-   * How to handle chimera review findings:
-   * - `off` (default): Send result to mailbox; leader waits for user command.
-   * - `ask`: Send ask to mailbox; leader prompts user for permission.
-   * - `auto`: Spawn a fix subagent automatically with the review report.
-   */
+  /** Compatibility only. Leader follow-up is manual; cascadeOn is independent. */
   autoFix?: 'off' | 'ask' | 'auto' | undefined;
   /**
    * Cascade severity threshold for follow-up agents. When the post-session
@@ -124,26 +119,32 @@ export function resolveChimeraConfig(
   sessionProvider: string,
   sessionModel: string,
 ): ResolvedChimeraConfig {
+  const trimmed = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+  const refs = Array.isArray(cfg.fallbackModels)
+    ? cfg.fallbackModels.map(trimmed).filter(Boolean)
+    : [];
   return {
     enabled: cfg.enabled !== false,
-    provider: cfg.provider ?? sessionProvider,
-    model: cfg.model ?? sessionModel,
-    maxFiles: cfg.maxFiles ?? DEFAULT_MAX_FILES,
-    autoFix: cfg.autoFix ?? 'off',
-    cascadeOn: cfg.cascadeOn ?? DEFAULT_CASCADE_ON,
-    maxCascadeDepth: cfg.maxCascadeDepth ?? DEFAULT_MAX_CASCADE_DEPTH,
-    fallbackModels: cfg.fallbackModels ? [...cfg.fallbackModels] : [],
-    fallbackProfile: cfg.fallbackProfile,
+    provider: trimmed(cfg.provider) || sessionProvider,
+    model: trimmed(cfg.model) || sessionModel,
+    maxFiles:
+      typeof cfg.maxFiles === 'number' && Number.isSafeInteger(cfg.maxFiles) && cfg.maxFiles > 0
+        ? cfg.maxFiles
+        : DEFAULT_MAX_FILES,
+    autoFix: cfg.autoFix === 'auto' || cfg.autoFix === 'ask' ? cfg.autoFix : 'off',
+    cascadeOn:
+      cfg.cascadeOn === 'critical' || cfg.cascadeOn === 'off' ? cfg.cascadeOn : DEFAULT_CASCADE_ON,
+    maxCascadeDepth:
+      typeof cfg.maxCascadeDepth === 'number' &&
+      Number.isSafeInteger(cfg.maxCascadeDepth) &&
+      cfg.maxCascadeDepth >= 0
+        ? cfg.maxCascadeDepth
+        : DEFAULT_MAX_CASCADE_DEPTH,
+    fallbackModels: [...new Set(refs)],
+    fallbackProfile: trimmed(cfg.fallbackProfile) || undefined,
   };
 }
 
-// ---------------------------------------------------------------------------
-// Event payload emitted on session.ended when chimera is enabled
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// System prompt for the subagent (matches packages/core/skills/chimera/SKILL.md)
-// ---------------------------------------------------------------------------
 export const CHIMERA_REVIEW_PROMPT = readBundledInstructionText('llm/chimera-review.md');
 
 // ---------------------------------------------------------------------------
@@ -252,10 +253,7 @@ async function getChangedFilesWithMetaIfRepo(cwd: string): Promise<{
 // ---------------------------------------------------------------------------
 // Slash command
 // ---------------------------------------------------------------------------
-function buildChimeraCommand(
-  getConfig: () => ResolvedChimeraConfig,
-  events: EventBus,
-): SlashCommand {
+function buildChimeraCommand(getConfig: () => ResolvedChimeraConfig): SlashCommand {
   return {
     name: 'chimera',
     category: 'Session',
@@ -275,39 +273,20 @@ function buildChimeraCommand(
       '  extensions.wstack-chimera.provider   provider id',
       '  extensions.wstack-chimera.model      model id',
       '  extensions.wstack-chimera.maxFiles   max files (default 15)',
-      '  extensions.wstack-chimera.autoFix    off | ask | auto (default off)',
+      '  extensions.wstack-chimera.fallbackModels / fallbackProfile  ordered backups',
       '  extensions.wstack-chimera.cascadeOn  off | critical | high (default high)',
       '  extensions.wstack-chimera.maxCascadeDepth  max fix+re-review cycles (default 2)',
       '',
-      "Output cap: the subagent runs up to the provider's model-native",
-      'output ceiling (Anthropic 64K, OpenAI 16K, Gemini 8K). No manual cap.',
+      'Leader follow-up is manual. Cascade workers require a supporting host.',
     ].join('\n'),
     async run(args) {
       const cfg = getConfig();
       const trimmed = (args ?? '').trim();
 
-      // Subcommand: /chimera autoFix <off|ask|auto>
-      if (trimmed.startsWith('autoFix') || trimmed.startsWith('autofix')) {
-        const mode = trimmed.split(/\s+/)[1]?.toLowerCase();
-        if (!mode || !['off', 'ask', 'auto'].includes(mode)) {
-          return {
-            message: [
-              `Usage: /chimera autoFix <off|ask|auto>`,
-              `Current: ${cfg.autoFix}`,
-              '',
-              '  off  — send review result to mailbox; leader waits for your command.',
-              '  ask  — send review as an ask; leader prompts you for permission.',
-              '  auto — send review result AND spawn a fix subagent automatically.',
-            ].join('\n'),
-          };
-        }
-        // Emit a custom event so the execution layer can update agent.ctx.meta in real time.
-        (events as never as { emit: (name: string, payload: { mode: string }) => void }).emit(
-          'chimera.set_autofix',
-          { mode },
-        );
+      if (/^autofix(?:\s|$)/i.test(trimmed)) {
         return {
-          message: `✅ Chimera autoFix set to "${mode}" for this session (config file unchanged).`,
+          message:
+            'autoFix is a legacy setting. Leader follow-up is manual; no setting changed. Configure cascadeOn separately for correction workers.',
         };
       }
 
@@ -318,10 +297,11 @@ function buildChimeraCommand(
           `  Provider:   ${cfg.provider}`,
           `  Model:      ${cfg.model}`,
           `  Max files:  ${cfg.maxFiles}`,
-          `  Auto-fix:   ${cfg.autoFix}`,
-          `  Cascade:    ${cfg.cascadeOn === 'off' ? 'disabled' : `on ${cfg.cascadeOn}+ → spawns security-scanner/bug-hunter`}`,
+          `  Fallbacks: ${[...cfg.fallbackModels, ...(cfg.fallbackProfile ? [`profile: ${cfg.fallbackProfile}`] : []), 'session defaults'].join(' → ')}`,
+          '  Reviewer:   read-only; leader follow-up is manual',
+          `  Cascade:    ${cfg.cascadeOn === 'off' ? 'disabled' : `${cfg.cascadeOn}+ (verified findings, supported hosts only)`}`,
           `  Max depth:  ${cfg.maxCascadeDepth} re-review cycle(s)`,
-          `  Max output: model-native (no cap)`,
+          `  Max output: provider model ceiling`,
           '',
           cfg.enabled
             ? 'Auto-review runs after each session. /review triggers manually.'
@@ -424,7 +404,7 @@ export function createChimeraPlugin(): Plugin {
       );
 
       // ── /chimera command ──────────────────────────────────────────
-      api.slashCommands.register(buildChimeraCommand(() => resolved, api.events));
+      api.slashCommands.register(buildChimeraCommand(recompute));
 
       // ── /review command (finding store) ───────────────────────────
       api.slashCommands.register(buildReviewCommand(() => resolved));
@@ -448,7 +428,7 @@ export function createChimeraPlugin(): Plugin {
       api.onEvent('session.ended', (event) => {
         const work = (async () => {
           try {
-            const cfg = resolved;
+            const cfg = recompute();
             if (!cfg.enabled) return;
 
             const cwd = api.config.cwd ?? process.cwd();

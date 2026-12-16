@@ -41,6 +41,12 @@ describe('Project Chimera review contracts', () => {
       'recorded session old-session',
     );
   });
+  it('delimits the complete report id for the leader briefing parser', () => {
+    expect(reviewFollowup({ id: 'rep-abc', sessionId: 's1' })).toContain(
+      'Chimera report "rep-abc"',
+    );
+  });
+
   it('keeps active, resolved and ignored findings distinct in report progress', () => {
     expect(
       reviewFindingCounts(

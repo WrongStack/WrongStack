@@ -116,6 +116,28 @@ describe('ChimeraReviewsView', () => {
     expect(screen.getByText('Activity Journal')).toBeTruthy();
   });
 
+  it('never presents a failed zero-finding report as clean or dispatchable', () => {
+    const { reports, detail } = useChimeraHubStore.getState();
+    if (!detail?.report || !reports[0]) throw new Error('Missing fixture');
+    useChimeraHubStore.setState({
+      reports: [{ ...reports[0], totalFindings: 0, reviewStatus: 'failed' }],
+      detail: {
+        ...detail,
+        findings: [],
+        report: {
+          ...detail.report,
+          reviewStatus: 'failed',
+          totalFindings: 0,
+          failureReason: 'Reviewer timed out',
+        },
+      },
+    });
+    render(<ChimeraReviewsView />);
+    expect(screen.queryByText(/All clear|No actionable findings/)).toBeNull();
+    expect(screen.getByText('Reviewer timed out')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Dispatch Follow-up|Take action/ })).toBeNull();
+  });
+
   it('allows adding a journal note to the selected report', () => {
     render(<ChimeraReviewsView />);
 

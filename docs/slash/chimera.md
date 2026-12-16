@@ -15,15 +15,17 @@
 | `/chimera` | Show current status. |
 | `/chimera autoFix <off\|ask\|auto>` | Compatibility command; explains that follow-ups are manual. |
 
-Every mode is now passive: the full report is persisted and sent to the mailbox,
-while TUI, WebUI, and VibeUI receive a compact “report ready” notice. Reports
-never resume the leader. Findings at or above the `cascadeOn` threshold (`high`
-by default) trigger the correction cascade — security-scanner and/or bug-hunter
-agents spawned to investigate and fix, bounded by `maxCascadeDepth`. Successful
-explicit “all clear” reports are completed automatically; findings below the
-threshold wait for the user to inspect them and explicitly request action.
+## Review lifecycle and ownership
 
-Every completed review is durably written before the runtime publishes its completion event, regardless of whether it came from manual review, auto-review, cascade, or the post-session Chimera plugin. The project-scoped stores are:
+1. **Collect.** The post-session plugin checks changed files on `session.ended`. Mid-session auto-review and manual `/review` are separate producers. They share content claims to avoid paying twice for identical input. Eligible automated documentation or comment-only changes can finish without a model call.
+2. **Inspect.** `chimera.review_needed` goes to the shared runtime. The reviewer gets the review brief, a file-inspection tool list, `fs.read`, no worktree and no skill pool. It is not a second leader. The runtime verifies citations against disk and filters operator-suppressed findings before writing results.
+3. **Record.** The runtime attempts the report write first, then the findings, before `chimera.review_complete`. Completion also releases producer bookkeeping on failure. An empty reviewer response is a failure, not a clean review. Only explicit all-clear results with no parsed findings or parse errors qualify for automatic completion.
+4. **Notify.** Successful results go to the leaders-only mailbox with session and report IDs and a bounded excerpt. `chimera.report_available` carries a compact notice for clients even when mail delivery fails. Storage failure is reported separately; a missing durable report cannot drive a one-click follow-up. Failed runs surface in the review list, not as clean reports.
+5. **Follow up.** A notification never resumes the leader. WebUI chat and the review hub send an explicit user prompt only to the reviewed session when it is open and idle. Desktop prepares a draft for the operator. The leader resolves the report ID against the project store, checks current findings and records outcomes. The legacy `autoFix` value does not select a fix mode.
+
+**Correction workers are separate.** On hosts with the auto-review cascade listener and CLI correction handler, verified findings at or above `cascadeOn` (`high` by default) can start correction agents. `maxCascadeDepth` bounds re-review; zero disables re-checks, not the initial correction. Set `cascadeOn` to `off` on each relevant producer to disable cascades. Standalone WebUI does not install the CLI correction handler.
+
+The project-scoped stores are:
 
 - `~/.wrongstack/projects/<slug>/review-reports.jsonl` — full report text, provenance, counts, and report lifecycle;
 - `~/.wrongstack/projects/<slug>/review-findings.jsonl` — parsed findings and finding lifecycle.

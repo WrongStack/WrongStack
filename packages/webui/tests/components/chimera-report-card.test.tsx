@@ -103,6 +103,12 @@ describe('ChimeraReportCard', () => {
     expect(wsSendMessage).toHaveBeenCalledTimes(1);
   });
 
+  it('never redirects an unbound report to the foreground leader', () => {
+    render(<ChimeraReportCard sessionId={DEFAULT_LANE_ID} message={cardMessage()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Take action/ }));
+    expect(wsSendMessage).not.toHaveBeenCalled();
+  });
+
   it('renders an already-actioned card in its terminal sent state', () => {
     renderCard(
       cardMessage({

@@ -118,6 +118,80 @@ describe('Chimera passive report integration', () => {
 
   const REVIEW_FILES = (content: string) => [{ path: 'src/a.ts', status: 'modified', content }];
 
+  it('starts on the configured post-session reviewer every time, not the session or a rotated fallback', async () => {
+    for (let i = 0; i < 2; i++) {
+      const h = harness('{"findings":[]}', 'off', {
+        bundleOverrides: {
+          config: { provider: 'review', model: 'primary', fallbackModels: ['reserve/backup'] },
+        },
+      });
+      h.emitReview();
+      await h.wait();
+      expect(h.director.spawn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: 'review',
+          model: 'primary',
+          fallbackModels: ['reserve/backup'],
+          allowedCapabilities: ['fs.read'],
+          worktree: 'off',
+          originSessionId: 'session-1',
+        }),
+      );
+    }
+  });
+
+  it('keeps low findings open even when the heading says all clear', async () => {
+    const h = harness(
+      '## 🦂 Chimera Review — all clear ✅\n\n### Low (1)\n1. src/a.ts:1 — Broken guard',
+    );
+    h.emitReview();
+    await h.wait();
+    expect(h.mailbox.ack).not.toHaveBeenCalled();
+    expect(h.mailbox.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        audience: 'leaders',
+        to: 'leader',
+        sessionAffinity: expect.objectContaining({ sessionId: 'session-1' }),
+      }),
+    );
+  });
+
+  it('reports an empty result as failed, not a clean review or a lost notification', async () => {
+    const h = harness('  ');
+    h.emitReview();
+    await h.wait();
+    expect(h.events.emitCustom).toHaveBeenCalledWith(
+      'chimera.review_complete',
+      expect.objectContaining({ status: 'failed' }),
+    );
+    expect(h.events.emitCustom).toHaveBeenCalledWith(
+      'chimera.report_available',
+      expect.objectContaining({
+        message: expect.stringContaining('review failed'),
+        hasActionableFindings: false,
+      }),
+    );
+    expect(h.agentRun).not.toHaveBeenCalled();
+  });
+
+  it('still publishes a deterministic report when mail and the transcript are unavailable', async () => {
+    const h = harness('', 'off', {
+      reviewFiles: [{ path: 'docs/readme.md', status: 'modified', content: 'docs' }],
+    });
+    h.mailbox.send.mockRejectedValue(new Error('offline'));
+    h.session.append.mockRejectedValue(new Error('closed'));
+    h.emitReview();
+    await h.wait();
+    expect(h.events.emitCustom).toHaveBeenCalledWith(
+      'chimera.mailbox_failed',
+      expect.objectContaining({ error: 'offline' }),
+    );
+    expect(h.events.emitCustom).toHaveBeenCalledWith(
+      'chimera.report_available',
+      expect.objectContaining({ findingCount: 0 }),
+    );
+  });
+
   it('publishes an actionable report without waking the session leader', async () => {
     // Longest token of 'Broken guard → Validate before returning.' is
     // 'returning' (9 chars) — line 1 must contain it.

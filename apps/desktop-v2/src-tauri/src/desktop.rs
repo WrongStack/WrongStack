@@ -17,14 +17,58 @@ use tauri::{
     Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
 
-pub(crate) struct Desktop {
+#[cfg(test)]
+mod startup_tests;
+
+#[derive(Default)]
+struct Startup {
+    ready: std::sync::OnceLock<Arc<Connected>>,
+    last_failure: Mutex<Option<(Instant, String)>>,
+}
+
+impl Startup {
+    // Blocking pool only. Collapse concurrent callers, including failures:
+    // queued snapshot polls must not each start another election.
+    fn get(&self, engine: Option<&std::path::Path>) -> Result<Arc<Connected>> {
+        self.get_with(Instant::now, || Connected::open(engine))
+    }
+
+    fn get_with(
+        &self,
+        now: impl Fn() -> Instant,
+        open: impl FnOnce() -> Result<Connected>,
+    ) -> Result<Arc<Connected>> {
+        let mut failure = self.last_failure.lock().map_err(err)?;
+        if let Some(ready) = self.ready.get() {
+            return Ok(Arc::clone(ready));
+        }
+        if let Some((at, message)) = failure.as_ref() {
+            if now().duration_since(*at) < std::time::Duration::from_secs(2) {
+                return Err(message.clone());
+            }
+        }
+        match open() {
+            Ok(connected) => Ok(Arc::clone(self.ready.get_or_init(|| Arc::new(connected)))),
+            Err(message) => {
+                *failure = Some((now(), message.clone()));
+                Err(message)
+            }
+        }
+    }
+}
+
+pub(crate) struct Connected {
     _leases: Vec<std::fs::File>,
     /// The conversation host; replaced when the user moves conversations onto this build's
     /// engine (`host_restart`).
     client: RwLock<Client>,
     /// A separate services host when the conversation host cannot serve this build.
     companion_services: Option<Client>,
-    drafts: Arc<Mutex<crate::registry::Registry>>,
+    drafts: Mutex<crate::registry::Registry>,
+}
+
+pub(crate) struct Desktop {
+    startup: Arc<Startup>,
     project_aliases: Arc<Mutex<HashMap<String, String>>>,
     streams: Mutex<HashMap<String, Arc<StreamControl>>>,
     geometry: Mutex<HashMap<String, Geometry>>,
@@ -32,7 +76,30 @@ pub(crate) struct Desktop {
     pub(crate) engine: Option<std::path::PathBuf>,
     pub(crate) restarting: AtomicBool,
 }
-impl Desktop {
+impl Connected {
+    fn open(engine: Option<&std::path::Path>) -> Result<Self> {
+        let dir = crate::host::data_dir()?;
+        let mut leases = vec![crate::desktop_lifetime::attach(&dir).map_err(err)?];
+        let (client, capabilities) = Client::connect_with_capabilities(engine, &dir)?;
+        let companion_services = if crate::host::can_share_services(&capabilities)
+            && std::env::var("WRONGSTACK_DESKTOP_USE_COMPANION_HOST").as_deref() != Ok("1")
+        {
+            None
+        } else {
+            // Keep old hosts and their live PTYs intact while adding project/profile services.
+            let companion = dir
+                .join("project-services-v1")
+                .join(crate::host::engine_build());
+            leases.push(crate::desktop_lifetime::attach(&companion).map_err(err)?);
+            Some(Client::connect_at(engine, &companion)?)
+        };
+        Ok(Self {
+            _leases: leases,
+            client: RwLock::new(client),
+            companion_services,
+            drafts: Mutex::new(crate::registry::Registry::open(&dir)?),
+        })
+    }
     pub(crate) fn client(&self) -> Client {
         match self.client.read() {
             Ok(client) => client.clone(),
@@ -44,6 +111,18 @@ impl Desktop {
             Ok(mut current) => *current = client,
             Err(poisoned) => *poisoned.into_inner() = client,
         }
+    }
+}
+impl Desktop {
+    pub(crate) async fn connected(&self) -> Result<Arc<Connected>> {
+        if let Some(ready) = self.startup.ready.get() {
+            return Ok(Arc::clone(ready));
+        }
+        let startup = Arc::clone(&self.startup);
+        let engine = self.engine.clone();
+        tauri::async_runtime::spawn_blocking(move || startup.get(engine.as_deref()))
+            .await
+            .map_err(err)?
     }
     /// Ends every terminal stream: they read from the host being replaced.
     pub(crate) fn cancel_streams(&self) {
@@ -211,12 +290,12 @@ async fn host_request(
     {
         return Err("Method unavailable to shell".into());
     }
-    let client = state.client();
-    let services = state
+    let connected = state.connected().await?;
+    let client = connected.client();
+    let services = connected
         .companion_services
         .clone()
         .unwrap_or_else(|| client.clone());
-    let drafts = Arc::clone(&state.drafts);
     let aliases = Arc::clone(&state.project_aliases);
     let terminal_id = if matches!(method.as_str(), "session.write" | "session.resize") {
         params["id"].as_str().map(ToOwned::to_owned)
@@ -224,6 +303,7 @@ async fn host_request(
         None
     };
     let result = tauri::async_runtime::spawn_blocking(move || {
+        let drafts = &connected.drafts;
         if method == "snapshot" || method == "project.register" || method.starts_with("project-menu.") {
             let dir = drafts.lock().map_err(err)?.dir.clone();
             return crate::project_menu::request(&dir, &method, &params, |method, params| {
@@ -484,6 +564,13 @@ fn terminal_stream(
 ) -> Result<()> {
     trusted(&window)?;
     uuid::Uuid::parse_str(&subscription).map_err(err)?;
+    // Terminal subscriptions are synchronous and follow the first snapshot.
+    let client = state
+        .startup
+        .ready
+        .get()
+        .ok_or("Session host is still starting")?
+        .client();
     let control = Arc::new(StreamControl::new(id));
     let key = format!("{}:{subscription}", window.label());
     if let Some(previous) = state
@@ -494,7 +581,6 @@ fn terminal_stream(
     {
         previous.stop();
     }
-    let client = state.client();
     let app = window.app_handle().clone();
     thread::spawn(move || {
         let mut offset: Option<u64> = None;
@@ -605,46 +691,21 @@ pub fn run() {
                     .find(|path| path.is_absolute() && path.is_file())
             };
             let dir = crate::host::data_dir().map_err(std::io::Error::other)?;
-            let mut leases = vec![crate::desktop_lifetime::attach(&dir)?];
-            let client =
-                Client::connect_at(engine.as_deref(), &dir).map_err(std::io::Error::other)?;
-            let capabilities = client
-                .call("ping", json!({}))
-                .map_err(std::io::Error::other)?;
-            let companion_services = if crate::host::can_share_services(&capabilities)
-                && std::env::var("WRONGSTACK_DESKTOP_USE_COMPANION_HOST").as_deref() != Ok("1")
-            {
-                None
-            } else {
-                // Keep old hosts and their live PTYs intact while adding project/profile services.
-                let companion = dir
-                    .join("project-services-v1")
-                    .join(crate::host::engine_build());
-                leases.push(crate::desktop_lifetime::attach(&companion)?);
-                Some(
-                    Client::connect_at(engine.as_deref(), &companion)
-                        .map_err(std::io::Error::other)?,
-                )
-            };
+            let startup = Arc::new(Startup::default());
             app.manage(Desktop {
-                _leases: leases,
-                client: RwLock::new(client),
-                companion_services,
-                drafts: Arc::new(Mutex::new(
-                    crate::registry::Registry::open(
-                        &crate::host::data_dir().map_err(std::io::Error::other)?,
-                    )
-                    .map_err(std::io::Error::other)?,
-                )),
+                startup: Arc::clone(&startup),
                 project_aliases: Arc::new(Mutex::new(HashMap::new())),
                 streams: Mutex::new(HashMap::new()),
-                geometry: Mutex::new(
-                    crate::host::data_dir()
-                        .map(|dir| window_geometry::load(&dir))
-                        .unwrap_or_default(),
-                ),
+                geometry: Mutex::new(window_geometry::load(&dir)),
                 engine: engine.clone(),
                 restarting: AtomicBool::new(false),
+            });
+            // File leases, Windows staging, host probes and SQLite can all block.
+            // Let the window pump events while early commands join the same attempt.
+            tauri::async_runtime::spawn_blocking(move || {
+                if let Err(error) = startup.get(engine.as_deref()) {
+                    eprintln!("Desktop startup: {error}");
+                }
             });
             // The main window reopens where it was, unless that display is gone.
             if let (Some(main), Some(g)) = (

@@ -3,12 +3,12 @@
  */
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { act, createElement, useState, type ReactElement } from 'react';
+import { act, createElement, type ReactElement, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { surfaceI18n } from '../src/surface-i18n';
 import { CatalogCombobox, type CatalogComboboxProps } from '../src/CatalogCombobox';
 import type { ComboboxOption } from '../src/model-reference-options';
+import { surfaceI18n } from '../src/surface-i18n';
 
 const options: ComboboxOption[] = [
   {
@@ -75,6 +75,16 @@ afterEach(async () => {
 });
 
 const box = () => host!.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+
+it('reflects a profile clearing the active reviewer model without requiring blur', async () => {
+  const picker = (value: string) =>
+    createElement(CatalogCombobox, { name: 'Reviewer', value, options, onChange: vi.fn() });
+  await mount(picker('openai/explicit-reviewer'));
+  await act(async () => box().focus());
+  expect(box().value).toBe('openai/explicit-reviewer');
+  await act(async () => root?.render(picker('')));
+  expect(box().value).toBe('');
+});
 const key = (name: string) =>
   act(async () => {
     const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });

@@ -72,6 +72,7 @@ export type WSChimeraServerMessage =
       payload: {
         sessionId: string;
         isQuery?: boolean | undefined;
+        error?: string | undefined;
         reports: Array<{
           reportId: string;
           sessionId?: string | undefined;
@@ -97,7 +98,9 @@ export type WSChimeraServerMessage =
   | {
       type: 'chimera.report.detail';
       payload: {
+        reportId?: string | undefined;
         report: {
+          failureReason?: string | undefined;
           id: string;
           reviewedAt: string;
           sessionId: string;

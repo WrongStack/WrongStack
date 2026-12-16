@@ -69,6 +69,13 @@ describe('listChimeraReportsForSession and queryAllChimeraReports', () => {
     expect(all).toHaveLength(3);
   });
 
+  it('applies the limit to matching reports, not the newest project-wide page', async () => {
+    for (const sessionId of ['sess-1', 'sess-2']) {
+      const page = await queryAllChimeraReports(projectDir, { sessionId, limit: 1 });
+      expect(page.map((r) => r.sessionId)).toEqual([sessionId]);
+    }
+  });
+
   it('queries reports filtered by session', async () => {
     const sess1 = await queryAllChimeraReports(projectDir, { sessionId: 'sess-1' });
     expect(sess1).toHaveLength(2);

@@ -136,36 +136,13 @@ export async function listChimeraReportsForSession(
 ): Promise<ChimeraReportSummary[]> {
   if (!sessionId) return [];
   const store = new JsonlReportStore(projectDir);
-  const reports = await store.list({ limit: 200 });
-  return reports
-    .filter((r) => r.sessionId === sessionId && isPendingChimeraReport(r))
-    .sort((a, b) => Date.parse(b.reviewedAt) - Date.parse(a.reviewedAt))
-    .slice(0, limit)
-    .map((r) => {
-      const pending = isPendingChimeraReport(r);
-      return {
-        reportId: r.id,
-        sessionId: r.sessionId,
-        agentId: r.agentId,
-        reviewedAt: r.reviewedAt,
-        reviewerModel: r.reviewerModel,
-        source: r.source,
-        reviewStatus: r.reviewStatus,
-        lifecycleStatus: r.lifecycle,
-        counts: r.counts,
-        totalFindings: r.totalFindings,
-        fileCount: r.files?.length ?? 0,
-        ...(r.scopeManifest?.skippedFiles?.length
-          ? { skippedFileCount: r.scopeManifest.skippedFiles.length }
-          : {}),
-        ...(r.scopeManifest?.headSha ? { headSha: r.scopeManifest.headSha } : {}),
-        durationSeconds: r.durationSeconds,
-        cascadeDepth: r.cascadeDepth,
-        evidenceStatus: r.evidenceStatus,
-        ...(r.usage ? { usage: r.usage } : {}),
-        hasActionableFindings: pending,
-      };
-    });
+  const reports = await store.list({
+    sessionId,
+    statuses: ['open', 'actioned'],
+    withFindings: true,
+    limit,
+  });
+  return reports.map(reportSummary);
 }
 
 /**
@@ -183,34 +160,35 @@ export async function queryAllChimeraReports(
   const statuses = opts?.lifecycle ? [opts.lifecycle as ReportLifecycleStatus] : undefined;
   const reports = await store.list({
     ...(statuses ? { statuses } : {}),
+    sessionId: opts?.sessionId || undefined,
     limit: opts?.limit ?? 200,
   });
+  return reports.map(reportSummary);
+}
 
-  return reports
-    .filter((r) => !opts?.sessionId || r.sessionId === opts.sessionId)
-    .sort((a, b) => Date.parse(b.reviewedAt) - Date.parse(a.reviewedAt))
-    .map((r) => ({
-      reportId: r.id,
-      sessionId: r.sessionId,
-      agentId: r.agentId,
-      reviewedAt: r.reviewedAt,
-      reviewerModel: r.reviewerModel,
-      source: r.source,
-      reviewStatus: r.reviewStatus,
-      lifecycleStatus: r.lifecycle,
-      counts: r.counts,
-      totalFindings: r.totalFindings,
-      fileCount: r.files?.length ?? 0,
-      ...(r.scopeManifest?.skippedFiles?.length
-        ? { skippedFileCount: r.scopeManifest.skippedFiles.length }
-        : {}),
-      ...(r.scopeManifest?.headSha ? { headSha: r.scopeManifest.headSha } : {}),
-      durationSeconds: r.durationSeconds,
-      cascadeDepth: r.cascadeDepth,
-      evidenceStatus: r.evidenceStatus,
-      ...(r.usage ? { usage: r.usage } : {}),
-      hasActionableFindings: isPendingChimeraReport(r),
-    }));
+function reportSummary(r: ReviewReport): ChimeraReportSummary {
+  return {
+    reportId: r.id,
+    sessionId: r.sessionId,
+    agentId: r.agentId,
+    reviewedAt: r.reviewedAt,
+    reviewerModel: r.reviewerModel,
+    source: r.source,
+    reviewStatus: r.reviewStatus,
+    lifecycleStatus: r.lifecycle,
+    counts: r.counts,
+    totalFindings: r.totalFindings,
+    fileCount: r.files?.length ?? 0,
+    ...(r.scopeManifest?.skippedFiles?.length
+      ? { skippedFileCount: r.scopeManifest.skippedFiles.length }
+      : {}),
+    ...(r.scopeManifest?.headSha ? { headSha: r.scopeManifest.headSha } : {}),
+    durationSeconds: r.durationSeconds,
+    cascadeDepth: r.cascadeDepth,
+    evidenceStatus: r.evidenceStatus,
+    ...(r.usage ? { usage: r.usage } : {}),
+    hasActionableFindings: isPendingChimeraReport(r),
+  };
 }
 
 /** Finding with its lifecycle events attached for detail view. */
@@ -278,6 +256,7 @@ export function createChimeraRouteHandlers(deps: {
           type: 'chimera.reports',
           payload: {
             sessionId: rawSessionId,
+            ...(isAllQuery ? { isQuery: true } : {}),
             reports: [],
             error: 'Project review reports could not be read. Try refreshing.',
           },
@@ -306,6 +285,7 @@ export function createChimeraRouteHandlers(deps: {
           deps.send(ws, {
             type: 'chimera.report.detail',
             payload: {
+              reportId,
               report: null,
               findings: [],
               events: [],
@@ -343,7 +323,7 @@ export function createChimeraRouteHandlers(deps: {
         deps.log?.(`chimera.report.get failed: ${message}`);
         deps.send(ws, {
           type: 'chimera.report.detail',
-          payload: { report: null, findings: [], events: [], error: message },
+          payload: { reportId, report: null, findings: [], events: [], error: message },
         });
       }
     },

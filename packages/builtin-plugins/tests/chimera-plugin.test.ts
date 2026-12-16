@@ -224,17 +224,47 @@ describe('createChimeraPlugin lifecycle + command', () => {
     expect(reviews).toHaveLength(2);
   });
 
+  it('normalizes cleared overrides, invalid file limits and blank fallback refs', () => {
+    expect(
+      resolveChimeraConfig(
+        {
+          provider: ' ',
+          model: '',
+          maxFiles: -1,
+          fallbackModels: [' a/b ', '', 'a/b'],
+          fallbackProfile: ' ',
+        },
+        'session',
+        'main',
+      ),
+    ).toMatchObject({
+      provider: 'session',
+      model: 'main',
+      maxFiles: 15,
+      fallbackModels: ['a/b'],
+      fallbackProfile: undefined,
+    });
+  });
+
+  it('explains passive autoFix compatibility instead of claiming to launch fixes', async () => {
+    const { api, registered } = makeApi();
+    createChimeraPlugin().setup!(api);
+    const cmd = registered[0]!;
+    expect((await cmd.run!('autoFix auto', {} as never))?.message).toContain('manual');
+    expect((await cmd.run!('', {} as never))?.message).toContain('read-only');
+  });
+
   it('command renders enabled and disabled status', async () => {
     const { api, registered, configChangeCbs } = makeApi();
     createChimeraPlugin().setup!(api);
     const cmd = registered[0]!;
-    expect((await cmd.run!('', {} as never)).message).toContain('Chimera — enabled');
+    expect((await cmd.run!('', {} as never))?.message).toContain('Chimera — enabled');
     // flip to disabled via config change → the live getter reflects it
     (api as { config: Record<string, unknown> }).config.extensions = {
       'wstack-chimera': { enabled: false },
     };
     configChangeCbs[0]!();
-    expect((await cmd.run!('', {} as never)).message).toContain('Chimera — disabled');
+    expect((await cmd.run!('', {} as never))?.message).toContain('Chimera — disabled');
   });
 });
 

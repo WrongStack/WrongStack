@@ -207,6 +207,23 @@ describe('chimera.reports — hydration fills the registry, never the transcript
     expect(hydrated.find((r) => r.reportId === 'report-e')?.hasActionableFindings).toBe(false);
   });
 
+  it('upgrades a hydrated notice on first live delivery without duplicate cards', () => {
+    const row = {
+      reportId: 'report-1',
+      reviewedAt: '2026-08-28T00:00:00Z',
+      lifecycleStatus: 'open',
+      totalFindings: 2,
+    };
+    handleChimeraReports(hydration([row, row]));
+    expect(cardReportIds('sess-1')).toEqual([]);
+    handleChimeraReportAvailable(event());
+    handleChimeraReportAvailable(event());
+    expect(cardReportIds('sess-1')).toEqual(['report-1']);
+    expect(useChimeraReportsStore.getState().bySession['sess-1']).toEqual([
+      expect.objectContaining({ source: 'event', hasActionableFindings: true }),
+    ]);
+  });
+
   it('leaves a live card alone and adds none of its own, however often it replays', () => {
     handleChimeraReportAvailable(event({ reportId: 'report-live' }));
     const payload = [

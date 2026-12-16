@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T07:31:43.164Z",
+  "generatedAt": "2026-12-16T09:49:41.555Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7014,
+    "sourceFiles": 7017,
     "testFiles": 7024,
-    "sourceLines": 1453301,
+    "sourceLines": 1453117,
     "workspaceEdges": 274,
-    "moduleEdges": 20798,
+    "moduleEdges": 20804,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -901,7 +901,7 @@
     {
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
-      "sourceFiles": 149,
+      "sourceFiles": 150,
       "testFiles": 120,
       "workspaceDependencies": [
         "@wrongstack/acp",
@@ -1225,7 +1225,7 @@
     {
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
-      "sourceFiles": 831,
+      "sourceFiles": 833,
       "testFiles": 635,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -45280,8 +45280,8 @@
     },
     {
       "file": "packages/runtime/src/chimera/execution-chimera-review.ts",
-      "lines": 870,
-      "relativeImports": 3
+      "lines": 713,
+      "relativeImports": 4
     },
     {
       "file": "packages/runtime/src/docker-workspace.ts",
@@ -45390,8 +45390,8 @@
     },
     {
       "file": "packages/webui/src/components/ChimeraReviewsView.tsx",
-      "lines": 1097,
-      "relativeImports": 3
+      "lines": 715,
+      "relativeImports": 5
     },
     {
       "file": "packages/webui/src/components/ChronicleDashboard.tsx",
@@ -45621,11 +45621,6 @@
       "relativeImports": 0
     },
     {
-      "file": "packages/webui/src/components/ChimeraReviewsView.tsx",
-      "lines": 1097,
-      "relativeImports": 3
-    },
-    {
       "file": "apps/desktop-v2/src/SessionComposer.tsx",
       "lines": 1060,
       "relativeImports": 39
@@ -45684,11 +45679,6 @@
       "file": "packages/acp/src/agent/server-agent-turn.ts",
       "lines": 870,
       "relativeImports": 7
-    },
-    {
-      "file": "packages/runtime/src/chimera/execution-chimera-review.ts",
-      "lines": 870,
-      "relativeImports": 3
     },
     {
       "file": "packages/plugins/src/adversary-mode/evaluator.ts",
@@ -45834,6 +45824,16 @@
       "file": "packages/plugins/src/adversary-mode/policy.ts",
       "lines": 763,
       "relativeImports": 2
+    },
+    {
+      "file": "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx",
+      "lines": 763,
+      "relativeImports": 6
+    },
+    {
+      "file": "packages/tools/src/read.ts",
+      "lines": 763,
+      "relativeImports": 5
     }
   ],
   "testOnlyExports": [

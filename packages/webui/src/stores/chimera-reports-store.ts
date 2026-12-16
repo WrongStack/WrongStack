@@ -37,7 +37,7 @@ export interface ChimeraReportNotice {
 
 interface ChimeraReportsState {
   bySession: Record<string, ChimeraReportNotice[]>;
-  /** Record a report. Returns false when the reportId is already known. */
+  /** True when a first live delivery may surface, even if history arrived first. */
   recordReport: (notice: ChimeraReportNotice) => boolean;
   markActioned: (sessionId: string, reportId: string, at: number) => void;
   /** Merge server-hydrated reports; unknown reportIds only, never clobbers actionedAt. */
@@ -54,7 +54,20 @@ export const useChimeraReportsStore = create<ChimeraReportsState>()((set, get) =
     const existing = Object.hasOwn(bySession, notice.sessionId)
       ? bySession[notice.sessionId]
       : undefined;
-    if (existing?.some((r) => r.reportId === notice.reportId)) return false;
+    const previous = existing?.find((r) => r.reportId === notice.reportId);
+    if (previous) {
+      // A list reply can win the race with live delivery. History never
+      // creates a transcript card, so let the first event upgrade it once.
+      if (previous.source !== 'hydrate' || notice.source !== 'event') return false;
+      const upgraded = { ...notice, actionedAt: previous.actionedAt ?? notice.actionedAt };
+      set({
+        bySession: {
+          ...bySession,
+          [notice.sessionId]: (existing ?? []).map((r) => (r === previous ? upgraded : r)),
+        },
+      });
+      return upgraded.actionedAt === null;
+    }
     set((s) => {
       const prev = Object.hasOwn(s.bySession, notice.sessionId)
         ? (s.bySession[notice.sessionId] ?? [])
@@ -89,7 +102,11 @@ export const useChimeraReportsStore = create<ChimeraReportsState>()((set, get) =
     set((s) => {
       const existing = Object.hasOwn(s.bySession, sessionId) ? (s.bySession[sessionId] ?? []) : [];
       const known = new Set(existing.map((r) => r.reportId));
-      const fresh = notices.filter((n) => n.reportId && !known.has(n.reportId));
+      const fresh = notices.filter((n) => {
+        if (!n.reportId || n.sessionId !== sessionId || known.has(n.reportId)) return false;
+        known.add(n.reportId);
+        return true;
+      });
       if (fresh.length === 0) return s;
       return {
         bySession: {

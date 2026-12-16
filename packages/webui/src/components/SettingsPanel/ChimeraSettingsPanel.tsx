@@ -1,10 +1,6 @@
 /**
  * Dedicated Chimera + Auto-review settings panel.
  *
- * Exposes every configurable option of both review plugins:
- * - `wstack-chimera`   → ResolvedChimeraConfig   (packages/core/src/plugins/chimera-plugin.ts:34)
- * - `wstack-auto-review` → ResolvedAutoReviewConfig (packages/core/src/plugins/auto-review-plugin.ts:42)
- *
  * Reads/writes the typed slots on `LocalPrefs` and propagates changes through
  * `syncPref` so the value is mirrored both locally (Zustand-persisted) and on
  * the server (via `prefs.update`, which persists to `config.extensions[…]` so
@@ -85,44 +81,12 @@ export function ChimeraSettingsPanel({
             : 'border-dashed border-border/50 bg-muted/30',
         )}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h4 className="text-sm font-semibold">
-              {t('settings:features.chimeraSectionEnabled')}
-            </h4>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {t('settings:features.chimeraSectionEnabledHint')}
-            </p>
-          </div>
-          <PreferenceToggle
-            label={t('settings:features.chimeraSectionEnabled')}
-            hint={t('settings:features.chimeraSectionEnabledHint')}
-            value={localPrefs.chimeraEnabled}
-            onChange={() => syncPref('chimeraEnabled', !localPrefs.chimeraEnabled)}
-          />
-        </div>
-
-        <div className="pt-2 border-t">
-          <PreferenceSelect
-            label={t('settings:features.chimeraProviderLabel')}
-            hint={t('settings:features.chimeraProviderHint')}
-            value={localPrefs.chimeraProvider}
-            options={[
-              {
-                value: '',
-                label: sessionProvider
-                  ? `${t('settings:features.chimeraProviderSessionDefault')} (${sessionProvider})`
-                  : t('settings:features.chimeraProviderSessionDefault'),
-              },
-              // The dialog lets the user pick from keyed providers; show the
-              // current value as a synthetic entry when it isn't the session default.
-              ...(localPrefs.chimeraProvider && localPrefs.chimeraProvider !== sessionProvider
-                ? [{ value: localPrefs.chimeraProvider, label: localPrefs.chimeraProvider }]
-                : []),
-            ]}
-            onChange={(v) => syncPref('chimeraProvider', v)}
-          />
-        </div>
+        <PreferenceToggle
+          label={t('settings:features.chimeraSectionEnabled')}
+          hint={t('activity:transcript.readOnly')}
+          value={localPrefs.chimeraEnabled}
+          onChange={() => syncPref('chimeraEnabled', !localPrefs.chimeraEnabled)}
+        />
 
         <button
           type="button"
@@ -135,7 +99,7 @@ export function ChimeraSettingsPanel({
             </div>
             <div className="text-xs font-medium mt-0.5">
               {localPrefs.chimeraProvider || sessionProvider ? (
-                <span className="font-mono">
+                <span className="font-mono break-all">
                   {localPrefs.chimeraProvider || sessionProvider}/
                   {localPrefs.chimeraModel ||
                     sessionModel ||
@@ -148,7 +112,7 @@ export function ChimeraSettingsPanel({
               )}
             </div>
             <p className="text-[10px] text-muted-foreground mt-0.5">
-              {t('settings:features.chimeraModelHint')}
+              {t('settings:features.chimeraPickModelHint')}
             </p>
           </div>
           <Zap className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -163,22 +127,6 @@ export function ChimeraSettingsPanel({
           step={1}
           onChange={(v) => syncPref('chimeraMaxFiles', v)}
         />
-
-        {/* G1: chimeraAutoFix — exists in `LocalPrefs` and is migrated, but was
-            never surfaced. The enum is 'off' | 'ask' | 'auto'. Reuses the
-            `settings:features.chimeraAutoFix*` keys that already ship in all 7
-            locale files (en/tr/de/es/fr/it/pt-BR). */}
-        <PreferenceSelect
-          label={t('settings:features.chimeraAutoFixLabel')}
-          hint={t('settings:features.chimeraAutoFixHint')}
-          value={localPrefs.chimeraAutoFix}
-          options={[
-            { value: 'off', label: t('settings:features.chimeraAutoFixOff') },
-            { value: 'ask', label: t('settings:features.chimeraAutoFixAsk') },
-            { value: 'auto', label: t('settings:features.chimeraAutoFixAuto') },
-          ]}
-          onChange={(v) => syncPref('chimeraAutoFix', v)}
-        />
       </section>
 
       {/* ─── Auto-review (mid-session) ───────────────────────────────── */}
@@ -190,22 +138,12 @@ export function ChimeraSettingsPanel({
             : 'border-dashed border-border/50 bg-muted/30',
         )}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h4 className="text-sm font-semibold">
-              {t('settings:features.autoReviewSectionEnabled')}
-            </h4>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {t('settings:features.autoReviewSectionEnabledHint')}
-            </p>
-          </div>
-          <PreferenceToggle
-            label={t('settings:features.autoReviewSectionEnabled')}
-            hint={t('settings:features.autoReviewSectionEnabledHint')}
-            value={localPrefs.autoReviewEnabled}
-            onChange={() => syncPref('autoReviewEnabled', !localPrefs.autoReviewEnabled)}
-          />
-        </div>
+        <PreferenceToggle
+          label={t('settings:features.autoReviewSectionEnabled')}
+          hint={t('settings:features.autoReviewSectionEnabledHint')}
+          value={localPrefs.autoReviewEnabled}
+          onChange={() => syncPref('autoReviewEnabled', !localPrefs.autoReviewEnabled)}
+        />
 
         <div className="pt-2 border-t">
           <PreferenceSelect
@@ -277,7 +215,7 @@ export function ChimeraSettingsPanel({
             </div>
             <div className="text-xs font-medium mt-0.5">
               {localPrefs.autoReviewProvider || sessionProvider ? (
-                <span className="font-mono">
+                <span className="font-mono break-all">
                   {localPrefs.autoReviewProvider || sessionProvider}/
                   {localPrefs.autoReviewModel ||
                     sessionModel ||
@@ -329,8 +267,6 @@ export function ChimeraSettingsPanel({
           onChange={(v) => syncPref('autoReviewMaxConcurrentReviews', v)}
         />
 
-        {/* G2: autoReviewCascadeOn — exists in `LocalPrefs` and is migrated,
-            but was never surfaced. Enum is 'off' | 'high' | 'critical'. */}
         <PreferenceSelect
           label={t('settings:features.autoReviewCascadeOnLabel')}
           hint={t('settings:features.autoReviewCascadeOnHint')}

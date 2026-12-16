@@ -1,15 +1,15 @@
 import { Check, ChevronDown, LoaderCircle, X } from 'lucide-react';
 import {
   Fragment,
+  type KeyboardEvent,
+  type PointerEvent,
   useEffect,
   useId,
   useRef,
   useState,
-  type KeyboardEvent,
-  type PointerEvent,
 } from 'react';
 import { useDesktopText } from './desktop-i18n';
-import { filterOptions, type ComboboxOption } from './model-reference-options';
+import { type ComboboxOption, filterOptions } from './model-reference-options';
 import './catalog-combobox.css';
 
 export interface CatalogComboboxProps {
@@ -58,11 +58,11 @@ export function CatalogCombobox({
   const id = givenId ?? `catalog-combobox-${generated}`;
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  // While open, the box shows `text`; the list narrows by `filter`. A browse keeps the value
-  // in the box and shows everything.
+  // The draft owns the input, including resets by a sibling profile selector.
+  // Browsing shows every option; typing filters by the current draft.
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState(value);
-  const [filter, setFilter] = useState('');
+  const [filtering, setFiltering] = useState(false);
+  const filter = filtering ? value : '';
   const [active, setActive] = useState(-1);
   const shown = open ? filterOptions(options, filter) : [];
   const selected = value === '' ? undefined : options.find((option) => option.value === value);
@@ -76,8 +76,7 @@ export function CatalogCombobox({
         : '';
   const close = () => setOpen(false);
   const browse = () => {
-    setText(value);
-    setFilter('');
+    setFiltering(false);
     setActive(options.findIndex((option) => option.value === value));
     setOpen(true);
     input.current?.focus();
@@ -140,18 +139,16 @@ export function CatalogCombobox({
           placeholder={placeholder}
           disabled={disabled}
           required={required}
-          value={open ? text : idle}
+          value={open ? value : idle}
           onFocus={() => {
             if (open) return;
-            setText(value);
-            setFilter('');
+            setFiltering(false);
             setActive(options.findIndex((option) => option.value === value));
             setOpen(true);
           }}
           onChange={(event) => {
             const next = event.target.value;
-            setText(next);
-            setFilter(next);
+            setFiltering(true);
             setActive(filterOptions(options, next).length ? 0 : -1);
             onChange(next);
           }}
@@ -168,8 +165,7 @@ export function CatalogCombobox({
             onPointerDown={preventFocusLoss}
             onClick={() => {
               onChange('');
-              setText('');
-              setFilter('');
+              setFiltering(false);
               setActive(-1);
               input.current?.focus();
             }}

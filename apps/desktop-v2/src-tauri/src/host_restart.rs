@@ -60,11 +60,14 @@ pub fn replace_host<O: HostOps>(
             let _ = ops.stop(&id);
         }
     }
-    let mut waited = Duration::ZERO;
+    let deadline = std::time::Instant::now() + grace;
     let mut remaining = ops.live()?;
-    while !remaining.is_empty() && waited < grace {
-        ops.sleep(poll);
-        waited += poll;
+    while !remaining.is_empty() {
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        ops.sleep(poll.min(left));
         remaining = ops.live()?;
     }
     if !remaining.is_empty() && engines_outlive_host {
@@ -110,7 +113,14 @@ impl HostOps for RealHost<'_> {
             .map(|_| ())
     }
     fn end_host(&self) -> Result<()> {
-        let pid = self.client.endpoint.pid;
+        // A second desktop may already have replaced this host during the drain.
+        let (current, _) = Client::load(&self.dir)?;
+        if current.endpoint.token != self.client.endpoint.token
+            || current.endpoint.pid != self.client.endpoint.pid
+        {
+            return Err("The session host changed during restart".into());
+        }
+        let pid = current.endpoint.pid;
         #[cfg(windows)]
         {
             crate::windows_process::stop_tree(pid)
@@ -160,7 +170,7 @@ pub async fn host_info(
     state: State<'_, crate::desktop::Desktop>,
 ) -> Result<Value> {
     crate::desktop::trusted(&window)?;
-    let client = state.client();
+    let client = state.connected().await?.client();
     let ping = tauri::async_runtime::spawn_blocking(move || client.call("ping", json!({})))
         .await
         .map_err(err)??;
@@ -179,10 +189,11 @@ pub async fn host_restart(
     state: State<'_, crate::desktop::Desktop>,
 ) -> Result<()> {
     crate::desktop::trusted(&window)?;
+    let connected = state.connected().await?;
     if state.restarting.swap(true, Ordering::SeqCst) {
         return Err("The engine is already restarting".into());
     }
-    let client = state.client();
+    let client = connected.client();
     let engine = state.engine.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         let ops = RealHost {
@@ -190,12 +201,20 @@ pub async fn host_restart(
             dir: crate::host::data_dir()?,
             engine: engine.as_deref(),
         };
+        // If a previous restart ended the host but failed during relaunch,
+        // reconnect instead of snapshotting the dead endpoint forever.
+        let (current, _) = Client::connect_with_capabilities(ops.engine, &ops.dir)?;
+        if current.endpoint.token != ops.client.endpoint.token
+            || current.endpoint.pid != ops.client.endpoint.pid
+        {
+            return Ok(current);
+        }
         replace_host(&ops, STOP_GRACE, POLL, cfg!(unix))
     })
     .await
     .map_err(err)
     .and_then(|r| r);
-    let outcome = result.map(|client| state.replace_client(client));
+    let outcome = result.map(|client| connected.replace_client(client));
     state.restarting.store(false, Ordering::SeqCst);
     outcome?;
     state.cancel_streams();
@@ -234,6 +253,7 @@ mod tests {
         log: RefCell<Vec<String>>,
         polls: RefCell<u32>,
         stops_after: Option<u32>,
+        snapshot_delay: Duration,
     }
     impl Fake {
         fn new(stops_after: Option<u32>) -> Self {
@@ -241,12 +261,16 @@ mod tests {
                 log: RefCell::new(Vec::new()),
                 polls: RefCell::new(0),
                 stops_after,
+                snapshot_delay: Duration::ZERO,
             }
         }
     }
     impl HostOps for Fake {
         type Connected = &'static str;
         fn live(&self) -> Result<Vec<(String, String)>> {
+            if !self.snapshot_delay.is_zero() {
+                std::thread::sleep(self.snapshot_delay);
+            }
             let stopped = self.stops_after.is_some_and(|n| *self.polls.borrow() >= n);
             Ok(if stopped {
                 vec![]
@@ -276,6 +300,24 @@ mod tests {
         fn sleep(&self, _: Duration) {
             *self.polls.borrow_mut() += 1;
         }
+    }
+
+    #[test]
+    fn startup_restart_counts_slow_snapshot_time_against_grace() {
+        let mut fake = Fake::new(None);
+        fake.snapshot_delay = Duration::from_millis(10);
+        replace_host(
+            &fake,
+            Duration::from_millis(5),
+            Duration::from_millis(1),
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            *fake.polls.borrow(),
+            0,
+            "snapshot already used the grace period"
+        );
     }
 
     #[test]

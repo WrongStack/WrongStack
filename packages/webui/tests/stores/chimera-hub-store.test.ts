@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getWSClient } from '../../src/lib/ws-client';
 import {
+  type ChimeraReportFullDetail,
+  type ChimeraReportSummaryItem,
   ensureChimeraHubHandlersInstalled,
   useChimeraHubStore,
-  type ChimeraReportSummaryItem,
-  type ChimeraReportFullDetail,
 } from '../../src/stores/chimera-hub-store';
 
 vi.mock('../../src/lib/ws-client', () => {
@@ -75,6 +75,18 @@ describe('chimera-hub-store', () => {
     expect(useChimeraHubStore.getState().reports).toHaveLength(1);
     expect(useChimeraHubStore.getState().reports[0]?.reportId).toBe('r-100');
     expect(useChimeraHubStore.getState().loading).toBe(false);
+  });
+
+  it('keeps tab hydration separate and ignores late errors for another report', () => {
+    const client = getWSClient() as unknown as { emit: (t: string, p: unknown) => void };
+    useChimeraHubStore.getState().fetchReports();
+    client.emit('chimera.reports', { sessionId: 'tab', reports: [] });
+    expect(useChimeraHubStore.getState().loading).toBe(true);
+    client.emit('chimera.reports', { isQuery: true, reports: [], error: 'Could not load reports' });
+    expect(useChimeraHubStore.getState().error).toBe('Could not load reports');
+    useChimeraHubStore.getState().selectReport('current');
+    client.emit('chimera.report.detail', { reportId: 'previous', report: null, error: 'Missing' });
+    expect(useChimeraHubStore.getState().detailLoading).toBe(true);
   });
 
   it('selectReport requests detail and updates state', () => {

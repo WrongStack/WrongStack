@@ -235,8 +235,8 @@
       "relativeImports": 12
     },
     "packages/runtime/src/chimera/execution-chimera-review.ts": {
-      "lines": 870,
-      "relativeImports": 3
+      "lines": 713,
+      "relativeImports": 4
     },
     "packages/runtime/src/docker-workspace.ts": {
       "lines": 703,
@@ -323,8 +323,8 @@
       "relativeImports": 8
     },
     "packages/webui/src/components/ChimeraReviewsView.tsx": {
-      "lines": 1097,
-      "relativeImports": 3
+      "lines": 715,
+      "relativeImports": 5
     },
     "packages/webui/src/components/ChronicleDashboard.tsx": {
       "lines": 705,

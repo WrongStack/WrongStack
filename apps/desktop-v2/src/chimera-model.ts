@@ -17,7 +17,7 @@ export const reviewOutcomes = ['fixed', 'wontfix', 'duplicate', 'false_positive'
 export const reviewLabel = (value: unknown) =>
   typeof value === 'string' && value ? value.replaceAll('_', ' ') : 'Not reported';
 export function reviewFollowup(report: Record<string, unknown>): string {
-  return `Review Chimera report ${String(report['id'])} for recorded session ${String(report['sessionId'])}. Read its current findings, citation verification and activity before proposing changes. Validate each finding against current code, follow the normal permission flow, and record outcomes after the work is verified.\n\nThe recorded review used ${String(report['reviewerModel'] ?? 'an unreported model')} and reported ${String(report['totalFindings'] ?? 0)} findings.`;
+  return `Review Chimera report ${JSON.stringify(report['id'])} for recorded session ${String(report['sessionId'])}. Read its current findings, citation verification and activity before proposing changes. Validate each finding against current code, follow the normal permission flow, and record outcomes after the work is verified.\n\nThe recorded review used ${String(report['reviewerModel'] ?? 'an unreported model')} and reported ${String(report['totalFindings'] ?? 0)} findings.`;
 }
 export function reviewFilteredReports(
   reports: Record<string, unknown>[],

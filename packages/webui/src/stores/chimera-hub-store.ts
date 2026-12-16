@@ -128,6 +128,7 @@ export interface ChimeraReportFullDetail {
     reviewerModel: string;
     source: string;
     reviewStatus: 'success' | 'failed';
+    failureReason?: string | undefined;
     lifecycle: string;
     files: Array<{ path: string; status: string }>;
     counts: { critical: number; high: number; medium: number; low: number };
@@ -200,20 +201,25 @@ export function ensureChimeraHubHandlersInstalled(): void {
   if (!client) return;
 
   client.on('chimera.reports', (msg: unknown) => {
-    const payload = (msg as { payload: { reports: ChimeraReportSummaryItem[]; isQuery?: boolean } })
-      .payload;
-    if (payload?.isQuery || payload?.reports) {
+    const payload = (
+      msg as { payload: { reports: ChimeraReportSummaryItem[]; isQuery?: boolean; error?: string } }
+    ).payload;
+    if (payload?.isQuery === true) {
       useChimeraHubStore.setState({
         reports: payload.reports ?? [],
+        error: payload.error ?? null,
         loading: false,
       });
     }
   });
 
   client.on('chimera.report.detail', (msg: unknown) => {
-    const payload = (msg as { payload: ChimeraReportFullDetail & { error?: string } }).payload;
+    const payload = (
+      msg as { payload: ChimeraReportFullDetail & { error?: string; reportId?: string } }
+    ).payload;
     const { selectedReportId } = useChimeraHubStore.getState();
-    if (!selectedReportId || (payload.report && payload.report.id !== selectedReportId)) return;
+    const responseId = payload.report?.id ?? payload.reportId;
+    if (!selectedReportId || (responseId && responseId !== selectedReportId)) return;
     useChimeraHubStore.setState({
       detail: payload.error ? null : payload,
       error: payload.error ?? null,
@@ -277,7 +283,8 @@ export const useChimeraHubStore = create<ChimeraHubState>((set, get) => ({
 
   selectReport: (reportId) => {
     ensureChimeraHubHandlersInstalled();
-    set({ selectedReportId: reportId });
+    if (get().selectedReportId !== reportId)
+      set({ selectedReportId: reportId, detail: null, error: null });
     if (!reportId) {
       set({ detail: null, detailLoading: false, error: null });
       return;

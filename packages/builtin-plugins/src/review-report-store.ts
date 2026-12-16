@@ -113,6 +113,8 @@ export interface ReportActor {
 }
 
 export interface ListReportsOptions {
+  sessionId?: string | undefined;
+  withFindings?: boolean | undefined;
   statuses?: ReportLifecycleStatus[] | undefined;
   sources?: ReviewReport['source'][] | undefined;
   limit?: number | undefined;
@@ -351,6 +353,11 @@ export class JsonlReportStore implements ReportStore {
     const all = await this._readAll();
     let reports = all.map((e) => this._materialize(e));
 
+    // Filter before paging so busy sessions cannot displace another tab's reports.
+    if (opts?.sessionId !== undefined) {
+      reports = reports.filter((r) => r.sessionId === opts.sessionId);
+    }
+    if (opts?.withFindings) reports = reports.filter((r) => r.totalFindings > 0);
     if (opts?.statuses && opts.statuses.length > 0) {
       const set = new Set(opts.statuses);
       reports = reports.filter((r) => set.has(r.lifecycle));

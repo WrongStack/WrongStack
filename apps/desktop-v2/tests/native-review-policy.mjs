@@ -44,7 +44,7 @@ export async function exerciseNativeReviewPolicy({ page, rpc, waitFor, artifactD
     .getByLabel('Chimera reviewer model', { exact: true })
     .fill('openrouter/vendor/reviewer');
   await screen.getByLabel('Chimera file limit', { exact: true }).fill('120');
-  await screen.getByLabel('Chimera follow-up policy', { exact: true }).selectOption('ask');
+  assert.equal(await screen.getByLabel('Chimera follow-up policy', { exact: true }).count(), 0);
   await screen
     .getByLabel('Continuous review fallback profile', { exact: true })
     .selectOption('native-review');
@@ -83,7 +83,7 @@ export async function exerciseNativeReviewPolicy({ page, rpc, waitFor, artifactD
   assert.equal(saved.chimeraProvider, 'openrouter');
   assert.equal(saved.chimeraModel, 'vendor/reviewer');
   assert.equal(saved.chimeraMaxFiles, 120);
-  assert.equal(saved.chimeraAutoFix, 'ask');
+  assert.equal(saved.chimeraAutoFix, previous.chimeraAutoFix);
   assert.equal(saved.autoReviewEnabled, false);
   assert.equal(saved.autoReviewFallbackProfile, 'native-review');
   assert.equal(saved.autoReviewProvider, '');
@@ -95,7 +95,7 @@ export async function exerciseNativeReviewPolicy({ page, rpc, waitFor, artifactD
   assert.equal(saved.autoReviewMaxConcurrentReviews, 20);
   const config = JSON.parse(await readFile(configPath, 'utf8'));
   assert.equal(config.extensions['wstack-chimera'].model, 'vendor/reviewer');
-  assert.equal(config.extensions['wstack-chimera'].autoFix, 'ask');
+  assert.equal(config.extensions['wstack-chimera'].maxFiles, 120);
   assert.equal(config.extensions['wstack-auto-review'].fallbackProfile, 'native-review');
   assert.equal(config.extensions['wstack-auto-review'].maxConcurrentReviews, 20);
   await screen.getByLabel('Review batch delay', { exact: true }).fill('-1');

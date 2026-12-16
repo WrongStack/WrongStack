@@ -28,10 +28,10 @@ import {
 import type { Agent as CoreAgent } from '@wrongstack/core/agent';
 import { effectiveFallbackChain, fallbackProfileChain } from '@wrongstack/core/agent';
 import { toErrorMessage } from '@wrongstack/core/utils';
+import { publishChimeraReport } from './chimera-notification.js';
 import {
   buildChimeraReviewTaskDescription,
   isChimeraAllClearReview,
-  truncateAtCodePointBoundary,
 } from './chimera-review-task.js';
 import {
   applyChimeraReviewerReadOnlyPolicy,
@@ -157,9 +157,7 @@ export function installChimeraReviewHandler({
   const off = events.onPattern(
     'chimera.review_needed',
     (_event, payload) => {
-      const p = payload as ChimeraReviewNeededPayload & {
-        reviewModelSelection?: 'round-robin' | 'random' | undefined;
-      };
+      const p = payload as ChimeraReviewNeededPayload;
       const reviewSessionId = agent.ctx.activeRunSessionId ?? agent.ctx.session?.id ?? session.id;
       const releaseAbortedReview = async (reasonStatus: string): Promise<void> => {
         const abortedCompletion: ChimeraReviewCompletePayload = {
@@ -226,6 +224,7 @@ export function installChimeraReviewHandler({
        * session transcript.
        */
       let completionDispatched = false;
+      let persisted = false;
       const persistAndEmitCompletion = async (
         completion: ChimeraReviewCompletePayload,
       ): Promise<void> => {
@@ -236,6 +235,7 @@ export function installChimeraReviewHandler({
             openRetentionDays: readPositiveNumber(config, 'openRetentionDays'),
             activeRetentionDays: readPositiveNumber(config, 'activeRetentionDays'),
           });
+          persisted = true;
           events.emitCustom('chimera.review_persisted', {
             reportId: completion.reportId,
             sessionId: completion.sessionId,
@@ -249,15 +249,15 @@ export function installChimeraReviewHandler({
             cwd: completion.cwd,
             error: message,
           });
-          await appendChimeraNotice(
-            `🦂 Chimera report persistence failed: ${message}. The review remains in the session transcript and mailbox.`,
-          );
+          await appendChimeraNotice(`🦂 Chimera report persistence failed: ${message}.`);
         } finally {
           completionDispatched = true;
           // The optional post-session plugin previously owned this release.
           // Keep it in the always-installed execution owner so auto-review-only
           // sessions cannot retain content claims forever.
-          await recordCompletedReview(events, completion);
+          await recordCompletedReview(events, completion).catch((error: unknown) =>
+            appendChimeraNotice(`Chimera claim bookkeeping failed: ${toErrorMessage(error)}`),
+          );
           events.emitCustom('chimera.review_complete', completion);
         }
       };
@@ -308,88 +308,43 @@ export function installChimeraReviewHandler({
                 scopeManifest,
               } satisfies ChimeraReviewCompletePayload);
 
-              const subject = `🦂 Chimera report ready — ${p.files.length} file(s) checked`;
-              let reviewMailMessageId: string | undefined;
-              try {
-                const mailMsg = await mailbox.send({
-                  from: 'chimera-review',
-                  to: 'leader',
-                  type: 'result',
-                  audience: 'leaders',
-                  subject,
-                  body: `Chimera completed with no actionable findings (0 tokens, deterministic pre-screen: ${fastPath.reason}). No follow-up was started.\n\n${reviewText}`,
-                  priority: 'normal',
-                  sessionAffinity: {
-                    sessionId: reviewSessionId,
-                    reportId,
-                    kind: 'chimera.review',
-                  },
-                });
-                if (mailMsg?.id) {
-                  reviewMailMessageId = mailMsg.id;
-                  events.emitCustom('chimera.mailbox_delivered', {
-                    subject,
-                    autoFixMode: 'off',
-                    fileCount: p.files.length,
-                    reviewLength: reviewText.length,
-                    messageId: reviewMailMessageId,
-                  });
-                  await mailbox.ack({
-                    messageId: reviewMailMessageId,
-                    readerId: 'chimera',
-                    completed: true,
-                    outcome:
-                      'Review completed via deterministic pre-screen with no actionable findings.',
-                  });
-                }
-              } catch {
-                // Best-effort mailbox delivery on zero-token fast path
-              }
-
-              const reasonLabel =
+              const reason =
                 fastPath.reason === 'docs_only' ? 'docs-only' : 'comment/whitespace-only';
-              events.emitCustom('chimera.report_available', {
+              await publishChimeraReport({
+                events,
+                mailbox,
+                appendNotice: appendChimeraNotice,
                 reportId,
                 sessionId: reviewSessionId,
-                message: `🦂 Chimera report ready — ${p.files.length} file(s) checked (${reasonLabel}, 0 tokens), no actionable findings. No follow-up started.`,
                 fileCount: p.files.length,
                 findingCount: 0,
                 hasActionableFindings: false,
-                ...(reviewMailMessageId ? { messageId: reviewMailMessageId } : {}),
+                persisted,
+                allClear: true,
+                reviewText,
+                summary: `🦂 Chimera report ready — ${p.files.length} file(s) checked (${reason}, 0 tokens), no actionable findings.`,
+                directive: `No actionable findings (0 tokens, deterministic pre-screen: ${reason}).`,
               });
               return;
             }
 
             const taskDesc = buildChimeraReviewTaskDescription(p);
 
-            const tProvider = config.provider?.trim() || undefined;
-            const tModel = config.model?.trim() || undefined;
-            const rawProvider = p.reviewFallbackModels
-              ? p.config.provider?.trim() || undefined
-              : tProvider;
-            const rawModel = p.reviewFallbackModels ? p.config.model?.trim() || undefined : tModel;
-            const baseProvider = rawProvider || tProvider || config.provider;
-            const baseModel = rawModel || tModel || config.model;
-            // Build the Chimera-specific fallback chain: explicit fallbackModels
-            // first, then the resolved fallbackProfile chain (if configured).
-            // This chain enters the ladder as assignedChain (rung 0's
-            // fallbackModels). The session-level chain enters separately via
-            // buildReviewerAttemptLadder's profileChain param below. The ladder
-            // dedupes rungs by provider/model, so overlap is harmless.
-            const configFallbacks = [...(p.config.fallbackModels ?? [])];
-            if (p.config.fallbackProfile) {
-              configFallbacks.push(...fallbackProfileChain(config, p.config.fallbackProfile));
-            }
-            const baseFallbacks = p.reviewFallbackModels
-              ? [...p.reviewFallbackModels]
-              : resolveReviewerFallbackModels(
-                  configFallbacks.length > 0 ? configFallbacks : undefined,
-                );
+            // Only mid-session auto-review supplies a rotation pool. Ordinary
+            // reviews use the selected primary and ordered backups on every run.
+            const baseFallbacks =
+              p.reviewFallbackModels ??
+              resolveReviewerFallbackModels([
+                ...(p.config.fallbackModels ?? []),
+                ...(p.config.fallbackProfile
+                  ? fallbackProfileChain(config, p.config.fallbackProfile)
+                  : []),
+              ]);
             const assigned = assignReviewerModels(
-              baseProvider,
-              baseModel,
+              p.config.provider?.trim() || config.provider,
+              p.config.model?.trim() || config.model,
               baseFallbacks,
-              p.reviewModelSelection ?? 'round-robin',
+              p.reviewFallbackModels ? (p.reviewModelSelection ?? 'round-robin') : 'ordered',
               statusTracker,
             );
             // A dead model must never cost us the review. The first rung is the
@@ -414,6 +369,7 @@ export function installChimeraReviewHandler({
               buildConfig: (attempt, timeoutMs) =>
                 applyChimeraReviewerReadOnlyPolicy({
                   name: 'chimera-review',
+                  originSessionId: reviewSessionId,
                   role: 'reviewer',
                   cwd: p.cwd,
                   systemPromptOverride: CHIMERA_REVIEW_PROMPT,
@@ -495,47 +451,45 @@ export function installChimeraReviewHandler({
                   }
                 : undefined;
 
-            if (result?.status !== 'success') {
-              const exhaustedDetail = outcome.lastError
-                ? toErrorMessage(outcome.lastError)
-                : `${result?.status ?? 'unknown'}: ${result?.error?.message ?? 'no result'}`;
-              try {
-                await session.append({
-                  type: 'error',
-                  ts: new Date().toISOString(),
-                  message: `🦂 Chimera review subagent ${result?.status ?? 'unknown'}: ${exhaustedDetail} — exhausted ${outcome.attemptsUsed} of ${ladder.length} model(s): ${ladderRefs.join(' → ')}`,
-                  phase: 'agent',
-                });
-              } catch (err) {
-                console.error(
-                  JSON.stringify({
-                    level: 'error',
-                    event: 'execution.chimera_append_failed',
-                    message: toErrorMessage(err),
-                    timestamp: new Date().toISOString(),
-                  }),
-                );
-              }
+            const reportId = randomUUID();
+            const output = result?.result;
+            const rawReviewText =
+              typeof output === 'string'
+                ? output.trim()
+                : output == null
+                  ? ''
+                  : JSON.stringify(output);
+            if (result?.status !== 'success' || !rawReviewText) {
+              const empty = result?.status === 'success';
+              const status = empty ? 'failed' : (result?.status ?? 'unknown');
+              const detail = empty
+                ? 'Reviewer returned an empty report'
+                : outcome.lastError
+                  ? toErrorMessage(outcome.lastError)
+                  : `${status}: ${result?.error?.message ?? 'no result'}`;
+              const failureReason = `${detail} — ${outcome.attemptsUsed} attempt(s): ${ladderRefs.slice(0, outcome.attemptsUsed).join(' → ')}`;
+              await appendChimeraNotice(`🦂 Chimera review failed: ${failureReason}`);
               await persistAndEmitCompletion({
                 bundle: p,
                 reviewText: '',
-                status: result?.status ?? 'unknown',
-                failureReason: `${exhaustedDetail} — exhausted ${outcome.attemptsUsed} of ${ladder.length} model(s): ${ladderRefs.join(' → ')}`,
+                status,
+                failureReason,
                 cwd: p.cwd,
                 sessionId: reviewSessionId,
-                reportId: randomUUID(),
+                reportId,
                 ...(usageMetrics ? { usage: usageMetrics } : {}),
                 scopeManifest,
-              } satisfies ChimeraReviewCompletePayload);
+              });
+              events.emitCustom('chimera.report_available', {
+                reportId,
+                sessionId: reviewSessionId,
+                fileCount: p.files.length,
+                findingCount: 0,
+                hasActionableFindings: false,
+                message: `🦂 Chimera review failed after ${outcome.attemptsUsed} attempt(s). ${persisted ? 'See Chimera Reviews for details.' : 'Report storage failed.'}`,
+              });
               return;
             }
-
-            const rawReviewText =
-              typeof result.result === 'string'
-                ? result.result.trim()
-                : JSON.stringify(result.result);
-
-            const reportId = randomUUID();
 
             // P0-1/P0-2: parse the report ONCE with full provenance context,
             // then verify every finding against the working tree before
@@ -545,10 +499,6 @@ export function installChimeraReviewHandler({
             // claims.
             const reviewSource = classifyChimeraReviewSource(p);
             const winningAttempt = outcome.wonAt ? ladder[outcome.wonAt - 1] : undefined;
-            const winningModelLabel =
-              winningAttempt && winningAttempt.tier !== 'inherit'
-                ? winningAttempt.model
-                : p.config?.model;
 
             const parsedReport: ParsedReviewReport = parseChimeraReviewReport(rawReviewText, {
               sessionId: reviewSessionId,
@@ -604,8 +554,12 @@ export function installChimeraReviewHandler({
             // Keep bundle identity (`p`) on `completion.bundle` when unchanged so
             // `recordCompletedReview` matches `startedReviews.get(bundle)`!
             // Stamp winning model in-place if needed without replacing the object ref.
-            if (winningModelLabel && p.config && p.config.model !== winningModelLabel) {
-              p.config = { ...p.config, model: winningModelLabel };
+            if (winningAttempt && winningAttempt.tier !== 'inherit') {
+              p.config = {
+                ...p.config,
+                provider: winningAttempt.provider,
+                model: winningAttempt.model,
+              };
             }
 
             await persistAndEmitCompletion({
@@ -621,7 +575,10 @@ export function installChimeraReviewHandler({
             } satisfies ChimeraReviewCompletePayload);
 
             if (reviewText) {
-              const reviewHasFindings = !isChimeraAllClearReview(reviewText);
+              const allClear =
+                verifiedFindings.length === 0 &&
+                parsedReport.unparseableCount === 0 &&
+                isChimeraAllClearReview(reviewText);
               const citedFindings = verifiedFindings.filter((finding) => finding.location);
               // Normalize the changed-file set so reviewer citations can match
               // against absolute paths and case-variant spellings. The reviewer
@@ -631,45 +588,17 @@ export function installChimeraReviewHandler({
               const citedPaths = new Set(
                 p.files.map((file) => normalizeFileKeyForCitation(file.path, p.cwd)),
               );
-              // Build a basename index so subpath citations (`src/sub/x.ts`)
-              // and bare-filename citations (`x.ts`) still resolve to a
-              // changed file. Without this, the exact-match gate in
-              // `droppedCitations` flips false on every citation and the
-              // hallucination note mislabels in-scope findings as "outside
-              // the changed-file set".
-              //
-              // The index maps `basename -> [normalized changed paths]`. A
-              // basename is only honoured as a fallback when it is unique
-              // across the changed-file set; otherwise an out-of-scope file
-              // sharing the basename (e.g. `evil/src/index.ts` vs the real
-              // `acme/src/index.ts`) would slip through the gate.
-              const changedBasenameIndex = new Map<string, string[]>();
-              for (const file of p.files) {
-                const normalized = normalizeFileKeyForCitation(file.path, p.cwd);
-                const basename = path.basename(file.path).toLowerCase();
-                const bucket = changedBasenameIndex.get(basename);
-                if (bucket) bucket.push(normalized);
-                else changedBasenameIndex.set(basename, [normalized]);
-              }
+              // A shortened path must resolve uniquely. Never discard an explicit
+              // directory prefix to make a different file with the same name match.
               const inScopeCited = citedFindings.filter((finding) => {
-                const citedKey = normalizeFileKeyForCitation(finding.location!.file, p.cwd);
-                if (citedPaths.has(citedKey)) return true;
-                // Suffix match: e.g. "src/index.ts" resolves to "packages/cli/src/index.ts"
-                const suffixMatches = [...citedPaths].filter(
-                  (cp) => cp.endsWith(`/${citedKey}`) || cp === citedKey,
+                if (!finding.location) return false;
+                const key = normalizeFileKeyForCitation(finding.location.file, p.cwd);
+                return (
+                  citedPaths.has(key) ||
+                  [...citedPaths].filter((cp) => cp.endsWith(`/${key}`)).length === 1
                 );
-                if (suffixMatches.length === 1) return true;
-                const basename = path.basename(finding.location!.file).toLowerCase();
-                const bucket = changedBasenameIndex.get(basename);
-                return !!(bucket && bucket.length === 1);
               });
-              const droppedCitations = citedFindings.filter(
-                (finding) => !inScopeCited.includes(finding),
-              );
-              // P0-2: disk-VERIFIED findings in the changed-file set are strictly
-              // actionable. In-scope findings that remain unverified (e.g. anchor
-              // not matched) are flagged for user inspection, while failed
-              // verifications (missing file / line out of range) are discarded.
+              const droppedCount = citedFindings.length - inScopeCited.length;
               const actionableFindings = inScopeCited.filter(
                 (finding) => finding.verification?.status === 'verified',
               );
@@ -679,125 +608,39 @@ export function installChimeraReviewHandler({
               const failedVerificationCount = inScopeCited.filter(
                 (finding) => finding.verification?.status === 'failed',
               ).length;
-              const effectiveHasFindings =
-                reviewHasFindings &&
-                (actionableFindings.length > 0 || unverifiedInScope.length > 0);
-              const verifiedCount = actionableFindings.length;
-              const unverifiedCount = unverifiedInScope.length;
-              const hallucinationNote =
-                droppedCitations.length > 0
-                  ? `\n\n⚠️ Citation validation: ${droppedCitations.length} finding(s) cite files outside the changed-file set and should be verified before acting.`
-                  : '';
-              const subject = `🦂 Chimera report ready — ${p.files.length} file(s) checked`;
-              let reviewMailMessageId: string | undefined;
-
-              try {
-                const directive = effectiveHasFindings
-                  ? 'Chimera found potential issues. This report is informational: no leader turn, fix agent, or cascade was started. Open the report and explicitly ask the leader to act if you want changes.'
-                  : 'Chimera completed with no actionable findings. No follow-up was started.';
-                const reviewBody =
-                  reviewText.length > 7500
-                    ? truncateAtCodePointBoundary(reviewText, 7500) +
-                      '\n\n…(truncated, full report is in the Chimera report store)'
-                    : reviewText;
-                const body = `${directive}${hallucinationNote}\n\n${reviewBody}`;
-
-                const mailMsg = await mailbox.send({
-                  from: 'chimera-review',
-                  to: 'leader',
-                  type: 'result',
-                  audience: 'leaders',
-                  subject,
-                  body,
-                  priority: 'normal',
-                  // Session-affinity stamp: the recipient's leader filter
-                  // uses this to drop the message for any leader whose current
-                  // session id does NOT match the originating session of the
-                  // review (`reviewSessionId` is captured above from the
-                  // agent's active run / session id). Without this token the
-                  // project-wide mailbox would deliver every chimera result to
-                  // every leader, inviting them to act on reports that belong
-                  // to a different session.
-                  sessionAffinity: {
-                    sessionId: reviewSessionId,
-                    reportId,
-                    kind: 'chimera.review',
-                  },
-                });
-                if (!mailMsg?.id) throw new Error('mailbox.send returned no message id');
-                reviewMailMessageId = mailMsg.id;
-
-                // This signal only means the durable mailbox copy exists. It is
-                // deliberately not an instruction or leader-wake trigger.
-                events.emitCustom('chimera.mailbox_delivered', {
-                  subject,
-                  autoFixMode: 'off',
-                  fileCount: p.files.length,
-                  reviewLength: reviewText.length,
-                  messageId: reviewMailMessageId,
-                });
-
-                // Only a genuinely all-clear review completes the mailbox message.
-                // A report with findings that failed disk verification is NOT
-                // all-clear: the message stays open so the user can inspect why
-                // (file missing, anchor moved, hallucination) before deciding.
-                if (!reviewHasFindings) {
-                  try {
-                    await mailbox.ack({
-                      messageId: reviewMailMessageId,
-                      readerId: 'chimera',
-                      completed: true,
-                      outcome: 'Review completed with no actionable findings.',
-                    });
-                  } catch (ackError) {
-                    console.warn(
-                      JSON.stringify({
-                        level: 'warn',
-                        event: 'execution.chimera_mailbox_completion_failed',
-                        message: toErrorMessage(ackError),
-                        messageId: reviewMailMessageId,
-                        timestamp: new Date().toISOString(),
-                      }),
-                    );
-                  }
-                }
-              } catch (mailErr) {
-                const errMsg = toErrorMessage(mailErr);
-                console.error(
-                  JSON.stringify({
-                    level: 'error',
-                    event: 'execution.chimera_mailbox_failed',
-                    message: errMsg,
-                    timestamp: new Date().toISOString(),
-                  }),
-                );
-                events.emitCustom('chimera.mailbox_failed', {
-                  subject,
-                  autoFixMode: 'off',
-                  fileCount: p.files.length,
-                  reviewLength: reviewText.length,
-                  error: errMsg,
-                });
-                await session.append({
-                  type: 'error',
-                  ts: new Date().toISOString(),
-                  message: `🦂 Chimera report ${reportId} is ready, but mailbox delivery failed: ${errMsg}. No follow-up was started.`,
-                  phase: 'agent',
-                });
-              }
-
-              const findingCount = actionableFindings.length;
-              const message = effectiveHasFindings
-                ? `🦂 Chimera report ready — ${findingCount || 'unparsed'} potential finding(s) (${verifiedCount} verified against disk, ${unverifiedCount} unverified, ${failedVerificationCount} failed) across ${p.files.length} file(s). No follow-up started; open the mailbox and explicitly ask the leader to act if wanted.`
-                : `🦂 Chimera report ready — ${p.files.length} file(s) checked, no actionable findings. No follow-up started.`;
-              events.emitCustom('chimera.report_available', {
+              const findingCount = actionableFindings.length + unverifiedInScope.length;
+              const potential = findingCount > 0;
+              const cascadeEnabled = p.cascadeOn && p.cascadeOn !== 'off';
+              const followup = cascadeEnabled
+                ? 'Leader follow-up is manual. Correction workers follow the separate cascade policy.'
+                : 'No follow-up started; ask the leader to act if needed.';
+              const detail = potential
+                ? `${findingCount} potential finding(s) (${actionableFindings.length} verified, ${unverifiedInScope.length} unverified, ${failedVerificationCount} failed verification)`
+                : allClear
+                  ? 'no actionable findings'
+                  : 'inconclusive report — inspect findings and citations';
+              const summary = `🦂 Chimera report ready — ${p.files.length} file(s) checked, ${detail}. ${followup}`;
+              const directive =
+                potential && !cascadeEnabled
+                  ? 'Chimera found potential issues. This report is informational: no leader turn, fix agent, or cascade was started.'
+                  : summary;
+              const warning = droppedCount
+                ? ` ${droppedCount} citation(s) outside the changed-file set or ambiguous.`
+                : '';
+              await publishChimeraReport({
+                events,
+                mailbox,
+                appendNotice: appendChimeraNotice,
                 reportId,
                 sessionId: reviewSessionId,
-                message,
                 fileCount: p.files.length,
                 findingCount,
-                hasActionableFindings: effectiveHasFindings,
-                ...(reviewMailMessageId ? { messageId: reviewMailMessageId } : {}),
+                hasActionableFindings: potential,
+                allClear,
+                reviewText,
+                summary,
+                persisted,
+                directive: directive + warning,
               });
             }
           } catch (err) {

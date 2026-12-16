@@ -2,12 +2,7 @@ import {
   buildReviewerModelPool,
   selectRoundRobinReviewerAssignment,
 } from '@wrongstack/builtin-plugins';
-import type {
-  SubagentConfig,
-  SubagentError,
-  TaskResult,
-  TextBlock,
-} from '@wrongstack/contracts/types';
+import type { SubagentError, TaskResult } from '@wrongstack/contracts/types';
 import type { ProviderModelStatusTracker } from '@wrongstack/coordination';
 import { parseModelRef } from '@wrongstack/core/agent';
 
@@ -56,9 +51,9 @@ export function __resetReviewerRoundRobinCursor(value = 0): void {
  * Assign provider/model/fallbackModels for a Chimera reviewer spawn.
  *
  * Builds the pool from the configured primary + fallback chain, then chooses
- * either the next round-robin entry or a random starting entry. The injected
+ * the first available primary, a rotating entry or a random starting entry. The injected
  * random source keeps the random policy deterministic in tests. When the pool
- * has <=1 usable entry the original primary/fallbacks are returned unchanged.
+ * has no usable entries the original primary/fallbacks are returned unchanged.
  *
  * When a {@link ProviderModelStatusTracker} is supplied, blocked entries
  * (waiting-room / token-reset-limit room) are filtered from both the pool
@@ -70,12 +65,12 @@ export function assignReviewerModels(
   provider: string,
   model: string,
   fallbackModels: readonly string[],
-  selection: 'round-robin' | 'random' = 'round-robin',
+  selection: 'ordered' | 'round-robin' | 'random' = 'round-robin',
   statusTracker?: ProviderModelStatusTracker | undefined,
   random: () => number = Math.random,
 ): { provider: string; model: string; fallbackModels: string[] } {
   const pool = buildReviewerModelPool(provider, model, fallbackModels, statusTracker);
-  if (pool.length <= 1) {
+  if (pool.length === 0) {
     return {
       provider,
       model,
@@ -87,7 +82,9 @@ export function assignReviewerModels(
   const cursor =
     selection === 'random'
       ? Math.min(pool.length - 1, Math.floor(safeRandom * pool.length))
-      : reviewerRoundRobinCursor;
+      : selection === 'ordered'
+        ? 0
+        : reviewerRoundRobinCursor;
   const assignment = selectRoundRobinReviewerAssignment(
     pool,
     cursor,
@@ -95,7 +92,8 @@ export function assignReviewerModels(
     model,
     statusTracker,
   );
-  if (selection === 'round-robin') reviewerRoundRobinCursor = assignment.nextCursor;
+  if (selection === 'round-robin' && pool.length > 1)
+    reviewerRoundRobinCursor = assignment.nextCursor;
   return {
     provider: assignment.provider,
     model: assignment.model,
@@ -301,70 +299,10 @@ export function reviewerAttemptTimeoutMs(
   return Math.min(effAttempt, Math.floor(remainingMs));
 }
 
-const PROJECT_CONTEXT_BLOCK =
-  /\s*<!-- wrongstack:project-agent-context:start -->[\s\S]*?<!-- wrongstack:project-agent-context:end -->\s*/g;
-
-/**
- * Chimera reviewers only inspect code and return a structured JSON report.
- * Diffs and line numbers are embedded directly in the task bundle, so the tool
- * surface stays focused on targeted verification (`read`, `grep`, `glob`, and
- * symbol/call-graph queries) rather than broad repo-map/stats dumps.
- */
-export const CHIMERA_REVIEW_READ_ONLY_TOOLS = Object.freeze([
-  'read',
-  'grep',
-  'glob',
-  'codebase-skeleton',
-  'codebase-context',
-  'codebase-calls',
-] as const);
-
-export function isChimeraReviewerConfig(config: SubagentConfig): boolean {
-  return config.name === 'chimera-review' && config.role === 'reviewer';
-}
-
-export function buildChimeraReviewerSystemPromptBlocks(input: {
-  rolePrompt: string | undefined;
-  projectRoot: string;
-  platform?: NodeJS.Platform | undefined;
-}): TextBlock[] {
-  const brief = (input.rolePrompt ?? '').replace(PROJECT_CONTEXT_BLOCK, '\n').trim();
-  const environment = [
-    '# Environment',
-    `- Project root: ${input.projectRoot}`,
-    `- Platform: ${input.platform ?? process.platform}`,
-    '- Paths in findings are relative to the project root.',
-  ].join('\n');
-  return [
-    {
-      type: 'text',
-      text: brief ? `${brief}\n\n${environment}` : environment,
-      cache_control: { type: 'ephemeral' },
-    },
-  ];
-}
-
-export function applyChimeraReviewerReadOnlyPolicy(config: SubagentConfig): SubagentConfig {
-  return {
-    ...config,
-    // A security boundary, not an additive default: discard any inherited
-    // mutation tools/capabilities so Chimera reviewers cannot repair files.
-    tools: [...CHIMERA_REVIEW_READ_ONLY_TOOLS],
-    allowedCapabilities: ['fs.read'],
-    worktree: 'off',
-    // Strip heavy skill pools — CHIMERA_REVIEW_PROMPT carries the full review contract.
-    skillNames: [],
-    skillPool: [],
-    skillContent: undefined,
-    textStream: 'silent',
-    toolStream: 'silent',
-    // Mandatory model-driven completion: a reviewer must never be killed by
-    // the wall-clock watchdog. At its deadline (or when the leader's session
-    // ends and `Director.requestFinish()` fires) it receives an in-band
-    // `subagent.finish_requested` notification between tool batches and
-    // finishes its report in its own turn within the granted grace window.
-    // Only if that window also elapses does the terminal stop apply — the
-    // reviewer's bounded maximum lifetime.
-    gracefulFinish: true,
-  };
-}
+// Both host factories use the fleet policy. Preserve the runtime/CLI export names.
+export {
+  CHIMERA_REVIEWER_READ_ONLY_TOOLS as CHIMERA_REVIEW_READ_ONLY_TOOLS,
+  chimeraReviewerSystemPrompt as buildChimeraReviewerSystemPromptBlocks,
+  constrainChimeraReviewer as applyChimeraReviewerReadOnlyPolicy,
+  isChimeraReviewer as isChimeraReviewerConfig,
+} from '@wrongstack/fleet';

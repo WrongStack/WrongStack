@@ -505,6 +505,7 @@ export function handleChimeraReportAvailable(msg: WSServerMessage) {
  * history has a panel.
  */
 export function handleChimeraReports(msg: WSServerMessage) {
+  if ((msg.payload as { isQuery?: boolean }).isQuery) return;
   const sessionId = messageSessionId(msg);
   if (!sessionId) return;
   const p = msg.payload as {

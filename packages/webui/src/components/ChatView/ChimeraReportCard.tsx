@@ -1,13 +1,11 @@
 import { ShieldAlert } from 'lucide-react';
 import { memo } from 'react';
 import { useAppTranslation } from '@/i18n';
-import { cn } from '@/lib/utils';
 import { openMainView } from '@/lib/view-navigation';
-import { getWSClient } from '@/lib/ws-client';
 import type { ChatMessage } from '@/stores';
-import { chatLane, DEFAULT_LANE_ID, useChatLanes } from '@/stores/chat-lanes';
+import { chatLane } from '@/stores/chat-lanes';
 import { useChimeraHubStore } from '@/stores/chimera-hub-store';
-import { useChimeraReportsStore } from '@/stores/chimera-reports-store';
+import { ChimeraFollowupButton } from '../ChimeraFollowupButton';
 
 /**
  * ChimeraReportCard — an actionable Chimera review report, surfaced IN the
@@ -33,33 +31,8 @@ export const ChimeraReportCard = memo(function ChimeraReportCard({
   sessionId: string;
 }) {
   const report = message.chimeraReport;
-  const laneBusy = useChatLanes((s) => s.lanes[sessionId]?.isLoading ?? false);
   const { t } = useAppTranslation();
   if (!report) return null;
-  const sent = report.actionedAt != null;
-
-  const sendPrompt = () => {
-    if (sent || laneBusy) return;
-    const prompt =
-      `Take a look at the tasks mentioned in this Chimera report (${report.reportId}) — ` +
-      'review the findings it flagged for this session and address them.';
-    const lane = chatLane(sessionId);
-    lane.addMessage({ role: 'user', content: prompt });
-    lane.patch({ isLoading: true });
-    // The lane sentinel ('__unbound__') is not a session id — sending it as
-    // one would have the server refuse the frame as an unknown session.
-    getWSClient().sendMessage(
-      prompt,
-      undefined,
-      false,
-      sessionId !== DEFAULT_LANE_ID ? sessionId : undefined,
-    );
-    lane.updateMessage(message.id, {
-      chimeraReport: { ...report, actionedAt: Date.now() },
-    });
-    useChimeraReportsStore.getState().markActioned(sessionId, report.reportId, Date.now());
-  };
-
   return (
     <div
       className="mx-auto max-w-6xl w-full px-3 sm:px-5 lg:px-6 py-1"
@@ -77,30 +50,18 @@ export const ChimeraReportCard = memo(function ChimeraReportCard({
           {message.content}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={sendPrompt}
-            disabled={sent || laneBusy}
-            title={
-              sent
-                ? t('activity:chimeraReport.buttonSentTitle')
-                : laneBusy
-                  ? t('activity:chimeraReport.buttonBusyTitle')
-                  : t('activity:chimeraReport.buttonTitle')
-            }
-            className={cn(
-              'inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
-              sent || laneBusy
-                ? 'cursor-not-allowed border border-border bg-muted text-muted-foreground'
-                : 'bg-primary text-primary-foreground hover:bg-primary/90',
-            )}
-          >
-            {sent
-              ? t('activity:chimeraReport.sentLabel')
-              : laneBusy
-                ? t('activity:chimeraReport.busyLabel')
-                : t('activity:chimeraReport.actionLabel')}
-          </button>
+          {report.actionable && (
+            <ChimeraFollowupButton
+              sessionId={sessionId}
+              reportId={report.reportId}
+              actionedAt={report.actionedAt}
+              onSent={(actionedAt) =>
+                chatLane(sessionId).updateMessage(message.id, {
+                  chimeraReport: { ...report, actionedAt },
+                })
+              }
+            />
+          )}
           <button
             type="button"
             onClick={() => {

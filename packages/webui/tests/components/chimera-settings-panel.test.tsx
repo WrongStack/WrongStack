@@ -80,25 +80,15 @@ describe('ChimeraSettingsPanel — typed contract', () => {
     }
   });
 
-  it('exposes the automatic fix and cascade controls (G1/G2 from settings audit)', () => {
+  it('shows one read-only reviewer switch and no misleading auto-fix action', () => {
     const syncPref = vi.fn();
     render(<ChimeraSettingsPanel syncPref={syncPref} />);
-    // Both labels come from settings.json (settings:features.chimeraAutoFixLabel
-    // / settings:features.autoReviewCascadeOnLabel) — the real i18n resolver is
-    // initialised at module-import time, so we can query the rendered English
-    // copy without i18n mocks.
-    expect(screen.getByText('Auto-fix mode')).toBeTruthy();
+    expect(screen.queryByLabelText('Auto-fix mode')).toBeNull();
+    expect(screen.getByText('Read-only')).toBeTruthy();
+    expect(screen.getByText('Post-session review (Chimera)')).toBeTruthy();
     expect(screen.getByText('Cascade on')).toBeTruthy();
+    expect(syncPref).not.toHaveBeenCalled();
   });
-
-  it('emits chimeraAutoFix via syncPref when the select changes', () => {
-    const syncPref = vi.fn();
-    render(<ChimeraSettingsPanel syncPref={syncPref} />);
-    const fixSelect = screen.getByLabelText('Auto-fix mode') as HTMLSelectElement;
-    fireEvent.change(fixSelect, { target: { value: 'auto' } });
-    expect(syncPref).toHaveBeenCalledWith('chimeraAutoFix', 'auto');
-  });
-
   it('emits autoReviewCascadeOn via syncPref when the select changes', () => {
     const syncPref = vi.fn();
     render(<ChimeraSettingsPanel syncPref={syncPref} />);
