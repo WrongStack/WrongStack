@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T09:41:13.006Z",
+  "generatedAt": "2026-12-17T09:57:16.434Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7026,
-    "testFiles": 7037,
+    "testFiles": 7038,
     "sourceLines": 1454980,
     "workspaceEdges": 274,
     "moduleEdges": 20831,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 670,
-      "testFiles": 890,
+      "testFiles": 891,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 890
+          "testFiles": 891
         }
       ]
     },
@@ -16517,6 +16517,12 @@
       },
       {
         "file": "packages/core/tests/skills/tar-size-field.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/skills/tech-stack-version-check.test.ts",
         "projects": [
           "root-node"
         ]
