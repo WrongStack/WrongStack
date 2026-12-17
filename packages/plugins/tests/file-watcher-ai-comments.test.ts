@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AiCommentTracker, aiCommentNotice } from '../src/file-watcher/ai-comments';
+import { AiCommentTracker, aiCommentNotice } from '../src/file-watcher/ai-comments.js';
 
 /** Mirrors ai-comments.ts: more files than this in one window is a bulk arrival. */
 const BULK_FILE_THRESHOLD = 8;
@@ -19,7 +19,7 @@ const coord = vi.hoisted(() => ({
 }));
 vi.mock('@wrongstack/coordination', () => coord);
 
-import fileWatcherPlugin from '../src/file-watcher';
+import fileWatcherPlugin from '../src/file-watcher/index.js';
 
 describe('comment prefixes', () => {
   it.each([

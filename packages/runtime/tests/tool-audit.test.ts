@@ -130,7 +130,7 @@ describe('tool audit wiring', () => {
       await vi.waitFor(() => expect(failing.record).toHaveBeenCalledTimes(2), { timeout: 10_000 });
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(log.warn).toHaveBeenCalledTimes(1);
-      expect(log.warn.mock.calls[0]?.[0]).toContain('disk full');
+      expect(vi.mocked(log.warn).mock.calls[0]?.[0]).toContain('disk full');
       expect(unhandled).not.toHaveBeenCalled();
     } finally {
       process.off('unhandledRejection', unhandled);
