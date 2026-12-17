@@ -7,10 +7,11 @@ export interface WireToolAuditOptions {
   events: EventBus;
   /**
    * Root sessions directory; the sidecar is `<session>.audit.jsonl` beside the
-   * transcript. A getter is read at each call, for a host that can switch
-   * projects (the WebUI server), so a call lands in its own project's directory.
+   * transcript. A getter is called with each call's session id, for a host
+   * whose sessions can sit in different projects (the WebUI server), so a call
+   * lands in its own session's project.
    */
-  sessionsDir: string | (() => string);
+  sessionsDir: string | ((sessionId: string) => string);
   /** Live config: `session.toolAudit` is read at each call, so it can be turned on mid-session. */
   getConfig: () => Pick<Config, 'session'>;
   /** Without a scrubber nothing is recorded: the sidecar must never be an unredacted copy. */
@@ -81,9 +82,16 @@ export function wireToolAuditLog(opts: WireToolAuditOptions): ToolAuditWiring {
       warnOnce('no secret scrubber is bound, so tool calls are not recorded');
       return;
     }
-    const dir = typeof opts.sessionsDir === 'function' ? opts.sessionsDir() : opts.sessionsDir;
+    const sessionId = event.sessionId;
+    let dir: string;
+    try {
+      dir = typeof opts.sessionsDir === 'function' ? opts.sessionsDir(sessionId) : opts.sessionsDir;
+    } catch (error) {
+      warnOnce(`no sessions directory: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
     const entry = {
-      sessionId: event.sessionId,
+      sessionId,
       toolName: event.name,
       toolUseId: event.id,
       input: scrubber.scrubObject(event.input ?? null),

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T21:14:13.697Z",
+  "generatedAt": "2026-12-17T21:20:24.548Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7031,
-    "testFiles": 7042,
-    "sourceLines": 1455903,
+    "testFiles": 7043,
+    "sourceLines": 1455915,
     "workspaceEdges": 274,
     "moduleEdges": 20836,
     "nonCommandSlashImports": 0,
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 392,
-      "testFiles": 494,
+      "testFiles": 495,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 494
+          "testFiles": 495
         }
       ]
     },
@@ -39239,6 +39239,12 @@
       },
       {
         "file": "packages/webui-server/tests/start-webui-shutdown.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/start-webui-tool-audit.test.ts",
         "projects": [
           "root-node"
         ]

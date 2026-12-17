@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 322,
+      "files": 323,
       "typeOnly": 32,
-      "runtimeOrMixed": 293
+      "runtimeOrMixed": 294
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 245,
+      "files": 246,
       "typeOnly": 73,
-      "runtimeOrMixed": 210
+      "runtimeOrMixed": 211
     },
     "@wrongstack/core/tasking": {
       "files": 50,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1091,
+      "files": 1092,
       "typeOnly": 80,
-      "runtimeOrMixed": 1047
+      "runtimeOrMixed": 1048
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -10013,6 +10013,12 @@
     },
     {
       "specifier": "@wrongstack/core/security",
+      "file": "packages/webui-server/tests/start-webui-tool-audit.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
       "file": "packages/webui-server/tests/stream-timeouts-prefs.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -12096,6 +12102,12 @@
     {
       "specifier": "@wrongstack/core/storage",
       "file": "packages/webui-server/tests/standalone-session-identity.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/webui-server/tests/start-webui-tool-audit.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -19116,6 +19128,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/webui-server/tests/standalone-plugins.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/tests/start-webui-tool-audit.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

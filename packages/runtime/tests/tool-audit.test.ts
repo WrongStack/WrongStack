@@ -174,7 +174,7 @@ describe('tool audit wiring', () => {
     expect(list.map((e) => e.toolUseId)).toEqual(['toolu_1', 'toolu_2']);
   });
 
-  it('follows a sessions-directory getter, so a project switch writes to the new project', async () => {
+  it('resolves the sessions directory per call, so a session in another project writes there', async () => {
     const other = mkdtempSync(join(tmpdir(), 'wstack-tool-audit-other-'));
     try {
       const events = new EventBus();
@@ -182,7 +182,10 @@ describe('tool audit wiring', () => {
       disposers.push(
         wireToolAuditLog({
           events,
-          sessionsDir: () => current,
+          sessionsDir: (sessionId) => {
+            expect(sessionId).toBe(SESSION);
+            return current;
+          },
           getConfig: () => ({ session: { toolAudit: true } }),
           scrubber: new DefaultSecretScrubber(),
           logger: logger(),

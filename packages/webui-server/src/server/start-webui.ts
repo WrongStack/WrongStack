@@ -129,15 +129,6 @@ export async function startWebUI(
   });
 
   markBoot('chronicle');
-  const toolAudit = wireStandaloneToolAudit({
-    opts,
-    events,
-    getProjectRoot: () => projectRoot,
-    wpaths,
-    getConfig: () => config,
-    container: preContext.container,
-    logger,
-  });
 
   // Pref keys + snapshot + persistence live in ./pref-helpers.ts (Phase 1c).
   // Thin closures below keep the original signatures the route layer expects
@@ -219,6 +210,16 @@ export async function startWebUI(
         subagentFactory: agentServices.subagentFactory,
       });
   preContext.mcpRegistry.setTaskRecoveryContext?.(() => peekAgent?.(session.id)?.ctx ?? context);
+  // Each call goes to its own session's project: tabs can sit in different projects.
+  const toolAudit = wireStandaloneToolAudit({
+    opts,
+    events,
+    getSessionProjectRoot: (sessionId) => peekAgent?.(sessionId)?.ctx.projectRoot ?? projectRoot,
+    wpaths,
+    getConfig: () => config,
+    container: preContext.container,
+    logger,
+  });
   if (typeof context.meta['yolo'] === 'boolean') {
     permissionPolicy.setYolo?.(context.meta['yolo']);
   }

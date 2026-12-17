@@ -58,6 +58,7 @@ describe('setupWebuiShutdown', () => {
     const closeChimera = vi.fn().mockResolvedValue(undefined);
     const closePlugins = vi.fn().mockRejectedValue(new Error('teardown timed out'));
     const closeAcpLeader = vi.fn().mockResolvedValue(undefined);
+    const settleToolAudit = vi.fn().mockResolvedValue(undefined);
     const primary = {};
     const companion = {};
     const secondary = {};
@@ -95,6 +96,7 @@ describe('setupWebuiShutdown', () => {
       codebaseIndexing: { dispose: disposeIndexing } as never,
       memoryStore: { dispose: disposeMemory } as never,
       vectorMemoryStore: { close: closeVectorMemory },
+      settleToolAudit,
       globalConfigPath: 'D:/home/.wrongstack/config.json',
     });
 
@@ -134,6 +136,11 @@ describe('setupWebuiShutdown', () => {
     expect(eternalDispose).toHaveBeenCalled();
     expect(clearEternalSubscription).toHaveBeenCalled();
     expect(disposeIndexing).toHaveBeenCalled();
+    // Queued tool audit entries are written after the agents and MCP servers stopped.
+    expect(settleToolAudit).toHaveBeenCalledOnce();
+    expect(stopAll.mock.invocationCallOrder[0]).toBeLessThan(
+      settleToolAudit.mock.invocationCallOrder[0]!,
+    );
     expect(logger.warn).toHaveBeenCalledWith(
       'governance: standalone WebUI rollback cleanup failed',
       { message: 'cleanup failed' },

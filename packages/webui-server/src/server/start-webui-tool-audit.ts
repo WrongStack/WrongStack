@@ -8,8 +8,11 @@ export interface StandaloneToolAuditInput {
   opts: Pick<WebUIOptions, 'services'>;
   /** The bus every tab's agent emits on. */
   events: EventBus;
-  /** Read at each call: the host can switch projects, and each keeps its own sidecars. */
-  getProjectRoot: () => string;
+  /**
+   * The project of the session a call belongs to, read at each call: tabs can
+   * sit in different projects, and each project keeps its own sidecars.
+   */
+  getSessionProjectRoot: (sessionId: string) => string;
   wpaths: { globalRoot: string };
   getConfig: () => Pick<Config, 'session'>;
   container: Pick<Container, 'safeResolve'>;
@@ -30,9 +33,9 @@ export function wireStandaloneToolAudit(
   try {
     return wireToolAuditLog({
       events: input.events,
-      sessionsDir: () =>
+      sessionsDir: (sessionId) =>
         resolveWstackPaths({
-          projectRoot: input.getProjectRoot(),
+          projectRoot: input.getSessionProjectRoot(sessionId),
           globalRoot: input.wpaths.globalRoot,
         }).projectSessions,
       getConfig: input.getConfig,
