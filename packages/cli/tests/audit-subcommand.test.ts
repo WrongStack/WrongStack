@@ -8,6 +8,16 @@ const mocks = vi.hoisted(() => ({
   load: vi.fn(),
   verify: vi.fn(),
   sessionsDir: '',
+  chronicleQuery: vi.fn(),
+  chronicleClose: vi.fn(async () => undefined),
+}));
+
+// Chronicle is the second record `wstack audit` compares against; never a real daemon here.
+vi.mock('@wrongstack/chronicle', () => ({
+  createChronicleProjectAccess: vi.fn(() => ({
+    call: mocks.chronicleQuery,
+    close: mocks.chronicleClose,
+  })),
 }));
 
 vi.mock('@wrongstack/core/storage', () => ({
@@ -41,7 +51,8 @@ function deps() {
 function entry(index: number, isError = false) {
   return {
     index,
-    ts: '2026-07-30T12:34:56.000Z',
+    toolUseId: `toolu_${index}`,
+    ts: `2026-07-30T12:34:${String(10 + index).padStart(2, '0')}.000Z`,
     toolName: `tool-${index}`,
     isError,
     hash: `${index}`.repeat(64),
@@ -78,6 +89,49 @@ describe('audit subcommand', () => {
     await expect(auditCmd(['bad'], broken as never)).resolves.toBe(1);
     expect(broken.renderer.write.mock.calls.flat().join(' ')).toContain('BROKEN');
     expect(broken.renderer.write.mock.calls.flat().join(' ')).toContain('hash mismatch');
+  });
+
+  it('reports tool calls Chronicle recorded that the log lacks, without failing the verify', async () => {
+    mocks.load.mockResolvedValue([entry(0), entry(1), entry(2)]);
+    mocks.verify.mockResolvedValue({ ok: true });
+    const call = (id: string, second: number) => ({
+      correlation: { toolCallId: id },
+      occurredAt: `2026-07-30T12:34:${second}.000Z`,
+    });
+    mocks.chronicleQuery.mockResolvedValueOnce({
+      events: [
+        call('toolu_0', 10),
+        call('toolu_lost_mid', 11),
+        call('toolu_1', 11),
+        call('toolu_2', 12),
+        call('toolu_cut_a', 20),
+        call('toolu_cut_b', 21),
+      ],
+    });
+    const render = deps();
+    await expect(auditCmd(['sess'], render as never)).resolves.toBe(0);
+    const output = render.renderer.write.mock.calls.flat().join(' ');
+    expect(output).toContain('3 of 6 tool calls');
+    expect(output).toContain('2 after the last entry');
+    expect(output).toContain('1 between entries');
+    expect(output).toContain('toolu_cut_a');
+    expect(mocks.chronicleQuery).toHaveBeenCalledWith('query', {
+      query: expect.objectContaining({
+        eventTypes: ['tool.executed'],
+        sessionId: 'sess',
+        from: '2026-07-30T12:34:10.000Z',
+      }),
+    });
+    expect(mocks.chronicleClose).toHaveBeenCalled();
+  });
+
+  it('says coverage was not checked when Chronicle cannot be read', async () => {
+    mocks.load.mockResolvedValue([entry(0)]);
+    mocks.verify.mockResolvedValue({ ok: true });
+    mocks.chronicleQuery.mockRejectedValueOnce(new Error('daemon unavailable'));
+    const render = deps();
+    await expect(auditCmd(['sess'], render as never)).resolves.toBe(0);
+    expect(render.renderer.write.mock.calls.flat().join(' ')).toContain('not checked');
   });
 
   it('lists root and date-sharded audit logs while ignoring hidden and unrelated files', async () => {

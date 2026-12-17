@@ -2,6 +2,7 @@ import { ToolAuditLog } from '@wrongstack/core/storage';
 import { color, resolveWstackPaths } from '@wrongstack/core/utils';
 import type { SubcommandHandler } from '../contracts.js';
 import { restoreFlags } from '../flags.js';
+import { compareAuditCoverage, readChronicleToolCalls } from './audit-coverage.js';
 
 /**
  * `wstack audit <sessionId>` — inspect a session's tamper-evident
@@ -69,9 +70,56 @@ export const auditCmd: SubcommandHandler = async (args, deps) => {
   if (entries.length > cap) {
     lines.push(color.dim(`    … and ${entries.length - cap} more`));
   }
+  lines.push('', ...(await coverageLines(entries, sessionId, deps)));
   deps.renderer.write(lines.join('\n') + '\n');
   return verify.ok ? 0 : 1;
 };
+
+/**
+ * A valid chain can still be short: entries cut from the end leave a valid
+ * chain. Chronicle records the same tool calls in its own journal, so calls it
+ * holds that this log lacks are reported. Informational only: turning
+ * `session.toolAudit` off mid-session leaves the same gap as a cut tail.
+ */
+async function coverageLines(
+  entries: ReadonlyArray<{ toolUseId: string; ts: string }>,
+  sessionId: string,
+  deps: import('../contracts.js').SubcommandDeps,
+): Promise<string[]> {
+  const first = entries[0];
+  if (!first) return [];
+  const read = await readChronicleToolCalls(deps.projectRoot, deps.userHome, sessionId, first.ts);
+  if (!read) return [color.dim('  Coverage: not checked (Chronicle could not be read).')];
+  const coverage = compareAuditCoverage(entries, read.calls, read.partial);
+  const scope = coverage.partial ? ` (first ${coverage.checked} only)` : '';
+  if (coverage.missing.length === 0) {
+    return [
+      `  Coverage: ${color.green('✓')} all ${coverage.checked} tool calls Chronicle recorded since the first entry are in the log${scope}`,
+    ];
+  }
+  const lines = [
+    `  Coverage: ${color.yellow('!')} ${coverage.missing.length} of ${coverage.checked} tool calls Chronicle recorded since the first entry are missing from the log${scope}`,
+  ];
+  if (coverage.afterLast > 0) {
+    lines.push(
+      color.dim(
+        `    ${coverage.afterLast} after the last entry: the log was cut, or recording was turned off`,
+      ),
+    );
+  }
+  const between = coverage.missing.length - coverage.afterLast;
+  if (between > 0) {
+    lines.push(
+      color.dim(
+        `    ${between} between entries: recording was off for a while, or entries were removed`,
+      ),
+    );
+  }
+  for (const call of coverage.missing.slice(0, 5)) {
+    lines.push(color.dim(`    ${call.at}  ${call.toolCallId}`));
+  }
+  return lines;
+}
 
 async function listAudits(
   log: ToolAuditLog,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T21:20:24.548Z",
+  "generatedAt": "2026-12-17T21:49:27.586Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7031,
+    "sourceFiles": 7032,
     "testFiles": 7043,
-    "sourceLines": 1455915,
+    "sourceLines": 1456045,
     "workspaceEdges": 274,
-    "moduleEdges": 20836,
+    "moduleEdges": 20838,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -231,7 +231,7 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 682,
+      "sourceFiles": 683,
       "testFiles": 792,
       "workspaceDependencies": [
         "@wrongstack/acp",

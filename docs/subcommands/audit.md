@@ -22,9 +22,15 @@ Audit sidecars live next to project session files under
 - A damaged or cut-off final line is reported as an incomplete tail. It can be an interrupted
   write or a deliberate cut; the verifier cannot tell which.
 - A log that cannot be read is reported as a failure, never as intact.
-- **Not detected:** removing whole entries from the end of the log (the shorter chain is still a
-  valid chain), or rewriting the whole file consistently. Both need a head hash kept somewhere
-  the log's writer cannot reach, which is not implemented.
+- **Not detected by the chain:** removing whole entries from the end of the log (the shorter
+  chain is still a valid chain), or rewriting the whole file consistently. Both need a head hash
+  kept somewhere the log's writer cannot reach, which is not implemented.
+- **Coverage against Chronicle:** `wstack audit <sessionId>` also asks Chronicle, which records the
+  same tool calls in its own hash-chained journal, for the session's calls since the first entry,
+  and lists those the log lacks: after the last entry (a cut tail, or recording turned off) or
+  between entries (recording off for a while, or removed entries). This is informational and does
+  not change the exit code: a gap is not proof of tampering, Chronicle is on the same disk under
+  the same user, and calls older than its retention or made with it unavailable are not checked.
 
 ## Turning recording on
 
