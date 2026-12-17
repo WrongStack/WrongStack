@@ -92,7 +92,7 @@ interface Input {
   events: EventBus;
   skillLoader: () => SkillLoader | undefined;
   enabled: (sessionId: string) => boolean;
-  watchEnabled?: (refresh: () => void) => () => void;
+  watchEnabled?: (refresh: (config?: SkillCompanionConfig) => void) => () => void;
   config?: SkillCompanionConfig | undefined;
   scrub: (text: string) => string;
   note: (sessionId: string, subject: string, body: string) => void;
@@ -171,7 +171,7 @@ export class HostSkillCompanion {
   private readonly minConfidence: number;
   private readonly probeTimeoutMs: number;
   private readonly maxCandidates: number;
-  private readonly enforce: boolean;
+  private enforce: boolean;
   private readonly pathRules: boolean;
   private readonly learn: boolean;
   private outcomes: SkillOutcomes | undefined;
@@ -299,8 +299,26 @@ export class HostSkillCompanion {
           ]
         : []),
     ];
-    const unwatch = input.watchEnabled?.(() => {
-      for (const id of this.sessions.keys()) if (!input.enabled(id)) this.release(id);
+    const unwatch = input.watchEnabled?.((next) => {
+      const previous = this.enforce;
+      if (next) this.enforce = next.enforce !== 'off';
+      for (const [id, session] of this.sessions) {
+        if (!input.enabled(id)) {
+          this.release(id);
+          continue;
+        }
+        if (previous === this.enforce) continue;
+        if (this.enforce) {
+          void this.armPathRules(id, session).catch(() => {});
+          continue;
+        }
+        // Notes remain active. Keep loaded/declined history and the probe budget.
+        const ctx = this.leaderCtx(id, session);
+        if (ctx && readSkillCompanionState(ctx)?.sessionId === id) {
+          armSkillPathRules(ctx, id, []);
+          recommendSkills(ctx, id, []);
+        }
+      }
     });
     if (unwatch) this.off.push(unwatch);
   }
@@ -507,7 +525,7 @@ export class HostSkillCompanion {
     const ctx = this.leaderCtx(sessionId, session);
     if (!this.enforce || !this.pathRules || !ctx) return;
     const eligible = await this.eligibility(sessionId, session, ctx);
-    if (!eligible || !this.current(sessionId, session)) return;
+    if (!eligible || !this.enforce || !this.current(sessionId, session)) return;
     const rules = eligible.catalog
       .filter(
         (skill) =>
@@ -692,7 +710,7 @@ export class HostSkillCompanion {
     if (accepted.length === 0) return;
     const first = accepted[0]!.name;
     const lines = [
-      `Skill Companion: load before changing code — ${accepted
+      `Skill Companion: ${this.enforce ? 'load before changing code' : 'optional recommendation'} — ${accepted
         .map((pick) => (pick.reason ? `${pick.name}: ${pick.reason}` : pick.name))
         .join('; ')}.`,
       `Use skill({ name: "${first}" }) and follow nextOffset to the last page.`,

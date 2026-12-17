@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-17T09:34:36.812Z
+**Generated:** 2026-12-17T09:41:13.006Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7026 |
-| Production source lines | 1454961 |
-| Test files | 7036 |
+| Production source lines | 1454980 |
+| Test files | 7037 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 20831 |
 | Non-command slash imports | 0 |
@@ -41,7 +41,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/coordination | 197 | 258 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/core | 670 | 890 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/desktop-v2 | 632 | 442 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/webui-protocol, @wrongstack/webui-server |
-| @wrongstack/fleet | 66 | 52 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/codebase-index-mcp, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban-mcp, @wrongstack/mailbox-mcp, @wrongstack/mcp, @wrongstack/providers, @wrongstack/requirement-intake-mcp, @wrongstack/sage, @wrongstack/sage-mcp, @wrongstack/sdd, @wrongstack/toolflow, @wrongstack/worktree |
+| @wrongstack/fleet | 66 | 53 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/codebase-index-mcp, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban-mcp, @wrongstack/mailbox-mcp, @wrongstack/mcp, @wrongstack/providers, @wrongstack/requirement-intake-mcp, @wrongstack/sage, @wrongstack/sage-mcp, @wrongstack/sdd, @wrongstack/toolflow, @wrongstack/worktree |
 | @wrongstack/goal | 25 | 49 | @wrongstack/contracts, @wrongstack/core, @wrongstack/worktree |
 | @wrongstack/governance | 45 | 48 | @wrongstack/persistence |
 | @wrongstack/hq | 93 | 98 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
@@ -127,6 +127,7 @@ None.
 | 800 | `apps/desktop-v2/src/RosterRuntimeEditor.tsx` |
 | 800 | `packages/runtime/src/portable-commands/acp.ts` |
 | 800 | `packages/vibeui/src/components/resource-hub.tsx` |
+| 796 | `packages/fleet/src/host-skill-companion.ts` |
 | 793 | `apps/desktop-v2/src/SkillLibrary.tsx` |
 | 790 | `packages/webui-server/src/server/memory-handlers.ts` |
 | 788 | `packages/webui-protocol/src/loom.ts` |
@@ -135,7 +136,6 @@ None.
 | 786 | `packages/vibeui/src/lib/use-session.ts` |
 | 785 | `packages/tools/src/design.ts` |
 | 781 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
-| 778 | `packages/fleet/src/host-skill-companion.ts` |
 | 772 | `packages/cli/src/agora/shared-git.ts` |
 | 770 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 769 | `packages/coordination/src/sqlite-mailbox.ts` |

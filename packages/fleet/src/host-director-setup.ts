@@ -251,7 +251,8 @@ export async function buildDirector(host: HostDirectorSetupHost): Promise<void> 
     skillLoader: () => host.deps.skillLoader,
     config: config.fleet?.skillCompanion,
     projectRoot: host.deps.projectRoot,
-    watchEnabled: (refresh) => host.deps.configStore.watch?.(refresh),
+    watchEnabled: (refresh) =>
+      host.deps.configStore.watch?.((next) => refresh(next.fleet?.skillCompanion ?? {})),
     enabled: (sessionId) => {
       const current = host.deps.configStore.get();
       return (

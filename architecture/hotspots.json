@@ -143,7 +143,7 @@
       "relativeImports": 8
     },
     "packages/fleet/src/host-skill-companion.ts": {
-      "lines": 778,
+      "lines": 796,
       "relativeImports": 3
     },
     "packages/goal/src/phase-orchestrator.ts": {

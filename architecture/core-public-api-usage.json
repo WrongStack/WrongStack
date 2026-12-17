@@ -139,9 +139,9 @@
       "runtimeOrMixed": 6
     },
     "@wrongstack/core/skills": {
-      "files": 47,
+      "files": 48,
       "typeOnly": 7,
-      "runtimeOrMixed": 42
+      "runtimeOrMixed": 43
     },
     "@wrongstack/core/statusline": {
       "files": 27,
@@ -10344,6 +10344,12 @@
     {
       "specifier": "@wrongstack/core/skills",
       "file": "packages/fleet/src/skill-companion-signals.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/skills",
+      "file": "packages/fleet/tests/skill-companion-policy.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
