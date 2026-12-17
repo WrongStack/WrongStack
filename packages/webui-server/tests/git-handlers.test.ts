@@ -45,6 +45,8 @@ describe('git change-set handlers', () => {
     git(repo, ['config', 'user.email', 'test@test.dev']);
     git(repo, ['config', 'user.name', 'Test']);
     git(repo, ['config', 'commit.gpgsign', 'false']);
+    // A global tag.gpgsign=true makes `git tag` demand a message.
+    git(repo, ['config', 'tag.gpgsign', 'false']);
     // Seed a committed baseline.
     fsSync.writeFileSync(path.join(repo, 'keep.txt'), 'line1\nline2\nline3\n');
     fsSync.writeFileSync(path.join(repo, 'gone.txt'), 'remove me\n');

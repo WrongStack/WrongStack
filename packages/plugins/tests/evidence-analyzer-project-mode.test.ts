@@ -91,6 +91,10 @@ function git(root: string, ...args: string[]): string {
       'user.name=t',
       '-c',
       'commit.gpgsign=false',
+      // A global tag.gpgsign=true turns `git tag v1.0.0` into a signed tag that
+      // needs a message, which fails here (or waits on an editor).
+      '-c',
+      'tag.gpgsign=false',
       ...args,
     ],
     { cwd: root, encoding: 'utf8', windowsHide: true },
