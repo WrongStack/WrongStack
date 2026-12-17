@@ -84,6 +84,26 @@ export const braveSearchServer = (): MCPServerConfig => ({
   permission: 'confirm',
 });
 
+/**
+ * Brave Search — Brave's own MCP server (`@brave/brave-search-mcp-server`).
+ * Replaces the archived `@modelcontextprotocol/server-brave-search`, which the
+ * `brave-search` preset still runs so existing configs keep working (ADR-005).
+ *
+ * The official server reads its key from BRAVE_API_KEY, not the
+ * BRAVE_SEARCH_API_KEY the old preset forwards, so this is a separate preset
+ * rather than a swap that would leave existing users without a key.
+ */
+export const braveSearchOfficialServer = (): MCPServerConfig => ({
+  name: 'brave-search-official',
+  description:
+    "Brave's own MCP server — web, news, image, video and local search (requires BRAVE_API_KEY)",
+  transport: 'stdio',
+  command: 'npx',
+  args: ['-y', '@brave/brave-search-mcp-server@2.2.0', '--transport', 'stdio'],
+  passthroughEnv: ['BRAVE_API_KEY'],
+  permission: 'confirm',
+});
+
 /** GitLab API: issues, PRs, repos, search, file operations. Requires GITLAB_PERSONAL_ACCESS_TOKEN. */
 export const gitlabServer = (): MCPServerConfig => ({
   name: 'gitlab',
@@ -93,6 +113,27 @@ export const gitlabServer = (): MCPServerConfig => ({
   command: 'npx',
   args: ['-y', '@modelcontextprotocol/server-gitlab'],
   passthroughEnv: ['GITLAB_PERSONAL_ACCESS_TOKEN', 'GITLAB_API_URL'],
+  permission: 'confirm',
+});
+
+/**
+ * GitLab — GitLab's own MCP server at /api/v4/mcp (GA, every tier). Replaces
+ * the archived `@modelcontextprotocol/server-gitlab`, which the `gitlab` preset
+ * still runs so existing configs keep working (ADR-005).
+ *
+ * Remote: tool calls and the token go to gitlab.com. Self-managed users set
+ * `url` to their instance. GitLab rejects legacy personal, project and group
+ * access tokens here, so the token is read from its own variable,
+ * GITLAB_MCP_TOKEN: a fine-grained personal access token with the MCP tool
+ * resource and Execute permission (or an OAuth token with the `mcp` scope).
+ */
+export const gitlabOfficialServer = (): MCPServerConfig => ({
+  name: 'gitlab-official',
+  description:
+    "GitLab's own MCP server — issues, merge requests, pipelines (gitlab.com; requires GITLAB_MCP_TOKEN, a fine-grained token)",
+  transport: 'streamable-http',
+  url: 'https://gitlab.com/api/v4/mcp',
+  bearerTokenEnv: 'GITLAB_MCP_TOKEN',
   permission: 'confirm',
 });
 
@@ -531,6 +572,7 @@ export const allServers = (): Record<string, MCPServerConfig> => ({
   github: { ...githubServer(), enabled: false },
   'github-official': { ...githubOfficialServer(), enabled: false },
   gitlab: { ...gitlabServer(), enabled: false },
+  'gitlab-official': { ...gitlabOfficialServer(), enabled: false },
   postgres: { ...postgresServer(), enabled: false },
   sqlite: { ...sqliteServer(), enabled: false },
   git: { ...gitServer(), enabled: false },
@@ -540,6 +582,7 @@ export const allServers = (): Record<string, MCPServerConfig> => ({
   context7: { ...context7Server(), enabled: false },
   fetch: { ...fetchServer(), enabled: false },
   'brave-search': { ...braveSearchServer(), enabled: false },
+  'brave-search-official': { ...braveSearchOfficialServer(), enabled: false },
   docker: { ...dockerServer(), enabled: false },
   block: { ...blockServer(), enabled: false },
   everart: { ...everArtServer(), enabled: false },

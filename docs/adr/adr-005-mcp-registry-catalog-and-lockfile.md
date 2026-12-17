@@ -12,17 +12,18 @@
 
 The bundled MCP presets (`packages/core/src/infrastructure/mcp-servers.ts`) are the only
 catalog today. `wstack mcp search` (read-only, bundled presets only) now reports how each
-server's executable is pinned. Of 30 bundled presets:
+server's executable is pinned. Of 33 bundled presets:
 
 - **9 unpinned** — `block`, `brave-search`, `everart`, `github`, `gitlab`, `google-maps`,
   `postgres`, `puppeteer`, `slack`. Every one points at a package that is deprecated or
   archived on npm ("Archived and unmaintained; no security guarantees" or "no longer
   supported"), so there is no maintained version to pin.
-- **17 pinned** — `playwright`, `zai-vision`, and (since 2026-12-17) `aws`, `docker`, `fetch`,
+- **14 pinned** — `playwright`, `zai-vision`, `brave-search-official`, and (since 2026-12-17) `aws`, `docker`, `fetch`,
   `filesystem`, `git`, `memory`, `minimax-vision`, `sentry` (now `@sentry/mcp-server`), `sequential-thinking`, `sqlite`,
   `ssh`, each fixed to the version `latest` resolved to on that date, so behavior did not
   change.
-- **4 remote** — HTTP endpoints; the server operator controls the code.
+- **6 remote** — HTTP endpoints (`context7`, `github-official`, `gitlab-official`, `sentinel`,
+  `zai-web-search`, `zai-web-reader`); the server operator controls the code.
 - **4 local** — WrongStack's own `wstack mcp serve …` servers.
 
 `packages/mcp/tests/preset-pin-ratchet.test.ts` fails if a preset becomes unpinned or a new
@@ -62,10 +63,16 @@ not meet that bar today.
   (GitHub's hosted server at `api.githubcopilot.com/mcp/`, PAT sent as a bearer token; not
   available for GitHub Enterprise Server). It is additive: `github` keeps running the
   archived package so no existing config changes behavior or sends its token somewhere new.
-  Open: whether to retire `github` and how to migrate configs. `gitlab` has no replacement
-  yet (GitLab's own MCP server has not been evaluated); `postgres`/`block` and `sqlite` need an owner choice;
-  `brave-search`, `everart`, `google-maps`, `puppeteer` and `slack` have no maintained
-  `@modelcontextprotocol` successor (`playwright` already covers browser use).
+  Open: whether to retire `github` and how to migrate configs. The same additive pattern now
+  covers `gitlab` and `brave-search` (2026-12-17): `gitlab-official` is GitLab's own server at
+  `gitlab.com/api/v4/mcp` (GA on every tier; it rejects legacy personal, project and group
+  tokens, so it reads a fine-grained token from its own `GITLAB_MCP_TOKEN`), and
+  `brave-search-official` runs Brave's `@brave/brave-search-mcp-server@2.2.0`, which reads
+  `BRAVE_API_KEY` rather than the old preset's `BRAVE_SEARCH_API_KEY`. Swapping the old
+  presets in place would have left existing configs without a usable token, because stored
+  entries are merged over the preset on every start. `postgres`/`block` and `sqlite` need an
+  owner choice; `everart`, `google-maps`, `puppeteer` and `slack` have no maintained
+  successor evaluated yet (`playwright` already covers browser use).
 - **`sentry` ran an unverified package — replaced (2026-12-17).** The preset ran
   `sentry-mcp@0.0.1`, published by one individual with no repository, and handed it a Sentry
   token. It now runs Sentry's own `@sentry/mcp-server@4.8.0` (maintained by `sentry-bot`),

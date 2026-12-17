@@ -782,7 +782,7 @@
         "export { DefaultPathResolver } from './path-resolver.js';",
         "export { DefaultTokenCounter } from './token-counter.js';",
         "export { ProviderCacheLedger } from './provider-cache-ledger.js';",
-        "export { allServers, awsServer, blockServer, braveSearchServer, context7Server, dockerServer, everArtServer, fetchServer, filesystemServer, githubOfficialServer, githubServer, gitlabServer, gitServer, googleMapsServer, memoryServer, miniMaxVisionServer, playwrightServer, postgresServer, puppeteerServer, resolveMcpServerConfig, sentinelServer, sentryServer, sequentialThinkingServer, slackServer, sqliteServer, sshManagerServer, zaiVisionServer, zaiWebReaderServer, zaiWebSearchServer, } from './mcp-servers.js';"
+        "export { allServers, awsServer, blockServer, braveSearchOfficialServer, braveSearchServer, context7Server, dockerServer, everArtServer, fetchServer, filesystemServer, githubOfficialServer, githubServer, gitlabOfficialServer, gitlabServer, gitServer, googleMapsServer, memoryServer, miniMaxVisionServer, playwrightServer, postgresServer, puppeteerServer, resolveMcpServerConfig, sentinelServer, sentryServer, sequentialThinkingServer, slackServer, sqliteServer, sshManagerServer, zaiVisionServer, zaiWebReaderServer, zaiWebSearchServer, } from './mcp-servers.js';"
       ]
     },
     {
@@ -1131,7 +1131,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or focused infrastructure package",
       "sourceFiles": 7,
-      "sourceLines": 2237
+      "sourceLines": 2282
     },
     {
       "directory": "models",

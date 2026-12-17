@@ -113,7 +113,9 @@ All presets are available via `allServers()` and can be added with either
 |---|---|---|
 | `filesystem` | Read/write/navigate local filesystem | `confirm` |
 | `github` | GitHub API — issues, PRs, repos, search | `confirm` |
+| `github-official` | GitHub's own hosted server (requires `GITHUB_PERSONAL_ACCESS_TOKEN`; not for GitHub Enterprise Server) | `confirm` |
 | `gitlab` | GitLab API — issues, merge requests, projects | `confirm` |
+| `gitlab-official` | GitLab's own server at gitlab.com/api/v4/mcp (requires `GITLAB_MCP_TOKEN`, a fine-grained token; set `url` for self-managed) | `confirm` |
 | `postgres` | PostgreSQL database access — schema inspection and queries | `confirm` |
 | `sqlite` | SQLite database inspection and SQL queries | `confirm` |
 | `git` | Git repository inspection — history, diffs, log, commit | `confirm` |
@@ -124,6 +126,7 @@ All presets are available via `allServers()` and can be added with either
 | `context7` | Codebase-aware documentation (context7.ai) | `confirm` |
 | `fetch` | Web page fetching and markdown conversion | `auto` |
 | `brave-search` | Web search (requires `BRAVE_SEARCH_API_KEY`) | `confirm` |
+| `brave-search-official` | Brave's own server (requires `BRAVE_API_KEY`) | `confirm` |
 | `docker` | Docker container, image, and log management | `confirm` |
 | `aws` | AWS — EC2, S3, Lambda, CloudWatch (yawlabs/aws-mcp) | `confirm` |
 | `google-maps` | Directions, geocoding, places | `confirm` |

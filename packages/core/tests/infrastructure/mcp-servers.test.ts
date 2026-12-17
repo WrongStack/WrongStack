@@ -4,6 +4,7 @@ import {
   allServers,
   awsServer,
   blockServer,
+  braveSearchOfficialServer,
   braveSearchServer,
   codebaseIndexServer,
   context7Server,
@@ -13,6 +14,7 @@ import {
   filesystemServer,
   githubOfficialServer,
   githubServer,
+  gitlabOfficialServer,
   gitlabServer,
   gitServer,
   googleMapsServer,
@@ -68,6 +70,7 @@ describe('built-in MCP server presets (V0-D)', () => {
     ['github', githubServer],
     ['github-official', githubOfficialServer],
     ['gitlab', gitlabServer],
+    ['gitlab-official', gitlabOfficialServer],
     ['postgres', postgresServer],
     ['sqlite', sqliteServer],
     ['git', gitServer],
@@ -79,6 +82,7 @@ describe('built-in MCP server presets (V0-D)', () => {
     ['sentry', sentryServer],
     ['context7', context7Server],
     ['brave-search', braveSearchServer],
+    ['brave-search-official', braveSearchOfficialServer],
     ['block', blockServer],
     ['everart', everArtServer],
     ['slack', slackServer],
@@ -141,6 +145,27 @@ describe('built-in MCP server presets (V0-D)', () => {
     expect(cfg.command).toBeUndefined();
     expect(cfg.permission).toBe('confirm');
     expect(allServers()['github-official']?.enabled).toBe(false);
+  });
+
+  it('gitlab-official is remote and reads its token from its own variable', () => {
+    const cfg = gitlabOfficialServer();
+    expect(cfg.transport).toBe('streamable-http');
+    expect(cfg.url).toBe('https://gitlab.com/api/v4/mcp');
+    // Legacy GitLab PATs are rejected by /api/v4/mcp, so the preset must not
+    // reuse GITLAB_PERSONAL_ACCESS_TOKEN from the old `gitlab` preset.
+    expect(cfg.bearerTokenEnv).toBe('GITLAB_MCP_TOKEN');
+    expect(cfg.command).toBeUndefined();
+    expect(cfg.permission).toBe('confirm');
+    expect(allServers()['gitlab-official']?.enabled).toBe(false);
+  });
+
+  it('brave-search-official runs the pinned Brave package with BRAVE_API_KEY', () => {
+    const cfg = braveSearchOfficialServer();
+    expect(cfg.args).toContain('@brave/brave-search-mcp-server@2.2.0');
+    expect(cfg.passthroughEnv).toEqual(['BRAVE_API_KEY']);
+    // The deprecated preset keeps its package and variable for existing configs.
+    expect(braveSearchServer().passthroughEnv).toEqual(['BRAVE_SEARCH_API_KEY']);
+    expect(allServers()['brave-search-official']?.enabled).toBe(false);
   });
 
   it('vision presets are read-only adapter candidates by default', () => {
