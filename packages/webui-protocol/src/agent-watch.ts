@@ -41,7 +41,7 @@ export interface AgentWatchSnapshot {
 
 export interface AgentWatchNotice {
   sessionId: string;
-  source: 'timer' | 'watch' | 'process';
+  source: 'timer' | 'watch' | 'process' | 'host';
   /** Watch id, timer id or pid. */
   handle: string;
   /** One line saying what happened. */

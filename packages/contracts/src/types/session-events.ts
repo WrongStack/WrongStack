@@ -124,6 +124,21 @@ type SessionEventVariant =
    * payload, normalized by `utils/leader-effort-override.ts`.
    */
   | { type: 'leader_effort'; ts: string; override: unknown }
+  /** A supervisor (Agora) notification and its outcome: counts, ids, kinds; never text. */
+  | {
+      type: 'host_notice';
+      ts: string;
+      method: string;
+      noticeId?: string | undefined;
+      unread?: number | undefined;
+      direct?: boolean | undefined;
+      kinds?: string[] | undefined;
+      accepted: boolean;
+      turnStarted: boolean;
+      reason: string;
+      refused?: string | undefined;
+      ackSent?: boolean | undefined;
+    }
   /**
    * Session-scoped subagent model plan (lanes + role overlay). Last event wins
    * on resume; see `coordination/session-subagent-models.ts`.

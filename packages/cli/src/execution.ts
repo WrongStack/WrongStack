@@ -103,6 +103,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
   let autoUpdate: StandaloneAutoUpdate | undefined;
   let fleetStatusLine: FleetStatusLine | null = null;
   let agora: ReturnType<typeof installAgoraSession>;
+  let hostReports: { close(reason: 'exit' | 'exit_error'): Promise<void> } | undefined;
   try {
     const visionAdapters = () => createToolVisionAdapters(agent.tools);
     const supportsVision = async (): Promise<boolean> => {
@@ -139,6 +140,36 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
     const goalFlag = typeof flags['goal'] === 'string' ? flags['goal'] : undefined;
     const askFlag = typeof flags['ask'] === 'string' ? flags['ask'] : undefined;
     const executionMode = resolveExecutionMode(positional, flags);
+    const { agoraHost, agoraHostHeaderLine } = await import('./agora/host-protocol.js');
+    const host = agoraHost();
+    if (host && executionMode !== 'webui') {
+      renderer.writeInfo(agoraHostHeaderLine(host));
+      // Self-reported state replaces Agora's screen reading.
+      const report = await import('./agora/host-report.js');
+      const transport = report.transportFor(host);
+      if (transport) {
+        const { enqueueRuntimeNotice, isLeaderAgentId } = await import('@wrongstack/coordination');
+        const { agoraMailLine } = await import('./agora/host-protocol.js');
+        hostReports = report.installHostStateReports({
+          events,
+          sessionId: () => agent.ctx.session.id,
+          isLeaderAgent: isLeaderAgentId,
+          isLeaderRun: (ctx) => ctx === agent.ctx,
+          reporter: new report.AgoraStateReporter(transport, {
+            onAnswer: (sent, answer) => {
+              if (!answer?.mail) return;
+              report.deliverAgoraMail({
+                mail: answer.mail,
+                report: sent,
+                sessionId: agent.ctx.session.id,
+                line: agoraMailLine,
+                enqueue: (sessionId, notice) => enqueueRuntimeNotice(sessionId, notice, { events }),
+              });
+            },
+          }),
+        });
+      }
+    }
     if (
       executionMode !== 'webui' &&
       !isRestrictedMode(flags) &&
@@ -300,22 +331,27 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
         /* best-effort — a throwing disposer must not block cleanup */
       }
     }
-    await finalizeExecutionCleanup({
-      offStorageObservability,
-      fleetStatusLine,
-      onCoordinatorStop: onCoordinatorStopImpl,
-      stats,
-      renderer,
-      detachTodosCheckpoint,
-      mcpRegistry,
-      agent,
-      session,
-      tokenCounter,
-      events,
-      chimeraWork,
-      director,
-      reader,
-    });
+    try {
+      await finalizeExecutionCleanup({
+        offStorageObservability,
+        fleetStatusLine,
+        onCoordinatorStop: onCoordinatorStopImpl,
+        stats,
+        renderer,
+        detachTodosCheckpoint,
+        mcpRegistry,
+        agent,
+        session,
+        tokenCounter,
+        events,
+        chimeraWork,
+        director,
+        reader,
+      });
+    } finally {
+      // Last word to Agora, after cleanup; bounded to ~2 s inside.
+      await hostReports?.close(code === 0 ? 'exit' : 'exit_error');
+    }
   }
   return code;
 }

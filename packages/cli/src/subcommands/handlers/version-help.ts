@@ -3,9 +3,25 @@ import { color } from '@wrongstack/core/utils';
 import { API_VERSION, CLI_VERSION } from '../../version.js';
 import type { SubcommandHandler } from '../contracts.js';
 
-export const versionCmd: SubcommandHandler = async (_args, deps) => {
+export const versionCmd: SubcommandHandler = async (args, deps) => {
   const bunVersion = (globalThis as { Bun?: { version?: string } }).Bun?.version;
   const runtime = bunVersion ? `bun v${bunVersion}` : `node ${process.version}`;
+  if (args.includes('--json')) {
+    // Machine-readable for supervisors (Agora's manifest requires a minimum
+    // host protocol version from here). Keys are additive; never rename one.
+    const { hostProtocolInfo } = await import('../../agora/host-protocol.js');
+    deps.renderer.write(
+      `${JSON.stringify({
+        name: 'wrongstack',
+        version: CLI_VERSION,
+        apiVersion: API_VERSION,
+        runtime,
+        platform: os.platform(),
+        hostProtocol: hostProtocolInfo(),
+      })}\n`,
+    );
+    return 0;
+  }
   deps.renderer.write(
     `WrongStack ${CLI_VERSION} (apiVersion ${API_VERSION}, ${runtime}, ${os.platform()})\n`,
   );
@@ -155,6 +171,7 @@ export const helpCmd: SubcommandHandler = async (_args, deps) => {
     ]),
     ...section('Startup & tuning', [
       ['--skip', 'Skip every startup prompt; use saved choices'],
+      ['--from-agora', 'Run as an Agora agent: no startup prompts (implies --skip)'],
       ['--skip-index', 'Skip codebase indexing at startup'],
       ['--no-models-refresh', 'Use the cached model catalog'],
       ['--token-saving-tier <tier>', 'auto|off|minimal|light|medium|aggressive'],

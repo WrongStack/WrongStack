@@ -138,6 +138,15 @@ export interface Config {
    * is in the in-project config DENY list — only honoured from the user's
    * active-profile config, never from a repo-committed config.
    */
+  /**
+   * The supervisor that launched this process (Agora, `--from-agora`).
+   * `onNotify` decides what its "you have mail" notification does: `off`
+   * (acknowledged as disabled), `banner` (the unread count in the status
+   * line; default) or `turn` (the banner, and a turn when the run is idle
+   * with no approval pending). A notification never answers a permission.
+   * In the in-project DENY list: a repo must not let a supervisor start turns.
+   */
+  mesh?: { onNotify?: 'off' | 'banner' | 'turn' | undefined } | undefined;
   acp?: {
     agents?: Record<string, { command: string; args?: string[]; env?: Record<string, string> }>;
     /**

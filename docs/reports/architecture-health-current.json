@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T22:01:13.851Z",
+  "generatedAt": "2026-12-17T22:05:22.343Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7032,
-    "testFiles": 7044,
-    "sourceLines": 1456133,
+    "sourceFiles": 7036,
+    "testFiles": 7050,
+    "sourceLines": 1457400,
     "workspaceEdges": 274,
-    "moduleEdges": 20842,
+    "moduleEdges": 20860,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1135
+    "testOnlyExports": 1141
   },
   "errors": [],
   "packageCycles": [],
@@ -231,8 +231,8 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 683,
-      "testFiles": 792,
+      "sourceFiles": 687,
+      "testFiles": 796,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 792
+          "testFiles": 796
         }
       ]
     },
@@ -378,7 +378,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 197,
-      "testFiles": 258,
+      "testFiles": 259,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -396,7 +396,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 258
+          "testFiles": 259
         }
       ]
     },
@@ -1143,7 +1143,7 @@
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
       "sourceFiles": 530,
-      "testFiles": 521,
+      "testFiles": 522,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1172,7 +1172,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 521
+          "testFiles": 522
         }
       ]
     },
@@ -6520,6 +6520,24 @@
         ]
       },
       {
+        "file": "packages/cli/tests/agora-host-protocol.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/agora-host-report.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/agora-host-wake.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/agora-ledger.test.ts",
         "projects": [
           "root-node"
@@ -6533,6 +6551,12 @@
       },
       {
         "file": "packages/cli/tests/agora-repl.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/agora-session-host.test.ts",
         "projects": [
           "root-node"
         ]
@@ -12347,6 +12371,12 @@
       },
       {
         "file": "packages/coordination/tests/leader-effort-routing.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/leader-host-turn.test.ts",
         "projects": [
           "root-node"
         ]
@@ -33904,6 +33934,12 @@
         ]
       },
       {
+        "file": "packages/tui/tests/leader-host-turn-port.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tui/tests/leaked-mouse-input-sweep.test.tsx",
         "projects": [
           "root-node"
@@ -46640,6 +46676,30 @@
     {
       "file": "packages/cli/src/agora/host-jobs.ts",
       "name": "isSharedGitWrite"
+    },
+    {
+      "file": "packages/cli/src/agora/host-protocol.ts",
+      "name": "resetAgoraHostForTests"
+    },
+    {
+      "file": "packages/cli/src/agora/host-protocol.ts",
+      "name": "resolveAgoraHost"
+    },
+    {
+      "file": "packages/cli/src/agora/host-report.ts",
+      "name": "reportLine"
+    },
+    {
+      "file": "packages/cli/src/agora/host-report.ts",
+      "name": "resumableSessionId"
+    },
+    {
+      "file": "packages/cli/src/agora/host-report.ts",
+      "name": "socketTransport"
+    },
+    {
+      "file": "packages/cli/src/agora/host-wake.ts",
+      "name": "parseUnreadNotice"
     },
     {
       "file": "packages/cli/src/agora/ledger.ts",

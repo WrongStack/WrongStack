@@ -20,6 +20,7 @@ const SOURCE_NAME: Record<AgentWatchNotice['source'], string> = {
   watch: 'watch',
   timer: 'timer',
   process: 'process',
+  host: 'host',
 };
 
 function SourceIcon({ source }: { source: AgentWatchNotice['source'] }) {

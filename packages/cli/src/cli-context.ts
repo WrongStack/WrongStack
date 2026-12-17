@@ -69,6 +69,11 @@ export async function initializeCli(
   const earlyExit = await handleHelpVersionShortCircuit(argv);
   if (earlyExit !== null) return earlyExit;
 
+  // Agora host mode: read the launch handles once and strip them from the
+  // environment before anything can spawn, then skip every startup prompt.
+  const { captureAgoraHost, hostArgv } = await import('./agora/host-protocol.js');
+  argv = hostArgv(argv, captureAgoraHost(earlyFlags));
+
   // Interactive launch menu — asks the user to pick TUI/REPL · WebUI ·
   // VibeUI · HQ · Desktop when no surface flag was given and stdin is a TTY.
   // No-op when:

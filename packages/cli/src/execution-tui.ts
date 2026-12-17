@@ -18,6 +18,8 @@ import type { createToolVisionAdapters } from '@wrongstack/runtime/vision';
 import { clearImagePreviewCache } from '@wrongstack/tui';
 import { confirmAcpLeaderThroughEvents } from './acp-leader/acp-leader-host.js';
 import { createAcpPickerHost } from './acp-picker-host.js';
+import { hostLiteLayout, isLaunchedByAgora, keepHostLayoutOffDisk } from './agora/host-protocol.js';
+import { installAgoraWake } from './agora/host-wake-tui.js';
 import { runTuiDispatch } from './boot/dispatch-tui.js';
 import { createTuiCoordinatorCallbacks } from './boot/tui-coordinator-callbacks.js';
 import { setupAutonomousCoordinator } from './boot/tui-coordinator-setup.js';
@@ -108,6 +110,7 @@ export async function runExecutionTui(
       restoredMessages,
       restoredToolCalls,
       restoredEvents,
+      mcpRegistry,
     },
     provider: {
       savedProviderCfg,
@@ -195,6 +198,10 @@ export async function runExecutionTui(
     askFlag,
     autoUpdate,
   } = local;
+  // Started by Agora: open in the /lite layout, in memory only.
+  if (isLaunchedByAgora()) {
+    configStore.update({ autonomy: hostLiteLayout(configStore.get().autonomy) });
+  }
   // Optional idle prompt-cache keep-alive pings on cache-capable providers.
   const promptCacheWarmer = createPromptCacheWarmer({
     enabled: config.autonomy?.promptCacheWarming?.enabled === true,
@@ -332,6 +339,16 @@ export async function runExecutionTui(
       }
     },
   });
+  // Agora's "you have mail" notification (host mode only; a no-op otherwise).
+  const offAgoraWake = installAgoraWake({
+    registry: mcpRegistry,
+    controller: leaderAutoWake,
+    sessionId: () => agent.ctx.session.id,
+    // The live writer: follows /new and /resume like the session id does.
+    append: (event) => agent.ctx.session.append(event),
+    chips: pluginUiRegistry,
+    mode: () => configStore.get()?.mesh?.onNotify,
+  });
   renderer.setTuiActive(true);
   try {
     code = await runTuiDispatch({
@@ -409,14 +426,16 @@ export async function runExecutionTui(
         onAutonomy?.(mode);
         return null;
       },
-      ...createSettingsAdapter({
-        configStore,
-        wpaths,
-        vault: vault ?? noOpVault,
-        fleetStreamController,
-        applyLiveSettings,
-        onPromptCacheWarmingChange: (enabled) => promptCacheWarmer.setEnabled(enabled),
-      }),
+      ...keepHostLayoutOffDisk(
+        createSettingsAdapter({
+          configStore,
+          wpaths,
+          vault: vault ?? noOpVault,
+          fleetStreamController,
+          applyLiveSettings,
+          onPromptCacheWarmingChange: (enabled) => promptCacheWarmer.setEnabled(enabled),
+        }),
+      ),
       ...createThemeAdapter({ configStore, wpaths }),
       getLeaderEffort: () =>
         activeLeaderEffort(context.meta, configStore.get().modelRuntime?.reasoning?.effort),
@@ -660,6 +679,7 @@ export async function runExecutionTui(
     offWarmDone();
     offWarmErr();
     renderer.setTuiActive(false);
+    offAgoraWake();
     leaderAutoWake.dispose();
     offDirectorSpawned();
   }

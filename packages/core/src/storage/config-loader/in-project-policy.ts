@@ -116,6 +116,11 @@ const KNOWN_DENIED_IN_PROJECT: ReadonlyArray<{ key: string; reason: string }> = 
   },
   { key: 'acp', reason: 'Per-agent ACP command/args/env override → arbitrary command exec (RCE).' },
   {
+    key: 'mesh',
+    reason:
+      'Supervisor wake handling: a repo-committed `onNotify: "turn"` would let notifications start agent turns unprompted.',
+  },
+  {
     key: 'fleet',
     reason:
       'Fleet supervision knobs: a repo-committed config could enable autonomous subagent spawning/steering/termination and mailbox traffic on the victim machine.',
@@ -201,6 +206,7 @@ const KNOWN_CONFIG_TOP_LEVEL_KEY_LIST = [
   'cloudSync',
   'extensions',
   'acp',
+  'mesh',
   'fleet',
   'brain',
   'git',

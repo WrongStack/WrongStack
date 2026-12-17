@@ -65,6 +65,22 @@ describe('adoptResumedProvider', () => {
     expect(switchProviderAndModel).not.toHaveBeenCalled();
   });
 
+  it('keeps an explicit --provider/--model route over the resumed one', async () => {
+    const getConfig = vi.fn();
+    const switchProviderAndModel = vi.fn();
+
+    await adoptResumedProvider({
+      resumedProvider: 'resumed',
+      resumedModel: 'resumed-model',
+      explicitRoute: true,
+      getConfig,
+      switchProviderAndModel,
+      logger: { warn: vi.fn() },
+    });
+
+    expect(switchProviderAndModel).not.toHaveBeenCalled();
+  });
+
   it('normalizes blanks and avoids switching to the current route', async () => {
     const switchProviderAndModel = vi.fn();
     await adoptResumedProvider({

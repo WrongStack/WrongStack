@@ -1,0 +1,435 @@
+import { randomUUID } from 'node:crypto';
+import { createServer, type Server } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { EventBus } from '@wrongstack/contracts/kernel';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  type AgoraReport,
+  type AgoraReportTransport,
+  AgoraStateReporter,
+  deliverAgoraMail,
+  installHostStateReports,
+  notifyAckSender,
+  reportLine,
+  resumableSessionId,
+  socketTransport,
+  transportFor,
+} from '../src/agora/host-report.js';
+
+const servers: Server[] = [];
+afterEach(async () => {
+  await Promise.all(
+    servers.splice(0).map((server) => new Promise((resolve) => server.close(resolve))),
+  );
+});
+
+function channelPath(): string {
+  const name = `wstack-agora-test-${randomUUID()}`;
+  return process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : join(tmpdir(), `${name}.sock`);
+}
+
+/** A node stand-in: reads the first line, answers one line, closes. */
+async function fakeNode(answer: (line: string) => string) {
+  const path = channelPath();
+  const lines: string[] = [];
+  const server = createServer((socket) => {
+    let buffer = '';
+    socket.setEncoding('utf8');
+    socket.on('data', (chunk: string) => {
+      buffer += chunk;
+      const end = buffer.indexOf('\n');
+      if (end === -1) return;
+      const line = buffer.slice(0, end);
+      lines.push(line);
+      socket.end(`${answer(line)}\n`);
+    });
+  });
+  servers.push(server);
+  await new Promise<void>((resolve) => server.listen(path, resolve));
+  return { path, lines };
+}
+
+function recorder() {
+  const sent: Array<AgoraReport & { seq: number }> = [];
+  const transport: AgoraReportTransport = async (report) => {
+    sent.push(report);
+    return { accepted: true };
+  };
+  return { sent, transport };
+}
+
+describe('reportLine', () => {
+  it('sends only the contract fields and drops values outside their alphabet', () => {
+    const line = reportLine('tok', {
+      state: 'idle',
+      seq: 7,
+      event: 'turn end',
+      sessionId: 'C:\\sessions\\x',
+    });
+    expect(JSON.parse(line ?? '')).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'agora/report_state',
+      params: { token: 'tok', state: 'idle', seq: 7 },
+    });
+    expect(
+      JSON.parse(
+        reportLine('tok', {
+          state: 'working',
+          seq: 8,
+          event: 'turn_start',
+          sessionId: 'sess_01A',
+        }) ?? '',
+      ).params,
+    ).toEqual({
+      token: 'tok',
+      state: 'working',
+      seq: 8,
+      event: 'turn_start',
+      session_id: 'sess_01A',
+    });
+  });
+
+  it('refuses a line over 4 KiB', () => {
+    expect(reportLine('t'.repeat(5000), { state: 'idle', seq: 1 })).toBeUndefined();
+  });
+});
+
+describe('socketTransport', () => {
+  it('writes one line and reads the answer, including mail', async () => {
+    const node = await fakeNode(() =>
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        result: { accepted: true, mail: { say: 'context', count: 2 } },
+      }),
+    );
+    const answer = await socketTransport(
+      node.path,
+      'tok',
+    )({ state: 'idle', seq: 1, event: 'turn_end' });
+    expect(answer).toEqual({ accepted: true, mail: { say: 'context', count: 2 } });
+    expect(JSON.parse(node.lines[0] ?? '').params).toMatchObject({ token: 'tok', state: 'idle' });
+  });
+
+  it('reports a refusal with its reason', async () => {
+    const node = await fakeNode(() =>
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        error: {
+          code: -32001,
+          message: 'refused',
+          data: { code: 'agent.report_refused', reason: 'bad token' },
+        },
+      }),
+    );
+    const answer = await socketTransport(node.path, 'x')({ state: 'idle', seq: 1 });
+    expect(answer).toEqual({ accepted: false, refused: 'bad token' });
+  });
+
+  it('resolves undefined, never throws, when nothing listens', async () => {
+    await expect(
+      socketTransport(channelPath(), 'tok')({ state: 'idle', seq: 1 }),
+    ).resolves.toBeUndefined();
+  });
+});
+
+describe('transportFor', () => {
+  it('needs both handles; on Windows a pipe name or the agora command', () => {
+    expect(transportFor({ source: 'flag' })).toBeUndefined();
+    expect(transportFor({ source: 'env', socket: '/run/a.sock', token: 't' }, 'linux')).toBeTypeOf(
+      'function',
+    );
+    expect(
+      transportFor({ source: 'env', socket: 'C:\\agora\\a.sock', token: 't' }, 'win32'),
+    ).toBeUndefined();
+    expect(
+      transportFor({ source: 'env', socket: '\\\\.\\pipe\\agora-1', token: 't' }, 'win32'),
+    ).toBeTypeOf('function');
+    expect(
+      transportFor(
+        { source: 'env', socket: 'C:\\agora\\a.sock', token: 't', agentBin: 'C:\\agora.exe' },
+        'win32',
+      ),
+    ).toBeTypeOf('function');
+  });
+});
+
+describe('AgoraStateReporter', () => {
+  it('keeps order with a strictly rising seq even when the clock stands still', async () => {
+    const { sent, transport } = recorder();
+    const reporter = new AgoraStateReporter(transport, { now: () => 1_000, sleep: async () => {} });
+    reporter.report({ state: 'working' });
+    reporter.report({ state: 'blocked' });
+    await reporter.close({ state: 'done', event: 'exit' });
+    expect(sent.map((r) => r.state)).toEqual(['working', 'blocked', 'done']);
+    expect(sent.map((r) => r.seq)).toEqual([1_000_000, 1_000_001, 1_000_002]);
+  });
+
+  it('spaces reports at least 50 ms apart (20 a second)', async () => {
+    const { transport } = recorder();
+    let clock = 0;
+    const waits: number[] = [];
+    const reporter = new AgoraStateReporter(transport, {
+      now: () => clock,
+      sleep: async (ms) => {
+        waits.push(ms);
+        clock += ms;
+      },
+    });
+    reporter.report({ state: 'working' });
+    reporter.report({ state: 'idle' });
+    await reporter.close();
+    expect(waits).toContain(50);
+  });
+
+  it('survives a throwing transport and drops reports after close', async () => {
+    let calls = 0;
+    const reporter = new AgoraStateReporter(
+      async () => {
+        calls++;
+        throw new Error('boom');
+      },
+      { sleep: async () => {} },
+    );
+    reporter.report({ state: 'working' });
+    await reporter.close({ state: 'done' });
+    reporter.report({ state: 'idle' });
+    expect(calls).toBe(2);
+  });
+});
+
+describe('installHostStateReports', () => {
+  function setup() {
+    const events = new EventBus();
+    const { sent, transport } = recorder();
+    const reporter = new AgoraStateReporter(transport, { sleep: async () => {} });
+    let sessionId = 'sess_A';
+    const reports = installHostStateReports({ events, reporter, sessionId: () => sessionId });
+    return {
+      events,
+      sent,
+      reports,
+      switchTo: (id: string) => {
+        sessionId = id;
+      },
+    };
+  }
+
+  it('reports start, turn, approval and exit in order with the session id', async () => {
+    const { events, sent, reports } = setup();
+    const ctx = {} as never;
+    events.emit('agent.run.started', { sessionId: 'sess_A', ctx, model: 'm', at: '' });
+    events.emit('tool.confirm_needed', {
+      sessionId: 'sess_A',
+      toolUseId: 'u1',
+      resolve: () => {},
+    } as never);
+    events.emit('tool.confirm_resolved', {
+      sessionId: 'sess_A',
+      toolUseId: 'u1',
+      toolName: 'bash',
+      decision: 'yes',
+      source: 'user',
+    });
+    events.emit('agent.run.completed', {
+      sessionId: 'sess_A',
+      ctx,
+      status: 'done',
+      iterations: 1,
+      at: '',
+      durationMs: 1,
+    });
+    await reports.close('exit');
+    expect(sent.map((r) => [r.state, r.event, r.sessionId])).toEqual([
+      ['idle', 'session_start', 'sess_A'],
+      ['working', 'turn_start', 'sess_A'],
+      ['blocked', 'approval_request', 'sess_A'],
+      ['working', 'approval_resolved', 'sess_A'],
+      ['idle', 'turn_end', 'sess_A'],
+      ['done', 'exit', 'sess_A'],
+    ]);
+    const seqs = sent.map((r) => r.seq);
+    expect([...seqs].sort((a, b) => a - b)).toEqual(seqs);
+    expect(new Set(seqs).size).toBe(seqs.length);
+  });
+
+  it('stays blocked at the end of a turn while an approval is open', async () => {
+    const { events, sent, reports } = setup();
+    const ctx = {} as never;
+    events.emit('agent.run.started', { sessionId: 'sess_A', ctx, model: 'm', at: '' });
+    events.emit('user.input_requested', {
+      sessionId: 'sess_A',
+      request: { id: 'f1', title: 't' },
+      resolve: () => {},
+    } as never);
+    events.emit('agent.run.completed', {
+      sessionId: 'sess_A',
+      ctx,
+      status: 'done',
+      iterations: 1,
+      at: '',
+      durationMs: 1,
+    });
+    await reports.close();
+    expect(sent.map((r) => r.state)).toEqual(['idle', 'working', 'blocked', 'blocked', 'done']);
+  });
+
+  it('ignores other sessions and reports a switched session as a new start', async () => {
+    const { events, sent, reports, switchTo } = setup();
+    events.emit('agent.run.started', {
+      sessionId: 'sess_child',
+      ctx: {} as never,
+      model: 'm',
+      at: '',
+    });
+    switchTo('sess_B');
+    events.emit('session.started', { id: 'sess_B', sessionId: 'sess_B' });
+    await reports.close();
+    expect(sent.map((r) => [r.event, r.sessionId])).toEqual([
+      ['session_start', 'sess_A'],
+      ['session_start', 'sess_B'],
+      ['exit', 'sess_B'],
+    ]);
+  });
+});
+
+describe('mid-turn reports', () => {
+  it('reports a leader tool at most once a second, never a worker tool or idle', async () => {
+    const events = new EventBus();
+    const { sent, transport } = recorder();
+    const reporter = new AgoraStateReporter(transport, { sleep: async () => {} });
+    let clock = 0;
+    const reports = installHostStateReports({
+      events,
+      reporter,
+      sessionId: () => 'sess_A',
+      now: () => clock,
+    });
+    const tool = (agentId: string) =>
+      events.emit('tool.completed', {
+        name: 'read',
+        id: `t${clock}`,
+        sessionId: 'sess_A',
+        agentId,
+        durationMs: 1,
+        outputChars: 1,
+      });
+    tool('leader'); // idle: no turn running
+    events.emit('agent.run.started', { sessionId: 'sess_A', ctx: {} as never, model: 'm', at: '' });
+    tool('leader');
+    clock = 500;
+    tool('leader');
+    tool('worker-1');
+    clock = 1_200;
+    tool('leader');
+    await reports.close();
+    expect(sent.map((r) => r.event)).toEqual([
+      'session_start',
+      'turn_start',
+      'tool_end',
+      'tool_end',
+      'exit',
+    ]);
+  });
+});
+
+describe('deliverAgoraMail', () => {
+  const line = (n: number) => `${n} unread`;
+  function deliver(say: 'context' | 'block', event: string) {
+    const notices: Array<{ sessionId: string; notice: Record<string, unknown> }> = [];
+    deliverAgoraMail({
+      mail: { say, count: 3 },
+      report: { state: 'idle', event },
+      sessionId: 'sess_A',
+      line,
+      now: () => 42,
+      enqueue: (sessionId, notice) => notices.push({ sessionId, notice }),
+    });
+    return notices;
+  }
+
+  it('adds the fixed line to context without starting a turn', () => {
+    expect(deliver('context', 'tool_end')).toEqual([
+      {
+        sessionId: 'sess_A',
+        notice: { source: 'host', handle: 'agora-mail', title: '3 unread', seq: '42', wake: false },
+      },
+    ]);
+  });
+
+  it('continues after a turn only for block on turn_end', () => {
+    expect(deliver('block', 'turn_end')[0]?.notice.wake).toBe(true);
+    expect(deliver('block', 'tool_end')[0]?.notice.wake).toBe(false);
+  });
+});
+
+describe('resumableSessionId', () => {
+  it('drops the date folder so the id passes Agora and still resumes', () => {
+    expect(resumableSessionId('2026-12-17/sess_01MA2')).toBe('sess_01MA2');
+    expect(resumableSessionId('sess_01MA2')).toBe('sess_01MA2');
+  });
+});
+
+describe('leader runs only', () => {
+  it('ignores another agent run on the same bus, even with the leader session id', async () => {
+    const events = new EventBus();
+    const { sent, transport } = recorder();
+    const leaderCtx = {};
+    const reports = installHostStateReports({
+      events,
+      reporter: new AgoraStateReporter(transport, { sleep: async () => {} }),
+      sessionId: () => 'sess_A',
+      isLeaderRun: (ctx) => ctx === leaderCtx,
+    });
+    events.emit('agent.run.started', {
+      sessionId: 'sess_A',
+      ctx: leaderCtx as never,
+      model: 'm',
+      at: '',
+    });
+    events.emit('agent.run.completed', {
+      sessionId: 'sess_A',
+      ctx: {} as never,
+      status: 'done',
+      iterations: 1,
+      at: '',
+      durationMs: 1,
+    });
+    await reports.close();
+    expect(sent.map((r) => r.state)).toEqual(['idle', 'working', 'done']);
+  });
+});
+
+describe('notifyAckSender', () => {
+  it('sends agora/notify_ack with the token and the outcome', async () => {
+    const node = await fakeNode(() =>
+      JSON.stringify({ jsonrpc: '2.0', id: 2, result: { accepted: true } }),
+    );
+    const send = notifyAckSender({ source: 'env', socket: node.path, token: 'tok' });
+    await expect(
+      send?.({ noticeId: 'n1', accepted: true, turnStarted: false, reason: 'busy' }),
+    ).resolves.toBe(true);
+    expect(JSON.parse(node.lines[0] ?? '')).toEqual({
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'agora/notify_ack',
+      params: {
+        token: 'tok',
+        notice_id: 'n1',
+        accepted: true,
+        turn_started: false,
+        reason: 'busy',
+      },
+    });
+  });
+
+  it('has no route without a socket, or on Windows without a pipe name', () => {
+    expect(notifyAckSender({ source: 'flag' })).toBeUndefined();
+    expect(
+      notifyAckSender({ source: 'env', socket: 'C:\\a.sock', token: 't' }, 'win32'),
+    ).toBeUndefined();
+  });
+});

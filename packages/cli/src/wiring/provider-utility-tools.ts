@@ -21,10 +21,17 @@ export {
 export async function adoptResumedProvider(input: {
   resumedProvider?: string | undefined;
   resumedModel?: string | undefined;
+  /**
+   * `--provider`/`--model` given at launch. An explicit route wins over the
+   * one the session recorded: a supervisor that restores launch settings on
+   * `--resume` must get the run it asked for.
+   */
+  explicitRoute?: boolean | undefined;
   getConfig: () => Config;
   switchProviderAndModel: (providerId: string, modelId: string) => Promise<string | null>;
   logger: { warn(message: string): void };
 }): Promise<void> {
+  if (input.explicitRoute) return;
   if (!input.resumedProvider && !input.resumedModel) return;
   const config = input.getConfig();
   const provider = input.resumedProvider?.trim() || config.provider;

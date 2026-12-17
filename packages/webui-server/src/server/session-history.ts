@@ -169,6 +169,8 @@ function labelForEvent(e: SessionEvent): string {
       return 'Subagent model plan updated';
     case 'leader_effort':
       return 'Leader changed its own effort';
+    case 'host_notice':
+      return e.refused ? 'Agora notification refused' : 'Agora notification';
     case 'session_resumed':
       return 'Session resumed';
     case 'session_forked':
@@ -310,6 +312,10 @@ function detailForEvent(e: SessionEvent): string {
         : e.overrides
             .map((o) => `${o.effect} ${o.tool}${o.pattern !== undefined ? ` ${o.pattern}` : ''}`)
             .join('; ');
+    case 'host_notice':
+      return e.refused
+        ? e.refused
+        : `${e.unread ?? 0} unread · ${e.turnStarted ? 'turn started' : e.reason}`;
     case 'leader_effort': {
       const rec = readLeaderEffortOverride({ [LEADER_EFFORT_META_KEY]: e.override });
       if (!rec) return 'reset to the user setting';

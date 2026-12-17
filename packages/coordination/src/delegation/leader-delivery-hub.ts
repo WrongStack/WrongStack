@@ -47,7 +47,8 @@ export interface DelegationDeliveryPayload {
  * process too).
  */
 export interface RuntimeNoticePayload {
-  source: 'timer' | 'watch' | 'process';
+  /** `host`: the supervisor that launched this process (Agora mail counts). */
+  source: 'timer' | 'watch' | 'process' | 'host';
   /** The handle the model holds: wakeup id, watch id, or pid. */
   handle: string;
   /** One line saying what happened. */

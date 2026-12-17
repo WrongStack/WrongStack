@@ -1,4 +1,5 @@
 import { MCP_CONSTANTS, type MCPRegistry } from '@wrongstack/mcp';
+import { isLaunchedByAgora } from './host-protocol.js';
 
 export type AgoraCursorValue = string | number;
 const maxWaitMs = 30 * 60 * 1000;
@@ -10,18 +11,21 @@ type Registry = Pick<
 
 /**
  * The mesh server, only when the user chose it: a server named `agora-mesh`,
- * the one `AGORA_MESH_SERVER` pins, or `agora` under Agora's launch metadata.
+ * the one `AGORA_MESH_SERVER` pins, or `agora` when Agora launched this process.
  * A server is never adopted because its tool names look like a mesh: the
  * integration calls it unprompted and feeds its inbox text to the agent, so a
  * server configured for something else must not be picked up by its catalog.
  */
-export function detectAgora(registry: Pick<Registry, 'describe'>, env = process.env) {
+export function detectAgora(
+  registry: Pick<Registry, 'describe'>,
+  env: NodeJS.ProcessEnv = process.env,
+  launchedByAgora: boolean = isLaunchedByAgora(),
+) {
   const servers = registry.describe().filter((server) => server.enabled);
   const pinned = env.AGORA_MESH_SERVER;
   if (pinned) return servers.find((server) => server.name === pinned)?.name ?? pinned;
   if (servers.some((server) => server.name === 'agora-mesh')) return 'agora-mesh';
-  const present = Object.keys(env).some((key) => key.startsWith('AGORA_'));
-  if (!present) return undefined;
+  if (!launchedByAgora) return undefined;
   return servers.find((server) => server.name === 'agora')?.name ?? 'agora-mesh';
 }
 
@@ -40,8 +44,8 @@ interface Options {
   onMessage(message: InboxMessage): void;
   leaderId?(): string | undefined;
   waitTimeoutMs?: number;
-  /** Launch environment, read for Agora's `AGORA_*` metadata; defaults to `process.env`. */
-  env?: NodeJS.ProcessEnv;
+  /** Whether Agora launched this process; defaults to the captured host (host-protocol.ts). */
+  launchedByAgora?: boolean;
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -61,6 +65,69 @@ function payload(value: unknown): unknown {
   }
 }
 
+/** One inbox message as the mesh tools return it, with the field spellings Agora uses. */
+export interface InboxEntry {
+  item: Record<string, unknown>;
+  id: AgoraCursorValue;
+  sender: Record<string, unknown> | undefined;
+  /** The sender's agent id, when the message names one. */
+  to: unknown;
+  text: unknown;
+  kind: unknown;
+}
+
+/** The messages in an `inbox` / `inbox_wait` result (array, `messages`, or one `message`). */
+export function inboxEntries(raw: unknown): InboxEntry[] {
+  const envelope = record(raw);
+  const entries: unknown[] = Array.isArray(raw)
+    ? raw
+    : Array.isArray(envelope?.messages)
+      ? envelope.messages
+      : [envelope?.message ?? raw];
+  const out: InboxEntry[] = [];
+  for (const entry of entries) {
+    const item = record(entry);
+    if (!item) continue;
+    const id = item.message_id ?? item.id;
+    if ((typeof id !== 'string' || !id) && (typeof id !== 'number' || !Number.isSafeInteger(id)))
+      continue;
+    const senderId = item.sender_id ?? item.from_agent_id ?? item.from ?? item.sender;
+    const sender =
+      record(item.sender) ??
+      record(item.from) ??
+      (typeof senderId === 'string' ? { id: senderId } : undefined);
+    out.push({
+      item,
+      id,
+      sender,
+      to: sender?.id ?? sender?.agent_id,
+      text: item.body ?? item.text ?? item.message,
+      kind: item.kind ?? item.type,
+    });
+  }
+  return out;
+}
+
+/**
+ * The JSON inside a mesh tool's rendered result, as `tool.executed` carries
+ * it: the text content, optionally followed by a "Structured result" block.
+ */
+export function parseMeshToolOutput(output: string): unknown {
+  const attempt = (text: string | undefined): unknown => {
+    if (!text?.trim()) return undefined;
+    try {
+      return JSON.parse(text);
+    } catch {
+      return undefined;
+    }
+  };
+  const marker = '\n\nStructured result:\n';
+  const at = output.indexOf(marker);
+  return at === -1
+    ? attempt(output)
+    : (attempt(output.slice(0, at)) ?? attempt(output.slice(at + marker.length)));
+}
+
 export class AgoraMesh {
   private consumeTail = Promise.resolve();
   private readonly waitMs: number;
@@ -72,12 +139,19 @@ export class AgoraMesh {
     this.waitMs = Math.max(1, Math.min(options.waitTimeoutMs ?? maxWaitMs, maxWaitMs));
   }
 
-  async start(signal: AbortSignal): Promise<{ phase: 'ready' }> {
+  /**
+   * `readInbox: false` under Agora host mode: an inbox read marks the mail
+   * read on the node, which would leave the wake channel nothing to report.
+   */
+  async start(
+    signal: AbortSignal,
+    { readInbox = true }: { readInbox?: boolean } = {},
+  ): Promise<{ phase: 'ready' }> {
     await this.call('workspace_status', {}, signal);
     // Standalone Agora nodes do not always offer team_status. Check the
     // connected catalog after workspace_status has ensured discovery.
     if (this.hasTool('team_status')) await this.call('team_status', {}, signal);
-    await this.readInbox(signal);
+    if (readInbox) await this.readInbox(signal);
     return { phase: 'ready' };
   }
 
@@ -112,13 +186,11 @@ export class AgoraMesh {
     // same consent an unprompted MCP call does: `auto`. An unset permission is
     // `confirm` for every other MCP tool; it is accepted here only when Agora
     // itself launched this process, since the control plane supplied the
-    // server. Provenance requires the metadata Agora injects at launch, not
-    // any `AGORA_*` variable: the user sets `AGORA_MESH_SERVER` themselves to
+    // server. Provenance is the host check in host-protocol.ts, not any
+    // `AGORA_*` variable: the user sets `AGORA_MESH_SERVER` themselves to
     // pin a server, and `AGORA_LEADER_ID` to route leader review. An explicit
     // `confirm` is never driven around.
-    const env = this.options.env ?? process.env;
-    const launchedByAgora =
-      env.AGORA_NODE !== undefined || env.AGORA_WORKSPACE !== undefined;
+    const launchedByAgora = this.options.launchedByAgora ?? isLaunchedByAgora();
     const permitted =
       policy.permission === 'auto' || (policy.permission === undefined && launchedByAgora);
     if (!permitted) {
@@ -151,32 +223,10 @@ export class AgoraMesh {
       signal.throwIfAborted();
       // A newer read may have handled these messages while the wait was in flight.
       if (since !== this.options.cursor.get()) return;
-      const envelope = record(raw);
-      const entries: unknown[] = Array.isArray(raw)
-        ? raw
-        : Array.isArray(envelope?.messages)
-          ? envelope.messages
-          : [envelope?.message ?? raw];
       const seen = new Set([since]);
-      for (const entry of entries) {
+      for (const { item, id, sender, to, text, kind } of inboxEntries(raw)) {
         signal.throwIfAborted();
-        const item = record(entry);
-        if (!item) continue;
-        const id = item.message_id ?? item.id;
-        if (
-          (typeof id !== 'string' || !id) &&
-          (typeof id !== 'number' || !Number.isSafeInteger(id))
-        )
-          continue;
         if (seen.has(id)) continue;
-        const senderId = item.sender_id ?? item.from_agent_id ?? item.from ?? item.sender;
-        const sender =
-          record(item.sender) ??
-          record(item.from) ??
-          (typeof senderId === 'string' ? { id: senderId } : undefined);
-        const to = sender?.id ?? sender?.agent_id;
-        const text = item.body ?? item.text ?? item.message;
-        const kind = item.kind ?? item.type;
         const leader = (this.options.leaderId ?? (() => process.env.AGORA_LEADER_ID))();
         // Agora also delivers presence and channel posts. A reply is already
         // part of a conversation; don't turn acknowledgements into an echo loop.

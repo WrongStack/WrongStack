@@ -47,7 +47,9 @@ export async function handleHelpVersionShortCircuit(argv: string[]): Promise<num
   // `wstack desktop install --version <x>` names the Desktop release to
   // install; the desktop handler reads that flag from the raw argv.
   if (earlyFlags['version'] === true && positional[0] !== 'desktop') {
-    return await versionCmd([], { renderer: stubRenderer } as Parameters<typeof versionCmd>[1]);
+    return await versionCmd(earlyFlags['json'] === true ? ['--json'] : [], {
+      renderer: stubRenderer,
+    } as Parameters<typeof versionCmd>[1]);
   }
 
   if (earlyFlags['help'] === true) {

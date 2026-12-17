@@ -36,6 +36,7 @@ export const KNOWN_TOP_LEVEL_KEYS = [
   'tools',
   'mcpServers',
   'acp',
+  'mesh',
   'fallbackModels',
   'fallbackBridge',
   'fallbackProfiles',

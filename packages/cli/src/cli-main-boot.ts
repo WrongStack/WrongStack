@@ -362,6 +362,7 @@ export async function bootCliRuntime(cliCtx: CliContext, state: CliConfigState) 
   await adoptResumedProvider({
     resumedProvider: sessResult.resumedProvider,
     resumedModel: sessResult.resumedModel,
+    explicitRoute: typeof flags['provider'] === 'string' || typeof flags['model'] === 'string',
     getConfig: () => state.config,
     switchProviderAndModel,
     logger,

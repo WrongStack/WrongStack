@@ -98,6 +98,9 @@ export type LeaderWakeDecision =
   | 'rate_limited'
   | 'chain_cap';
 
+/** What a supervisor's turn request came to (see `startHostTurn`). */
+export type LeaderHostTurnOutcome = 'started' | 'busy' | 'approval_pending' | 'unavailable';
+
 export interface LeaderAutoWakeControllerOptions {
   /** Live config reader (user config only — `fleet` is denied in project config). */
   config?: (() => LeaderAutoWakeConfig | undefined) | undefined;
@@ -237,6 +240,49 @@ export class LeaderAutoWakeController {
     state.capNotified = false;
     state.noticeChain = 0;
     state.noticeCapNotified = false;
+  }
+
+  /**
+   * The supervisor that launched this process asks for a turn now. The same
+   * guards as a wake decide, without delivery items or the chain budget (the
+   * supervisor budgets its own wakes). A pending approval or form is reported
+   * and left alone: a turn never starts over it and nothing answers it.
+   * Synchronous, so the caller can acknowledge with the outcome at once.
+   */
+  startHostTurn(rawSessionId: string, prompt: string): LeaderHostTurnOutcome {
+    if (this.disposed) return 'unavailable';
+    const sessionId = normalizeSessionId(rawSessionId);
+    const port = this.port;
+    if (!port) return 'unavailable';
+    const state = this.state(sessionId);
+    try {
+      if (!port.isOpen(sessionId) || !port.isDisplayed(sessionId)) return 'unavailable';
+      if (port.isConfirmPending(sessionId)) return 'approval_pending';
+      if (state.inFlight || !port.isIdle(sessionId) || port.hasPendingUserInput(sessionId)) {
+        return 'busy';
+      }
+    } catch (err) {
+      this.warn(`host turn guard failed for ${sessionId}: ${String(err)}`);
+      return 'busy';
+    }
+    state.inFlight = true;
+    const generation = ++state.wakeGeneration;
+    let started: Promise<void>;
+    try {
+      started = Promise.resolve(port.startWakeTurn(sessionId, prompt));
+    } catch (err) {
+      started = Promise.reject(err);
+    }
+    started.then(
+      () => {
+        if (state.wakeGeneration === generation) state.inFlight = false;
+      },
+      (err: unknown) => {
+        if (state.wakeGeneration === generation) state.inFlight = false;
+        this.warn(`host turn failed for ${sessionId}: ${String(err)}`);
+      },
+    );
+    return 'started';
   }
 
   /** Consecutive woken turns since the last user input (diagnostics). */

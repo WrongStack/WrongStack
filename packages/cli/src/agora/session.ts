@@ -2,10 +2,19 @@ import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Agent } from '@wrongstack/core/agent';
 import { describeWriteTargets } from '@wrongstack/core/security';
+import { mcpQualifiedToolName } from '@wrongstack/core/utils';
 import type { MCPRegistry } from '@wrongstack/mcp';
 import { agoraTargetDir, coordinateAgoraJob } from './host-jobs.js';
+import { isLaunchedByAgora } from './host-protocol.js';
+import { noteAgoraInboxRead } from './host-wake.js';
 import { AgoraLedger } from './ledger.js';
-import { type AgoraCursorValue, AgoraMesh, detectAgora } from './mesh.js';
+import {
+  type AgoraCursorValue,
+  AgoraMesh,
+  detectAgora,
+  inboxEntries,
+  parseMeshToolOutput,
+} from './mesh.js';
 import { AgoraWork } from './work.js';
 
 const guidance = `## Agora shared workspace
@@ -18,6 +27,14 @@ interface Options {
   stateDir: string;
   interactive: boolean;
   notify: (message: string) => void;
+  /**
+   * Launched by Agora (`--from-agora`). The host never reads the inbox
+   * itself: a read marks mail read on the node, so a background poll would
+   * consume the mail before Agora's wake channel could report it. The model
+   * reads it with the mesh tools after a wake, and the review flow and the
+   * unread banner follow those reads.
+   */
+  hostMode?: boolean | undefined;
 }
 
 function printable(message: string): string {
@@ -28,6 +45,7 @@ export function installAgoraSession(options: Options) {
   const { agent, registry, cwd, stateDir, notify } = options;
   const detection = detectAgora(registry);
   if (!detection) return undefined;
+  const hostMode = options.hostMode ?? isLaunchedByAgora();
   const lifetime = new AbortController();
   const sessionId = agent.ctx.session.id;
   const runKey = createHash('sha256').update(sessionId).digest('hex');
@@ -180,7 +198,7 @@ export function installAgoraSession(options: Options) {
     if (!activeStartup) {
       const flight = cursorLoaded
         .then(async () => {
-          const status = await mesh.start(lifetime.signal);
+          const status = await mesh.start(lifetime.signal, { readInbox: !hostMode });
           if (status.phase !== 'ready') throw new Error('Agora mesh did not start');
           started = true;
         })
@@ -235,6 +253,11 @@ export function installAgoraSession(options: Options) {
   let lastCheck = 0;
   let tuiWait: AbortController | undefined;
   function resumeTuiStandby() {
+    if (hostMode) {
+      // No idle poll; still reach the mesh once (workspace/team status).
+      void start(lifetime.signal).catch(() => reportFailure(lifetime.signal));
+      return;
+    }
     if (!options.interactive || lifetime.signal.aborted || tuiWait) return;
     tuiWait = new AbortController();
     void standby(tuiWait.signal);
@@ -256,7 +279,11 @@ export function installAgoraSession(options: Options) {
       beforeRun: async (ctx, input) => {
         tuiWait?.abort();
         tuiWait = undefined;
-        if (options.interactive && /^read your agora-mesh inbox[.!]?$/i.test(input.text.trim())) {
+        if (
+          !hostMode &&
+          options.interactive &&
+          /^read your agora-mesh inbox[.!]?$/i.test(input.text.trim())
+        ) {
           await readInbox(
             AbortSignal.any([ctx.signal ?? lifetime.signal, AbortSignal.timeout(3_000)]),
           );
@@ -271,7 +298,7 @@ export function installAgoraSession(options: Options) {
           compacted = false;
           await restore(true);
         }
-        if (Date.now() - lastCheck >= 15_000) {
+        if (!hostMode && Date.now() - lastCheck >= 15_000) {
           lastCheck = Date.now();
           // Bounded safe checkpoint; never strand an active turn in a 30min wait.
           const signal = AbortSignal.any([
@@ -289,6 +316,25 @@ export function installAgoraSession(options: Options) {
       },
     }),
   );
+  if (hostMode) {
+    // The model's own inbox reads (which mark read, correctly) feed the
+    // leader-review flow and clear the unread banner.
+    const reads = new Set(
+      ['inbox', 'inbox_wait'].map((tool) => mcpQualifiedToolName(detection, tool)),
+    );
+    dispose.push(
+      agent.events.on('tool.executed', (event) => {
+        if (!event.ok || !reads.has(event.name)) return;
+        if (event.sessionId !== undefined && event.sessionId !== agent.ctx.session.id) return;
+        for (const entry of inboxEntries(parseMeshToolOutput(event.output ?? ''))) {
+          if (typeof entry.to === 'string' && typeof entry.text === 'string') {
+            work.observeLeaderReply(entry.to, entry.text);
+          }
+        }
+        noteAgoraInboxRead();
+      }),
+    );
+  }
   return {
     standby,
     readInbox,

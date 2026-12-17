@@ -80,6 +80,8 @@ export const BOOLEAN_FLAGS = new Set([
   'no-menu',
   'no-hooks',
   'skip',
+  // Started by Agora: host mode (see agora/host-protocol.ts).
+  'from-agora',
   'skip-index',
   'mouse',
   'ascii',

@@ -408,6 +408,18 @@
     "packages/cli/src/agora/host-jobs.ts": [
       "isSharedGitWrite"
     ],
+    "packages/cli/src/agora/host-protocol.ts": [
+      "resetAgoraHostForTests",
+      "resolveAgoraHost"
+    ],
+    "packages/cli/src/agora/host-report.ts": [
+      "reportLine",
+      "resumableSessionId",
+      "socketTransport"
+    ],
+    "packages/cli/src/agora/host-wake.ts": [
+      "parseUnreadNotice"
+    ],
     "packages/cli/src/agora/ledger.ts": [
       "emptyAgoraState",
       "normalizeAgoraState"

@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 571,
-      "typeOnly": 407,
+      "files": 572,
+      "typeOnly": 408,
       "runtimeOrMixed": 196
     },
     "@wrongstack/core/boot": {
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1092,
+      "files": 1094,
       "typeOnly": 80,
-      "runtimeOrMixed": 1048
+      "runtimeOrMixed": 1050
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -948,6 +948,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/cli/tests/agora-repl.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/tests/agora-session-host.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },
@@ -13139,6 +13145,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/agora/session.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/auth-menu/add-provider.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -14952,6 +14964,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/acp-server-runtime.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/tests/agora-session-host.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

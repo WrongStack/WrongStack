@@ -61,6 +61,7 @@ import {
 } from '@wrongstack/runtime/plugin-host';
 import { bindAcpLeaderHost } from '../acp-leader/acp-leader-host.js';
 import { createAcpLeaderHost } from '../acp-leader/acp-leader-host-binding.js';
+import { isLaunchedByAgora } from '../agora/host-protocol.js';
 import { openBrowser } from '../auth-menu/loopback-server.js';
 import type { EventWiring } from '../boot/event-wiring.js';
 import { effectiveMcpServers, parseLaunchMcpServers } from '../boot/mcp-config-flag.js';
@@ -568,7 +569,7 @@ export async function setupLifecycleAndPlugins(
     const agoraServer =
       name === 'agora-mesh' ||
       name === process.env.AGORA_MESH_SERVER ||
-      (name === 'agora' && Object.keys(process.env).some((key) => key.startsWith('AGORA_')));
+      (name === 'agora' && isLaunchedByAgora());
     if (agoraServer && resolved.requestTimeoutMs === undefined) {
       // Leave headroom for the mesh server to answer an empty 30-minute wait.
       resolved.requestTimeoutMs = 30 * 60 * 1000 + 5_000;

@@ -138,10 +138,13 @@ it('adopts only a chosen mesh server, never one whose tools merely look like a m
         tools,
       })),
   });
-  expect(detectAgora(registry(['lookalike']), {})).toBeUndefined();
-  expect(detectAgora(registry(['agora']), {})).toBeUndefined();
-  expect(detectAgora(registry(['agora-mesh', 'lookalike']), {})).toBe('agora-mesh');
-  expect(detectAgora(registry(['agora']), { AGORA_NODE: '1' })).toBe('agora');
+  expect(detectAgora(registry(['lookalike']), {}, false)).toBeUndefined();
+  expect(detectAgora(registry(['agora']), {}, false)).toBeUndefined();
+  expect(detectAgora(registry(['agora-mesh', 'lookalike']), {}, false)).toBe('agora-mesh');
+  // AGORA_NODE is not launch proof (nothing sets it); only the captured host is.
+  expect(detectAgora(registry(['agora']), { AGORA_NODE: '1' }, false)).toBeUndefined();
+  expect(detectAgora(registry(['agora']), {}, true)).toBe('agora');
+  expect(detectAgora(registry(['lookalike']), {}, true)).toBe('agora-mesh');
   expect(detectAgora(registry(['lookalike']), { AGORA_MESH_SERVER: 'lookalike' })).toBe(
     'lookalike',
   );
@@ -167,7 +170,7 @@ it('refuses to drive a mesh server the user set to confirm each call', async () 
 });
 
 it('treats an unset permission as confirm unless Agora launched the process', async () => {
-  const meshWith = (env: NodeJS.ProcessEnv) => {
+  const meshWith = (launchedByAgora: boolean) => {
     const ensureConnected = vi.fn(async () => {
       throw new Error('connected');
     });
@@ -182,31 +185,19 @@ it('treats an unset permission as confirm unless Agora launched the process', as
         serverName: 'agora-mesh',
         cursor: { get: () => undefined, set: async () => {} },
         onMessage() {},
-        env,
+        launchedByAgora,
       },
     );
     return { mesh, ensureConnected };
   };
   const signal = AbortSignal.timeout(1_000);
-  const plain = meshWith({});
+  // AGORA_MESH_SERVER / AGORA_LEADER_ID are set by the person themselves, so
+  // they never count as launch proof; the host check in host-protocol.ts
+  // (both launch handles, or --from-agora) does.
+  const plain = meshWith(false);
   await expect(plain.mesh.call('inbox', {}, signal)).rejects.toThrow('permission auto');
   expect(plain.ensureConnected).not.toHaveBeenCalled();
-  // AGORA_MESH_SERVER pins a server for the user; by itself it is not proof
-  // that Agora launched this process, so it must not waive the confirmation.
-  const pinned = meshWith({ AGORA_MESH_SERVER: 'agora-mesh' });
-  await expect(pinned.mesh.call('inbox', {}, signal)).rejects.toThrow('permission auto');
-  expect(pinned.ensureConnected).not.toHaveBeenCalled();
-  // AGORA_LEADER_ID routes leader review and docs/agora.md tells the user to
-  // set it themselves, so by itself it is not launch proof either.
-  const leader = meshWith({ AGORA_LEADER_ID: 'lead-1' });
-  await expect(leader.mesh.call('inbox', {}, signal)).rejects.toThrow('permission auto');
-  expect(leader.ensureConnected).not.toHaveBeenCalled();
-  const launched = meshWith({ AGORA_NODE: '1' });
+  const launched = meshWith(true);
   await expect(launched.mesh.call('inbox', {}, signal)).rejects.toThrow('connected');
   expect(launched.ensureConnected).toHaveBeenCalledOnce();
-  const nodeAndPinned = meshWith({ AGORA_NODE: '1', AGORA_MESH_SERVER: 'agora-mesh' });
-  await expect(nodeAndPinned.mesh.call('inbox', {}, signal)).rejects.toThrow('connected');
-  const workspaceLaunched = meshWith({ AGORA_WORKSPACE: 'ws-7' });
-  await expect(workspaceLaunched.mesh.call('inbox', {}, signal)).rejects.toThrow('connected');
-  expect(workspaceLaunched.ensureConnected).toHaveBeenCalledOnce();
 });

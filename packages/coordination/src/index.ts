@@ -152,6 +152,7 @@ export {
   type LeaderAutoWakeStartedEvent,
   type LeaderAutoWakeSuppressedEvent,
   type LeaderAutoWakeSuppressedReason,
+  type LeaderHostTurnOutcome,
   type LeaderWakeDecision,
   type LeaderWakePort,
 } from './delegation/leader-auto-wake.js';
@@ -326,6 +327,7 @@ export { resolveProjectDir } from './global-mailbox-paths.js';
 export type { ICoordinator } from './icoordinator.js';
 export type { IFleetManager } from './ifleet-manager.js';
 export { LargeAnswerStore } from './large-answer-store.js';
+export { isLeaderAgentId } from './leader-delivery-attach.js';
 export { renderLeaderModelMenu } from './leader-model-menu.js';
 export {
   type MailToolsOptions,

@@ -1,8 +1,76 @@
 # WrongStack in an Agora workspace
 
-WrongStack enables the Agora workflow in the terminal when an `agora-mesh` MCP server is registered or the process has `AGORA_*` launch metadata. Use the MCP configuration that Agora supplies; environment detection does not start an unconfigured process or infer a mesh URL. With an explicit tool allow/deny list, safe mode, or restricted mode, the automatic integration stays off. A server is adopted only by that name, by `AGORA_MESH_SERVER`, or as `agora` under `AGORA_*` metadata, never because its tools look like a mesh; the host calls it unprompted, so it needs `permission: "auto"` (an unset permission counts as `confirm` unless Agora launched the process). Inside an Agora session the shell tool runs only read-only git subcommands; every other one, including aliases, goes through `agora_work`.
+WrongStack enables the Agora workflow in the terminal when an `agora-mesh` MCP server is registered or Agora launched the process. Use the MCP configuration that Agora supplies; environment detection does not start an unconfigured process or infer a mesh URL. With an explicit tool allow/deny list, safe mode, or restricted mode, the automatic integration stays off. A server is adopted only by that name, by `AGORA_MESH_SERVER`, or as `agora` when Agora launched the process, never because its tools look like a mesh; the host calls it unprompted, so it needs `permission: "auto"` (an unset permission counts as `confirm` unless Agora launched the process). Inside an Agora session the shell tool runs only read-only git subcommands; every other one, including aliases, goes through `agora_work`.
 
-The terminal checks workspace status and reads the inbox on startup. It checks team status when the mesh advertises `team_status`; standalone nodes can omit it. It keeps polling while idle and cancels that wait rather than consuming or delaying typed input. Agora can enroll the terminal by typing `read your agora-mesh inbox`, which is also passed through as a normal user turn. Inbound correspondence is displayed as data, not promoted to a user prompt or approval. A direct acknowledgement confirms receipt, not acceptance or completion of a card.
+The terminal checks workspace status and reads the inbox on startup. It checks team status when the mesh advertises `team_status`; standalone nodes can omit it. It keeps polling while idle and cancels that wait rather than consuming or delaying typed input. Agora can enroll the terminal by typing `read your agora-mesh inbox`, which is also passed through as a normal user turn. Inbound correspondence is displayed as data, not promoted to a user prompt or approval. A direct acknowledgement confirms receipt, not acceptance or completion of a card. In host mode (below) none of this inbox reading happens.
+
+## Host mode
+
+Host mode is on only when `--from-agora` is on the command line. `AGORA_AGENT_SOCKET` and `AGORA_REPORT_TOKEN` supply the report channel but never turn host mode on by themselves. Agora also gives these handles to other agent kinds, and any shell such an agent opens inherits them, so a `wstack` started from that shell must not report as that agent. Other `AGORA_*` names, such as `AGORA_HOME`, `AGORA_MESH_SERVER` or `AGORA_LEADER_ID`, are not read. In host mode:
+
+- No launcher menu or startup question runs. `--from-agora` implies `--skip`.
+- The header shows `Started by Agora as <id>` when `AGORA_AGENT_ID` is set, otherwise `Started by Agora`.
+- The TUI opens in the `/lite` layout, in memory only. Saving settings writes the layout only when you actually change it.
+- `AGORA_AGENT_SOCKET`, `AGORA_REPORT_TOKEN`, `AGORA_AGENT_ID` and `AGORA_AGENT_BIN` are removed from the process environment at startup, in every run, host mode or not. No tool, hook, MCP server or child process inherits them, even in env passthrough mode.
+
+A host run reports its own state to `AGORA_AGENT_SOCKET` with one `agora/report_state` line per change, so Agora does not read the screen:
+
+| Event | When | State |
+|---|---|---|
+| `session_start` | at startup, and when the session changes | `idle` |
+| `turn_start` | a turn starts | `working` |
+| `tool_end` | after a tool call in a turn, at most once a second | `working` |
+| `approval_request`, `input_request` | a permission or form is pending | `blocked` |
+| `approval_resolved`, `input_resolved` | it was answered | `working` or `idle` |
+| `turn_end` | a turn ends | `idle`, or `blocked` while an approval is still open |
+| `exit`, `exit_error` | the process ends | `done` |
+
+- `seq` is wall-clock microseconds and strictly rising, also across `--resume`.
+- `session_id` is the id `wstack --resume` takes (`sess_…`, without the date folder).
+- Each report finishes within about 2 s, and a failed report never blocks the run.
+- On Windows, until `AGORA_AGENT_SOCKET` is a `\\.\pipe\` name, reports go through `AGORA_AGENT_BIN agent report`.
+- If Agora's answer carries `mail`, only the count is used:
+  - `context` adds the fixed line "You have N unread Agora mesh messages; read them with the inbox tool before you go on." to the running turn.
+  - `block` on `turn_end` queues the same line as a notice. The auto-wake controller turns that notice into the next turn, within its budget.
+
+### Wake channel
+
+In host mode the run never reads the inbox by itself:
+
+- no inbox read at startup;
+- no idle `inbox_wait` poll and no check during a turn;
+- no automatic acknowledgement or printed message text.
+
+An `inbox` or `inbox_wait` call marks mail read on the Agora node, so a background read would leave Agora nothing to wake the run for. The model reads its mail with the mesh tools after a wake. Those reads also feed the leader-review flow: an `approve <sha>` reply from `AGORA_LEADER_ID` is recognized in the result of the model's own inbox call.
+
+
+Agora can tell an idle run "you have mail" without typing into it. The bridge (`agora mesh stdio`) sends a `notifications/agora/unread` notification on the mesh MCP connection with `{unread, direct, kinds, notice_id}`: counts, ids and kinds only, never message text.
+
+- **Who is believed:** WrongStack accepts it only from the mesh server this run adopted, and only in host mode, in the TUI.
+- **What it can't change:** permissions, tools, model or policy.
+- **What it never does:** answer or auto-approve a permission.
+
+What happens depends on `mesh.onNotify` in your user config. A repo's in-project config cannot set it.
+
+| `mesh.onNotify` | Effect |
+|---|---|
+| `off` | Nothing; acknowledged as `disabled`. |
+| `banner` (default) | `N unread Agora messages` in the status line. It clears when the model reads its inbox, or when Agora sends a count of `0`. |
+| `turn` | The banner, and a turn if the run is idle with no approval pending. The turn starts from an internal event with the fixed prompt "Your Agora inbox has N unread direct items. Read them with the mesh tools and handle them." A draft in the input box is left untouched and is not submitted. |
+
+The run acknowledges each notification on the report socket with `agora/notify_ack` and `{notice_id, accepted, turn_started, reason}`. The reason is one of:
+
+| Reason | When |
+|---|---|
+| `ok` | The banner was shown, and in `turn` mode the turn started. |
+| `busy` | A turn is running or input is queued. The notification only updates the banner. It is never queued, and no turn starts after the current one. |
+| `approval_pending` | A permission or form is waiting; nothing is answered. |
+| `disabled` | `mesh.onNotify` is `off`. |
+| `rate_limited` | More than 20 notifications in the past hour. |
+
+Every notification and its outcome is written to the session journal as a `host_notice` event. That includes refused ones: from another server, malformed, or a duplicate `notice_id`.
+
+`wstack --version --json` lists the host protocol version, its features and the launch settings a supervisor may pass: `--provider`, `--model` and `--effort`. All three also apply with `--resume`. An explicit `--provider` or `--model` wins over the route the session recorded.
 
 Use `agora_work` for shared folder changes:
 

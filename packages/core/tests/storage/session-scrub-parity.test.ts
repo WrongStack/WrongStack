@@ -122,6 +122,8 @@ const JUSTIFIED_RAW_VARIANTS: Record<string, string> = {
     "ACP agents' config-option selections (model/mode/effort ids from the agent's own vocabulary), bounded by acpRuntimeSelectionsError and replayed only when they pass it",
   acp_companion_link: 'bounded opaque agent and session ids, scoped to the journal owner',
   leader_effort: 'normalized override (ids/enums)',
+  host_notice:
+    'supervisor notification: method, notice id, kind words and counts (bounded by parseUnreadNotice), outcome enums; never message text',
   permission_overrides: 'normalized override ids',
   file_event: 'paths + ids + counters (see file-event-record.ts)',
 };
