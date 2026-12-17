@@ -8,10 +8,13 @@
  */
 
 import { watch as fsWatch, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFile, stat } from 'node:fs/promises';
+import { join, relative, resolve } from 'node:path';
 import { type Plugin, ToolValidationError } from '@wrongstack/contracts/types';
+import { enqueueRuntimeNotice, resolveRuntimeNoticeTarget } from '@wrongstack/coordination';
 import { createHostStates } from '../runtime/host-state.js';
 import { safePath } from '../runtime/sandbox.js';
+import { AiCommentTracker, aiCommentNotice, MAX_SCANNED_FILE_BYTES } from './ai-comments.js';
 
 const API_VERSION = '^0.1.10';
 
@@ -28,6 +31,13 @@ interface WatchHandle {
   /** One watcher per path; close all to fully release resources. */
   watchers: Array<{ close: () => void }>;
   createdAt: string;
+  /** Set when the watch was started with `ai_comments: true`. */
+  aiComments?: { sessionId: string; root: string; tracker: AiCommentTracker; seq: number };
+}
+
+/** Absolute, forward-slash form used to match watch paths with tool write paths. */
+function normalizeFilePath(p: string): string {
+  return resolve(p).replace(/\\/g, '/');
 }
 
 let watch_idCounter = 0;
@@ -50,6 +60,8 @@ const hosts = createHostStates(
     extensionUnregister: null as (() => void) | null,
     watches: new Map<string, WatchHandle>(),
     debounceTimers: new Map<string, ReturnType<typeof setTimeout>>(),
+    /** Files the agent's own tools wrote → time, for the AI-comment self-trigger guard. */
+    agentWrites: new Map<string, number>(),
   }),
   (state) => {
     for (const handle of state.watches.values())
@@ -138,7 +150,53 @@ const plugin: Plugin = {
 
   setup(api) {
     const state = hosts.reset(api);
-    const { watches, debounceTimers } = state;
+    const { watches, debounceTimers, agentWrites } = state;
+
+    // Remember what the agent's own tools write, so an `AI!` the model writes
+    // into a watched file never prompts the model (ai-comments.ts).
+    const offToolExecuted = api.onEvent?.('tool.executed', (event) => {
+      if (!event.ok) return;
+      const input = (event.input ?? {}) as Record<string, unknown>;
+      const targets = [
+        ...(event.writeTargets ?? []),
+        ...['path', 'file', 'file_path'].map((k) => input[k]).filter((v) => typeof v === 'string'),
+      ] as string[];
+      if (targets.length === 0) return;
+      const now = Date.now();
+      for (const target of targets) agentWrites.set(normalizeFilePath(target), now);
+      if (agentWrites.size > 2_048) {
+        for (const [p, at] of agentWrites) if (now - at > 60_000) agentWrites.delete(p);
+      }
+    });
+    if (offToolExecuted) state.abort.signal.addEventListener('abort', offToolExecuted);
+
+    async function scanAiComments(handle: WatchHandle, fullPath: string): Promise<void> {
+      const ai = handle.aiComments;
+      if (!ai) return;
+      const file = normalizeFilePath(fullPath);
+      let text: string;
+      try {
+        const info = await stat(file);
+        if (!info.isFile() || info.size > MAX_SCANNED_FILE_BYTES) return;
+        text = await readFile(file, 'utf8');
+      } catch {
+        ai.tracker.forget(file);
+        return;
+      }
+      if (state.abort.signal.aborted || watches.get(handle.id) !== handle) return;
+      const relPath = relative(ai.root, file).replace(/\\/g, '/');
+      for (const trigger of ai.tracker.observe(file, text)) {
+        const notice = aiCommentNotice(trigger, relPath);
+        enqueueRuntimeNotice(ai.sessionId, {
+          source: 'watch',
+          handle: handle.id,
+          seq: `${++ai.seq}`,
+          title: notice.title,
+          body: notice.body,
+        });
+        api.metrics.counter('ai_comment_trigger', 1, { kind: trigger.kind });
+      }
+    }
 
     const debounceMs =
       ((api.config.extensions?.['file-watcher'] as Record<string, unknown>)?.[
@@ -237,6 +295,11 @@ const plugin: Plugin = {
                 timestamp: new Date().toISOString(),
               });
               api.metrics.counter('file_change', 1, { event: eventType ?? 'unknown' });
+              if (handle.aiComments) {
+                void scanAiComments(handle, fullPath).catch((err: unknown) =>
+                  api.log.warn(`file-watcher: AI comment scan failed for ${fullPath}: ${err}`),
+                );
+              }
               api.log.debug(`file-watcher: ${eventType} ${fullPath} (watch=${handle.id})`);
 
               if (autoIndex && isIndexableFile(fullPath)) {
@@ -306,6 +369,12 @@ const plugin: Plugin = {
             type: 'boolean',
             default: true,
             description: 'Watch directories recursively',
+          },
+          ai_comments: {
+            type: 'boolean',
+            default: false,
+            description:
+              'Only when the user asks: tell you about new `AI!` (act) / `AI?` (ask) comments saved in watched files',
           },
         },
         required: ['paths'],
@@ -406,6 +475,16 @@ const plugin: Plugin = {
           );
         }
 
+        const aiComments = input['ai_comments'] === true;
+        const noticeSession = aiComments ? resolveRuntimeNoticeTarget(_ctx) : undefined;
+        if (aiComments && noticeSession === undefined) {
+          throw new ToolValidationError({
+            message:
+              'ai_comments needs the leader of a session; a worker cannot receive the notices',
+            field: 'ai_comments',
+          });
+        }
+
         const id = nextId();
         const handle: WatchHandle = {
           id,
@@ -414,6 +493,16 @@ const plugin: Plugin = {
           events,
           watchers: [],
           createdAt: new Date().toISOString(),
+          ...(noticeSession !== undefined
+            ? {
+                aiComments: {
+                  sessionId: noticeSession,
+                  root: projectRoot,
+                  tracker: new AiCommentTracker(agentWrites),
+                  seq: 0,
+                },
+              }
+            : {}),
         };
 
         const watchedPaths: string[] = [];
@@ -452,8 +541,12 @@ const plugin: Plugin = {
           ...(failedPaths.length > 0 ? { failedPaths } : {}),
           events,
           recursive,
+          ...(aiComments ? { ai_comments: true } : {}),
           message:
             `Started watching ${watchedPaths.length} path(s). Use watch_stop to cancel.` +
+            (aiComments
+              ? ' New AI! / AI? comments saved in these paths arrive as runtime notices.'
+              : '') +
             (failedPaths.length > 0 ? ` Could not watch: ${failedPaths.join(', ')}.` : ''),
         };
       },

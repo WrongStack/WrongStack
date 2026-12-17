@@ -1846,6 +1846,33 @@ Because of that split, the default is expressed in **two** places that must agre
 
 **Cost.** One debounced mailbox message per manifest save, and one TechStack audit subagent per *newly added* dependency. Version bumps and lockfile churn do not spawn an audit — the watcher diffs declared dependencies and only fires on additions or range changes. The first change to a manifest in a session establishes a baseline and fires no audit, so a cold start never audits the whole repository.
 
+#### Editor comment triggers (`watch_start { ai_comments: true }`)
+
+Ask the agent to watch your files for comments addressed to it, then write them in your editor:
+
+```ts
+// handle the empty list as well
+// and add a test for it AI!
+// why does this retry three times AI?
+```
+
+A comment that ends (or starts) with `AI!` asks the agent to act; `AI?` asks a question, which it
+answers without changing files. The comment lines directly above the marker join the instruction.
+The watch is started by the `watch_start` tool with `ai_comments: true`, which needs confirmation;
+there is no config switch, so project config cannot arm it. The `file-watcher` plugin itself is off by default;
+enable it with `{ "name": "file-watcher", "enabled": true }` in `plugins` first.
+
+The instruction reaches the session leader as a runtime notice labelled with the file and line,
+not as a typed message, because anyone who can change a watched file can write one. Guards:
+
+- Only markers that are new since the watch last saw the file fire; saving again does not repeat
+  them. The first save of a file after the watch starts reports the markers already in it.
+- More than 8 files changing within 2 seconds (checkout, pull, install, codegen) updates the
+  baseline without firing.
+- A file the agent's own tools wrote in the last 10 seconds never fires, so the agent cannot
+  prompt itself.
+- Files over 512 KB are skipped; at most 10 markers per file, 1,000 characters per instruction.
+
 ### `wstack-chimera` — post-session code review
 
 See [`/chimera`](slash/chimera.md) for full usage. The Chimera plugin runs a read-only review subagent at session end over all changed files.

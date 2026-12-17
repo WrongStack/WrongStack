@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T07:53:22.754Z",
+  "generatedAt": "2026-12-17T08:01:24.437Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7022,
-    "testFiles": 7030,
-    "sourceLines": 1454324,
+    "sourceFiles": 7023,
+    "testFiles": 7031,
+    "sourceLines": 1454582,
     "workspaceEdges": 274,
-    "moduleEdges": 20819,
+    "moduleEdges": 20820,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -763,8 +763,8 @@
     {
       "name": "@wrongstack/plugins",
       "dir": "packages/plugins",
-      "sourceFiles": 171,
-      "testFiles": 180,
+      "sourceFiles": 172,
+      "testFiles": 181,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -782,7 +782,7 @@
         {
           "path": "packages/plugins/tsconfig.test.json",
           "error": null,
-          "testFiles": 180
+          "testFiles": 181
         }
       ]
     },
@@ -23669,6 +23669,12 @@
       },
       {
         "file": "packages/plugins/tests/feature-flag-lifecycle.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/plugins/tests/file-watcher-ai-comments.test.ts",
         "projects": [
           "root-node"
         ]
