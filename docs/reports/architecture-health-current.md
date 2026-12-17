@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-16T23:23:31.070Z
+**Generated:** 2026-12-17T08:52:01.456Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,7 +9,7 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7022 |
-| Production source lines | 1454323 |
+| Production source lines | 1454348 |
 | Test files | 7030 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 20819 |
@@ -135,8 +135,8 @@ None.
 | 786 | `packages/vibeui/src/lib/use-session.ts` |
 | 785 | `packages/tools/src/design.ts` |
 | 781 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
+| 778 | `packages/fleet/src/host-skill-companion.ts` |
 | 772 | `packages/cli/src/agora/shared-git.ts` |
-| 772 | `packages/fleet/src/host-skill-companion.ts` |
 | 770 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 769 | `packages/coordination/src/sqlite-mailbox.ts` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |

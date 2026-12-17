@@ -92,6 +92,7 @@ interface Input {
   events: EventBus;
   skillLoader: () => SkillLoader | undefined;
   enabled: (sessionId: string) => boolean;
+  watchEnabled?: (refresh: () => void) => () => void;
   config?: SkillCompanionConfig | undefined;
   scrub: (text: string) => string;
   note: (sessionId: string, subject: string, body: string) => void;
@@ -104,10 +105,11 @@ interface Input {
 interface Session {
   ctx?: Context | undefined;
   request: string;
+  turn?: string;
   resident?: string | undefined;
   probes: number;
+  /** Includes queued and running probes; only canceled subjects may be retried. */
   subjects: Set<string>;
-  families: Set<string>;
   todos: Map<string, { status: string; content: string }>;
   recentFiles: string[];
   /** Skills the post-edit `paths` rule already noted; once per conversation. */
@@ -154,7 +156,7 @@ function hash(text: string): string {
 export class HostSkillCompanion {
   private sessions = new Map<string, Session>();
   private pending = new Map<string, Probe>();
-  private draining = false;
+  private judging: Probe | undefined;
   private stopped = false;
   private active:
     | {
@@ -198,6 +200,7 @@ export class HostSkillCompanion {
         // Quick carries no skill catalog and is never held (skill-speed-bump),
         // so it gets no probe either.
         if (
+          !this.input.enabled(sessionId) ||
           keepsOwnContext(event.ctx.provider) ||
           event.ctx.meta?.['systemPromptVariant'] === 'quick' ||
           isProofDrivenBugHuntRequest(event.inputText ?? '')
@@ -208,35 +211,39 @@ export class HostSkillCompanion {
         }
         // This listener can run before the host's own run.started handler, so
         // a conversation's first run opens its slot here.
-        if (this.stopped || !this.input.enabled(sessionId)) return;
+        if (this.stopped) return;
         this.ensure(sessionId);
-        const session = this.sessions.get(sessionId)!;
+        let session = this.sessions.get(sessionId)!;
         session.ctx = event.ctx;
-        // The previous turn's loads and refusals settle its recommendations.
         this.harvest(sessionId, session);
         const request = (event.inputText ?? '').trim();
         const judged = request.length >= MIN_REQUEST_CHARS;
-        if (judged || (!session.request && request)) {
-          session.request = request.slice(0, MAX_REQUEST_CHARS);
+        const subject = `turn:${hash(request)}`;
+        if (judged && subject !== session.turn) {
+          // A fresh object fences earlier catalog reads, spawns and judge answers via current().
+          this.cancelPending(sessionId, session);
+          if (this.active?.sessionId === sessionId) this.retire(sessionId, session);
+          if (session.turn) session.subjects.delete(session.turn);
+          session = { ...session, turn: subject };
+          this.sessions.set(sessionId, session);
+          const state = readSkillCompanionState(event.ctx);
+          if (state?.sessionId === sessionId && state.recommended.some((rec) => !rec.declared)) {
+            recommendSkills(
+              event.ctx,
+              sessionId,
+              state.recommended.filter((rec) => rec.declared),
+            );
+          }
         }
+        if (judged || !session.request) session.request = request.slice(0, MAX_REQUEST_CHARS);
         // Declared paths need no request: arm them for every turn, "continue"
         // included, so the executor holds the matching edit itself.
         void this.armPathRules(sessionId, session).catch(() => {});
         if (!judged) return;
-        // A new request makes every queued probe for the old one stale.
-        for (const [key, probe] of this.pending) {
-          if (probe.sessionId === sessionId) {
-            this.pending.delete(key);
-            session.subjects.delete(probe.subject);
-            if (probe.subject.startsWith('family:')) {
-              session.families.delete(probe.subject.slice('family:'.length));
-            }
-          }
-        }
         this.enqueue({
           sessionId,
           trigger: 'turn',
-          subject: `turn:${hash(request)}`,
+          subject,
           detail: 'The user sent a new request.',
         });
       }),
@@ -268,15 +275,7 @@ export class HostSkillCompanion {
         ? [
             input.director.onSessionTerminate((terminatedSessionId) => {
               const session = this.sessions.get(terminatedSessionId);
-              for (const [key, probe] of this.pending) {
-                if (probe.sessionId === terminatedSessionId) {
-                  this.pending.delete(key);
-                  session?.subjects.delete(probe.subject);
-                  if (probe.subject.startsWith('family:')) {
-                    session?.families.delete(probe.subject.slice('family:'.length));
-                  }
-                }
-              }
+              this.cancelPending(terminatedSessionId, session);
               if (session) {
                 // Replace the session object so any in-flight async continuation
                 // (loader.list, spawnCompanion, judge) fails this.current() and
@@ -286,7 +285,6 @@ export class HostSkillCompanion {
                   ...session,
                   resident: undefined,
                   subjects: new Set(session.subjects),
-                  families: new Set(session.families),
                   todos: new Map(session.todos),
                   recentFiles: [...session.recentFiles],
                   declared: new Set(session.declared),
@@ -301,6 +299,27 @@ export class HostSkillCompanion {
           ]
         : []),
     ];
+    const unwatch = input.watchEnabled?.(() => {
+      for (const id of this.sessions.keys()) if (!input.enabled(id)) this.release(id);
+    });
+    if (unwatch) this.off.push(unwatch);
+  }
+
+  private cancelPending(sessionId: string, session?: Session): void {
+    // drain() dequeues before catalog lookup, well before a worker task is active.
+    if (this.judging?.sessionId === sessionId) session?.subjects.delete(this.judging.subject);
+    for (const [key, probe] of this.pending) {
+      if (probe.sessionId !== sessionId) continue;
+      this.pending.delete(key);
+      session?.subjects.delete(probe.subject);
+    }
+  }
+
+  private retire(sessionId: string, session: Session): void {
+    if (this.active?.sessionId === sessionId) this.active.settle();
+    const id = session.resident;
+    session.resident = undefined;
+    if (id) void this.input.director.terminate(id).catch(() => {});
   }
 
   ensure(sessionId: string): void {
@@ -316,7 +335,6 @@ export class HostSkillCompanion {
       request: '',
       probes: 0,
       subjects: new Set(),
-      families: new Set(),
       todos: new Map(),
       recentFiles: [],
       declared: new Set(),
@@ -327,16 +345,15 @@ export class HostSkillCompanion {
 
   release(sessionId: string): void {
     const session = this.sessions.get(sessionId);
-    if (session) this.harvest(sessionId, session);
+    if (!session) return;
+    this.harvest(sessionId, session);
+    const ctx = this.leaderCtx(sessionId, session);
+    if (ctx?.meta && readSkillCompanionState(ctx)?.sessionId === sessionId) {
+      delete ctx.meta[SKILL_COMPANION_META_KEY];
+    }
     this.sessions.delete(sessionId);
-    for (const [key, probe] of this.pending)
-      if (probe.sessionId === sessionId) this.pending.delete(key);
-    if (
-      this.active?.sessionId === sessionId ||
-      (session?.resident && this.active?.agentId === session.resident)
-    )
-      this.active.settle();
-    if (session?.resident) void this.input.director.terminate(session.resident).catch(() => {});
+    this.cancelPending(sessionId);
+    this.retire(sessionId, session);
   }
 
   stop(): void {
@@ -374,33 +391,28 @@ export class HostSkillCompanion {
     while (session.todos.size > 64) session.todos.delete(session.todos.keys().next().value!);
   }
 
-  private enqueue(probe: Probe): boolean {
+  private enqueue(probe: Probe): void {
     const session = this.sessions.get(probe.sessionId);
-    if (!session || session.subjects.has(probe.subject) || session.probes >= this.maxProbes)
-      return false;
-    const key = `${probe.sessionId}\0${probe.subject}`;
-    if (this.pending.size >= MAX_PENDING && !this.pending.has(key)) return false;
+    if (!session || session.subjects.has(probe.subject) || session.probes >= this.maxProbes) return;
+    if (this.pending.size >= MAX_PENDING) return;
     session.subjects.add(probe.subject);
-    this.pending.set(key, probe);
+    this.pending.set(`${probe.sessionId}\0${probe.subject}`, probe);
     void this.drain();
-    return true;
   }
 
   private async drain(): Promise<void> {
-    if (this.draining) return;
-    this.draining = true;
-    try {
-      while (!this.stopped && this.pending.size > 0) {
-        const [key, probe] = this.pending.entries().next().value!;
-        this.pending.delete(key);
-        try {
-          await this.judge(probe);
-        } catch {
-          /* Advisory helper never fails the leader. */
-        }
+    if (this.judging) return;
+    while (!this.stopped && this.pending.size > 0) {
+      const [key, probe] = this.pending.entries().next().value!;
+      this.pending.delete(key);
+      this.judging = probe;
+      try {
+        await this.judge(probe);
+      } catch {
+        /* Advisory helper never fails the leader. */
+      } finally {
+        this.judging = undefined;
       }
-    } finally {
-      this.draining = false;
     }
   }
 
@@ -518,14 +530,13 @@ export class HostSkillCompanion {
     for (const file of files) {
       if (covered.has(file)) continue;
       const family = fileFamily(file);
-      if (!family || session.families.has(family)) continue;
-      const queued = this.enqueue({
+      if (!family) continue;
+      this.enqueue({
         sessionId,
         trigger: 'file_family',
         subject: `family:${family}`,
         detail: `The leader started editing a new kind of file: ${file}`,
       });
-      if (queued) session.families.add(family);
     }
   }
 
@@ -594,11 +605,7 @@ export class HostSkillCompanion {
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const completed = new Promise<TaskResult | undefined>((resolve) => {
       this.active = { sessionId, taskId, agentId, settle: resolve };
-      timeout = setTimeout(() => {
-        resolve(undefined);
-        if (session.resident === agentId) session.resident = undefined;
-        void this.input.director.terminate(agentId).catch(() => {});
-      }, this.probeTimeoutMs);
+      timeout = setTimeout(() => resolve(undefined), this.probeTimeoutMs);
       timeout.unref?.();
     });
     try {
@@ -625,8 +632,7 @@ export class HostSkillCompanion {
         .catch(() => this.active?.taskId === taskId && this.active.settle());
       const result = await completed;
       if (result?.status !== 'success') {
-        if (session.resident === agentId) session.resident = undefined;
-        void this.input.director.terminate(agentId).catch(() => {});
+        if (session.resident === agentId) this.retire(sessionId, session);
         return;
       }
       if (!this.current(sessionId, session)) return;

@@ -16,6 +16,7 @@ import {
   markRecommendedSkillLoaded,
   markRecommendedSkillUnavailable,
   readSkillCompanionState,
+  skillSpeedBump,
 } from '@wrongstack/core/skills';
 import { estimateTextTokens } from '@wrongstack/core/utils';
 import {
@@ -67,6 +68,7 @@ function harness(
   const events = new EventBus();
   let completed: (event: { result: TaskResult }) => void = () => {};
   let enabled = true;
+  let terminateSession: ((id: string) => void) | undefined;
   const note = vi.fn();
   const spawn = vi.fn(async (_config: SubagentConfig) => 'worker');
   const assignInternal = vi.fn(
@@ -77,6 +79,10 @@ function harness(
     spawnCompanion: spawn,
     assignInternal,
     terminate,
+    onSessionTerminate: (listener: (id: string) => void) => {
+      terminateSession = listener;
+      return () => {};
+    },
     status: () => ({ subagents: [{ id: 'worker' }] }),
     on: (_event: string, handler: typeof completed) => {
       completed = handler;
@@ -86,11 +92,16 @@ function harness(
   const loader = {
     list: vi.fn(async () => options.catalog ?? CATALOG),
   } as unknown as SkillLoader;
+  const changes = new Set<() => void>();
   const companion = new HostSkillCompanion({
     director,
     events,
     skillLoader: () => loader,
     enabled: () => enabled,
+    watchEnabled: (refresh) => {
+      changes.add(refresh);
+      return () => changes.delete(refresh);
+    },
     config: {
       ...(options.enforce ? { enforce: options.enforce } : {}),
       ...(options.maxProbes ? { maxProbesPerSession: options.maxProbes } : {}),
@@ -153,8 +164,10 @@ function harness(
     spawn,
     assignInternal,
     terminate,
+    terminateSession: () => terminateSession?.('S1'),
     disable: () => {
       enabled = false;
+      for (const refresh of changes) refresh();
     },
   };
 }
@@ -163,6 +176,37 @@ const PICK = {
   skills: [{ name: 'frontend-design', reason: 'new settings screen' }],
   confidence: 0.9,
 };
+
+const edit = (h: ReturnType<typeof harness>, path: string) =>
+  h.events.emit('tool.executed', {
+    sessionId: 'S1',
+    id: path,
+    name: 'edit',
+    ok: true,
+    durationMs: 1,
+    input: { path },
+  } as never);
+
+function todo(
+  h: ReturnType<typeof harness>,
+  status: 'pending' | 'in_progress',
+  content = 'Write unit tests for worker',
+) {
+  h.events.emit('session.agents_updated', {
+    sessionId: 'S1',
+    agents: [
+      {
+        id: 'leader',
+        name: 'leader',
+        status: 'running',
+        iterations: 1,
+        toolCalls: 1,
+        lastActivityAt: new Date().toISOString(),
+        todos: [{ id: 't1', content, status }],
+      },
+    ],
+  });
+}
 
 describe('Skill Companion', () => {
   it.each([
@@ -322,15 +366,7 @@ describe('Skill Companion', () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(h.assignInternal).not.toHaveBeenCalled();
 
-    h.events.emit('session.agents_updated', {
-      sessionId: 'S1',
-      agents: [
-        {
-          id: 'leader',
-          todos: [{ id: 't1', content: 'Deploy workers with wrangler', status: 'in_progress' }],
-        },
-      ],
-    } as never);
+    todo(h, 'in_progress', 'Deploy workers with wrangler');
     await vi.waitFor(() => expect(h.assignInternal).toHaveBeenCalledTimes(1));
     expect(h.assignInternal.mock.calls[0]![0].description).toContain('"todo"');
     h.finish({
@@ -345,20 +381,11 @@ describe('Skill Companion', () => {
     h.run('Redesign the settings page please');
     await vi.waitFor(() => expect(h.assignInternal).toHaveBeenCalledTimes(1));
     h.finish({ skills: [], confidence: 0 });
-    const edit = (path: string) =>
-      h.events.emit('tool.executed', {
-        sessionId: 'S1',
-        id: path,
-        name: 'edit',
-        ok: true,
-        durationMs: 1,
-        input: { path },
-      } as never);
-    edit('wrangler.toml');
+    edit(h, 'wrangler.toml');
     await vi.waitFor(() => expect(h.assignInternal).toHaveBeenCalledTimes(2));
     expect(h.assignInternal.mock.calls[1]![0].description).toContain('"file_family"');
     h.finish({ skills: [], confidence: 0 });
-    edit('src/app.test.ts');
+    edit(h, 'src/app.test.ts');
     await new Promise((resolve) => setTimeout(resolve, 10));
     // Cap reached: no third judge call.
     expect(h.assignInternal).toHaveBeenCalledTimes(2);
@@ -368,15 +395,36 @@ describe('Skill Companion', () => {
     ...CATALOG.filter((skill) => skill.name !== 'cloudflare'),
     { ...manifest('cloudflare', 'Workers and edge deployment.'), paths: ['wrangler.{toml,jsonc}'] },
   ];
-  const edit = (h: ReturnType<typeof harness>, path: string) =>
-    h.events.emit('tool.executed', {
-      sessionId: 'S1',
-      id: path,
-      name: 'edit',
-      ok: true,
-      durationMs: 1,
-      input: { path },
-    } as never);
+
+  it('disarms path rules and judge holds immediately when disabled', async () => {
+    const h = harness({ catalog: DECLARED });
+    h.run('Redesign the settings page please');
+    await vi.waitFor(() => expect(h.assignInternal).toHaveBeenCalledOnce());
+    h.finish(PICK);
+    await vi.waitFor(() => expect(h.note).toHaveBeenCalledOnce());
+    expect(readSkillCompanionState(h.ctx)?.pathRules).toHaveLength(1);
+    h.disable();
+    const use = { id: 'a', name: 'edit', targets: ['wrangler.toml'] };
+    expect(skillSpeedBump(h.ctx, use)).toBeUndefined();
+    expect(readSkillCompanionState(h.ctx)).toBeUndefined();
+    expect(h.terminate).toHaveBeenCalledWith('worker');
+  });
+
+  it('ignores a late judge answer after a new task starts in the same conversation', async () => {
+    const h = harness();
+    h.run('Redesign the settings page please');
+    await vi.waitFor(() => expect(h.assignInternal).toHaveBeenCalledOnce());
+    h.run('Now migrate the database schema');
+    h.finish(PICK);
+    await vi.waitFor(() => expect(h.assignInternal).toHaveBeenCalledTimes(2));
+    expect(h.note).not.toHaveBeenCalled();
+    expect(skillSpeedBump(h.ctx, { id: 'b', name: 'edit' })).toBeUndefined();
+    h.finish({ skills: [{ name: 'testing', reason: 'schema tests' }], confidence: 0.9 });
+    await vi.waitFor(() => expect(h.note).toHaveBeenCalledOnce());
+    expect(readSkillCompanionState(h.ctx)?.recommended[0]?.name).toBe('testing');
+    h.run('Now prepare a release announcement');
+    expect(skillSpeedBump(h.ctx, { id: 'c', name: 'edit' })).toBeUndefined();
+  });
 
   it('recommends a skill whose declared paths cover an edit, without a model call', async () => {
     const h = harness({ catalog: DECLARED });
@@ -699,63 +747,50 @@ describe('Skill Companion policy', () => {
   });
 
   it('cancels queued probes on director.onSessionTerminate and allows re-probing later', async () => {
-    let terminateListener: ((sessionId: string) => void) | undefined;
-    const events = new EventBus();
-    let completed: (event: { result: TaskResult }) => void = () => {};
-    const spawn = vi.fn(async () => 'worker');
-    const assignInternal = vi.fn(async () => {});
-    const terminate = vi.fn(async () => {});
-    const director = {
-      spawnCompanion: spawn,
-      assignInternal,
-      terminate,
-      status: () => ({ subagents: [{ id: 'worker' }] }),
-      on: (_event: string, handler: typeof completed) => {
-        completed = handler;
-        return () => {};
-      },
-      onSessionTerminate: (cb: (sessionId: string) => void) => {
-        terminateListener = cb;
-        return () => {};
-      },
-    } as unknown as Director;
-    const c2 = new HostSkillCompanion({
-      director,
-      events,
-      skillLoader: () => ({ list: vi.fn(async () => CATALOG) }) as unknown as SkillLoader,
-      enabled: () => true,
-      scrub: (t) => t,
-      note: vi.fn(),
-    });
-    instances.push(c2);
-    void completed;
-    const ctx = leaderCtx('S1');
-    events.emit('agent.run.started', {
-      sessionId: 'S1',
-      ctx,
-      model: 'm',
-      at: new Date().toISOString(),
-      inputText: 'Design a distinctive new UI screen and deploy to cloudflare workers',
-    });
-    await vi.waitFor(() => expect(assignInternal).toHaveBeenCalledTimes(1));
-    // Queue a second probe while first is in flight
-    events.emit('session.agents_updated', {
-      sessionId: 'S1',
-      agents: [
-        {
-          id: 'leader',
-          name: 'leader',
-          status: 'running',
-          iterations: 1,
-          toolCalls: 1,
-          lastActivityAt: new Date().toISOString(),
-          todos: [{ id: 't1', content: 'Write unit tests for worker', status: 'in_progress' }],
-        },
-      ],
-    });
-    terminateListener?.('S1');
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    // Queued todo probe was dropped — no second assignment happened
-    expect(assignInternal).toHaveBeenCalledTimes(1);
+    vi.useFakeTimers();
+    const h = harness();
+    h.run('Design a distinctive new UI screen and deploy to cloudflare workers');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.assignInternal).toHaveBeenCalledOnce();
+    todo(h, 'in_progress');
+    h.terminateSession();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.assignInternal).toHaveBeenCalledOnce();
+    todo(h, 'pending');
+    todo(h, 'in_progress');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.assignInternal).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['todo', 'file_family'])('retries only canceled %s checks', async (kind) => {
+    vi.useFakeTimers();
+    const h = harness();
+    const trigger = () => {
+      if (kind === 'file_family') return edit(h, 'wrangler.toml');
+      todo(h, 'pending');
+      todo(h, 'in_progress');
+    };
+    h.run('continue');
+    trigger();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.assignInternal).toHaveBeenCalledOnce();
+    h.run('Now prepare a database migration');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.assignInternal).toHaveBeenCalledTimes(2);
+    h.finish(PICK);
+    await vi.advanceTimersByTimeAsync(0);
+    trigger();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.assignInternal).toHaveBeenCalledTimes(3);
+    expect(h.assignInternal.mock.calls[2]?.[0].description).toContain(`"trigger":"${kind}"`);
+    h.finish(PICK);
+    await vi.advanceTimersByTimeAsync(0);
+    h.run('Now prepare the release notes');
+    await vi.advanceTimersByTimeAsync(0);
+    h.finish(PICK);
+    await vi.advanceTimersByTimeAsync(0);
+    trigger();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.assignInternal).toHaveBeenCalledTimes(4);
   });
 });
