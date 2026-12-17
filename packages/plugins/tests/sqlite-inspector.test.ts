@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -231,5 +231,60 @@ describe('sqlite-inspector', () => {
     expect(
       (await query('SELECT ? AS a, ? AS b, ? AS c', { params: [true, null, 'x'] })).rows,
     ).toEqual([{ a: 1, b: null, c: 'x' }]);
+  });
+
+  it('accepts inputs longer than a Windows command line', async () => {
+    // 36,000 characters of params: passed through `-e`, this failed with
+    // ENAMETOOLONG before the program moved to a temp file.
+    const params = ['a', 'b', 'c', 'd'].map((ch) => ch.repeat(9_000));
+    const result = await query('SELECT length(?) + length(?) + length(?) + length(?) AS n', {
+      params,
+    });
+    expect(result.rows).toEqual([{ n: 36_000 }]);
+  });
+
+  it('reads a WAL database without leaving files behind', async () => {
+    const wal = new DatabaseSync(join(root, 'wal.db'));
+    wal.exec("PRAGMA journal_mode=WAL; CREATE TABLE k(v TEXT); INSERT INTO k VALUES ('w')");
+    wal.close();
+    const before = (await readdir(root)).sort();
+    expect(
+      (await call('sqlite_query', { database: 'wal.db', sql: 'SELECT v FROM k' })).rows,
+    ).toEqual([{ v: 'w' }]);
+    expect((await call('sqlite_schema', { database: 'wal.db' })).tables).toHaveLength(1);
+    expect((await readdir(root)).sort()).toEqual(before);
+  });
+
+  it('sees rows a live WAL writer has not checkpointed yet', async () => {
+    const writer = new DatabaseSync(join(root, 'live.db'));
+    try {
+      writer.exec("PRAGMA journal_mode=WAL; CREATE TABLE k(v TEXT); INSERT INTO k VALUES ('one')");
+      writer.exec("INSERT INTO k VALUES ('two')");
+      expect(existsSync(join(root, 'live.db-wal'))).toBe(true);
+      expect(
+        (await call('sqlite_query', { database: 'live.db', sql: 'SELECT v FROM k ORDER BY v' }))
+          .rows,
+      ).toEqual([{ v: 'one' }, { v: 'two' }]);
+    } finally {
+      writer.close();
+    }
+  });
+
+  it('bounds a hostile schema by columns per table and total size', async () => {
+    const wide = new DatabaseSync(join(root, 'wide.db'));
+    const columns = Array.from({ length: 300 }, (_, i) => `c${i} TEXT`).join(', ');
+    wide.exec(`CREATE TABLE a_wide(${columns})`);
+    const comment = 'x'.repeat(1_900);
+    for (let i = 0; i < 400; i++)
+      wide.exec(`CREATE TABLE t${i}(a TEXT /* ${comment} */, b TEXT, c TEXT)`);
+    wide.close();
+    const schema = await call('sqlite_schema', { database: 'wide.db' });
+    const tables = schema.tables as Array<Record<string, unknown>>;
+    const wideTable = tables.find((t) => t.name === 'a_wide') as Record<string, unknown>;
+    expect(wideTable.columns).toHaveLength(200);
+    expect(wideTable.columnCount).toBe(300);
+    expect(schema.truncated).toBe(true);
+    expect(tables.length).toBeLessThan(401);
+    expect(JSON.stringify(schema).length).toBeLessThan(250_000);
   });
 });

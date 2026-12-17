@@ -17,8 +17,10 @@
  * profiles stored through the secret vault; neither is part of this plugin.
  */
 
-import { open, stat } from 'node:fs/promises';
-import { relative } from 'node:path';
+import { mkdtemp, open, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { scriptSpawnArgs } from '@wrongstack/core/utils';
 import {
   type Data,
   described,
@@ -87,10 +89,22 @@ async function runChild(
   timeoutMs: number,
   context: WorkflowContext,
 ): Promise<Data> {
-  const execution = await run(
-    { program: process.execPath, args: ['-e', buildChildScript(input)], timeoutMs },
-    context,
-  );
+  // The program goes to a private temp file rather than `-e`: a command line
+  // is capped at 32,767 characters on Windows, which long SQL or params would
+  // exceed, and inside the standalone binary `process.execPath` is WrongStack
+  // itself, which runs a script file only through `scriptSpawnArgs`.
+  const dir = await mkdtemp(join(tmpdir(), 'wstack-sqlite-'));
+  let execution: Awaited<ReturnType<typeof run>>;
+  try {
+    const script = join(dir, 'inspect.cjs');
+    await writeFile(script, buildChildScript(input), { mode: 0o600, flag: 'wx' });
+    execution = await run(
+      { program: process.execPath, args: scriptSpawnArgs(script, []), timeoutMs },
+      context,
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  }
   context.signal.throwIfAborted();
   if (execution.timedOut)
     throw new Error(`SQLite ${input.mode} did not finish within ${timeoutMs} ms and was stopped`);
@@ -128,8 +142,9 @@ export default workflowPlugin({
             file,
             maxRows: 0,
             maxCellChars: 2_000,
-            maxBytes: 0,
+            maxBytes: 200_000,
             maxObjects: 500,
+            maxColumns: 200,
           },
           integer(input.timeoutMs, DEFAULT_TIMEOUT_MS, 100, MAX_TIMEOUT_MS),
           context,
@@ -190,6 +205,7 @@ export default workflowPlugin({
             maxCellChars: 1_000,
             maxBytes: 200_000,
             maxObjects: 0,
+            maxColumns: 0,
           },
           integer(input.timeoutMs, DEFAULT_TIMEOUT_MS, 100, MAX_TIMEOUT_MS),
           context,

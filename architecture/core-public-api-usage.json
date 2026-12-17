@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1088,
+      "files": 1089,
       "typeOnly": 80,
-      "runtimeOrMixed": 1044
+      "runtimeOrMixed": 1045
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -16248,6 +16248,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/plugins/src/semver-bump/semver-operations.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/plugins/src/sqlite-inspector/index.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

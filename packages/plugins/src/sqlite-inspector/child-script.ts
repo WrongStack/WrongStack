@@ -44,6 +44,7 @@ export interface SqliteChildInput {
   maxCellChars: number;
   maxBytes: number;
   maxObjects: number;
+  maxColumns: number;
 }
 
 /**
@@ -60,7 +61,18 @@ const BARE=new Set(${JSON.stringify(BARE_PRAGMAS)});
 const out=(o)=>process.stdout.write(JSON.stringify(o)+'\\n');
 let db;
 try {
-  db=new DatabaseSync(I.file,{readOnly:true,allowExtension:false});
+  // A read-only connection to a WAL database creates -wal and -shm files it
+  // cannot remove again. Without a -wal file every change is checkpointed into
+  // the main file, so open it immutable: no locks, no side files. With one, a
+  // writer may be live and the side files already exist, so open it normally.
+  const live=require('node:fs').existsSync(I.file+'-wal');
+  const target=live?I.file:require('node:url').pathToFileURL(I.file).href+'?immutable=1';
+  db=new DatabaseSync(target,{readOnly:true,allowExtension:false});
+  if(typeof db.setAuthorizer!=='function') throw new Error('this runtime has no DatabaseSync.setAuthorizer, which sqlite-inspector needs to keep queries read-only; update Node or Bun');
+  // The file is untrusted project content: do not run functions its schema
+  // (views, triggers, defaults) names, and refuse schema-corrupting writes.
+  if(typeof db.enableDefensive==='function') db.enableDefensive(true);
+  db.exec('PRAGMA trusted_schema=OFF');
   db.setAuthorizer((code,a1,a2)=>{
     if(code===C.SQLITE_SELECT||code===C.SQLITE_READ||code===C.SQLITE_RECURSIVE) return C.SQLITE_OK;
     if(code===C.SQLITE_FUNCTION) return String(a2).toLowerCase()==='load_extension'?C.SQLITE_DENY:C.SQLITE_OK;
@@ -94,22 +106,33 @@ try {
     const list=db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE type IN ('table','view','index','trigger') AND name NOT LIKE 'sqlite_%' ORDER BY type,name").all();
     const objects=list.slice(0,I.maxObjects);
     const sqlText=(s)=>typeof s==='string'&&s.length>I.maxCellChars?s.slice(0,I.maxCellChars)+'...':s;
-    const tables=[];
+    const tables=[]; let bytes=0; let truncated=list.length>objects.length;
     for(const o of objects){
       if(o.type!=='table'&&o.type!=='view') continue;
-      const columns=db.prepare('SELECT name,type,"notnull",dflt_value,pk,hidden FROM pragma_table_xinfo(?)').all(o.name)
-        .map((c)=>({name:c.name,type:c.type,notNull:c.notnull===1,default:c.dflt_value,primaryKey:c.pk,hidden:c.hidden!==0}));
+      const allColumns=db.prepare('SELECT name,type,"notnull",dflt_value,pk,hidden FROM pragma_table_xinfo(?)').all(o.name);
+      const columns=allColumns.slice(0,I.maxColumns)
+        .map((c)=>({name:cell(c.name),type:cell(c.type),notNull:c.notnull===1,default:cell(c.dflt_value),primaryKey:c.pk,hidden:c.hidden!==0}));
       const entry={type:o.type,name:o.name,columns,sql:sqlText(o.sql)};
+      if(allColumns.length>columns.length){entry.columnCount=allColumns.length;truncated=true;}
       if(o.type==='table'){
         entry.indexes=db.prepare('SELECT name,"unique",origin,partial FROM pragma_index_list(?)').all(o.name)
           .map((i)=>({name:i.name,unique:i.unique===1,origin:i.origin,partial:i.partial===1}));
         entry.foreignKeys=db.prepare('SELECT "table","from","to",on_update,on_delete FROM pragma_foreign_key_list(?)').all(o.name)
           .map((f)=>({table:f.table,from:f.from,to:f.to,onUpdate:f.on_update,onDelete:f.on_delete}));
       }
-      tables.push(entry);
+      const size=JSON.stringify(entry).length;
+      if(bytes+size>I.maxBytes){truncated=true;break;}
+      bytes+=size; tables.push(entry);
     }
-    const others=objects.filter((o)=>o.type==='index'||o.type==='trigger').map((o)=>({type:o.type,name:o.name,table:o.tbl_name,sql:sqlText(o.sql)}));
-    out({ok:true,tables,others,objectCount:list.length,truncated:list.length>objects.length});
+    const others=[];
+    for(const o of objects){
+      if(o.type!=='index'&&o.type!=='trigger') continue;
+      const entry={type:o.type,name:o.name,table:o.tbl_name,sql:sqlText(o.sql)};
+      const size=JSON.stringify(entry).length;
+      if(bytes+size>I.maxBytes){truncated=true;break;}
+      bytes+=size; others.push(entry);
+    }
+    out({ok:true,tables,others,objectCount:list.length,truncated});
   }
 } catch (e) {
   out({ok:false,error:String(e&&e.message||e)});
