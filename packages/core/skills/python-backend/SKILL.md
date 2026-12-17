@@ -2,7 +2,7 @@
 name: python-backend
 description: "Python APIs and workers with FastAPI, Django, Pydantic v2, SQLAlchemy 2, Celery and uv: endpoints, validation, async I/O, sessions. Use when adding or fixing Python endpoints, models, settings or background jobs, or upgrading the Python/framework stack; preserve the project's framework and package manager. Not for language-neutral HTTP contract design (use api-design) or cross-language queue semantics (use queues-jobs)."
 trigger: "Use when a request touches a Python web service or worker: pyproject.toml, uv.lock, FastAPI routers, Django apps, Pydantic models or SQLAlchemy sessions."
-version: 1.1.1
+version: 1.1.2
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -21,7 +21,7 @@ metadata:
 ## Overview
 
 A Python service fails in production at its boundaries: unvalidated input, blocking calls on the event loop, sessions that outlive their unit of work, and settings nobody checked at startup.
-Checked 2026-11-02: Python 3.15.2, FastAPI 0.162.0, Django 6.1.2 and uv 0.13.6. Verify framework/native-wheel/Python support before combining them; latest Python can lead package support.
+Checked 2026-12-17: Python 3.15.3, FastAPI 0.168.1, Django 6.1.4 and uv 0.13.17. Verify framework/native-wheel/Python support before combining them; latest Python can lead package support.
 Type hints document intent; only Pydantic, serializers and forms enforce it at runtime.
 
 ## Rules
@@ -103,7 +103,7 @@ Prefer the project's own scripts (Makefile, `pyproject.toml` tasks, CI workflow)
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [Python releases](https://www.python.org/downloads/), [FastAPI](https://fastapi.tiangolo.com/), [Django](https://docs.djangoproject.com/en/stable/), [SQLAlchemy asyncio](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html), [Pydantic](https://docs.pydantic.dev/latest/), [uv](https://docs.astral.sh/uv/).
 
 ## Skills in scope

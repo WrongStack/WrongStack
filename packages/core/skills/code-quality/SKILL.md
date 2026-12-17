@@ -1,6 +1,6 @@
 ---
 name: code-quality
-version: 1.1.1
+version: 1.1.2
 description: "Dead code and dependency cleanup: Knip, unused exports, files and packages, ghost dependencies, circular imports and bundle bloat. Use when cleaning exports or packages, reviewing Knip or dead-code scanner output, removing unused dependencies or reducing dead code with source-confirmed reachability; preserve public and dynamic entrypoints. Not for security findings (use security-scanner) or restructuring live code (use refactor-planner)."
 trigger: "Use when cleaning unused exports, files or packages, reviewing Knip output, or reducing dead code and bundle waste."
 required-capabilities: [filesystem.read]
@@ -20,7 +20,7 @@ metadata:
 ## Overview
 
 Every scanner finding is a candidate, not a verdict: code is dead only when no static import, dynamic load, config string, script, framework convention or external consumer can reach it.
-Latest checked targets on 2026-11-02: Knip 6.44.1 and Biome 2.6.4 (alongside ecosystem equivalents such as `cargo clippy`/`cargo-udeps`, `ruff`/`vulture`, and `go vet`/`deadcode`).
+Latest checked targets on 2026-12-17: Knip 6.56.2 and Biome 2.6.11 (alongside ecosystem equivalents such as `cargo clippy`/`cargo-udeps`, `ruff`/`vulture`, and `go vet`/`deadcode`).
 Use the repo's configured tools and verify migration deltas before upgrading.
 Static reachability findings are candidates until real consumers are checked.
 

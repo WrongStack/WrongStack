@@ -1,7 +1,7 @@
 ---
 name: design-system
 description: "Design tokens and themes: DESIGN.md, Tailwind v4 @theme, CSS variables, Design Studio kits, light/dark roles, component states. Use when creating or extending a token system, dealing, pinning or tuning a Design Studio kit, adding a theme, or restyling palette, type, spacing, radii or motion across an app; small UI fixes extend the existing system without a kit migration. Not for a one-off artifact theme (use theme-factory) or screen composition (use design-craft)."
-version: 2.5.3
+version: 2.5.4
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -21,7 +21,7 @@ paths: ["DESIGN.md", "design-tokens.*", "design_tokens.dart"]
 ## Overview
 
 Build from a real token source and verify the rendered result. Latest web target
-checked 2026-11-02: Tailwind CSS 4.3.3 with CSS-first theme variables.
+checked 2026-12-17: Tailwind CSS 4.3.5 with CSS-first theme variables.
 An existing theme is a valid source; Design Studio is a useful system generator,
 not a requirement to replace an established design. When `DESIGN.md` or a
 conventional token file (`src/index.css`, `src/theme/theme.ts`,

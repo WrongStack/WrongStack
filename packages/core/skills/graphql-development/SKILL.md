@@ -2,7 +2,7 @@
 name: graphql-development
 description: "GraphQL APIs and clients: SDL schemas, resolvers, DataLoader, Apollo Server, Yoga, codegen, subscriptions, federation, query limits. Use when adding or changing types, fields, resolvers or mutations, fixing N+1 or authorization gaps, evolving a schema without breaking clients, or upgrading GraphQL.js or the server. Not for REST or HTTP contract design (use api-design) or WebSocket transport tuning (use realtime-systems)."
 trigger: "Use when a change touches .graphql or .gql files, resolvers, DataLoaders, GraphQL server config, generated client operations or subscriptions."
-version: 1.1.1
+version: 1.1.2
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -22,7 +22,7 @@ paths: ["*.{graphql,gql}"]
 ## Overview
 
 GraphQL hands the query plan to the client, so every resolver must assume it can be reached through any path, any number of times, in parallel, inside an aliased batch of a thousand copies.
-Checked GraphQL.js stable target: 17.0.2 on 2026-10-23. Verify current published specification and server/plugin compatibility before upgrading; a draft specification is not automatically the deployed contract.
+Checked GraphQL.js stable target: 17.1.0 on 2026-12-17. Verify current published specification and server/plugin compatibility before upgrading; a draft specification is not automatically the deployed contract.
 GraphQL.js 17 is a major release; servers, plugins and codegen presets declare their supported `graphql` peer range, so check each before upgrading the core package.
 
 ## Rules
@@ -100,7 +100,7 @@ GraphQL.js 17 is a major release; servers, plugins and codegen presets declare t
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [GraphQL specifications](https://spec.graphql.org/), [GraphQL.js](https://www.graphql-js.org/docs/), [GraphQL over HTTP](https://graphql.github.io/graphql-over-http/), [DataLoader](https://github.com/graphql/dataloader).
 
 ## Skills in scope

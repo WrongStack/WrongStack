@@ -2,7 +2,7 @@
 name: ssh-operations
 description: "OpenSSH client and server work: ~/.ssh/config, keys, known_hosts, ProxyJump bastions, agent, tunnels, scp/rsync, sshd_config. Use when connecting to or copying files with an authorized host, fixing Permission denied or host-key errors, setting up bastions and port forwards, or changing sshd_config without locking anyone out. Not for service management after login (use linux-service-ops) or diagnosing the app (use remote-debugging)."
 trigger: "Use when a request involves ssh, scp, sftp or rsync to a host, ~/.ssh/config, keys, host-key warnings, tunnels or sshd_config."
-version: 1.1.1
+version: 1.1.2
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -21,7 +21,7 @@ metadata:
 ## Overview
 
 SSH safety rests on two facts you must verify rather than assume: the host key proves which machine you reached, and the effective config (`ssh -G`, `sshd -T`) shows which settings actually apply.
-Checked upstream target 2026-11-02: OpenSSH portable 10.6p1. Distribution and Windows builds may carry different versions/backports; inspect installed support before changing host/client software.
+Checked upstream target 2026-12-17: OpenSSH portable 10.6p2. Distribution and Windows builds may carry different versions/backports; inspect installed support before changing host/client software.
 OpenSSH 10 removed DSA keys and defaults to a post-quantum hybrid key exchange; very old servers and appliances may need per-host compatibility settings.
 
 ## Rules
@@ -100,7 +100,7 @@ OpenSSH 10 removed DSA keys and defaults to a post-quantum hybrid key exchange; 
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [OpenSSH releases](https://www.openssh.com/releasenotes.html), [SSH config](https://man.openbsd.org/ssh_config).
 
 ## Skills in scope

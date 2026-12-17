@@ -2,7 +2,7 @@
 name: reverse-proxy-tls
 description: "Reverse proxies and HTTPS with Caddy, Nginx and Traefik: ACME certificates, proxy_pass, X-Forwarded headers, WebSockets, SSE. Use when routing a domain to an app, fixing 502/504, redirect loops, certificate or renewal errors, upload limits, streaming or real client IPs behind a CDN. Not for app-level CORS and API contracts (use api-design) or deploying the app itself (use vps-deploy)."
 trigger: "Use when a request touches a Caddyfile, nginx.conf, Traefik config, a certificate, a 502/504, a redirect loop, or WebSocket/SSE through a proxy."
-version: 1.1.1
+version: 1.1.2
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -22,7 +22,7 @@ paths: ["Caddyfile", "nginx.conf", "**/nginx/**/*.conf", "traefik.{yml,yaml,toml
 ## Overview
 
 Debug the proxy one hop at a time: most "proxy" failures are DNS, CDN mode, certificate storage, a wrong upstream address, or forwarded headers trusted from the wrong place.
-Checked 2026-11-02: Caddy 2.11.7, Nginx stable 1.30.6/mainline 1.31.8 and Traefik 3.7.17. Distinguish release channels and distro packages; verify current Traefik release before choosing it.
+Checked 2026-12-17: Caddy 2.11.9, Nginx stable 1.30.9/mainline 1.31.11 and Traefik 3.8.2. Distinguish release channels and distro packages; verify current Traefik release before choosing it.
 Certificate lifetimes are shrinking under CA/Browser Forum rules and Let's Encrypt no longer sends expiry emails, so renewal must be automatic and monitored by you.
 
 ## Rules
@@ -101,7 +101,7 @@ Certificate lifetimes are shrinking under CA/Browser Forum rules and Let's Encry
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [Caddy docs](https://caddyserver.com/docs/), [Nginx releases](https://nginx.org/en/download.html), [Traefik docs](https://doc.traefik.io/traefik/).
 
 ## Skills in scope

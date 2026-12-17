@@ -1,7 +1,7 @@
 ---
 name: audio-studio
 description: "Music, voiceover and sound: Suno song prompts, lyrics, ElevenLabs TTS narration, LUFS loudness mastering and Web Audio UI sounds. Use when writing a song or soundtrack prompt, generating narration, mixing voice over music, fixing clipping or loudness, or adding browser sound effects. Not for assembling the final video timeline or mux (use media-production)."
-version: 1.3.1
+version: 1.3.2
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -20,7 +20,7 @@ metadata:
 ## Overview
 
 Audio is judged by ear and by meter: a prompt is not a deliverable, and a file is not done until someone has listened to all of it and measured its loudness, true peak, sample rate and length.
-Suno v6 is the current flagship model (v6-mini is the accessible fast variant), verified against its official model guide on 2026-10-23. ElevenLabs offers Eleven v3 alongside models optimized for latency. Choose the latest available model appropriate to the task; record its exact id, access tier and output limits. Do not describe an SDK version as a model version.
+The [Suno model guide](https://help.suno.com/en/articles/13924737) lists v6.1 and v6.1-wild, with v6-mini available on the free plan (checked 2026-12-17). ElevenLabs offers Eleven v3 alongside models optimized for latency. Choose the latest available model appropriate to the task; record its exact id, access tier and output limits. Do not describe an SDK version as a model version.
 
 ## Rules
 
@@ -102,7 +102,7 @@ Suno v6 is the current flagship model (v6-mini is the accessible fast variant), 
 [ElevenLabs models](https://elevenlabs.io/docs/overview/models),
 [FFmpeg loudnorm](https://ffmpeg.org/ffmpeg-filters.html#loudnorm),
 [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API).
-SDK snapshot: ElevenLabs client 1.33.0 and fal client 1.10.1, checked 2026-11-02; refresh npm before installation.
+SDK snapshot: ElevenLabs client 1.44.0 and fal client 1.11.0, checked 2026-12-17; refresh npm before installation.
 
 ## Skills in scope
 

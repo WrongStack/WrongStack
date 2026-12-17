@@ -4,7 +4,7 @@ description: |
   SAGE memory curation: hygiene runs, anchor verification, contradictions, drift and noise, with review proposals instead of deletes.
   Use when curating WrongStack SAGE memory: run deterministic hygiene and anchor verification first, then review contradictions, drift, and noise;
   file destructive outcomes as review proposals instead of deleting directly.
-version: 1.3.2
+version: 1.3.3
 required-capabilities: [memory.manage, memory.curate]
 required-tools: [memory_candidates, memory_hygiene, memory_search, memory_update, memory_verify, skill]
 optional-capabilities: [automation.manage, coordination.mailbox]
@@ -22,15 +22,12 @@ metadata:
 
 ## Overview
 
-Mnemosyne is the repeatable memory-curation workflow for any project using
-WrongStack SAGE memory. It is not a separate storage engine and does not make
-an LLM the source of truth. The runtime tools perform deterministic cleanup and
-verification; semantic analysis is a bounded second pass over their results.
+Mnemosyne curates WrongStack SAGE memory; it is not a storage engine.
+Run deterministic cleanup and verification first. Semantic review is a bounded
+second pass over those results, not an independent source of truth.
 
-WrongStack discovers this bundled skill at boot. Every prompt mode receives its
-name and trigger. Eager mode may inject this body directly; progressive mode
-loads it through the `skill` tool. The detailed execution prompt is bundled as
-`instructions/agent-prompt.md` and should be loaded before a deep review.
+Eager mode may inject this skill directly; progressive mode loads it via `skill`.
+Before a deep review, load `instructions/agent-prompt.md` for the detailed workflow.
 
 ## Runtime Contract
 

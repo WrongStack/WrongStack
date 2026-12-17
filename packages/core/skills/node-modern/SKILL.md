@@ -4,7 +4,7 @@ description: |
   Node.js runtime code: ESM/CommonJS, async flow, AbortSignal cancellation, streams, fs, child_process, fetch and the event loop.
   Use this skill when writing, reviewing, or refactoring Node.js code — modules, async flow, cancellation, file and process I/O, HTTP — on a current Node.js release.
   Triggers: user mentions "Node", "Node.js", "ESM", "CommonJS", "require", "import", "fetch", "AbortSignal", "AbortController", "stream", "child_process", "spawn", "fs", "event loop".
-version: 2.1.5
+version: 2.1.6
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run]
@@ -22,7 +22,7 @@ metadata:
 
 ## Overview
 
-Node.js 26.13.0 (newest stable; LTS 26.13.0 since 2026-10-28, Node 24 in maintenance; checked 2026-11-02) ships natively what older code pulled from npm:
+Node.js 26.15.0 (newest stable; LTS 26.15.0 on the Node 26 line, Node 24 in maintenance; checked 2026-12-17) ships natively what older code pulled from npm:
 native TypeScript type stripping (`node file.ts`), native `.env`
 loading (`node --env-file`), built-in SQLite (`node:sqlite`), global WebSocket,
 `Promise.withResolvers()`, global fetch, `AbortSignal.timeout`, `node:test`, Web Streams,
@@ -131,8 +131,8 @@ In ESM, `__dirname` doesn't exist: use `import.meta.dirname` on current Node, or
 
 ## Current runtime and ownership
 
-Latest stable checked 2026-11-02: Node.js 26.13.0 (LTS 26.13.0; Node 24 in maintenance), Bun 1.4.4,
-pnpm 12.16.1. Refresh the official release/registry before recommendations.
+Latest stable checked 2026-12-17: Node.js 26.15.0 (LTS 26.15.0; Node 24 in maintenance), Bun 1.4.5,
+pnpm 12.29.0. Refresh the official release/registry before recommendations.
 nodejs.org/dist/index.json also lists alpha and Current builds; name the channel you checked.
 Native TypeScript execution strips supported syntax; it does not typecheck or
 implement tsconfig path aliases. Verify the real module/resolution contract.

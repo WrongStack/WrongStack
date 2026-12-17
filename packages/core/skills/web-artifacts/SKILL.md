@@ -1,7 +1,7 @@
 ---
 name: web-artifacts
 description: "Single-file HTML artifacts: mini-tools, calculators, dashboards, simulators, prototypes; React or vanilla JS, Tailwind, Lucide. Use when producing a standalone page or embed that runs without a backend (opened from a file, a sandboxed iframe or static hosting) with client-side state, charts and exports. Not for features inside an existing app codebase (use react-modern or nextjs-modern) or browser test automation (use webapp-testing)."
-version: 1.2.2
+version: 1.2.3
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, browser.interact, web.research]
@@ -58,9 +58,9 @@ A web artifact is an app whose only server is the browser: it loads from the fil
 
 ## Tech defaults
 
-- **Format**: Single-file HTML embedding React 19.3.1 (via ESM import map or bundled build) or modern vanilla web components (checked 2026-11-02).
-- **Styling**: Tailwind CSS 4.3.3 (`@tailwindcss/browser` CDN or pre-compiled scoped styles).
-- **Icons**: Lucide Icons (checked 2026-11-02: lucide-react 1.66.0 or standalone SVG embeds).
+- **Format**: Single-file HTML embedding React 19.3.1 (via ESM import map or bundled build) or modern vanilla web components (checked 2026-12-17).
+- **Styling**: Tailwind CSS 4.3.5 (`@tailwindcss/browser` CDN or pre-compiled scoped styles).
+- **Icons**: Lucide Icons (checked 2026-12-17: lucide-react 1.94.0 or standalone SVG embeds).
 - **No backend**: computation, charting (SVG/Canvas) and exports (CSV, JSON, PNG) run client-side.
 
 ## Template blueprint
@@ -73,7 +73,7 @@ A web artifact is an app whose only server is the browser: it loads from the fil
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Loan Payment Calculator</title>
   <!-- Prototype only: replace with compiled CSS before sharing. Pin the version you verified. -->
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
 </head>
 <body class="bg-zinc-950 text-zinc-100 min-h-dvh font-mono">
   <main class="grid gap-6 p-6 lg:grid-cols-[20rem_1fr]">

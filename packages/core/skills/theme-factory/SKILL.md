@@ -1,7 +1,7 @@
 ---
 name: theme-factory
 description: "Themes and palettes: font pairings, OKLCH color ramps, light and dark modes, Tailwind v4 @theme tokens, contrast-checked accents. Use when choosing or generating a visual theme for a deck, document, web artifact, landing page or app, adding dark mode, or fixing a palette that fails contrast; output semantic tokens with measured ratios. Not for WrongStack's own brand (use brand-guidelines) or extending a project's established tokens (use design-system)."
-version: 1.2.2
+version: 1.2.3
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -20,7 +20,7 @@ metadata:
 ## Overview
 
 A theme is a set of semantic roles with measured relationships, not a list of hex codes: each role is verified against what it sits on in every mode it ships in. The roles: canvas, surface, text, muted, border, accent, accent-fg and accent-text.
-Themes must stay cohesive across web components, presentations, and documents (checked 2026-11-02: Tailwind CSS 4.3.3 `@theme` variables and WCAG 2.2 contrast standards).
+Themes must stay cohesive across web components, presentations, and documents (checked 2026-12-17: Tailwind CSS 4.3.5 `@theme` variables and WCAG 2.2 contrast standards).
 
 ## Rules
 
@@ -30,7 +30,7 @@ Themes must stay cohesive across web components, presentations, and documents (c
 4. Build ramps in OKLCH: keep the hue, step lightness evenly, lower chroma toward both ends to stay in gamut; HSL lightness is not perceptual, so "50% yellow" and "50% blue" differ wildly.
 5. Dark mode is designed, not inverted: higher surfaces get lighter, accents lose chroma, and near-black with off-white avoids the halo of pure #000 under pure #fff.
 6. A pairing is done only when both fonts are licensed and loaded; pair by role contrast (display, text, mono), not two near-identical sans faces.
-7. One token source per theme: CSS custom properties (Tailwind CSS 4.3.3 `@theme`), Office theme slots or document styles; no raw hex in leaf components.
+7. One token source per theme: CSS custom properties (Tailwind CSS 4.3.5 `@theme`), Office theme slots or document styles; no raw hex in leaf components.
 
 ## Curated library (measured on canvas unless noted)
 
