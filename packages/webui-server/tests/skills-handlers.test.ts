@@ -265,6 +265,45 @@ describe('payload-less frames', () => {
 });
 
 describe('handleSkillsUpdate', () => {
+  it.each([
+    { payload: {}, expected: false },
+    { payload: { name: 'review' }, expected: false },
+    { payload: { global: true }, expected: true },
+    { payload: { name: 'review', global: true }, expected: true },
+  ])('applies updates in just one scope for $payload', async ({ payload, expected }) => {
+    const scopes: unknown[] = [];
+    const installer = {
+      update: async (_name: string | undefined, options: { global?: boolean }) => {
+        scopes.push(options.global);
+        return { updated: [], unchanged: [], errors: [] };
+      },
+    };
+    const { ws, messages } = openWs();
+    await handleSkillsUpdate(ws, makeCtx({ skillInstaller: installer as never }), {
+      type: 'skills.update',
+      payload,
+    });
+    expect(payloadOf(messages, 'skills.updated')?.success).toBe(true);
+    expect(scopes).toEqual([expected]);
+  });
+
+  it('still checks both scopes when the catalog requests a read-only comparison', async () => {
+    const scopes: unknown[] = [];
+    const installer = {
+      checkForUpdates: async (_name: string | undefined, options: { global?: boolean }) => {
+        scopes.push(options.global);
+        return { available: [], unchanged: [], errors: [] };
+      },
+    };
+    const { ws, messages } = openWs();
+    await handleSkillsUpdate(ws, makeCtx({ skillInstaller: installer as never }), {
+      type: 'skills.checkUpdates',
+      payload: {},
+    });
+    expect(payloadOf(messages, 'skills.updated')?.success).toBe(true);
+    expect(scopes).toEqual([undefined]);
+  });
+
   it('only compares on check, even if the request contains apply flags', async () => {
     const calls: string[] = [];
     const installer = {

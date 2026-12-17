@@ -406,8 +406,8 @@ export async function handleSkillsUninstall(
 }
 
 /**
- * Update one skill (`name`) or all installed skills (when `name` is
- * omitted). Reports per-skill updated/unchanged/error tallies.
+ * An unscoped catalog check compares both scopes. Writes default to the project
+ * like /skill-update; updating the profile requires an explicit global: true.
  */
 export async function handleSkillsUpdate(
   ws: WebSocket,
@@ -445,7 +445,7 @@ export async function handleSkillsUpdate(
       msg.type === 'skills.checkUpdates';
     const result = check
       ? await ctx.skillInstaller.checkForUpdates(rawName?.trim(), { global })
-      : await ctx.skillInstaller.update(rawName?.trim(), { global });
+      : await ctx.skillInstaller.update(rawName?.trim(), { global: global ?? false });
     send(ws, { type: 'skills.updated', payload: { success: true, error: null, ...result } });
   } catch (err) {
     send(ws, { type: 'skills.updated', payload: { success: false, error: errMessage(err) } });
