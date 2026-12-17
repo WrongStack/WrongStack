@@ -67,6 +67,7 @@ export interface StandaloneWebuiWiringInput {
   vectorMemoryStore: ShutdownOptions['vectorMemoryStore'];
   getDisposeVectorMirror: () => (() => void) | undefined;
   disposeChronicle?: ShutdownOptions['disposeChronicle'];
+  settleToolAudit?: ShutdownOptions['settleToolAudit'];
   globalConfigPath: string;
   configPaths: import('@wrongstack/core/utils').WstackPaths;
 }
@@ -113,6 +114,7 @@ export function wireStandaloneWebuiRuntime(
     vectorMemoryStore,
     getDisposeVectorMirror,
     disposeChronicle,
+    settleToolAudit,
     globalConfigPath,
     configPaths,
   } = input;
@@ -324,6 +326,7 @@ export function wireStandaloneWebuiRuntime(
     vectorMemoryStore,
     disposeVectorMirror: () => getDisposeVectorMirror()?.(),
     disposeChronicle,
+    settleToolAudit,
     flushSessionJournalsSync: agentServices.flushSessionJournalsSync,
     closeSessionJournals: agentServices.closeSessionJournals,
     getRootSession: () =>

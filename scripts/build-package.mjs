@@ -391,6 +391,7 @@ const profiles = {
       'governance-bootstrap': 'src/governance-bootstrap.ts',
       'governance-sanitize': 'src/governance-sanitize.ts',
       'governance-mutation-snapshot-bridge': 'src/governance-mutation-snapshot-bridge.ts',
+      'tool-audit': 'src/tool-audit.ts',
       vision: 'src/vision.ts',
       clipboard: 'src/clipboard.ts',
       probe: 'src/local-llm-probe.ts',

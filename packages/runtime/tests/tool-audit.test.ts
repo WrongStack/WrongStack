@@ -7,13 +7,13 @@ import { DefaultSecretScrubber } from '@wrongstack/core/security';
 import { ToolAuditLog } from '@wrongstack/core/storage';
 import { sessionScopedPath } from '@wrongstack/core/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { wireToolAuditLog } from '../src/wiring/tool-audit.js';
+import { wireToolAuditLog } from '../src/tool-audit.js';
 
 const SESSION = 'sess_01JTOOLAUDITWIRING0000000';
 const SECRET = 'sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGhIjKl';
 
 let dir: string;
-let disposers: Array<() => void>;
+let disposers: Array<{ dispose(): void }>;
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'wstack-tool-audit-'));
@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  for (const dispose of disposers) dispose();
+  for (const wiring of disposers) wiring.dispose();
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -134,6 +134,72 @@ describe('tool audit wiring', () => {
       expect(unhandled).not.toHaveBeenCalled();
     } finally {
       process.off('unhandledRejection', unhandled);
+    }
+  });
+
+  it('settle waits for queued writes, for a host shutting down', async () => {
+    const events = new EventBus();
+    const wiring = wireToolAuditLog({
+      events,
+      sessionsDir: dir,
+      getConfig: () => ({ session: { toolAudit: true } }),
+      scrubber: new DefaultSecretScrubber(),
+      logger: logger(),
+    });
+    disposers.push(wiring);
+    executed(events);
+    executed(events, { id: 'toolu_2' });
+    await wiring.settle();
+    expect(await new ToolAuditLog({ dir }).load(SESSION)).toHaveLength(2);
+  });
+
+  it('wiring the same bus twice records each call once', async () => {
+    const { events } = wire();
+    disposers.push(
+      wireToolAuditLog({
+        events,
+        sessionsDir: dir,
+        getConfig: () => ({ session: { toolAudit: true } }),
+        scrubber: new DefaultSecretScrubber(),
+        logger: logger(),
+      }),
+    );
+    executed(events);
+    executed(events, { id: 'toolu_2' });
+    const { list } = await entries(2);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect((await new ToolAuditLog({ dir }).load(SESSION)).map((e) => e.toolUseId)).toEqual(
+      list.map((e) => e.toolUseId),
+    );
+    expect(list.map((e) => e.toolUseId)).toEqual(['toolu_1', 'toolu_2']);
+  });
+
+  it('follows a sessions-directory getter, so a project switch writes to the new project', async () => {
+    const other = mkdtempSync(join(tmpdir(), 'wstack-tool-audit-other-'));
+    try {
+      const events = new EventBus();
+      let current = dir;
+      disposers.push(
+        wireToolAuditLog({
+          events,
+          sessionsDir: () => current,
+          getConfig: () => ({ session: { toolAudit: true } }),
+          scrubber: new DefaultSecretScrubber(),
+          logger: logger(),
+        }),
+      );
+      executed(events);
+      await entries(1);
+      current = other;
+      executed(events, { id: 'toolu_2' });
+      const moved = new ToolAuditLog({ dir: other });
+      await vi.waitFor(async () => expect(await moved.load(SESSION)).toHaveLength(1), {
+        timeout: 10_000,
+      });
+      expect((await moved.load(SESSION))[0]?.toolUseId).toBe('toolu_2');
+      expect(await new ToolAuditLog({ dir }).load(SESSION)).toHaveLength(1);
+    } finally {
+      rmSync(other, { recursive: true, force: true });
     }
   });
 });

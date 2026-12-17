@@ -34,10 +34,12 @@ Tool calls are recorded only when `session.toolAudit` is `true` in your config (
 { "session": { "toolAudit": true } }
 ```
 
-Recording is wired at CLI boot, so sessions of the `wstack` command (the TUI and headless prompt
-runs) append one entry per tool call that carries a session id. The desktop app engine starts
-the WebUI server directly and does not record yet; extra WebUI conversations and `wstack acp`
-are not verified. An entry holds the
+Two hosts record, on the bus every one of their conversations emits on: the CLI at boot (the TUI
+and headless prompt runs) and the standalone WebUI server, which is the desktop app engine and
+`wstack up`. Each appends one entry per tool call that carries a session id, into the sessions
+directory of the project the host is on at that moment, and the WebUI server writes what is
+still queued before it shuts down. Not verified: extra conversations of `wstack --webui`, and
+`wstack acp`. An entry holds the
 tool name, call id, input and the output preview from the `tool.executed` event, after secret
 scrubbing; the full output stays in the session transcript. Nothing is recorded when no secret
 scrubber is bound, and a failed write is logged without affecting the tool call. Writes are

@@ -46,6 +46,7 @@ import {
 } from './start-webui-session-runtime.js';
 import { createWebuiMutableState } from './start-webui-state.js';
 import { createStandaloneTodosCheckpointLifecycle } from './start-webui-todos.js';
+import { wireStandaloneToolAudit } from './start-webui-tool-audit.js';
 import { buildStandaloneWebuiDeps, wireStandaloneWebuiRuntime } from './start-webui-wiring.js';
 import type { WebUIOptions } from './types.js';
 import { createWebuiEternalDriver } from './webui-eternal-driver.js';
@@ -128,6 +129,15 @@ export async function startWebUI(
   });
 
   markBoot('chronicle');
+  const toolAudit = wireStandaloneToolAudit({
+    opts,
+    events,
+    getProjectRoot: () => projectRoot,
+    wpaths,
+    getConfig: () => config,
+    container: preContext.container,
+    logger,
+  });
 
   // Pref keys + snapshot + persistence live in ./pref-helpers.ts (Phase 1c).
   // Thin closures below keep the original signatures the route layer expects
@@ -535,6 +545,7 @@ export async function startWebUI(
     vectorMemoryStore,
     getDisposeVectorMirror: () => disposeVectorMirror,
     disposeChronicle: chronicle ? () => chronicle.dispose() : undefined,
+    settleToolAudit: toolAudit ? () => toolAudit.settle() : undefined,
     globalConfigPath,
     configPaths: wpaths,
   });

@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1090,
+      "files": 1091,
       "typeOnly": 80,
-      "runtimeOrMixed": 1046
+      "runtimeOrMixed": 1047
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -8849,12 +8849,6 @@
     },
     {
       "specifier": "@wrongstack/core/security",
-      "file": "packages/cli/tests/tool-audit-wiring.test.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/security",
       "file": "packages/cli/tests/tui-selection-mode.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -9396,6 +9390,12 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/runtime/tests/runtime-100-coverage.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
+      "file": "packages/runtime/tests/tool-audit.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -10979,12 +10979,6 @@
     },
     {
       "specifier": "@wrongstack/core/storage",
-      "file": "packages/cli/src/wiring/tool-audit.ts",
-      "typeOnly": 1,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/storage",
       "file": "packages/cli/tests/acp-tree-and-panel-commands.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -11130,12 +11124,6 @@
     {
       "specifier": "@wrongstack/core/storage",
       "file": "packages/cli/tests/system-prompt-host-sections-parity.test.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/storage",
-      "file": "packages/cli/tests/tool-audit-wiring.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -11483,6 +11471,12 @@
     },
     {
       "specifier": "@wrongstack/core/storage",
+      "file": "packages/runtime/src/tool-audit.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
       "file": "packages/runtime/tests/adr-command.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -11520,6 +11514,12 @@
     {
       "specifier": "@wrongstack/core/storage",
       "file": "packages/runtime/tests/runtime-100-coverage.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/runtime/tests/tool-audit.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -15341,12 +15341,6 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
-      "file": "packages/cli/tests/tool-audit-wiring.test.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/tools-cli-grants-batch.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -16884,6 +16878,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/runtime/tests/container.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/runtime/tests/tool-audit.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -18900,6 +18900,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/webui-server/src/server/start-webui-todos.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/src/server/start-webui-tool-audit.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

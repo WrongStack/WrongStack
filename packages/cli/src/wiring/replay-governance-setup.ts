@@ -1,8 +1,8 @@
 import { type Container, type EventBus, TOKENS } from '@wrongstack/contracts/kernel';
 import type { Logger, MemoryPort, SessionStore } from '@wrongstack/contracts/types';
 import type { WstackPaths } from '@wrongstack/core/utils';
+import { wireToolAuditLog } from '@wrongstack/runtime/tool-audit';
 import { setupCliGovernance } from '../cli-main-helpers.js';
-import { wireToolAuditLog } from './tool-audit.js';
 
 interface SetupReplayAndGovernanceOptions {
   flags: Record<string, string | boolean>;

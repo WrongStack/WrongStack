@@ -49,6 +49,10 @@
       "types": "./dist/governance-sanitize.d.ts",
       "import": "./dist/governance-sanitize.js"
     },
+    "./tool-audit": {
+      "types": "./dist/tool-audit.d.ts",
+      "import": "./dist/tool-audit.js"
+    },
     "./governance-mutation-snapshot-bridge": {
       "types": "./dist/governance-mutation-snapshot-bridge.d.ts",
       "import": "./dist/governance-mutation-snapshot-bridge.js"
