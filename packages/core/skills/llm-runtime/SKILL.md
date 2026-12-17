@@ -1,7 +1,7 @@
 ---
 name: llm-runtime
 description: "LLM API integration: streaming, tool calling, structured outputs, prompt caching, retries with backoff, token budgets and fallbacks. Use when implementing or debugging an AI feature or agent runtime against OpenAI, Anthropic, Google or Vercel AI SDK APIs: tool-calling loops, SSE streaming, JSON outputs, cost and latency. Not for writing the prompt text itself (use prompt-engineering) or exposing tools over MCP (use mcp-development)."
-version: 1.2.1
+version: 1.2.2
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -20,7 +20,8 @@ metadata:
 ## Overview
 
 Treat the model as an unreliable remote service returning untrusted text: validate every output, bound every call in time, tokens and retries, and keep the prompt prefix byte-stable for caching.
-Checked 2026-11-02 stable SDK targets: openai 7.47.0, @anthropic-ai/sdk 1.3.0, @google/genai 2.32.0, Vercel AI SDK (ai) 7.0.159, and zod 4.6.7.
+Checked 2026-12-17 stable SDK targets: openai 7.77.0, @anthropic-ai/sdk 1.22.0, @google/genai 3.11.1, Vercel AI SDK (ai) 7.1.10, and zod 4.6.7.
+[Google Gen AI 3](https://github.com/googleapis/js-genai/releases/tag/v3.0.0) defaults to `v1` for the Gemini Developer API, not Vertex AI. Check model aliases, Live and caching support; select `v1beta` explicitly only when the required feature and policy allow it.
 Model ids, context limits and prices change; read them from configuration or the provider's models endpoint, never from memory.
 
 ## Rules

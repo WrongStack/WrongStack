@@ -2,7 +2,7 @@
 name: dotnet-backend
 description: "ASP.NET Core and .NET services: Minimal APIs, controllers, DI lifetimes, EF Core, BackgroundService, Options and ProblemDetails. Use when adding or fixing .NET endpoints, hosted workers, EF Core queries or migrations, configuration, or moving a project to a newer TargetFramework or SDK. Not for HTTP contract design (use api-design) or sign-in flows (use authentication-sessions)."
 trigger: "Use when a change touches *.csproj, Program.cs, appsettings*.json, ASP.NET Core endpoints, EF Core DbContexts or hosted services."
-version: 1.1.2
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -22,8 +22,8 @@ paths: ["*.csproj", "appsettings*.json", "Program.cs"]
 ## Overview
 
 ASP.NET Core bugs live in lifetimes: a scoped `DbContext` captured by a singleton, a request token never passed down, a crashing hosted service, a retry strategy that breaks your transaction.
-Checked 2026-11-02: .NET stable SDK 10.0.403 and runtime 10.0.14. .NET 11 RC is a preview, not the stable target. Verify framework/package compatibility before upgrade.
-.NET 10 is the current LTS; .NET 8 LTS support ends in November 2026, so net8.0 projects need a planned move rather than another patch.
+Checked 2026-12-17: [.NET 11](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) is stable (STS): SDK 11.0.101 and runtime 11.0.1. Verify framework/package compatibility before upgrade.
+.NET 10 remains the LTS choice. .NET 8 support ended in November 2026. Plan migration for net8.0; check global.json, target frameworks and deployment images before retargeting.
 
 ## Rules
 
@@ -103,7 +103,7 @@ Prefer the project's scripts and CI workflow. Common defaults:
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/), [.NET releases](https://dotnet.microsoft.com/en-us/download/dotnet), [EF Core](https://learn.microsoft.com/en-us/ef/core/), [.NET breaking changes](https://learn.microsoft.com/en-us/dotnet/core/compatibility/breaking-changes).
 
 ## Skills in scope

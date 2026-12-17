@@ -1,6 +1,6 @@
 # Remotion Production Workflow
 
-Checked 2026-11-02: Remotion and @remotion/renderer 4.0.540.
+Checked 2026-12-17: Remotion and @remotion/renderer 4.0.550.
 Keep all @remotion/* packages on the exact matching version (no caret `^` skew across `@remotion/cli`, `@remotion/renderer`, `@remotion/transitions`, `@remotion/google-fonts`, and `remotion`). Verify the current
 [setup](https://www.remotion.dev/docs/),
 [renderer API](https://www.remotion.dev/docs/renderer/render-media) and

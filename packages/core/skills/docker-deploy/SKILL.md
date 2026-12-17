@@ -4,7 +4,7 @@ description: |
   Dockerfiles, docker compose and image builds: multi-stage, layer caching, size, non-root users, healthchecks, failing containers.
   Use this skill when writing or reviewing a Dockerfile, docker-compose setup, or container image build for a project, or when debugging a container that won't build, start, or stay healthy.
   Triggers: user says "docker", "Dockerfile", "container", "image", "docker compose", "containerize", "multi-stage", "distroless", "registry", "healthcheck", "image size".
-version: 2.1.4
+version: 2.1.5
 required-capabilities: [filesystem.read, filesystem.write, execution.shell]
 required-tools: []
 trigger: "Use this skill when writing or reviewing a Dockerfile, docker-compose setup, or container image build for a project, or when debugging a container that won't build, start, or stay healthy."
@@ -32,9 +32,9 @@ command, the start command, the port, and what the process needs at runtime
 
 1. **Pre-flight: Inspect repo manifests & live base image registries first.** Inspect `package.json`,
    lockfiles, and existing `Dockerfile` / `compose.yaml`. Query Docker Hub or live container registries
-   to find current stable base image tags (e.g. `node:26.13.0-bookworm-slim`, `postgres:18.6-alpine`)
-   before configuring builds. Latest stable PostgreSQL is 18.6 (19 is beta),
-   checked 2026-11-02 against https://www.postgresql.org/support/versioning/.
+   to find current stable base image tags (e.g. `node:26.15.0-bookworm-slim`, `postgres:19.0-alpine`)
+   before configuring builds. [PostgreSQL 19.0](https://www.postgresql.org/support/versioning/) is stable
+   (checked 2026-12-17). For existing volumes, plan and test a major upgrade or dump/restore; never just change the image tag.
 2. Multi-stage builds: build with the toolchain and dev dependencies, ship a
    runtime stage with only production artifacts.
 3. Pin the base image to a specific version tag (optionally a digest); never
@@ -59,15 +59,15 @@ Node.js service with pnpm:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM node:26.13.0-bookworm-slim AS build
+FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
-RUN npm install --global pnpm@12.16.1
+RUN npm install --global pnpm@12.29.0
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build && pnpm prune --prod
 
-FROM node:26.13.0-bookworm-slim AS runtime
+FROM node:26.15.0-bookworm-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
@@ -102,7 +102,7 @@ services:
       db:
         condition: service_healthy
   db:
-    image: postgres:18.6
+    image: postgres:19.0
     environment:
       POSTGRES_PASSWORD: dev-only
     volumes: [db-data:/var/lib/postgresql]
@@ -144,7 +144,7 @@ volumes:
 
 ## Reproducibility and deployment proof
 
-For new Node targets, current stable is 26.13.0 (LTS 26.13.0) as checked 2026-11-02; verify
+For new Node targets, current stable is 26.15.0 (LTS 26.15.0) as checked 2026-12-17; verify
 the official release schedule, available image tags and adapter support before
 choosing a base. Corepack availability varies by Node release: provision the
 declared package manager explicitly and pin its version. The example uses the checked stable target; verify tag availability

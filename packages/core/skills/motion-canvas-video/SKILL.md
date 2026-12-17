@@ -1,6 +1,6 @@
 ---
 name: motion-canvas-video
-version: 1.1.1
+version: 1.1.2
 description: "Motion Canvas TypeScript videos: makeScene2D, yield* generators, signals, Txt/Code/Line nodes, waitUntil narration cues, rendering. Use when building an animated diagram, code walkthrough or explainer timeline in Motion Canvas, syncing it to voiceover, or exporting frames or MP4. Not for interactive web UI motion (use motion-design) or equation-heavy math (use manim-video)."
 trigger: "Use when a request mentions Motion Canvas, @motion-canvas packages, makeScene2D, yield* animations or a scripted 2D video timeline."
 required-capabilities: [filesystem.read, filesystem.write]
@@ -20,12 +20,12 @@ metadata:
 ## Overview
 
 Motion Canvas is a deterministic, generator-driven timeline that renders through its browser editor: every frame must be reproducible from the scene code, its .meta files and the project settings.
-Target Motion Canvas 3.17.2, verified 2026-11-02 for core, 2d, vite-plugin and ffmpeg packages. Motion Canvas is a video scene/timeline system; its JSX is not React and its generators are not browser animation hooks.
+Target Motion Canvas 3.17.2, verified 2026-12-17 for core, 2d, vite-plugin and ffmpeg packages. Motion Canvas is a video scene/timeline system; its JSX is not React and its generators are not browser animation hooks.
 Scenes re-run from the start on every seek, so anything not derived from the generator and signals shows up as flicker or scrub-history-dependent frames.
 
 ## Rules
 
-1. Verify all Motion Canvas package versions together and inspect the Vite plugin's peer range. Version 3.17.2 declares Vite 4.x or 5.x; latest Vite is 8.3.5. Do not force this unsupported combination or silently claim all packages are current and compatible. Report the blocker; isolate a compatible video workspace only when that tradeoff is authorized, or choose another renderer.
+1. Verify all Motion Canvas package versions together and inspect the Vite plugin's peer range. Version 3.17.2 declares Vite 4.x or 5.x; latest Vite is 8.4.4. Do not force this unsupported combination or silently claim all packages are current and compatible. Report the blocker; isolate a compatible video workspace only when that tradeoff is authorized, or choose another renderer.
 2. `yield*` waits for an animation to finish; compose with `all`, `sequence`, `chain`, `delay` and `waitFor`. Background loops must be started the way the Flow docs describe and must end with the scene.
 3. Signals are the state. Pass functions as props (`text={() => String(count())}`) to stay reactive; reading `count()` once at construction freezes the value.
 4. Sync narration with time events (`yield* waitUntil('intro-done')`). Their positions live in the scene's `.meta` file: commit .meta files, or the sync is lost.

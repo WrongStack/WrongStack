@@ -2,7 +2,7 @@
 name: node-backend
 description: "Node.js HTTP services with Fastify, Hono, NestJS and Express 5: routes, schema validation, timeouts and graceful shutdown. Use when adding or fixing Node server endpoints, plugins, middleware or guards, server lifecycle, or upgrading Node or the framework major. Not for event-loop, stream and runtime detail (use node-modern) or HTTP contract design (use api-design)."
 trigger: "Use when a change touches a Node HTTP server: Fastify plugins, Hono routes, NestJS modules, Express handlers, or server startup and shutdown."
-version: 1.1.2
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -21,7 +21,8 @@ metadata:
 ## Overview
 
 Node services fail at their edges: unvalidated bodies, outbound calls without deadlines, keep-alive timeouts shorter than the load balancer's, and shutdowns that drop in-flight requests.
-Checked 2026-11-02: Hono 4.13.16, Fastify 5.12.8 and NestJS 12.3.2. Latest stable Node target is 26.13.0 (LTS 26.13.0); verify framework/plugins/adapter requirements together.
+Checked 2026-12-17: Hono 5.0.3, Fastify 5.12.10 and NestJS 12.7.2. Latest stable Node target is 26.15.0 (LTS 26.15.0); verify framework/plugins/adapter requirements together.
+[Hono 5](https://github.com/honojs/hono/releases/tag/v5.0.0) is ESM-only. Check the build output and migrate runtime adapter imports to the appropriate `@hono/*` package before testing routes in the deployment runtime.
 Current Node can run TypeScript by stripping types, but only erasable syntax: enums, namespaces and parameter properties still need a build step.
 
 ## Rules
@@ -102,7 +103,7 @@ Prefer the project's package.json scripts and CI workflow. Common defaults:
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [Hono](https://hono.dev/docs/), [Fastify](https://fastify.dev/docs/latest/), [NestJS](https://docs.nestjs.com/), [Node.js releases](https://nodejs.org/en/about/previous-releases), [Express 5 migration](https://expressjs.com/en/guide/migrating-5.html).
 
 ## Skills in scope

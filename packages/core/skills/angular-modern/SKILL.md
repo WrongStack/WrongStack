@@ -2,7 +2,7 @@
 name: angular-modern
 description: "Angular apps with signals, standalone components, zoneless change detection, SSR hydration, typed forms and ng update migrations. Use when building or fixing Angular components, services, routing, forms, signals/RxJS interop, SSR or upgrades; inspect zoneless versus Zone.js behavior instead of assuming either. Not for generic TypeScript typing (use typescript-strict) or non-Angular UI frameworks."
 trigger: "Use when the change touches angular.json, *.component.ts, Angular routing, signals, RxJS interop, SSR/hydration or an ng update."
-version: 1.1.1
+version: 1.1.2
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -22,7 +22,7 @@ paths: ["angular.json", "*.component.ts"]
 ## Overview
 
 Modern Angular is signals-first: state lives in `signal`/`computed`, components are standalone, and change detection may run without Zone.js — code that silently relied on zones stops updating.
-Checked 2026-11-02: Angular core/compiler-cli 22.2.4 and Angular CLI 22.2.5. Coordinate framework/compiler/CLI packages. Compiler-cli 22.2.4 declares TypeScript >=6.0 <6.1, so current TypeScript 7.0.2 is outside its supported range. Report this blocker; do not force the peer combination.
+Checked 2026-12-17: Angular core/compiler-cli 22.3.3 and Angular CLI 22.3.2. Coordinate framework/compiler/CLI packages. Compiler-cli 22.3.3 declares TypeScript >=6.0 <6.1, so current TypeScript 7.0.2 is outside its supported range. Report this blocker; do not force the peer combination.
 Keep Angular projects on the TypeScript line the compiler declares; the native TypeScript 7 compiler is not an Angular compiler.
 
 ## Rules
@@ -33,7 +33,7 @@ Keep Angular projects on the TypeScript line the compiler declares; the native T
 4. Route guards and hidden controls are navigation policy, not authorization; the server re-checks every request.
 5. Typed reactive forms (`NonNullableFormBuilder`, `FormGroup<{...}>`) with pending, error and disabled states that match server validation.
 6. Browser-only APIs (`window`, `localStorage`, DOM measurement) run in `afterNextRender()` or behind `isPlatformBrowser`; SSR output must hydrate without mismatches.
-7. Upgrade one major at a time with `ng update` and its schematics; keep @angular/* packages on the same version and TypeScript inside the compiler's peer range.
+7. Upgrade one major at a time with `ng update` and its schematics; match framework and compiler versions, keep the CLI on a compatible release line and TypeScript inside the compiler's peer range.
 
 ## First moves by situation
 
@@ -99,7 +99,7 @@ Keep Angular projects on the TypeScript line the compiler declares; the native T
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [Angular compatibility](https://angular.dev/reference/versions), [Zoneless](https://angular.dev/guide/zoneless), [Signals](https://angular.dev/guide/signals), [Update guide](https://angular.dev/update-guide), [Hydration](https://angular.dev/guide/hydration).
 
 ## Skills in scope
