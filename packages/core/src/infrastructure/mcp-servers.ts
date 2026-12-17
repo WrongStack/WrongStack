@@ -126,6 +126,8 @@ export const gitlabServer = (): MCPServerConfig => ({
  * access tokens here, so the token is read from its own variable,
  * GITLAB_MCP_TOKEN: a fine-grained personal access token with the MCP tool
  * resource and Execute permission (or an OAuth token with the `mcp` scope).
+ * MCP access must also be allowed for the top-level group (gitlab.com) or the
+ * instance (self-managed).
  */
 export const gitlabOfficialServer = (): MCPServerConfig => ({
   name: 'gitlab-official',

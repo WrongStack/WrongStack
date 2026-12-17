@@ -115,7 +115,7 @@ All presets are available via `allServers()` and can be added with either
 | `github` | GitHub API — issues, PRs, repos, search | `confirm` |
 | `github-official` | GitHub's own hosted server (requires `GITHUB_PERSONAL_ACCESS_TOKEN`; not for GitHub Enterprise Server) | `confirm` |
 | `gitlab` | GitLab API — issues, merge requests, projects | `confirm` |
-| `gitlab-official` | GitLab's own server at gitlab.com/api/v4/mcp (requires `GITLAB_MCP_TOKEN`, a fine-grained token; set `url` for self-managed) | `confirm` |
+| `gitlab-official` | GitLab's own server at gitlab.com/api/v4/mcp (requires `GITLAB_MCP_TOKEN`, a fine-grained token; MCP access must be allowed for the top-level group or instance; set `url` for self-managed) | `confirm` |
 | `postgres` | PostgreSQL database access — schema inspection and queries | `confirm` |
 | `sqlite` | SQLite database inspection and SQL queries | `confirm` |
 | `git` | Git repository inspection — history, diffs, log, commit | `confirm` |

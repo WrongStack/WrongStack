@@ -954,7 +954,7 @@ WrongStack ships with a set of built-in MCP server presets. Use
 | `github` | GitHub API — issues, PRs, repos, search | `confirm` | No |
 | `github-official` | GitHub's own hosted server (requires `GITHUB_PERSONAL_ACCESS_TOKEN`; not for GitHub Enterprise Server) | `confirm` | No |
 | `gitlab` | GitLab API — issues, merge requests, projects | `confirm` | No |
-| `gitlab-official` | GitLab's own server at gitlab.com/api/v4/mcp (requires `GITLAB_MCP_TOKEN`, a fine-grained token; set `url` for self-managed) | `confirm` | No |
+| `gitlab-official` | GitLab's own server at gitlab.com/api/v4/mcp (requires `GITLAB_MCP_TOKEN`, a fine-grained token; MCP access must be allowed for the top-level group or instance; set `url` for self-managed) | `confirm` | No |
 | `postgres` | PostgreSQL database access — schema inspection and queries | `confirm` | No |
 | `sqlite` | SQLite database inspection and SQL queries | `confirm` | No |
 | `git` | Git repository inspection — history, diffs, log, commit | `confirm` | No |

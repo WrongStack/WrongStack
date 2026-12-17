@@ -66,7 +66,9 @@ not meet that bar today.
   Open: whether to retire `github` and how to migrate configs. The same additive pattern now
   covers `gitlab` and `brave-search` (2026-12-17): `gitlab-official` is GitLab's own server at
   `gitlab.com/api/v4/mcp` (GA on every tier; it rejects legacy personal, project and group
-  tokens, so it reads a fine-grained token from its own `GITLAB_MCP_TOKEN`), and
+  tokens, so it reads a fine-grained token from its own `GITLAB_MCP_TOKEN`, sent as a bearer
+  token; MCP access must be allowed for the top-level group on gitlab.com or for the
+  instance), and
   `brave-search-official` runs Brave's `@brave/brave-search-mcp-server@2.2.0`, which reads
   `BRAVE_API_KEY` rather than the old preset's `BRAVE_SEARCH_API_KEY`. Swapping the old
   presets in place would have left existing configs without a usable token, because stored
