@@ -2,6 +2,7 @@ import type { EventBus } from '@wrongstack/contracts/kernel';
 import type { Config, Logger } from '@wrongstack/contracts/types';
 import type { SecretScrubber } from '@wrongstack/contracts/types/secret-scrubber';
 import type { ToolAuditLog } from '@wrongstack/core/storage';
+import { toErrorMessage } from '@wrongstack/core/utils';
 
 export interface WireToolAuditOptions {
   events: EventBus;
@@ -87,7 +88,7 @@ export function wireToolAuditLog(opts: WireToolAuditOptions): ToolAuditWiring {
     try {
       dir = typeof opts.sessionsDir === 'function' ? opts.sessionsDir(sessionId) : opts.sessionsDir;
     } catch (error) {
-      warnOnce(`no sessions directory: ${error instanceof Error ? error.message : String(error)}`);
+      warnOnce(`no sessions directory: ${toErrorMessage(error)}`);
       return;
     }
     const entry = {
@@ -103,7 +104,7 @@ export function wireToolAuditLog(opts: WireToolAuditOptions): ToolAuditWiring {
       .then(
         () => undefined,
         (error: unknown) => {
-          warnOnce(`recording failed: ${error instanceof Error ? error.message : String(error)}`);
+          warnOnce(`recording failed: ${toErrorMessage(error)}`);
         },
       )
       .finally(() => pending.delete(write));

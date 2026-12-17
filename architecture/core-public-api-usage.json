@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1094,
+      "files": 1095,
       "typeOnly": 80,
-      "runtimeOrMixed": 1050
+      "runtimeOrMixed": 1051
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -16878,6 +16878,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/runtime/src/system-prompt/host-sections.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/runtime/src/tool-audit.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

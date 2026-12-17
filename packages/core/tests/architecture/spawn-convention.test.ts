@@ -96,6 +96,12 @@ const CHILD_ENV_EXEMPT: Record<string, string> = {
   // the same CLI and resolves provider credentials from the inherited env, so
   // it is the same self-relaunch contract as `webui-server/.../loom-host.ts`.
   'cli/src/slash-commands/loom-chat.ts': REASON_SELF_RELAUNCH,
+  // ── Agora host reports ──
+  // `AGORA_AGENT_BIN agent report` gets a hand-built allowlist env: the report
+  // socket and token plus SystemRoot/PATH/TEMP/TMP. It is narrower than
+  // buildChildEnv and never carries provider keys or the vault passphrase.
+  'cli/src/agora/host-report.ts':
+    'explicit allowlist env (Agora socket + token, SystemRoot/PATH/TEMP/TMP only); no provider keys or vault passphrase',
   'webui-server/src/server/loom-host.ts': REASON_SELF_RELAUNCH,
   'loom/src/shell/shell-runner.ts':
     'Loom check/shell runner: the env it receives is built by checkEnv() from the host buildChildEnv (or a base-variable allowlist), and the where.exe probe needs none; loom cannot import core.',

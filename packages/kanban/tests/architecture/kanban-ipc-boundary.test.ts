@@ -29,6 +29,12 @@ describe('Kanban IPC ownership boundary', () => {
         !file.endsWith(
           `${path.sep}plugins${path.sep}src${path.sep}migration-rehearsal${path.sep}index.ts`,
         ) &&
+        // sqlite-inspector's `new DatabaseSync(...)` is also inside a script
+        // string run in a child process. It opens a user-chosen project SQLite
+        // file read-only (immutable when no WAL exists), never kanban data.
+        !file.endsWith(
+          `${path.sep}plugins${path.sep}src${path.sep}sqlite-inspector${path.sep}child-script.ts`,
+        ) &&
         // The offline SAGE eval is a developer script, not shipped code: it
         // opens the live sage.db only to `VACUUM INTO` a private snapshot.
         // No kanban data is involved.
