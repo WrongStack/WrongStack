@@ -46,7 +46,11 @@ const ENV = {
   token: 'AGORA_REPORT_TOKEN',
   agentId: 'AGORA_AGENT_ID',
   agentBin: 'AGORA_AGENT_BIN',
+  peerVersion: 'AGORA_HOST_PROTOCOL',
 } as const;
+
+/** The first Agora protocol version whose reports carry provider/model/effort. */
+export const AGORA_ROUTE_FIELDS_VERSION = 2;
 
 export interface AgoraHost {
   /** `env` when the flag came with Agora's launch handles, `flag` for the flag alone. */
@@ -57,6 +61,8 @@ export interface AgoraHost {
   readonly agentId?: string | undefined;
   /** Absolute path of the `agora` executable, for the command fallback. */
   readonly agentBin?: string | undefined;
+  /** The highest host protocol version Agora speaks (`AGORA_HOST_PROTOCOL`); 1 when unset. */
+  readonly peerVersion?: number | undefined;
 }
 
 function nonEmpty(value: string | undefined): string | undefined {
@@ -73,9 +79,11 @@ export function resolveAgoraHost(
   const token = nonEmpty(env[ENV.token]);
   const agentId = nonEmpty(env[ENV.agentId]);
   const agentBin = nonEmpty(env[ENV.agentBin]);
+  const peer = Number.parseInt(nonEmpty(env[ENV.peerVersion]) ?? '', 10);
+  const peerVersion = Number.isSafeInteger(peer) && peer > 0 ? peer : undefined;
   if (flags[AGORA_HOST_FLAG] !== true) return undefined;
-  if (socket && token) return { source: 'env', socket, token, agentId, agentBin };
-  return { source: 'flag', agentId, agentBin };
+  if (socket && token) return { source: 'env', socket, token, agentId, agentBin, peerVersion };
+  return { source: 'flag', agentId, agentBin, peerVersion };
 }
 
 let captured: { host: AgoraHost | undefined } | undefined;
@@ -149,6 +157,11 @@ export function keepHostLayoutOffDisk<
   };
 }
 
+/** Whether Agora accepts provider/model/effort in reports (v2 and later). */
+export function agoraAcceptsRouteFields(host: AgoraHost | undefined): boolean {
+  return (host?.peerVersion ?? 1) >= AGORA_ROUTE_FIELDS_VERSION;
+}
+
 /** The fixed prompt a wake turn starts with: a count, never a body or sender. */
 export function agoraWakePrompt(count: number): string {
   return `Your Agora inbox has ${count} unread direct items. Read them with the mesh tools and handle them.`;
@@ -216,6 +229,12 @@ export function hostProtocolInfo() {
     name: 'agora',
     version: AGORA_HOST_PROTOCOL_VERSION,
     features: [...AGORA_HOST_FEATURES],
+    /**
+     * Agora protocol versions this build understands, read from
+     * `AGORA_HOST_PROTOCOL`. Version 2 adds provider/model/effort to reports;
+     * they are sent only when Agora announces 2 or later.
+     */
+    agoraVersions: [1, AGORA_ROUTE_FIELDS_VERSION],
     /**
      * Where each feature works. The TUI has all of them. In ACP the client
      * drives turns with `session/prompt`, so only host mode applies there; a

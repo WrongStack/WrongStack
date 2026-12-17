@@ -27,6 +27,12 @@ A host run reports its own state to `AGORA_AGENT_SOCKET` with one `agora/report_
 
 - `seq` is wall-clock microseconds and strictly rising, also across `--resume`.
 - `session_id` is the id `wstack --resume` takes (`sess_…`, without the date folder).
+- When Agora sets `AGORA_HOST_PROTOCOL` to 2 or more, reports also carry the `provider`, `model` and `effort` the run actually uses:
+  - in the `session_start` report;
+  - in a `route_changed` report when a model switch, fallback or leader effort change alters them;
+  - in the next report after any other change, such as your own `/effort`.
+
+  Values are plain ids; `effort` is left out unless the model advertises that level. Without the variable, none of these fields are sent.
 - Each report finishes within about 2 s, and a failed report never blocks the run.
 - On Windows, until `AGORA_AGENT_SOCKET` is a `\\.\pipe\` name, reports go through `AGORA_AGENT_BIN agent report`.
 - If Agora's answer carries `mail`, only the count is used:

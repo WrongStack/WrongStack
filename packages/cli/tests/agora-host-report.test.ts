@@ -433,3 +433,76 @@ describe('notifyAckSender', () => {
     ).toBeUndefined();
   });
 });
+
+describe('route fields (protocol v2)', () => {
+  it('sends only plain provider/model/effort values', () => {
+    const params = JSON.parse(
+      reportLine('tok', {
+        state: 'idle',
+        seq: 1,
+        route: { provider: 'anthropic', model: 'claude-opus-5-5@2026', effort: 'has space' },
+      }) ?? '',
+    ).params;
+    expect(params).toMatchObject({ provider: 'anthropic', model: 'claude-opus-5-5@2026' });
+    expect(params).not.toHaveProperty('effort');
+    expect(
+      JSON.parse(
+        reportLine('tok', { state: 'idle', seq: 1, route: { model: 'x'.repeat(129) } }) ?? '',
+      ).params,
+    ).not.toHaveProperty('model');
+  });
+
+  function routed(initial: { provider?: string; model?: string; effort?: string } | undefined) {
+    const events = new EventBus();
+    const { sent, transport } = recorder();
+    let route = initial;
+    const reports = installHostStateReports({
+      events,
+      reporter: new AgoraStateReporter(transport, { sleep: async () => {} }),
+      sessionId: () => 'sess_A',
+      ...(initial ? { route: () => route } : {}),
+    });
+    return {
+      events,
+      sent,
+      reports,
+      set: (next: typeof initial) => {
+        route = next;
+      },
+    };
+  }
+
+  it('reports the route at session start and again only when it changes', async () => {
+    const t = routed({ provider: 'p1', model: 'm1', effort: 'high' });
+    const ctx = {} as never;
+    t.events.emit('agent.run.started', { sessionId: 'sess_A', ctx, model: 'm1', at: '' });
+    t.set({ provider: 'p2', model: 'm2' });
+    t.events.emit('provider.model_switched', {} as never);
+    t.events.emit('provider.model_switched', {} as never);
+    t.set({ provider: 'p2', model: 'm2', effort: 'low' });
+    t.events.emit('agent.run.completed', {
+      sessionId: 'sess_A',
+      ctx,
+      status: 'done',
+      iterations: 1,
+      at: '',
+      durationMs: 1,
+    });
+    await t.reports.close();
+    expect(t.sent.map((r) => [r.event, r.route])).toEqual([
+      ['session_start', { provider: 'p1', model: 'm1', effort: 'high' }],
+      ['turn_start', undefined],
+      ['route_changed', { provider: 'p2', model: 'm2' }],
+      ['turn_end', { provider: 'p2', model: 'm2', effort: 'low' }],
+      ['exit', undefined],
+    ]);
+  });
+
+  it('never sends route fields without the v2 getter', async () => {
+    const t = routed(undefined);
+    t.events.emit('provider.model_switched', {} as never);
+    await t.reports.close();
+    expect(t.sent.every((r) => r.route === undefined)).toBe(true);
+    expect(t.sent.map((r) => r.event)).toEqual(['session_start', 'exit']);
+  });
+});

@@ -68,6 +68,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
       onAutonomy,
       getNextPredict,
       onCountdownTick,
+      getActiveModelReasoningEffortLevels,
     },
     lifecycles: {
       getSuggestions,
@@ -149,8 +150,23 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
       const transport = report.transportFor(host);
       if (transport) {
         const { enqueueRuntimeNotice, isLeaderAgentId } = await import('@wrongstack/coordination');
-        const { agoraMailLine } = await import('./agora/host-protocol.js');
+        const { agoraAcceptsRouteFields, agoraMailLine } = await import('./agora/host-protocol.js');
+        const { activeLeaderEffort } = await import('@wrongstack/core/execution');
         hostReports = report.installHostStateReports({
+          // Protocol v2 only; nothing is sent to an Agora that has not announced it.
+          route: agoraAcceptsRouteFields(host)
+            ? () => {
+                const configured = configStore.get().modelRuntime?.reasoning?.effort;
+                const effort = activeLeaderEffort(context.meta, configured) ?? configured;
+                // Only a level the model advertises; unknown or none means absent.
+                const levels = getActiveModelReasoningEffortLevels?.();
+                return {
+                  provider: context.provider.id,
+                  model: context.model,
+                  effort: effort && levels?.includes(effort) ? effort : undefined,
+                };
+              }
+            : undefined,
           events,
           sessionId: () => agent.ctx.session.id,
           isLeaderAgent: isLeaderAgentId,

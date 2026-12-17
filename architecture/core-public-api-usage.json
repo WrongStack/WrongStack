@@ -39,9 +39,9 @@
       "runtimeOrMixed": 17
     },
     "@wrongstack/core/execution": {
-      "files": 122,
+      "files": 123,
       "typeOnly": 26,
-      "runtimeOrMixed": 111
+      "runtimeOrMixed": 112
     },
     "@wrongstack/core/execution/refine-decisions": {
       "files": 2,
@@ -4074,6 +4074,12 @@
     {
       "specifier": "@wrongstack/core/execution",
       "file": "packages/cli/src/execution-tui.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/cli/src/execution.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

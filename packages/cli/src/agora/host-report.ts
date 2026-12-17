@@ -22,7 +22,22 @@ export interface AgoraReport {
   event?: string | undefined;
   /** Letters, digits and `._-` only; anything else is left out. */
   sessionId?: string | undefined;
+  /**
+   * What the run actually uses (protocol v2 only). Plain values of
+   * letters, digits and `. _ : / @ + -`, at most 128 characters; anything
+   * else is left out. Never a key, URL, account name or secret.
+   */
+  route?: AgoraRoute | undefined;
 }
+
+export interface AgoraRoute {
+  provider?: string | undefined;
+  model?: string | undefined;
+  /** Left out when the model has no such level (or does not say which it has). */
+  effort?: string | undefined;
+}
+
+const ROUTE_VALUE = /^[A-Za-z0-9._:/@+-]{1,128}$/;
 
 /** What Agora may answer; `mail` only for event names its manifest declares. */
 export interface AgoraReportAnswer {
@@ -82,6 +97,10 @@ export function reportLine(
   const params: Record<string, unknown> = { token, state: report.state, seq: report.seq };
   if (report.sessionId && SESSION_ID.test(report.sessionId)) params.session_id = report.sessionId;
   if (report.event && EVENT_WORD.test(report.event)) params.event = report.event;
+  for (const field of ['provider', 'model', 'effort'] as const) {
+    const value = report.route?.[field];
+    if (value && ROUTE_VALUE.test(value)) params[field] = value;
+  }
   const line = JSON.stringify({ jsonrpc: '2.0', id: 1, method: REPORT_METHOD, params });
   return Buffer.byteLength(line) + 1 <= MAX_LINE_BYTES ? line : undefined;
 }
@@ -309,6 +328,12 @@ interface InstallOptions {
   sessionId: () => string;
   reporter: AgoraStateReporter;
   /**
+   * The provider/model/effort the run actually uses. Give it only when Agora
+   * speaks protocol v2 (`AGORA_HOST_PROTOCOL` >= 2); otherwise leave it out
+   * and no route field is ever sent.
+   */
+  route?: (() => AgoraRoute | undefined) | undefined;
+  /**
    * Whether an `agent.run.*` event is the leader's own run. Other agents on
    * the same bus (companions, reviewers) must not turn the run idle.
    */
@@ -343,15 +368,46 @@ export function installHostStateReports(options: InstallOptions) {
     if (pending.size > 0) return 'blocked';
     return running ? 'working' : 'idle';
   };
-  const send = (event: string) =>
+  // The route goes out at session start and again whenever it changes.
+  let lastRoute: string | undefined;
+  const changedRoute = (force: boolean): AgoraRoute | undefined => {
+    let route: AgoraRoute | undefined;
+    try {
+      route = options.route?.();
+    } catch {
+      return undefined;
+    }
+    if (!route) return undefined;
+    const key = JSON.stringify([route.provider, route.model, route.effort]);
+    if (!force && key === lastRoute) return undefined;
+    lastRoute = key;
+    return route;
+  };
+  const send = (event: string, route = changedRoute(event === 'session_start')) =>
     reporter.report({
       state: current(),
       event,
       sessionId: resumableSessionId(options.sessionId()),
+      ...(route ? { route } : {}),
     });
+  const routeEvent = () => {
+    const route = changedRoute(false);
+    if (route) send('route_changed', route);
+  };
 
   send('session_start');
   const offs = [
+    // Switches and fallbacks report at once; a user's own /effort change
+    // has no event and goes out with the next report.
+    ...(
+      [
+        'provider.model_switched',
+        'provider.fallback',
+        'provider.primary_restored',
+        'provider.model_rerouted',
+        'leader.effort_changed',
+      ] as const
+    ).map((name) => events.on(name, routeEvent)),
     events.on('session.started', (e) => {
       if (e.sessionId !== undefined && e.sessionId !== options.sessionId()) return;
       running = false;

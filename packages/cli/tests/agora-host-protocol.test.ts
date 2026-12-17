@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  agoraAcceptsRouteFields,
   agoraHost,
   agoraHostHeaderLine,
   captureAgoraHost,
@@ -68,6 +69,20 @@ describe('Agora host detection', () => {
     });
   });
 
+  it('reads the Agora protocol version; route fields need 2 or later', () => {
+    const at = (value: string | undefined) =>
+      resolveAgoraHost({ 'from-agora': true }, { AGORA_HOST_PROTOCOL: value });
+    expect(at(undefined)?.peerVersion).toBeUndefined();
+    expect(at('2')?.peerVersion).toBe(2);
+    expect(at('zero')?.peerVersion).toBeUndefined();
+    expect(at('-3')?.peerVersion).toBeUndefined();
+    expect(agoraAcceptsRouteFields(at(undefined))).toBe(false);
+    expect(agoraAcceptsRouteFields(at('1'))).toBe(false);
+    expect(agoraAcceptsRouteFields(at('2'))).toBe(true);
+    expect(agoraAcceptsRouteFields(at('3'))).toBe(true);
+    expect(agoraAcceptsRouteFields(undefined)).toBe(false);
+  });
+
   it('parses --from-agora as a switch that never swallows the prompt', () => {
     expect(parseArgs(['--from-agora', 'fix it'])).toMatchObject({
       flags: { 'from-agora': true },
@@ -83,6 +98,7 @@ describe('captureAgoraHost', () => {
       AGORA_REPORT_TOKEN: 'secret',
       AGORA_AGENT_ID: 'agent-7',
       AGORA_AGENT_BIN: '/usr/bin/agora',
+      AGORA_HOST_PROTOCOL: '2',
       AGORA_MESH_SERVER: 'agora-mesh',
       PATH: '/bin',
     };
@@ -160,6 +176,7 @@ describe('wstack --version --json', () => {
     });
     expect(typeof info.version).toBe('string');
     expect(info.hostProtocol).toEqual(hostProtocolInfo());
+    expect(info.hostProtocol.agoraVersions).toEqual([1, 2]);
     expect(info.hostProtocol.surfaces).toEqual({
       tui: ['host-mode', 'state', 'mail', 'wake.mcp', 'notify-ack'],
       cli: ['host-mode', 'state', 'mail'],
