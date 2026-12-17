@@ -951,27 +951,27 @@ WrongStack ships with a set of built-in MCP server presets. Use
 | Preset | Description | Default `permission` | Auto-enabled? |
 |---|---|---|---|
 | `filesystem` | Read/write/navigate local filesystem | `confirm` | No |
-| `github` | GitHub API — issues, PRs, repos, search | `confirm` | No |
+| `github` | GitHub API — issues, PRs, repos, search (deprecated package; prefer `github-official`) | `confirm` | No |
 | `github-official` | GitHub's own hosted server (requires `GITHUB_PERSONAL_ACCESS_TOKEN`; not for GitHub Enterprise Server) | `confirm` | No |
-| `gitlab` | GitLab API — issues, merge requests, projects | `confirm` | No |
+| `gitlab` | GitLab API — issues, merge requests, projects (deprecated package; prefer `gitlab-official`) | `confirm` | No |
 | `gitlab-official` | GitLab's own server at gitlab.com/api/v4/mcp (requires `GITLAB_MCP_TOKEN`, a fine-grained token; MCP access must be allowed for the top-level group or instance; set `url` for self-managed) | `confirm` | No |
-| `postgres` | PostgreSQL database access — schema inspection and queries | `confirm` | No |
+| `postgres` | PostgreSQL database access — schema inspection and queries (deprecated package, archived upstream) | `confirm` | No |
 | `sqlite` | SQLite database inspection and SQL queries | `confirm` | No |
 | `git` | Git repository inspection — history, diffs, log, commit | `confirm` | No |
 | `memory` | Knowledge Graph-based persistent memory | `auto` | No |
 | `sequential-thinking` | Dynamic problem solving and structured reasoning | `auto` | No |
-| `puppeteer` | Browser automation via Puppeteer (headless Chrome) | `confirm` | No |
+| `puppeteer` | Browser automation via Puppeteer (headless Chrome; deprecated package; prefer `playwright`) | `confirm` | No |
 | **`playwright`** | Browser automation — navigate, screenshot, click, type, evaluate JS | `confirm` | No |
 | `context7` | Codebase-aware documentation (context7.ai) | `confirm` | No |
 | `fetch` | Web page fetching and markdown conversion | `auto` | No |
-| `brave-search` | Web search (requires `BRAVE_SEARCH_API_KEY`) | `confirm` | No |
+| `brave-search` | Web search (requires `BRAVE_SEARCH_API_KEY`; deprecated package; prefer `brave-search-official`) | `confirm` | No |
 | `brave-search-official` | Brave's own server (requires `BRAVE_API_KEY`) | `confirm` | No |
 | `docker` | Docker container, image, and log management | `confirm` | No |
 | `aws` | EC2, S3, Lambda, CloudWatch (yawlabs/aws-mcp) | `confirm` | No |
-| `google-maps` | Directions, geocoding, places | `confirm` | No |
-| `slack` | Slack messaging, channels, search | `confirm` | No |
+| `google-maps` | Directions, geocoding, places (deprecated package, no longer supported on npm) | `confirm` | No |
+| `slack` | Slack messaging, channels, search (deprecated package, no longer supported on npm) | `confirm` | No |
 | `sentry` | Sentry error and crash tracking (requires `SENTRY_AUTH_TOKEN`) | `confirm` | No |
-| `everart` | AI image generation | `confirm` | No |
+| `everart` | AI image generation (deprecated package, no longer supported on npm) | `confirm` | No |
 | `zai-vision` | Image analysis, screenshot understanding | `auto` | No |
 | `zai-web-search` | Z.AI Coding Plan web search (requires `Z_AI_API_KEY`) | `confirm` | No |
 | `zai-web-reader` | Z.AI Coding Plan webpage extraction (requires `Z_AI_API_KEY`) | `confirm` | No |

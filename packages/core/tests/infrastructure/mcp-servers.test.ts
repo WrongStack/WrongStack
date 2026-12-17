@@ -168,6 +168,42 @@ describe('built-in MCP server presets (V0-D)', () => {
     expect(allServers()['brave-search-official']?.enabled).toBe(false);
   });
 
+  it('presets that run a deprecated npm package say so, and name the successor where one exists', () => {
+    // These packages are archived or "no longer supported" on npm (ADR-005).
+    // The presets keep running them so stored configs do not change, but
+    // the description is what `mcp search` and the settings lists show.
+    const ARCHIVED = new Set([
+      '@modelcontextprotocol/server-github',
+      '@modelcontextprotocol/server-gitlab',
+      '@modelcontextprotocol/server-brave-search',
+      '@modelcontextprotocol/server-postgres',
+      '@modelcontextprotocol/server-puppeteer',
+      '@modelcontextprotocol/server-slack',
+      '@modelcontextprotocol/server-google-maps',
+      '@modelcontextprotocol/server-everart',
+    ]);
+    const all = allServers();
+    const deprecated = Object.values(all).filter((cfg) =>
+      (cfg.args ?? []).some((arg) => ARCHIVED.has(arg)),
+    );
+    expect(deprecated.map((cfg) => cfg.name).sort()).toEqual([
+      'block',
+      'brave-search',
+      'everart',
+      'github',
+      'gitlab',
+      'google-maps',
+      'postgres',
+      'puppeteer',
+      'slack',
+    ]);
+    for (const cfg of deprecated) {
+      expect(cfg.description, cfg.name).toMatch(/Deprecated package/);
+      const successor = cfg.description?.match(/prefer ([a-z-]+)/)?.[1];
+      if (successor) expect(all[successor], `${cfg.name} -> ${successor}`).toBeDefined();
+    }
+  });
+
   it('vision presets are read-only adapter candidates by default', () => {
     const zai = zaiVisionServer();
     expect(zai.permission).toBe('auto');

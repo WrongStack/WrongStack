@@ -76,7 +76,8 @@ export const context7Server = (): MCPServerConfig => ({
  */
 export const braveSearchServer = (): MCPServerConfig => ({
   name: 'brave-search',
-  description: 'Web search (Brave). Requires BRAVE_SEARCH_API_KEY — free tier 2k queries/month',
+  description:
+    'Web search (Brave). Requires BRAVE_SEARCH_API_KEY. Deprecated package: prefer brave-search-official',
   transport: 'stdio',
   command: 'npx',
   args: ['-y', '@modelcontextprotocol/server-brave-search'],
@@ -108,7 +109,7 @@ export const braveSearchOfficialServer = (): MCPServerConfig => ({
 export const gitlabServer = (): MCPServerConfig => ({
   name: 'gitlab',
   description:
-    'GitLab API — issues, merge requests, projects (requires GITLAB_PERSONAL_ACCESS_TOKEN)',
+    'GitLab API — issues, merge requests, projects (requires GITLAB_PERSONAL_ACCESS_TOKEN). Deprecated package: prefer gitlab-official',
   transport: 'stdio',
   command: 'npx',
   args: ['-y', '@modelcontextprotocol/server-gitlab'],
@@ -145,7 +146,8 @@ export const gitlabOfficialServer = (): MCPServerConfig => ({
  */
 export const postgresServer = (): MCPServerConfig => ({
   name: 'postgres',
-  description: 'PostgreSQL database access — schema inspection and read-only queries',
+  description:
+    'PostgreSQL database access — schema inspection and read-only queries. Deprecated package: archived upstream, no security fixes',
   transport: 'stdio',
   command: 'npx',
   args: ['-y', '@modelcontextprotocol/server-postgres'],
@@ -215,7 +217,8 @@ export const sequentialThinkingServer = (): MCPServerConfig => ({
  */
 export const puppeteerServer = (): MCPServerConfig => ({
   name: 'puppeteer',
-  description: 'Browser automation via Puppeteer (navigate, click, screenshot, evaluate)',
+  description:
+    'Browser automation via Puppeteer (navigate, click, screenshot, evaluate). Deprecated package: prefer playwright',
   transport: 'stdio',
   command: 'npx',
   args: ['-y', '@modelcontextprotocol/server-puppeteer'],
@@ -275,7 +278,8 @@ export const sentryServer = (): MCPServerConfig => ({
 export const blockServer = (): MCPServerConfig => ({
   ...postgresServer(),
   name: 'block',
-  description: 'Postgres database access via SQL (@modelcontextprotocol/server-postgres)',
+  description:
+    'Postgres database access via SQL (@modelcontextprotocol/server-postgres). Deprecated package: archived upstream, no security fixes',
 });
 
 /**
@@ -284,7 +288,8 @@ export const blockServer = (): MCPServerConfig => ({
  */
 export const everArtServer = (): MCPServerConfig => ({
   name: 'everart',
-  description: 'AI image generation (EverArt). Requires EVERART_API_KEY',
+  description:
+    'AI image generation (EverArt). Requires EVERART_API_KEY. Deprecated package: no longer supported on npm',
   transport: 'stdio',
   command: 'npx',
   args: ['-y', '@modelcontextprotocol/server-everart'],
@@ -298,7 +303,8 @@ export const everArtServer = (): MCPServerConfig => ({
  */
 export const slackServer = (): MCPServerConfig => ({
   name: 'slack',
-  description: 'Slack — messaging, channels, search. Requires SLACK_BOT_TOKEN + SLACK_TEAM_ID',
+  description:
+    'Slack — messaging, channels, search. Requires SLACK_BOT_TOKEN + SLACK_TEAM_ID. Deprecated package: no longer supported on npm',
   transport: 'stdio',
   command: 'npx',
   args: ['-y', '@modelcontextprotocol/server-slack'],
@@ -332,7 +338,8 @@ export const awsServer = (): MCPServerConfig => ({
  */
 export const googleMapsServer = (): MCPServerConfig => ({
   name: 'google-maps',
-  description: 'Google Maps — directions, geocoding, places. Requires GOOGLE_MAPS_API_KEY',
+  description:
+    'Google Maps — directions, geocoding, places. Requires GOOGLE_MAPS_API_KEY. Deprecated package: no longer supported on npm',
   transport: 'stdio',
   command: 'npx',
   args: ['-y', '@modelcontextprotocol/server-google-maps'],

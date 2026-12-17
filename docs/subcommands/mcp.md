@@ -112,27 +112,27 @@ All presets are available via `allServers()` and can be added with either
 | Name | Description | Permission |
 |---|---|---|
 | `filesystem` | Read/write/navigate local filesystem | `confirm` |
-| `github` | GitHub API — issues, PRs, repos, search | `confirm` |
+| `github` | GitHub API — issues, PRs, repos, search (deprecated package; prefer `github-official`) | `confirm` |
 | `github-official` | GitHub's own hosted server (requires `GITHUB_PERSONAL_ACCESS_TOKEN`; not for GitHub Enterprise Server) | `confirm` |
-| `gitlab` | GitLab API — issues, merge requests, projects | `confirm` |
+| `gitlab` | GitLab API — issues, merge requests, projects (deprecated package; prefer `gitlab-official`) | `confirm` |
 | `gitlab-official` | GitLab's own server at gitlab.com/api/v4/mcp (requires `GITLAB_MCP_TOKEN`, a fine-grained token; MCP access must be allowed for the top-level group or instance; set `url` for self-managed) | `confirm` |
-| `postgres` | PostgreSQL database access — schema inspection and queries | `confirm` |
+| `postgres` | PostgreSQL database access — schema inspection and queries (deprecated package, archived upstream) | `confirm` |
 | `sqlite` | SQLite database inspection and SQL queries | `confirm` |
 | `git` | Git repository inspection — history, diffs, log, commit | `confirm` |
 | `memory` | Knowledge Graph-based persistent memory | `auto` |
 | `sequential-thinking` | Dynamic problem solving and structured reasoning | `auto` |
-| `puppeteer` | Browser automation via Puppeteer (headless Chrome) | `confirm` |
+| `puppeteer` | Browser automation via Puppeteer (headless Chrome; deprecated package; prefer `playwright`) | `confirm` |
 | `playwright` | Browser automation via Microsoft Playwright | `confirm` |
 | `context7` | Codebase-aware documentation (context7.ai) | `confirm` |
 | `fetch` | Web page fetching and markdown conversion | `auto` |
-| `brave-search` | Web search (requires `BRAVE_SEARCH_API_KEY`) | `confirm` |
+| `brave-search` | Web search (requires `BRAVE_SEARCH_API_KEY`; deprecated package; prefer `brave-search-official`) | `confirm` |
 | `brave-search-official` | Brave's own server (requires `BRAVE_API_KEY`) | `confirm` |
 | `docker` | Docker container, image, and log management | `confirm` |
 | `aws` | AWS — EC2, S3, Lambda, CloudWatch (yawlabs/aws-mcp) | `confirm` |
-| `google-maps` | Directions, geocoding, places | `confirm` |
-| `slack` | Slack messaging, channels, search | `confirm` |
+| `google-maps` | Directions, geocoding, places (deprecated package, no longer supported on npm) | `confirm` |
+| `slack` | Slack messaging, channels, search (deprecated package, no longer supported on npm) | `confirm` |
 | `sentry` | Sentry error and crash tracking (requires `SENTRY_AUTH_TOKEN`) | `confirm` |
-| `everart` | AI image generation (requires `EVERART_API_KEY`) | `confirm` |
+| `everart` | AI image generation (requires `EVERART_API_KEY`; deprecated package, no longer supported on npm) | `confirm` |
 | `zai-vision` | Image analysis and screenshot understanding | `auto` |
 | `zai-web-search` | Z.AI Coding Plan web search (requires `Z_AI_API_KEY`) | `confirm` |
 | `zai-web-reader` | Z.AI Coding Plan webpage extraction (requires `Z_AI_API_KEY`) | `confirm` |

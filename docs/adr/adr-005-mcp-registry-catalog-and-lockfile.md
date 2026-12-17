@@ -55,6 +55,9 @@ not meet that bar today.
 
 - `wstack mcp search [query]` over the bundled presets, with the pin column
   (`packages/mcp/src/preset-search.ts`).
+- The 9 deprecated presets say "Deprecated package" in their description, naming the
+  successor preset where one exists (`github-official`, `gitlab-official`,
+  `brave-search-official`, `playwright`); `mcp-servers.test.ts` keeps the label in place.
 
 ## Open owner decisions
 
