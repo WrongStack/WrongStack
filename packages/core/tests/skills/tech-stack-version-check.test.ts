@@ -20,6 +20,17 @@ globalThis.fetch = async (url) => {
     if (hostname === 'storage.googleapis.com') return Response.json({releases:{}});
     if (hostname === 'api.github.com' && pathname.includes('bun')) return Response.json({tag_name:'v2.0.0-beta.1'});
   }
+  if (pathname.endsWith('/releases-index.json')) {
+    const channels = mode === 'dotnet' ? [
+      ['10.0', 'active', '10.0.405', '10.0.16'],
+      ['13.0', 'preview', '13.0.100-preview.1', '13.0.0-preview.1'],
+      ['11.0', 'active', '11.0.101', '11.0.1'],
+      ['12.0', 'active', '12.0.100-preview.1', '12.0.0'],
+    ] : mode === 'empty' ? [] : [['1.2', 'active', version, version]];
+    return Response.json({'releases-index':channels.map(([channel,phase,sdk,runtime]) => ({
+      'channel-version':channel,'support-phase':phase,'latest-sdk':sdk,'latest-runtime':runtime,
+    }))});
+  }
   if (hostname === 'nodejs.org') return Response.json([{version:'v1.2.3',lts:'Example'}]);
   if (hostname === 'go.dev') return Response.json([{version:'go1.2.3'}]);
   if (hostname === 'static.rust-lang.org') return new Response('[pkg.rust] version = "1.2.3"');
@@ -117,6 +128,20 @@ describe('read-only skill version CLI', () => {
     }
     expect(result.output).not.toContain('2.0.0-RC1 ->');
     expect(result.status).toBe(1);
+  });
+
+  it('takes the newest supported stable .NET SDK and runtime from the same channel', () => {
+    const result = check('| .NET | SDK 10.0.405 / runtime 10.0.16 | upstream |', 'dotnet');
+    expect(result.output).toContain('dotnetSdk: 10.0.405 -> 11.0.101');
+    expect(result.output).toContain('dotnetRuntime: 10.0.16 -> 11.0.1');
+    expect(result.status).toBe(1);
+  });
+
+  it('reports an empty .NET release index as incomplete', () => {
+    const result = check('| next | 1.2.3 | npm |', 'empty');
+    expect(result.output).toContain('Unavailable ecosystem:dotnetSdk');
+    expect(result.output).toContain('Unavailable ecosystem:dotnetRuntime');
+    expect(result.status).toBe(2);
   });
 
   it('reports body, compact and resource drift separately from the registry', () => {

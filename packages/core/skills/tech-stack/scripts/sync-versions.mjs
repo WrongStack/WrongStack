@@ -216,10 +216,31 @@ export async function collectEcosystemVersions() {
     })(),
     (async () => {
       const data = await fetchJsonSafe(
-        'https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json',
+        'https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json',
       );
-      if (data?.['latest-sdk']) ecosystem.dotnetSdk = data['latest-sdk'];
-      if (data?.['latest-runtime']) ecosystem.dotnetRuntime = data['latest-runtime'];
+      const channels = data?.['releases-index'];
+      if (!Array.isArray(channels)) return;
+      // Compare stable channels numerically. Never mix an SDK and runtime
+      // from different release lines or treat a preview as the latest stable.
+      let best;
+      for (const row of channels) {
+        if (!['active', 'maintenance'].includes(row?.['support-phase'])) continue;
+        const sdk = row['latest-sdk'];
+        const runtime = row['latest-runtime'];
+        if (typeof sdk !== 'string' || typeof runtime !== 'string') continue;
+        const parts = stableVersionParts(runtime);
+        if (!parts || !stableVersionParts(sdk)) continue;
+        const [major, minor] = parts;
+        const channel = `${major}.${minor}`;
+        if (row['channel-version'] !== channel || !sdk.startsWith(`${channel}.`)) continue;
+        if (!best || major > best.major || (major === best.major && minor > best.minor)) {
+          best = { major, minor, sdk, runtime };
+        }
+      }
+      if (best) {
+        ecosystem.dotnetSdk = best.sdk;
+        ecosystem.dotnetRuntime = best.runtime;
+      }
     })(),
     (async () => {
       const data = await fetchJsonSafe(
