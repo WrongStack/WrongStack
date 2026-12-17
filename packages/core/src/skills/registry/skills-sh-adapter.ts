@@ -97,9 +97,7 @@ export function createSkillsShAdapter(opts: SkillsShAdapterOptions = {}): SkillR
     },
 
     resolveInstallRef(registryId: string): string {
-      // skills.sh ids are `<owner>/<repo>` (optionally `@<ref>`). We accept both
-      // the bare id and an explicit `@ref` suffix; if a ref isn't given we let
-      // the github-fetcher default to `main`.
+      // Both owner/repo/skill@ref and owner/repo@ref#skill identify a single skill.
       const trimmed = registryId.trim();
       if (!trimmed) {
         throw new ParseError({
@@ -110,19 +108,20 @@ export function createSkillsShAdapter(opts: SkillsShAdapterOptions = {}): SkillR
       // Validate it looks like owner/repo (with optional @ref and #skill).
       const hashIdx = trimmed.indexOf('#');
       const withoutSkill = hashIdx >= 0 ? trimmed.slice(0, hashIdx) : trimmed;
-      const skillFragment = hashIdx >= 0 ? trimmed.slice(hashIdx + 1) : '';
       const atIdx = withoutSkill.indexOf('@');
-      const repoPart = atIdx > 0 ? withoutSkill.slice(0, atIdx) : withoutSkill;
-      const refPart = atIdx > 0 ? withoutSkill.slice(atIdx + 1) : '';
-      const segs = repoPart.split('/').filter(Boolean);
-      if (segs.length === 3 && !skillFragment) {
-        return `${segs[0]}/${segs[1]}${refPart ? `@${refPart}` : ''}#${segs[2]}`;
+      const repoPart = atIdx >= 0 ? withoutSkill.slice(0, atIdx) : withoutSkill;
+      const segs = repoPart.split('/');
+      // Preserve the entire @ref (including slashes) for the GitHub parser.
+      // Never discard an empty segment or an extra selector to make an id fit.
+      if (segs.length === 3 && segs.every(Boolean) && hashIdx < 0) {
+        const refSuffix = withoutSkill.slice(repoPart.length);
+        return `${segs[0]}/${segs[1]}${refSuffix}#${segs[2]}`;
       }
-      if (segs.length !== 2) {
+      if (segs.length !== 2 || !segs.every(Boolean)) {
         throw new ParseError({
           message:
-            `Invalid skills.sh id "${registryId}". Expected "<owner>/<repo>" or ` +
-            `"<owner>/<repo>@<ref>".`,
+            `Invalid skills.sh id "${registryId}". Expected owner/repo[@ref][#skill] or ` +
+            'owner/repo/skill[@ref].',
           source: 'skills.sh.resolveInstallRef',
           context: { registryId },
         });

@@ -862,6 +862,9 @@
       "resolveGitHubToken",
       "writeBoundedGzipStream"
     ],
+    "packages/core/src/skills/skill-files.ts": [
+      "replaceSkillDirectory"
+    ],
     "packages/core/src/statusline/index.ts": [
       "DEFAULT_HIDDEN_ITEMS"
     ],

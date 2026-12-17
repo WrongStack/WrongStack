@@ -6,7 +6,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 import { ERROR_CODES, FetchError, WrongStackError } from '@wrongstack/contracts/types/errors';
-import { expectDefined } from '../utils/expect-defined.js';
+import { isValidSkillNameFormat } from './frontmatter.js';
 import { SKILL_LIMITS } from './limits.js';
 
 export interface ParsedRef {
@@ -14,44 +14,63 @@ export interface ParsedRef {
   repo: string;
   ref: string;
   skillName?: string | undefined;
+  /** Unlike #name, a folder URL selects an exact skills/<name> directory. */
+  folderOnly?: true;
 }
 
-/**
- * Parse a skill reference string.
- * Formats: `user/repo` (default ref: main), `user/repo@ref`
- */
+/** Accept owner/repo[@ref][#name] or a GitHub repository or skill folder URL. */
 export function parseSkillRef(input: string): ParsedRef {
-  const [repositoryInput = '', skillName] = input.split('#');
-  if (skillName !== undefined && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(skillName))
+  const trimmed = input.trim();
+  const github = /^https?:\/\/github\.com\//i;
+  const [location = '', selector, extra] = trimmed.replace(github, '').split('#');
+  if (extra !== undefined || (selector !== undefined && !isValidSkillNameFormat(selector)))
     throw new Error('Invalid skill selector');
-  const trimmed = repositoryInput
-    .trim()
-    .replace(/^https?:\/\/github\.com\//, '')
-    .replace(/\.git$/, '');
-  const atIdx = trimmed.indexOf('@');
-  let refPath: string;
-  let ref: string;
-  if (atIdx > 0) {
-    refPath = trimmed.slice(0, atIdx);
-    ref = trimmed.slice(atIdx + 1);
-  } else {
-    refPath = trimmed;
-    ref = 'main';
-  }
-  const parts = refPath.split('/').filter(Boolean);
-  if (parts.length < 2) {
+
+  // Never discard trailing path components. A folder URL with an ambiguous
+  // branch/path boundary must use the explicit @ref#name syntax instead.
+  const at = location.indexOf('@');
+  const repository = at < 0 ? location.replace(/\/$/, '') : location.slice(0, at);
+  const [owner, repoPart, ...tail] = repository.split('/');
+  const repo = repoPart?.replace(/\.git$/, '');
+  const folderOnly = tail.length > 0;
+  const [tree, revision, skills, folder] = tail;
+  const ref = folderOnly ? revision : at < 0 ? 'main' : location.slice(at + 1);
+  if (
+    !owner ||
+    !/^[\w-]+$/.test(owner) ||
+    !repo ||
+    !/^[\w.-]+$/.test(repo) ||
+    repo === '.' ||
+    repo === '..' ||
+    !ref ||
+    ref
+      .split('/')
+      .some((part) => !part || part === '.' || part === '..' || /[\s?%\\]/.test(part)) ||
+    (folderOnly &&
+      (!github.test(trimmed) ||
+        at >= 0 ||
+        selector !== undefined ||
+        tail.length !== 4 ||
+        tree !== 'tree' ||
+        skills !== 'skills' ||
+        !folder ||
+        !isValidSkillNameFormat(folder)))
+  ) {
     throw new WrongStackError({
-      message: `Invalid skill reference "${input}". Expected format: user/repo or user/repo@ref`,
-      code: ERROR_CODES.UNKNOWN,
+      message:
+        'Invalid skill reference. Use owner/repo[@ref][#name] or https://github.com/owner/repo/tree/ref/skills/name',
+      code: ERROR_CODES.VALIDATION_ERROR,
       subsystem: 'general',
       context: { input },
     });
   }
+  const skillName = folderOnly ? folder : selector;
   return {
-    owner: expectDefined(parts[0]),
-    repo: expectDefined(parts[1]),
+    owner,
+    repo,
     ref,
     ...(skillName ? { skillName } : {}),
+    ...(folderOnly ? { folderOnly: true as const } : {}),
   };
 }
 

@@ -1,13 +1,16 @@
+import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { ERROR_CODES, FsError, WrongStackError } from '@wrongstack/contracts/types/errors';
 import type { SkillLoader } from '@wrongstack/contracts/types/skill';
+import { withFileLock } from '../utils/atomic-write.js';
 import { toErrorMessage } from '../utils/error.js';
 import { expectDefined } from '../utils/expect-defined.js';
 import { isValidSkillNameFormat, parseSkillFrontmatter } from './frontmatter.js';
 import { downloadGitHubTarball, parseSkillRef } from './github-fetcher.js';
 import { type InstalledSkillEntry, SkillManifestStore } from './manifest-store.js';
-import { collectSkillFiles, replaceSkillDirectory } from './skill-files.js';
+import { collectSkillFiles, replaceSkillDirectories } from './skill-files.js';
+import { assertSkillDestination, skillContentHash } from './skill-integrity.js';
 
 /**
  * Containment check for an extracted archive entry.
@@ -29,6 +32,11 @@ import type {
   RegistrySkillSummary,
   SkillRegistryAdapter,
 } from './registry/registry-adapter.js';
+import { createSkillsShAdapter } from './registry/skills-sh-adapter.js';
+
+// Explicit registry IDs resolve locally. Do not opt default hosts into network searches.
+const defaultInstallAdapters = [githubDirectAdapter, createSkillsShAdapter()];
+
 export interface SkillInstallerOptions {
   /** Path to the profile manifest file (profiles/<name>/installed-skills.json) */
   manifestPath: string;
@@ -44,9 +52,8 @@ export interface SkillInstallerOptions {
   log?: ((msg: string) => void) | undefined;
   /**
    * Skill registries used to resolve `<adapterId>:<registryId>` refs and to
-   * serve `/skill-search`. Defaults to `[githubDirectAdapter]` (the original
-   * direct `user/repo` install path). Add a skills.sh adapter to enable
-   * searching the marketplace and installing registry hits by id.
+   * serve /skill-search. By default, GitHub and skills.sh install refs are
+   * supported, but marketplace search requires explicit configuration.
    */
   registryAdapters?: SkillRegistryAdapter[] | undefined;
 }
@@ -65,6 +72,11 @@ export interface UpdateResult {
   unchanged: string[];
   errors: Array<{ name: string; error: string }>;
 }
+
+type SkillPackage = { name: string; baseDir: string; files: string[]; folderOnly?: true };
+type UpdateCheck = Omit<UpdateResult, 'updated'> & {
+  available: Array<UpdateResult['updated'][number] & { scope: InstalledSkillEntry['scope'] }>;
+};
 
 export class SkillInstaller {
   private readonly opts: SkillInstallerOptions;
@@ -100,7 +112,6 @@ export class SkillInstaller {
     const resolved = this.resolveRef(refInput);
     const parsed = parseSkillRef(resolved.installRef);
     const scope: 'project' | 'user' = opts?.global ? 'user' : 'project';
-    const targetDir = scope === 'project' ? this.opts.projectSkillsDir : this.opts.globalSkillsDir;
     const source = `github:${parsed.owner}/${parsed.repo}`;
 
     this.opts.log?.(
@@ -113,7 +124,10 @@ export class SkillInstaller {
 
     try {
       // Detect skill structure
-      const detected = await this.detectSkills(tempDir, parsed.skillName);
+      const detected = await this.detectSkills(tempDir, parsed.skillName, parsed.folderOnly);
+      if (parsed.folderOnly && !detected.length) {
+        throw new Error('Expected a matching SKILL.md in skills/' + parsed.skillName);
+      }
       const skills = detected.filter(
         (skill) =>
           (!parsed.skillName || skill.name === parsed.skillName) &&
@@ -130,49 +144,11 @@ export class SkillInstaller {
         });
       }
 
-      const results: InstallResult[] = [];
-
-      for (const skill of skills) {
-        const current = (await this.listInstalled()).find(
-          (entry) => entry.name === skill.name && entry.scope === scope,
-        );
-        if (current) this.opts.log?.(`Overwriting existing skill "${skill.name}" (${scope})...`);
-        const destDir = path.join(targetDir, skill.name);
-        await replaceSkillDirectory(skill.baseDir, destDir, skill.files);
-        const copiedFiles = skill.files;
-
-        // Write manifest entry
-        const entry: InstalledSkillEntry = {
-          name: skill.name,
-          source,
-          ref: parsed.ref,
-          scope,
-          projectHash: scope === 'project' ? this.opts.projectHash : undefined,
-          installedAt: new Date().toISOString(),
-          files: copiedFiles,
-          // When the install came through a registry (e.g. skills.sh), record
-          // which adapter + registry id resolved to this GitHub repo, so the
-          // source is traceable. `source` stays `github:owner/repo` for
-          // backward compat with `/skill-update`.
-          ...(resolved.fromRegistry
-            ? { registryFrom: { adapterId: resolved.adapterId, registryId: resolved.registryId } }
-            : {}),
-        };
-        await this.manifest.addEntry(entry);
-        this.invalidateLoaderCache();
-
-        results.push({
-          name: skill.name,
-          path: destDir,
-          scope,
-          source,
-          ref: parsed.ref,
-          skillCount: 1,
-        });
-      }
-
-      this.invalidateLoaderCache();
-      return results;
+      const registryFrom = resolved.fromRegistry
+        ? { adapterId: resolved.adapterId, registryId: resolved.registryId }
+        : undefined;
+      // Await before releasing the temporary download in finally.
+      return await this.publish(skills, scope, source, parsed.ref, { registryFrom });
     } finally {
       // Clean up temp directory
       await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
@@ -203,7 +179,7 @@ export class SkillInstaller {
       });
     }
 
-    const results: InstallResult[] = [];
+    const skills: SkillPackage[] = [];
     for (const e of entries) {
       if (!(await entryIsDirectory(srcDir, e))) continue;
       const skillMdPath = path.join(srcDir, e.name, 'SKILL.md');
@@ -221,48 +197,134 @@ export class SkillInstaller {
       const destDir = path.join(targetDir, fm.name);
       if (path.resolve(destDir) === path.resolve(srcSkillDir))
         throw new Error('Cannot import a skill onto itself');
-      await replaceSkillDirectory(srcSkillDir, destDir, files, opts?.link);
-      const copiedFiles = files;
-
-      await this.manifest.addEntry({
-        name: fm.name,
-        source: `import:${srcDir}`,
-        ref: '-',
-        scope,
-        projectHash: scope === 'project' ? this.opts.projectHash : undefined,
-        installedAt: new Date().toISOString(),
-        files: copiedFiles,
-      });
-      results.push({
-        name: fm.name,
-        path: destDir,
-        scope,
-        source: `import:${srcDir}`,
-        ref: '-',
-        skillCount: 1,
-      });
+      skills.push({ name: fm.name, baseDir: srcSkillDir, files });
     }
-
-    this.invalidateLoaderCache();
-    return results;
+    return this.publish(skills, scope, 'import:' + path.resolve(srcDir), '-', { link: opts?.link });
   }
 
-  /**
-   * Update installed skills.
-   * - No args: update all
-   * - Name: update that specific skill
-   * - Name + newRef: update to a different ref
-   */
-  async update(
-    nameOrRef?: string | undefined,
-    opts?: { global?: boolean | undefined } | undefined,
-  ): Promise<UpdateResult> {
+  private async publish(
+    skills: readonly SkillPackage[],
+    scope: InstalledSkillEntry['scope'],
+    source: string,
+    ref: string,
+    options: {
+      link?: boolean | undefined;
+      registryFrom?: InstalledSkillEntry['registryFrom'];
+      expected?: InstalledSkillEntry;
+    },
+  ): Promise<InstallResult[]> {
+    if (!skills.length) return [];
+    const root = scope === 'project' ? this.opts.projectSkillsDir : this.opts.globalSkillsDir;
+    const targets = new Set<string>();
+    for (const { name } of skills) {
+      const target = path.join(root, name);
+      if (targets.has(target)) throw new Error('Duplicate skill name: ' + name);
+      targets.add(target);
+    }
+    await fs.mkdir(root, { recursive: true });
+    // Acquire every destination in stable order before the shared manifest lock.
+    const locks = [...targets].sort();
+    const publishLocked = async (index: number): Promise<void> => {
+      const lock = locks[index];
+      if (lock) return withFileLock(lock, () => publishLocked(index + 1));
+      const installed = new Map(
+        (await this.listInstalled()).filter((e) => e.scope === scope).map((e) => [e.name, e]),
+      );
+      const replacements = skills.map((skill) => {
+        const current = installed.get(skill.name);
+        const expected = options.expected;
+        if (
+          expected &&
+          (!current ||
+            current.ref !== expected.ref ||
+            current.folderOnly !== expected.folderOnly ||
+            current.contentHash !== expected.contentHash ||
+            current.source !== expected.source)
+        ) {
+          throw new Error('Local installation changed during update: ' + skill.name);
+        }
+        return {
+          source: skill.baseDir,
+          target: path.join(root, skill.name),
+          files: skill.files,
+          link: options.link,
+          verify: (dir: string) => assertSkillDestination(dir, source, current),
+        };
+      });
+      for (const item of replacements) await item.verify(item.target);
+      for (const { name } of skills) {
+        if (installed.has(name))
+          this.opts.log?.('Overwriting existing skill "' + name + '" (' + scope + ')...');
+      }
+      await replaceSkillDirectories(replacements, (hashes) =>
+        this.manifest.addEntries(
+          skills.map((skill, i) => ({
+            name: skill.name,
+            scope,
+            source,
+            ref,
+            files: skill.files,
+            folderOnly: skill.folderOnly,
+            contentHash: hashes[i],
+            installedAt: new Date().toISOString(),
+            projectHash: scope === 'project' ? this.opts.projectHash : undefined,
+            registryFrom: options.registryFrom ?? installed.get(skill.name)?.registryFrom,
+          })),
+        ),
+      );
+    };
+    await publishLocked(0);
+    this.invalidateLoaderCache();
+    return skills.map(({ name }) => ({
+      name,
+      path: path.join(root, name),
+      scope,
+      source,
+      ref,
+      skillCount: 1,
+    }));
+  }
+
+  /** Compare installed packages against a temporary download. Never publish from this path. */
+  async checkForUpdates(
+    nameOrRef?: string,
+    opts?: { global?: boolean | undefined },
+  ): Promise<UpdateCheck> {
+    const result: UpdateCheck = { available: [], unchanged: [], errors: [] };
+    await this.visitUpdates(nameOrRef, opts?.global, result, async (entry, _skill, ref) => {
+      result.available.push({
+        name: entry.name,
+        scope: entry.scope,
+        oldRef: entry.ref,
+        newRef: ref,
+      });
+    });
+    return result;
+  }
+
+  /** Explicit apply, e.g. /skill-update. Recheck ownership at publication time. */
+  async update(nameOrRef?: string, opts?: { global?: boolean | undefined }): Promise<UpdateResult> {
     const result: UpdateResult = { updated: [], unchanged: [], errors: [] };
+    await this.visitUpdates(nameOrRef, opts?.global, result, async (entry, skill, ref) => {
+      await this.publish([skill], entry.scope, entry.source, ref, { expected: entry });
+      result.updated.push({ name: entry.name, oldRef: entry.ref, newRef: ref });
+    });
+    return result;
+  }
+
+  private async visitUpdates(
+    nameOrRef: string | undefined,
+    global: boolean | undefined,
+    result: Pick<UpdateResult, 'unchanged' | 'errors'>,
+    onChange: (entry: InstalledSkillEntry, skill: SkillPackage, ref: string) => Promise<void>,
+  ): Promise<void> {
     const allEntries = await this.listInstalled();
-    const targetScope = opts?.global !== undefined ? (opts.global ? 'user' : 'project') : undefined;
-    const scopedEntries = targetScope
-      ? allEntries.filter((e) => e.scope === targetScope)
-      : allEntries;
+    const scopedEntries =
+      global === undefined
+        ? allEntries
+        : allEntries.filter((e) => e.scope === (global ? 'user' : 'project'));
+    let newRef: string | undefined;
+    let folderOnly = false;
 
     let targets: InstalledSkillEntry[];
     if (nameOrRef) {
@@ -275,6 +337,8 @@ export class SkillInstaller {
         try {
           const resolved = this.resolveRef(nameOrRef);
           const parsed = parseSkillRef(resolved.installRef);
+          newRef = parsed.ref;
+          folderOnly = parsed.folderOnly === true;
           const source = `github:${parsed.owner}/${parsed.repo}`;
           targets = scopedEntries.filter(
             (e) => e.source === source && (!parsed.skillName || e.name === parsed.skillName),
@@ -284,85 +348,75 @@ export class SkillInstaller {
               name: nameOrRef,
               error: `No installed skills found matching "${nameOrRef}"`,
             });
-            return result;
+            return;
           }
         } catch {
           result.errors.push({
             name: nameOrRef,
             error: `Invalid reference: ${nameOrRef}`,
           });
-          return result;
+          return;
         }
       }
     } else {
       targets = scopedEntries;
     }
 
-    // Group by scope and source to avoid downloading the same repo multiple times
-    const bySource = new Map<string, InstalledSkillEntry[]>();
+    // Each group shares one download. Only selected, already installed names
+    // participate, even when upstream has added or removed siblings.
+    const groups = new Map<string, InstalledSkillEntry[]>();
     for (const entry of targets) {
-      const key = `${entry.scope}:${entry.source}@${entry.ref}`;
-      if (!bySource.has(key)) bySource.set(key, []);
-      bySource.get(key)?.push(entry);
-    }
-
-    for (const [, entries] of bySource) {
-      const first = expectDefined(entries[0]);
-      const scope = first.scope;
-      const isGlobal = scope === 'user';
-      if (!first.source.startsWith('github:')) {
-        result.unchanged.push(...entries.map((entry) => entry.name));
+      if (!entry.source.startsWith('github:')) {
+        result.unchanged.push(entry.name);
         continue;
       }
-
+      const key = JSON.stringify([entry.source, newRef ?? entry.ref]);
+      const group = groups.get(key) ?? [];
+      group.push(entry);
+      groups.set(key, group);
+    }
+    for (const entries of groups.values()) {
+      const first = expectDefined(entries[0]);
+      const ref = newRef ?? first.ref;
+      let tempDir: string | undefined;
       try {
-        // Parse the original source to get the ref
-        const sourceRepo = first.source.replace('github:', '');
-        let refToInstall = first.ref;
-
-        // If nameOrRef looks like a new ref, use it
-        let parsedRefSkillName: string | undefined;
-        if (nameOrRef && !allEntries.find((e) => e.name === nameOrRef)) {
+        const parsed = parseSkillRef(first.source.slice('github:'.length) + '@' + ref);
+        ({ tempDir } = await downloadGitHubTarball(parsed));
+        // A shared download may contain both name selections and exact folder links.
+        const byName = entries.filter((entry) => !folderOnly && !entry.folderOnly);
+        const skills = byName.length
+          ? await this.detectSkills(tempDir, byName.length === 1 ? byName[0]?.name : undefined)
+          : [];
+        for (const entry of entries) {
           try {
-            const resolved = this.resolveRef(nameOrRef);
-            const parsed = parseSkillRef(resolved.installRef);
-            refToInstall = parsed.ref;
-            parsedRefSkillName = parsed.skillName;
-          } catch {
-            // keep original ref
+            const skill =
+              folderOnly || entry.folderOnly
+                ? (await this.detectSkills(tempDir, entry.name, true))[0]
+                : skills.find((item) => item.name === entry.name);
+            if (!skill) throw new Error('Skill not found upstream: ' + entry.name);
+            const root =
+              entry.scope === 'project' ? this.opts.projectSkillsDir : this.opts.globalSkillsDir;
+            await assertSkillDestination(path.join(root, skill.name), entry.source, entry);
+            if (
+              ref === entry.ref &&
+              skill.folderOnly === entry.folderOnly &&
+              (await skillContentHash(skill.baseDir, skill.files)) === entry.contentHash
+            ) {
+              result.unchanged.push(entry.name);
+            } else {
+              await onChange(entry, skill, ref);
+            }
+          } catch (error) {
+            result.errors.push({ name: entry.name, error: toErrorMessage(error) });
           }
         }
-
-        this.opts.log?.(`Updating ${first.source}@${refToInstall}...`);
-        const selectedName =
-          nameOrRef && entries.some((entry) => entry.name === nameOrRef)
-            ? nameOrRef
-            : parsedRefSkillName && entries.some((entry) => entry.name === parsedRefSkillName)
-              ? parsedRefSkillName
-              : undefined;
-        const results = await this.install(
-          `${sourceRepo}@${refToInstall}${selectedName ? `#${selectedName}` : ''}`,
-          // Only the skills installed from this source: a repo reinstall without
-          // a selector would add every sibling the user never chose.
-          { global: isGlobal, only: entries.map((entry) => entry.name) },
-        );
-
-        for (const r of results) {
-          result.updated.push({
-            name: r.name,
-            oldRef: first.ref,
-            newRef: refToInstall,
-          });
-        }
-      } catch (err) {
-        const msg = toErrorMessage(err);
-        for (const entry of entries) {
-          result.errors.push({ name: entry.name, error: msg });
-        }
+      } catch (error) {
+        for (const entry of entries)
+          result.errors.push({ name: entry.name, error: toErrorMessage(error) });
+      } finally {
+        if (tempDir) await fs.rm(tempDir, { recursive: true, force: true });
       }
     }
-
-    return result;
   }
 
   /**
@@ -370,29 +424,59 @@ export class SkillInstaller {
    */
   async uninstall(name: string, opts?: { global?: boolean | undefined }): Promise<void> {
     const scope: 'project' | 'user' = opts?.global ? 'user' : 'project';
-    this.manifest.invalidateCache();
-    const entries = await this.manifest.findByName(name);
-    const entry = entries.find((e) => e.scope === scope && this.belongsToCurrentProject(e));
+    const skillDir = this.uninstallTarget(name, scope);
+    // Use the same lock order as publish: destination, then manifest. Re-read
+    // ownership inside the lock, not while another process is swapping files.
+    await withFileLock(skillDir, async () => {
+      const entry = (await this.listInstalled()).find((e) => e.name === name && e.scope === scope);
+      if (!entry) {
+        throw new WrongStackError({
+          message: `Skill "${name}" is not installed${scope === 'user' ? ' (global)' : ''}.`,
+          code: ERROR_CODES.VALIDATION_ERROR,
+          subsystem: 'general',
+          context: { skillName: name, scope },
+        });
+      }
 
-    if (!entry) {
-      throw new WrongStackError({
-        message: `Skill "${name}" is not installed${scope === 'user' ? ' (global)' : ''}.`,
-        code: ERROR_CODES.VALIDATION_ERROR,
-        subsystem: 'general',
-        context: { skillName: name, scope },
-      });
-    }
-
-    // Remove files
-    await this.removeSkillFiles(name, scope);
-
-    // Remove from manifest
-    await this.manifest.removeEntry(
-      name,
-      scope,
-      scope === 'project' ? this.opts.projectHash : undefined,
-    );
-    this.invalidateLoaderCache();
+      // A same-volume rename preserves local additions and links for rollback.
+      // A missing directory still permits removing a stale manifest record.
+      const backup = path.join(path.dirname(skillDir), '.skill-remove-' + randomUUID());
+      let moved = false;
+      try {
+        await fs.rename(skillDir, backup);
+        moved = true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+      try {
+        const removed = await this.manifest.removeEntry(name, scope, entry.projectHash);
+        if (!removed) throw new Error('Installation changed during uninstall: ' + name);
+      } catch (error) {
+        if (moved) {
+          try {
+            await fs.rename(backup, skillDir);
+          } catch (restoreError) {
+            this.invalidateLoaderCache();
+            throw new AggregateError(
+              [error, restoreError],
+              `Could not restore skill "${name}". Recover the original files from ${backup}.`,
+            );
+          }
+        }
+        throw error;
+      }
+      this.invalidateLoaderCache();
+      // The removal is committed. A locked leftover is not a failed uninstall.
+      if (moved) {
+        try {
+          await fs.rm(backup, { recursive: true, force: true });
+        } catch (error) {
+          const warning = `Uninstalled "${name}", but could not clean up ${backup}: ${toErrorMessage(error)}`;
+          if (this.opts.log) this.opts.log(warning);
+          else process.emitWarning(warning);
+        }
+      }
+    });
   }
 
   /**
@@ -444,8 +528,9 @@ export class SkillInstaller {
   private async detectSkills(
     baseDir: string,
     selectedName?: string,
-  ): Promise<Array<{ name: string; baseDir: string; files: string[] }>> {
-    const results: Array<{ name: string; baseDir: string; files: string[] }> = [];
+    folderOnly = false,
+  ): Promise<SkillPackage[]> {
+    const results: SkillPackage[] = [];
 
     const readSkill = async (dir: string): Promise<void> => {
       const content = await fs.readFile(path.join(dir, 'SKILL.md'), 'utf8').catch((error) => {
@@ -456,9 +541,14 @@ export class SkillInstaller {
       const fm = parseSkillFrontmatter(content);
       if (!fm.name || !fm.description || !isValidSkillNameFormat(fm.name)) return;
       if (selectedName && fm.name !== selectedName) return;
-      results.push({ name: fm.name, baseDir: dir, files: await collectFiles(dir, dir) });
+      results.push({
+        name: fm.name,
+        baseDir: dir,
+        files: await collectFiles(dir, dir),
+        ...(folderOnly ? { folderOnly: true as const } : {}),
+      });
     };
-    await readSkill(baseDir);
+    if (!folderOnly) await readSkill(baseDir);
     if (results.length) return results;
     const skillsDir = path.join(baseDir, 'skills');
     const entries = await fs.readdir(skillsDir, { withFileTypes: true }).catch((error) => {
@@ -466,32 +556,19 @@ export class SkillInstaller {
       throw error;
     });
     for (const entry of entries)
-      if (entry.isDirectory()) await readSkill(path.join(skillsDir, entry.name));
+      if (entry.isDirectory() && (!folderOnly || entry.name === selectedName))
+        await readSkill(path.join(skillsDir, entry.name));
 
     return results;
   }
 
-  /**
-   * Remove all files for an installed skill.
-   */
-  /**
-   * Delete an installed skill's directory.
-   *
-   * The containment check is not ceremonial: this is a `recursive: true,
-   * force: true` delete whose target is built from a skill NAME taken from
-   * manifest frontmatter. `path.join` normalises `..`, so a crafted name
-   * escapes `targetDir` and takes the recursive delete with it. This file
-   * already had `isInside` and applied it on the copy path but not here.
-   *
-   * The strict-subdirectory requirement matters separately: `isInside` allows
-   * equality by design, and an empty or `.` name resolves `skillDir` to
-   * `targetDir` itself — deleting every installed skill (WS-097).
-   */
-  private async removeSkillFiles(name: string, scope: 'project' | 'user'): Promise<void> {
-    const targetDir = scope === 'project' ? this.opts.projectSkillsDir : this.opts.globalSkillsDir;
-    const root = path.resolve(targetDir);
-    const skillDir = path.resolve(path.join(targetDir, name));
-    if (skillDir === root || !isInside(skillDir, root)) {
+  /** Validate the destination before taking a lock or moving any files (WS-097). */
+  private uninstallTarget(name: string, scope: 'project' | 'user'): string {
+    const root = path.resolve(
+      scope === 'project' ? this.opts.projectSkillsDir : this.opts.globalSkillsDir,
+    );
+    const skillDir = path.resolve(root, name);
+    if (!isValidSkillNameFormat(name) || skillDir === root || !isInside(skillDir, root)) {
       throw new FsError({
         message: `Refusing to delete skill files outside the skills directory: ${name}`,
         code: ERROR_CODES.FS_DELETE_FAILED,
@@ -499,7 +576,7 @@ export class SkillInstaller {
         context: { reason: 'path_traversal', skillName: name, scope },
       });
     }
-    await fs.rm(skillDir, { recursive: true, force: true });
+    return skillDir;
   }
 
   /**
@@ -533,7 +610,9 @@ export class SkillInstaller {
     // misread as registry refs.
     if (colonIdx > 0) {
       const maybeAdapterId = trimmed.slice(0, colonIdx);
-      const adapter = this.adapters.find((a) => a.id === maybeAdapterId);
+      const adapters =
+        this.opts.registryAdapters === undefined ? defaultInstallAdapters : this.adapters;
+      const adapter = adapters.find((a) => a.id === maybeAdapterId);
       if (adapter) {
         const registryId = trimmed.slice(colonIdx + 1);
         const installRef = adapter.resolveInstallRef(registryId);

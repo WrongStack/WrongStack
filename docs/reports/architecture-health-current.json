@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T08:52:01.456Z",
+  "generatedAt": "2026-12-17T08:53:50.795Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7022,
-    "testFiles": 7030,
-    "sourceLines": 1454348,
+    "sourceFiles": 7023,
+    "testFiles": 7032,
+    "sourceLines": 1454595,
     "workspaceEdges": 274,
-    "moduleEdges": 20819,
+    "moduleEdges": 20825,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1136
+    "testOnlyExports": 1137
   },
   "errors": [],
   "packageCycles": [],
@@ -403,8 +403,8 @@
     {
       "name": "@wrongstack/core",
       "dir": "packages/core",
-      "sourceFiles": 669,
-      "testFiles": 888,
+      "sourceFiles": 670,
+      "testFiles": 890,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 888
+          "testFiles": 890
         }
       ]
     },
@@ -16396,6 +16396,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/skills/skill-batch.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/skills/skill-files-dir-hardening.test.ts",
         "projects": [
           "root-node"
@@ -16481,6 +16487,12 @@
       },
       {
         "file": "packages/core/tests/skills/skill-text-unicode.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/skills/skill-update-safety.test.ts",
         "projects": [
           "root-node"
         ]
@@ -47412,6 +47424,10 @@
     {
       "file": "packages/core/src/skills/github-fetcher.ts",
       "name": "writeBoundedGzipStream"
+    },
+    {
+      "file": "packages/core/src/skills/skill-files.ts",
+      "name": "replaceSkillDirectory"
     },
     {
       "file": "packages/core/src/statusline/index.ts",
