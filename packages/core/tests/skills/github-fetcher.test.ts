@@ -59,6 +59,29 @@ describe('parseSkillRef', () => {
     expect(() => parseSkillRef('')).toThrow(/Invalid/);
   });
 
+  it('preserves branch slashes in explicit ref syntax and the selected name', () => {
+    expect(parseSkillRef('user/repo@release/v2#first')).toEqual({
+      owner: 'user',
+      repo: 'repo',
+      ref: 'release/v2',
+      skillName: 'first',
+    });
+  });
+
+  it.each([
+    'user/repo/extra',
+    'https://github.com/user/repo/tree/v2/skills',
+    'https://github.com/user/repo/tree/v2/skills/first/assets',
+    'https://github.com/user/repo/tree/v2/skills/first#second',
+    'https://github.com/user/repo/tree/release/v2/skills/first',
+    'https://github.com/user/repo/blob/v2/skills/first/SKILL.md',
+    'https://github.com/user/repo//skills/first',
+    'https://example.org/user/repo',
+    'user/repo#first#second',
+  ])('does not silently widen unsupported references: %s', (input) => {
+    expect(() => parseSkillRef(input)).toThrow(/Invalid skill/);
+  });
+
   it('handles SHA-style refs', () => {
     const ref = 'a1b2c3d4e5f6';
     expect(parseSkillRef(`u/r@${ref}`)).toEqual({ owner: 'u', repo: 'r', ref });

@@ -8,6 +8,8 @@ export interface InstalledSkillEntry {
   source: string;
   /** Git ref that was installed (branch, tag, commit) */
   ref: string;
+  /** A GitHub folder selection must never fall back to a same-named root skill. */
+  folderOnly?: true | undefined;
   /** Installation scope */
   scope: 'project' | 'user';
   /** Project hash — only set when scope=project */
@@ -16,6 +18,8 @@ export interface InstalledSkillEntry {
   installedAt: string;
   /** List of files that were installed (relative to skill dir) */
   files: string[];
+  /** SHA-256 of installed paths and file contents. Absent for legacy or linked skills. */
+  contentHash?: string | undefined;
   /**
    * When the install was resolved through a registry (e.g. `skills.sh`), the
    * adapter id + registry id that mapped to the GitHub `source`. Absent for
@@ -80,21 +84,24 @@ export class SkillManifestStore {
   }
 
   async addEntry(entry: InstalledSkillEntry): Promise<void> {
-    // Locked across processes: the CLI and the standalone WebUI install into
-    // the same manifest, and an unlocked read-modify-write drops an entry.
+    await this.addEntries([entry]);
+  }
+
+  /** Merge a complete install under one lock, preserving other projects and scopes. */
+  async addEntries(entries: readonly InstalledSkillEntry[]): Promise<void> {
+    if (!entries.length) return;
+    const key = (entry: InstalledSkillEntry) =>
+      JSON.stringify([
+        entry.name,
+        entry.scope,
+        entry.scope === 'project' ? entry.projectHash : undefined,
+      ]);
+    const replacements = new Map(entries.map((entry) => [key(entry), entry]));
     return withFileLock(this.manifestPath, async () => {
       this.invalidateCache();
       const data = await this.readForUpdate();
-      // Remove existing entry with the same name + scope
-      data.skills = data.skills.filter(
-        (s) =>
-          !(
-            s.name === entry.name &&
-            s.scope === entry.scope &&
-            (s.scope === 'user' || s.projectHash === entry.projectHash)
-          ),
-      );
-      data.skills.push(entry);
+      data.skills = data.skills.filter((s) => !replacements.has(key(s)));
+      data.skills.push(...replacements.values());
       await this.write(data);
     });
   }

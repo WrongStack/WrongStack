@@ -2,7 +2,7 @@
 name: backup-recovery
 description: "Backups and restore drills for PostgreSQL, MySQL, SQLite, volumes and buckets: pg_dump, WAL/PITR, restic, snapshots, RPO/RTO. Use when setting up or auditing backup jobs, proving a restore, planning point-in-time recovery or recovering deleted data into an isolated target. Not for schema changes (use database-migrations) or live outage triage (use incident-response)."
 trigger: "Use when a request asks whether data can be restored: backup scripts, cron dumps, WAL archiving, snapshot policy, restore drills or lost-row recovery."
-version: 1.1.1
+version: 1.1.2
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -21,7 +21,7 @@ metadata:
 ## Overview
 
 A backup is only a claim until it has been restored into an isolated target, timed and checked; exit codes, file sizes and green dashboards prove nothing.
-Use the data engine/platform current supported backup and restore format. Checked PostgreSQL stable target: 18.6; verify tool/server compatibility and recovery semantics before database operations.
+Use the data engine/platform current supported backup and restore format. [PostgreSQL stable target](https://www.postgresql.org/support/versioning/) checked 2026-12-17: 19.0; verify tool/server compatibility and recovery semantics before database operations.
 A recovery needs the whole set: data, roles and grants, encryption keys, configuration, and the object blobs that rows point to.
 
 ## Rules
@@ -101,7 +101,7 @@ A recovery needs the whole set: data, roles and grants, encryption keys, configu
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [PostgreSQL backup](https://www.postgresql.org/docs/current/backup.html), [PostgreSQL versioning](https://www.postgresql.org/support/versioning/).
 
 ## Skills in scope

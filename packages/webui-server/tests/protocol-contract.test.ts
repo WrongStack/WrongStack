@@ -64,7 +64,9 @@ describe('surface protocol contract', () => {
     //      loom.bundle.export|preview|import, loom.trust.review|approve, loom.triggers.get,
     //      loom.trigger.arm|disarm, loom.serve.start|stop, loom.run.skip (Loom editor and library).
     // +3: loom.chat.list|start|approve (a conversation's own Loom runs, answerable from chat).
-    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(362);
+    // +1: skills.checkUpdates (read-only check separate from skills.update).
+    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(363);
+    expect(CLIENT_MESSAGE_TYPES).toContain('skills.checkUpdates');
     expect(CLIENT_MESSAGE_TYPES).toEqual(
       expect.arrayContaining(['agent_watch.list', 'agent_watch.stop']),
     );

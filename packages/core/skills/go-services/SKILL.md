@@ -2,7 +2,7 @@
 name: go-services
 description: "Go services, workers and CLIs: net/http ServeMux, context cancellation, goroutines, errgroup, database/sql, slog and go.mod toolchains. Use when adding or fixing Go handlers, workers, shutdown or data access, chasing races or goroutine leaks, or bumping the go directive or toolchain. Not for HTTP contract design (use api-design) or container image builds (use docker-deploy)."
 trigger: "Use when a change touches go.mod, Go handlers or middleware, goroutine and channel lifecycles, database/sql access or a Go toolchain upgrade."
-version: 1.1.1
+version: 1.1.2
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -22,7 +22,7 @@ paths: ["*.go", "go.mod"]
 ## Overview
 
 Go services fail at lifetimes, not syntax: goroutines nobody waits for, contexts that never cancel, servers with zero timeouts, and races only `-race` can see.
-Checked stable Go target: 1.27.3 on 2026-10-23. Inspect go.mod/toolchain, dependencies and actual compiler before using release-specific APIs.
+Checked stable Go target: 1.27.5 on 2026-12-17. Inspect go.mod/toolchain, dependencies and actual compiler before using release-specific APIs.
 Semantics follow the module's `go` directive, not the installed compiler: per-iteration loop variables (1.22), synchronous timer channels (1.23) and container-aware GOMAXPROCS (1.25) apply only when go.mod declares that version or later.
 
 ## Rules
@@ -103,7 +103,7 @@ Prefer the project's Makefile, Taskfile or CI workflow. Common defaults:
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [Go releases](https://go.dev/dl/?mode=json), [Go documentation](https://go.dev/doc/), [Go release notes](https://go.dev/doc/devel/release).
 
 ## Skills in scope

@@ -1,7 +1,7 @@
 ---
 name: motion-design
 description: "Web UI animation with Motion (motion/react), GSAP, CSS transitions, View Transitions and scroll effects: gestures, layout, exits. Use when adding or fixing hover and press feedback, modal or page transitions, layout animations, scroll reveals, animation jank or reduced-motion issues in a live web app. Not for exported videos (use motion-canvas-video) or rendered 3D scenes (use threejs-3d)."
-version: 1.3.1
+version: 1.3.2
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -20,7 +20,8 @@ metadata:
 ## Overview
 
 Good UI motion explains a state change in a few hundred milliseconds, runs on the compositor, can be interrupted at any frame, and steps aside when the user asks for reduced motion.
-Latest stable targets checked 2026-11-02: Motion 14.9.0, GSAP 3.15.0 and Tailwind CSS 4.3.3. For new React animation work, Motion imports from motion/react. Inspect existing package APIs and migration notes before upgrading; renaming framer-motion alone is not a validated migration.
+Latest stable targets checked 2026-12-17: Motion 15.0.3, GSAP 3.15.1 and Tailwind CSS 4.3.5. For new React animation work, Motion imports from motion/react. Inspect existing package APIs and migration notes before upgrading; renaming framer-motion alone is not a validated migration.
+For [Motion 15](https://github.com/motiondivision/motion/blob/main/CHANGELOG.md), test SVG styles and path spacing rather than inspecting attributes alone. When closing a dialog, return focus to the opener or a logical fallback before the exiting subtree becomes inert. Verify focus at the start of the exit, not just after the animation.
 
 ## Rules
 

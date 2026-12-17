@@ -93,6 +93,7 @@ export const CLIENT_EXTENSION_MESSAGE_TYPES = [
   'prompts.recent',
   'prompts.search',
   'prompts.used',
+  'skills.checkUpdates',
   'skills.content',
   'skills.create',
   'skills.edit',

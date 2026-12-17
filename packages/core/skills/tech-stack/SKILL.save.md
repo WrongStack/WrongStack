@@ -1,6 +1,6 @@
 # Tech Stack Validator (Compact)
 
-<!-- source-version: 1.5.5 -->
+<!-- source-version: 1.5.7 -->
 
 ## Selection card
 - Task: Verify latest stable versions and migration constraints. / TR: Son kararlı sürüm ve geçiş kısıtını doğrula.
@@ -12,7 +12,7 @@
 Use the latest stable release for new recommendations and requested upgrades.
 Verify it live; neither an old repository pin nor a remembered version defines
 the target. The [version snapshot](references/current-versions.md) records what
-was checked on 2026-10-23, not a permanent claim of latest.
+was checked on 2026-12-17, not a permanent claim of latest.
 
 ## Rules
 

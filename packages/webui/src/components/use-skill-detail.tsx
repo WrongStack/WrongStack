@@ -1,13 +1,15 @@
 import { toErrorMessage } from '@wrongstack/core/utils/error';
+import { skillOriginTool, skillProvenance } from '@wrongstack/project-surfaces/skill-provenance';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useScrollPosition } from '@/hooks/useScrollPosition';
 import { useWebSocket } from '@/hooks/useWebSocket';
-import { i18n, useAppTranslation } from '@/i18n';
+import { i18n } from '@/i18n';
+import { safeId } from '@/lib/utils';
 import { showPanel } from '@/lib/view-navigation';
 import { useUIStore } from '@/stores/ui-store';
+import type { WSSkillContent, WSSkillsEdited, WSSkillsUpdated } from '@/types';
 
 export function useSkillDetail({ className }: { className?: string }) {
-  const { t } = useAppTranslation();
   const { client } = useWebSocket();
   const skillsState = useUIStore((s) => s.skillsState);
   const setSkillsState = useUIStore((s) => s.setSkillsState);
@@ -16,7 +18,19 @@ export function useSkillDetail({ className }: { className?: string }) {
   const navHistory = skillsState.navHistory;
   const historyIndex = skillsState.historyIndex;
 
-  const [skillContent, setSkillContent] = useState<SkillContent | null>(null);
+  const name = selectedSkill?.name;
+  const source = selectedSkill?.source;
+  const path = selectedSkill?.path;
+  const writable = source === 'project' || source === 'user';
+  const provenance = skillProvenance(selectedSkill?.sourceUrl);
+  const canUpdate = writable && provenance.canUpdate;
+  const canUninstall = writable && provenance.canUninstall;
+  const { repository } = provenance;
+  const [loaded, setSkillContent] = useState<SkillContent | null>(null);
+  const skillContent =
+    loaded && loaded.name === name && loaded.source === source && (!path || loaded.path === path)
+      ? loaded
+      : null;
   const [contentLoading, setContentLoading] = useState(false);
   const [contentError, setContentError] = useState<string | null>(null);
 
@@ -36,13 +50,30 @@ export function useSkillDetail({ className }: { className?: string }) {
   // Draft state
   const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
   const [draftRestored, setDraftRestored] = useState(false);
-  const lastSavedDraftRef = useRef<string>('');
+  // Legacy name-only drafts have no verifiable owner. Leave them untouched.
+  const draftKey = skillContent?.path
+    ? 'skills_draft_v2:' +
+      JSON.stringify([skillContent.source, skillContent.path, skillContent.name])
+    : null;
+  const editBase = useRef('');
+  const lastSavedDraftRef = useRef('');
+  const clearDraft = useCallback(() => {
+    setDraftRestored(false);
+    setDraftSavedAt(null);
+    if (!draftKey) return;
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {
+      // Storage can be disabled. Never block saving or canceling the editor.
+    }
+  }, [draftKey]);
 
   // Update check state
   const [checkingForUpdates, setCheckingForUpdates] = useState(false);
   // Fail-safe timer for the update-check round-trip (cleared on reply/unmount).
   const updateCheckTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [updateResult, setUpdateResult] = useState<{
+    available?: WSSkillsUpdated['payload']['available'];
     updated: Array<{ name: string; oldRef: string; newRef: string }>;
     unchanged: string[];
     errors: Array<{ name: string; error: string }>;
@@ -54,21 +85,10 @@ export function useSkillDetail({ className }: { className?: string }) {
   // Uninstall state
   const [uninstallConfirmSkill, setUninstallConfirmSkill] = useState<typeof selectedSkill>(null);
   const [uninstalling, setUninstalling] = useState(false);
+  const cancelUninstall = useRef<(() => void) | null>(null);
 
   // Skills list (for finding related skills)
-  const [skills, setSkills] = useState<
-    Array<{
-      name: string;
-      description: string;
-      version: string;
-      source: string;
-      sourceUrl: string;
-      ref: string;
-      path: string;
-      trigger: string;
-      scope: string[];
-    }>
-  >([]);
+  const [skills, setSkills] = useState<import('@/types').WSSkillsList['payload']['skills']>([]);
   const skillsStateRef = useRef(skillsState);
   skillsStateRef.current = skillsState;
 
@@ -107,84 +127,92 @@ export function useSkillDetail({ className }: { className?: string }) {
     return () => clearTimeout(t);
   }, [draftSavedAt]);
 
-  // Auto-save draft to localStorage every 5 seconds while editing
+  // Keep the original read alongside the draft. Reopening must not silently
+  // rebase the edit onto a newer document and bypass the server's conflict check.
   useEffect(() => {
-    if (!editMode || !selectedSkill) return;
-    const interval = setInterval(() => {
-      if (editContent && editContent !== lastSavedDraftRef.current) {
+    if (!editMode || !draftKey || editContent === lastSavedDraftRef.current) return;
+    const timer = setTimeout(() => {
+      const savedAt = Date.now();
+      try {
+        if (editContent === editBase.current) localStorage.removeItem(draftKey);
+        else
+          localStorage.setItem(
+            draftKey,
+            JSON.stringify({ content: editContent, expectedBody: editBase.current, savedAt }),
+          );
         lastSavedDraftRef.current = editContent;
-        localStorage.setItem(
-          `skills_draft_${selectedSkill.name}`,
-          JSON.stringify({ content: editContent, savedAt: Date.now() }),
-        );
-        setDraftSavedAt(Date.now());
+        setDraftSavedAt(savedAt);
+      } catch {
+        // Quota or access failure: keep the in-memory edit without claiming a save.
+        setDraftSavedAt(null);
       }
     }, 5000);
-    return () => clearInterval(interval);
-  }, [editMode, editContent, selectedSkill]);
+    return () => clearTimeout(timer);
+  }, [editMode, editContent, draftKey]);
 
-  // Restore draft from localStorage
+  // A retry or a return to the same skill must not accept an earlier reply.
+  const [readRevision, setReadRevision] = useState(0);
+  const reloadContent = useCallback(() => setReadRevision((n) => n + 1), []);
+  const cancelSave = useRef<(() => void) | null>(null);
+  const updateId = useRef<string | null>(null);
   useEffect(() => {
-    if (!selectedSkill || !editMode) return;
-    const raw = localStorage.getItem(`skills_draft_${selectedSkill.name}`);
-    if (raw) {
-      try {
-        const { content } = JSON.parse(raw) as { content: string; savedAt: number };
-        if (content && content !== editContent && content !== lastSavedDraftRef.current) {
-          setEditContent(content);
-          lastSavedDraftRef.current = content;
-          setDraftRestored(true);
-        }
-      } catch {
-        // ignore malformed draft
-      }
-    }
-  }, [selectedSkill?.name, editMode]);
-
-  // Fetch skill content when selected skill changes
-  useEffect(() => {
-    if (!client || !selectedSkill) return;
-    setContentLoading(true);
     setSkillContent(null);
     setContentError(null);
-
-    // Timeout after 10 seconds
+    if (!client || !name || !source) {
+      setContentLoading(false);
+      return;
+    }
+    setContentLoading(true);
+    const requestId = safeId();
+    let pending = true;
     const timeoutId = setTimeout(() => {
+      dispose();
       setContentLoading(false);
       setContentError(i18n.t('activity:skillDetail.timeoutError'));
-    }, 10000);
-
-    const handleSkillsContent = (msg: unknown) => {
+    }, 10_000);
+    function dispose() {
+      if (!pending) return;
+      pending = false;
       clearTimeout(timeoutId);
-      const m = msg as {
-        payload: {
-          name: string;
-          body: string;
-          path: string;
-          source: string;
-          relatedFiles: string[];
-          references: string[];
-          error?: string;
-        };
-      };
-      if (m.payload.error) {
-        setContentError(m.payload.error);
-      } else if (m.payload.name) {
-        setSkillContent(m.payload);
-      }
+      client?.off('skills.content', onContent);
+    }
+    function onContent(msg: unknown) {
+      const { payload } = msg as WSSkillContent;
+      if (!pending || payload.requestId !== requestId) return;
+      if (!payload.error && (payload.name !== name || payload.source !== source)) return;
+      dispose();
       setContentLoading(false);
-    };
+      if (payload.error) setContentError(payload.error);
+      else if (path && payload.path !== path)
+        setContentError(i18n.t('activity:skillDetail.loadFailed'));
+      else setSkillContent(payload);
+    }
+    client.on('skills.content', onContent);
+    try {
+      if (
+        client.send({
+          type: 'skills.content',
+          payload: { name, source, ...(path ? { path } : {}), requestId },
+        }) === false
+      ) {
+        dispose();
+        setContentLoading(false);
+        setContentError(i18n.t('activity:skillDetail.loadFailed'));
+      }
+    } catch (error) {
+      dispose();
+      setContentLoading(false);
+      setContentError(toErrorMessage(error));
+    }
+    return dispose;
+  }, [client, name, source, path, readRevision]);
 
+  useEffect(() => {
+    if (!client || !name) return;
     const handleSkillsUpdated = (msg: unknown) => {
-      const m = msg as {
-        payload: {
-          success: boolean;
-          error: string | null;
-          updated?: Array<{ name: string; oldRef: string; newRef: string }>;
-          unchanged?: string[];
-          errors?: Array<{ name: string; error: string }>;
-        };
-      };
+      const m = msg as WSSkillsUpdated;
+      if (!updateId.current || m.payload.requestId !== updateId.current) return;
+      updateId.current = null;
       // The reply settles the round-trip: cancel the fail-safe so a late
       // timeout cannot overwrite the real result.
       if (updateCheckTimeoutRef.current !== null) {
@@ -192,23 +220,17 @@ export function useSkillDetail({ className }: { className?: string }) {
         updateCheckTimeoutRef.current = null;
       }
       setCheckingForUpdates(false);
-      const currentState = skillsStateRef.current;
       if (m.payload.success) {
-        const newKnownRefs = { ...currentState.knownRefs };
-        for (const u of m.payload.updated ?? []) {
-          newKnownRefs[u.name] = u.newRef;
-        }
-        setSkillsState({
-          ...currentState,
-          knownRefs: newKnownRefs,
-          updateAvailableCount: 0,
-        });
         setUpdateResult({
+          available: m.payload.available,
           updated: m.payload.updated ?? [],
           unchanged: m.payload.unchanged ?? [],
           errors: m.payload.errors ?? [],
         });
-        client.send({ type: 'skills.list' }, { echoToChat: false });
+        if (m.payload.updated?.some((entry) => entry.name === name)) {
+          reloadContent();
+          client.send({ type: 'skills.list' }, { echoToChat: false });
+        }
       } else {
         setUpdateResult({
           updated: [],
@@ -225,16 +247,13 @@ export function useSkillDetail({ className }: { className?: string }) {
       if (m.payload.skills) setSkills(m.payload.skills);
     };
 
-    client.on('skills.content', handleSkillsContent as (msg: unknown) => void);
     client.on('skills.updated', handleSkillsUpdated as (msg: unknown) => void);
     client.on('skills.list', handleSkillsList as (msg: unknown) => void);
-    client.send({
-      type: 'skills.content',
-      payload: { name: selectedSkill.name, source: selectedSkill.source },
-    });
-
     return () => {
-      clearTimeout(timeoutId);
+      cancelSave.current?.();
+      cancelUninstall.current?.();
+      setUninstalling(false);
+      updateId.current = null;
       // A pending update check belongs to THIS skill's view: cancel its
       // fail-safe and drop the spinner so navigating away mid-check cannot
       // strand it (and unmount never leaves a live timer behind).
@@ -243,21 +262,20 @@ export function useSkillDetail({ className }: { className?: string }) {
         updateCheckTimeoutRef.current = null;
       }
       setCheckingForUpdates(false);
-      client.off('skills.content', handleSkillsContent as (msg: unknown) => void);
       client.off('skills.updated', handleSkillsUpdated as (msg: unknown) => void);
       client.off('skills.list', handleSkillsList as (msg: unknown) => void);
     };
-  }, [client, selectedSkill?.name, selectedSkill?.source]);
+  }, [client, name, source, path, reloadContent]);
 
-  // Reset edit mode when navigating away
+  // The same name can occur in two different projects or scopes.
   useEffect(() => {
-    if (editMode) {
-      setEditMode(false);
-      setEditContent('');
-      setEditError(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSkill?.name]);
+    setEditMode(false);
+    setEditContent('');
+    setEditError(null);
+    setEditSaving(false);
+    setUninstallConfirmSkill(null);
+    setUpdateResult(null);
+  }, [name, source, path]);
 
   // Find a skill by name (case-insensitive)
   const findSkillByName = useCallback(
@@ -325,37 +343,62 @@ export function useSkillDetail({ className }: { className?: string }) {
 
   // Start editing
   const handleStartEdit = useCallback(() => {
-    if (!skillContent) return;
-    setEditContent(skillContent.body);
-    lastSavedDraftRef.current = skillContent.body;
-    setDraftRestored(false);
+    if (!skillContent || updateId.current) return;
+    let content = skillContent.body;
+    editBase.current = content;
+    if (draftKey) {
+      try {
+        const raw = localStorage.getItem(draftKey);
+        const draft = raw && JSON.parse(raw);
+        if (
+          typeof draft?.content === 'string' &&
+          typeof draft.expectedBody === 'string' &&
+          draft.content !== content
+        ) {
+          content = draft.content;
+          editBase.current = draft.expectedBody;
+        }
+      } catch {
+        // Unavailable storage or an invalid draft: start from the server read.
+      }
+    }
+    setEditContent(content);
+    lastSavedDraftRef.current = content;
+    setDraftRestored(content !== skillContent.body);
     setEditError(null);
     setEditMode(true);
     setSplitPreview(false);
-  }, [skillContent]);
+  }, [skillContent, draftKey]);
 
-  // Cancel editing
   const handleCancelEdit = useCallback(() => {
     setEditMode(false);
     setEditContent('');
     setEditError(null);
     setSplitPreview(false);
-    setDraftRestored(false);
-    if (selectedSkill) localStorage.removeItem(`skills_draft_${selectedSkill.name}`);
-  }, [selectedSkill]);
+    clearDraft();
+  }, [clearDraft]);
 
-  // Discard draft
   const handleDiscardDraft = useCallback(() => {
-    if (!selectedSkill || !skillContent) return;
-    setDraftRestored(false);
+    if (!skillContent) return;
+    clearDraft();
+    setEditError(null);
+    editBase.current = skillContent.body;
     setEditContent(skillContent.body);
     lastSavedDraftRef.current = skillContent.body;
-    if (selectedSkill) localStorage.removeItem(`skills_draft_${selectedSkill.name}`);
-  }, [selectedSkill, skillContent]);
+  }, [skillContent, clearDraft]);
 
   // Save edited content
   const handleSaveEdit = useCallback(() => {
-    if (!client || !selectedSkill || !editContent.trim()) return;
+    if (
+      !client ||
+      !selectedSkill ||
+      !skillContent ||
+      !editMode ||
+      cancelSave.current ||
+      !editContent.trim()
+    )
+      return;
+    const requestId = safeId();
     setEditSaving(true);
     setEditError(null);
 
@@ -368,22 +411,19 @@ export function useSkillDetail({ className }: { className?: string }) {
     const finish = () => {
       if (settled) return;
       settled = true;
-      client.off('skills.edited', handler as (msg: unknown) => void);
+      cancelSave.current = null;
+      client.off('skills.edited', handler);
       clearTimeout(failSafe);
     };
     const handler = (msg: unknown) => {
-      const m = msg as { payload: { success: boolean; error: string | null } };
+      const m = msg as WSSkillsEdited;
+      if (settled || m.payload.requestId !== requestId) return;
       finish();
       setEditSaving(false);
       if (m.payload.success) {
-        lastSavedDraftRef.current = '';
-        localStorage.removeItem(`skills_draft_${selectedSkill.name}`);
-        setDraftRestored(false);
+        clearDraft();
         setEditMode(false);
-        client.send({
-          type: 'skills.content',
-          payload: { name: selectedSkill.name, source: selectedSkill.source },
-        });
+        reloadContent();
         client.send({ type: 'skills.list' }, { echoToChat: false });
       } else {
         setEditError(m.payload.error ?? i18n.t('activity:skillDetail.saveFailed'));
@@ -394,59 +434,88 @@ export function useSkillDetail({ className }: { className?: string }) {
       setEditSaving(false);
       setEditError(i18n.t('activity:skillDetail.saveFailed'));
     }, 15_000);
-    client.on('skills.edited', handler as (msg: unknown) => void);
+    cancelSave.current = finish;
+    client.on('skills.edited', handler);
     try {
-      client.editSkill(selectedSkill.name, editContent);
+      client.editSkill(selectedSkill.name, editContent, editBase.current, requestId, {
+        source: skillContent.source,
+        path: skillContent.path,
+      });
     } catch (err) {
       finish();
       setEditSaving(false);
       setEditError(toErrorMessage(err));
     }
-  }, [client, selectedSkill, editContent]);
+  }, [client, selectedSkill, skillContent, editMode, editContent, reloadContent, clearDraft]);
 
   // Check for updates
-  const handleCheckForUpdates = useCallback(() => {
-    if (!client || !selectedSkill) return;
-    setCheckingForUpdates(true);
-    setUpdateResult(null);
-    // Fail-safe: a lost `skills.updated` frame (server restart, socket drop)
-    // must not leave the spinner stuck — the same contract handleSaveEdit /
-    // handleUninstallSkill carry, and SkillsList's refresh fail-safe for this
-    // same frame (30s: an update check can be a slow git fetch).
-    if (updateCheckTimeoutRef.current !== null) clearTimeout(updateCheckTimeoutRef.current);
-    updateCheckTimeoutRef.current = setTimeout(() => {
-      updateCheckTimeoutRef.current = null;
-      setCheckingForUpdates(false);
-      setUpdateResult({
-        updated: [],
-        unchanged: [],
-        errors: [{ name: '', error: i18n.t('activity:skillDetail.updateFailed') }],
-      });
-    }, 30_000);
-    try {
-      client.checkForUpdates(selectedSkill.name, selectedSkill.source === 'user');
-    } catch (err) {
-      if (updateCheckTimeoutRef.current !== null) {
-        clearTimeout(updateCheckTimeoutRef.current);
+  const requestUpdate = useCallback(
+    (apply: boolean) => {
+      if (!client || !selectedSkill || !canUpdate || editMode || uninstalling || updateId.current)
+        return;
+      if (
+        apply &&
+        !updateResult?.available?.some(
+          (item) => item.name === selectedSkill.name && item.scope === selectedSkill.source,
+        )
+      )
+        return;
+      const requestId = safeId();
+      updateId.current = requestId;
+      setCheckingForUpdates(true);
+      setUpdateResult(null);
+      // Fail-safe: a lost `skills.updated` frame (server restart, socket drop)
+      // must not leave the spinner stuck — the same contract handleSaveEdit /
+      // handleUninstallSkill carry, and SkillsList's refresh fail-safe for this
+      // same frame (30s: an update check can be a slow git fetch).
+      if (updateCheckTimeoutRef.current !== null) clearTimeout(updateCheckTimeoutRef.current);
+      updateCheckTimeoutRef.current = setTimeout(() => {
+        updateId.current = null;
         updateCheckTimeoutRef.current = null;
+        setCheckingForUpdates(false);
+        setUpdateResult({
+          updated: [],
+          unchanged: [],
+          errors: [{ name: '', error: i18n.t('activity:skillDetail.updateFailed') }],
+        });
+      }, 30_000);
+      try {
+        if (apply) {
+          client.send({
+            type: 'skills.update',
+            payload: {
+              name: selectedSkill.name,
+              global: selectedSkill.source === 'user',
+              requestId,
+            },
+          });
+        } else
+          client.checkForUpdates(selectedSkill.name, selectedSkill.source === 'user', requestId);
+      } catch (err) {
+        updateId.current = null;
+        if (updateCheckTimeoutRef.current !== null) {
+          clearTimeout(updateCheckTimeoutRef.current);
+          updateCheckTimeoutRef.current = null;
+        }
+        setCheckingForUpdates(false);
+        setUpdateResult({
+          updated: [],
+          unchanged: [],
+          errors: [{ name: '', error: toErrorMessage(err) }],
+        });
       }
-      setCheckingForUpdates(false);
-      setUpdateResult({
-        updated: [],
-        unchanged: [],
-        errors: [{ name: '', error: toErrorMessage(err) }],
-      });
-    }
-  }, [client, selectedSkill]);
+    },
+    [client, selectedSkill, editMode, canUpdate, uninstalling, updateResult],
+  );
 
   // Copy source URL
   const handleCopySourceUrl = useCallback(() => {
-    if (!selectedSkill?.sourceUrl) return;
-    navigator.clipboard.writeText(selectedSkill.sourceUrl).then(() => {
+    if (!repository) return;
+    navigator.clipboard.writeText(repository).then(() => {
       setCopiedSourceUrl(true);
       setTimeout(() => setCopiedSourceUrl(false), 2000);
     });
-  }, [selectedSkill]);
+  }, [repository]);
 
   // Export single skill
   const handleExportSkill = useCallback(() => {
@@ -465,7 +534,20 @@ export function useSkillDetail({ className }: { className?: string }) {
   // Uninstall skill
   const handleUninstallSkill = useCallback(
     async (skill: typeof selectedSkill) => {
-      if (!client || !skill) return;
+      if (
+        !client ||
+        !skill ||
+        !canUninstall ||
+        uninstalling ||
+        editMode ||
+        updateId.current ||
+        skill.name !== name ||
+        skill.source !== source ||
+        skill.path !== path
+      )
+        return;
+      setEditError(null);
+      const requestId = safeId();
       setUninstalling(true);
 
       // Same failure-safe contract as handleSaveEdit: a lost ack or a
@@ -476,11 +558,13 @@ export function useSkillDetail({ className }: { className?: string }) {
       const finish = () => {
         if (settled) return;
         settled = true;
-        client.off('skills.uninstalled', handler as (msg: unknown) => void);
+        cancelUninstall.current = null;
+        client.off('skills.uninstalled', handler);
         clearTimeout(failSafe);
       };
       const handler = (msg: unknown) => {
-        const m = msg as { payload: { success: boolean; error: string | null } };
+        const m = msg as import('@/types').WSSkillsUninstalled;
+        if (settled || m.payload.requestId !== requestId) return;
         finish();
         setUninstalling(false);
         if (m.payload.success) {
@@ -496,31 +580,41 @@ export function useSkillDetail({ className }: { className?: string }) {
         setUninstalling(false);
         setEditError(i18n.t('activity:skillDetail.uninstallFailed'));
       }, 15_000);
-      client.on('skills.uninstalled', handler as (msg: unknown) => void);
+      cancelUninstall.current = finish;
+      client.on('skills.uninstalled', handler);
       try {
-        await client.uninstallSkill(skill.name, skill.source === 'user');
+        await client.uninstallSkill(skill.name, skill.source === 'user', requestId);
       } catch (err) {
+        if (settled) return;
         finish();
         setUninstalling(false);
         setEditError(toErrorMessage(err));
       }
     },
-    [client, handleClose],
+    [client, handleClose, canUninstall, uninstalling, editMode, name, source, path],
   );
   return {
     selectedSkill,
-    t,
+    writable,
+    repository,
+    canUpdate,
+    canUninstall,
+    originTool: skillOriginTool(source, selectedSkill?.originTool),
     handleClose,
     className,
     handleCopySourceUrl,
     copiedSourceUrl,
     updateResult,
-    handleCheckForUpdates,
+    handleCheckForUpdates: () => requestUpdate(false),
+    handleApplyUpdate: () => requestUpdate(true),
     checkingForUpdates,
     editMode,
     handleExportSkill,
     handleStartEdit,
-    setUninstallConfirmSkill,
+    setUninstallConfirmSkill: (skill: typeof selectedSkill) => {
+      setEditError(null);
+      setUninstallConfirmSkill(skill);
+    },
     navHistory,
     handleBreadcrumbBack,
     historyIndex,
@@ -549,9 +643,7 @@ export function useSkillDetail({ className }: { className?: string }) {
     editContent,
     skillScrollRef,
     contentError,
-    client,
-    setContentLoading,
-    setContentError,
+    reloadContent,
     uninstallConfirmSkill,
     uninstalling,
     handleUninstallSkill,

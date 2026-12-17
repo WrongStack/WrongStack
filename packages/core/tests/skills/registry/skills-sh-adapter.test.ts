@@ -164,6 +164,23 @@ describe('skills.sh adapter — resolveInstallRef', () => {
     expect(a.resolveInstallRef('octo/repo@v1.2.3')).toBe('octo/repo@v1.2.3');
   });
 
+  it('preserves slash-containing branches with either single-skill syntax', () => {
+    const ref = 'octo/repo@release/v2#review';
+    expect(a.resolveInstallRef('octo/repo/review@release/v2')).toBe(ref);
+    expect(a.resolveInstallRef('  ' + ref + '  ')).toBe(ref);
+  });
+
+  it.each(['octo//review', 'octo/repo/', 'octo/repo/review#another'])(
+    'rejects ambiguous registry id %s',
+    (id) => {
+      expect(() => a.resolveInstallRef(id)).toThrow(ParseError);
+    },
+  );
+
+  it('passes a trimmed repository id without a selector through unchanged', () => {
+    expect(a.resolveInstallRef('  octo/repo  ')).toBe('octo/repo');
+  });
+
   it('throws ParseError on an empty id', () => {
     expect(() => a.resolveInstallRef('   ')).toThrow(ParseError);
   });

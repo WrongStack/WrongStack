@@ -326,12 +326,15 @@ describe('skills actions', () => {
 
   it('checkForUpdates works for a single skill or all of them', () => {
     client.checkForUpdates('commit', true);
-    expect(frame()).toEqual({ type: 'skills.update', payload: { name: 'commit', global: true } });
+    expect(frame()).toEqual({
+      type: 'skills.checkUpdates',
+      payload: { name: 'commit', global: true },
+    });
 
     client = new Host() as Client;
     client.checkForUpdates();
     expect(frame()).toEqual({
-      type: 'skills.update',
+      type: 'skills.checkUpdates',
       payload: { name: undefined, global: undefined },
     });
   });
@@ -341,6 +344,27 @@ describe('skills actions', () => {
     expect(frame()).toEqual({
       type: 'skills.create',
       payload: { name: 'deploy', description: 'Deploy the app', scope: 'global' },
+    });
+  });
+
+  it('sends the original document unchanged and correlates editor replies', () => {
+    const identity = { source: 'user', path: '/profile/deploy/SKILL.md' };
+    client.editSkill('deploy', '# Deploy', 'old\r\n', 'save-1', identity);
+    expect(frame()).toEqual({
+      type: 'skills.edit',
+      payload: {
+        ...identity,
+        name: 'deploy',
+        body: '# Deploy',
+        expectedBody: 'old\r\n',
+        requestId: 'save-1',
+      },
+    });
+    client = new Host() as Client;
+    client.checkForUpdates('deploy', false, 'update-1');
+    expect(frame()).toEqual({
+      type: 'skills.checkUpdates',
+      payload: { name: 'deploy', global: false, requestId: 'update-1' },
     });
   });
 

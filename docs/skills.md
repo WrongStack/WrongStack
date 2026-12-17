@@ -566,12 +566,19 @@ config** (`<project>/.wrongstack/config.json`) because the parsed registry
 response flows into the prompt — a repo-controlled URL would be an
 SSRF / prompt-injection vector.
 
+### Checking and applying updates
+
+**Check for updates** in Web UI and Desktop compares a temporary download with the installed package, including resources. It does not install files or rewrite the manifest. Apply an available update separately from its detail view, or use `/skill-update <name>` (add `--global` for a profile skill). The installer checks the destination again before replacing it.
+
+Install, import and update refuse to replace a manually authored directory, a linked directory, a different source, or a skill with local file changes. Older installations without a recorded fingerprint are also protected. To keep customizations, back up the entire directory outside the skills tree before removing the old installation and installing a fresh copy. Merge your changes manually.
+
 ### Installing
 
 ```
 /skill-install octocat/react-pro              # GitHub, default branch
 /skill-install octocat/react-pro@v2.0.0       # GitHub, specific ref
 /skill-install skills.sh:octocat/react-pro    # registry-resolved
+/skill-install skills.sh:octocat/toolkit/review@v2  # only review from v2
 /skill-install octocat/react-pro --global     # → ~/.wrongstack/profiles/<name>/skills/
 ```
 
@@ -579,8 +586,18 @@ SSRF / prompt-injection vector.
 token is sent as `Authorization: Bearer <token>` to the GitHub API; without it
 only public repos work and the anonymous 60/hour rate limit applies.
 
+The CLI, Web UI and Desktop accept `skills.sh:octocat/toolkit/review@v2`
+to select `review` by name. This resolves locally to `octocat/toolkit@v2#review`
+before the GitHub download. Updates retain the original registry ID.
+
 Supports both single-skill repos (`SKILL.md` at root) and multi-skill repos
-(`skills/<name>/SKILL.md`).
+(`skills/<name>/SKILL.md`). To install one folder, use a link such as
+`/skill-install https://github.com/octocat/toolkit/tree/v2/skills/review`.
+The folder and the document's `name` must match. Later checks and updates
+keep that folder selection, even if a same-named root skill appears.
+For branches containing `/`, use an explicit name selector such as
+`/skill-install octocat/toolkit@release/v2#review`. Unsupported paths are
+rejected rather than treated as whole-repository installs.
 
 ### Authoring with `/skill-gen`
 

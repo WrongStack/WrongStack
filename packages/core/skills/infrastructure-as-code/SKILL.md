@@ -2,7 +2,7 @@
 name: infrastructure-as-code
 description: "Terraform, OpenTofu, Pulumi and CDK: plans, remote state, backends, provider locks, moved/import blocks, drift and modules. Use when writing or reviewing IaC, reading a plan for destroys or replacements, refactoring without recreation, importing existing resources, fixing drift, upgrading providers or clearing a stuck state lock. Not for choosing services (use cloud-architecture) or cluster runtime work (use kubernetes-operations)."
 trigger: "Use when a request touches .tf or .tfvars files, Pulumi stacks or CDK apps, a terraform plan or apply, state, drift or a provider upgrade."
-version: 1.1.1
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -22,7 +22,8 @@ paths: ["*.tf", "*.tfvars", "Pulumi.yaml", "Pulumi.*.yaml"]
 ## Overview
 
 The plan is the change: review the saved plan line by line, apply exactly that file, and express every state move in code so the next reviewer can see it.
-Checked 2026-11-02: Terraform 1.17.1, OpenTofu 1.13.2, Pulumi 3.273.0 and AWS CDK library 2.275.0. Verify engine/provider/backend compatibility and licensing before choosing or migrating.
+Checked 2026-12-17: Terraform 1.17.3, OpenTofu 1.13.12, Pulumi 3.281.0 and AWS CDK library 2.279.0. Verify engine/provider/backend compatibility and licensing before choosing or migrating.
+For TypeScript projects, `@pulumi/pulumi` 3.281.0 requires Node >=22 and declares TypeScript `>=3.8.3 <7`. Report the conflict with TypeScript 7 rather than forcing installation.
 State holds secrets and the identity of every real resource; losing or corrupting it is an outage.
 
 ## Rules
@@ -101,7 +102,7 @@ State holds secrets and the identity of every real resource; losing or corruptin
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [Terraform state](https://developer.hashicorp.com/terraform/language/state), [OpenTofu docs](https://opentofu.org/docs/), [Pulumi docs](https://www.pulumi.com/docs/).
 
 ## Skills in scope

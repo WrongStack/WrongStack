@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T13:30:59.513Z",
+  "generatedAt": "2026-12-17T19:49:51.257Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7025,
-    "testFiles": 7032,
-    "sourceLines": 1455065,
+    "sourceFiles": 7029,
+    "testFiles": 7040,
+    "sourceLines": 1455712,
     "workspaceEdges": 274,
-    "moduleEdges": 20823,
+    "moduleEdges": 20835,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -403,8 +403,8 @@
     {
       "name": "@wrongstack/core",
       "dir": "packages/core",
-      "sourceFiles": 669,
-      "testFiles": 888,
+      "sourceFiles": 670,
+      "testFiles": 891,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,15 +421,15 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 888
+          "testFiles": 891
         }
       ]
     },
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 630,
-      "testFiles": 440,
+      "sourceFiles": 632,
+      "testFiles": 442,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 440
+          "testFiles": 442
         }
       ]
     },
@@ -456,7 +456,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 52,
+      "testFiles": 53,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 52
+          "testFiles": 53
         }
       ]
     },
@@ -808,7 +808,7 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 349,
+      "sourceFiles": 350,
       "testFiles": 79,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 833,
-      "testFiles": 635,
+      "testFiles": 636,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 635
+          "testFiles": 636
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 391,
-      "testFiles": 493,
+      "testFiles": 494,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 493
+          "testFiles": 494
         }
       ]
     },
@@ -3887,6 +3887,18 @@
       },
       {
         "file": "apps/desktop-v2/tests/skill-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/skill-refresh.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/skill-update.test.ts",
         "projects": [
           "root-node"
         ]
@@ -16396,6 +16408,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/skills/skill-batch.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/skills/skill-files-dir-hardening.test.ts",
         "projects": [
           "root-node"
@@ -16486,6 +16504,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/skills/skill-update-safety.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/skills/skill-update-selection.test.ts",
         "projects": [
           "root-node"
@@ -16493,6 +16517,12 @@
       },
       {
         "file": "packages/core/tests/skills/tar-size-field.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/skills/tech-stack-version-check.test.ts",
         "projects": [
           "root-node"
         ]
@@ -18605,6 +18635,12 @@
       },
       {
         "file": "packages/fleet/tests/skill-companion-outcomes.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/fleet/tests/skill-companion-policy.test.ts",
         "projects": [
           "root-node"
         ]
@@ -39010,6 +39046,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/skills-scope.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/specs-ws-handler.test.ts",
         "projects": [
           "root-node"
@@ -41255,6 +41297,12 @@
       },
       {
         "file": "packages/webui/tests/components/sidepanel-resize-handle.test.tsx",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/components/skill-provenance.test.tsx",
         "projects": [
           "webui-jsdom"
         ]
@@ -45213,7 +45261,7 @@
     },
     {
       "file": "packages/fleet/src/host-skill-companion.ts",
-      "lines": 772,
+      "lines": 796,
       "relativeImports": 3
     },
     {
@@ -45613,7 +45661,7 @@
     },
     {
       "file": "apps/desktop-v2/src/SkillLibrary.tsx",
-      "lines": 917,
+      "lines": 793,
       "relativeImports": 12
     },
     {
@@ -45692,11 +45740,6 @@
       "file": "apps/desktop-v2/src/ModelCatalogSettings.tsx",
       "lines": 955,
       "relativeImports": 21
-    },
-    {
-      "file": "apps/desktop-v2/src/SkillLibrary.tsx",
-      "lines": 917,
-      "relativeImports": 12
     },
     {
       "file": "packages/codebase/src/infra-parser.ts",
@@ -45804,6 +45847,16 @@
       "relativeImports": 12
     },
     {
+      "file": "packages/fleet/src/host-skill-companion.ts",
+      "lines": 796,
+      "relativeImports": 3
+    },
+    {
+      "file": "apps/desktop-v2/src/SkillLibrary.tsx",
+      "lines": 793,
+      "relativeImports": 12
+    },
+    {
       "file": "packages/webui-server/src/server/memory-handlers.ts",
       "lines": 790,
       "relativeImports": 5
@@ -45842,11 +45895,6 @@
       "file": "packages/cli/src/agora/shared-git.ts",
       "lines": 772,
       "relativeImports": 1
-    },
-    {
-      "file": "packages/fleet/src/host-skill-companion.ts",
-      "lines": 772,
-      "relativeImports": 3
     },
     {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",

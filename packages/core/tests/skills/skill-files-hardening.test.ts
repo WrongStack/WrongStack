@@ -1,12 +1,12 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { _filePermOps } from '@wrongstack/persistence';
-import { replaceSkillDirectory } from '../../src/skills/skill-files.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { replaceSkillDirectories } from '../../src/skills/skill-files.js';
 
 /**
- * F62 (WS-045 copy-time class): replaceSkillDirectory stages an installed
+ * F62 (WS-045 copy-time class): replaceSkillDirectories stages an installed
  * skill package via fs.copyFile. Skill content is user-authored instruction
  * material (the plugin-trust surface). On Windows copyFile gives the copies the
  * destination's inherited ACL, not the source's, so the installed skill stayed
@@ -52,7 +52,8 @@ describe('skill install copy-time hardening (F62)', () => {
     await fs.writeFile(path.join(source, 'SKILL.md'), '# private skill');
     await fs.writeFile(path.join(source, 'sub', 'ref.md'), 'reference');
 
-    await replaceSkillDirectory(source, target, ['SKILL.md', path.join('sub', 'ref.md')]);
+    const files = ['SKILL.md', path.join('sub', 'ref.md')];
+    await replaceSkillDirectories([{ source, target, files }], async () => {});
     // Valid-input control: the install still lands.
     expect(await fs.readFile(path.join(target, 'SKILL.md'), 'utf8')).toBe('# private skill');
     const staged = icaclsCalls.filter(

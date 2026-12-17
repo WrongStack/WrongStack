@@ -1,12 +1,12 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { _filePermOps } from '@wrongstack/persistence';
-import { replaceSkillDirectory } from '../../src/skills/skill-files.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { replaceSkillDirectories } from '../../src/skills/skill-files.js';
 
 /**
- * F76 (WS-045 directory-hardening-on-creation class): replaceSkillDirectory
+ * F76 (WS-045 directory-hardening-on-creation class): replaceSkillDirectories
  * stages the install into an mkdtemp dir that is then renamed into place as
  * the installed skill directory. The staged FILES are hardened (F62) but the
  * directory itself is not — on Windows anything else created inside the
@@ -50,7 +50,7 @@ describe('skill staging directory-hardening-on-creation (F76)', () => {
     const target = path.join(dir, 'installed');
     await fs.mkdir(source, { recursive: true });
     await fs.writeFile(path.join(source, 'SKILL.md'), '# skill');
-    await replaceSkillDirectory(source, target, ['SKILL.md']);
+    await replaceSkillDirectories([{ source, target, files: ['SKILL.md'] }], async () => {});
     const targets = icaclsCalls.filter((c) => c.file === 'icacls').map((c) => c.args[0] ?? '');
     expect(
       targets.some((t) => t.includes('.skill-stage-') && !t.endsWith('.md')),

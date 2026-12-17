@@ -1,3 +1,5 @@
+import { skillProvenance } from '@wrongstack/project-surfaces/skill-provenance';
+
 export function skillInstructions(document: string): string {
   const normalized = document.replaceAll('\r\n', '\n');
   if (!normalized.startsWith('---\n')) return document;
@@ -32,9 +34,7 @@ export function downloadSkillFile(content: BlobPart, name: string, type: string)
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function skillSourceLink(source: unknown): string {
-  const value = String(source ?? '');
-  const github = /^github:([\w.-]+\/[\w.-]+)$/.exec(value);
-  return github ? `https://github.com/${github[1]}` : /^https?:\/\//.test(value) ? value : '';
+  return skillProvenance(source).repository;
 }
 export function skillUpdateSummary(
   result: Record<string, unknown>,

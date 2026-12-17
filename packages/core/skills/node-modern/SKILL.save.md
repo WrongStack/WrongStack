@@ -1,6 +1,6 @@
 # Modern Node.js (Compact)
 
-<!-- source-version: 2.1.5 -->
+<!-- source-version: 2.1.7 -->
 
 ## Selection card
 - Task: Node runtime APIs, ESM and async cancellation. / TR: Node çalışma zamanı API, ESM ve async iptal.
@@ -9,7 +9,7 @@
 
 ## Overview
 
-Node.js 26.13.0 (newest stable; LTS 26.13.0 since 2026-10-28, Node 24 in maintenance; checked 2026-11-02) ships natively what older code pulled from npm:
+Node.js 26.15.1 (newest stable; LTS 26.15.1 on the Node 26 line, Node 24 in maintenance; checked 2026-12-17) ships natively what older code pulled from npm:
 native TypeScript type stripping (`node file.ts`), native `.env`
 loading (`node --env-file`), built-in SQLite (`node:sqlite`), global WebSocket,
 `Promise.withResolvers()`, global fetch, `AbortSignal.timeout`, `node:test`, Web Streams,

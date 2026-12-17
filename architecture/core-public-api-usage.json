@@ -139,9 +139,9 @@
       "runtimeOrMixed": 6
     },
     "@wrongstack/core/skills": {
-      "files": 46,
+      "files": 48,
       "typeOnly": 7,
-      "runtimeOrMixed": 41
+      "runtimeOrMixed": 43
     },
     "@wrongstack/core/statusline": {
       "files": 27,
@@ -10349,6 +10349,12 @@
     },
     {
       "specifier": "@wrongstack/core/skills",
+      "file": "packages/fleet/tests/skill-companion-policy.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/skills",
       "file": "packages/runtime/src/acp-leader/acp-leader-skills.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -10464,6 +10470,12 @@
     {
       "specifier": "@wrongstack/core/skills",
       "file": "packages/webui-server/src/server/ws-payload-validation.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/skills",
+      "file": "packages/webui-server/tests/skills-scope.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

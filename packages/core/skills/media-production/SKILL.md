@@ -1,7 +1,7 @@
 ---
 name: media-production
 description: "Video production with Remotion, FFmpeg, Motion Canvas, Manim or AI video: MP4/WebM renders, captions, narration mux, transcodes. Use when producing a product demo, explainer or social clip, burning or muxing subtitles, normalizing audio, or converting, trimming or compressing video; pick the engine from the content. Not for live web UI animation (use motion-design) or composing music and voice (use audio-studio)."
-version: 1.3.1
+version: 1.3.2
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -20,7 +20,7 @@ metadata:
 ## Overview
 
 A video is done when the delivered file plays on the target player with legible frames, synced audio at the right loudness and a command that reproduces it, not when the renderer exits 0.
-Latest stable targets checked 2026-11-02: Remotion 4.0.540, Motion Canvas 3.17.2, Manim Community 0.22.1 and FFmpeg 9.0.2. Refresh these before a new setup.
+Latest stable targets checked 2026-12-17: Remotion 4.0.550, Motion Canvas 3.17.2, Manim Community 0.22.1 and FFmpeg 9.1. Refresh these before a new setup.
 Most delivery bugs are invisible in an editor preview: wrong pixel format, untagged color, variable frame rate, a moov atom at the end, audio drift.
 
 ## Rules

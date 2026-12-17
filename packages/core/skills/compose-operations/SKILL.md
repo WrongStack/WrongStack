@@ -2,7 +2,7 @@
 name: compose-operations
 description: "Docker Compose stacks: compose.yaml, overrides, profiles, depends_on healthchecks, networks, named volumes, .env and published ports. Use when wiring or updating multi-service stacks, fixing unhealthy dependencies, exposed ports, lost volumes or env interpolation, or running Compose on a single production host. Not for Dockerfile and image builds (use docker-deploy) or one crashing container (use container-debugging)."
 trigger: "Use when a request touches compose.yaml or docker-compose*.yml, docker compose up/down, service healthchecks, Compose volumes, networks or .env files."
-version: 1.1.1
+version: 1.1.2
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -22,7 +22,7 @@ paths: ["docker-compose*.{yml,yaml}", "compose.{yml,yaml}", "compose.*.{yml,yaml
 ## Overview
 
 Compose state is keyed by project name: containers, networks and volumes are named `<project>_<name>`, so the merged config and the project identity decide what a command touches.
-Checked targets 2026-11-02: Docker Engine 29.9.2 and Compose 5.7.0. Verify installed plugin/engine support and release notes; do not introduce a legacy top-level compose version key.
+Checked targets 2026-12-17: Docker Engine 29.10.2 and Compose 5.8.1. Verify installed plugin/engine support and release notes; do not introduce a legacy top-level compose version key.
 Use the `docker compose` plugin; the Python `docker-compose` v1 is end-of-life and parses some files differently.
 
 ## Rules
@@ -101,7 +101,7 @@ Use the `docker compose` plugin; the Python `docker-compose` v1 is end-of-life a
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [Compose production](https://docs.docker.com/compose/how-tos/production/), [Engine releases](https://docs.docker.com/engine/release-notes/), [Compose releases](https://github.com/docker/compose/releases).
 
 ## Skills in scope

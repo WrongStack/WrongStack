@@ -152,6 +152,7 @@ describe('SkillInstaller.install', () => {
     await installer.install('user/repo');
     const replacement = await fs.mkdtemp(path.join(tmpRoot, 'update-'));
     await seedMultiSkillRepo(replacement, ['first', 'second']);
+    await fs.writeFile(path.join(replacement, 'skills/first/extra.md'), 'new upstream resource');
     await fs.writeFile(path.join(replacement, 'skills/second/extra.md'), 'changed sibling');
     fetcherMocks.downloadGitHubTarball.mockResolvedValue({ tempDir: replacement });
     expect((await installer.update('first')).updated.map((skill) => skill.name)).toEqual(['first']);
@@ -179,6 +180,7 @@ describe('SkillInstaller.install', () => {
     fetcherMocks.downloadGitHubTarball.mockResolvedValue({ tempDir: mockRepoDir });
     const inst = mkInstaller();
     const [res] = await inst.install('user/my-skill', { global: true });
+    if (!res) throw new Error('Expected an installed skill');
     expect(res.scope).toBe('user');
     expect(res.path.startsWith(globalSkillsDir)).toBe(true);
   });
@@ -257,6 +259,7 @@ describe('SkillInstaller.install', () => {
     fetcherMocks.downloadGitHubTarball.mockResolvedValue({ tempDir: mockRepoDir });
     const inst = mkInstaller();
     const [res] = await inst.install('user/s@feature-branch');
+    if (!res) throw new Error('Expected an installed skill');
     expect(res.ref).toBe('feature-branch');
   });
 });
@@ -358,6 +361,8 @@ describe('SkillInstaller.update', () => {
     const tmp2 = path.join(tmpRoot, 'repo-src-all');
     await fs.mkdir(tmp2, { recursive: true });
     await seedMultiSkillRepo(tmp2, ['m', 'n']);
+    for (const name of ['m', 'n'])
+      await fs.writeFile(path.join(tmp2, 'skills', name, 'extra.md'), 'new upstream resource');
     fetcherMocks.downloadGitHubTarball.mockResolvedValue({ tempDir: tmp2 });
     const res = await inst.update();
     expect(res.updated.map((u) => u.name).sort()).toEqual(['m', 'n']);
@@ -384,6 +389,8 @@ describe('SkillInstaller.update', () => {
       } else {
         await seedSingleSkillRepo(d, 'skill-local');
       }
+      if (fetcherMocks.downloadGitHubTarball.mock.calls.length > 2)
+        await fs.writeFile(path.join(d, 'change.txt'), 'new upstream resource');
       return { tempDir: d };
     });
 
@@ -408,6 +415,8 @@ describe('SkillInstaller.update', () => {
       } else {
         await seedSingleSkillRepo(d, 'skill-local');
       }
+      if (fetcherMocks.downloadGitHubTarball.mock.calls.length > 2)
+        await fs.writeFile(path.join(d, 'change.txt'), 'new upstream resource');
       return { tempDir: d };
     });
 
@@ -620,31 +629,14 @@ describe('SkillInstaller.search', () => {
 
 // ── delete containment (WS-097) ─────────────────────────────────────────────
 
-/**
- * `removeSkillFiles` runs `fs.rm(dir, { recursive: true, force: true })` on a
- * path built from a skill NAME taken from manifest frontmatter. `path.join`
- * normalises `..`, so a crafted name escaped the skills directory and took the
- * recursive delete with it. The file already had `isInside` and applied it on
- * the copy path, but not here.
- *
- * Reached through the private method directly: the install path only calls it
- * when overwriting an already-installed skill, and the guard is what is under
- * test, not the route to it.
- */
+// Exercise containment through the same public entry point used by both hosts.
 describe('SkillInstaller delete containment (WS-097)', () => {
-  const callRemove = (inst: SkillInstaller, name: string, scope: 'project' | 'user') =>
-    (
-      inst as unknown as {
-        removeSkillFiles(n: string, s: 'project' | 'user'): Promise<void>;
-      }
-    ).removeSkillFiles(name, scope);
-
   it('refuses a traversing skill name', async () => {
     const inst = mkInstaller();
     const outside = path.join(tmpRoot, 'DO-NOT-DELETE');
     await fs.mkdir(outside, { recursive: true });
 
-    await expect(callRemove(inst, '../DO-NOT-DELETE', 'project')).rejects.toThrow(
+    await expect(inst.uninstall('../DO-NOT-DELETE')).rejects.toThrow(
       /outside the skills directory/,
     );
     // The directory it aimed at is still there.
@@ -659,9 +651,7 @@ describe('SkillInstaller delete containment (WS-097)', () => {
     await fs.mkdir(path.join(projectSkillsDir, 'keeper'), { recursive: true });
 
     for (const name of ['', '.', './']) {
-      await expect(callRemove(inst, name, 'project')).rejects.toThrow(
-        /outside the skills directory/,
-      );
+      await expect(inst.uninstall(name)).rejects.toThrow(/outside the skills directory/);
     }
     await expect(fs.stat(path.join(projectSkillsDir, 'keeper'))).resolves.toBeDefined();
   });
@@ -669,10 +659,11 @@ describe('SkillInstaller delete containment (WS-097)', () => {
   it('still removes an ordinary skill directory', async () => {
     const inst = mkInstaller();
     const dir = path.join(projectSkillsDir, 'ordinary');
-    await fs.mkdir(dir, { recursive: true });
-    await fs.writeFile(path.join(dir, 'SKILL.md'), 'x');
-
-    await callRemove(inst, 'ordinary', 'project');
+    await seedSingleSkillRepo(mockRepoDir, 'ordinary');
+    fetcherMocks.downloadGitHubTarball.mockResolvedValue({ tempDir: mockRepoDir });
+    await inst.install('user/repo');
+    expect(await fs.readFile(path.join(dir, 'SKILL.md'), 'utf8')).toContain('name: ordinary');
+    await inst.uninstall('ordinary');
     await expect(fs.stat(dir)).rejects.toThrow();
   });
 });

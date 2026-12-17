@@ -5,18 +5,18 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  ACTIVITY_SHORTCUT_BY_KEY,
+  ACTIVITY_SHORTCUT_LABEL_BY_ACTIVITY,
+  navigateToView,
+  openMainView,
+  openPanel,
+  PANEL_VIEW_BY_ACTIVITY,
   pairedViewForActivity,
   shortcutLabelForActivity,
   showPanel,
-  openPanel,
-  openMainView,
-  navigateToView,
-  PANEL_VIEW_BY_ACTIVITY,
   VIEW_ACTIVITY,
-  ACTIVITY_SHORTCUT_BY_KEY,
-  ACTIVITY_SHORTCUT_LABEL_BY_ACTIVITY,
 } from '../../src/lib/view-navigation';
-import { useUIStore, SIDEBAR_DEFAULT_WIDTH } from '../../src/stores/ui-store';
+import { SIDEBAR_DEFAULT_WIDTH, useUIStore } from '../../src/stores/ui-store';
 
 // ── helpers ──────────────────────────────────────────────────────────
 
@@ -56,13 +56,12 @@ function resetStore() {
     terminalCreateNonce: 0,
     selectedMailMessage: null,
     skillsState: {
-      skills: [],
-      installed: [],
-      editingId: null,
-      editCode: '',
-      createOpen: false,
-      detailSkill: null,
-      detailTab: 'readme',
+      selectedSkill: null,
+      navHistory: [],
+      historyIndex: -1,
+      detailOpen: false,
+      knownRefs: {},
+      updateAvailableCount: 0,
     },
   });
 }

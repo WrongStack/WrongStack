@@ -73,7 +73,9 @@ describe('handleSkillsList', () => {
       readBody: async () => '',
     };
     const installer = {
-      listInstalled: async () => [{ name: 's1', source: 'https://github.com/o/r', ref: 'abc' }],
+      listInstalled: async () => [
+        { name: 's1', scope: 'user', source: 'https://github.com/o/r', ref: 'abc' },
+      ],
       install: async () => [],
       uninstall: async () => {},
       update: async () => ({ updated: 0, unchanged: 0, errors: [] }),
@@ -137,7 +139,12 @@ describe('handleSkillsContent', () => {
       const loader = {
         list: async () => [],
         listEntries: async () => [
-          { name: 'MySkill', path: '/skills/myskill/SKILL.md', scope: ['project'] },
+          {
+            name: 'MySkill',
+            source: 'project',
+            path: '/skills/myskill/SKILL.md',
+            scope: ['project'],
+          },
         ],
         readBody: async (n: string) => `body of ${n}`,
       };
@@ -258,6 +265,76 @@ describe('payload-less frames', () => {
 });
 
 describe('handleSkillsUpdate', () => {
+  it.each([
+    { payload: {}, expected: false },
+    { payload: { name: 'review' }, expected: false },
+    { payload: { global: true }, expected: true },
+    { payload: { name: 'review', global: true }, expected: true },
+  ])('applies updates in just one scope for $payload', async ({ payload, expected }) => {
+    const scopes: unknown[] = [];
+    const installer = {
+      update: async (_name: string | undefined, options: { global?: boolean }) => {
+        scopes.push(options.global);
+        return { updated: [], unchanged: [], errors: [] };
+      },
+    };
+    const { ws, messages } = openWs();
+    await handleSkillsUpdate(ws, makeCtx({ skillInstaller: installer as never }), {
+      type: 'skills.update',
+      payload,
+    });
+    expect(payloadOf(messages, 'skills.updated')?.success).toBe(true);
+    expect(scopes).toEqual([expected]);
+  });
+
+  it('still checks both scopes when the catalog requests a read-only comparison', async () => {
+    const scopes: unknown[] = [];
+    const installer = {
+      checkForUpdates: async (_name: string | undefined, options: { global?: boolean }) => {
+        scopes.push(options.global);
+        return { available: [], unchanged: [], errors: [] };
+      },
+    };
+    const { ws, messages } = openWs();
+    await handleSkillsUpdate(ws, makeCtx({ skillInstaller: installer as never }), {
+      type: 'skills.checkUpdates',
+      payload: {},
+    });
+    expect(payloadOf(messages, 'skills.updated')?.success).toBe(true);
+    expect(scopes).toEqual([undefined]);
+  });
+
+  it('only compares on check, even if the request contains apply flags', async () => {
+    const calls: string[] = [];
+    const installer = {
+      checkForUpdates: async (name: string, opts: { global: boolean }) => {
+        calls.push('check:' + name + ':' + opts.global);
+        return {
+          available: [{ name, scope: 'user', oldRef: 'main', newRef: 'main' }],
+          unchanged: [],
+          errors: [],
+        };
+      },
+      update: async () => {
+        calls.push('apply');
+        throw new Error('must not install');
+      },
+    };
+    const ctx = makeCtx({ skillInstaller: installer as never });
+    const { ws, messages } = openWs();
+    await handleSkillsUpdate(ws, ctx, {
+      type: 'skills.checkUpdates',
+      payload: { name: ' example ', global: true, apply: true },
+    });
+    expect(calls).toEqual(['check:example:true']);
+    expect(payloadOf(messages, 'skills.updated')).toEqual({
+      success: true,
+      error: null,
+      available: [{ name: 'example', scope: 'user', oldRef: 'main', newRef: 'main' }],
+      unchanged: [],
+      errors: [],
+    });
+  });
   it('reports updated/unchanged/errors tallies', async () => {
     const installer = {
       listInstalled: async () => [],

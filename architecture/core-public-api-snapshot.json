@@ -1110,7 +1110,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime pilot candidate after R2/R3",
       "sourceFiles": 112,
-      "sourceLines": 31679
+      "sourceLines": 31694
     },
     {
       "directory": "extension",
@@ -1221,8 +1221,8 @@
       "directory": "skills",
       "classification": "product feature",
       "intendedOwner": "skills implementation package or Runtime",
-      "sourceFiles": 28,
-      "sourceLines": 5801
+      "sourceFiles": 29,
+      "sourceLines": 6039
     },
     {
       "directory": "statusline",

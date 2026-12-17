@@ -1,7 +1,7 @@
 ---
 name: tech-stack
 description: "Dependency versions and upgrades: latest stable from live registries, peer and engine ranges, outdated packages, migration guides. Use when choosing packages, requesting latest versions, investigating deprecations, or planning a dependency upgrade; preserve the project package manager and distinguish recommendations from installs."
-version: 1.5.5
+version: 1.5.7
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [verification.run, web.research, filesystem.write]
@@ -22,7 +22,7 @@ metadata:
 Use the latest stable release for new recommendations and requested upgrades.
 Verify it live; neither an old repository pin nor a remembered version defines
 the target. The [version snapshot](references/current-versions.md) records what
-was checked on 2026-10-23, not a permanent claim of latest.
+was checked on 2026-12-17, not a permanent claim of latest.
 
 ## Rules
 
@@ -86,12 +86,12 @@ For current npm targets and preview-tag detection, run the read-only helper:
 ~~~powershell
 bun run packages/core/skills/tech-stack/scripts/check-versions.mjs expo react-native prisma @prisma/client
 bun run skill:check-versions
-bun run skill:sync-versions
 ~~~
 
 `check-versions.mjs` reports selected stable version, latest tag, engines, peers, source and checked
-UTC time. `sync-versions.mjs` (`skill:check-versions` / `skill:sync-versions`) audits or updates
-`references/stable-registry-check.json`, `references/current-versions.md`, and bundled skill snapshots.
+UTC time. `skill:check-versions` is read-only: 0 means no detected drift, 1 means drift, and 2 means incomplete verification. Check manual-review rows separately.
+
+Only when updates are authorized, `bun run skill:sync-versions` writes the npm snapshot and rewrites supported prose. Review the diff, update the Markdown tables separately, verify peer constraints and bundled SDK pins, and rerun both checks. Do not refresh dates for unverified claims.
 
 ## Report
 

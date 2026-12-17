@@ -175,12 +175,33 @@ function words(text: string): string[] {
  * In ordinary prose, skip prohibitions before tokenization discards words like `not`.
  */
 function positiveWorkText(text: string): string {
-  const exclusions = text.search(/^[ \t]*(?:out of scope|non-goals)\b[^\n:]*:/im);
-  const work = exclusions < 0 ? text : text.slice(0, exclusions);
-  return work
-    .split(/[;\n]|[.!?](?=\s|$)|\b(?:but|instead)\b/i)
-    .map((clause) => clause.split(/\b(?:do not|don['’]t|must not|never|without|avoid)\b/i, 1)[0])
-    .join(' ');
+  const positive: string[] = [];
+  let excluded = false;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (/^(?:out of scope|non-goals)\b[^:]*:/i.test(line)) {
+      excluded = true;
+      continue;
+    }
+    // A handoff appends a checkpoint and a new assignment after the non-goals.
+    if (/^(?:remaining work|work|in scope|scope|objective):/i.test(line)) excluded = false;
+    if (
+      excluded ||
+      line.startsWith('── TASK BOUNDARY') ||
+      line === 'Scope (what this task covers):'
+    ) {
+      continue;
+    }
+    for (const clause of line.split(
+      /;|[.!?](?=\s|$)|\bbut\b|,(?=\s*(?:use|implement|check|review|instead)\b)/i,
+    )) {
+      const stop = clause.search(
+        /\b(?:not(?!\s+only\b)|no|don['’]t|never|without|avoid|instead of)\b/i,
+      );
+      positive.push(stop < 0 ? clause : clause.slice(0, stop));
+    }
+  }
+  return positive.join(' ');
 }
 
 /** Work terms keyed by stem, each with the first spelling seen (shown to the judge). */

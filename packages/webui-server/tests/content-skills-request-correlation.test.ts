@@ -56,6 +56,7 @@ it('correlates real skill creation, duplicate refusal and unavailable lifecycle 
     for (const [type, reply] of [
       ['skills.install', 'skills.installed'],
       ['skills.uninstall', 'skills.uninstalled'],
+      ['skills.checkUpdates', 'skills.updated'],
       ['skills.update', 'skills.updated'],
       ['skills.edit', 'skills.edited'],
       ['skills.export', 'skills.exported'],

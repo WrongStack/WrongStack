@@ -2,7 +2,7 @@
 name: react-native-expo
 description: "React Native and Expo apps: Expo Router, EAS Build/Update, config plugins, native modules, Reanimated, app.json/eas.json and Metro. Use when building or fixing mobile screens, navigation and deep links, native module integration, dev builds, OTA updates or an Expo SDK upgrade; keep packages on a supported SDK matrix. Not for native-only apps (use swift-ios or kotlin-android) or store submission (use mobile-release)."
 trigger: "Use when the change touches app.json/app.config.*, eas.json, metro.config.*, expo-router files, native modules or an Expo SDK upgrade."
-version: 1.1.1
+version: 1.1.2
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -22,7 +22,8 @@ paths: ["eas.json", "metro.config.*"]
 ## Overview
 
 In Expo every change is either JavaScript (hot reload, OTA-updatable) or native (needs a new binary) — knowing which side of that line a change falls on decides how it is built, tested and shipped.
-Checked 2026-11-02: React Native 0.88.1, Expo 58.0.22, Expo Router 58.0.29, Reanimated 4.7.1 and React Navigation 7.5.1. Expo SDK 58 bundles RN 0.88.0 and Reanimated 4.7.1; Expo Router 58.0.29 pins react-server-dom-webpack ~19.3.0 while standalone React is 19.3.1. Refresh the matrix before setup.
+Checked 2026-12-17: standalone React Native 0.89.1, Reanimated 4.8.1 and React Navigation 7.5.4. Do not copy standalone releases into an Expo app.
+The [Expo 58.1.4 matrix](https://unpkg.com/expo@58.1.4/bundledNativeModules.json) specifies `react-native@0.88.2`, `react@19.3.0`, `react-native-reanimated@4.7.1` and `expo-router@~58.1.1`. Run `npx expo install --check` against the installed SDK; check Router’s RSC peers separately.
 Package versions follow the SDK, not npm's latest tag.
 
 ## Rules
@@ -97,7 +98,7 @@ Package versions follow the SDK, not npm's latest tag.
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [Expo SDK matrix](https://docs.expo.dev/versions/latest/), [Expo upgrade](https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/), [React Native](https://reactnative.dev/docs/getting-started), [Continuous Native Generation](https://docs.expo.dev/workflow/continuous-native-generation/), [Runtime versions](https://docs.expo.dev/eas-update/runtime-versions/).
 
 ## Skills in scope

@@ -26,11 +26,22 @@ import type { WstackPaths } from '../utils/wstack-paths.js';
 function clipToSentence(text: string, max: number): string {
   const flat = text.replace(/\s+/g, ' ').trim();
   if (flat.length <= max) return flat;
+  // A clipped release claim may lose its date or compatibility caveat.
+  // Retain whole instructions before it and point back to the full text.
+  const version = flat.slice(0, max).search(/\bv?\d+\.\d+\.\d+\b/i);
+  const notice = 'Check compatibility in the full skill.';
   let end = 0;
+  let beforeVersion = 0;
   for (const match of flat.matchAll(/[.!?](?=\s|$)/g)) {
-    const stop = (match.index ?? 0) + 1;
+    const stop = match.index + 1;
     if (stop > max) break;
-    if (!NON_TERMINAL_ABBREVIATION.test(flat.slice(0, stop - 1))) end = stop;
+    if (NON_TERMINAL_ABBREVIATION.test(flat.slice(0, stop - 1))) continue;
+    if (/^\d+\.$/.test(flat.slice(0, stop))) continue;
+    end = stop;
+    if (stop <= version && stop + 1 + notice.length <= max) beforeVersion = stop;
+  }
+  if (version >= 0 && (!end || version < end)) {
+    return beforeVersion ? `${flat.slice(0, beforeVersion)} ${notice}` : notice;
   }
   if (end > 0) return flat.slice(0, end);
   const cut = flat.lastIndexOf(' ', max - 1);
@@ -78,7 +89,11 @@ function compactSkillBody(body: string): string {
     for (const item of listItems(rules).slice(0, 6)) {
       const cost = item.length + (kept.length > 0 ? 1 : 0);
       if (size + cost > budget) {
-        if (kept.length === 0 && budget > 40) kept.push(clipToSentence(item, budget));
+        if (kept.length === 0 && budget > 40) {
+          const first = clipToSentence(item, budget);
+          // A list marker alone is not a sentence. Prefer the overview to a partial rule.
+          if (!first.endsWith('…')) kept.push(first);
+        }
         break;
       }
       kept.push(item);

@@ -1,6 +1,6 @@
 # Docker Deploy (Compact)
 
-<!-- source-version: 2.1.4 -->
+<!-- source-version: 2.1.6 -->
 
 ## Selection card
 - Task: Build and deploy a reproducible container image. / TR: Tekrarlanabilir container imajı kur ve deploy et.
@@ -19,9 +19,9 @@ command, the start command, the port, and what the process needs at runtime
 
 1. **Pre-flight: Inspect repo manifests & live base image registries first.** Inspect `package.json`,
    lockfiles, and existing `Dockerfile` / `compose.yaml`. Query Docker Hub or live container registries
-   to find current stable base image tags (e.g. `node:26.13.0-bookworm-slim`, `postgres:18.6-alpine`)
-   before configuring builds. Latest stable PostgreSQL is 18.6 (19 is beta),
-   checked 2026-11-02 against https://www.postgresql.org/support/versioning/.
+   to find current stable base image tags (e.g. `node:26.15.0-bookworm-slim`, `postgres:19.0-alpine`)
+   before configuring builds. [PostgreSQL 19.0](https://www.postgresql.org/support/versioning/) is stable
+   (checked 2026-12-17). For existing volumes, plan and test a major upgrade or dump/restore; never just change the image tag.
 2. Multi-stage builds: build with the toolchain and dev dependencies, ship a
    runtime stage with only production artifacts.
 3. Pin the base image to a specific version tag (optionally a digest); never

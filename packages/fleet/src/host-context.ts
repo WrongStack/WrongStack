@@ -217,7 +217,8 @@ export async function resolveHostSubagentSkillResolution(
     addendumOnly.push(orphan.name);
     orphanChars += block.length;
   }
-  const eagerBudget = maxChars - orphanChars;
+  const separator = '\n\n---\n\n';
+  const eagerBudget = maxChars - orphanChars - orphanBlocks.length * separator.length;
 
   for (const { name: skillName, skill } of loadable) {
     const { manifest, body } = skill;
@@ -263,18 +264,14 @@ export async function resolveHostSubagentSkillResolution(
           : []),
       ].join('\n');
 
+    const separatorChars = resolved.length ? separator.length : 0;
+    const remaining = eagerBudget - usedChars - separatorChars;
     let entry = compose(maxCharsPerSkill);
-    if (usedChars + entry.length > eagerBudget) {
-      // The bundled body is the generic method — every agent of this role
-      // already carries its gist. The addendum is what *this project* taught
-      // the role and exists nowhere else. Dropping the whole skill to stay
-      // under budget therefore threw away the only irreplaceable half, and it
-      // did so silently and reproducibly: reviewer's `testing` addendum lost
-      // its slot to 8 KB of generic body from two other skills, overflowing
-      // by a few hundred characters on every single spawn.
-      const overhead = entry.length - Math.min(body.length, maxCharsPerSkill);
-      const room = eagerBudget - usedChars - overhead;
-      if (!augmentation || room < MIN_TRIMMED_BODY_CHARS) {
+    if (entry.length > remaining) {
+      // Prefer a usable excerpt to losing a requested skill or project practice.
+      // An empty excerpt includes the trim marker, header, fence and addendum.
+      const room = remaining - compose(0).length;
+      if ((!augmentation && !requested.has(skillName)) || room < MIN_TRIMMED_BODY_CHARS) {
         dropped[skillName] = 'budget';
         continue;
       }
@@ -283,7 +280,7 @@ export async function resolveHostSubagentSkillResolution(
     }
     resolved.push(entry);
     selected.push(skillName);
-    usedChars += entry.length;
+    usedChars += separatorChars + entry.length;
   }
 
   if (role && selected.length > 0) {
@@ -304,7 +301,7 @@ export async function resolveHostSubagentSkillResolution(
   const blocks = [...resolved, ...orphanBlocks];
   const sections = [
     directContent,
-    blocks.length > 0 ? `${skillsHeader}${blocks.join('\n\n---\n\n')}` : undefined,
+    blocks.length > 0 ? `${skillsHeader}${blocks.join(separator)}` : undefined,
   ].filter((section): section is string => Boolean(section));
   return { content: sections.join('\n\n'), selected, dropped, trimmed, addendumOnly };
 }

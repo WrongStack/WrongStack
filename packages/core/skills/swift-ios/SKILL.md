@@ -2,7 +2,7 @@
 name: swift-ios
 description: "Native iOS with Swift: SwiftUI, UIKit, Swift 6 concurrency (actors, Sendable, MainActor), @Observable, SwiftData, Xcode and Package.swift. Use when building or fixing iOS screens, navigation, data flow, concurrency errors, platform integrations or Swift/Xcode migrations; verify toolchain, deployment target and device behavior separately. Not for cross-platform apps (use react-native-expo or flutter-mobile) or App Store submission (use mobile-release)."
 trigger: "Use when the change touches *.swift files, Package.swift, Info.plist, an Xcode project or Swift concurrency diagnostics."
-version: 1.1.2
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -22,7 +22,7 @@ paths: ["*.swift", "Package.swift", "Info.plist"]
 ## Overview
 
 Swift 6 turns data races into compile errors, so iOS work is about isolation: UI state on the main actor, shared state in actors, `Sendable` values across boundaries, tasks that get cancelled.
-Checked stable Swift target: 6.4.2 on 2026-10-23. Xcode/SDK, Swift language mode and minimum deployment OS are separate constraints; verify current supported combinations before migration.
+Checked stable Swift target: 6.4.4 on 2026-12-17. Xcode/SDK, Swift language mode and minimum deployment OS are separate constraints; verify current supported combinations before migration.
 The compiler version, the language mode (5 or 6) and the deployment target are three different settings; read all three before changing code.
 
 ## Rules
@@ -97,7 +97,7 @@ The compiler version, the language mode (5 or 6) and the deployment target are t
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [Swift releases](https://www.swift.org/install/), [Apple development](https://developer.apple.com/documentation/), [Swift 6 migration](https://www.swift.org/migration/documentation/migrationguide/), [Observation](https://developer.apple.com/documentation/observation).
 
 ## Skills in scope

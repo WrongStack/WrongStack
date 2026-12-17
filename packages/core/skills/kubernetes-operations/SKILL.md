@@ -2,7 +2,7 @@
 name: kubernetes-operations
 description: "Kubernetes workloads with kubectl, Helm and Kustomize: Deployments, StatefulSets, probes, requests, HPA, PDBs, Services, Gateway API. Use when changing manifests or charts, debugging Pending, CrashLoopBackOff, ImagePullBackOff or OOMKilled pods, tuning probes and resources, rolling out or back, or migrating off ingress-nginx. Not for cluster provisioning (use infrastructure-as-code) or image hardening (use container-hardening)."
 trigger: "Use when a request touches Kubernetes manifests, Helm charts, kustomization files, kubectl output, or a pod that is pending, crashing or not receiving traffic."
-version: 1.1.2
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -22,7 +22,7 @@ paths: ["kustomization.{yml,yaml}", "Chart.yaml", "**/k8s/**/*.{yml,yaml}"]
 ## Overview
 
 Every object has an owner that reconciles it: change the controller or GitOps source, and judge success by rollout status and served traffic, not by `kubectl apply` returning zero.
-Checked stable Kubernetes target: 1.37.2 on 2026-10-23. Verify managed-provider support, API versions, client/server skew and addon compatibility before upgrades.
+Checked stable Kubernetes target: 1.38.0 on 2026-12-17. Verify managed-provider support, API versions, client/server skew and addon compatibility before upgrades.
 The community ingress-nginx controller was retired in March 2026 (no further releases or security fixes); Gateway API is the upstream successor.
 
 ## Rules
@@ -105,7 +105,7 @@ The community ingress-nginx controller was retired in March 2026 (no further rel
 
 ## Sources
 
-Versioned facts checked 2026-11-02; refresh authoritative sources before new installs/upgrades.
+Versioned facts checked 2026-12-17; refresh authoritative sources before new installs/upgrades.
 [Kubernetes releases](https://kubernetes.io/releases/), [Deployment contract](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Ingress NGINX retirement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/).
 
 ## Skills in scope

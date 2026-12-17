@@ -119,10 +119,16 @@ export interface WsClientActionMethods {
   listSkills(options?: WSSendOptions): void;
   getSkillContent(name: string, source: string): void;
   installSkill(ref: string, global?: boolean): void;
-  uninstallSkill(name: string, global?: boolean): void;
-  checkForUpdates(name?: string, global?: boolean): void;
+  uninstallSkill(name: string, global?: boolean, requestId?: string): void;
+  checkForUpdates(name?: string, global?: boolean, requestId?: string): void;
   createSkill(name: string, description: string, scope: 'project' | 'global'): void;
-  editSkill(name: string, body: string): void;
+  editSkill(
+    name: string,
+    body: string,
+    expectedBody?: string,
+    requestId?: string,
+    identity?: { source: string; path: string },
+  ): void;
   exportAllSkills(): void;
   getDiag(options?: WSSendOptions): void;
   getStats(options?: WSSendOptions): void;
@@ -384,12 +390,18 @@ const actionMethods = {
     this.send({ type: 'skills.install', payload: { ref, global } });
   },
 
-  uninstallSkill(this: WsClientActionHost, name: string, global?: boolean) {
-    this.send({ type: 'skills.uninstall', payload: { name, global } });
+  uninstallSkill(this: WsClientActionHost, name: string, global?: boolean, requestId?: string) {
+    this.send({
+      type: 'skills.uninstall',
+      payload: { name, global, ...(requestId ? { requestId } : {}) },
+    });
   },
 
-  checkForUpdates(this: WsClientActionHost, name?: string, global?: boolean) {
-    this.send({ type: 'skills.update', payload: { name, global } });
+  checkForUpdates(this: WsClientActionHost, name?: string, global?: boolean, requestId?: string) {
+    this.send({
+      type: 'skills.checkUpdates',
+      payload: { name, global, ...(requestId ? { requestId } : {}) },
+    });
   },
 
   createSkill(
@@ -401,8 +413,24 @@ const actionMethods = {
     this.send({ type: 'skills.create', payload: { name, description, scope } });
   },
 
-  editSkill(this: WsClientActionHost, name: string, body: string) {
-    this.send({ type: 'skills.edit', payload: { name, body } });
+  editSkill(
+    this: WsClientActionHost,
+    name: string,
+    body: string,
+    expectedBody?: string,
+    requestId?: string,
+    identity?: { source: string; path: string },
+  ) {
+    this.send({
+      type: 'skills.edit',
+      payload: {
+        name,
+        body,
+        ...(identity ? { source: identity.source, path: identity.path } : {}),
+        ...(expectedBody !== undefined ? { expectedBody } : {}),
+        ...(requestId ? { requestId } : {}),
+      },
+    });
   },
 
   exportAllSkills(this: WsClientActionHost) {

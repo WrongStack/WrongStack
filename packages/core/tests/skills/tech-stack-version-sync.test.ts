@@ -46,13 +46,24 @@ describe('tech-stack version sync & registry helpers', () => {
   });
 
   it('follows the LTS line across majors', () => {
-    const pairs = buildReplacementPairs({}, {}, { nodeCurrent: '26.13.0', nodeLts: '26.13.0' });
+    const pairs = buildReplacementPairs(
+      {},
+      {},
+      { nodeCurrent: '26.13.0', nodeLts: '26.13.0', nodeBookwormSlim: '26.13.0' },
+    );
     let text =
       'Latest stable Node.js 26.12.1 (LTS 26.0.0, was v24.22.1 LTS); image `node:26.12.1-bookworm-slim`.';
     for (const [pattern, replacement] of pairs) text = text.replace(pattern, replacement);
     expect(text).toBe(
       'Latest stable Node.js 26.13.0 (LTS 26.13.0, was v26.13.0 LTS); image `node:26.13.0-bookworm-slim`.',
     );
+  });
+
+  it('refreshes AI SDK patches beyond 7.0 without redating manual reviews', () => {
+    const pairs = buildReplacementPairs({ ai: { version: '7.1.11' } }, {}, {});
+    let text = 'Reviewed 2026-01-01: Vercel AI SDK (ai) 7.1.10.';
+    for (const [pattern, replacement] of pairs) text = text.replace(pattern, replacement);
+    expect(text).toBe('Reviewed 2026-01-01: Vercel AI SDK (ai) 7.1.11.');
   });
 
   it('keeps the three.js release label in step with its version', () => {

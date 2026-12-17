@@ -63,7 +63,14 @@ it('exports and imports complete packages, preserving binary assets and executab
     skillLoader: loader,
   });
   await loader.list();
+  // Exporting an authored skill must not turn it into a replaceable installation.
+  const edited = Buffer.from([8, 9, 10]);
+  await fs.writeFile(path.join(dir, 'assets/template.bin'), edited);
+  await expect(installer.importFromDir(extracted)).rejects.toThrow(/unmanaged/);
+  expect(await fs.readFile(path.join(dir, 'assets/template.bin'))).toEqual(edited);
+  await fs.rename(dir, path.join(root, 'original'));
   await installer.importFromDir(extracted);
+  expect(await fs.readFile(path.join(dir, 'assets/template.bin'))).toEqual(binary);
   const result = await makeSkillTool(loader).execute(
     { name: 'portable', resource: 'scripts/check.py' },
     {} as never,
