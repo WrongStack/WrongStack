@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.15',
-  title: 'Follow up on reviews when you choose',
+  version: '1.8.16',
+  title: 'Let Agora drive, keep a record of every call',
   summary:
-    'A Chimera review never starts work by itself. Use Follow up to send the report to the session it reviewed, and Desktop opens without waiting for its session host.',
+    'WrongStack can run as an Agora host that reports its own state and wakes on new mail. Turn on tool auditing to keep a tamper-evident record of every call, and use MCP presets pinned to known versions.',
   socialDescription:
-    'WrongStack 1.8.15 makes every Chimera follow-up your decision, sends it only to the reviewed session and opens Desktop without waiting for the session host.',
+    'WrongStack 1.8.16 runs as an Agora host, records tool calls to a tamper-evident audit log, pins MCP presets and reads SQLite files without writing them.',
   cards: [
     {
-      title: 'Follow up on a review',
-      body: 'One click sends the report to the reviewed session when it is open and idle. Each report is followed up once.',
+      title: 'Run under Agora',
+      body: 'wstack --from-agora reports idle, working, blocked and done to Agora, and an unread-mail notice can start the next turn.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.15 notes',
+      linkLabel: 'Read 1.8.16 notes',
     },
     {
-      title: 'Keep correction workers separate',
-      body: 'autoFix no longer selects a mode. Use cascadeOn to control the agents that act on verified findings.',
+      title: 'Audit every tool call',
+      body: 'With session.toolAudit on, each call is added to a hash-chained log, and wstack audit lists any calls it is missing.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'Open Desktop sooner',
-      body: 'The window appears while the session host starts, and commands wait until it is ready.',
+      title: 'Trust your MCP servers',
+      body: 'Bundled presets run pinned versions, and the recommended list offers GitHub, GitLab and Brave servers from the vendors themselves.',
       href: '/changelog',
       linkLabel: 'Compare releases',
     },

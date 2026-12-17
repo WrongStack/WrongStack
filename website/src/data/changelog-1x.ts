@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.15 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.16 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,25 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.16',
+    date: '2026-12-18',
+    tagline: 'Agora host mode, tool audit recording, pinned MCP presets',
+    latest: true,
+    highlights: [
+      'wstack --from-agora reports its own state to Agora and wakes on unread-mail notices',
+      'session.toolAudit records every tool call to the tamper-evident audit log, in every interface',
+      'wstack audit compares the log with Chronicle and lists missing calls',
+      'Bundled MCP presets run pinned versions; github-official, gitlab-official and brave-search-official are recommended',
+      'The sqlite-inspector plugin reads SQLite schemas and runs read-only queries',
+      'AI! and AI? comments in watched files become notices for the session leader',
+      '--check and --dry-run preview skill installs, imports, updates and removals',
+      'Actionable mail is offered again until the recipient finishes a turn on it',
+    ],
+  },
+  {
     version: '1.8.15',
     date: '2026-12-16',
     tagline: 'Chimera follow-ups on your terms, faster Desktop start',
-    latest: true,
     highlights: [
       'The Follow up button in chat and the Chimera review hub sends one prompt to the reviewed session, only when it is open and idle',
       'autoFix is a legacy setting: leader follow-up is manual, and cascadeOn controls correction workers',
