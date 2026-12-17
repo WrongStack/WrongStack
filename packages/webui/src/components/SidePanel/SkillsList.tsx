@@ -141,35 +141,51 @@ export function SkillsList({ className }: { className?: string }) {
       setLoading(false);
     };
 
-    const handleSkillsUpdated = (msg: unknown) => {
-      const { payload } = msg as import('@/types').WSSkillsUpdated;
-      if (payload.requestId !== refreshId.current || !refreshId.current) return;
+    // A check describes one installation snapshot. A write invalidates both
+    // the displayed result and any older comparison still in flight.
+    const clearRequest = () => {
       refreshId.current = null;
-      if (refreshTimeoutRef.current !== null) {
-        window.clearTimeout(refreshTimeoutRef.current);
-        refreshTimeoutRef.current = null;
+      if (refreshTimeoutRef.current !== null) window.clearTimeout(refreshTimeoutRef.current);
+      refreshTimeoutRef.current = null;
+    };
+    const invalidate = () => {
+      clearRequest();
+      setCheckingForUpdates(false);
+      setReport(null);
+    };
+    const handleWrite = ({ payload }: { payload: { success: boolean } }) => {
+      if (payload.success) invalidate();
+    };
+    const handleSkillsUpdated = ({ payload }: import('@/types').WSSkillsUpdated) => {
+      if (payload.updated?.length) {
+        invalidate();
+        return;
       }
+      if (!refreshId.current || payload.requestId !== refreshId.current) return;
+      clearRequest();
       setCheckingForUpdates(false);
       setReport(payload);
-      setSkillsState({
-        ...skillsStateRef.current,
-        updateAvailableCount: payload.available?.length ?? 0,
-      });
     };
 
-    client.on('skills.list', handleSkillsList as (msg: unknown) => void);
-    client.on('skills.updated', handleSkillsUpdated as (msg: unknown) => void);
+    invalidate();
+    const writes = [
+      'skills.installed',
+      'skills.uninstalled',
+      'skills.edited',
+      'skills.created',
+    ] as const;
+    for (const event of writes) client.on(event, handleWrite);
+    client.on('skills.list', handleSkillsList);
+    client.on('skills.updated', handleSkillsUpdated);
     rescan();
 
     return () => {
-      client.off('skills.list', handleSkillsList as (msg: unknown) => void);
-      client.off('skills.updated', handleSkillsUpdated as (msg: unknown) => void);
-      if (refreshTimeoutRef.current !== null) {
-        window.clearTimeout(refreshTimeoutRef.current);
-        refreshTimeoutRef.current = null;
-      }
+      for (const event of writes) client.off(event, handleWrite);
+      client.off('skills.list', handleSkillsList);
+      client.off('skills.updated', handleSkillsUpdated);
+      clearRequest();
     };
-  }, [client, rescan, setSkillsState]);
+  }, [client, rescan]);
 
   // Handle skill click — open in main content area
   const handleSelectSkill = useCallback(
@@ -219,6 +235,7 @@ export function SkillsList({ className }: { className?: string }) {
   const visibleSkills = scopeFilter === 'all' ? searchMatches : groupedSkills[scopeFilter];
 
   const selected = skillsState.selectedSkill;
+  const availableCount = report?.available?.length ?? 0;
 
   return (
     <div
@@ -270,9 +287,9 @@ export function SkillsList({ className }: { className?: string }) {
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          {!checkingForUpdates && skillsState.updateAvailableCount > 0 && (
+          {!checkingForUpdates && availableCount > 0 && (
             <span className="absolute top-0.5 right-0.5 h-2.5 w-2.5 rounded-full bg-primary text-[8px] font-bold text-primary-foreground flex items-center justify-center">
-              {skillsState.updateAvailableCount > 9 ? '9+' : skillsState.updateAvailableCount}
+              {availableCount > 9 ? '9+' : availableCount}
             </span>
           )}
         </button>
@@ -286,7 +303,9 @@ export function SkillsList({ className }: { className?: string }) {
           {!!report.available?.length && (
             <p>
               {t('activity:techStackStatus.update_available_safe')}:{' '}
-              {report.available.map((item) => item.name).join(', ')}
+              {report.available
+                .map(({ name, scope }) => `${name} (${scopeLabelFor(looseTranslate(t), scope)})`)
+                .join(', ')}
             </p>
           )}
           {report.success && !report.available?.length && !report.errors?.length && (

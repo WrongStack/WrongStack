@@ -138,6 +138,75 @@ describe('SkillsList refresh fail-safe (lost skills.updated frame)', () => {
     expect(client.checkForUpdates).toHaveBeenCalledTimes(1);
   });
 
+  function showAvailable() {
+    render(<SkillsList />);
+    clickRefresh();
+    const requestId = wsRef.current?.checkForUpdates.mock.calls[0]?.[2];
+    act(() =>
+      wsRef.current?.handlers.get('skills.updated')?.({
+        payload: {
+          requestId,
+          success: true,
+          error: null,
+          available: [
+            { name: 'demo', scope: 'project', oldRef: 'main', newRef: 'main' },
+            { name: 'demo', scope: 'user', oldRef: 'main', newRef: 'main' },
+          ],
+        },
+      }),
+    );
+    const button = screen.getByTitle('activity:skillsList.checkUpdatesTitle');
+    expect(button.textContent).toBe('2');
+    return button;
+  }
+
+  it('labels both available copies and does not restore a badge after a timed-out recheck', () => {
+    const button = showAvailable();
+    const status = screen.getByRole('status').textContent;
+    expect(status).toContain('scopeProject');
+    expect(status).toContain('scopeGlobal');
+    clickRefresh();
+    act(() => {
+      vi.advanceTimersByTime(31_000);
+    });
+    expect(button.textContent).toBe('');
+    expect(screen.getByRole('status').textContent).toContain('updateFailed');
+  });
+
+  it.each(['skills.updated', 'skills.edited', 'skills.installed', 'skills.uninstalled'])(
+    'invalidates the report only after a successful %s mutation',
+    (event) => {
+      const button = showAvailable();
+      const notify = (success: boolean) =>
+        act(() =>
+          wsRef.current?.handlers.get(event)?.({
+            payload: { requestId: 'other', success, updated: success ? [{ name: 'demo' }] : [] },
+          }),
+        );
+      notify(false);
+      expect(button.textContent).toBe('2');
+      notify(true);
+      expect(button.textContent).toBe('');
+      expect(screen.queryByRole('status')).toBeNull();
+    },
+  );
+
+  it('ignores a check that finishes after the installation has changed', () => {
+    render(<SkillsList />);
+    clickRefresh();
+    const requestId = wsRef.current?.checkForUpdates.mock.calls[0]?.[2];
+    act(() => wsRef.current?.handlers.get('skills.uninstalled')?.({ payload: { success: true } }));
+    act(() =>
+      wsRef.current?.handlers.get('skills.updated')?.({
+        payload: { requestId, success: true, available: [{ name: 'demo', scope: 'project' }] },
+      }),
+    );
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(
+      screen.getByTitle('activity:skillsList.checkUpdatesTitle').hasAttribute('disabled'),
+    ).toBe(false);
+  });
+
   it('fail-safe clears the spinner when the skills.updated frame never arrives', async () => {
     render(<SkillsList />);
     clickRefresh();

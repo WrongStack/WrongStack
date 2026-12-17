@@ -449,9 +449,8 @@ export interface UIState {
     historyIndex: number;
     /** Whether the detail pane is open (controls list highlight vs. detail view). */
     detailOpen: boolean;
-    /** Last known commit refs per skill name — compared against live refs to detect updates. */
+    /** Legacy persisted fields. The badge uses only the current server comparison. */
     knownRefs: Record<string, string>;
-    /** Number of installed skills with a newer ref available than knownRefs. */
     updateAvailableCount: number;
   };
   setSkillsState: (state: UIState['skillsState']) => void;
