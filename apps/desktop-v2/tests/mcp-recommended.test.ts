@@ -39,26 +39,47 @@ describe('recommended MCP servers in the add dialog', () => {
   it('fills a local server and saves its extra configuration, disabled', async () => {
     const { host, command } = await mount();
     const picker = host.querySelector<HTMLSelectElement>('[aria-label="Recommended MCP server"]');
-    choose(picker as HTMLSelectElement, 'github');
+    choose(picker as HTMLSelectElement, 'brave-search-official');
     expect(host.querySelector<HTMLInputElement>('[aria-label="Connection name"]')?.value).toBe(
-      'github',
+      'brave-search-official',
     );
     expect(host.querySelector<HTMLInputElement>('[aria-label="MCP executable"]')?.value).toBe(
       'npx',
     );
-    expect(host.textContent).toContain('Needs GITHUB_PERSONAL_ACCESS_TOKEN');
+    expect(host.textContent).toContain('Needs BRAVE_API_KEY');
     await act(async () =>
       host.querySelector('dialog form')?.dispatchEvent(new Event('submit', { bubbles: true })),
     );
     expect(command).toHaveBeenCalledWith(
       'mcp.add',
       expect.objectContaining({
-        name: 'github',
+        name: 'brave-search-official',
         enabled: false,
         transport: 'stdio',
         command: 'npx',
-        args: ['-y', '@modelcontextprotocol/server-github'],
-        description: expect.stringContaining('GitHub'),
+        args: ['-y', '@brave/brave-search-mcp-server@2.2.0', '--transport', 'stdio'],
+        description: expect.stringContaining('Brave'),
+      }),
+      ['mcp.operation_result'],
+    );
+  });
+
+  it('saves a first-party remote server with its bearer-token variable', async () => {
+    const { host, command } = await mount();
+    const picker = host.querySelector<HTMLSelectElement>('[aria-label="Recommended MCP server"]');
+    choose(picker as HTMLSelectElement, 'github-official');
+    expect(host.querySelector<HTMLInputElement>('[aria-label="MCP server URL"]')?.value).toBe(
+      'https://api.githubcopilot.com/mcp/',
+    );
+    await act(async () =>
+      host.querySelector('dialog form')?.dispatchEvent(new Event('submit', { bubbles: true })),
+    );
+    expect(command).toHaveBeenCalledWith(
+      'mcp.add',
+      expect.objectContaining({
+        name: 'github-official',
+        url: 'https://api.githubcopilot.com/mcp/',
+        bearerTokenEnv: 'GITHUB_PERSONAL_ACCESS_TOKEN',
       }),
       ['mcp.operation_result'],
     );

@@ -23,6 +23,10 @@ export interface OfficialServer {
  *
  * Env var requirements are listed in `requiresEnvVars` for display purposes;
  * the actual credential handling is server-side.
+ *
+ * Only maintained servers belong here. Presets that run a package npm marks
+ * archived or no longer supported (ADR-005) stay addable with `wstack mcp add`
+ * but are not recommended; their first-party successors are listed instead.
  */
 export const OFFICIAL_SERVERS: OfficialServer[] = [
   {
@@ -33,13 +37,22 @@ export const OFFICIAL_SERVERS: OfficialServer[] = [
     args: ['-y', '@modelcontextprotocol/server-filesystem@2.4.3', '.'],
   },
   {
-    name: 'github',
-    description: 'GitHub API — issues, PRs, repos, search, and file operations.',
-    transport: 'stdio',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-github'],
+    name: 'github-official',
+    description: "GitHub's own hosted server — issues, PRs, repos, and search.",
+    transport: 'streamable-http',
+    url: 'https://api.githubcopilot.com/mcp/',
+    bearerTokenEnv: 'GITHUB_PERSONAL_ACCESS_TOKEN',
     requiresEnvVars: ['GITHUB_PERSONAL_ACCESS_TOKEN'],
     badge: 'Popular',
+  },
+  {
+    name: 'gitlab-official',
+    description:
+      "GitLab's own server — issues, merge requests, pipelines. Needs a fine-grained token and MCP access allowed for the group.",
+    transport: 'streamable-http',
+    url: 'https://gitlab.com/api/v4/mcp',
+    bearerTokenEnv: 'GITLAB_MCP_TOKEN',
+    requiresEnvVars: ['GITLAB_MCP_TOKEN'],
   },
   {
     name: 'context7',
@@ -49,20 +62,12 @@ export const OFFICIAL_SERVERS: OfficialServer[] = [
     badge: 'New',
   },
   {
-    name: 'brave-search',
-    description: 'Web search via Brave Browser. Free tier: 2,000 queries/month.',
+    name: 'brave-search-official',
+    description: "Brave's own server — web, news, image, video, and local search.",
     transport: 'stdio',
     command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-brave-search'],
-    requiresEnvVars: ['BRAVE_SEARCH_API_KEY'],
-  },
-  {
-    name: 'google-maps',
-    description: 'Directions, geocoding, places, and distance matrix via Google Maps.',
-    transport: 'stdio',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-google-maps'],
-    requiresEnvVars: ['GOOGLE_MAPS_API_KEY'],
+    args: ['-y', '@brave/brave-search-mcp-server@2.2.0', '--transport', 'stdio'],
+    requiresEnvVars: ['BRAVE_API_KEY'],
   },
   {
     name: 'aws',
@@ -74,29 +79,6 @@ export const OFFICIAL_SERVERS: OfficialServer[] = [
     // keeps every entry here identical to what core would launch.
     args: ['-y', '@yawlabs/aws-mcp@2.7.7'],
     requiresEnvVars: ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'],
-  },
-  {
-    name: 'slack',
-    description: 'Slack — messaging, channels, and search.',
-    transport: 'stdio',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-slack'],
-    requiresEnvVars: ['SLACK_BOT_TOKEN'],
-  },
-  {
-    name: 'everart',
-    description: 'AI image generation via multiple providers.',
-    transport: 'stdio',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-everart'],
-    requiresEnvVars: ['EVERART_API_KEY'],
-  },
-  {
-    name: 'sentinel',
-    description: 'Security vulnerability scanning via Sentinel.',
-    transport: 'streamable-http',
-    url: 'https://mcp.sentinel.ai',
-    badge: 'Security',
   },
   {
     name: 'playwright',
@@ -169,15 +151,5 @@ export const OFFICIAL_SERVERS: OfficialServer[] = [
     requiresEnvVars: ['MINIMAX_API_KEY'],
     allowedTools: ['understand_image'],
     badge: 'Vision',
-  },
-  {
-    name: 'block',
-    description: 'Postgres database access via SQL (@modelcontextprotocol/server-postgres).',
-    transport: 'stdio',
-    command: 'npx',
-    // The core `block` preset is an alias of `postgres`;
-    // `@modelcontextprotocol/server-block` does not exist on npm.
-    args: ['-y', '@modelcontextprotocol/server-postgres'],
-    requiresEnvVars: ['DATABASE_URL'],
   },
 ];

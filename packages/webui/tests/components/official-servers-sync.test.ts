@@ -67,6 +67,14 @@ describe('WebUI official MCP servers stay in step with the core presets', () => 
     },
   );
 
+  it('recommends no preset core labels deprecated or denies by default', () => {
+    for (const server of OFFICIAL_SERVERS) {
+      const preset = core.get(server.name);
+      expect(preset?.description ?? '', server.name).not.toMatch(/Deprecated package/);
+      expect(preset?.permission, server.name).not.toBe('deny');
+    }
+  });
+
   it('never launches a floating @latest tag', () => {
     for (const server of OFFICIAL_SERVERS) {
       for (const arg of server.args ?? []) expect(arg).not.toMatch(/@latest$/);
