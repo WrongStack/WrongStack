@@ -1148,6 +1148,82 @@ export const workflowPluginDetails: Record<string, PluginDetail> = {
     example:
       '{\n  "plugins": [\n    {\n      "name": "migration-rehearsal",\n      "enabled": true\n    }\n  ]\n}',
   },
+  'sqlite-inspector': {
+    version: '0.1.0',
+    apiVersion: '^0.1.10',
+    longDescription:
+      'Read-only schema discovery and bounded, parameterized queries on SQLite databases inside the project. Opt in through config.plugins; tools run only when invoked. List the tables and views of a project SQLite database with their columns, indexes and foreign keys. Read-only. Run one read-only SQL statement (SELECT, WITH, EXPLAIN or a read-only pragma) on a project SQLite database. Bind values with ? and params. ATTACH, writes and extensions are refused; results are capped.',
+    tools: [
+      {
+        name: 'sqlite_schema',
+        category: 'Diagnostics',
+        permission: 'auto',
+        mutating: false,
+        summary:
+          'List the tables and views of a project SQLite database with their columns, indexes and foreign keys. Read-only.',
+        params: [
+          {
+            name: 'database',
+            type: 'string',
+            description:
+              'Project-relative path of the SQLite database file. It is opened read-only.',
+          },
+          {
+            name: 'timeoutMs',
+            type: 'integer',
+            description: 'Milliseconds before the query process is killed (default 10000).',
+          },
+        ],
+      },
+      {
+        name: 'sqlite_query',
+        category: 'Diagnostics',
+        permission: 'auto',
+        mutating: false,
+        summary:
+          'Run one read-only SQL statement (SELECT, WITH, EXPLAIN or a read-only pragma) on a project SQLite database. Bind values with ? and params. ATTACH, writes and extensions are refused; results are capped.',
+        params: [
+          {
+            name: 'database',
+            type: 'string',
+            description:
+              'Project-relative path of the SQLite database file. It is opened read-only.',
+          },
+          {
+            name: 'sql',
+            type: 'string',
+            description: 'Exactly one statement. Use ? placeholders for values.',
+          },
+          {
+            name: 'params',
+            type: 'array',
+            description: 'Values for the ? placeholders, in order.',
+          },
+          {
+            name: 'maxRows',
+            type: 'integer',
+            description: 'Most rows to return (default 100).',
+          },
+          {
+            name: 'timeoutMs',
+            type: 'integer',
+            description: 'Milliseconds before the query process is killed (default 10000).',
+          },
+        ],
+      },
+    ],
+    configOptions: [
+      {
+        name: 'enabled',
+        type: 'boolean',
+        defaultValue: 'true',
+        description: 'Enable this workflow after the plugin is loaded.',
+      },
+    ],
+    hooks: [],
+    example:
+      '{\n  "plugins": [\n    {\n      "name": "sqlite-inspector",\n      "enabled": true\n    }\n  ]\n}',
+  },
   'failure-injection-lab': {
     version: '0.1.0',
     apiVersion: '^0.1.10',

@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-17T12:44:09.643Z
+**Generated:** 2026-12-17T13:19:24.986Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7023 |
-| Production source lines | 1454629 |
-| Test files | 7031 |
+| Production source files | 7025 |
+| Production source lines | 1455026 |
+| Test files | 7032 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 20820 |
+| Relative module edges | 20823 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
@@ -54,7 +54,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/persistence | 10 | 34 | — |
 | @wrongstack/plug-lsp | 52 | 76 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugin-sdk | 14 | 20 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
-| @wrongstack/plugins | 172 | 181 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
+| @wrongstack/plugins | 174 | 182 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/primitives | 27 | 62 | — |
 | @wrongstack/project-surfaces | 349 | 79 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/providers | 164 | 175 | @wrongstack/contracts, @wrongstack/core |

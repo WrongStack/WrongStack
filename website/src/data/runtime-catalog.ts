@@ -1328,6 +1328,14 @@ export const pluginCatalog = [
     source: 'Suite',
   },
   {
+    name: 'sqlite-inspector',
+    risk: 'medium',
+    summary:
+      'Read-only schema discovery and bounded, parameterized queries on SQLite databases inside the project',
+    defaultState: 'inactive',
+    source: 'Suite',
+  },
+  {
     name: 'failure-injection-lab',
     risk: 'high',
     summary:

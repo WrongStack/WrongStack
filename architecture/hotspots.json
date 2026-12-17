@@ -175,7 +175,7 @@
       "relativeImports": 2
     },
     "packages/plugins/src/audit/index.ts": {
-      "lines": 716,
+      "lines": 724,
       "relativeImports": 0
     },
     "packages/plugins/src/branch-guard/index.ts": {

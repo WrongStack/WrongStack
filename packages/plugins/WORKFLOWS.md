@@ -1,6 +1,6 @@
 # Deterministic workflow plugins
 
-These 24 opt-in plugins follow the agreed implementation order below. Enable an
+These 25 opt-in plugins follow the agreed implementation order below. Enable an
 individual plugin with `{"plugins":[{"name":"bug-reproducer","enabled":true}]}`.
 The extension-level `enabled` option defaults to true once a plugin is loaded.
 No workflow runs at startup. Generated website detail pages list the tools and
@@ -40,6 +40,7 @@ state is isolated by loaded host and project.
 | 22 | `service-topology-inspector` / `service_topology_inspect` | Probe `services:[{name,url,dependsOn?}]` health endpoints on loopback, report unhealthy/missing dependencies and cycles. Does not start services. |
 | 23 | `decision-journal` / `decision_record`, `decision_lookup` | Append explicit `title`, `rationale`, `files`, optional `supersedes` to a project `journal` JSONL file. Retrieve related decisions by `files` (default: the working-tree change), preserving supersession history. This is the durable workflow store; other ledgers are session-local. |
 | 24 | `plugin-workbench` / `plugin_workbench_run` | Load built ESM plugin `path` in a bounded child with mocked host APIs, setup twice and teardown. Report tool registration and leaked hooks. It executes plugin code with normal user permissions; production-host integration still needs host tests. |
+| 25 | `sqlite-inspector` / `sqlite_schema`, `sqlite_query` | Open project `database` (a SQLite file) read-only in a child process. `sqlite_schema` lists tables and views with columns, indexes and foreign keys; `sqlite_query` runs exactly one statement with `?` `params`, capped at `maxRows` (default 100, max 1000), 1000 characters per cell and 200 KB in total, and killed after `timeoutMs` (default 10 s). An authorizer refuses ATTACH, VACUUM INTO, writes, temp objects, extensions and writing pragmas. SQLite only; PostgreSQL/MySQL need drivers and vault-stored connection profiles. |
 
 ## Defaulted inputs
 

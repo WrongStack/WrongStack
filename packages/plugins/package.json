@@ -337,6 +337,10 @@
       "types": "./dist/migration-rehearsal.d.ts",
       "import": "./dist/migration-rehearsal.js"
     },
+    "./sqlite-inspector": {
+      "types": "./dist/sqlite-inspector.d.ts",
+      "import": "./dist/sqlite-inspector.js"
+    },
     "./failure-injection-lab": {
       "types": "./dist/failure-injection-lab.d.ts",
       "import": "./dist/failure-injection-lab.js"

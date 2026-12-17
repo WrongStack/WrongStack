@@ -56,7 +56,7 @@ project-surfaces/  — Project surfaces (SAGE, Atlas, Kanban, session tree) shar
 vibeui/            — Focused Next.js browser coding workspace
 webui-server/      — Shared Node WebUI backend that powers `wstack --webui`
 hq-next/           — HQ dashboard (Next.js static export; shared store/transport under src/hq/)
-plugins/           — 90-entry first-party plugin catalog and subpath exports
+plugins/           — 91-entry first-party plugin catalog and subpath exports
 bench/             — Benchmark harness (Aider polyglot + SWE-bench); docs/subcommands/bench.md
 apps/wrongstack/   — bin entry (wrongstack / wstack)
 apps/desktop-v2/   — Tauri desktop shell; front end is a client of @wrongstack/webui-server (no CLI dependency)

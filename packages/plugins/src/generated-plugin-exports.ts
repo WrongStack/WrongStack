@@ -75,6 +75,7 @@ export { default as serviceTopologyInspectorPlugin } from './service-topology-in
 export { default as sessionRecapPlugin } from './session-recap/index.js';
 export { default as shellCheckPlugin } from './shell-check/index.js';
 export { default as specLinkerPlugin } from './spec-linker/index.js';
+export { default as sqliteInspectorPlugin } from './sqlite-inspector/index.js';
 export { default as templateEnginePlugin } from './template-engine/index.js';
 export { default as testCoverageGatePlugin } from './test-coverage-gate/index.js';
 export { default as testFlakeDetectorPlugin } from './test-flake-detector/index.js';

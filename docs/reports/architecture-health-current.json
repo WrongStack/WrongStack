@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T12:44:09.643Z",
+  "generatedAt": "2026-12-17T13:19:24.986Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7023,
-    "testFiles": 7031,
-    "sourceLines": 1454629,
+    "sourceFiles": 7025,
+    "testFiles": 7032,
+    "sourceLines": 1455026,
     "workspaceEdges": 274,
-    "moduleEdges": 20820,
+    "moduleEdges": 20823,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -763,8 +763,8 @@
     {
       "name": "@wrongstack/plugins",
       "dir": "packages/plugins",
-      "sourceFiles": 172,
-      "testFiles": 181,
+      "sourceFiles": 174,
+      "testFiles": 182,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -782,7 +782,7 @@
         {
           "path": "packages/plugins/tsconfig.test.json",
           "error": null,
-          "testFiles": 181
+          "testFiles": 182
         }
       ]
     },
@@ -24214,6 +24214,12 @@
         ]
       },
       {
+        "file": "packages/plugins/tests/sqlite-inspector.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/plugins/tests/template-engine-exec.test.ts",
         "projects": [
           "root-node"
@@ -45247,7 +45253,7 @@
     },
     {
       "file": "packages/plugins/src/audit/index.ts",
-      "lines": 716,
+      "lines": 724,
       "relativeImports": 0
     },
     {

@@ -90,6 +90,7 @@ const OFFICIAL_PLUGIN_NAMES = [
   'generated-artifact-tracker',
   'api-consumer-replay',
   'migration-rehearsal',
+  'sqlite-inspector',
   'failure-injection-lab',
   'concurrency-scenario-tester',
   'resource-lifecycle-inspector',
@@ -107,6 +108,7 @@ const OFFICIAL_PLUGIN_NAMES = [
 
 const MEDIUM_RISK_PLUGINS = new Set<string>([
   'api-consumer-replay',
+  'sqlite-inspector',
   'concurrency-scenario-tester',
   'service-topology-inspector',
   'decision-journal',

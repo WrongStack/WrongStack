@@ -609,6 +609,14 @@ export const OFFICIAL_PLUGIN_AUDIT_ENTRIES = [
     canDisable: true,
   },
   {
+    name: 'sqlite-inspector',
+    risk: 'medium',
+    summary:
+      'Read-only schema discovery and bounded, parameterized queries on SQLite databases inside the project',
+    defaultState: 'inactive',
+    canDisable: true,
+  },
+  {
     name: 'failure-injection-lab',
     risk: 'high',
     summary:

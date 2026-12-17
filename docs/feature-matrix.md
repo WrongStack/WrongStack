@@ -103,6 +103,7 @@ pick the right one for a job using the source-derived plugin catalog.
 | 88 | [`workspace-health`](../packages/plugins/src/workspace-health) | developer workflow | — | `workspace-health` |
 | 89 | [`workspace-recipe-runner`](../packages/plugins/src/workspace-recipe-runner) | developer workflow | — | `workspace_recipe_run`, `workspace_recipes` |
 | 90 | [`adversary-mode`](../packages/plugins/src/adversary-mode) | safety | `UserPromptSubmit` (`*`) + `PostToolUse` (`*`) + `PreToolUse` (`*`) | `adversary_mode_status` |
+| 91 | [`sqlite-inspector`](../packages/plugins/src/sqlite-inspector) | developer workflow | — | `sqlite_query`, `sqlite_schema` |
 
 ---
 
@@ -120,6 +121,7 @@ Plugins that produce git/PR/commit artifacts from agent activity.
 | `changelog-writer` | Keep-a-Changelog entries under `[Unreleased]` from session work | yes (on `changelog_write`) | `CHANGELOG.md` mutations |
 | `auto-i18n-extractor` | Detects hardcoded user-facing strings and suggests translation keys | no | Report of suggested keys |
 | `migration-planner` | Builds evidence-backed migration checklists (optional Council risk review) | no | Migration checklist |
+| `sqlite-inspector` | Read-only schema discovery and bounded, parameterized queries on project SQLite files | no | Schema or query rows (capped) |
 | `pr-drafter` | Draft PR descriptions from recent work | no | Markdown PR draft |
 | `release-notes-generator` | Generate release notes from commits | no | Release-notes markdown |
 | `gitignore-guard` | Appends `.gitignore` entries for build-artifact-looking files after a write/edit | yes (when append is enabled; suggest-only otherwise) | `.gitignore` mutations |
@@ -355,7 +357,7 @@ consistency.
 | `test-generator` | yes | tests generated, last generation |
 | `adversary-mode` | yes | evaluations, allows, blocks, tamper blocks, cache hits, last decision |
 
-**All 90 plugins follow the H1 pattern** — every `setup()` re-zeros
+**All 91 plugins follow the H1 pattern** — every `setup()` re-zeros
 state, every `teardown()` releases it, and every `health()` reports
 it. `/diag plugins` therefore gives a uniform view.
 

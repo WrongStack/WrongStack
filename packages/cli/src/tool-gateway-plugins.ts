@@ -54,6 +54,7 @@ const ONE_SHOT_PLUGINS: readonly string[] = [
   'feature-flag-lifecycle',
   'api-consumer-replay',
   'migration-rehearsal',
+  'sqlite-inspector',
   'failure-injection-lab',
   'concurrency-scenario-tester',
   'resource-lifecycle-inspector',
