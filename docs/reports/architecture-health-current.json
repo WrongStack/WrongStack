@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T21:49:27.586Z",
+  "generatedAt": "2026-12-17T22:01:13.851Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7032,
-    "testFiles": 7043,
-    "sourceLines": 1456045,
+    "testFiles": 7044,
+    "sourceLines": 1456133,
     "workspaceEdges": 274,
-    "moduleEdges": 20838,
+    "moduleEdges": 20842,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -677,7 +677,7 @@
       "name": "@wrongstack/mcp",
       "dir": "packages/mcp",
       "sourceFiles": 79,
-      "testFiles": 136,
+      "testFiles": 137,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -691,7 +691,7 @@
         {
           "path": "packages/mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 136
+          "testFiles": 137
         }
       ]
     },
@@ -22223,6 +22223,12 @@
       },
       {
         "file": "packages/mcp/tests/server-invalid-id.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/server-notification.test.ts",
         "projects": [
           "root-node"
         ]

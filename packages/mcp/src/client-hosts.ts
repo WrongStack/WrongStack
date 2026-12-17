@@ -5,6 +5,7 @@ import {
   emitLogMessage,
   emitProgress,
   emitResourceUpdated,
+  emitServerNotification,
 } from './client-lifecycle.js';
 import type { ClientStdioHost } from './client-stdio.js';
 import type { ClientStdioProtocolHost } from './client-stdio-protocol.js';
@@ -171,6 +172,7 @@ export function buildClientStdioProtocolHost(self: MCPClientInternals): ClientSt
     emitResourceUpdated: (...args) => emitResourceUpdated(self, ...args),
     emitProgress: (...args) => emitProgress(self, ...args),
     emitLogMessage: (...args) => emitLogMessage(self, ...args),
+    emitServerNotification: (...args) => emitServerNotification(self, ...args),
     pending: self.pending,
   };
 }

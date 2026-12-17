@@ -2,6 +2,7 @@ import type { EventBus } from '@wrongstack/contracts/kernel';
 import type { Logger, MCPServerConfig } from '@wrongstack/contracts/types';
 import type { ToolRegistry } from '@wrongstack/core/registry';
 import type { MCPClient } from './client.js';
+import type { MCPServerNotificationListener } from './client-types.js';
 import type { MCPTool } from './contracts.js';
 import type { MCPFailureKind, MCPOperationKind, MCPOperationListener } from './operations.js';
 import type { MCPLogMessageNotification, MCPProgressNotification } from './protocol.js';
@@ -39,6 +40,8 @@ export interface MCPRegistryInternals
   readonly onResourceUpdated: (name: string, uri: string) => void;
   readonly onProgress: (name: string, progress: MCPProgressNotification) => void;
   readonly onLogMessage: (name: string, log: MCPLogMessageNotification) => void;
+  readonly onServerNotification: (name: string, method: string, params: unknown) => void;
+  readonly serverNotificationListeners: Set<MCPServerNotificationListener>;
   readonly onPromptsChanged: (name: string) => void;
   readonly onChildExit: (name: string, code: number | null, _signal: string | null) => void;
   readonly onTransportDisconnect: (name: string) => void;

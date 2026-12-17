@@ -8,6 +8,7 @@ import type {
   MCPLogMessageListener,
   MCPProgressListener,
   MCPResourceUpdatedListener,
+  MCPServerNotificationListener,
   ToolsChangedListener,
 } from './client-types.js';
 import type { ConnectionState, JsonRpcResponse, MCPTool } from './contracts.js';
@@ -55,6 +56,7 @@ export interface MCPClientInternals {
   readonly resourceUpdatedListeners: Set<MCPResourceUpdatedListener>;
   readonly progressListeners: Set<MCPProgressListener>;
   readonly logMessageListeners: Set<MCPLogMessageListener>;
+  readonly serverNotificationListeners: Set<MCPServerNotificationListener>;
   readonly disconnectListeners: Set<() => void>;
   readonly serverRequests: ServerRequestResponder;
   request(

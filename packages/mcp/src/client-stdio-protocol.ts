@@ -21,6 +21,9 @@ import { isJsonRpcResult } from './transport-jsonrpc.js';
 
 const MAX_RX_BUFFER_BYTES = 16 * 1024 * 1024;
 
+/** A notification method longer than this is dropped rather than passed on. */
+const MAX_PASSTHROUGH_METHOD_CHARS = 128;
+
 export interface ClientStdioProtocolHost {
   rxBufferBytes: number;
   rxParts: string[];
@@ -35,6 +38,7 @@ export interface ClientStdioProtocolHost {
   emitResourceUpdated(uri: string): void;
   emitProgress(progress: MCPProgressNotification): void;
   emitLogMessage(log: MCPLogMessageNotification): void;
+  emitServerNotification(method: string, params: unknown): void;
   readonly pending: Map<
     number,
     { resolve: (res: JsonRpcResponse) => void; reject: (err: Error) => void; timer: NodeJS.Timeout }
@@ -119,6 +123,14 @@ export function receiveStdioLine(host: ClientStdioProtocolHost, line: string): v
     } else if (envelope['method'] === 'notifications/message') {
       const log = logMessageNotification(envelope['params']);
       if (log) host.emitLogMessage(log);
+    } else if (
+      typeof envelope['method'] === 'string' &&
+      envelope['method'].startsWith('notifications/') &&
+      envelope['method'].length <= MAX_PASSTHROUGH_METHOD_CHARS
+    ) {
+      // Any other notification goes to whoever subscribed (e.g. a host's
+      // wake channel). Data only: nothing here acts on it.
+      host.emitServerNotification(envelope['method'], envelope['params']);
     }
     return;
   }

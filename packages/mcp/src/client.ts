@@ -35,13 +35,12 @@ import type {
   MCPProgressListener,
   MCPRequestOptions,
   MCPResourceUpdatedListener,
+  MCPServerNotificationListener,
   ToolsChangedListener,
 } from './client-types.js';
 import type { ConnectionState, JsonRpcResponse, MCPTool, ToolCallResult } from './contracts.js';
 import { ServerRequestResponder, type UrlElicitation } from './elicitation.js';
 import { MODERN_PROTOCOL_VERSION } from './modern-protocol.js';
-import { modernRequest, taskAcknowledgement, waitForTask } from './task-request.js';
-import { type MCPTask, parseTask, supportsTasks, validateTaskId } from './task-protocol.js';
 import {
   type MCPCompletionReference,
   type MCPCompletionResult,
@@ -53,6 +52,8 @@ import {
   type MCPServerMetadata,
   parseCompletionResult,
 } from './protocol.js';
+import { type MCPTask, parseTask, supportsTasks, validateTaskId } from './task-protocol.js';
+import { modernRequest, taskAcknowledgement, waitForTask } from './task-request.js';
 import { toToolCallResult } from './tool-schema.js';
 import type { SSETransport, StreamableHTTPTransport } from './transport.js';
 
@@ -122,6 +123,7 @@ export class MCPClient {
   private readonly resourceUpdatedListeners = new Set<MCPResourceUpdatedListener>();
   private readonly progressListeners = new Set<MCPProgressListener>();
   private readonly logMessageListeners = new Set<MCPLogMessageListener>();
+  private readonly serverNotificationListeners = new Set<MCPServerNotificationListener>();
   /** Per-request `progressToken` source for calls that opt into progress. */
   private progressTokenCounter = 0;
   /** Notified when an HTTP transport (SSE or streamable-http) disconnects. */
@@ -522,6 +524,15 @@ export class MCPClient {
 
   removeLogMessageListener(listener: MCPLogMessageListener): void {
     this.logMessageListeners.delete(listener);
+  }
+
+  /** Notifications the protocol layer does not handle (stdio transport). */
+  addServerNotificationListener(listener: MCPServerNotificationListener): void {
+    this.serverNotificationListeners.add(listener);
+  }
+
+  removeServerNotificationListener(listener: MCPServerNotificationListener): void {
+    this.serverNotificationListeners.delete(listener);
   }
 
   addPromptsChangedListener(listener: MCPListChangedListener): void {

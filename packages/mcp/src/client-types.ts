@@ -89,3 +89,9 @@ export type MCPResourceUpdatedListener = (name: string, uri: string) => void;
 export type MCPProgressListener = (name: string, progress: MCPProgressNotification) => void;
 /** `notifications/message` (2024-11-05 logging utility) — a server log line. */
 export type MCPLogMessageListener = (name: string, log: MCPLogMessageNotification) => void;
+/**
+ * Any other server-to-client notification (a method the protocol layer does
+ * not handle itself), passed through as untrusted data. Never consulted by
+ * permission, sandbox or tool-call decisions.
+ */
+export type MCPServerNotificationListener = (name: string, method: string, params: unknown) => void;

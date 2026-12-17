@@ -77,6 +77,28 @@ export function handleLogMessage(
   self.events.emit('mcp.log', { name, ...log });
 }
 
+/**
+ * A notification the protocol layer does not handle, handed to registry
+ * subscribers with the server's configured name, so a subscriber can accept
+ * it from the one server it trusts. Not put on the shared event bus: the
+ * payload is untrusted server data for that subscriber alone.
+ */
+export function handleServerNotification(
+  self: MCPRegistryInternals,
+  name: string,
+  method: string,
+  params: unknown,
+): void {
+  if (!self.servers.has(name)) return;
+  for (const listener of [...self.serverNotificationListeners]) {
+    try {
+      listener(name, method, params);
+    } catch {
+      /* subscribers are best-effort */
+    }
+  }
+}
+
 export function handlePromptsChanged(self: MCPRegistryInternals, name: string): void {
   const slot = self.servers.get(name);
   if (!slot) return;
@@ -92,6 +114,7 @@ export function attachCatalogListeners(self: MCPRegistryInternals, client: MCPCl
   client.addResourceUpdatedListener?.(self.onResourceUpdated);
   client.addProgressListener?.(self.onProgress);
   client.addLogMessageListener?.(self.onLogMessage);
+  client.addServerNotificationListener?.(self.onServerNotification);
 }
 
 export function detachCatalogListeners(self: MCPRegistryInternals, client: MCPClient): void {
@@ -100,6 +123,7 @@ export function detachCatalogListeners(self: MCPRegistryInternals, client: MCPCl
   client.removeResourceUpdatedListener?.(self.onResourceUpdated);
   client.removeProgressListener?.(self.onProgress);
   client.removeLogMessageListener?.(self.onLogMessage);
+  client.removeServerNotificationListener?.(self.onServerNotification);
 }
 
 export function handleChildExit(

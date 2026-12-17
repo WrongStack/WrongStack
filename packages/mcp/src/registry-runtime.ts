@@ -3,6 +3,7 @@ import type { Logger, MCPServerConfig } from '@wrongstack/contracts/types';
 import type { ToolRegistry } from '@wrongstack/core/registry';
 import type { MCPAuthorizationManager } from './authorization-manager.js';
 import type { MCPClient } from './client.js';
+import type { MCPServerNotificationListener } from './client-types.js';
 import { MCP_CONSTANTS } from './constants.js';
 import type { MCPTool } from './contracts.js';
 import type { MCPFailureKind, MCPOperationKind, MCPOperationListener } from './operations.js';
@@ -36,6 +37,7 @@ import {
   handlePromptsChanged,
   handleResourcesChanged,
   handleResourceUpdated,
+  handleServerNotification,
   handleToolsChanged,
   handleTransportDisconnect,
   scheduleSlotReconnect,
@@ -210,6 +212,11 @@ export abstract class MCPRegistryRuntime {
 
   protected readonly onLogMessage = (name: string, log: MCPLogMessageNotification): void =>
     handleLogMessage(this.internals(), name, log);
+
+  protected readonly serverNotificationListeners = new Set<MCPServerNotificationListener>();
+
+  protected readonly onServerNotification = (name: string, method: string, params: unknown): void =>
+    handleServerNotification(this.internals(), name, method, params);
 
   protected readonly onPromptsChanged = (name: string): void =>
     handlePromptsChanged(this.internals(), name);

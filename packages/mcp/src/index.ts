@@ -62,6 +62,7 @@ export {
   type MCPRequestOptions,
   type Transport,
 } from './client.js';
+export type { MCPServerNotificationListener } from './client-types.js';
 export { mcpEnvPlaceholders } from './config-env.js';
 export {
   MCP_CONSTANTS,
@@ -125,6 +126,12 @@ export {
   type MCPOperationKind,
   type MCPServerOperationalHealth,
 } from './operations.js';
+export {
+  type McpPinState,
+  type McpPresetHit,
+  mcpPinState,
+  searchMcpPresets,
+} from './preset-search.js';
 export {
   ProjectMcpGateway,
   type ProjectMcpGatewayOptions,
@@ -196,12 +203,6 @@ export {
   type MCPVaultProviderFactoryOptions,
   MCPVaultTokenStore,
 } from './token-store.js';
-export {
-  type McpPinState,
-  type McpPresetHit,
-  mcpPinState,
-  searchMcpPresets,
-} from './preset-search.js';
 export {
   type HttpTransportOptions,
   SSEReader,

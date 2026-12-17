@@ -104,9 +104,9 @@
       "runtimeOrMixed": 62
     },
     "@wrongstack/core/registry": {
-      "files": 228,
+      "files": 229,
       "typeOnly": 87,
-      "runtimeOrMixed": 150
+      "runtimeOrMixed": 151
     },
     "@wrongstack/core/replay": {
       "files": 3,
@@ -7350,6 +7350,12 @@
     {
       "specifier": "@wrongstack/core/registry",
       "file": "packages/mcp/tests/registry.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/registry",
+      "file": "packages/mcp/tests/server-notification.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

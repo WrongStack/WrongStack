@@ -6,6 +6,7 @@ import type {
   MCPAuthorizationStatus,
 } from './authorization-manager.js';
 import type { MCPClient } from './client.js';
+import type { MCPServerNotificationListener } from './client-types.js';
 import type {
   MCPInsertionPolicy,
   MCPPromptInsertion,
@@ -240,6 +241,17 @@ export class MCPRegistry extends MCPRegistryRuntime {
   onOperation(listener: MCPOperationListener): () => void {
     this.operationListeners.add(listener);
     return () => this.operationListeners.delete(listener);
+  }
+
+  /**
+   * Server-to-client notifications the protocol layer does not handle
+   * itself (stdio transport), with the configured server name. The payload
+   * is untrusted server data: a subscriber accepts it only from the server
+   * it chose, and never lets it change permissions, tools or policy.
+   */
+  subscribeServerNotifications(listener: MCPServerNotificationListener): () => void {
+    this.serverNotificationListeners.add(listener);
+    return () => this.serverNotificationListeners.delete(listener);
   }
 
   /** Detailed, defensively-copied operational snapshots for CLI/WebUI/HQ. */

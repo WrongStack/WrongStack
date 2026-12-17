@@ -192,6 +192,14 @@ export function emitLogMessage(self: MCPClientInternals, log: MCPLogMessageNotif
   notifyListeners(self.logMessageListeners, self.opts.name, log);
 }
 
+export function emitServerNotification(
+  self: MCPClientInternals,
+  method: string,
+  params: unknown,
+): void {
+  notifyListeners(self.serverNotificationListeners, self.opts.name, method, params);
+}
+
 export function emitCapabilityChanged(
   self: MCPClientInternals,
   capability: 'resources' | 'prompts',
