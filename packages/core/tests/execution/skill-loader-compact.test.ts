@@ -91,6 +91,31 @@ describe('auto-compacted skill bodies', () => {
     );
   });
 
+  it('does not present a clipped version recommendation without its compatibility caveat', async () => {
+    const compact = await loader(bundledDir).readSaveBody('motion-canvas-video');
+    expect(compact).toContain('peer range');
+    expect(compact).not.toContain('latest Vite is');
+    expect(compact).toMatch(/full skill|unsupported combination/);
+  });
+
+  it.each(['## Overview\n', '## Rules\n\n1. ', ''])(
+    'avoids detached release claims when clipping %s',
+    async (heading) => {
+      const source = `${heading}Use v2.4.1. ${'Verify the target environment. '.repeat(15)}Not compatible with v3.`;
+      const compact = await (await writeSkill(source)).readSaveBody('demo');
+      expect(compact).not.toContain('v2.4.1');
+      expect(compact).toContain('full skill');
+      expect(compact.length).toBeLessThanOrEqual(
+        SKILL_LIMITS.COMPACT_TOTAL_MAX + '## Overview\n\n'.length,
+      );
+    },
+  );
+
+  it('keeps a complete versioned rule with its date and caveat', async () => {
+    const rule = '1. Target 3.2.1. Checked 2026-10-23. Do not mix with 2.x.';
+    expect(await (await writeSkill(`## Rules\n\n${rule}`)).readSaveBody('demo')).toContain(rule);
+  });
+
   it('still says something when the first sentence alone is too long', async () => {
     const long = `${'word '.repeat(80)}end.`;
     const compact = await (await writeSkill(`## Overview\n\n${long}\n`)).readSaveBody('demo');
