@@ -39,7 +39,11 @@ const skill = {
   scope: ['demo'],
 };
 
-function makeClient(editSkillImpl?: () => void) {
+const original = '# Original\r\n\r\nBody\r\n';
+
+function makeClient(
+  editSkillImpl?: (name: string, body: string, expectedBody?: string, requestId?: string) => void,
+) {
   const registered: Record<string, (msg: unknown) => void> = {};
   const client = {
     on: vi.fn((event: string, handler: (msg: unknown) => void) => {
@@ -48,12 +52,27 @@ function makeClient(editSkillImpl?: () => void) {
     off: vi.fn((event: string) => {
       delete registered[event];
     }),
-    send: vi.fn(),
+    send: vi.fn((_msg: { type: string; payload?: { requestId?: string } }) => true),
     editSkill: vi.fn(editSkillImpl),
     uninstallSkill: vi.fn(),
-    checkForUpdates: vi.fn(),
+    checkForUpdates: vi.fn((_name?: string, _global?: boolean, _requestId?: string) => {}),
   };
-  return { client, registered };
+  const reads = () => client.send.mock.calls.filter(([msg]) => msg.type === 'skills.content');
+  const readId = () => reads().at(-1)?.[0].payload?.requestId;
+  const reply = (body: string, fields: Record<string, unknown> = {}) =>
+    act(() => {
+      registered['skills.content']?.({
+        payload: {
+          ...skill,
+          body,
+          requestId: readId(),
+          relatedFiles: [],
+          references: [],
+          ...fields,
+        },
+      });
+    });
+  return { client, registered, reads, readId, reply };
 }
 
 async function renderSkillHook(client: Record<string, unknown>) {
@@ -84,11 +103,211 @@ describe('useSkillDetail — save/uninstall exchanges are failure-safe', () => {
     vi.useRealTimers();
   });
 
+  it('accepts only the current read across navigation, including a return to the same skill', async () => {
+    const h = makeClient();
+    const { result } = await renderSkillHook(h.client);
+    const first = h.readId();
+    const select = (source: string) =>
+      act(() => {
+        useUIStore.getState().setSkillsState({
+          ...useUIStore.getState().skillsState,
+          selectedSkill: { ...skill, source },
+        });
+      });
+    select('user');
+    const second = h.readId();
+    select('project');
+    h.reply('old', { requestId: first });
+    h.reply('', { requestId: second, error: 'late error' });
+    h.reply('wrong scope', { source: 'user' });
+    h.reply('wrong name', { name: 'other' });
+    expect(result.current.contentLoading).toBe(true);
+    expect(result.current.contentError).toBeNull();
+    expect(result.current.skillContent).toBeNull();
+    expect(h.readId()).toEqual(expect.any(String));
+    expect(h.readId()).not.toBe(first);
+    h.reply('current');
+    h.reply('duplicate');
+    expect(result.current.skillContent?.body).toBe('current');
+  });
+
+  it('saves against the exact read body and retains the edit on conflict', async () => {
+    const h = makeClient();
+    const { result } = await renderSkillHook(h.client);
+    act(() => result.current.handleSaveEdit());
+    expect(h.client.editSkill).not.toHaveBeenCalled();
+    h.reply(original);
+    act(() => result.current.handleStartEdit());
+    act(() => result.current.setEditContent('mine'));
+    act(() => result.current.handleSaveEdit());
+    expect(h.client.editSkill).toHaveBeenCalledWith(
+      skill.name,
+      'mine',
+      original,
+      expect.any(String),
+      { source: skill.source, path: skill.path },
+    );
+    const requestId = h.client.editSkill.mock.calls[0]?.[3];
+    act(() => {
+      h.registered['skills.edited']?.({ payload: { requestId: 'old', success: true } });
+    });
+    expect(result.current.editSaving).toBe(true);
+    act(() => {
+      h.registered['skills.edited']?.({
+        payload: { requestId, success: false, error: 'changed on disk' },
+      });
+    });
+    expect(result.current.editError).toBe('changed on disk');
+    expect(result.current.editMode).toBe(true);
+    expect(result.current.editContent).toBe('mine');
+    expect(h.reads()).toHaveLength(1);
+  });
+
+  it('reloads instructions after the matching update, ignoring unrelated replies', async () => {
+    const h = makeClient();
+    const { result } = await renderSkillHook(h.client);
+    h.reply(original);
+    const before = h.readId();
+    act(() => result.current.handleCheckForUpdates());
+    const requestId = h.client.checkForUpdates.mock.calls[0]?.[2];
+    const updated = [{ name: skill.name, oldRef: 'main', newRef: 'main' }];
+    act(() => {
+      h.registered['skills.updated']?.({ payload: { requestId: 'other', success: true, updated } });
+    });
+    expect(result.current.checkingForUpdates).toBe(true);
+    expect(h.reads()).toHaveLength(1);
+    act(() => {
+      h.registered['skills.updated']?.({
+        payload: { requestId, success: true, available: [{ ...updated[0], scope: skill.source }] },
+      });
+    });
+    expect(result.current.updateResult?.available).toHaveLength(1);
+    expect(h.reads()).toHaveLength(1);
+    expect(h.client.send).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'skills.update' }),
+    );
+    act(() => result.current.handleApplyUpdate());
+    const apply = h.client.send.mock.calls.at(-1)?.[0];
+    const applyId = apply?.payload?.requestId;
+    if (!applyId) throw new Error('Expected a correlated apply request');
+    expect(applyId).not.toBe(requestId);
+    expect(apply).toMatchObject({
+      type: 'skills.update',
+      payload: { name: skill.name, global: false },
+    });
+    act(() => {
+      h.registered['skills.updated']?.({
+        payload: { requestId: applyId, success: true, updated },
+      });
+    });
+    expect(h.reads()).toHaveLength(2);
+    expect(h.readId()).not.toBe(before);
+    expect(result.current.skillContent).toBeNull();
+    h.reply('updated');
+    expect(result.current.skillContent?.body).toBe('updated');
+  });
+
+  it('ignores a timed-out read even after retrying the same document', async () => {
+    const h = makeClient();
+    const { result } = await renderSkillHook(h.client);
+    const first = h.readId();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_001);
+    });
+    expect(result.current.contentError).toBeTruthy();
+    act(() => result.current.reloadContent());
+    h.reply('old', { requestId: first });
+    expect(result.current.contentLoading).toBe(true);
+    h.reply('new');
+    expect(result.current.skillContent?.body).toBe('new');
+    expect(result.current.contentError).toBeNull();
+  });
+
+  async function renderEditor(h: ReturnType<typeof makeClient>) {
+    const rendered = await renderSkillHook(h.client);
+    h.reply(original);
+    act(() => rendered.result.current.handleStartEdit());
+    act(() => rendered.result.current.setEditContent('new body'));
+    return rendered;
+  }
+
+  it('keeps the original save baseline when reopening a draft after another writer saved', async () => {
+    const h = makeClient();
+    const editor = await renderEditor(h);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5001);
+    });
+    editor.unmount();
+    const { result } = await renderSkillHook(h.client);
+    h.reply('another writer');
+    act(() => result.current.handleStartEdit());
+    expect(result.current.draftRestored).toBe(true);
+    expect(result.current.editContent).toBe('new body');
+    act(() => result.current.handleSaveEdit());
+    expect(h.client.editSkill).toHaveBeenCalledWith(
+      skill.name,
+      'new body',
+      original,
+      expect.any(String),
+      { source: skill.source, path: skill.path },
+    );
+    act(() => {
+      h.registered['skills.edited']?.({
+        payload: {
+          requestId: h.client.editSkill.mock.calls[0]?.[3],
+          success: false,
+          error: 'changed on disk',
+        },
+      });
+    });
+    expect(result.current.editContent).toBe('new body');
+    act(() => result.current.handleDiscardDraft());
+    expect(result.current.editContent).toBe('another writer');
+    expect(result.current.editError).toBeNull();
+    act(() => result.current.setEditContent('reconciled'));
+    act(() => result.current.handleSaveEdit());
+    expect(h.client.editSkill).toHaveBeenLastCalledWith(
+      skill.name,
+      'reconciled',
+      'another writer',
+      expect.any(String),
+      { source: skill.source, path: skill.path },
+    );
+  });
+
+  it.each([{ source: 'user' }, { path: '/another-project/demo' }])(
+    'isolates same-name drafts by document: %o',
+    async (other) => {
+      const h = makeClient();
+      const editor = await renderEditor(h);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5001);
+      });
+      editor.unmount();
+      const view = await renderSkillHook(h.client);
+      act(() => {
+        const store = useUIStore.getState();
+        store.setSkillsState({ ...store.skillsState, selectedSkill: { ...skill, ...other } });
+      });
+      h.reply('another file', other);
+      act(() => view.result.current.handleStartEdit());
+      expect(view.result.current.editContent).toBe('another file');
+      expect(view.result.current.draftRestored).toBe(false);
+      act(() => view.result.current.handleCancelEdit());
+      view.unmount();
+      const { result } = await renderSkillHook(h.client);
+      h.reply(original);
+      act(() => result.current.handleStartEdit());
+      expect(result.current.editContent).toBe('new body');
+    },
+  );
+
   it('save: a throwing editSkill removes the handler and clears editSaving', async () => {
-    const { client, registered } = makeClient(() => {
+    const h = makeClient(() => {
       throw new Error('boom');
     });
-    const { result } = await renderSkillHook(client);
+    const { registered } = h;
+    const { result } = await renderEditor(h);
     let caught: unknown;
     await act(async () => {
       try {
@@ -104,8 +323,9 @@ describe('useSkillDetail — save/uninstall exchanges are failure-safe', () => {
   });
 
   it('save: a never-acked save fires the fail-safe and removes the handler', async () => {
-    const { client, registered } = makeClient();
-    const { result } = await renderSkillHook(client);
+    const h = makeClient();
+    const { registered } = h;
+    const { result } = await renderEditor(h);
     await act(async () => {
       result.current.handleSaveEdit();
     });
@@ -118,18 +338,22 @@ describe('useSkillDetail — save/uninstall exchanges are failure-safe', () => {
   });
 
   it('save: happy ack cleans up by itself', async () => {
-    const { client, registered } = makeClient();
-    const { result } = await renderSkillHook(client);
+    const h = makeClient();
+    const { registered } = h;
+    const { result } = await renderEditor(h);
     await act(async () => {
       result.current.handleSaveEdit();
     });
     expect(registered['skills.edited']).toBeDefined();
     await act(async () => {
-      registered['skills.edited']?.({ payload: { success: true, error: null } });
+      registered['skills.edited']?.({
+        payload: { requestId: h.client.editSkill.mock.calls[0]?.[3], success: true, error: null },
+      });
     });
     expect(registered['skills.edited']).toBeUndefined();
     expect(result.current.editSaving).toBe(false);
     expect(result.current.editMode).toBe(false);
+    expect(h.reads()).toHaveLength(2);
   });
 
   it('uninstall: a throwing uninstallSkill removes the handler and clears uninstalling', async () => {
@@ -224,7 +448,14 @@ describe('useSkillDetail — update check is failure-safe (lost skills.updated f
     });
     await act(async () => {
       registered['skills.updated']?.({
-        payload: { success: true, error: null, updated: [], unchanged: ['demo-skill'], errors: [] },
+        payload: {
+          requestId: client.checkForUpdates.mock.calls[0]?.[2],
+          success: true,
+          error: null,
+          updated: [],
+          unchanged: ['demo-skill'],
+          errors: [],
+        },
       });
     });
     expect(result.current.checkingForUpdates).toBe(false);

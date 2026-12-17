@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T08:53:50.795Z",
+  "generatedAt": "2026-12-17T08:55:09.892Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7023,
-    "testFiles": 7032,
-    "sourceLines": 1454595,
+    "sourceFiles": 7026,
+    "testFiles": 7036,
+    "sourceLines": 1454928,
     "workspaceEdges": 274,
-    "moduleEdges": 20825,
+    "moduleEdges": 20831,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -428,8 +428,8 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 630,
-      "testFiles": 440,
+      "sourceFiles": 632,
+      "testFiles": 442,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 440
+          "testFiles": 442
         }
       ]
     },
@@ -808,7 +808,7 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 349,
+      "sourceFiles": 350,
       "testFiles": 79,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 833,
-      "testFiles": 635,
+      "testFiles": 636,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 635
+          "testFiles": 636
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 391,
-      "testFiles": 493,
+      "testFiles": 494,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 493
+          "testFiles": 494
         }
       ]
     },
@@ -3887,6 +3887,18 @@
       },
       {
         "file": "apps/desktop-v2/tests/skill-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/skill-refresh.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/skill-update.test.ts",
         "projects": [
           "root-node"
         ]
@@ -39010,6 +39022,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/skills-scope.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/specs-ws-handler.test.ts",
         "projects": [
           "root-node"
@@ -41255,6 +41273,12 @@
       },
       {
         "file": "packages/webui/tests/components/sidepanel-resize-handle.test.tsx",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/components/skill-provenance.test.tsx",
         "projects": [
           "webui-jsdom"
         ]
@@ -45613,7 +45637,7 @@
     },
     {
       "file": "apps/desktop-v2/src/SkillLibrary.tsx",
-      "lines": 917,
+      "lines": 793,
       "relativeImports": 12
     },
     {
@@ -45692,11 +45716,6 @@
       "file": "apps/desktop-v2/src/ModelCatalogSettings.tsx",
       "lines": 955,
       "relativeImports": 21
-    },
-    {
-      "file": "apps/desktop-v2/src/SkillLibrary.tsx",
-      "lines": 917,
-      "relativeImports": 12
     },
     {
       "file": "packages/codebase/src/infra-parser.ts",
@@ -45801,6 +45820,11 @@
     {
       "file": "packages/vibeui/src/components/resource-hub.tsx",
       "lines": 800,
+      "relativeImports": 12
+    },
+    {
+      "file": "apps/desktop-v2/src/SkillLibrary.tsx",
+      "lines": 793,
       "relativeImports": 12
     },
     {

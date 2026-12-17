@@ -33,6 +33,7 @@ export async function checkSkillDetail({ page, check, openView, width, theme, ou
           client.emit({
             type: message.type,
             payload: {
+              requestId: message.payload.requestId,
               name,
               body,
               path: skill.path,

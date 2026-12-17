@@ -10,11 +10,14 @@ export interface WSSkillsList {
     requestId?: string | undefined;
     enabled: boolean;
     error?: string | undefined;
+    /** Management only. Name-based mentions use the effective skills array. */
+    shadowed?: WSSkillsList['payload']['skills'];
     skills: Array<{
       name: string;
       description: string;
       version: string;
       source: string;
+      originTool?: string | undefined;
       sourceUrl: string;
       ref: string;
       path: string;
@@ -27,6 +30,7 @@ export interface WSSkillsList {
 export interface WSSkillContent {
   type: 'skills.content';
   payload: {
+    requestId?: string | undefined;
     name: string;
     body: string;
     path: string;
@@ -243,6 +247,7 @@ export interface WSSkillsInstalled {
 export interface WSSkillsUninstalled {
   type: 'skills.uninstalled';
   payload: {
+    requestId?: string | undefined;
     success: boolean;
     error: string | null;
   };
@@ -251,8 +256,10 @@ export interface WSSkillsUninstalled {
 export interface WSSkillsUpdated {
   type: 'skills.updated';
   payload: {
+    requestId?: string | undefined;
     success: boolean;
     error: string | null;
+    available?: Array<{ name: string; scope: 'project' | 'user'; oldRef: string; newRef: string }>;
     updated?: Array<{ name: string; oldRef: string; newRef: string }>;
     unchanged?: string[];
     errors?: Array<{ name: string; error: string }>;
@@ -275,6 +282,7 @@ export interface WSSkillsCreated {
 export interface WSSkillsEdited {
   type: 'skills.edited';
   payload: {
+    requestId?: string | undefined;
     success: boolean;
     error: string | null;
   };

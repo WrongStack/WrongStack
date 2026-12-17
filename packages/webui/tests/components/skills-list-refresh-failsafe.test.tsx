@@ -63,11 +63,80 @@ describe('SkillsList refresh fail-safe (lost skills.updated frame)', () => {
     vi.useRealTimers();
   });
 
+  it('renders the shadowed profile copy independently of its project namesake', () => {
+    render(<SkillsList />);
+    const project = {
+      name: 'demo',
+      source: 'project',
+      path: '/project/demo/SKILL.md',
+      description: 'Project copy',
+      scope: [],
+      trigger: '',
+      sourceUrl: '',
+      ref: '',
+      version: '',
+    };
+    const profile = {
+      ...project,
+      source: 'user',
+      path: '/profile/demo/SKILL.md',
+      description: 'Profile copy',
+    };
+    act(() =>
+      wsRef.current?.handlers.get('skills.list')?.({
+        payload: { enabled: true, skills: [project], shadowed: [profile] },
+      }),
+    );
+    expect(screen.getAllByText('demo')).toHaveLength(2);
+    fireEvent.click(screen.getByText('Profile copy'));
+    expect(screen.getByText('Profile copy').closest('button')?.className).toContain(
+      'bg-primary/10',
+    );
+    expect(screen.getByText('Project copy').closest('button')?.className).not.toContain(
+      'bg-primary/10',
+    );
+  });
+
+  it('counts search matches before applying a source filter and identifies foreign tools', () => {
+    render(<SkillsList />);
+    const skills = ['project', 'user', 'foreign', 'bundled'].map((source) => ({
+      name: source,
+      source,
+      path: `/${source}/SKILL.md`,
+      trigger: '',
+      scope: [],
+      description: source === 'bundled' ? 'other' : 'matched',
+      originTool: source === 'foreign' ? 'cursor' : undefined,
+    }));
+    act(() => wsRef.current?.handlers.get('skills.list')?.({ payload: { enabled: true, skills } }));
+    fireEvent.change(screen.getByPlaceholderText('activity:skillsList.searchPlaceholder'), {
+      target: { value: 'matched' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /scopeProject/ }));
+    expect(screen.getByRole('button', { name: /action.all/ }).textContent).toContain('(3)');
+    expect(screen.getByRole('button', { name: /scopeGlobal/ }).textContent).toContain('(1)');
+    expect(screen.getByRole('button', { name: /scopeBundled/ }).textContent).toContain('(0)');
+    fireEvent.click(screen.getByRole('button', { name: /scopeForeign/ }));
+    expect(screen.getByText(/cursor/i)).toBeTruthy();
+  });
+
   function clickRefresh(): void {
     // t() returns the key in this harness — the button title is the stable handle.
     const refresh = screen.getByTitle('activity:skillsList.checkUpdatesTitle');
     fireEvent.click(refresh);
   }
+
+  it('requests fresh disk discovery on opening the catalog and checking for updates', () => {
+    const client = makeClient();
+    wsRef.current = client;
+    render(<SkillsList />);
+    expect(client.checkForUpdates).not.toHaveBeenCalled();
+    clickRefresh();
+    const lists = client.send.mock.calls.filter(([msg]) => msg.type === 'skills.list');
+    expect(lists).toHaveLength(2);
+    for (const [msg] of lists) expect(msg.payload.refresh).toBe(true);
+    expect(client.checkForUpdates).toHaveBeenCalledTimes(1);
+  });
 
   it('fail-safe clears the spinner when the skills.updated frame never arrives', async () => {
     render(<SkillsList />);
@@ -99,7 +168,14 @@ describe('SkillsList refresh fail-safe (lost skills.updated frame)', () => {
     expect(handler).toBeDefined();
     await act(async () => {
       handler?.({
-        payload: { success: true, error: null, updated: [], unchanged: [], errors: [] },
+        payload: {
+          requestId: wsRef.current?.checkForUpdates.mock.calls[0]?.[2],
+          success: true,
+          error: null,
+          available: [{ name: 'example', scope: 'project' }],
+          unchanged: [],
+          errors: [],
+        },
       });
     });
     const refresh = screen.getByTitle('activity:skillsList.checkUpdatesTitle');

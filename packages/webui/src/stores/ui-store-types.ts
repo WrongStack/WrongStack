@@ -425,6 +425,7 @@ export interface UIState {
       description: string;
       version: string;
       source: string;
+      originTool?: string | undefined;
       sourceUrl: string;
       ref: string;
       path: string;
@@ -437,6 +438,7 @@ export interface UIState {
       description: string;
       version: string;
       source: string;
+      originTool?: string | undefined;
       sourceUrl: string;
       ref: string;
       path: string;

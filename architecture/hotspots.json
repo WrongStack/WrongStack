@@ -463,7 +463,7 @@
       "relativeImports": 39
     },
     "apps/desktop-v2/src/SkillLibrary.tsx": {
-      "lines": 917,
+      "lines": 793,
       "relativeImports": 12
     },
     "apps/desktop-v2/src/useDesktop.ts": {

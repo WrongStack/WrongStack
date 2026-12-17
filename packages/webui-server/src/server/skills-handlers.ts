@@ -24,6 +24,7 @@ import type { SkillLoader } from '@wrongstack/contracts/types';
 import {
   collectSkillFiles,
   generateSkillSkeleton,
+  parseSkillFrontmatter,
   type SkillInstaller,
   writeSkeletonSkill,
 } from '@wrongstack/core/skills';
@@ -32,6 +33,37 @@ import type { WebSocket } from 'ws';
 import { validateSkillsCreatePayload, validateSkillsEditPayload } from './ws-payload-validation.js';
 import { errMessage, send, withRequestId } from './ws-utils.js';
 import { createZipBuffer, type ZipEntryInput } from './zip.js';
+
+// The runtime catalog is intentionally first-wins. Management also needs
+// independent project/profile copies, never arbitrary client-provided paths.
+function managedShadows(loader: SkillLoader) {
+  return (loader.diagnostics?.().shadowed ?? []).filter(
+    (entry) => entry.source === 'project' || entry.source === 'user',
+  );
+}
+
+function resolveSkillCopy(
+  loader: SkillLoader,
+  entries: Awaited<ReturnType<SkillLoader['listEntries']>>,
+  name: string,
+  payload: Record<string, unknown> | undefined,
+  operation: 'read' | 'edit',
+) {
+  const source = payload?.['source'];
+  const expectedPath = payload?.['path'];
+  const matchesName = (entry: { name: string }) => entry.name.toLowerCase() === name.toLowerCase();
+  // Legacy name-only reads resolve like the runtime; never guess on a write.
+  if (operation === 'read' && source === undefined && expectedPath === undefined)
+    return entries.find(matchesName);
+  const matches = [...entries, ...managedShadows(loader)].filter(
+    (entry) =>
+      matchesName(entry) &&
+      (source === undefined || source === entry.source) &&
+      (expectedPath === undefined || expectedPath === entry.path),
+  );
+  if (matches.length > 1) throw new Error('Multiple skills match. Select a specific skill copy.');
+  return matches[0];
+}
 
 export interface SkillsContext {
   /** Backs skills.list/content/edit/export. Absent ⇒ feature disabled. */
@@ -74,36 +106,64 @@ export async function handleSkillsList(
     return;
   }
   try {
+    // Management views request disk discovery; mention pickers still use the cached catalog.
+    if (payloadObject(msg)?.['refresh'] === true) ctx.skillLoader.invalidateCache();
     const manifests = await ctx.skillLoader.list();
     const entries = await ctx.skillLoader.listEntries();
     const byName = new Map(entries.map((e) => [e.name, e]));
-
-    // Fetch source URLs and commit refs from the manifest (installed-skills.json)
-    const sourceUrlsByName = new Map<string, string>();
-    const refsByName = new Map<string, string>();
+    const installed = new Map<string, { sourceUrl: string; ref: string }>();
     if (ctx.skillInstaller) {
       try {
-        const installed = await ctx.skillInstaller.listInstalled();
-        for (const entry of installed) {
-          sourceUrlsByName.set(entry.name, entry.source);
-          refsByName.set(entry.name, entry.ref);
+        for (const entry of await ctx.skillInstaller.listInstalled()) {
+          installed.set(entry.scope + ':' + entry.name, {
+            sourceUrl: entry.source,
+            ref: entry.ref,
+          });
         }
       } catch {
-        // Non-fatal — source URLs just won't be shown
+        // Missing provenance must not prevent browsing or imply ownership.
       }
     }
-
+    const provenance = (entry: { name: string; source: string; path: string }) => {
+      // Installer destinations are named for the skill, unlike arbitrary authored folders.
+      if (path.basename(path.dirname(entry.path)) === entry.name)
+        return installed.get(entry.source + ':' + entry.name) ?? { sourceUrl: '', ref: '' };
+      return { sourceUrl: '', ref: '' };
+    };
+    const shadowed = [];
+    for (const entry of managedShadows(ctx.skillLoader)) {
+      try {
+        const fm = parseSkillFrontmatter(await fs.readFile(entry.path, 'utf8'));
+        if (fm.name !== entry.name || !fm.description) continue;
+        shadowed.push({
+          name: entry.name,
+          path: entry.path,
+          source: entry.source,
+          description: fm.description,
+          version: fm.version ?? '',
+          trigger: fm.trigger ?? '',
+          scope: [],
+          ...provenance(entry),
+        });
+      } catch (error) {
+        // Missing or unreadable shadow copies must not hide the effective catalog.
+        const code = (error as NodeJS.ErrnoException).code;
+        if (!code || !['ENOENT', 'EISDIR', 'ENOTDIR', 'EACCES', 'EPERM'].includes(code))
+          throw error;
+      }
+    }
     send(ws, {
       type: 'skills.list',
       payload: withRequestId(msg, {
         enabled: true,
+        ...(shadowed.length ? { shadowed } : {}),
         skills: manifests.map((m) => ({
           name: m.name,
           description: m.description,
           version: m.version ?? '',
           source: m.source,
-          sourceUrl: sourceUrlsByName.get(m.name) ?? '',
-          ref: refsByName.get(m.name) ?? '',
+          ...(m.originTool ? { originTool: m.originTool } : {}),
+          ...provenance(m),
           path: m.path,
           trigger: byName.get(m.name)?.trigger ?? '',
           scope: byName.get(m.name)?.scope ?? [],
@@ -167,7 +227,7 @@ export async function handleSkillsContent(
   const name = rawName;
   try {
     const entries = await ctx.skillLoader.listEntries();
-    const entry = entries.find((e) => e.name.toLowerCase() === name.toLowerCase());
+    const entry = resolveSkillCopy(ctx.skillLoader, entries, name, contentPayload, 'read');
     if (!entry) {
       send(ws, {
         type: 'skills.content',
@@ -222,7 +282,7 @@ export async function handleSkillsContent(
         name,
         body,
         path: entry.path,
-        source,
+        source: entry.source,
         relatedFiles,
         references: refs,
       }),
@@ -376,19 +436,17 @@ export async function handleSkillsUpdate(
     return;
   }
   try {
-    const result = await ctx.skillInstaller.update(rawName?.trim(), {
-      global,
-    });
-    send(ws, {
-      type: 'skills.updated',
-      payload: {
-        success: true,
-        error: null,
-        updated: result.updated,
-        unchanged: result.unchanged,
-        errors: result.errors,
-      },
-    });
+    // A distinct request type fails closed on older servers. Never interpret
+    // a payload flag or a failed check as permission to install.
+    const check =
+      typeof msg === 'object' &&
+      msg !== null &&
+      'type' in msg &&
+      msg.type === 'skills.checkUpdates';
+    const result = check
+      ? await ctx.skillInstaller.checkForUpdates(rawName?.trim(), { global })
+      : await ctx.skillInstaller.update(rawName?.trim(), { global });
+    send(ws, { type: 'skills.updated', payload: { success: true, error: null, ...result } });
   } catch (err) {
     send(ws, { type: 'skills.updated', payload: { success: false, error: errMessage(err) } });
   }
@@ -487,7 +545,13 @@ export async function handleSkillsEdit(
   const editPayload = parsed.value;
   try {
     const entries = await ctx.skillLoader.listEntries();
-    const entry = entries.find((e) => e.name.toLowerCase() === editPayload.name.toLowerCase());
+    const entry = resolveSkillCopy(
+      ctx.skillLoader,
+      entries,
+      editPayload.name,
+      payloadObject(msg),
+      'edit',
+    );
     if (!entry) {
       send(ws, {
         type: 'skills.edited',

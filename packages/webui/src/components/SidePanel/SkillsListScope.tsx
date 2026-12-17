@@ -4,17 +4,7 @@ import { cn } from '@/lib/utils';
 
 /** Skill record + scope bucketing shared by the Skills side panel and its dialogs. */
 
-export interface SkillInfo {
-  name: string;
-  description: string;
-  version: string;
-  source: string;
-  sourceUrl: string;
-  ref: string;
-  path: string;
-  trigger: string;
-  scope: string[];
-}
+export type SkillInfo = import('@/types').WSSkillsList['payload']['skills'][number];
 
 export type ScopeFilter = 'all' | 'project' | 'user' | 'bundled' | 'foreign';
 export type ScopeBucket = 'project' | 'user' | 'bundled' | 'foreign';

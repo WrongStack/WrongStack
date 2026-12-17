@@ -25,11 +25,11 @@ import {
 import { lazy, Suspense, useCallback } from 'react';
 import rehypeHighlight from 'rehype-highlight';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useAppTranslation } from '@/i18n';
 import { scaledPx } from '@/lib/fonts';
 import { cn } from '@/lib/utils';
 import { LazyMarkdown as ReactMarkdown } from './MessageBubble/LazyMarkdown.js';
 import { markdownComponents } from './MessageBubble/utils';
+import { ScopeBadge } from './SidePanel/SkillsListScope.js';
 import { EmptyState } from './ui/empty-state';
 import { useSkillDetail } from './use-skill-detail.js';
 
@@ -38,46 +38,20 @@ const TextareaCodeEditor = lazy(() => import('@uiw/react-textarea-code-editor'))
 const HEADER_ACTION =
   'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 pointer-coarse:size-11';
 
-/**
- * WrongStack-managed (writable) skill sources: project + user. Bundled and
- * foreign (.claude/*, extra) sources are read-only — no edit/uninstall/update.
- */
-function isWritableSkillSource(source: string | undefined): boolean {
-  return source === 'project' || source === 'user';
-}
-
 /** Derive a skill name from a related filename like "api-design/SKILL.save.md" → "api-design" */
 function skillNameFromFile(fileName: string): string | null {
   const match = fileName.match(/^(.+?)\/SKILL(?:\.save)?\.md$/);
   return match ? match[1] : null;
 }
 
-function ScopeBadge({ source }: { source: string }) {
-  const { t } = useAppTranslation();
-  const scope = source === 'project' ? 'project' : source === 'user' ? 'user' : 'bundled';
-  const labelKeys: Record<string, string> = {
-    project: 'scopeProject',
-    user: 'scopeGlobal',
-    bundled: 'scopeBundled',
-  };
-
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
-        scope === 'project' && 'border-success/25 bg-success/8 text-success',
-        scope === 'user' && 'border-primary/25 bg-primary/10 text-primary',
-        scope === 'bundled' && 'border-border/70 bg-muted/60 text-muted-foreground',
-      )}
-    >
-      {t(`activity:skillDetail.${labelKeys[scope]}`)}
-    </span>
-  );
-}
-
 export function SkillDetailView(props0: { className?: string }) {
   const {
     selectedSkill,
+    writable,
+    repository,
+    canUpdate,
+    canUninstall,
+    originTool,
     t,
     handleClose,
     className,
@@ -85,6 +59,7 @@ export function SkillDetailView(props0: { className?: string }) {
     copiedSourceUrl,
     updateResult,
     handleCheckForUpdates,
+    handleApplyUpdate,
     checkingForUpdates,
     editMode,
     handleExportSkill,
@@ -118,9 +93,7 @@ export function SkillDetailView(props0: { className?: string }) {
     editContent,
     skillScrollRef,
     contentError,
-    client,
-    setContentLoading,
-    setContentError,
+    reloadContent,
     uninstallConfirmSkill,
     uninstalling,
     handleUninstallSkill,
@@ -165,6 +138,9 @@ export function SkillDetailView(props0: { className?: string }) {
                     </span>
                   )}
                   <ScopeBadge source={selectedSkill.source} />
+                  {originTool && (
+                    <span className="text-xs text-muted-foreground">{originTool}</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -173,10 +149,10 @@ export function SkillDetailView(props0: { className?: string }) {
             </p>
 
             {/* Source URL */}
-            {selectedSkill.sourceUrl && (
+            {repository ? (
               <div className="mt-2 flex min-w-0 items-center gap-1">
                 <a
-                  href={`https://${selectedSkill.sourceUrl.replace('github:', '')}`}
+                  href={repository}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
@@ -198,7 +174,11 @@ export function SkillDetailView(props0: { className?: string }) {
                   )}
                 </button>
               </div>
-            )}
+            ) : selectedSkill.sourceUrl ? (
+              <code className="mt-2 block wrap-anywhere text-xs text-muted-foreground">
+                {selectedSkill.sourceUrl}
+              </code>
+            ) : null}
 
             {/* Trigger keywords */}
             {selectedSkill.scope.length > 0 && (
@@ -215,8 +195,23 @@ export function SkillDetailView(props0: { className?: string }) {
             )}
 
             {/* Update result */}
-            {updateResult && (
+            {canUpdate && updateResult && (
               <div role="status" className="mt-2 space-y-1 wrap-anywhere text-xs">
+                {updateResult.available?.some(
+                  (item) => item.name === selectedSkill.name && item.scope === selectedSkill.source,
+                ) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {t('activity:techStackStatus.update_available_safe')}
+                    <button
+                      type="button"
+                      className="rounded-md border border-border px-2 py-1 hover:bg-accent"
+                      disabled={checkingForUpdates || uninstalling || editMode}
+                      onClick={handleApplyUpdate}
+                    >
+                      {t('common:action.apply')}
+                    </button>
+                  </div>
+                )}
                 {updateResult.updated.length > 0 && (
                   <div className="text-success">
                     {t('activity:skillDetail.updatedLabel', {
@@ -249,11 +244,11 @@ export function SkillDetailView(props0: { className?: string }) {
           {/* Actions */}
           <div className="flex flex-wrap items-center gap-1 lg:ml-auto lg:shrink-0 lg:justify-end">
             {/* Check for updates (WrongStack-managed installed skills only) */}
-            {isWritableSkillSource(selectedSkill.source) && selectedSkill.sourceUrl && (
+            {canUpdate && (
               <button
                 type="button"
                 onClick={handleCheckForUpdates}
-                disabled={checkingForUpdates}
+                disabled={checkingForUpdates || uninstalling || editMode}
                 className={cn(HEADER_ACTION, 'hover:bg-accent hover:text-foreground')}
                 title={t('activity:skillDetail.checkUpdatesTitle')}
               >
@@ -277,11 +272,11 @@ export function SkillDetailView(props0: { className?: string }) {
               </button>
             )}
             {/* Edit (WrongStack-managed only — foreign/bundled are read-only) */}
-            {isWritableSkillSource(selectedSkill.source) && !editMode && (
+            {writable && !editMode && (
               <button
                 type="button"
                 onClick={handleStartEdit}
-                disabled={!skillContent}
+                disabled={!skillContent || checkingForUpdates}
                 className={cn(HEADER_ACTION, 'hover:bg-accent hover:text-foreground')}
                 title={t('activity:skillDetail.editTitle')}
               >
@@ -290,9 +285,10 @@ export function SkillDetailView(props0: { className?: string }) {
             )}
 
             {/* Uninstall (WrongStack-managed only) */}
-            {isWritableSkillSource(selectedSkill.source) && (
+            {canUninstall && !editMode && (
               <button
                 type="button"
+                disabled={checkingForUpdates || uninstalling}
                 onClick={() => setUninstallConfirmSkill(selectedSkill)}
                 className={cn(HEADER_ACTION, 'hover:bg-destructive/10 hover:text-destructive')}
                 title={t('activity:skillDetail.uninstallTitle')}
@@ -513,6 +509,7 @@ export function SkillDetailView(props0: { className?: string }) {
                   <button
                     type="button"
                     onClick={handleDiscardDraft}
+                    disabled={editSaving}
                     className="rounded-md border border-warning/35 px-2 py-1 text-[10px] text-warning transition-colors hover:bg-warning/10 pointer-coarse:min-h-11"
                   >
                     {t('activity:skillDetail.discardDraft')}
@@ -521,6 +518,7 @@ export function SkillDetailView(props0: { className?: string }) {
                 <button
                   type="button"
                   onClick={handleCancelEdit}
+                  disabled={editSaving}
                   className="rounded-md border border-border/70 px-2 py-1 text-xs transition-colors hover:bg-accent pointer-coarse:min-h-11"
                 >
                   {t('common:action.cancel')}
@@ -565,6 +563,7 @@ export function SkillDetailView(props0: { className?: string }) {
                   <TextareaCodeEditor
                     ref={focusEditor}
                     value={editContent}
+                    readOnly={editSaving}
                     onChange={(e) => setEditContent(e.target.value ?? '')}
                     language="markdown"
                     className="flex-1"
@@ -605,16 +604,7 @@ export function SkillDetailView(props0: { className?: string }) {
             </p>
             <button
               type="button"
-              onClick={() => {
-                if (client && selectedSkill) {
-                  setContentLoading(true);
-                  setContentError(null);
-                  client.send({
-                    type: 'skills.content',
-                    payload: { name: selectedSkill.name, source: selectedSkill.source },
-                  });
-                }
-              }}
+              onClick={reloadContent}
               className="mt-4 rounded-md border border-border/70 px-3 py-1.5 text-xs transition-colors hover:bg-accent pointer-coarse:min-h-11"
             >
               {t('common:action.retry')}
@@ -631,7 +621,7 @@ export function SkillDetailView(props0: { className?: string }) {
       <Dialog
         open={!!uninstallConfirmSkill}
         onOpenChange={(v) => {
-          if (!v) setUninstallConfirmSkill(null);
+          if (!v && !uninstalling) setUninstallConfirmSkill(null);
         }}
       >
         <DialogContent
@@ -648,6 +638,7 @@ export function SkillDetailView(props0: { className?: string }) {
             <button
               type="button"
               onClick={() => setUninstallConfirmSkill(null)}
+              disabled={uninstalling}
               aria-label={t('common:action.close')}
               className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             >
@@ -665,6 +656,11 @@ export function SkillDetailView(props0: { className?: string }) {
                   path: uninstallConfirmSkill.path,
                 })}
             </p>
+            {editError && (
+              <p role="alert" className="wrap-anywhere text-sm text-destructive">
+                {editError}
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 justify-end gap-2 border-t border-border/70 bg-muted/20 p-4">
             <button

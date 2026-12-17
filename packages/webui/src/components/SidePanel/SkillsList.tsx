@@ -2,12 +2,14 @@
  * SkillsList — the skill list shown in the SidePanel when Skills activity is active.
  * When a skill is clicked, it opens in the main content area (SkillDetailView).
  */
+
+import { skillOriginTool } from '@wrongstack/project-surfaces/skill-provenance';
 import { Download, FileText, Loader2, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAppTranslation } from '@/i18n';
 import { looseTranslate } from '@/i18n/loose-translate';
-import { cn } from '@/lib/utils';
+import { cn, safeId } from '@/lib/utils';
 import { showPanel } from '@/lib/view-navigation';
 import { useUIStore } from '@/stores/ui-store';
 import { SkillCreateDialog, useSkillCreateForm } from './SkillCreateDialog.js';
@@ -48,6 +50,8 @@ export function SkillsList({ className }: { className?: string }) {
   // Export all state
   const [exportingAll, setExportingAll] = useState(false);
 
+  const refreshId = useRef<string | null>(null);
+  const [report, setReport] = useState<import('@/types').WSSkillsUpdated['payload'] | null>(null);
   // Check for updates state
   const [checkingForUpdates, setCheckingForUpdates] = useState(false);
   // Fail-safe timer for the refresh round-trip (cleared on reply/unmount).
@@ -65,9 +69,15 @@ export function SkillsList({ className }: { className?: string }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [installModalOpen, createModalOpen]);
 
+  const rescan = useCallback(() => {
+    client?.send({ type: 'skills.list', payload: { refresh: true } }, { echoToChat: false });
+  }, [client]);
+
   // Handle refresh all
   const handleRefreshAll = useCallback(() => {
     if (!client) return;
+    refreshId.current = safeId();
+    setReport(null);
     setCheckingForUpdates(true);
     // Fail-safe: a lost `skills.updated` frame (server restart, socket drop)
     // must not leave the refresh spinner stuck — the same protection
@@ -75,10 +85,13 @@ export function SkillsList({ className }: { className?: string }) {
     if (refreshTimeoutRef.current !== null) window.clearTimeout(refreshTimeoutRef.current);
     refreshTimeoutRef.current = window.setTimeout(() => {
       refreshTimeoutRef.current = null;
+      refreshId.current = null;
       setCheckingForUpdates(false);
+      setReport({ success: false, error: t('activity:skillDetail.updateFailed') });
     }, 30_000);
-    client.checkForUpdates(undefined, undefined);
-  }, [client]);
+    rescan();
+    client.checkForUpdates(undefined, undefined, refreshId.current);
+  }, [client, rescan, t]);
 
   // Handle export all
   const handleExportAll = useCallback(() => {
@@ -121,67 +134,32 @@ export function SkillsList({ className }: { className?: string }) {
     setLoading(true);
 
     const handleSkillsList = (msg: unknown) => {
-      const m = msg as { payload: { enabled: boolean; skills: SkillInfo[]; error?: string } };
+      const m = msg as import('@/types').WSSkillsList;
       if (m.payload.enabled && m.payload.skills) {
-        setSkills(m.payload.skills);
-
-        // Compute updateAvailableCount
-        const currentState = skillsStateRef.current;
-        const knownRefs = currentState.knownRefs;
-        let updateCount = 0;
-        const newKnownRefs = { ...knownRefs };
-        for (const skill of m.payload.skills) {
-          if (skill.source === 'bundled') continue;
-          const currentRef = skill.ref;
-          if (!currentRef) continue;
-          const knownRef = knownRefs[skill.name];
-          newKnownRefs[skill.name] = currentRef;
-          if (knownRef && knownRef !== currentRef) {
-            updateCount++;
-          }
-        }
-        setSkillsState({
-          ...currentState,
-          knownRefs: newKnownRefs,
-          updateAvailableCount: updateCount,
-        });
+        setSkills([...m.payload.skills, ...(m.payload.shadowed ?? [])]);
       }
       setLoading(false);
     };
 
     const handleSkillsUpdated = (msg: unknown) => {
-      const m = msg as {
-        payload: {
-          success: boolean;
-          error: string | null;
-          updated?: Array<{ name: string; oldRef: string; newRef: string }>;
-          unchanged?: string[];
-          errors?: Array<{ name: string; error: string }>;
-        };
-      };
+      const { payload } = msg as import('@/types').WSSkillsUpdated;
+      if (payload.requestId !== refreshId.current || !refreshId.current) return;
+      refreshId.current = null;
       if (refreshTimeoutRef.current !== null) {
         window.clearTimeout(refreshTimeoutRef.current);
         refreshTimeoutRef.current = null;
       }
       setCheckingForUpdates(false);
-      if (m.payload.success) {
-        const currentState = skillsStateRef.current;
-        const newKnownRefs = { ...currentState.knownRefs };
-        for (const u of m.payload.updated ?? []) {
-          newKnownRefs[u.name] = u.newRef;
-        }
-        setSkillsState({
-          ...currentState,
-          knownRefs: newKnownRefs,
-          updateAvailableCount: 0,
-        });
-        client.send({ type: 'skills.list' }, { echoToChat: false });
-      }
+      setReport(payload);
+      setSkillsState({
+        ...skillsStateRef.current,
+        updateAvailableCount: payload.available?.length ?? 0,
+      });
     };
 
     client.on('skills.list', handleSkillsList as (msg: unknown) => void);
     client.on('skills.updated', handleSkillsUpdated as (msg: unknown) => void);
-    client.send({ type: 'skills.list' }, { echoToChat: false });
+    rescan();
 
     return () => {
       client.off('skills.list', handleSkillsList as (msg: unknown) => void);
@@ -191,7 +169,7 @@ export function SkillsList({ className }: { className?: string }) {
         refreshTimeoutRef.current = null;
       }
     };
-  }, [client, setSkillsState]);
+  }, [client, rescan, setSkillsState]);
 
   // Handle skill click — open in main content area
   const handleSelectSkill = useCallback(
@@ -208,15 +186,10 @@ export function SkillsList({ className }: { className?: string }) {
     [setSkillsState],
   );
 
-  const filteredSkills = useMemo(() => {
+  const searchMatches = useMemo(() => {
     let result = skills;
-
-    if (scopeFilter !== 'all') {
-      result = result.filter((s) => bucketForSource(s.source) === scopeFilter);
-    }
-
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+      const q = searchQuery.trim().toLowerCase();
       result = result.filter(
         (s) =>
           s.name.toLowerCase().includes(q) ||
@@ -226,7 +199,7 @@ export function SkillsList({ className }: { className?: string }) {
     }
 
     return result;
-  }, [skills, scopeFilter, searchQuery]);
+  }, [skills, searchQuery]);
 
   const groupedSkills = useMemo(() => {
     // Keyed by ScopeBucket, not `string`: `bucketForSource` is total over the
@@ -238,13 +211,14 @@ export function SkillsList({ className }: { className?: string }) {
       foreign: [],
       bundled: [],
     };
-    for (const skill of filteredSkills) {
+    for (const skill of searchMatches) {
       groups[bucketForSource(skill.source)].push(skill);
     }
     return groups;
-  }, [filteredSkills]);
+  }, [searchMatches]);
+  const visibleSkills = scopeFilter === 'all' ? searchMatches : groupedSkills[scopeFilter];
 
-  const selectedSkillName = skillsState.selectedSkill?.name;
+  const selected = skillsState.selectedSkill;
 
   return (
     <div
@@ -303,6 +277,32 @@ export function SkillsList({ className }: { className?: string }) {
           )}
         </button>
       </div>
+      {report && (
+        <div
+          role="status"
+          className="max-h-32 overflow-auto border-b border-border/60 px-2 py-2 text-xs wrap-anywhere"
+        >
+          {report.error && <p className="text-destructive">{report.error}</p>}
+          {!!report.available?.length && (
+            <p>
+              {t('activity:techStackStatus.update_available_safe')}:{' '}
+              {report.available.map((item) => item.name).join(', ')}
+            </p>
+          )}
+          {report.success && !report.available?.length && !report.errors?.length && (
+            <p>
+              {t('activity:skillDetail.upToDateLabel', {
+                list: String(report.unchanged?.length ?? 0),
+              })}
+            </p>
+          )}
+          {report.errors?.map(({ name, error }, index) => (
+            <p key={name + index} className="text-destructive">
+              {name}: {error}
+            </p>
+          ))}
+        </div>
+      )}
       {/* Search + filter */}
       <div className="shrink-0 space-y-2 border-b border-border/60 bg-card/45 p-2">
         <input
@@ -315,10 +315,7 @@ export function SkillsList({ className }: { className?: string }) {
         />
         <div className="flex gap-1 flex-wrap">
           {(['all', 'project', 'user', 'foreign', 'bundled'] as ScopeFilter[]).map((scope) => {
-            const count =
-              scope === 'all'
-                ? filteredSkills.length
-                : filteredSkills.filter((s) => bucketForSource(s.source) === scope).length;
+            const count = scope === 'all' ? searchMatches.length : groupedSkills[scope].length;
             return (
               <button
                 key={scope}
@@ -352,7 +349,7 @@ export function SkillsList({ className }: { className?: string }) {
           <div className="rounded-lg border border-border/60 bg-card/55 p-4 text-center text-xs text-muted-foreground">
             {t('activity:skillsList.loading')}
           </div>
-        ) : filteredSkills.length === 0 ? (
+        ) : visibleSkills.length === 0 ? (
           <div className="rounded-lg border border-border/60 bg-card/55 p-4 text-center text-xs text-muted-foreground">
             {skills.length === 0
               ? t('activity:skillsList.noSkills')
@@ -361,6 +358,7 @@ export function SkillsList({ className }: { className?: string }) {
         ) : (
           <div className="space-y-2">
             {(['project', 'user', 'foreign', 'bundled'] as const).map((scope) => {
+              if (scopeFilter !== 'all' && scopeFilter !== scope) return null;
               const group = groupedSkills[scope];
               if (group.length === 0) return null;
               return (
@@ -371,12 +369,12 @@ export function SkillsList({ className }: { className?: string }) {
                   </div>
                   {group.map((skill) => (
                     <button
-                      key={skill.name}
+                      key={skill.path}
                       type="button"
                       onClick={() => handleSelectSkill(skill)}
                       className={cn(
                         'ws-picker-option w-full rounded-xl border px-3 py-3 text-left text-xs transition-colors',
-                        selectedSkillName === skill.name
+                        selected?.path === skill.path && selected.source === skill.source
                           ? 'border-primary/30 bg-primary/10 text-primary shadow-sm'
                           : 'border-border/50 bg-card/55 text-foreground hover:border-border hover:bg-accent/50',
                       )}
@@ -384,6 +382,11 @@ export function SkillsList({ className }: { className?: string }) {
                       <div className="font-medium truncate flex items-center gap-1">
                         <Sparkles className="h-3 w-3 shrink-0" />
                         {skill.name}
+                        {scope === 'foreign' && (
+                          <span className="text-[10px] text-muted-foreground">
+                            {skillOriginTool(skill.source, skill.originTool)}
+                          </span>
+                        )}
                       </div>
                       <div className="text-[10px] text-muted-foreground truncate mt-0.5">
                         {skill.trigger ||

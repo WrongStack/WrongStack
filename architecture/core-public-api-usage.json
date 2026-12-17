@@ -139,9 +139,9 @@
       "runtimeOrMixed": 6
     },
     "@wrongstack/core/skills": {
-      "files": 46,
+      "files": 47,
       "typeOnly": 7,
-      "runtimeOrMixed": 41
+      "runtimeOrMixed": 42
     },
     "@wrongstack/core/statusline": {
       "files": 27,
@@ -10464,6 +10464,12 @@
     {
       "specifier": "@wrongstack/core/skills",
       "file": "packages/webui-server/src/server/ws-payload-validation.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/skills",
+      "file": "packages/webui-server/tests/skills-scope.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

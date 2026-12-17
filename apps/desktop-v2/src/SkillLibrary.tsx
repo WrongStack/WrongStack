@@ -1,9 +1,9 @@
+import { skillOriginTool, skillProvenance } from '@wrongstack/project-surfaces/skill-provenance';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
-  Copy,
   Download,
   FileText,
   FolderOpen,
@@ -17,28 +17,25 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
-  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Trans } from 'react-i18next';
 import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand } from './engine-operations';
 import { entries, record } from './engine-values';
 import { MarkdownContent } from './MarkdownContent';
-import { Modal } from './Modal';
 import { markdownTarget } from './markdown-target';
 import { openExternal } from './platform';
 import { SkillDraftNotice, useSkillDraftBinding } from './SkillDraftNotice';
+import { SkillLibraryDialog } from './SkillLibraryDialog';
 import { SkillLibraryHeading } from './SkillLibraryHeading';
+import { SkillSourceReference } from './SkillSourceReference';
 import {
   downloadSkillFile,
   skillInstructions,
   skillSource,
-  skillSourceLink,
   skillUpdateSummary,
   skillWritable,
 } from './skill-model';
-import { surfaceI18n } from './surface-i18n';
 import { Badge, Button, TooltipHint } from './ui';
 
 export function SkillLibrary({
@@ -54,8 +51,11 @@ export function SkillLibrary({
   onOpenFile?: (path: string) => void;
 }) {
   const { t } = useDesktopText();
-  const sourceName = (value: unknown) =>
-    t(`skillLib.source.${String(value)}`, { defaultValue: skillSource(value) });
+  const sourceName = (value: unknown, originTool?: unknown) => {
+    const label = t(`skillLib.source.${String(value)}`, { defaultValue: skillSource(value) });
+    const tool = value === 'foreign' ? skillOriginTool(value, originTool) : '';
+    return tool ? `${label} · ${tool}` : label;
+  };
   const [skills, setSkills] = useState<Record<string, unknown>[]>([]),
     [selected, setSelected] = useState<Record<string, unknown> | null>(null);
   const [content, setContent] = useState<Record<string, unknown> | null>(null),
@@ -95,16 +95,9 @@ export function SkillLibrary({
   const next = useRef<Record<string, unknown> | null>(null),
     generation = useRef(0);
   const load = useCallback(async () => {
-    const result = await command('skills.list', {}, ['skills.list']);
-    const loaded = entries(result['skills']);
+    const result = await command('skills.list', { refresh: true }, ['skills.list']);
+    const loaded = [...entries(result['skills']), ...entries(result['shadowed'])];
     setSkills(loaded);
-    setSelected((current) =>
-      current
-        ? (loaded.find(
-            (skill) => skill['name'] === current['name'] && skill['source'] === current['source'],
-          ) ?? current)
-        : null,
-    );
     setEnabled(result['enabled'] !== false);
     return loaded;
   }, [command]);
@@ -131,7 +124,7 @@ export function SkillLibrary({
     try {
       const result = await command(
         'skills.content',
-        { name: skill['name'], source: skill['source'] },
+        { name: skill['name'], source: skill['source'], path: skill['path'] },
         ['skills.content'],
         { timeoutMs: 30000 },
       );
@@ -153,13 +146,30 @@ export function SkillLibrary({
       return;
     }
     if (skill) void read(skill);
-    else {
-      generation.current++;
-      setSelected(null);
-      setContent(null);
-      setEditing(false);
-      setReading(false);
-    }
+    else closeReader();
+  };
+  const closeReader = () => {
+    generation.current++;
+    setSelected(null);
+    setContent(null);
+    setEditing(false);
+    setReading(false);
+  };
+  const refresh = async (mode: 'full' | 'metadata' = 'full') => {
+    const id = generation.current;
+    const loaded = await load();
+    // Never reopen a closed reader or switch to a namesake from a different layer.
+    if (!selected || id !== generation.current) return;
+    setCanApply(null);
+    const current = loaded.find(
+      (skill) =>
+        skill['path'] === selected['path'] &&
+        skill['source'] === selected['source'] &&
+        skill['name'] === selected['name'],
+    );
+    if (!current) closeReader();
+    else if (mode === 'metadata') setSelected(current);
+    else await read(current);
   };
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -175,33 +185,33 @@ export function SkillLibrary({
   };
   const save = () =>
     run(async () => {
-      const before = await command(
-        'skills.content',
-        { name: selected?.['name'], source: selected?.['source'] },
-        ['skills.content'],
-      );
+      if (!selected || !content) return;
+      const identity = {
+        name: selected['name'],
+        source: selected['source'],
+        path: content['path'],
+      };
+      const before = await command('skills.content', identity, ['skills.content']);
       if (before['body'] !== content?.['body']) throw new Error(t('skillLib.changedOnDisk'));
       // The engine re-checks the same text right before writing (engines without it ignore it).
       const edited = await command(
         'skills.edit',
-        { name: selected?.['name'], body: draft, expectedBody: content?.['body'] },
+        { ...identity, body: draft, expectedBody: content['body'] },
         ['skills.edited'],
       );
       if (edited['success'] === false)
         throw new Error(String(edited['error'] ?? t('skillLib.notSaved')));
-      const result = await command(
-        'skills.content',
-        { name: selected?.['name'], source: selected?.['source'] },
-        ['skills.content'],
-      );
+      const result = await command('skills.content', identity, ['skills.content']);
       if (result['body'] !== draft) throw new Error(t('skillLib.differs'));
       // Clear parked edits before the new disk text arrives, so they are not offered as stale.
       await drafts.settle();
       setContent(result);
       setEditing(false);
-      await load();
+      await refresh('metadata');
       setNotice(t('skillLib.saved'));
     });
+  const writable = skillWritable(selected?.['source'], scope);
+  const { canUpdate, canUninstall } = skillProvenance(selected?.['sourceUrl']);
   const confirm = () =>
     run(async () => {
       if (dialog === 'create') {
@@ -229,7 +239,7 @@ export function SkillLibrary({
           ['skills.installed'],
           { timeoutMs: 180000 },
         );
-        await load();
+        await refresh();
         const results = entries(result['results']);
         const failures = results.filter((item) => item['error']);
         if (failures.length)
@@ -244,6 +254,7 @@ export function SkillLibrary({
           }),
         );
       } else if (dialog === 'uninstall') {
+        if (!writable || !canUninstall || editing) return;
         await command(
           'skills.uninstall',
           { name: selected?.['name'], global: scope === 'profile' },
@@ -256,22 +267,32 @@ export function SkillLibrary({
       }
       setDialog(null);
     });
-  const update = () =>
+  const [canApply, setCanApply] = useState<typeof selected>(null);
+  const update = (apply: boolean) =>
     run(async () => {
+      if (!selected || !writable || !canUpdate || editing || (apply && canApply !== selected))
+        return;
+      setCanApply(null);
       const result = await command(
-        'skills.update',
-        { name: selected?.['name'], global: scope === 'profile' },
+        apply ? 'skills.update' : 'skills.checkUpdates',
+        { name: selected['name'], global: scope === 'profile' },
         ['skills.updated'],
         { timeoutMs: 180000 },
       );
       const failures = Array.isArray(result['errors']) ? result['errors'] : [];
-      const loaded = await load();
-      if (selected)
-        await read(
-          loaded.find(
-            (skill) => skill['name'] === selected['name'] && skill['source'] === selected['source'],
-          ) ?? selected,
-        );
+      if (
+        !apply &&
+        entries(result['available']).some(
+          (item) => item['name'] === selected['name'] && item['scope'] === selected['source'],
+        )
+      ) {
+        setCanApply(selected);
+        setNotice(t('techStack.stat.updates') + ': ' + String(selected['name']));
+        return;
+      }
+      if (apply && entries(result['updated']).some((item) => item['name'] === selected['name'])) {
+        await refresh();
+      }
       if (failures.length)
         setError(
           failures
@@ -315,8 +336,6 @@ export function SkillLibrary({
         .sort((a, b) => String(a['name']).localeCompare(String(b['name']))),
     [skills, source, search],
   );
-  const writable = skillWritable(selected?.['source'], scope),
-    installed = writable && Boolean(selected?.['sourceUrl']);
   return (
     <section
       className={`skill-library skill-library-${scope}`}
@@ -427,8 +446,8 @@ export function SkillLibrary({
                     variant="icon"
                     size="icon-sm"
                     aria-label={t('skillLib.refresh')}
-                    disabled={busy || dirty}
-                    onClick={() => void run(load)}
+                    disabled={busy || dirty || reading}
+                    onClick={() => void run(refresh)}
                   >
                     <RefreshCw size={14} />
                   </Button>
@@ -438,9 +457,14 @@ export function SkillLibrary({
                 {visible.map((skill) => (
                   <button
                     type="button"
-                    key={`${skill['source']}:${skill['name']}`}
+                    key={String(skill['path'])}
                     aria-label={t('skillLib.open', { name: String(skill['name']) })}
-                    className={selected?.['name'] === skill['name'] ? 'selected-skill-card' : ''}
+                    className={
+                      selected?.['path'] === skill['path'] &&
+                      selected?.['source'] === skill['source']
+                        ? 'selected-skill-card'
+                        : ''
+                    }
                     disabled={busy}
                     onClick={() => choose(skill)}
                   >
@@ -449,7 +473,7 @@ export function SkillLibrary({
                       <strong>{String(skill['name'])}</strong>
                       <p>{String(skill['description'] ?? '')}</p>
                       <span>
-                        {sourceName(skill['source'])}
+                        {sourceName(skill['source'], skill['originTool'])}
                         {skill['version'] ? ` · v${skill['version']}` : ''}
                       </span>
                     </div>
@@ -483,7 +507,9 @@ export function SkillLibrary({
                         <ArrowLeft size={15} />
                       </Button>
                     </TooltipHint>
-                    <Badge tone="accent">{sourceName(selected['source'])}</Badge>
+                    <Badge tone="accent">
+                      {sourceName(selected['source'], selected['originTool'])}
+                    </Badge>
                     {writable && content && !editing && (
                       <Button
                         type="button"
@@ -620,15 +646,7 @@ export function SkillLibrary({
                               {t('skillLib.provenance')}
                             </h3>
                             <code>{String(content['path'] ?? '')}</code>
-                            {typeof selected['sourceUrl'] === 'string' && selected['sourceUrl'] && (
-                              <button
-                                type="button"
-                                onClick={() => link(skillSourceLink(selected['sourceUrl']))}
-                              >
-                                {String(selected['sourceUrl'])}
-                                <ArrowRight size={12} />
-                              </button>
-                            )}
+                            <SkillSourceReference sourceUrl={selected['sourceUrl']} onOpen={link} />
                             {typeof selected['ref'] === 'string' && selected['ref'] && (
                               <small>
                                 {t('skillLib.revision', { ref: String(selected['ref']) })}
@@ -691,18 +709,30 @@ export function SkillLibrary({
                             )}
                           </section>
                         </div>
-                        {installed && !editing && (
+                        {writable && canUninstall && !editing && (
                           <footer className="skill-install-controls">
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => void update()}
-                            >
-                              <RefreshCw size={13} />
-                              {t('skillLib.checkUpdates')}
-                            </Button>
+                            {canUpdate &&
+                              (canApply === selected ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={busy || dirty}
+                                  onClick={() => void update(true)}
+                                >
+                                  {t('skillLib.dialog.install')} · {t('techStack.stat.updates')}
+                                </Button>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  disabled={busy}
+                                  onClick={() => void update(false)}
+                                >
+                                  <RefreshCw size={13} />
+                                  {t('skillLib.checkUpdates')}
+                                </Button>
+                              ))}
                             <Button
                               type="button"
                               variant="danger"
@@ -731,185 +761,31 @@ export function SkillLibrary({
         </>
       )}
       {dialog && (
-        <Modal
-          className="skill-dialog"
-          title={
-            dialog === 'create'
-              ? t('skillLib.dialog.create')
-              : dialog === 'install'
-                ? t('skillLib.dialog.install')
-                : dialog === 'leave'
-                  ? t('skillLib.dialog.leave')
-                  : t('skillLib.dialog.uninstall')
-          }
-          onClose={() => {
-            if (!busy) setDialog(null);
+        <SkillLibraryDialog
+          dialog={dialog}
+          scope={scope}
+          selectedName={String(selected?.['name'] ?? '')}
+          busy={busy}
+          error={error}
+          draft={draft}
+          name={name}
+          description={description}
+          installRef={ref}
+          setName={setName}
+          setDescription={setDescription}
+          setRef={setRef}
+          setNotice={setNotice}
+          setError={setError}
+          onClose={() => setDialog(null)}
+          confirm={confirm}
+          onDiscard={() => {
+            const target = next.current;
+            drafts.discard();
+            setDialog(null);
+            if (target) void read(target);
+            else closeReader();
           }}
-        >
-          <header>
-            <h2>
-              {dialog === 'create'
-                ? t('skillLib.heading.create')
-                : dialog === 'install'
-                  ? t('skillLib.installGit')
-                  : dialog === 'leave'
-                    ? t('skillLib.heading.leave')
-                    : t('skillLib.dialog.uninstall')}
-            </h2>
-            <Button
-              type="button"
-              variant="icon"
-              size="icon-sm"
-              aria-label={t('skillLib.closeDialog')}
-              disabled={busy}
-              onClick={() => setDialog(null)}
-            >
-              <X size={17} />
-            </Button>
-          </header>
-          {error && (
-            <p className="session-error" role="alert">
-              {error}
-            </p>
-          )}
-          {dialog === 'leave' ? (
-            <>
-              <p>{t('skillLib.leaveHelp')}</p>
-              <footer>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() =>
-                    void navigator.clipboard
-                      .writeText(draft)
-                      .then(() => setNotice(t('skillLib.draftCopied')))
-                      .catch((e) => setError(String(e)))
-                  }
-                >
-                  <Copy size={13} />
-                  {t('skillLib.copyDraft')}
-                </Button>
-                <Button type="button" variant="secondary" onClick={() => setDialog(null)}>
-                  {t('skillLib.keepEditing')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="danger-solid"
-                  onClick={() => {
-                    const target = next.current;
-                    drafts.discard();
-                    setDialog(null);
-                    if (target) void read(target);
-                    else {
-                      generation.current++;
-                      setSelected(null);
-                      setContent(null);
-                      setEditing(false);
-                    }
-                  }}
-                >
-                  {t('skillLib.discardDraft')}
-                </Button>
-              </footer>
-            </>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void confirm();
-              }}
-            >
-              {dialog === 'create' ? (
-                <>
-                  <p>
-                    {scope === 'profile'
-                      ? t('skillLib.createProfile')
-                      : t('skillLib.createProject')}
-                  </p>
-                  <label>
-                    {t('skillLib.name')}
-                    <input
-                      aria-label={t('skillLib.nameLabel')}
-                      placeholder="review-project-boundaries"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                      required
-                      maxLength={100}
-                    />
-                  </label>
-                  <label>
-                    {t('skillLib.description')}
-                    <textarea
-                      aria-label={t('skillLib.descriptionLabel')}
-                      placeholder={t('skillLib.descriptionPlaceholder')}
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      required
-                      maxLength={1024}
-                      rows={4}
-                    />
-                  </label>
-                </>
-              ) : dialog === 'install' ? (
-                <>
-                  <p>
-                    {scope === 'profile'
-                      ? t('skillLib.installProfile')
-                      : t('skillLib.installProject')}
-                  </p>
-                  <label>
-                    {t('skillLib.gitSource')}
-                    <input
-                      aria-label={t('skillLib.gitLabel')}
-                      placeholder="owner/repository or https://github.com/owner/repository"
-                      value={ref}
-                      onChange={(e) => setRef(e.target.value)}
-                      required
-                    />
-                  </label>
-                </>
-              ) : (
-                <p>
-                  <Trans
-                    i18n={surfaceI18n}
-                    ns="desktop"
-                    i18nKey={
-                      scope === 'profile'
-                        ? 'skillLib.uninstallProfile'
-                        : 'skillLib.uninstallProject'
-                    }
-                    values={{ name: String(selected?.['name']) }}
-                    components={{ strong: <strong /> }}
-                  />
-                </p>
-              )}
-              <footer>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => setDialog(null)}
-                >
-                  {t('skillLib.cancel')}
-                </Button>
-                <Button
-                  type="submit"
-                  variant={dialog === 'uninstall' ? 'danger-solid' : 'primary'}
-                  disabled={busy}
-                >
-                  {busy
-                    ? t('skillLib.working')
-                    : dialog === 'create'
-                      ? t('skillLib.dialog.create')
-                      : dialog === 'install'
-                        ? t('skillLib.dialog.install')
-                        : t('skillLib.dialog.uninstall')}
-                </Button>
-              </footer>
-            </form>
-          )}
-        </Modal>
+        />
       )}
     </section>
   );

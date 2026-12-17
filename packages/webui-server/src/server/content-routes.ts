@@ -187,6 +187,7 @@ export async function handleContentRoute(
     case 'skills.uninstall':
       await handleSkillsUninstall(ws, ctx.getSkillsContext(), message);
       return true;
+    case 'skills.checkUpdates':
     case 'skills.update':
       await handleSkillsUpdate(ws, ctx.getSkillsContext(), message);
       return true;

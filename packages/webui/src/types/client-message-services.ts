@@ -293,17 +293,34 @@ export type ClientMessageServices =
         activeForm?: string | undefined;
       } & SessionScopedPayload;
     }
-  | { type: 'skills.list' }
-  | { type: 'skills.content'; payload: { name: string; source: string } }
+  | { type: 'skills.list'; payload?: { refresh?: boolean; requestId?: string } }
+  | {
+      type: 'skills.content';
+      payload: { name: string; source: string; path?: string; requestId?: string };
+    }
   | { type: 'skills.install'; payload: { ref: string; global?: boolean } }
-  | { type: 'skills.uninstall'; payload: { name: string; global?: boolean } }
-  | { type: 'skills.update'; payload: { name?: string; global?: boolean } }
+  | { type: 'skills.uninstall'; payload: { name: string; global?: boolean; requestId?: string } }
+  | {
+      type: 'skills.checkUpdates';
+      payload: { name?: string; global?: boolean; requestId?: string };
+    }
+  | { type: 'skills.update'; payload: { name?: string; global?: boolean; requestId?: string } }
   | {
       type: 'skills.create';
       payload: { name: string; description: string; scope: 'project' | 'global' };
     }
   | { type: 'skills.export'; payload?: Record<string, unknown> }
-  | { type: 'skills.edit'; payload: { name: string; body: string } }
+  | {
+      type: 'skills.edit';
+      payload: {
+        name: string;
+        body: string;
+        source?: string;
+        path?: string;
+        expectedBody?: string;
+        requestId?: string;
+      };
+    }
   | { type: 'mcp.list' }
   | {
       type: 'mcp.add';
