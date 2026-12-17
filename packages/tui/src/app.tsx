@@ -4,7 +4,6 @@ import { AppView } from './app-view.js';
 import { UserInputPrompt } from './components/user-input-prompt.js';
 import { Box } from './ink.js';
 import { LiveStreamContext, liveStreamStoreOf } from './live-stream-store.js';
-import { screenBackground } from './theme.js';
 import { useAppController } from './use-app-controller.js';
 
 export { buildGoalPreamble } from '@wrongstack/core/execution';
@@ -81,12 +80,7 @@ export function App(props0: AppProps): React.ReactElement {
 
   if (pendingUserInput) {
     return (
-      <Box
-        flexDirection="column"
-        width="100%"
-        height={termRows}
-        backgroundColor={screenBackground()}
-      >
+      <Box flexDirection="column" width="100%" height={termRows}>
         <UserInputPrompt pending={pendingUserInput} onInterrupt={runInterruptLadder} />
       </Box>
     );

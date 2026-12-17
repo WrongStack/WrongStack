@@ -35,7 +35,7 @@ import { Box } from './ink.js';
 import { useLiveStream } from './live-stream-store.js';
 import { setMotionStatic } from './motion.js';
 import { estimateSidebarMaxScroll } from './reducers/workspace-panels.js';
-import { screenBackground, theme } from './theme.js';
+import { theme } from './theme.js';
 import type { ToolResultViewMode } from './tool-result-view-mode.js';
 import type { PanelId } from './ui-contracts.js';
 import { glyphs } from './ui-glyphs.js';
@@ -284,7 +284,6 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
           flexDirection="column"
           width={termCols}
           height={runtime.termRows}
-          backgroundColor={screenBackground()}
           overflowY="hidden"
           justifyContent="flex-end"
         >

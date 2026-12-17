@@ -11,10 +11,8 @@ import { Card } from '../src/components/sidebar-card.js';
 import { StatusBar, type StatusBarProps } from '../src/components/status-bar.js';
 import { Box, Text } from '../src/ink.js';
 import { statuslineBackgrounds } from '../src/statusline-palette.js';
-import { displayWidth } from '../src/terminal-width.js';
 import {
   getActiveThemeName,
-  screenBackground,
   setActiveTheme,
   THEME_OPTIONS,
   theme,
@@ -171,19 +169,23 @@ describe('StatusBar version-chip SGR color pins', () => {
   });
 });
 
-function expectScreenFill(view: ReturnType<typeof renderRealTty>, background: string) {
-  const lines = view.stdout.frames.at(-1)?.split('\n') ?? [];
+const SCREEN_CANVAS_SGRS = ['\x1b[48;2;14;14;22m', '\x1b[48;2;24;24;24m'];
+
+/** The viewport is transparent: the terminal's own background shows through
+ *  empty cells, so blank rows carry no background SGR and the old near-black
+ *  canvas tones never appear. */
+function expectTransparentScreen(view: ReturnType<typeof renderRealTty>, minBlankRows = 1) {
+  const frame = view.stdout.frames.at(-1) ?? '';
+  const lines = frame.split('\n');
   expect(lines).toHaveLength(view.stdout.rows);
-  expect(lines.map((line) => displayWidth(stripVTControlCharacters(line)))).toEqual(
-    Array<number>(view.stdout.rows).fill(view.stdout.columns),
-  );
-  const lastLine = lines.at(-1) ?? '';
-  expect(lastLine).toContain(background);
-  expect(lines.some((line) => line.includes(`${background} `))).toBe(true);
+  for (const sgr of SCREEN_CANVAS_SGRS) expect(frame).not.toContain(sgr);
+  const blank = lines.filter((line) => stripVTControlCharacters(line).trim() === '');
+  expect(blank.length).toBeGreaterThanOrEqual(minBlankRows);
+  for (const line of blank) expect(line).not.toMatch(/\x1b\[48;/);
 }
 
 describe('TUI screen background SGR pins', () => {
-  it('paints empty terminal cells, including after a theme change and resize', async () => {
+  it('leaves empty terminal cells transparent, including after a theme change and resize', async () => {
     const previous = getActiveThemeName();
     const view = renderRealTty(
       React.createElement(App, { ...createAppJourney().props, banner: false }),
@@ -192,17 +194,17 @@ describe('TUI screen background SGR pins', () => {
     try {
       await vi.waitFor(() => expect(view.lastFrame()).toContain('anthropic-test-model'));
       setActiveTheme('catppuccin');
-      await vi.waitFor(() => expectScreenFill(view, '\x1b[48;2;14;14;22m'));
+      await vi.waitFor(() => expectTransparentScreen(view));
       setActiveTheme('gruvbox-dark');
       view.resize(58, 12);
-      await vi.waitFor(() => expectScreenFill(view, '\x1b[48;2;24;24;24m'));
+      await vi.waitFor(() => expectTransparentScreen(view));
     } finally {
       view.unmount();
       setActiveTheme(previous);
     }
   });
 
-  it('keeps painting the empty viewport around a full-screen question', async () => {
+  it('keeps the empty viewport transparent around a full-screen question', async () => {
     const previous = getActiveThemeName();
     const events = new EventBus();
     const view = renderRealTty(React.createElement(App, { ...createAppJourney().props, events }), {
@@ -227,7 +229,7 @@ describe('TUI screen background SGR pins', () => {
         resolve: vi.fn(),
       });
       await vi.waitFor(() => expect(view.lastFrame()).toContain('Screen background test'));
-      expectScreenFill(view, '\x1b[48;2;14;14;22m');
+      expectTransparentScreen(view, 0);
     } finally {
       view.unmount();
       setActiveTheme(previous);
@@ -236,15 +238,11 @@ describe('TUI screen background SGR pins', () => {
 });
 
 describe('Sidebar card background SGR pins', () => {
-  it.each([16, 20])('uses only the viewport background on a %i-column card', (innerWidth) => {
-    const canvas = screenBackground();
-    const rgb = [1, 3, 5]
-      .map((offset) => Number.parseInt(canvas.slice(offset, offset + 2), 16))
-      .join(';');
+  it.each([16, 20])('paints no background on a %i-column card', (innerWidth) => {
     const { lastFrame, unmount } = render(
       React.createElement(
         Box,
-        { width: innerWidth + 2, backgroundColor: canvas },
+        { width: innerWidth + 2 },
         React.createElement(Card, {
           innerWidth,
           accent: theme.accent,
@@ -255,9 +253,7 @@ describe('Sidebar card background SGR pins', () => {
     const raw = lastFrame() ?? '';
     unmount();
 
-    const viewportSgr = `\x1b[48;2;${rgb}m`;
-    const backgrounds = [...raw.matchAll(/\x1b\[48;2;[\d;]+m/g)].map(([sgr]) => sgr);
-    expect(new Set(backgrounds)).toEqual(new Set([viewportSgr]));
+    expect(raw).not.toMatch(/\x1b\[48;2;[\d;]+m/);
 
     const bodyLine = raw.split('\n').find((line) => line.includes('body')) ?? '';
     let background: string | undefined;
@@ -266,7 +262,7 @@ describe('Sidebar card background SGR pins', () => {
       if (sgr) {
         background = sgr === '49' || sgr === '0' ? undefined : token;
       } else {
-        expect(background).toBe(viewportSgr);
+        expect(background).toBeUndefined();
         painted.push(token);
       }
     }

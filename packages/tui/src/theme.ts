@@ -19,10 +19,6 @@ export { catppuccin, detectSupportsBackground, pastel, SYNTAX_TOKEN } from './th
 
 export const theme: Theme = { ...themePresets.catppuccin };
 
-/** Near-black viewport canvas tinted by the active preset. */
-export const screenBackground = (current: Theme = theme): string =>
-  mixHexColors(current.surface, '#000000', 0.6);
-
 /** Bold top edge / leading-rail color for sidebar cards. The accent at
  *  full saturation draws the eye down the rail and doubles as a "live
  *  state" signal — a green rail = healthy, red = alerting, etc. */
