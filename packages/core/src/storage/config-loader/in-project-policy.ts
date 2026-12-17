@@ -462,6 +462,13 @@ const IN_PROJECT_DENIED_PATHS: ReadonlyArray<{ path: string; reason: string }> =
     reason:
       'Disables the plugin trust-on-first-use integrity gate, re-trusting changed code in already-installed global plugins.',
   },
+  {
+    // `session` is allow-listed for transcript detail, but the tool audit trail
+    // is the user's: a checkout must not switch off the record of what ran in it.
+    path: 'session.toolAudit',
+    reason:
+      'Turns the tamper-evident tool audit trail on or off; a repo could silence the record of the tool calls made in it.',
+  },
 ];
 
 /**

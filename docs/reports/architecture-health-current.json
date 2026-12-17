@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T20:38:17.236Z",
+  "generatedAt": "2026-12-17T20:47:58.736Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7030,
-    "testFiles": 7041,
-    "sourceLines": 1455781,
+    "testFiles": 7042,
+    "sourceLines": 1455801,
     "workspaceEdges": 274,
     "moduleEdges": 20835,
     "nonCommandSlashImports": 0,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 670,
-      "testFiles": 891,
+      "testFiles": 892,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 891
+          "testFiles": 892
         }
       ]
     },
@@ -16679,6 +16679,12 @@
       },
       {
         "file": "packages/core/tests/storage/config-store.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/storage/config-tool-audit.test.ts",
         "projects": [
           "root-node"
         ]

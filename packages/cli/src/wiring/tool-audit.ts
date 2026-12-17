@@ -24,16 +24,21 @@ interface WireToolAuditOptions {
  *
  * An entry holds what `tool.executed` carries: the call's input and its output
  * preview (the full text stays in the session transcript), both scrubbed.
- * Recording never affects the tool call: a failure is logged once and dropped.
+ * Recording never affects the tool call: a failure is logged once per distinct
+ * message and dropped. Writes are queued, so a process killed right after a
+ * tool call can lose that call's entry.
  */
 export function wireToolAuditLog(opts: WireToolAuditOptions): () => void {
   let log: ToolAuditLog | undefined;
   let loading: Promise<ToolAuditLog> | undefined;
-  let warned = false;
+  // One warning per distinct failure, so a rejected session id does not hide a
+  // later disk error; bounded so a stream of varying messages cannot flood.
+  const warned = new Set<string>();
+  const MAX_WARNINGS = 5;
 
   const warnOnce = (message: string): void => {
-    if (warned) return;
-    warned = true;
+    if (warned.has(message) || warned.size >= MAX_WARNINGS) return;
+    warned.add(message);
     opts.logger.warn(`tool audit: ${message}`);
   };
 

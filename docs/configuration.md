@@ -175,7 +175,7 @@ against that same repo.
 A top-level allow is not enough when the dangerous switch lives one level down.
 These paths are stripped even though their parent is allowed:
 
-`tools.exec.allow`, `tools.exec.danger`, `tools.council`, `skills.extraDirs`, `skills.registryUrl`, `Sage.storage.directory`, `autonomy.yolo`, `autonomy.defaultMode`, `launch.autonomy`, `features.allowOutsideProjectRoot`, `tools.restrictToProjectRoot`, `tools.kanbanGovernance`, `tools.autoThin`, `tools.disabledToolMeta`, `features.mailboxBridge`, `features.pluginsTrust`, `tools.sandbox.backend`, `tools.sandbox.image`, `tools.sandbox.writableRoots`
+`tools.exec.allow`, `tools.exec.danger`, `tools.council`, `skills.extraDirs`, `skills.registryUrl`, `Sage.storage.directory`, `autonomy.yolo`, `autonomy.defaultMode`, `launch.autonomy`, `features.allowOutsideProjectRoot`, `tools.restrictToProjectRoot`, `tools.kanbanGovernance`, `tools.autoThin`, `tools.disabledToolMeta`, `features.mailboxBridge`, `features.pluginsTrust`, `tools.sandbox.backend`, `tools.sandbox.image`, `tools.sandbox.writableRoots`, `session.toolAudit`
 
 `autonomy.yolo` is the one that explains the list: top-level `yolo` was
 denied, but the whole `autonomy` subtree was allowed — and `autonomy.yolo` is

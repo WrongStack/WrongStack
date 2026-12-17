@@ -85,6 +85,14 @@ export function validateConfigBehavior(cfg: PartialConfig, logWarn: LogWarn): vo
     }
   }
 
+  if (cfg.session?.toolAudit !== undefined && typeof cfg.session.toolAudit !== 'boolean') {
+    logWarn(
+      `Ignoring session.toolAudit ${JSON.stringify(cfg.session.toolAudit)} — expected true or false`,
+      { event: 'config.invalid_tool_audit' },
+    );
+    delete cfg.session.toolAudit;
+  }
+
   if (cfg.session?.branchFoldMaxTokens !== undefined) {
     const k = cfg.session.branchFoldMaxTokens as unknown;
     if (typeof k !== 'number' || !Number.isFinite(k) || k <= 0) {

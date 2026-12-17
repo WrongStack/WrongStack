@@ -40,12 +40,16 @@ the WebUI server directly and does not record yet; extra WebUI conversations and
 are not verified. An entry holds the
 tool name, call id, input and the output preview from the `tool.executed` event, after secret
 scrubbing; the full output stays in the session transcript. Nothing is recorded when no secret
-scrubber is bound, and a failed write is logged once without affecting the tool call.
+scrubber is bound, and a failed write is logged without affecting the tool call. Writes are
+queued, so a process killed right after a tool call can lose that last entry.
 
 The CLI checks `session.toolAudit` on each `tool.executed` event. Turning it on mid-session
 records subsequent calls without backfilling earlier ones. Turning it off stops recording new
 calls but leaves the existing sidecar intact. A valid hash chain does not prove that the log
 covers every call in the session.
+
+Only your own config sets it: a repo-committed `.wrongstack/config.json` cannot turn it on or off
+(see the in-project policy in [configuration](../configuration.md)).
 
 ## Code Reference
 
