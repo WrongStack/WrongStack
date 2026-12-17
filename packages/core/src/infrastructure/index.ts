@@ -25,6 +25,7 @@ export {
   everArtServer,
   fetchServer,
   filesystemServer,
+  githubOfficialServer,
   githubServer,
   gitlabServer,
   gitServer,

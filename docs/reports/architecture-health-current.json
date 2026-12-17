@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T23:23:31.070Z",
+  "generatedAt": "2026-12-17T07:53:22.754Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 52,
     "sourceFiles": 7022,
     "testFiles": 7030,
-    "sourceLines": 1454323,
+    "sourceLines": 1454324,
     "workspaceEdges": 274,
     "moduleEdges": 20819,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1136
+    "testOnlyExports": 1135
   },
   "errors": [],
   "packageCycles": [],
@@ -47340,10 +47340,6 @@
     {
       "file": "packages/core/src/execution/tool-error-taxonomy.ts",
       "name": "getToolErrorInfo"
-    },
-    {
-      "file": "packages/core/src/infrastructure/mcp-servers.ts",
-      "name": "githubOfficialServer"
     },
     {
       "file": "packages/core/src/infrastructure/mcp-servers.ts",
