@@ -465,7 +465,7 @@ const featuredUsage: Record<string, { usage: string[]; note?: string }> = {
     note: 'Phase flow: questioning → spec_review → implementation → task_review → executing. /sdd approve advances each phase.',
   },
   '/skill-install': {
-    usage: ['/skill-install user/repo', '/skill-install registry:skill-id'],
+    usage: ['/skill-install user/repo', '/skill-install skills.sh:octocat/toolkit/review --check'],
   },
   '/security': {
     usage: ['/security audit-deps', '/security scan', '/security redact-test'],

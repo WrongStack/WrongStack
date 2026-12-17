@@ -1,5 +1,4 @@
 import { ArrowRight, Check, Command, Copy, Layers3, Terminal } from 'lucide-react';
-import { useClipboard } from '@/lib/use-clipboard';
 import {
   ExternalDoc,
   heroTitleFontSize,
@@ -11,6 +10,7 @@ import { commandDetails } from '@/data/command-details';
 import { commandFromSlug, commandSlug, commands } from '@/data/content';
 import { commandGuidance } from '@/data/deep-dives';
 import { Link, useRouter } from '@/lib/router';
+import { useClipboard } from '@/lib/use-clipboard';
 
 const commandDeepGuides: Partial<Record<string, { href: string; label: string }>> = {
   '/adr': { href: '/tools/architecture-decisions', label: 'See what agents can propose' },
@@ -52,12 +52,14 @@ function fallbackExamples(name: string): string[] {
   if (name === '/sync') return ['/sync', '/sync push', '/sync pull'];
   if (name === '/metrics') return ['/metrics'];
   if (name === '/health') return ['/health', '/health provider-reachability'];
-  if (name === '/skill') return ['/skill', '/skill list', '/skill bug-hunter'];
-  if (name === '/skill-gen') return ['/skill-gen "audit logging conventions"'];
+  if (name === '/skill') return ['/skill', '/skill diagnostics', '/skill bug-hunter'];
+  if (name === '/skill-gen') return ['/skill-gen skeleton audit-logging'];
   if (name === '/skill-search') return ['/skill-search security'];
-  if (name === '/skill-import') return ['/skill-import', '/skill-import ~/.claude/skills/'];
-  if (name === '/skill-update') return ['/skill-update', '/skill-update bug-hunter'];
-  if (name === '/skill-uninstall') return ['/skill-uninstall bug-hunter'];
+  if (name === '/skill-import')
+    return ['/skill-import --from claude --check', '/skill-import --from claude'];
+  if (name === '/skill-update')
+    return ['/skill-update --check', '/skill-update review --global --dry-run'];
+  if (name === '/skill-uninstall') return ['/skill-uninstall', '/skill-uninstall review --dry-run'];
   if (name === '/gitcheck') return ['/gitcheck'];
   if (name === '/push') return ['/push'];
   if (name === '/gitid') return ['/gitid', '/gitid set name "Jane Dev"'];

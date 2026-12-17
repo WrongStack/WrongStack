@@ -9,7 +9,7 @@ import { expectDefined } from '../utils/expect-defined.js';
 import { isValidSkillNameFormat, parseSkillFrontmatter } from './frontmatter.js';
 import { downloadGitHubTarball, parseSkillRef } from './github-fetcher.js';
 import { type InstalledSkillEntry, SkillManifestStore } from './manifest-store.js';
-import { collectSkillFiles, replaceSkillDirectories } from './skill-files.js';
+import { collectSkillFiles, entryIsDirectory, replaceSkillDirectories } from './skill-files.js';
 import { assertSkillDestination, skillContentHash } from './skill-integrity.js';
 
 /**
@@ -70,9 +70,13 @@ export interface InstallResult {
 export interface UpdateResult {
   updated: Array<{ name: string; oldRef: string; newRef: string }>;
   unchanged: string[];
+  /** Local imports have no GitHub revision to compare. */
+  unchecked?: Array<{ name: string; scope: InstalledSkillEntry['scope'] }>;
   errors: Array<{ name: string; error: string }>;
 }
 
+type InstallOptions = { global?: boolean | undefined; only?: readonly string[] | undefined };
+type ImportOptions = { global?: boolean | undefined; link?: boolean | undefined };
 type SkillPackage = { name: string; baseDir: string; files: string[]; folderOnly?: true };
 type UpdateCheck = Omit<UpdateResult, 'updated'> & {
   available: Array<UpdateResult['updated'][number] & { scope: InstalledSkillEntry['scope'] }>;
@@ -107,7 +111,19 @@ export class SkillInstaller {
   async install(
     refInput: string,
     /** `only`: restrict to these skill names (update keeps the user's selection). */
-    opts?: { global?: boolean | undefined; only?: readonly string[] | undefined },
+    opts?: InstallOptions,
+  ): Promise<InstallResult[]> {
+    return this.installFromRef(refInput, opts, 'apply');
+  }
+
+  previewInstall(refInput: string, opts?: InstallOptions): Promise<InstallResult[]> {
+    return this.installFromRef(refInput, opts, 'preview');
+  }
+
+  private async installFromRef(
+    refInput: string,
+    opts: InstallOptions | undefined,
+    mode: 'preview' | 'apply',
   ): Promise<InstallResult[]> {
     const resolved = this.resolveRef(refInput);
     const parsed = parseSkillRef(resolved.installRef);
@@ -148,7 +164,7 @@ export class SkillInstaller {
         ? { adapterId: resolved.adapterId, registryId: resolved.registryId }
         : undefined;
       // Await before releasing the temporary download in finally.
-      return await this.publish(skills, scope, source, parsed.ref, { registryFrom });
+      return await this.processPackages(skills, scope, source, parsed.ref, { registryFrom, mode });
     } finally {
       // Clean up temp directory
       await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
@@ -161,9 +177,18 @@ export class SkillInstaller {
    * to take ownership of foreign skills so they can be edited/committed.
    * Each direct subdirectory containing a valid `SKILL.md` is copied verbatim.
    */
-  async importFromDir(
+  async importFromDir(srcDir: string, opts?: ImportOptions): Promise<InstallResult[]> {
+    return this.importDirectory(srcDir, opts, 'apply');
+  }
+
+  previewImport(srcDir: string, opts?: ImportOptions): Promise<InstallResult[]> {
+    return this.importDirectory(srcDir, opts, 'preview');
+  }
+
+  private async importDirectory(
     srcDir: string,
-    opts?: { global?: boolean | undefined; link?: boolean | undefined },
+    opts: ImportOptions | undefined,
+    mode: 'preview' | 'apply',
   ): Promise<InstallResult[]> {
     const scope: 'project' | 'user' = opts?.global ? 'user' : 'project';
     const targetDir = scope === 'project' ? this.opts.projectSkillsDir : this.opts.globalSkillsDir;
@@ -199,10 +224,13 @@ export class SkillInstaller {
         throw new Error('Cannot import a skill onto itself');
       skills.push({ name: fm.name, baseDir: srcSkillDir, files });
     }
-    return this.publish(skills, scope, 'import:' + path.resolve(srcDir), '-', { link: opts?.link });
+    return this.processPackages(skills, scope, 'import:' + path.resolve(srcDir), '-', {
+      link: opts?.link,
+      mode,
+    });
   }
 
-  private async publish(
+  private async processPackages(
     skills: readonly SkillPackage[],
     scope: InstalledSkillEntry['scope'],
     source: string,
@@ -210,6 +238,7 @@ export class SkillInstaller {
     options: {
       link?: boolean | undefined;
       registryFrom?: InstalledSkillEntry['registryFrom'];
+      mode: 'apply' | 'preview';
       expected?: InstalledSkillEntry;
     },
   ): Promise<InstallResult[]> {
@@ -221,9 +250,11 @@ export class SkillInstaller {
       if (targets.has(target)) throw new Error('Duplicate skill name: ' + name);
       targets.add(target);
     }
-    await fs.mkdir(root, { recursive: true });
-    // Acquire every destination in stable order before the shared manifest lock.
-    const locks = [...targets].sort();
+    // Preview uses the same checks, but creates neither directories nor lock files.
+    const preview = options.mode === 'preview';
+    if (!preview) await fs.mkdir(root, { recursive: true });
+    // Apply acquires every destination in stable order before the shared manifest lock.
+    const locks = preview ? [] : [...targets].sort();
     const publishLocked = async (index: number): Promise<void> => {
       const lock = locks[index];
       if (lock) return withFileLock(lock, () => publishLocked(index + 1));
@@ -252,6 +283,7 @@ export class SkillInstaller {
         };
       });
       for (const item of replacements) await item.verify(item.target);
+      if (preview) return;
       for (const { name } of skills) {
         if (installed.has(name))
           this.opts.log?.('Overwriting existing skill "' + name + '" (' + scope + ')...');
@@ -274,7 +306,7 @@ export class SkillInstaller {
       );
     };
     await publishLocked(0);
-    this.invalidateLoaderCache();
+    if (!preview) this.invalidateLoaderCache();
     return skills.map(({ name }) => ({
       name,
       path: path.join(root, name),
@@ -306,7 +338,10 @@ export class SkillInstaller {
   async update(nameOrRef?: string, opts?: { global?: boolean | undefined }): Promise<UpdateResult> {
     const result: UpdateResult = { updated: [], unchanged: [], errors: [] };
     await this.visitUpdates(nameOrRef, opts?.global, result, async (entry, skill, ref) => {
-      await this.publish([skill], entry.scope, entry.source, ref, { expected: entry });
+      await this.processPackages([skill], entry.scope, entry.source, ref, {
+        expected: entry,
+        mode: 'apply',
+      });
       result.updated.push({ name: entry.name, oldRef: entry.ref, newRef: ref });
     });
     return result;
@@ -315,7 +350,7 @@ export class SkillInstaller {
   private async visitUpdates(
     nameOrRef: string | undefined,
     global: boolean | undefined,
-    result: Pick<UpdateResult, 'unchanged' | 'errors'>,
+    result: Pick<UpdateResult, 'unchanged' | 'unchecked' | 'errors'>,
     onChange: (entry: InstalledSkillEntry, skill: SkillPackage, ref: string) => Promise<void>,
   ): Promise<void> {
     const allEntries = await this.listInstalled();
@@ -367,7 +402,8 @@ export class SkillInstaller {
     const groups = new Map<string, InstalledSkillEntry[]>();
     for (const entry of targets) {
       if (!entry.source.startsWith('github:')) {
-        result.unchanged.push(entry.name);
+        result.unchecked ??= [];
+        result.unchecked.push({ name: entry.name, scope: entry.scope });
         continue;
       }
       const key = JSON.stringify([entry.source, newRef ?? entry.ref]);
@@ -624,22 +660,6 @@ export class SkillInstaller {
 }
 
 // ── Utilities ──────────────────────────────────────────────────────
-
-/**
- * True if `entry` is a directory, following symlinks (Claude Code/agents
- * symlink skill dirs — see DefaultSkillLoader.entryIsDirectory).
- */
-async function entryIsDirectory(dir: string, entry: import('node:fs').Dirent): Promise<boolean> {
-  if (entry.isDirectory()) return true;
-  if (entry.isSymbolicLink()) {
-    try {
-      return (await fs.stat(path.join(dir, entry.name))).isDirectory();
-    } catch {
-      return false; // broken symlink
-    }
-  }
-  return false;
-}
 
 /**
  * Recursively collect all files in a directory (relative paths).

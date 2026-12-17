@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 572,
-      "typeOnly": 408,
+      "files": 573,
+      "typeOnly": 409,
       "runtimeOrMixed": 196
     },
     "@wrongstack/core/boot": {
@@ -384,6 +384,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/builtin-plugins/tests/prompts-plugin.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/builtin-plugins/tests/skill-command-safety.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

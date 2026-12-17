@@ -61,6 +61,60 @@ afterEach(async () => {
   await fs.rm(root, { recursive: true, force: true });
 });
 
+it('previews packages without creating destinations, links, or a manifest', async () => {
+  const local = path.join(root, 'local');
+  await populate(path.join(local, 'first'));
+  expect(await installer.previewInstall('user/repo')).toMatchObject([
+    { name: 'first', scope: 'project' },
+  ]);
+  expect(await installer.previewImport(local, { global: true, link: true })).toMatchObject([
+    { name: 'first', scope: 'user' },
+  ]);
+  expect(await fs.readdir(root)).toEqual(['local']);
+  await installer.install('user/repo');
+  await fs.writeFile(dest('notes.txt'), 'local notes');
+  const before = await record();
+  const original = await snapshot();
+  await expect(installer.previewInstall('user/repo')).rejects.toThrow(/local/i);
+  expect(await snapshot()).toEqual(original);
+  expect(await record()).toBe(before);
+});
+
+it('skips cyclic directory links in both import preview and apply', async () => {
+  const local = path.join(root, 'local');
+  await populate(path.join(local, 'first'));
+  const loop = path.join(local, 'loop');
+  await fs.symlink(loop, loop, process.platform === 'win32' ? 'junction' : 'dir');
+  try {
+    const preview = await installer.previewImport(local);
+    expect(preview.map((skill) => skill.name)).toEqual(['first']);
+    expect(await fs.readdir(root)).toEqual(['local']);
+    expect(await installer.importFromDir(local)).toEqual(preview);
+  } finally {
+    await fs.unlink(loop);
+  }
+});
+
+it('separates unchecked local imports from verified copies of the same name', async () => {
+  const local = path.join(root, 'local');
+  await populate(path.join(local, 'first'));
+  await installer.importFromDir(local);
+  await installer.install('user/repo', { global: true });
+  const before = await record();
+  const original = await snapshot();
+  upstream = 2;
+  await populate(path.join(local, 'first'));
+  await installer.previewImport(local);
+  expect(await snapshot()).toEqual(original);
+  upstream = 1;
+  for (const result of [await installer.checkForUpdates(), await installer.update()]) {
+    expect(result.unchanged).toEqual(['first']);
+    expect(result.unchecked).toEqual([{ name: 'first', scope: 'project' }]);
+    expect(result.errors).toEqual([]);
+  }
+  expect(await record()).toBe(before);
+});
+
 function failManifestWrite() {
   vi.spyOn(SkillManifestStore.prototype, 'write').mockRejectedValueOnce(
     new Error('manifest write failed'),

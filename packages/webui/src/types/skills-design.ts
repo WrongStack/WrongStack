@@ -262,6 +262,7 @@ export interface WSSkillsUpdated {
     available?: Array<{ name: string; scope: 'project' | 'user'; oldRef: string; newRef: string }>;
     updated?: Array<{ name: string; oldRef: string; newRef: string }>;
     unchanged?: string[];
+    unchecked?: Array<{ name: string; scope: 'project' | 'user' }>;
     errors?: Array<{ name: string; error: string }>;
   };
 }

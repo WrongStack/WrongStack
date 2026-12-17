@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T22:05:22.343Z",
+  "generatedAt": "2026-12-17T22:08:15.559Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7050,
-    "sourceLines": 1457400,
+    "testFiles": 7051,
+    "sourceLines": 1457481,
     "workspaceEdges": 274,
     "moduleEdges": 20860,
     "nonCommandSlashImports": 0,
@@ -184,7 +184,7 @@
       "name": "@wrongstack/builtin-plugins",
       "dir": "packages/builtin-plugins",
       "sourceFiles": 49,
-      "testFiles": 57,
+      "testFiles": 58,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -200,7 +200,7 @@
         {
           "path": "packages/builtin-plugins/tsconfig.test.json",
           "error": null,
-          "testFiles": 57
+          "testFiles": 58
         }
       ]
     },
@@ -5783,6 +5783,12 @@
       },
       {
         "file": "packages/builtin-plugins/tests/review-store-maintenance.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/builtin-plugins/tests/skill-command-safety.test.ts",
         "projects": [
           "root-node"
         ]

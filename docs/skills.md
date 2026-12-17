@@ -543,10 +543,10 @@ plugin) for discovering, installing, and creating skills:
 |---|---|
 | `/skill` | List available skills or show one skill's body. |
 | `/skill-search <query>` | Search the skill registry (skills.sh) for installable skills. |
-| `/skill-install <ref>` | Install from `<user/repo[@ref]>`, `skills.sh:<owner/repo>`, or any registry id. |
-| `/skill-import [--from <tool>]` | Take ownership of a foreign agent's skill (copy/symlink into `.wrongstack/skills`). |
-| `/skill-update [name]` | Re-fetch installed skills from their source. |
-| `/skill-uninstall <name>` | Remove an installed skill. |
+| `/skill-install <ref>` | Install from GitHub or a configured adapter such as `skills.sh:owner/repo/skill`. |
+| `/skill-import <dir>` | Copy local skills, or use `--from <tool>` instead of a path. Add `--link` to symlink. |
+| `/skill-update [name]` | Refresh GitHub installs at their recorded refs, or pass an explicit ref instead of a name. |
+| `/skill-uninstall [name]` | Remove a named skill, or list installations when no name is supplied. |
 | `/skill-gen` | Authoring toolkit — see below. |
 
 ### Searching the registry
@@ -567,6 +567,16 @@ response flows into the prompt — a repo-controlled URL would be an
 SSRF / prompt-injection vector.
 
 ### Checking and applying updates
+
+Use `/skill-update --check` to compare project installs without changing them.
+`/skill-update review --global --dry-run` checks only the profile copy of `review`.
+Omit the preview flag to apply. A named update follows the recorded branch, tag or
+commit; use `owner/repo@ref#name` to change it. Local imports are **not checked**
+against their original directories and never count as verified up to date.
+
+`--check` and `--dry-run` also preview installation, import and removal. See
+[skill command examples](slash/skills.md#preview-before-applying). Unknown flags
+and extra targets stop the command before any changes.
 
 **Check for updates** in Web UI and Desktop compares a temporary download with the installed package, including resources. It does not install files or rewrite the manifest. Apply an available update separately from its detail view, or use `/skill-update <name>` (add `--global` for a profile skill). The installer checks the destination again before replacing it.
 
@@ -614,6 +624,11 @@ parts:
 | `/skill-gen view <name>` | Show a skill's body (read-only). |
 | `/skill-gen edit <name>` | Open a skill in `$EDITOR` / `$VISUAL`. |
 | `/skill-gen list` | List skills with their source layer. |
+
+Quote the entire `from-prompt` text when it contains command examples such as
+`--force` or `--dry-run`. Put actual authoring flags (`--global`, `--force`)
+outside the quotes. The authoring commands reject unsupported preview flags;
+use `validate` or `view` for read-only inspection.
 
 The bundled `skill-creator` skill (loaded into the prompt) is the wizard's
 brain — it holds the authoring rules and workflow. Always run

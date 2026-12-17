@@ -168,7 +168,8 @@ export function buildSkillGeneratorCommand(skillLoader?: SkillLoader): SlashComm
       // ── edit <name> ─────────────────────────────────────────────────────
       if (sub === 'edit') {
         const skillName = rest[0];
-        if (!skillName) return { message: 'Usage: /skill-gen edit <name>' };
+        if (!skillName || skillName.startsWith('-') || rest.length !== 1)
+          return { message: 'Usage: /skill-gen edit <name>' };
         if (!skillLoader) return { message: 'No skill loader configured.' };
         const skill = await skillLoader.find(skillName);
         if (!skill) return { message: `Skill "${skillName}" not found.` };
@@ -187,14 +188,11 @@ export function buildSkillGeneratorCommand(skillLoader?: SkillLoader): SlashComm
         }
       }
 
-      // ── default: interactive wizard (legacy `edit <name>` kept as alias) ─
-      // Accept `/skill-gen edit <name>` as a legacy alias for `view` only when
-      // someone passes it without the new semantics — but we already handled
-      // `edit` above, so this only fires for bare `/skill-gen` or unknown args.
-      if (trimmed.startsWith('edit ')) {
-        // Back-compat: old `edit <name>` meant "view". Re-route to view.
-        return buildSkillGeneratorCommand(skillLoader).run(`view ${rest.join(' ')}`, ctx);
-      }
+      // Free-form requests still start the wizard; invalid switches must not dispatch it.
+      if ([sub, ...rest].some((arg) => arg?.startsWith('-')))
+        return {
+          message: 'Usage: /skill-gen [list | validate | skeleton | from-prompt | view | edit]',
+        };
 
       // AI-guided creation: return runText so the AI reads the skill-creator
       // skill and walks the user through it.
@@ -208,28 +206,41 @@ export function buildSkillGeneratorCommand(skillLoader?: SkillLoader): SlashComm
   };
 }
 
-const SKELETON_VALUE_FLAGS = new Set(['--desc', '--trigger']);
-
 /** Parse and run the `skeleton` sub-command. */
 async function runSkeleton(
   rest: string[],
   ctx: Context,
   skillLoader?: SkillLoader,
 ): Promise<{ message: string }> {
-  const name = findPositionalArg(rest, SKELETON_VALUE_FLAGS);
-  if (!name) {
-    return {
-      message:
-        'Usage: /skill-gen skeleton <name> [--desc "..."] [--trigger a,b,c] [--global] [--force]',
-    };
+  const usage = {
+    message:
+      'Usage: /skill-gen skeleton <name> [--desc "..."] [--trigger a,b,c] [--global] [--force]',
+  };
+  let name: string | undefined;
+  let desc: string | undefined;
+  let trigger: string | undefined;
+  let isGlobal = false;
+  let force = false;
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i];
+    if (!arg?.trim()) return usage;
+    if (arg === '--global' && !isGlobal) isGlobal = true;
+    else if (arg === '--force' && !force) force = true;
+    else if (/^--(?:desc|trigger)(?:=|$)/.test(arg)) {
+      const eq = arg.indexOf('=');
+      const value = eq < 0 ? rest[++i] : arg.slice(eq + 1);
+      if (!value?.trim() || value.startsWith('-') || /^['"]/.test(value)) return usage;
+      if (arg.startsWith('--desc') && desc === undefined) desc = value;
+      else if (arg.startsWith('--trigger') && trigger === undefined) trigger = value;
+      else return usage;
+    } else if (arg.startsWith('-') || name) return usage;
+    else name = arg;
   }
-  const desc = parseFlagValue(rest, '--desc');
-  const triggers = parseFlagValue(rest, '--trigger')
+  if (!name) return usage;
+  const triggers = trigger
     ?.split(',')
     .map((t) => t.trim())
     .filter(Boolean);
-  const isGlobal = rest.includes('--global');
-  const force = rest.includes('--force');
 
   // Validate before writing.
   const validation = await validateSkillNameAvailable(name, skillLoader);
@@ -273,8 +284,10 @@ async function runFromPrompt(
   ctx: Context,
   skillLoader?: SkillLoader,
 ): Promise<{ message: string }> {
-  const { promptText, isGlobal, force } = parseFromPromptArgs(rawPrompt);
-  if (!promptText) return { message: 'Usage: /skill-gen from-prompt <text> [--global] [--force]' };
+  const parsed = parseFromPromptArgs(rawPrompt);
+  if (!parsed?.promptText)
+    return { message: 'Usage: /skill-gen from-prompt <text> [--global] [--force]' };
+  const { promptText, isGlobal, force } = parsed;
   const draft = extractSkillFromPrompt(promptText);
   if (!draft.suggestedName) {
     return { message: '✗ Could not derive a skill name from the prompt. Provide a # heading.' };
@@ -325,7 +338,7 @@ async function runFromPrompt(
   }
 }
 
-/** Extract the value following a `--flag` from a token list. */
+/** Preserve quoted skill descriptions as single arguments. */
 function tokenizeSkillArgs(input: string): string[] {
   return (input.match(/"(?:\\.|[^"\\])*"|'[^']*'|\S+/g) ?? []).map((token) => {
     if (token.startsWith('"') && token.endsWith('"')) {
@@ -335,43 +348,13 @@ function tokenizeSkillArgs(input: string): string[] {
   });
 }
 
-export function parseFlagValue(tokens: string[], flag: string): string | undefined {
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i]!;
-    if (token === flag) {
-      const next = tokens[i + 1];
-      return next && !next.startsWith('--') ? next : undefined;
-    }
-    if (token.startsWith(`${flag}=`)) {
-      const value = token.slice(flag.length + 1);
-      return value.length > 0 ? value : undefined;
-    }
-  }
-  return undefined;
-}
-
-function findPositionalArg(
-  tokens: readonly string[],
-  valueFlags: ReadonlySet<string>,
-): string | undefined {
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i]!;
-    if (valueFlags.has(token)) {
-      const next = tokens[i + 1];
-      if (next !== undefined && !next.startsWith('--')) i++;
-      continue;
-    }
-    if (token.startsWith('--')) continue;
-    return token;
-  }
-  return undefined;
-}
-
-function parseFromPromptArgs(rawPrompt: string): {
-  promptText: string;
-  isGlobal: boolean;
-  force: boolean;
-} {
+function parseFromPromptArgs(rawPrompt: string):
+  | undefined
+  | {
+      promptText: string;
+      isGlobal: boolean;
+      force: boolean;
+    } {
   let isGlobal = false;
   let force = false;
   let rest = rawPrompt.trim();
@@ -412,5 +395,12 @@ function parseFromPromptArgs(rawPrompt: string): {
     rest = rest.slice(0, rest.length - trailing[0].length).trimEnd();
   }
 
+  // Quoted text is literal; an invalid tail must never fall back to a writable draft.
+  if (
+    /^['"]/.test(rest) ||
+    /(?:^|\s)--(?!global(?:\s|$)|force(?:\s|$))\S*/.test(rest) ||
+    /(?:^|\s)-\w+(?:\s|$)/.test(rest)
+  )
+    return undefined;
   return { promptText: rest, isGlobal, force };
 }

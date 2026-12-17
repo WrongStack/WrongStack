@@ -37,14 +37,14 @@ export function buildSkillSearchCommand(
       '╔═══ Skill Search ═══╗',
       '',
       'Search the skill registry for installable skills.',
-      'Results show name, author, installs, security score, and the install ref.',
+      'Results show the install ref and any available author, installs and security score.',
       '',
       'Usage:',
       '  /skill-search react                 Search for "react" skills',
       '  /skill-search "code review" --page 2  Second page of results',
       '',
       `Registries: ${registryAdapters.map((a) => a.id).join(', ')}.`,
-      'To install a hit: /skill-install <owner/repo> (or the full install ref shown).',
+      'Use the full install ref shown, including any #skill selector.',
     ].join('\n'),
     async run(args: string) {
       const tokens = tokenizeRegistryArgs(args.trim());
@@ -137,6 +137,63 @@ export function buildSkillSearchCommand(
   };
 }
 
+const previewHint = '[--check | --dry-run]';
+const previewHelp =
+  '  --check or --dry-run           Preview only. No installed files or manifest changes.';
+
+/** Validate the entire input before constructing an installer. A missing update target means all. */
+function parseMutation(input: string, command: 'install' | 'import' | 'update' | 'uninstall') {
+  const tokens = tokenizeRegistryArgs(input.trim());
+  let target: string | undefined;
+  let tool: string | undefined;
+  let isGlobal = false;
+  let link = false;
+  let preview = false;
+  const usage =
+    'Usage: /skill-' +
+    command +
+    ' ' +
+    {
+      install: '<ref>',
+      import: '(<src-dir> | --from <tool> | --from-claude) [--link]',
+      update: '[name|ref]',
+      uninstall: '[name]',
+    }[command] +
+    ' [--global] ' +
+    previewHint;
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (!token) return { message: usage };
+    const { value, quoted } = token;
+    if (!quoted && value === '--global' && !isGlobal) isGlobal = true;
+    else if (!quoted && (value === '--check' || value === '--dry-run')) preview = true;
+    else if (command === 'import' && !quoted && value === '--link' && !link) link = true;
+    else if (
+      command === 'import' &&
+      !quoted &&
+      (value === '--from' || value.startsWith('--from=') || value === '--from-claude')
+    ) {
+      if (target || tool) return { message: usage };
+      tool =
+        value === '--from-claude'
+          ? 'claude'
+          : value === '--from'
+            ? tokens[++i]?.value
+            : value.slice(7);
+      if (!tool?.trim() || tool.startsWith('-')) return { message: usage };
+    } else {
+      if (value.startsWith('-'))
+        return { message: 'Unknown or repeated flag: ' + value + '\n' + usage };
+      if (target || tool || !value.trim() || (!quoted && /^['"]/.test(value)))
+        return { message: usage };
+      target = value;
+    }
+  }
+  if (!target && !tool && (command === 'install' || command === 'import'))
+    return { message: usage };
+  return { target, tool, isGlobal, link, preview };
+}
+
 export function buildSkillInstallCommand(
   skillLoader?: SkillLoader,
   registryAdapters?: SkillRegistryAdapter[],
@@ -144,9 +201,10 @@ export function buildSkillInstallCommand(
   return {
     name: 'skill-install',
     description: 'Install skills from a GitHub repository or a registry hit (skills.sh:<id>).',
-    argsHint: '<user/repo[@ref] | skills.sh:<owner/repo> | registry:<id>> [--global]',
+    argsHint: '<user/repo[@ref] | skills.sh:<owner/repo>> [--global] ' + previewHint,
     help: [
       '╔═══ Skill Install ═══╗',
+      previewHelp,
       '',
       'Install skills from GitHub (direct) or a registry (resolved to GitHub).',
       '',
@@ -162,25 +220,23 @@ export function buildSkillInstallCommand(
       'Private repos: set GITHUB_TOKEN (or GH_TOKEN) in your environment.',
     ].join('\n'),
     async run(args: string, ctx: Context) {
-      const parts = args.trim().split(/\s+/);
-      const ref = parts.find((p) => !p.startsWith('--'));
-      const isGlobal = parts.includes('--global');
-
-      if (!ref) {
-        return {
-          message:
-            'Usage: /skill-install <user/repo[@ref] | skills.sh:<owner/repo>> [--global]\nUse /skill-search to find skills.',
-        };
-      }
+      const parsed = parseMutation(args, 'install');
+      if ('message' in parsed) return parsed;
+      const { target: ref, isGlobal, preview } = parsed;
+      if (!ref) return { message: 'Usage: /skill-install <ref>' };
 
       const installer = makeInstaller(skillLoader, ctx.projectRoot, registryAdapters);
 
       try {
-        const results = await installer.install(ref, { global: isGlobal });
+        const results = preview
+          ? await installer.previewInstall(ref, { global: isGlobal })
+          : await installer.install(ref, { global: isGlobal });
         if (results.length === 0) return { message: 'No skills found in the repository.' };
 
         const scope = isGlobal ? 'user-global' : 'project';
-        const lines = [`Installed ${results.length} skill(s) [${scope}]:`];
+        const lines = [
+          `${preview ? 'Would install' : 'Installed'} ${results.length} skill(s) [${scope}]:`,
+        ];
         for (const r of results) {
           lines.push(`  ✓ ${r.name} (${r.source}@${r.ref})`);
           lines.push(`    → ${r.path}`);
@@ -219,9 +275,10 @@ export function buildSkillImportCommand(skillLoader?: SkillLoader): SlashCommand
   return {
     name: 'skill-import',
     description: 'Import skills from a local directory or another agent into .wrongstack/skills.',
-    argsHint: '[<src-dir> | --from <tool> | --from-claude] [--global] [--link]',
+    argsHint: '[<src-dir> | --from <tool> | --from-claude] [--global] [--link] ' + previewHint,
     help: [
       '╔═══ Skill Import ═══╗',
+      previewHelp,
       '',
       'Copy (or symlink) skills into .wrongstack/skills so you can edit and commit',
       'them. Foreign skills are already readable without importing — this takes ownership.',
@@ -237,52 +294,9 @@ export function buildSkillImportCommand(skillLoader?: SkillLoader): SlashCommand
       'Each subdirectory with a valid SKILL.md is imported.',
     ].join('\n'),
     async run(args: string, ctx: Context) {
-      const tokens = tokenizeRegistryArgs(args.trim());
-      let isGlobal = false;
-      let link = false;
-      let tool: string | undefined;
-      let positional: string | undefined;
-      for (let i = 0; i < tokens.length; i++) {
-        const tok = tokens[i]!;
-        if (!tok.quoted && tok.value === '--global') {
-          isGlobal = true;
-          continue;
-        }
-        if (!tok.quoted && tok.value === '--link') {
-          link = true;
-          continue;
-        }
-        if (!tok.quoted && tok.value === '--from-claude') {
-          if (tool === undefined) tool = 'claude';
-          continue;
-        }
-        if (!tok.quoted && tok.value === '--from') {
-          const next = tokens[i + 1];
-          if (!next || (!next.quoted && next.value.startsWith('--'))) {
-            return {
-              message:
-                'Usage: /skill-import <src-dir> | --from <tool> | --from-claude [--global] [--link]',
-            };
-          }
-          tool = next.value;
-          i++;
-          continue;
-        }
-        if (!tok.quoted && tok.value.startsWith('--from=')) {
-          const value = tok.value.slice('--from='.length);
-          if (!value) {
-            return {
-              message:
-                'Usage: /skill-import <src-dir> | --from <tool> | --from-claude [--global] [--link]',
-            };
-          }
-          tool = value;
-          continue;
-        }
-        if (!tok.quoted && tok.value.startsWith('--')) continue;
-        if (positional === undefined) positional = tok.value;
-      }
-
+      const parsed = parseMutation(args, 'import');
+      if ('message' in parsed) return parsed;
+      const { target: positional, isGlobal, link, tool, preview } = parsed;
       let srcDir: string | undefined;
       if (tool) {
         srcDir = resolveImportSourceDir(tool, { global: isGlobal, projectRoot: ctx.projectRoot });
@@ -302,13 +316,15 @@ export function buildSkillImportCommand(skillLoader?: SkillLoader): SlashCommand
 
       const installer = makeInstaller(skillLoader, ctx.projectRoot);
       try {
-        const results = await installer.importFromDir(srcDir, { global: isGlobal, link });
+        const results = preview
+          ? await installer.previewImport(srcDir, { global: isGlobal, link })
+          : await installer.importFromDir(srcDir, { global: isGlobal, link });
         if (results.length === 0) {
           return { message: `No valid skills found in ${srcDir}.` };
         }
         const scope = isGlobal ? 'user-global' : 'project';
         const lines = [
-          `Imported ${results.length} skill(s) [${scope}]${link ? ' (symlinked)' : ''}:`,
+          `${preview ? 'Would import' : 'Imported'} ${results.length} skill(s) [${scope}]${link ? ' (symlinked)' : ''}:`,
         ];
         for (const r of results) {
           lines.push(`  ✓ ${r.name}`);
@@ -329,30 +345,40 @@ export function buildSkillUpdateCommand(
   return {
     name: 'skill-update',
     description: 'Update installed skills from their GitHub source.',
-    argsHint: '[name|ref] [--global]',
+    argsHint: '[name|ref] [--global] ' + previewHint,
     help: [
       '╔═══ Skill Update ═══╗',
+      previewHelp,
       '',
       'Update installed skills from their GitHub source.',
       '',
       'Usage:',
-      '  /skill-update                  Update all installed skills',
+      '  /skill-update                  Update GitHub skills in this project at their recorded refs',
       '  /skill-update <name>           Update a specific skill',
       '  /skill-update <user/repo@ref>  Update to a different ref',
       '  /skill-update <name> --global  Update a global skill',
     ].join('\n'),
     async run(args: string, ctx: Context) {
-      const parts = args.trim().split(/\s+/);
-      const nameOrRef = parts.find((p) => !p.startsWith('--'));
-      const isGlobal = parts.includes('--global');
+      const parsed = parseMutation(args, 'update');
+      if ('message' in parsed) return parsed;
+      const { target: nameOrRef, isGlobal, preview } = parsed;
 
       const installer = makeInstaller(skillLoader, ctx.projectRoot, registryAdapters);
 
       try {
-        const result = await installer.update(nameOrRef, { global: isGlobal });
+        const result = preview
+          ? await installer.checkForUpdates(nameOrRef, { global: isGlobal })
+          : await installer.update(nameOrRef, { global: isGlobal });
         const lines: string[] = [];
 
-        if (result.updated.length > 0) {
+        if ('available' in result) {
+          lines.push('Read-only check (' + (isGlobal ? 'user' : 'project') + '). No changes made.');
+          for (const item of result.available) {
+            lines.push(
+              'Update available: ' + item.name + ' (' + item.oldRef + ' → ' + item.newRef + ')',
+            );
+          }
+        } else if (result.updated.length > 0) {
           lines.push(`Updated ${result.updated.length} skill(s):`);
           for (const u of result.updated) {
             lines.push(
@@ -362,11 +388,16 @@ export function buildSkillUpdateCommand(
             );
           }
         }
+        if (result.unchecked?.length) {
+          lines.push(
+            'Not checked (local imports): ' + result.unchecked.map((item) => item.name).join(', '),
+          );
+        }
         if (result.unchanged.length > 0) lines.push(`Up to date: ${result.unchanged.join(', ')}`);
         if (result.errors.length > 0) {
           for (const e of result.errors) lines.push(`  ✗ ${e.name}: ${e.error}`);
         }
-        if (lines.length === 0) return { message: 'No installed skills to update.' };
+        if (lines.length === (preview ? 1 : 0)) lines.push('No installed skills to update.');
 
         return { message: lines.join('\n') };
       } catch (err) {
@@ -381,9 +412,10 @@ export function buildSkillUninstallCommand(skillLoader?: SkillLoader): SlashComm
   return {
     name: 'skill-uninstall',
     description: 'Remove an installed skill.',
-    argsHint: '<name> [--global]',
+    argsHint: '<name> [--global] ' + previewHint,
     help: [
       '╔═══ Skill Uninstall ═══╗',
+      previewHelp,
       '',
       'Remove an installed skill and its files.',
       '',
@@ -392,9 +424,9 @@ export function buildSkillUninstallCommand(skillLoader?: SkillLoader): SlashComm
       '  /skill-uninstall <name> --global    Remove from user-global skills',
     ].join('\n'),
     async run(args: string, ctx: Context) {
-      const parts = args.trim().split(/\s+/);
-      const name = parts.find((p) => !p.startsWith('--'));
-      const isGlobal = parts.includes('--global');
+      const parsed = parseMutation(args, 'uninstall');
+      if ('message' in parsed) return parsed;
+      const { target: name, isGlobal, preview } = parsed;
 
       if (!name) {
         // List installed skills when no name given
@@ -417,6 +449,17 @@ export function buildSkillUninstallCommand(skillLoader?: SkillLoader): SlashComm
       const installer = makeInstaller(skillLoader, ctx.projectRoot);
 
       try {
+        if (preview) {
+          const scope = isGlobal ? 'user' : 'project';
+          const found = (await installer.listInstalled()).some(
+            (s) => s.scope === scope && s.name === name,
+          );
+          return {
+            message: found
+              ? 'Would remove ' + name + ' (' + scope + ').'
+              : 'Not installed: ' + name + ' (' + scope + ').',
+          };
+        }
         await installer.uninstall(name, { global: isGlobal });
         return { message: `✓ Skill "${name}" uninstalled.` };
       } catch (err) {

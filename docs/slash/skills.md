@@ -7,6 +7,7 @@ The default-active `wstack-skills` plugin registers seven commands when plugins 
 | `/skill [name]` | List discovered skills or preview one skill body. |
 | `/skill use <name> <task>` | Ask the agent to load and apply a skill to the task. |
 | `/skill reload` | Refresh discovery after external edits. |
+| `/skill diagnostics` | Inspect winning and shadowed paths, skipped files and prompt eligibility. |
 | `/skill-gen` | Create, inspect, edit, or validate skills. |
 | `/skill-search <query> [--page N] [--pageSize N]` | Search configured skill registries; see [skill-search](skill-search.md). |
 | `/skill-install <ref> [--global]` | Install from GitHub or a registry ref. |
@@ -15,6 +16,26 @@ The default-active `wstack-skills` plugin registers seven commands when plugins 
 | `/skill-uninstall [name] [--global]` | Remove a skill; with no name, list installed skills in that scope. |
 
 Run `/help <command>` for the full registered help of authoring and import flags. Project installs live under `.wrongstack/skills`; `--global` targets the user-level skill directory.
+
+## Preview before applying
+
+Add `--check` or `--dry-run` to `/skill-install`, `/skill-import`, `/skill-update`
+or `/skill-uninstall`. Both flags preview the operation without changing installed
+files, links or the manifest. GitHub checks can download a temporary archive.
+Unknown flags, extra targets and conflicting import sources are rejected.
+
+```text
+/skill-install octocat/toolkit@v2#review --dry-run
+/skill-import --from claude --link --check
+/skill-update review --check
+/skill-update review
+/skill-uninstall review --dry-run
+```
+
+Without a target, `/skill-update` refreshes GitHub installs **in the project**.
+Use `--global` for the active profile instead. Updates follow the recorded ref,
+not the latest release. Local imports are **not checked**; only verified matches
+are reported as up to date. Run the same command without a preview flag to apply.
 
 ## Code reference
 

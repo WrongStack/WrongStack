@@ -4,6 +4,21 @@ import { restrictDirPermissions, restrictFilePermissions } from '../security/fil
 import { SKILL_LIMITS } from './limits.js';
 import { skillContentHash } from './skill-integrity.js';
 
+/** Local agents may link a skill directory. Broken links are not candidates. */
+export async function entryIsDirectory(
+  dir: string,
+  entry: import('node:fs').Dirent,
+): Promise<boolean> {
+  if (!entry.isSymbolicLink()) return entry.isDirectory();
+  try {
+    return (await fs.stat(path.join(dir, entry.name))).isDirectory();
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ELOOP' || code === 'ENOTDIR') return false;
+    throw error;
+  }
+}
+
 /** Collect a portable skill package, without following directory links or escaping its root. */
 export async function collectSkillFiles(root: string): Promise<string[]> {
   const realRoot = await fs.realpath(root);

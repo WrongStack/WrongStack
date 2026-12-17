@@ -308,13 +308,25 @@ export function SkillsList({ className }: { className?: string }) {
                 .join(', ')}
             </p>
           )}
-          {report.success && !report.available?.length && !report.errors?.length && (
+          {!!report.unchecked?.length && (
             <p>
-              {t('activity:skillDetail.upToDateLabel', {
-                list: String(report.unchanged?.length ?? 0),
-              })}
+              {t('common:sageClaimVerdicts.unchecked')}:{' '}
+              {report.unchecked
+                .map(({ name, scope }) => `${name} (${scopeLabelFor(looseTranslate(t), scope)})`)
+                .join(', ')}
             </p>
           )}
+          {report.success &&
+            (!!report.unchanged?.length ||
+              (!report.unchecked?.length &&
+                !report.available?.length &&
+                !report.errors?.length)) && (
+              <p>
+                {t('activity:skillDetail.upToDateLabel', {
+                  list: String(report.unchanged?.length ?? 0),
+                })}
+              </p>
+            )}
           {report.errors?.map(({ name, error }, index) => (
             <p key={name + index} className="text-destructive">
               {name}: {error}

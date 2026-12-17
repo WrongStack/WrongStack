@@ -8,9 +8,8 @@ Search the skill registry (skills.sh by default) for installable agent skills.
 /skill-search <query> [--page N] [--pageSize N]
 ```
 
-Searches the configured skill registry for skills matching `<query>`, renders a
-list with each hit's name, author, install count, security score, and the
-`/skill-install` ref to install it.
+Searches the configured registry for `<query>` and shows the full install
+reference for each hit. Install counts and security scores are optional.
 
 ## Examples
 
@@ -25,23 +24,21 @@ list with each hit's name, author, install count, security score, and the
 Each hit shows:
 
 - **name** and **author** (the GitHub owner)
-- a security-score glyph: `✓<score>` for medium/high (≥30), `⚠<score>` for low (<30)
-- install count (when the registry reports it)
-- a one-line description (truncated)
-- the `→ /skill-install <owner/repo>` ref to install it
+- a security score only if supplied (`✓` for medium/high, `⚠` for low); the default registry does not provide one
+- the install count and a short description when available
+- the `→ /skill-install ...` command
 
-Results are grouped by registry adapter. Duplicate install refs (the same GitHub
-repo listed by two registries) are deduplicated — the first adapter in the
-configured order wins.
+Results are grouped by registry adapter. The first adapter wins for identical
+install refs. Different skill selectors in the same repository are distinct.
 
 ## Installing a hit
 
-Copy the `→ /skill-install ...` line. The install ref is a plain `user/repo`
-(or `user/repo@ref`), so:
+Keep the entire ref, including any `@ref` and `#skill-name`. Omitting the
+selector can install other skills in the repository. Preview first, then apply:
 
 ```
-/skill-install octocat/react-pro
-/skill-install octocat/react-pro@v2.0.0
+/skill-install octocat/toolkit@v2#review --dry-run
+/skill-install octocat/toolkit@v2#review
 ```
 
 ## Registries

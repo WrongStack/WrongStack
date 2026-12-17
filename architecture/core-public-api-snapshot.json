@@ -1222,7 +1222,7 @@
       "classification": "product feature",
       "intendedOwner": "skills implementation package or Runtime",
       "sourceFiles": 29,
-      "sourceLines": 6039
+      "sourceLines": 6074
     },
     {
       "directory": "statusline",

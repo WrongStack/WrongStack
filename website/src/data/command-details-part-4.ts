@@ -123,7 +123,7 @@ export const commandDetailsPart4: CommandDetailMap = {
   '/skill-gen': {
     purpose: 'Author a new skill from the command line — create custom WrongStack extensions.',
     behavior:
-      '`/skill-gen` scaffolds a new skill: the name plus `--desc "…"` and `--trigger a,b,c` define the description and trigger words, `--global` writes to user-global skills instead of the project, and `--force` overwrites an existing skill of the same name. The generated skill is immediately discoverable by `/skill`.',
+      '`/skill-gen` opens the wizard. `/skill-gen skeleton <name>` scaffolds a new skill: the name plus `--desc "…"` and `--trigger a,b,c` define the description and trigger words, `--global` writes to user-global skills instead of the project, and `--force` overwrites an existing skill of the same name. The generated skill is immediately discoverable by `/skill`.',
     before: 'Define what the skill should do and which words should trigger it.',
     during:
       'The skill file is written with frontmatter (name, description, triggers); existing skills are protected unless `--force`.',
@@ -133,17 +133,17 @@ export const commandDetailsPart4: CommandDetailMap = {
   '/skill-search': {
     purpose: 'Search the configured skill registry — find installable skills by query.',
     behavior:
-      '`/skill-search <query> [--page N] [--pageSize N]` searches the configured registry adapters (skills.sh). Results show name, author, installs, security score, and the install ref to use with `/skill-install`. Search is read-only — it never touches the local manifest or filesystem.',
+      '`/skill-search <query> [--page N] [--pageSize N]` searches the configured registry adapters (skills.sh). Results show the name, any available author, installs and security score, and the install ref to use with `/skill-install`. Search is read-only — it never touches the local manifest or filesystem.',
     before: 'Have a capability or task type in mind. The query accepts quoted multi-word phrases.',
     during: 'Results appear grouped per registry with the total count.',
     after:
-      'Install hits with `/skill-install <owner/repo>` (or the full install ref shown). Verify with `/skill <name>`.',
+      'Use the entire install ref shown, including any `#skill` selector. Verify with `/skill <name>`.',
   },
 
   '/skill-install': {
     purpose: 'Install a skill from GitHub or the registry — add new capabilities to WrongStack.',
     behavior:
-      '`/skill-install <user/repo>` installs from the default branch; `<user/repo@ref>` pins a tag/branch/commit; `skills.sh:<owner/repo>` (or `registry:<id>`) resolves a registry hit. `--global` installs to user-global skills instead of project scope. Single-skill repos (SKILL.md at root) and multi-skill repos (`skills/`) are both supported. Private repos need `GITHUB_TOKEN` (or `GH_TOKEN`) in the environment.',
+      '`/skill-install <user/repo>` installs from the default branch; `<user/repo@ref>` pins a tag/branch/commit; `skills.sh:owner/repo/skill` selects a registry skill. `--check` or `--dry-run` previews the destinations without installing. `--global` installs to user-global skills instead of project scope. Single-skill repos (SKILL.md at root) and multi-skill repos (`skills/`) are both supported. Private repos need `GITHUB_TOKEN` (or `GH_TOKEN`) in the environment.',
     before: 'Verify the skill source is trustworthy. Review its description and capabilities.',
     during: 'Install results list each installed skill with source, ref, and destination path.',
     after: 'Verify installation with `/skill <name>` and use its trigger words.',
@@ -153,7 +153,7 @@ export const commandDetailsPart4: CommandDetailMap = {
     purpose:
       'Import skills from another AI tool or a local directory — take ownership of foreign skills.',
     behavior:
-      "`/skill-import --from <tool>` imports from that tool's project-level skills directory (`--global` for its home directory); `--from-claude` is an alias for `--from claude`. `/skill-import <src-dir>` imports from any directory. `--link` symlinks instead of copying. Every subdirectory with a valid SKILL.md is imported into `.wrongstack/skills` so you can edit and commit it. Foreign skills remain readable without importing — this command copies them into your ownership.",
+      "`/skill-import --from <tool>` imports from that tool's project-level skills directory (`--global` for its home directory); `--from-claude` is an alias for `--from claude`. `/skill-import <src-dir>` imports from any directory. `--link` symlinks instead of copying. Preview with `--check` or `--dry-run`. Every subdirectory with a valid SKILL.md is imported into `.wrongstack/skills` so you can edit and commit it. Foreign skills remain readable without importing — this command copies them into your ownership.",
     before:
       "Know which tool's directory you are importing from (the command lists the known tool ids on error).",
     during: 'Each imported skill prints its name and destination path.',
@@ -162,12 +162,12 @@ export const commandDetailsPart4: CommandDetailMap = {
   },
 
   '/skill-update': {
-    purpose: 'Update installed skills — get the latest versions with bug fixes and new features.',
+    purpose: 'Compare or refresh installed skills at their recorded Git refs.',
     behavior:
-      '`/skill-update` updates every installed skill from its recorded GitHub source; `/skill-update <name>` updates one skill; `<user/repo@ref>` moves a skill to a different ref; `--global` targets user-global skills. Results report updated skills (with old → new refs), refreshed ones, up-to-date names, and per-skill errors.',
+      '`/skill-update --check` or `--dry-run` compares installed packages without applying updates. Omit the flag to refresh project GitHub skills at their recorded refs; `/skill-update <name>` updates one skill; `<user/repo@ref>` moves a skill to a different ref; `--global` targets user-global skills. Results report updated skills (with old → new refs), refreshed ones, up-to-date names, and per-skill errors.',
     before:
       'Review what changed upstream if you have local modifications — updates pull from the source ref.',
-    during: 'Each skill reports updated (with ref change), refreshed, up to date, or failed.',
+    during: 'Local imports are listed as not checked. Only verified matches are up to date.',
     after:
       'Verify updated skills still work with `/skill <name>`. Re-pin a ref with `/skill-update <user/repo@ref>` to roll back.',
   },
@@ -175,10 +175,11 @@ export const commandDetailsPart4: CommandDetailMap = {
   '/skill-uninstall': {
     purpose: 'Remove an installed skill — clean up unused or problematic extensions.',
     behavior:
-      '`/skill-uninstall <name>` removes an installed project skill; `--global` targets user-global skills. Bare `/skill-uninstall` lists installed skills for the selected scope (name, source@ref, install date) instead of removing anything. Removal deletes the skill files immediately.',
+      '`/skill-uninstall <name>` removes an installed project skill; `--global` targets user-global skills. Bare `/skill-uninstall` lists installed skills for the selected scope (name, source@ref, install date) instead of removing anything. Add `--check` or `--dry-run` to preview a named removal without deleting files.',
     before:
       'Confirm you no longer need the skill. Uninstallation is reversible only by reinstalling.',
-    during: 'The bare form lists installed skills; the named form removes instantly and confirms.',
+    during:
+      'The bare form lists installed skills; the named form removes the selected copy unless previewing.',
     after:
       'Verify the skill no longer appears in `/skill`. Reinstall with `/skill-install` if needed.',
   },

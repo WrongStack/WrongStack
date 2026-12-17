@@ -230,6 +230,26 @@ describe('SkillsList refresh fail-safe (lost skills.updated frame)', () => {
     errSpy.mockRestore();
   });
 
+  it('identifies unchecked imports without claiming that they are up to date', async () => {
+    render(<SkillsList />);
+    clickRefresh();
+    await act(async () => {
+      wsRef.current?.handlers.get('skills.updated')?.({
+        payload: {
+          requestId: wsRef.current?.checkForUpdates.mock.calls[0]?.[2],
+          success: true,
+          error: null,
+          unchecked: [{ name: 'local-example', scope: 'user' }],
+          unchanged: [],
+          available: [],
+          errors: [],
+        },
+      });
+    });
+    expect(screen.getByText(/local-example/).textContent).toContain('unchecked');
+    expect(screen.queryByText(/upToDateLabel/)).toBeNull();
+  });
+
   it('CONTROL: a real skills.updated frame clears the spinner immediately', async () => {
     render(<SkillsList />);
     clickRefresh();

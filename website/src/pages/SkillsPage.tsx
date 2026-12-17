@@ -63,18 +63,24 @@ export function SkillsPage() {
               { cmd: '/skill-search', desc: 'Search the registry by name, tag, or capability.' },
               {
                 cmd: '/skill-install',
-                desc: 'Install from GitHub (user/repo) or the official registry.',
+                desc: 'Install from GitHub or skills.sh. Add --dry-run to preview the files and destinations.',
               },
               {
                 cmd: '/skill-import',
-                desc: 'Import from Claude Code, Aider, Continue, and other tools.',
+                desc: 'Copy or link local skills. Preview with /skill-import --from claude --check.',
               },
               {
                 cmd: '/skill-gen',
                 desc: 'Author a new skill with model-assisted content generation.',
               },
-              { cmd: '/skill-update', desc: 'Update installed skills to their latest versions.' },
-              { cmd: '/skill-uninstall', desc: 'Remove an installed skill cleanly.' },
+              {
+                cmd: '/skill-update',
+                desc: 'Refresh project skills at their recorded Git refs. Add --check to compare without applying.',
+              },
+              {
+                cmd: '/skill-uninstall',
+                desc: 'List installed skills, or preview removal with /skill-uninstall review --dry-run.',
+              },
             ].map(({ cmd, desc }) => (
               <div key={cmd} className="rounded-xl border border-line bg-card p-5">
                 <code className="font-mono text-sm font-black text-brand">{cmd}</code>
@@ -89,7 +95,7 @@ export function SkillsPage() {
         <SectionIntro
           index="03"
           eyebrow="Sources"
-          title="Three layers of skill resolution."
+          title="Where skills come from."
           description="WrongStack discovers skills from multiple locations. Layering means you can override a bundled skill with your own version without touching shipped files."
         />
         <div className="mt-12 grid gap-6 lg:grid-cols-3">
@@ -103,8 +109,8 @@ export function SkillsPage() {
             {
               icon: Globe,
               title: 'Registry',
-              path: 'Official skill registry',
-              body: 'Browse community-contributed skills. One command install: /skill-install registry:skill-id. Validated before listing.',
+              path: 'skills.sh',
+              body: 'Use /skill-search and copy the full install reference, including the skill selector. Example: /skill-install skills.sh:octocat/toolkit/review.',
             },
             {
               icon: FileText,
