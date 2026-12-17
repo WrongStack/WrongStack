@@ -26,8 +26,26 @@ Audit sidecars live next to project session files under
   valid chain), or rewriting the whole file consistently. Both need a head hash kept somewhere
   the log's writer cannot reach, which is not implemented.
 
-`ToolAuditLog.record()` has no caller in the product today, so `wstack audit` finds sidecars only
-where another tool wrote them. Tool calls are not recorded to it automatically.
+## Turning recording on
+
+Tool calls are recorded only when `session.toolAudit` is `true` in your config (default off):
+
+```jsonc
+{ "session": { "toolAudit": true } }
+```
+
+Recording is wired at CLI boot, so sessions of the `wstack` command (the TUI and headless prompt
+runs) append one entry per tool call that carries a session id. The desktop app engine starts
+the WebUI server directly and does not record yet; extra WebUI conversations and `wstack acp`
+are not verified. An entry holds the
+tool name, call id, input and the output preview from the `tool.executed` event, after secret
+scrubbing; the full output stays in the session transcript. Nothing is recorded when no secret
+scrubber is bound, and a failed write is logged once without affecting the tool call.
+
+The CLI checks `session.toolAudit` on each `tool.executed` event. Turning it on mid-session
+records subsequent calls without backfilling earlier ones. Turning it off stops recording new
+calls but leaves the existing sidecar intact. A valid hash chain does not prove that the log
+covers every call in the session.
 
 ## Code Reference
 

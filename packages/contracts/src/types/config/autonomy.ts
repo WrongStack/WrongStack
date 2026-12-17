@@ -387,6 +387,15 @@ export interface SessionLoggingConfig {
    * after `beforeCompact` hooks and secret scrubbing.
    */
   branchFoldMaxTokens?: number | undefined;
+
+  /**
+   * Record every tool call to the tamper-evident `<session>.audit.jsonl`
+   * sidecar that `wstack audit` verifies (default: off). Each entry holds the
+   * tool name, call id, input and the output preview carried by
+   * `tool.executed`, after secret scrubbing, chained by SHA-256. Read at each
+   * call, so turning it on mid-session starts the chain from that call.
+   */
+  toolAudit?: boolean | undefined;
 }
 
 /**

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T20:05:13.661Z",
+  "generatedAt": "2026-12-17T20:38:17.236Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7029,
-    "testFiles": 7040,
-    "sourceLines": 1455681,
+    "sourceFiles": 7030,
+    "testFiles": 7041,
+    "sourceLines": 1455781,
     "workspaceEdges": 274,
-    "moduleEdges": 20834,
+    "moduleEdges": 20835,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -231,8 +231,8 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 682,
-      "testFiles": 792,
+      "sourceFiles": 683,
+      "testFiles": 793,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 792
+          "testFiles": 793
         }
       ]
     },
@@ -10421,6 +10421,12 @@
       },
       {
         "file": "packages/cli/tests/token-saving-memory-injection-size.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/tool-audit-wiring.test.ts",
         "projects": [
           "root-node"
         ]

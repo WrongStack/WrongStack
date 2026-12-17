@@ -490,6 +490,11 @@ Session IDs include a date shard and opaque sortable id:
 ~/.wrongstack/projects/<projectHash>/sessions/<date>/sess_<ULID>.audit.jsonl
 ```
 
+Written only when `session.toolAudit` is `true` (default off). Each tool call is appended from its
+`tool.executed` event: the input and the output preview that event carries, both secret-scrubbed;
+the full output stays in the session transcript. Nothing is recorded when no secret scrubber is
+bound. Verify with `wstack audit <sessionId>`.
+
 Each entry contains a SHA-256 chain:
 ```typescript
 {

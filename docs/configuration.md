@@ -1618,6 +1618,7 @@ Controls what gets persisted to the per-project session JSONL file
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `auditLevel` | `"minimal"` \| `"standard"` \| `"full"` | `"standard"` | How much detail is written to the persistent session log. |
+| `toolAudit` | `boolean` | `false` | Record every tool call to the tamper-evident `<session>.audit.jsonl` sidecar that `wstack audit` verifies. Entries hold the tool name, call id, input and output preview, secret-scrubbed. |
 | `sampling.toolProgress.sampleRate` | `number` | `8` | Sampling rate for high-volume `tool_progress` events (`log` / `partial_output`). `1` = no sampling. Only applies when `auditLevel` is `"full"`. |
 
 ### `auditLevel` values

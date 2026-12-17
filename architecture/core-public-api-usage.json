@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 321,
+      "files": 322,
       "typeOnly": 32,
-      "runtimeOrMixed": 292
+      "runtimeOrMixed": 293
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 243,
-      "typeOnly": 72,
-      "runtimeOrMixed": 208
+      "files": 245,
+      "typeOnly": 73,
+      "runtimeOrMixed": 210
     },
     "@wrongstack/core/tasking": {
       "files": 50,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1089,
+      "files": 1090,
       "typeOnly": 80,
-      "runtimeOrMixed": 1045
+      "runtimeOrMixed": 1046
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -8849,6 +8849,12 @@
     },
     {
       "specifier": "@wrongstack/core/security",
+      "file": "packages/cli/tests/tool-audit-wiring.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
       "file": "packages/cli/tests/tui-selection-mode.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -10973,6 +10979,12 @@
     },
     {
       "specifier": "@wrongstack/core/storage",
+      "file": "packages/cli/src/wiring/tool-audit.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
       "file": "packages/cli/tests/acp-tree-and-panel-commands.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -11118,6 +11130,12 @@
     {
       "specifier": "@wrongstack/core/storage",
       "file": "packages/cli/tests/system-prompt-host-sections-parity.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/cli/tests/tool-audit-wiring.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -15318,6 +15336,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/system-prompt-menu.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/tests/tool-audit-wiring.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

@@ -1,7 +1,8 @@
-import type { Container, EventBus } from '@wrongstack/contracts/kernel';
+import { type Container, type EventBus, TOKENS } from '@wrongstack/contracts/kernel';
 import type { Logger, MemoryPort, SessionStore } from '@wrongstack/contracts/types';
 import type { WstackPaths } from '@wrongstack/core/utils';
 import { setupCliGovernance } from '../cli-main-helpers.js';
+import { wireToolAuditLog } from './tool-audit.js';
 
 interface SetupReplayAndGovernanceOptions {
   flags: Record<string, string | boolean>;
@@ -51,6 +52,20 @@ export async function setupReplayAndGovernance({
         typeof replayFlag === 'string' ? replayFlag : session.id
       }`,
     );
+  }
+
+  // Off unless `session.toolAudit` is set; read per call from the live store.
+  // An optional audit trail must never stop the session from booting.
+  try {
+    wireToolAuditLog({
+      events,
+      sessionsDir: wpaths.projectSessions,
+      getConfig: () => container.safeResolve(TOKENS.ConfigStore)?.get() ?? {},
+      scrubber: container.safeResolve(TOKENS.SecretScrubber),
+      logger,
+    });
+  } catch (error) {
+    logger.warn?.(`tool audit: not wired (${error instanceof Error ? error.message : error})`);
   }
 
   const governanceHandle = await setupCliGovernance({
