@@ -69,10 +69,10 @@ export const OFFICIAL_SERVERS: OfficialServer[] = [
     description: 'AWS — EC2, S3, Lambda, IAM, CloudFormation, CloudWatch (yawlabs/aws-mcp).',
     transport: 'stdio',
     command: 'npx',
-    // Same package as the core `aws` preset. `@modelcontextprotocol/server-aws`
+    // Same package and pin as the core `aws` preset. `@modelcontextprotocol/server-aws`
     // does not exist on npm; tests/components/official-servers-sync.test.ts
     // keeps every entry here identical to what core would launch.
-    args: ['-y', '@yawlabs/aws-mcp'],
+    args: ['-y', '@yawlabs/aws-mcp@2.7.7'],
     requiresEnvVars: ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'],
   },
   {
@@ -159,7 +159,8 @@ export const OFFICIAL_SERVERS: OfficialServer[] = [
     description: 'MiniMax image understanding via understand_image (read-only, safe for auto-run).',
     transport: 'stdio',
     command: 'uvx',
-    args: ['minimax-coding-plan-mcp', '-y'],
+    // Pinned like the core preset (ADR-005); uvx resolves it at every start.
+    args: ['minimax-coding-plan-mcp@0.0.5', '-y'],
     env: {
       MINIMAX_MCP_BASE_PATH: './.wrongstack/minimax-output',
       MINIMAX_API_HOST: 'https://api.minimax.io',
