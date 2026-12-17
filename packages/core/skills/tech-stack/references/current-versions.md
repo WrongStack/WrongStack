@@ -12,7 +12,7 @@ latest stable; record compatibility blockers instead of silently downgrading.
 | next | 16.5.3 | [npm](https://registry.npmjs.org/next/latest) |
 | react | 19.3.1 | [npm](https://registry.npmjs.org/react/latest) |
 | react-dom | 19.3.1 | [npm](https://registry.npmjs.org/react-dom/latest) |
-| typescript | 7.0.2 | [npm](https://registry.npmjs.org/typescript/latest) |
+| typescript | 7.1.2 | [npm](https://registry.npmjs.org/typescript/latest) |
 | three | 0.187.0 | [npm](https://registry.npmjs.org/three/latest) |
 | @types/three | 0.187.0 | [npm](https://registry.npmjs.org/@types/three/latest) |
 | @react-three/fiber | 9.8.2 | [npm](https://registry.npmjs.org/@react-three/fiber/latest) |
@@ -29,9 +29,9 @@ latest stable; record compatibility blockers instead of silently downgrading.
 | exceljs | 4.4.0 | [npm](https://registry.npmjs.org/exceljs/latest) |
 | pptxgenjs | 4.0.1 | [npm](https://registry.npmjs.org/pptxgenjs/latest) |
 | pdf-lib | 1.17.1 | [npm](https://registry.npmjs.org/pdf-lib/latest) |
-| wrangler | 4.175.0 | [npm](https://registry.npmjs.org/wrangler/latest) |
+| wrangler | 4.176.0 | [npm](https://registry.npmjs.org/wrangler/latest) |
 | @cloudflare/workers-types | 5.20261216.1 | [npm](https://registry.npmjs.org/@cloudflare/workers-types/latest) |
-| @modelcontextprotocol/sdk | 1.32.2 | [npm](https://registry.npmjs.org/@modelcontextprotocol/sdk/latest) |
+| @modelcontextprotocol/sdk | 1.32.3 | [npm](https://registry.npmjs.org/@modelcontextprotocol/sdk/latest) |
 | zod | 4.6.7 | [npm](https://registry.npmjs.org/zod/latest) |
 | @biomejs/biome | 2.6.11 | [npm](https://registry.npmjs.org/@biomejs/biome/latest) |
 | knip | 6.56.2 | [npm](https://registry.npmjs.org/knip/latest) |
@@ -58,12 +58,12 @@ Checked 2026-12-17. Runtime/server versions and SDK/client versions are distinct
 | expo-router | 58.1.1 | [npm](https://registry.npmjs.org/expo-router/latest) |
 | react | 19.3.1 | [npm](https://registry.npmjs.org/react/latest) |
 | next | 16.5.3 | [npm](https://registry.npmjs.org/next/latest) |
-| typescript | 7.0.2 | [npm](https://registry.npmjs.org/typescript/latest) |
+| typescript | 7.1.2 | [npm](https://registry.npmjs.org/typescript/latest) |
 | vue | 3.5.47 | [npm](https://registry.npmjs.org/vue/latest) |
 | nuxt | 4.7.1 | [npm](https://registry.npmjs.org/nuxt/latest) |
 | svelte | 5.61.1 | [npm](https://registry.npmjs.org/svelte/latest) |
 | @sveltejs/kit | 3.5.3 | [npm](https://registry.npmjs.org/@sveltejs/kit/latest) |
-| @angular/core | 22.3.3 | [npm](https://registry.npmjs.org/@angular/core/latest) |
+| @angular/core | 22.3.4 | [npm](https://registry.npmjs.org/@angular/core/latest) |
 | @angular/cli | 22.3.2 | [npm](https://registry.npmjs.org/@angular/cli/latest) |
 | astro | 7.5.2 | [npm](https://registry.npmjs.org/astro/latest) |
 | @nestjs/core | 12.7.2 | [npm](https://registry.npmjs.org/@nestjs/core/latest) |
@@ -78,14 +78,14 @@ Checked 2026-12-17. Runtime/server versions and SDK/client versions are distinct
 | motion | 15.0.3 | [npm](https://registry.npmjs.org/motion/latest) |
 | vite | 8.4.4 | [npm](https://registry.npmjs.org/vite/latest) |
 | vitest | 5.1.2 | [npm](https://registry.npmjs.org/vitest/latest) |
-| prisma | 7.10.1 stable (latest tag 8.0.0-rc.43) | [npm](https://registry.npmjs.org/prisma/latest) |
+| prisma | 7.10.1 stable (latest tag 8.0.0-rc.45) | [npm](https://registry.npmjs.org/prisma/latest) |
 | @prisma/client | 7.10.1 | [npm](https://registry.npmjs.org/@prisma/client/latest) |
 | drizzle-orm | 0.45.4 | [npm](https://registry.npmjs.org/drizzle-orm/latest) |
 | mongodb | 7.10.1 | [npm](https://registry.npmjs.org/mongodb/latest) |
 | redis | 6.4.0 | [npm](https://registry.npmjs.org/redis/latest) |
 | bullmq | 6.7.15 | [npm](https://registry.npmjs.org/bullmq/latest) |
 | socket.io | 4.8.4 | [npm](https://registry.npmjs.org/socket.io/latest) |
-| stripe | 23.3.0 | [npm](https://registry.npmjs.org/stripe/latest) |
+| stripe | 23.4.0 | [npm](https://registry.npmjs.org/stripe/latest) |
 | better-auth | 1.7.30 | [npm](https://registry.npmjs.org/better-auth/latest) |
 | jose | 6.3.1 | [npm](https://registry.npmjs.org/jose/latest) |
 | aws-cdk-lib | 2.279.0 | [npm](https://registry.npmjs.org/aws-cdk-lib/latest) |
@@ -93,7 +93,7 @@ Checked 2026-12-17. Runtime/server versions and SDK/client versions are distinct
 | openai | 7.77.0 | [npm](https://registry.npmjs.org/openai/latest) |
 | @anthropic-ai/sdk | 1.22.0 | [npm](https://registry.npmjs.org/@anthropic-ai/sdk/latest) |
 | @google/genai | 3.11.1 | [npm](https://registry.npmjs.org/@google/genai/latest) |
-| ai (Vercel AI SDK) | 7.1.11 | [npm](https://registry.npmjs.org/ai/latest) |
+| ai (Vercel AI SDK) | 7.1.13 | [npm](https://registry.npmjs.org/ai/latest) |
 | Flutter | 3.50.3 stable (bundled Dart 3.14.3) | [official source](https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json) |
 | Go | 1.27.5 stable | [official source](https://go.dev/dl/?mode=json) |
 | Rust | 1.100.1 stable | [official source](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
@@ -123,14 +123,14 @@ Checked 2026-12-17. Runtime/server versions and SDK/client versions are distinct
 | MongoDB server | 9.0 stable series; resolve patch from provider before deployment | [official source](https://www.mongodb.com/docs/manual/release-notes/) |
 | Redis server | 8.12.2 | [official source](https://github.com/redis/redis/releases) |
 | GraphQL.js | 17.1.0 | [official source](https://registry.npmjs.org/graphql/latest) |
-| AWS S3 SDK | 3.1192.0 | [official source](https://registry.npmjs.org/@aws-sdk/client-s3/latest) |
+| AWS S3 SDK | 3.1193.0 | [official source](https://registry.npmjs.org/@aws-sdk/client-s3/latest) |
 
 ## Compatibility blockers found in this expansion
 
 - [Expo 58.1.4](https://unpkg.com/expo@58.1.4/bundledNativeModules.json) specifies `react-native@0.88.2`, `react@19.3.0`, `react-native-reanimated@4.7.1` and `expo-router@~58.1.1`. The table lists independent releases, not a compatible set. Use `npx expo install --check`; confirm Router’s `react-server-dom-webpack` peer range before enabling RSC.
-- Angular compiler-cli 22.3.3 declares TypeScript >=6.0 <6.1; TypeScript 7.0.2 is outside the supported peer range.
-- SvelteKit 3.5.3 declares `typescript: ^6.0.0 || ^7.1.0` and `@pulumi/pulumi` 3.281.0 declares `typescript: >= 3.8.3 < 7`; TypeScript 7.0.2 is outside those peer ranges.
-- Prisma latest tag is 8.0.0-rc.43; highest published non-deprecated stable is 7.10.1, matching `@prisma/client` 7.10.1. Exclude milestones and release candidates even when they appear first in upstream indexes.
+- Angular compiler-cli 22.3.4 declares TypeScript >=6.0 <6.1; TypeScript 7.1.2 is outside the supported peer range.
+- SvelteKit 3.5.3 declares `typescript: ^6.0.0 || ^7.1.0` and `@pulumi/pulumi` 3.281.0 declares `typescript: >= 3.8.3 < 7`; TypeScript 7.1.2 satisfies SvelteKit but not Pulumi.
+- Prisma latest tag is 8.0.0-rc.45; highest published non-deprecated stable is 7.10.1, matching `@prisma/client` 7.10.1. Exclude milestones and release candidates even when they appear first in upstream indexes.
 - Nginx stable (1.30.9) and mainline (1.31.11) are separate published channels.
 - MongoDB stable series (9.0) was confirmed; exact server patch and managed provider eligibility remain deployment-time checks.
 
@@ -140,7 +140,7 @@ Checked 2026-12-17. Runtime/server versions and SDK/client versions are distinct
 - React DOM 19.3.1 requires React ^19.3.1; upgrade the pair.
 - R3F 9.8.2 declares React >=19 <19.4, compatible with the checked 19.3.1.
 - Vitest 5.1.2 requires supported Node ranges (`^22.12.0 || ^24.0.0 || >=26.0.0`) and matching 5.1.2 coverage and Playwright browser plugins.
-- Wrangler 4.175.0 requires Node >=22.19.0. Generate types for the project’s bindings and compatibility date.
+- Wrangler 4.176.0 requires Node >=22.19.0. Generate types for the project’s bindings and compatibility date.
 - Node.js 26.15.1 is the newest stable release and the latest patch on the active LTS line; Node 24 is in maintenance. index.json also lists Node 27 alpha builds: never report an alpha as latest stable. Choose latest stable for the requested target and state a deployment runtime restriction when it prevents adoption.
 
 The entrypoint describes cross-ecosystem lookup; this snapshot does not claim

@@ -4,7 +4,7 @@ description: |
   Dockerfiles, docker compose and image builds: multi-stage, layer caching, size, non-root users, healthchecks, failing containers.
   Use this skill when writing or reviewing a Dockerfile, docker-compose setup, or container image build for a project, or when debugging a container that won't build, start, or stay healthy.
   Triggers: user says "docker", "Dockerfile", "container", "image", "docker compose", "containerize", "multi-stage", "distroless", "registry", "healthcheck", "image size".
-version: 2.1.6
+version: 2.1.7
 required-capabilities: [filesystem.read, filesystem.write, execution.shell]
 required-tools: []
 trigger: "Use this skill when writing or reviewing a Dockerfile, docker-compose setup, or container image build for a project, or when debugging a container that won't build, start, or stay healthy."
@@ -32,7 +32,7 @@ command, the start command, the port, and what the process needs at runtime
 
 1. **Pre-flight: Inspect repo manifests & live base image registries first.** Inspect `package.json`,
    lockfiles, and existing `Dockerfile` / `compose.yaml`. Query Docker Hub or live container registries
-   to find current stable base image tags (e.g. `node:26.15.0-bookworm-slim`, `postgres:19.0-alpine`)
+   to find current stable base image tags (e.g. `node:26.15.1-bookworm-slim`, `postgres:19.0-alpine`)
    before configuring builds. [PostgreSQL 19.0](https://www.postgresql.org/support/versioning/) is stable
    (checked 2026-12-17). For existing volumes, plan and test a major upgrade or dump/restore; never just change the image tag.
 2. Multi-stage builds: build with the toolchain and dev dependencies, ship a
@@ -59,7 +59,7 @@ Node.js service with pnpm:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM node:26.15.0-bookworm-slim AS build
+FROM node:26.15.1-bookworm-slim AS build
 WORKDIR /app
 RUN npm install --global pnpm@12.29.0
 COPY package.json pnpm-lock.yaml ./
@@ -67,7 +67,7 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build && pnpm prune --prod
 
-FROM node:26.15.0-bookworm-slim AS runtime
+FROM node:26.15.1-bookworm-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /app/node_modules ./node_modules

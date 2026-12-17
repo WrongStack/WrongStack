@@ -1,7 +1,7 @@
 ---
 name: tech-stack
 description: "Dependency versions and upgrades: latest stable from live registries, peer and engine ranges, outdated packages, migration guides. Use when choosing packages, requesting latest versions, investigating deprecations, or planning a dependency upgrade; preserve the project package manager and distinguish recommendations from installs."
-version: 1.5.7
+version: 1.5.8
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [verification.run, web.research, filesystem.write]

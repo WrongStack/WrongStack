@@ -1,6 +1,6 @@
 # Tech Stack Validator (Compact)
 
-<!-- source-version: 1.5.7 -->
+<!-- source-version: 1.5.8 -->
 
 ## Selection card
 - Task: Verify latest stable versions and migration constraints. / TR: Son kararlı sürüm ve geçiş kısıtını doğrula.

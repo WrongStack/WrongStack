@@ -4,7 +4,7 @@ description: |
   TypeScript type safety: tsc errors, narrowing, any/unknown, unsafe casts, discriminated unions, generics and stricter tsconfig flags.
   Use this skill when writing, reviewing, or fixing TypeScript where type safety matters — type errors, narrowing, unsafe casts, or tightening compiler strictness.
   Triggers: user mentions "TypeScript", "type error", "tsc", "strict", "type safety", "narrowing", "any", "unknown", "discriminated union", "branded type", "noUncheckedIndexedAccess", "exactOptionalPropertyTypes".
-version: 2.2.1
+version: 2.2.2
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run]
@@ -23,7 +23,7 @@ paths: ["tsconfig*.json"]
 
 ## Overview
 
-Target TypeScript 7.0.2, verified from npm on 2026-11-02. Static types protect
+Target TypeScript 7.1.2, verified from npm on 2026-12-17. Static types protect
 compile-time contracts; external data still needs runtime validation. Work
 within the project strictness and module-resolution contract.
 
@@ -142,7 +142,7 @@ the boundary instead of hand-written guards.
 
 ## Current compiler and module contract
 
-Target TypeScript 7.0.2, checked from npm on 2026-11-02. Verify compiler/migration
+Target TypeScript 7.1.2, checked from npm on 2026-12-17. Verify compiler/migration
 support in the framework and build plugins; use the repository's authoritative
 checker rather than silently substituting a different implementation.
 Match moduleResolution/module/exports to the emitted runtime: bundler and

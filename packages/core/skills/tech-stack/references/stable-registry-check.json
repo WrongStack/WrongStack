@@ -16,7 +16,7 @@
       "babel-plugin-react-compiler": "*"
     },
     "source": "https://registry.npmjs.org/next",
-    "checkedAt": "2026-12-17T16:59:11.426Z"
+    "checkedAt": "2026-12-17T21:25:36.898Z"
   },
   {
     "package": "react",
@@ -28,7 +28,7 @@
     },
     "peerDependencies": {},
     "source": "https://registry.npmjs.org/react",
-    "checkedAt": "2026-12-17T16:59:11.426Z"
+    "checkedAt": "2026-12-17T21:25:36.898Z"
   },
   {
     "package": "motion",
@@ -42,7 +42,7 @@
       "react-dom": "^18.0.0 || ^19.0.0"
     },
     "source": "https://registry.npmjs.org/motion",
-    "checkedAt": "2026-12-17T16:59:11.426Z"
+    "checkedAt": "2026-12-17T21:25:36.898Z"
   },
   {
     "package": "three",
@@ -52,7 +52,7 @@
     "engines": {},
     "peerDependencies": {},
     "source": "https://registry.npmjs.org/three",
-    "checkedAt": "2026-12-17T16:59:11.426Z"
+    "checkedAt": "2026-12-17T21:25:36.898Z"
   },
   {
     "package": "remotion",
@@ -65,7 +65,7 @@
       "react-dom": ">=16.8.0"
     },
     "source": "https://registry.npmjs.org/remotion",
-    "checkedAt": "2026-12-17T16:59:11.427Z"
+    "checkedAt": "2026-12-17T21:25:36.898Z"
   },
   {
     "package": "@motion-canvas/core",
@@ -75,7 +75,7 @@
     "engines": {},
     "peerDependencies": {},
     "source": "https://registry.npmjs.org/%40motion-canvas%2Fcore",
-    "checkedAt": "2026-12-17T16:59:11.427Z"
+    "checkedAt": "2026-12-17T21:25:36.898Z"
   },
   {
     "package": "@motion-canvas/2d",
@@ -85,7 +85,7 @@
     "engines": {},
     "peerDependencies": {},
     "source": "https://registry.npmjs.org/%40motion-canvas%2F2d",
-    "checkedAt": "2026-12-17T16:59:11.678Z"
+    "checkedAt": "2026-12-17T21:25:37.139Z"
   },
   {
     "package": "@motion-canvas/vite-plugin",
@@ -97,7 +97,7 @@
       "vite": "4.x || 5.x"
     },
     "source": "https://registry.npmjs.org/%40motion-canvas%2Fvite-plugin",
-    "checkedAt": "2026-12-17T16:59:11.678Z"
+    "checkedAt": "2026-12-17T21:25:37.139Z"
   },
   {
     "package": "@motion-canvas/ffmpeg",
@@ -107,7 +107,7 @@
     "engines": {},
     "peerDependencies": {},
     "source": "https://registry.npmjs.org/%40motion-canvas%2Fffmpeg",
-    "checkedAt": "2026-12-17T16:59:11.679Z"
+    "checkedAt": "2026-12-17T21:25:37.139Z"
   },
   {
     "package": "expo",
@@ -127,7 +127,7 @@
       "react-native-webview": "*"
     },
     "source": "https://registry.npmjs.org/expo",
-    "checkedAt": "2026-12-17T16:59:11.679Z"
+    "checkedAt": "2026-12-17T21:25:37.139Z"
   },
   {
     "package": "react-native",
@@ -142,7 +142,7 @@
       "@types/react": "^19.1.1"
     },
     "source": "https://registry.npmjs.org/react-native",
-    "checkedAt": "2026-12-17T16:59:11.679Z"
+    "checkedAt": "2026-12-17T21:25:37.139Z"
   },
   {
     "package": "vue",
@@ -154,7 +154,7 @@
       "typescript": "*"
     },
     "source": "https://registry.npmjs.org/vue",
-    "checkedAt": "2026-12-17T16:59:11.679Z"
+    "checkedAt": "2026-12-17T21:25:37.139Z"
   },
   {
     "package": "nuxt",
@@ -170,7 +170,7 @@
       "@parcel/watcher": "^2.1.0"
     },
     "source": "https://registry.npmjs.org/nuxt",
-    "checkedAt": "2026-12-17T16:59:11.933Z"
+    "checkedAt": "2026-12-17T21:25:37.371Z"
   },
   {
     "package": "svelte",
@@ -182,7 +182,7 @@
     },
     "peerDependencies": {},
     "source": "https://registry.npmjs.org/svelte",
-    "checkedAt": "2026-12-17T16:59:11.933Z"
+    "checkedAt": "2026-12-17T21:25:37.371Z"
   },
   {
     "package": "@sveltejs/kit",
@@ -200,12 +200,12 @@
       "@sveltejs/vite-plugin-svelte": "^7.0.0"
     },
     "source": "https://registry.npmjs.org/%40sveltejs%2Fkit",
-    "checkedAt": "2026-12-17T16:59:11.933Z"
+    "checkedAt": "2026-12-17T21:25:37.371Z"
   },
   {
     "package": "@angular/core",
-    "version": "22.3.3",
-    "latestTag": "22.3.3",
+    "version": "22.3.4",
+    "latestTag": "22.3.4",
     "selection": "latest stable tag",
     "engines": {
       "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
@@ -213,10 +213,10 @@
     "peerDependencies": {
       "rxjs": "^6.5.3 || ^7.4.0",
       "zone.js": "~0.15.0 || ~0.16.0",
-      "@angular/compiler": "22.3.3"
+      "@angular/compiler": "22.3.4"
     },
     "source": "https://registry.npmjs.org/%40angular%2Fcore",
-    "checkedAt": "2026-12-17T16:59:11.933Z"
+    "checkedAt": "2026-12-17T21:25:37.371Z"
   },
   {
     "package": "astro",
@@ -232,7 +232,7 @@
       "@astrojs/markdown-remark": "^7.3.0"
     },
     "source": "https://registry.npmjs.org/astro",
-    "checkedAt": "2026-12-17T16:59:11.933Z"
+    "checkedAt": "2026-12-17T21:25:37.371Z"
   },
   {
     "package": "fastify",
@@ -242,7 +242,7 @@
     "engines": {},
     "peerDependencies": {},
     "source": "https://registry.npmjs.org/fastify",
-    "checkedAt": "2026-12-17T16:59:11.933Z"
+    "checkedAt": "2026-12-17T21:25:37.371Z"
   },
   {
     "package": "express",
@@ -254,12 +254,12 @@
     },
     "peerDependencies": {},
     "source": "https://registry.npmjs.org/express",
-    "checkedAt": "2026-12-17T16:59:12.454Z"
+    "checkedAt": "2026-12-17T21:25:37.612Z"
   },
   {
     "package": "@modelcontextprotocol/sdk",
-    "version": "1.32.2",
-    "latestTag": "1.32.2",
+    "version": "1.32.3",
+    "latestTag": "1.32.3",
     "selection": "latest stable tag",
     "engines": {
       "node": ">=18"
@@ -269,18 +269,18 @@
       "@cfworker/json-schema": "^4.1.1"
     },
     "source": "https://registry.npmjs.org/%40modelcontextprotocol%2Fsdk",
-    "checkedAt": "2026-12-17T16:59:12.454Z"
+    "checkedAt": "2026-12-17T21:25:37.612Z"
   },
   {
     "package": "wrangler",
-    "version": "4.175.0",
-    "latestTag": "4.175.0",
+    "version": "4.176.0",
+    "latestTag": "4.176.0",
     "selection": "latest stable tag",
     "engines": {
       "node": ">=22.19.0"
     },
     "peerDependencies": {},
     "source": "https://registry.npmjs.org/wrangler",
-    "checkedAt": "2026-12-17T16:59:12.454Z"
+    "checkedAt": "2026-12-17T21:25:37.612Z"
   }
 ]
