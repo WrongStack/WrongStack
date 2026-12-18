@@ -80,7 +80,6 @@ export const VIEWS = [
   'github',
   'chronicle',
   'intake',
-  'deadcode',
   'prompts',
   'chimera',
 ] as const;

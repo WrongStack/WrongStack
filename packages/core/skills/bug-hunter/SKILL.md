@@ -80,8 +80,6 @@ search and grep for the rest:
 
 - the security-ast-scan tool for injection, hardcoded secrets, prototype
   pollution, ReDoS, unsafe eval, and N+1 queries in a file;
-- the dead-code-scan tool for unreferenced exports (candidates only — dynamic
-  imports and config-driven registration are invisible to it);
 - the codebase-incoming-calls tool to confirm a suspicious function is
   reachable and to see how many callers inherit the defect.
 

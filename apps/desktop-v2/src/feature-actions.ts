@@ -453,17 +453,6 @@ export const featureActions: FeatureAction[] = [
     method: 'POST',
     fields: [],
   },
-  {
-    id: 'deadcode.scan',
-    module: 'deadcode',
-    label: 'Scan for dead code',
-    resource: '/api/deadcode/scan',
-    method: 'POST',
-    fields: [
-      { key: 'paths', label: 'Paths (optional)', kind: 'csv' },
-      flag('includePublicApi', 'Include public API findings'),
-    ],
-  },
 ];
 // Labels distinguish different forms that intentionally use the same server operation.
 for (const action of featureActions) action.id = `${action.id}:${action.label}`;

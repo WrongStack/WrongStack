@@ -33,13 +33,6 @@ substring search, local semantic ranking, content-hash invalidation, symbol and
 call-graph navigation, and bounded parser workers for large repositories. Full map:
 [reference → tools](reference.md#built-in-tools).
 
-`dead-code-scan` adds independent TypeScript reachability analysis with finding
-ids, confidence and planned diffs. `dead-code-fix` rechecks selected findings,
-typechecks affected packages by default and rolls back failed verification.
-Backups support undo with conflict reporting. Public API and dynamic entrypoints
-can have consumers outside the visible graph; review them before cleanup.
-See [dead-code workflows](tools/dead-code.md).
-
 **[WrongStack ToolFlow](toolflow.md)** composes repeated or dependent tool
 calls in sandboxed JavaScript and returns the findings needed for the next
 decision. Intermediate results stay out of model context; each call keeps its

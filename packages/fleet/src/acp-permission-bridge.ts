@@ -78,7 +78,7 @@ const KNOWN_BRIDGE_TOOL_TO_SERVER: Readonly<Record<string, string>> = {
   codebase_flow_trace: 'wrongstack-index',
   codebase_onboard: 'wrongstack-index',
   codebase_atlas: 'wrongstack-index',
-  dead_code_scan: 'wrongstack-index',
+
   // wrongstack-sage
   memory_for_file: 'wrongstack-sage',
   memory_for_path: 'wrongstack-sage',

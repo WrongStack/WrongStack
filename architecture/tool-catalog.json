@@ -2684,139 +2684,6 @@
       "color": "#4ade80"
     },
     {
-      "name": "dead-code-fix",
-      "owner": "builtin-tools",
-      "description": "Remove dead code by dead-code-scan finding id: re-scans, applies, typechecks, rolls back on failure and keeps an undo backup. Only for ids the user chose after reviewing the scan.",
-      "permission": "confirm",
-      "mutating": true,
-      "exposure": "direct",
-      "capabilities": [
-        "fs.write"
-      ],
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "action": {
-            "type": "string",
-            "enum": [
-              "apply",
-              "undo",
-              "backups"
-            ],
-            "description": "apply = remove the given finding ids; undo = restore a backup; backups = list them."
-          },
-          "ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Finding ids from dead-code-scan (apply)."
-          },
-          "verify": {
-            "type": "string",
-            "enum": [
-              "typecheck",
-              "none"
-            ],
-            "description": "Post-apply verification (default typecheck)."
-          },
-          "backupId": {
-            "type": "string",
-            "description": "Backup to restore (undo)."
-          },
-          "force": {
-            "type": "boolean",
-            "description": "Undo even over files edited after the fix."
-          }
-        },
-        "required": [
-          "action"
-        ]
-      },
-      "icon": "edit",
-      "category": "Transform",
-      "usageHint": "MUTATING — only apply ids the user chose after seeing the scan (and ideally the dead-code-scan preview).\n\n- `action: \"apply\"` + `ids`: findings that changed since the scan are skipped, not forced. `verify` defaults to `typecheck`; a failing check restores every file, and findings the errors point at are excluded and the rest retried.\n- `action: \"undo\"` + `backupId` (from apply) restores the pre-fix files; files edited after the fix need `force: true`.\n- `action: \"backups\"` lists available backups.",
-      "issues": [],
-      "color": "#fbbf24"
-    },
-    {
-      "name": "dead-code-scan",
-      "owner": "builtin-tools",
-      "description": "Find dead code in executable TS/JS sources: unreachable files, exports nothing imports, unused re-exports, test-only code and unused dependencies. Read-only; pass previewIds to see the exact cleanup diff.",
-      "permission": "auto",
-      "mutating": false,
-      "exposure": "direct",
-      "capabilities": [
-        "fs.read"
-      ],
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "paths": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Project-relative path prefixes to report on."
-          },
-          "categories": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "unreachable-file",
-                "test-only-file",
-                "dead-export",
-                "unused-export",
-                "unused-reexport",
-                "test-only-export",
-                "unused-local",
-                "unused-dependency",
-                "unused-public-export"
-              ]
-            },
-            "description": "Only these categories."
-          },
-          "minConfidence": {
-            "type": "string",
-            "enum": [
-              "high",
-              "medium",
-              "low"
-            ],
-            "description": "Lowest confidence to list (default low)."
-          },
-          "includePublicApi": {
-            "type": "boolean",
-            "description": "Also report published-package API that nothing in the repo imports."
-          },
-          "entries": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Extra entry files/globs loaded outside the import graph."
-          },
-          "limit": {
-            "type": "number",
-            "description": "Max findings listed (default 100)."
-          },
-          "previewIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Finding ids to preview as a diff (no writes)."
-          }
-        }
-      },
-      "icon": "index",
-      "category": "Project",
-      "usageHint": "READ-ONLY. Every finding has a stable `id`, a `confidence` and, when mechanical, a `fix`.\n\n- `paths` narrows the REPORT to project-relative prefixes; the analysis always covers the whole repo.\n- `categories` / `minConfidence` filter; `limit` caps the list (default 100, the full report is saved to `reportPath`).\n- `previewIds` returns the unified diff `dead-code-fix` would apply for those ids (including orphaned imports/helpers it would also remove) without writing anything.\n- Show the user the findings and the preview, and let them choose before calling `dead-code-fix`.",
-      "issues": [],
-      "color": "#06b6d4"
-    },
-    {
       "name": "design",
       "owner": "builtin-tools",
       "description": "Choose, preview, or materialize a UI design kit (e.g. minimal-clarity, neo-brutalist) for the active stack. Lists available kits, previews tokens, or writes a design-token source file to the project.",
@@ -6599,17 +6466,17 @@
   "scope": "builtins",
   "tier": "off",
   "coverage": {
-    "descriptions": 80,
-    "icons": 80,
+    "descriptions": 78,
+    "icons": 78,
     "selection": 48,
     "outputSchemas": 14,
-    "usageHints": 77
+    "usageHints": 75
   },
   "schemaMeasurements": {
     "off": {
-      "count": 80,
-      "wireBytes": 102321,
-      "estimatedTokens": 28316
+      "count": 78,
+      "wireBytes": 100255,
+      "estimatedTokens": 27748
     },
     "minimal": {
       "count": 22,
@@ -6637,19 +6504,19 @@
       "estimatedTokens": 1496
     },
     "offV4": {
-      "count": 80,
-      "wireBytes": 102321,
-      "estimatedTokens": 28316
+      "count": 78,
+      "wireBytes": 100255,
+      "estimatedTokens": 27748
     },
     "offV5": {
-      "count": 63,
-      "wireBytes": 93419,
-      "estimatedTokens": 25962
+      "count": 61,
+      "wireBytes": 91353,
+      "estimatedTokens": 25394
     },
     "offV6": {
-      "count": 46,
-      "wireBytes": 56306,
-      "estimatedTokens": 15559
+      "count": 44,
+      "wireBytes": 54240,
+      "estimatedTokens": 14991
     },
     "mediumV1": {
       "count": 49,

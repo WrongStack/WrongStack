@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 323,
+      "files": 322,
       "typeOnly": 32,
-      "runtimeOrMixed": 294
+      "runtimeOrMixed": 293
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1095,
+      "files": 1088,
       "typeOnly": 80,
-      "runtimeOrMixed": 1051
+      "runtimeOrMixed": 1044
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -174,9 +174,9 @@
       "runtimeOrMixed": 1
     },
     "@wrongstack/core/utils/error": {
-      "files": 32,
+      "files": 31,
       "typeOnly": 0,
-      "runtimeOrMixed": 32
+      "runtimeOrMixed": 31
     },
     "@wrongstack/core/utils/expect-defined": {
       "files": 16,
@@ -209,9 +209,9 @@
       "runtimeOrMixed": 4
     },
     "@wrongstack/core/utils/tree-kill": {
-      "files": 37,
+      "files": 36,
       "typeOnly": 2,
-      "runtimeOrMixed": 35
+      "runtimeOrMixed": 34
     },
     "@wrongstack/core/vcs": {
       "files": 3,
@@ -9665,12 +9665,6 @@
     },
     {
       "specifier": "@wrongstack/core/security",
-      "file": "packages/webui-server/src/server/deadcode-handlers.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/security",
       "file": "packages/webui-server/src/server/embedded-message-router-types.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -17459,48 +17453,6 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
-      "file": "packages/tools/src/dead-code/analyze.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
-      "file": "packages/tools/src/dead-code/files.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
-      "file": "packages/tools/src/dead-code/fix-backup.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
-      "file": "packages/tools/src/dead-code/fix-plan.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
-      "file": "packages/tools/src/dead-code/fix-verify.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
-      "file": "packages/tools/src/dead-code/fix.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
-      "file": "packages/tools/src/dead-code/tools.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
       "file": "packages/tools/src/design-actions.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -19355,12 +19307,6 @@
     },
     {
       "specifier": "@wrongstack/core/utils/error",
-      "file": "packages/webui/src/components/DeadCodeScanPanel/dead-code-panel-model.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils/error",
       "file": "packages/webui/src/components/SessionsDashboard.tsx",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -19842,12 +19788,6 @@
     {
       "specifier": "@wrongstack/core/utils/tree-kill",
       "file": "packages/security-scanner/src/package-audit.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils/tree-kill",
-      "file": "packages/tools/src/dead-code/fix-verify.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

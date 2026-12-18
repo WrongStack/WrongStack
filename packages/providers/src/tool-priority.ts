@@ -52,7 +52,6 @@ const STANDARD_TOOLS = new Set([
   'replace',
   'tree',
   'context_manager',
-  'dead-code-scan',
 ]);
 
 /** P3 — specialized but productive tools. */
@@ -70,7 +69,6 @@ const USEFUL_TOOLS = new Set([
   'scaffold',
   'document',
   'logs',
-  'dead-code-fix',
 ]);
 
 /** P4 — coordination and fleet tools (leader-only, but important when active). */

@@ -98,10 +98,6 @@ const commandRows: Array<[string, string]> = [
     'Prove and fix one deterministic concurrency race or resource leak per round (/leakhunt, /flakehunt).',
   ],
   [
-    '/debloat',
-    'Prove zero reachability and excise one dead-code or bloat unit per round (/deadcode, /excise).',
-  ],
-  [
     '/uipolish',
     'Measure, prove, and fix one rendered UI or WCAG 2.2 AA accessibility defect per round (/a11yhunt, /uihunt).',
   ],
@@ -443,10 +439,6 @@ const featuredUsage: Record<string, { usage: string[]; note?: string }> = {
   '/racehunt': {
     usage: ['/racehunt', '/racehunt packages/tui', '/racehunt --rounds 3 packages/core'],
     note: 'Aliases: /leakhunt, /flakehunt. Requires deterministic barriers and 5x repeat verification.',
-  },
-  '/debloat': {
-    usage: ['/debloat', '/debloat packages/core', '/debloat --rounds 3 packages/webui'],
-    note: 'Aliases: /deadcode, /excise. Proves zero static and dynamic reachability before excision.',
   },
   '/uipolish': {
     usage: ['/uipolish', '/uipolish packages/webui', '/uipolish --rounds 3 packages/tui'],

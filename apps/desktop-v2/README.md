@@ -478,14 +478,12 @@ explicit engine executable. There is no fallback to `wstack --webui`.
 - Project TechStack provides dependency inventory, analysis jobs, observed version/source facts,
   evidence and model interpretation, workspace filters, trends, reviewed remediation and report/SBOM
   controls. Setup-mode onboarding is not offered as an analysis model.
-- Project Dead Code provides scope/confidence/category filters, selected exact diffs, confirmed
-  cleanup and verification results, retained in-process operations and conflict-aware backup restore.
 - Project Design Studio renders real light/dark kit previews, saves scoped colors and semantic
   tuning, writes project theme files with readback and displays signal-qualified design scans.
 - Project Chimera Reviews lists reports across originating core sessions, separates citation
   verification from reviewer confidence, and provides finding/report decisions, journals, notes,
   claimed/observed evidence and explicit follow-up draft preparation. Project Kit, TechStack,
-  Dead Code, Design Studio and Chimera are grouped in the compact Project tools navigation.
+  Design Studio and Chimera are grouped in the compact Project tools navigation.
   Unsent review notes autosave in native SQLite under their project/report identity and recover
   after UI reload. Competing versions receive an explicit local/saved comparison, with a fresh
   revision check before choosing or posting. Choosing a draft never posts a report note. Only an
@@ -570,7 +568,6 @@ bun apps/desktop-v2/tests/native-smoke.mjs --release --bundled --model-profiles
 bun apps/desktop-v2/tests/native-smoke.mjs --release --bundled --mailbox
 bun apps/desktop-v2/tests/native-smoke.mjs --release --bundled --kit
 bun apps/desktop-v2/tests/native-smoke.mjs --release --bundled --techstack
-bun apps/desktop-v2/tests/native-smoke.mjs --release --bundled --deadcode
 bun apps/desktop-v2/tests/native-smoke.mjs --release --bundled --design
 bun apps/desktop-v2/tests/native-smoke.mjs --release --bundled --chimera
 bun apps/desktop-v2/tests/native-smoke.mjs --release --bundled --recovery

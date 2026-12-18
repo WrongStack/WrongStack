@@ -21,7 +21,7 @@ import { isSqliteAvailable, SqliteMemoryPort } from '@wrongstack/sage';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleSageForFile } from '../src/server/memory-handlers.js';
 
-const ANCHORED_FILE = 'packages/tools/src/codebase-index/dead-code-scan.ts';
+const ANCHORED_FILE = 'packages/tools/src/codebase-index/gitignore.ts';
 
 let tempDir: string;
 let store: SqliteMemoryPort;

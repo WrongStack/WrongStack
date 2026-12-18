@@ -16,14 +16,12 @@ export const CODEBASE_INDEX_READ_TOOLS = [
   'codebase_flow_trace',
   'codebase_onboard',
   'codebase_atlas',
-  'dead_code_scan',
 ] as const;
 
 export const CODEBASE_INDEX_WRITE_TOOLS = [
   'codebase_index',
   'codebase_ast_replace',
   'codebase_targeted_test',
-  'dead_code_fix',
 ] as const;
 
 export type CodebaseIndexMcpReadToolName = (typeof CODEBASE_INDEX_READ_TOOLS)[number];
@@ -80,7 +78,7 @@ export function mcpToolNote(note: string, opts: CodebaseIndexMcpPolicyOptions = 
   const exposed = new Set<string>(selectCodebaseIndexMcpTools(opts));
   const write = new Set<string>(CODEBASE_INDEX_WRITE_TOOLS);
   return note.replace(
-    /"(?:\\.|[^"\\])*"|(?<![/\\\w-])(?:codebase|dead-code)-[a-z]+(?:-[a-z]+)*(?![/\\\w-]|\.\w)/g,
+    /"(?:\\.|[^"\\])*"|(?<![/\\\w-])codebase-[a-z]+(?:-[a-z]+)*(?![/\\\w-]|\.\w)/g,
     (match) => {
       if (match.startsWith('"')) return match;
       const mcp = match.replace(/-/g, '_');

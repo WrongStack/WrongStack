@@ -157,11 +157,11 @@ describe('WelcomeScreen Proof-Driven Bug Hunter shortcut', () => {
     expect(screen.getByRole('alert').textContent).toBe('setup:welcome.bugHunterError');
   });
 
-  it('launches a selected Proof-Driven Hunt mode (e.g. debloat) and records its mode in the transcript', () => {
+  it('launches a selected Proof-Driven Hunt mode (e.g. sechunt) and records its mode in the transcript', () => {
     render(<WelcomeScreen />);
 
     fireEvent.change(screen.getByLabelText('setup:welcome.bugHunterMode'), {
-      target: { value: 'debloat' },
+      target: { value: 'sechunt' },
     });
     fireEvent.change(screen.getByLabelText('setup:welcome.bugHunterScope'), {
       target: { value: 'packages/webui' },
@@ -176,15 +176,15 @@ describe('WelcomeScreen Proof-Driven Bug Hunter shortcut', () => {
     });
     expect(send).toHaveBeenCalledWith({
       type: 'prompts.content',
-      payload: { slug: 'proof-driven-dead-code-excisor' },
+      payload: { slug: 'proof-driven-security-hardener' },
     });
 
     act(() => {
       handlers.get('prompts.content')?.({
         payload: {
-          slug: 'proof-driven-dead-code-excisor',
+          slug: 'proof-driven-security-hardener',
           found: true,
-          content: 'Excise one dead unit.',
+          content: 'Harden one boundary.',
         },
       });
     });
@@ -192,9 +192,9 @@ describe('WelcomeScreen Proof-Driven Bug Hunter shortcut', () => {
     expect(useChatStore.getState().messages.at(-1)).toEqual(
       expect.objectContaining({
         content: expect.stringContaining(
-          '<!-- wrongstack-bug-hunt scope="packages%2Fwebui" max-bugs="3" round="1" mode="debloat" -->',
+          '<!-- wrongstack-bug-hunt scope="packages%2Fwebui" max-bugs="3" round="1" mode="sechunt" -->',
         ),
-        bugHunt: { scope: 'packages/webui', maxBugs: 3, currentRound: 1, mode: 'debloat' },
+        bugHunt: { scope: 'packages/webui', maxBugs: 3, currentRound: 1, mode: 'sechunt' },
       }),
     );
   });

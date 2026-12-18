@@ -17,7 +17,6 @@ import {
   Moon,
   Rocket,
   RotateCcw,
-  Scissors,
   Search,
   Settings as SettingsIcon,
   Sparkles,
@@ -183,20 +182,6 @@ export function CommandPalette() {
         // now, so this goes through the same path as every other view (which
         // also collapses the side panel, as a main view should).
         run: () => navigateToView('context'),
-      },
-      {
-        // The Dead Code Scan panel has a backend (`/api/deadcode/*`), a
-        // `ViewRouter` branch and labels in every locale, but shipped with no
-        // way to open it — the navigation union it would have needed did not
-        // list the view. It is a diagnostic, so it belongs here next to the
-        // context dashboard rather than in the activity bar.
-        // See docs/archive/local/audit/webui-full-review-2026-09-03.md B-02.
-        id: 'deadcode',
-        category: 'Command',
-        label: t('activity:panels.deadcode'),
-        icon: Scissors,
-        keywords: ['dead', 'code', 'unused', 'scan', 'cleanup', 'prune'],
-        run: () => navigateToView('deadcode'),
       },
       {
         id: 'skills',

@@ -248,14 +248,6 @@ export const desktopFeatures: DesktopFeature[] = [
     queries: [{ label: 'Requirements', resource: '/api/requirement-intakes' }],
   },
   {
-    id: 'deadcode',
-    label: 'Dead code',
-    group: 'Project intelligence',
-    description: 'Scan, inspect findings, and navigate to affected project files.',
-    views: ['deadcode'],
-    queries: [{ label: 'Available backups', resource: '/api/deadcode/backups' }],
-  },
-  {
     id: 'repository',
     label: 'Repository history',
     group: 'Project intelligence',

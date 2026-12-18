@@ -117,8 +117,6 @@ export const toolGroups = [
       'codebase-calls',
       'codebase-stats',
       'codebase-context',
-      'dead-code-scan',
-      'dead-code-fix',
       'tool_script',
     ],
   },

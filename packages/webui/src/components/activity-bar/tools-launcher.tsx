@@ -28,7 +28,6 @@ import {
   PackageOpen,
   Pencil,
   Rocket,
-  Scissors,
   Settings as SettingsIcon,
   ShieldAlert,
   SquareStack,
@@ -93,7 +92,6 @@ const TOOL_GROUPS: readonly ToolGroup[] = [
     tools: [
       { view: 'chimera', icon: <ShieldAlert size={15} />, labelKey: 'nav.chimera' },
       { view: 'techstack', icon: <Boxes size={15} />, labelKey: 'nav.techstack' },
-      { view: 'deadcode', icon: <Scissors size={15} />, labelKey: 'panels.deadcode' },
       { view: 'analytics', icon: <BarChart3 size={15} />, labelKey: 'panels.analytics' },
     ],
   },

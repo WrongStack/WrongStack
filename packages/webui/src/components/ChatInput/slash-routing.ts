@@ -409,9 +409,6 @@ export function runChatSlashCommand(options: RunChatSlashCommandOptions): boolea
     case '/racehunt':
     case '/leakhunt':
     case '/flakehunt':
-    case '/debloat':
-    case '/deadcode':
-    case '/excise':
     case '/uipolish':
     case '/a11yhunt':
     case '/uihunt':

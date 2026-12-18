@@ -29,7 +29,6 @@ import {
   packageGraphService,
   symbolGraphService,
 } from '@wrongstack/tools/codebase-index';
-import { deadCodeFixTool, deadCodeScanTool } from '@wrongstack/tools/dead-code';
 import {
   type CodebaseIndexMcpPolicyOptions,
   type CodebaseIndexMcpToolName,
@@ -133,16 +132,12 @@ const TOOL_DESCRIPTIONS: Record<CodebaseIndexMcpToolName, string> = {
     'Generate a dependency-ordered Guided Architectural Tour and Onboarding Guide combining PageRank hubs, Louvain community clusters, crux line spans, and primary execution flows.',
   codebase_atlas:
     'Inspect or project the Codebase Atlas: PageRank hubs, subsystem summaries, concept coverage, Louvain file communities, and `.wrongstack/atlas/` freshness.',
-  dead_code_scan:
-    'Find dead code in executable TS/JS sources: unreachable files, unused exports/re-exports, test-only code, and unused dependencies. Read-only; pass previewIds to preview cleanup diffs.',
   codebase_index:
     'Build or incrementally refresh the project Codebase Index. Hidden unless the server starts with --writable.',
   codebase_ast_replace:
     'Surgically replace a function, method, or class body/declaration via AST with automatic backward-compatibility invariant verification. Hidden unless the server starts with --writable.',
   codebase_targeted_test:
     'Discover and run only the test suites covering a changed symbol or file using call-graph references and conventions. Hidden unless the server starts with --writable.',
-  dead_code_fix:
-    'Remove dead code findings by id with automatic typecheck verification, rollback on failure, and undo backups. Hidden unless the server starts with --writable.',
 };
 
 const BUILTIN_TOOLS: Partial<Record<CodebaseIndexMcpToolName, Tool>> = {
@@ -160,11 +155,9 @@ const BUILTIN_TOOLS: Partial<Record<CodebaseIndexMcpToolName, Tool>> = {
   codebase_flow_trace: codebaseFlowTraceTool,
   codebase_onboard: codebaseOnboardTool,
   codebase_atlas: codebaseAtlasTool,
-  dead_code_scan: deadCodeScanTool,
   codebase_index: codebaseIndexTool,
   codebase_ast_replace: codebaseAstReplaceTool,
   codebase_targeted_test: codebaseTargetedTestTool,
-  dead_code_fix: deadCodeFixTool,
 };
 
 function cloneToolSchema(name: CodebaseIndexMcpToolName, tool: Tool): Record<string, unknown> {

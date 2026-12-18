@@ -65,18 +65,8 @@ Static reachability findings are candidates until real consumers are checked.
 
 - Baseline and rescan: `npx knip` (or `npx knip --production` for shipped code only), saved before and after
 - Ecosystem equivalents: `cargo +nightly udeps` or `cargo machete`, `vulture .` and `ruff check --select F401,F841`, `deadcode ./...`
-- WrongStack hosts: the dead-code-scan tool lists candidates with reachability evidence; dead-code-fix applies confirmed removals
 - After removal: the project's typecheck, lint, build and tests, plus public API or snapshot checks where they exist
 - Dependency removal: reinstall with the frozen lockfile flag and confirm the lockfile diff only drops what you removed
-
-## Proof-driven round (/debloat, /deadcode, /excise)
-
-In a Proof-Driven Dead-Code Excisor round, target one cohesive unreachable unit
-per round. Prove zero static and dynamic reachability across incoming calls,
-dynamic imports, configuration/script references, and public package barrels
-before excision. If removing the candidate breaks typechecking, builds,
-architecture/public-API snapshots, or tests, revert immediately and record why
-the symbol remains live.
 
 ## Core Patterns & Pitfalls
 

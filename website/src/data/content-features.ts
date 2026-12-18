@@ -184,7 +184,6 @@ export const featureStories: Feature[] = [
       'Infrastructure and schema inputs contribute normalized relationships to the polyglot graph',
       'CodeMap 2.0 adds shortest paths, blast-radius rings, collapsible clusters and guided tours',
       'LSP diagnostics and go-to-definition add semantic context',
-      'TypeScript dead-code findings include confidence and preview; selected cleanup rechecks, verifies and supports undo',
     ],
     icon: ScanSearch,
     accent: 'blue',

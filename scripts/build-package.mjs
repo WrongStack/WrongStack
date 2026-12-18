@@ -189,7 +189,6 @@ const toolEntries = entryMap([
   'src/win32.ts',
   'src/e2e.ts',
   'src/codebase-index/index.ts',
-  'src/dead-code/index.ts',
   // Compatibility launchers. Codebase owns the runnable artifacts and the
   // resolvers used by the host, daemon and worker pool.
   'src/codebase-index/worker.ts',

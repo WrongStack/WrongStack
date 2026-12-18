@@ -232,23 +232,6 @@ export {
   writeProjectAtlas,
 } from './codebase-index/index.js';
 export {
-  analyzeDeadCode,
-  applyDeadCodeFixes,
-  type DeadCodeApplyOptions,
-  type DeadCodeApplyResult,
-  type DeadCodeCategory,
-  type DeadCodeConfidence,
-  type DeadCodeFinding,
-  type DeadCodePlan,
-  type DeadCodeScanOptions,
-  type DeadCodeScanResult,
-  deadCodeFixTool,
-  deadCodeScanTool,
-  listDeadCodeBackups,
-  planDeadCodeFixes,
-  undoDeadCodeFix,
-} from './dead-code/index.js';
-export {
   type DesignInput,
   type DesignOutput,
   designTool,

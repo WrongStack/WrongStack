@@ -217,11 +217,6 @@ describe('builtin prompt dataset', () => {
         required: ['evidence-audit', 'debugging', 'testing', 'verify-before-done'],
       },
       {
-        category: 'refactoring',
-        slug: 'proof-driven-dead-code-excisor',
-        required: ['code-quality', 'codebase-navigation', 'refactor-planner', 'verify-before-done'],
-      },
-      {
         category: 'accessibility',
         slug: 'proof-driven-ui-a11y-ratchet',
         required: ['accessibility', 'design-critique', 'visual-regression', 'verify-before-done'],

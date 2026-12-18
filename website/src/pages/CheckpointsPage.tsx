@@ -1,6 +1,5 @@
 import { Archive, Camera, RotateCcw } from 'lucide-react';
 import { ExternalDoc, PageHero, PageNext, SectionIntro } from '@/components/site/primitives';
-import { Link } from '@/lib/router';
 
 export function CheckpointsPage() {
   return (
@@ -98,9 +97,7 @@ export function CheckpointsPage() {
         </h2>
         <p className="mt-4 max-w-4xl text-sm leading-7 text-muted">
           Inspect per-file results and errors, review the diff and rerun the checks relevant to the
-          restored state. Session checkpoints are separate from dead-code-fix backups: cleanup undo
-          reports files changed after cleanup and requires an explicit force choice to overwrite
-          conflicts.
+          restored state.
         </p>
         <p className="mt-4 max-w-4xl text-sm leading-7 text-muted">
           To undo a Goal integration, use Revert on the Goal board. It checks the saved Git baseline
@@ -114,9 +111,6 @@ export function CheckpointsPage() {
           <ExternalDoc path="docs/architecture/project-goals.md">
             Goal recovery and ownership
           </ExternalDoc>
-          <Link href="/tools/dead-code-fix" className="text-sm font-bold text-brand">
-            Cleanup backup and undo →
-          </Link>
         </div>
       </section>
       <PageNext

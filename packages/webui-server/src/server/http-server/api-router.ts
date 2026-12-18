@@ -11,7 +11,6 @@ import {
   handleCodemapPackages,
   handleCodemapSymbols,
 } from '../codemap-handlers.js';
-import { handleDeadCodeRequest } from '../deadcode-handlers.js';
 import { handleGitHubRoutes } from '../github-handlers.js';
 import { readRecentProcessMemoryDiagnostics } from '../memory-diagnostics.js';
 import { handleProjectKitRead } from '../project-kit-handlers.js';
@@ -637,20 +636,6 @@ export async function handleApiRoutes(
       }),
     );
     return true;
-  }
-
-  // Dead-code engine: scan / preview / apply / undo / backups. `apply` and
-  // `undo` write project files, so the access-token gate covers every route.
-  if (url.pathname.startsWith('/api/deadcode/')) {
-    if (requireAccessToken && !accessTokenOk) return unauthorized(res);
-    if (!deps.projectRoot) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Project root not configured' }));
-      return true;
-    }
-    if (await handleDeadCodeRequest(url.pathname, req, res, { projectRoot: deps.projectRoot })) {
-      return true;
-    }
   }
 
   const vectorForgetMatch = /^\/api\/vector-memory\/store\/([^/]+)$/.exec(url.pathname);

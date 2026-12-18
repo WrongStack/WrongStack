@@ -16,10 +16,10 @@ describe('mcpToolNote preserves quoted and path-delimited segments (F3161)', () 
     const input =
       'Run codebase-index or dead-code-fix. Avoid touching packages/tools/src/codebase-index/index.ts.';
     expect(mcpToolNote(input)).toBe(
-      'Run codebase_index (needs --writable) or dead_code_fix (needs --writable). Avoid touching packages/tools/src/codebase-index/index.ts.',
+      'Run codebase_index (needs --writable) or dead-code-fix. Avoid touching packages/tools/src/codebase-index/index.ts.',
     );
     expect(mcpToolNote(input, { writable: true })).toBe(
-      'Run codebase_index or dead_code_fix. Avoid touching packages/tools/src/codebase-index/index.ts.',
+      'Run codebase_index or dead-code-fix. Avoid touching packages/tools/src/codebase-index/index.ts.',
     );
   });
 });

@@ -80,7 +80,6 @@ export const RUNTIME_CAPABILITY_MANIFEST = [
       'codebase-repo-map',
       'codebase-impact-analysis',
       'codebase-invariant-check',
-      'dead-code-scan',
       'diff',
       'json',
       'logs',
@@ -90,7 +89,7 @@ export const RUNTIME_CAPABILITY_MANIFEST = [
     id: 'filesystem.write',
     pack: 'development',
     exposure: 'direct',
-    tools: ['write', 'edit', 'replace', 'patch', 'codebase-ast-replace', 'dead-code-fix'],
+    tools: ['write', 'edit', 'replace', 'patch', 'codebase-ast-replace'],
   },
   {
     id: 'execution.shell',

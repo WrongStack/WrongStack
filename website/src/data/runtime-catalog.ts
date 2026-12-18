@@ -549,28 +549,12 @@ export const toolCatalog = [
     category: 'Discovery & index',
   },
   {
-    name: 'dead-code-scan',
-    summary:
-      'Find dead code in executable TS/JS sources: unreachable files, exports nothing imports, unused re-exports, test-only code and unused dependencies. Read-only; pass previewIds to see the exact cleanup diff.',
-    permission: 'auto',
-    mutating: false,
-    category: 'Discovery & index',
-  },
-  {
     name: 'present_artifact',
     summary:
       'Present an existing project text file, raster image, unified diff, or an owned live browser session. Graphical surfaces use read-only previews or their file viewer. The request is scoped to the current session and does not change contents.',
     permission: 'auto',
     mutating: false,
     category: 'Work & state',
-  },
-  {
-    name: 'dead-code-fix',
-    summary:
-      'Remove dead code by dead-code-scan finding id: re-scans, applies, typechecks, rolls back on failure and keeps an undo backup. Only for ids the user chose after reviewing the scan.',
-    permission: 'confirm',
-    mutating: true,
-    category: 'Discovery & index',
   },
   {
     name: 'design_reference',
@@ -1480,7 +1464,7 @@ export const PLUGIN_COUNT = pluginCatalog.length;
  */
 // generated:tool-tier-counts
 export const TOOL_TIER_COUNTS = {
-  off: 80,
+  off: 78,
   minimal: 22,
   light: 22,
   medium: 50,

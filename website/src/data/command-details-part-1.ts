@@ -110,16 +110,6 @@ export const commandDetailsPart1: CommandDetailMap = {
     after:
       'Confirm the promoted concurrency/leak regression test passes deterministically in the suite.',
   },
-  '/debloat': {
-    purpose:
-      'Prove zero static and dynamic reachability for one dead-code or bloat unit per round and excise it.',
-    behavior:
-      'In a Solo session, `/debloat [scope]` (aliases `/deadcode`, `/excise`) runs the Proof-Driven Dead-Code & Bloat Excisor protocol (`--rounds 1..25`). It loads `code-quality`, `codebase-navigation`, `refactor-planner`, and `verify-before-done`, verifies zero incoming calls, dynamic imports, config/script references, and public barrel consumers before deleting, and reverts immediately if build, typecheck, or tests fail.',
-    before: 'Select a package or module where dead exports or obsolete shims are suspected.',
-    during: 'Confirm 4-way zero reachability before removing any symbol or file.',
-    after:
-      'Verify build, typecheck, architecture snapshots, and tests remain green after excision.',
-  },
   '/uipolish': {
     purpose:
       'Measure, prove, and fix one concrete UI layout, interaction, or WCAG 2.2 AA accessibility defect per round.',

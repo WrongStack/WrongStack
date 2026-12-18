@@ -148,13 +148,6 @@ export const SLASH_COMMANDS: SlashCommandDef[] = [
       'Proof-Driven Race & Leak Hunter: /racehunt [--rounds 1..10] [scope] · /racehunt stop',
   },
   {
-    name: '/debloat',
-    category: 'Agent',
-    aliases: ['/deadcode', '/excise'],
-    description:
-      'Proof-Driven Dead-Code & Bloat Excisor: /debloat [--rounds 1..10] [scope] · /debloat stop',
-  },
-  {
     name: '/uipolish',
     category: 'Agent',
     aliases: ['/a11yhunt', '/uihunt'],

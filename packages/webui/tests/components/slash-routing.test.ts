@@ -486,7 +486,7 @@ describe('runChatSlashCommand — misc view routing', () => {
     expect(mocks.setPromptLibraryOpen).toHaveBeenCalledWith(true);
   });
 
-  describe('Proof-Driven Hunt slash commands (/bughunt, /sechunt, /racehunt, /debloat, /uipolish, /typehunt, /testgap)', () => {
+  describe('Proof-Driven Hunt slash commands (/bughunt, /sechunt, /racehunt, /uipolish, /typehunt, /testgap)', () => {
     it.each([
       ['/bughunt', 'proof-driven-bug-hunter', undefined],
       ['/sechunt', 'proof-driven-security-hardener', 'sechunt'],
@@ -494,9 +494,6 @@ describe('runChatSlashCommand — misc view routing', () => {
       ['/racehunt', 'proof-driven-race-leak-hunter', 'racehunt'],
       ['/leakhunt', 'proof-driven-race-leak-hunter', 'racehunt'],
       ['/flakehunt', 'proof-driven-race-leak-hunter', 'racehunt'],
-      ['/debloat', 'proof-driven-dead-code-excisor', 'debloat'],
-      ['/deadcode', 'proof-driven-dead-code-excisor', 'debloat'],
-      ['/excise', 'proof-driven-dead-code-excisor', 'debloat'],
       ['/uipolish', 'proof-driven-ui-a11y-ratchet', 'uipolish'],
       ['/a11yhunt', 'proof-driven-ui-a11y-ratchet', 'uipolish'],
       ['/uihunt', 'proof-driven-ui-a11y-ratchet', 'uipolish'],
@@ -550,13 +547,13 @@ describe('runChatSlashCommand — misc view routing', () => {
     });
 
     it('rejects out-of-range --rounds values in WebUI', () => {
-      const opts = makeOptions({ raw: '/debloat --rounds 99 src', sessionId: 'sess-hunt' });
+      const opts = makeOptions({ raw: '/uipolish --rounds 99 src', sessionId: 'sess-hunt' });
       expect(runChatSlashCommand(opts)).toBe(true);
       expect(opts.client?.send).not.toHaveBeenCalled();
       expect(opts.addMessage).toHaveBeenCalledWith(
         expect.objectContaining({
           role: 'assistant',
-          content: expect.stringContaining('Usage: `/debloat [--rounds 1..10] [scope]`'),
+          content: expect.stringContaining('Usage: `/uipolish [--rounds 1..10] [scope]`'),
         }),
       );
     });

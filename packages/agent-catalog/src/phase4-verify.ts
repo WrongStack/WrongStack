@@ -218,7 +218,7 @@ export const VERIFY_AGENTS: AgentDefinition[] = [
       id: 'bug-hunter',
       name: 'Bug Hunter',
       role: 'bug-hunter',
-      tools: [...TOOLS.inspect, 'dead-code-scan'],
+      tools: [...TOOLS.inspect],
     },
     budget: HEAVY_BUDGET,
     capability: {

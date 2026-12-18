@@ -2,7 +2,6 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { deadCodeScanTool } from '../src/dead-code/index.js';
 import {
   codebaseAstReplaceTool,
   codebaseInvariantCheckTool,
@@ -89,15 +88,6 @@ describe('codebase tool path confinement (H-5/H-6 / VF-06, VF-07)', () => {
     await expect(
       codebaseReadSymbolTool.execute({ file: outside(), symbol: 'a' }, ctx(), execOpts),
     ).rejects.toThrow(/outside project root/);
-  });
-
-  it('dead-code-scan refuses report paths outside the project', async () => {
-    await expect(
-      deadCodeScanTool.execute({ paths: ['../elsewhere'] }, ctx(), execOpts),
-    ).rejects.toThrow(/project-relative/);
-    await expect(
-      deadCodeScanTool.execute({ paths: [outsideDir] }, ctx(), execOpts),
-    ).rejects.toThrow(/project-relative/);
   });
 
   it('in-root targets still resolve (skeleton reads the project file)', async () => {

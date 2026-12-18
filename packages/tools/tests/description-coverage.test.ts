@@ -44,7 +44,6 @@ import {
   codebaseStatsTool,
   codebaseTargetedTestTool,
 } from '../src/codebase-index/index.js';
-import { deadCodeFixTool, deadCodeScanTool } from '../src/dead-code/index.js';
 import { designTool } from '../src/design.js';
 import { diffTool } from '../src/diff.js';
 import { e2ePlanTool } from '../src/e2e.js';
@@ -115,8 +114,6 @@ const STATIC_TOOLS: Array<{ name: string; tool: { name: string; description: str
   { name: 'codebase-repo-map', tool: codebaseRepoMapTool },
   { name: 'codebase-invariant-check', tool: codebaseInvariantCheckTool },
   { name: 'codebase-targeted-test', tool: codebaseTargetedTestTool },
-  { name: 'dead-code-scan', tool: deadCodeScanTool },
-  { name: 'dead-code-fix', tool: deadCodeFixTool },
   { name: 'design', tool: designTool },
   { name: 'diff', tool: diffTool },
   { name: 'edit', tool: editTool },

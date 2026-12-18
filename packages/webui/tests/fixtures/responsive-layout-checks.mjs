@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import { checkChangesLayout } from './changes-layout-checks.mjs';
-import { checkDeadCode } from './dead-code-layout-checks.mjs';
 import { checkDebugDashboard } from './debug-dashboard-layout-checks.mjs';
 import { checkDesignGallery } from './design-gallery-layout-checks.mjs';
 import { checkLoom } from './loom-layout-checks.mjs';
@@ -606,7 +605,6 @@ export async function checkResponsiveLayout(browser, base, output, errors) {
         await checkSkillDetail({ page, check, openView, width, theme, output });
         await checkRefreshDiagnostics({ page, check, openView, width, theme, output });
         await checkDebugDashboard({ page, check, openView, width, theme, output });
-        await checkDeadCode({ page, check, openView, width, theme, output });
         await checkLoom({ page, check, openView, width, theme, output });
         await page.evaluate(() => window.fixture.ui.getState().setCurrentView('chat'));
         if (width < 768) {

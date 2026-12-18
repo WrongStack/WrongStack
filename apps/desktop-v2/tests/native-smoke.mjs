@@ -29,7 +29,6 @@ import { exerciseNativeCodeAssistEdit } from './native-code-assist-edit.mjs';
 import { exerciseNativeComposer } from './native-composer.mjs';
 import { exerciseNativeComposerResources } from './native-composer-resources.mjs';
 import { exerciseNativeConversation } from './native-conversation.mjs';
-import { exerciseNativeDeadCode } from './native-dead-code.mjs';
 import {
   exerciseNativeDesignHandoff,
   resolveNativeDesignToolCall,
@@ -108,7 +107,6 @@ const mailboxOnly = process.argv.includes('--mailbox');
 const kitOnly = process.argv.includes('--kit');
 const skillsOnly = process.argv.includes('--skills');
 const techstackOnly = process.argv.includes('--techstack');
-const deadCodeOnly = process.argv.includes('--deadcode');
 const designOnly = process.argv.includes('--design');
 const designHandoffOnly = process.argv.includes('--design-handoff');
 const designInterruptionOnly = process.argv.includes('--design-interruption');
@@ -218,9 +216,7 @@ let artifactDir = resolve(
                                                                 ? 'chimera'
                                                                 : designOnly
                                                                   ? 'design'
-                                                                  : deadCodeOnly
-                                                                    ? 'deadcode'
-                                                                    : techstackOnly
+                                                                  : techstackOnly
                                                                       ? 'techstack'
                                                                       : kitOnly
                                                                         ? 'kit'
@@ -1432,25 +1428,6 @@ async function runNativeSmoke() {
     result = {
       result: 'PASS',
       scope: 'design',
-      portableIdentity,
-      bundledEngine: bundled,
-      portableChecksumsVerified: bundled,
-      artifacts: artifactDir,
-    };
-  } else if (deadCodeOnly) {
-    await exerciseNativeDeadCode({
-      page,
-      rpc: workspaceRpc,
-      project: a,
-      otherProject: b,
-      root: repo1,
-      waitFor,
-      artifactDir,
-    });
-    assert.deepEqual(errors, []);
-    result = {
-      result: 'PASS',
-      scope: 'deadcode',
       portableIdentity,
       bundledEngine: bundled,
       portableChecksumsVerified: bundled,

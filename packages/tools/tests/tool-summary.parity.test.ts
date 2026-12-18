@@ -180,7 +180,6 @@ const cases: readonly Case[] = [
     tool: 'codebase-incoming-calls',
     input: { symbol: 'resolveFiles' },
   },
-  { label: 'dead code scan', tool: 'dead-code-scan', input: { symbol: 'unusedFn' } },
   // read
   { label: 'read offset+limit', tool: 'read', input: { path: 'file.ts', offset: 10, limit: 50 } },
   { label: 'read offset only', tool: 'read', input: { path: 'file.ts', offset: 5 } },

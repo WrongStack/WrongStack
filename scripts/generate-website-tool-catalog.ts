@@ -71,7 +71,6 @@ const runtimeNames = new Set(builtinTools.map((tool) => tool.name));
 /** Explicit categories for newly registered tools; generated output stays writer-owned. */
 const newToolCategories: Readonly<Record<string, ToolCategory>> = {
   present_artifact: 'Work & state',
-  'dead-code-fix': 'Discovery & index',
   'codebase-read-symbol': 'Discovery & index',
   design_reference: 'Generation & design',
   'codebase-atlas': 'Discovery & index',

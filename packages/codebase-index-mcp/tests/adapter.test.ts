@@ -26,7 +26,6 @@ describe('createCodebaseIndexMcpToolHost', () => {
       'codebase_flow_trace',
       'codebase_onboard',
       'codebase_atlas',
-      'dead_code_scan',
     ]);
     const search = tools[1]!.inputSchema as { properties: Record<string, unknown> };
     expect(search.properties).not.toHaveProperty('preferLsp');
@@ -68,7 +67,6 @@ describe('createCodebaseIndexMcpToolHost', () => {
       ['codebase_flow_trace', { maxFlows: 3 }],
       ['codebase_onboard', { maxSteps: 5 }],
       ['codebase_atlas', { mode: 'brief' }],
-      ['dead_code_scan', { limit: 10 }],
     ];
     for (const [name, args] of calls) {
       await expect(host.callTool(name, args)).resolves.toMatchObject({ isError: false });
@@ -83,7 +81,6 @@ describe('createCodebaseIndexMcpToolHost', () => {
       'codebase-flow-trace',
       'codebase-onboard',
       'codebase-atlas',
-      'dead-code-scan',
     ]);
     // Required fields come from each tool's own schema.
     await expect(host.callTool('codebase_read_symbol', { file: 'src/a.ts' })).resolves.toEqual({
@@ -248,7 +245,6 @@ describe('createCodebaseIndexMcpToolHost', () => {
         'codebase_index',
         'codebase_ast_replace',
         'codebase_targeted_test',
-        'dead_code_fix',
       ]),
     );
     await expect(host.callTool('codebase_index', { force: false })).resolves.toEqual({
@@ -354,7 +350,7 @@ describe('createCodebaseIndexMcpToolHost', () => {
     // F74: frozen result note is rewritten without mutating in-place, and graph tools reject unknown arguments
     const frozenPayload = Object.freeze({
       symbols: [],
-      note: 'Next: call dead-code-fix or codebase-read-symbol',
+      note: 'Next: call codebase-targeted-test or codebase-read-symbol',
     });
     const frozenHost = createCodebaseIndexMcpToolHost('C:/project', {
       writable: false,
@@ -367,9 +363,9 @@ describe('createCodebaseIndexMcpToolHost', () => {
     });
     const frozenRes = await frozenHost.callTool('codebase_search', { query: 'fn' });
     expect(frozenRes.isError).toBe(false);
-    expect(frozenPayload.note).toBe('Next: call dead-code-fix or codebase-read-symbol');
+    expect(frozenPayload.note).toBe('Next: call codebase-targeted-test or codebase-read-symbol');
     expect((frozenRes.content as { note: string }).note).toBe(
-      'Next: call dead_code_fix (needs --writable) or codebase_read_symbol',
+      'Next: call codebase_targeted_test (needs --writable) or codebase_read_symbol',
     );
     await expect(frozenHost.callTool('codebase_package_graph', { extra: true })).resolves.toEqual({
       content: 'codebase_package_graph: unknown argument "extra"',

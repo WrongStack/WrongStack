@@ -29,7 +29,6 @@ import {
   Mail,
   Network,
   Palette,
-  ScanSearch,
   ShieldCheck,
   Target,
   Users,
@@ -105,7 +104,6 @@ export const projectToolGroups: ProjectToolGroup[] = [
       tool('reviews', ShieldCheck, 'overview.links.reviews'),
       tool('adr', FileText, 'overview.links.adr'),
       tool('design', Palette, 'overview.links.design'),
-      tool('deadcode', ScanSearch, 'overview.links.deadcode'),
     ],
   },
   {

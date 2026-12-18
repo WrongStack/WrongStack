@@ -4,7 +4,6 @@ import { act, createElement, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { ProjectChronicle } from '../src/ProjectChronicle';
-import { ProjectDeadCode } from '../src/ProjectDeadCode';
 import { surfaceI18n } from '../src/surface-i18n';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -33,47 +32,6 @@ async function mount(page: ReactElement, click?: string) {
   host.remove();
   return { text, labels };
 }
-
-const report = {
-  findings: [
-    {
-      id: 'f1',
-      category: 'dead-export',
-      confidence: 'high',
-      file: 'src/a.ts',
-      line: 3,
-      name: 'unused',
-      kind: 'function',
-      reason: 'Nothing imports it.',
-      fix: 'remove-declaration',
-    },
-  ],
-  stats: {
-    files: 10,
-    entryFiles: 1,
-    reachableFiles: 9,
-    durationMs: 1200,
-    parsedFiles: 10,
-    testFiles: 2,
-    cachedFiles: 0,
-  },
-  warnings: [],
-};
-const http = vi.fn(async (resource: string) =>
-  resource === '/api/deadcode/scan'
-    ? report
-    : { backups: [{ id: 'b1', createdAt: '2026-11-04', files: 2, findingIds: ['f1'] }] },
-);
-// The scan result is kept per project, so each language scans its own project.
-const deadCode = (projectId: string) =>
-  createElement(ProjectDeadCode, {
-    http,
-    projectId,
-    sessions: [],
-    onPrepare: vi.fn(),
-    onNewSession: vi.fn(),
-    onOpenFile: vi.fn(),
-  });
 
 const chronicleReplies: Record<string, Record<string, unknown>> = {
   'chronicle.query': {
@@ -104,46 +62,6 @@ const chronicle = () =>
 
 describe('the analysis pages in the display language', () => {
   afterAll(() => surfaceI18n.changeLanguage('en'));
-
-  it('show a dead-code scan in English, then in Turkish', async () => {
-    await surfaceI18n.changeLanguage('en');
-    let page = await mount(deadCode('dead-en'), '.dead-code-scan-controls .button.primary');
-    for (const text of [
-      'Dead Code',
-      'Rescan dead code',
-      'Entry points',
-      'Showing the entire project. 1.2 seconds · 10 parsed · 2 test files',
-      'Dead export',
-      'High confidence',
-      'Mechanical action: remove declaration',
-      '1 visible finding · 0 selected · 0 mechanically fixable',
-      'Recovery backups (1)',
-      '2 files · 1 finding',
-    ])
-      expect(page.text).toContain(text);
-    expect(page.labels).toEqual(
-      expect.arrayContaining(['Project dead-code workspace', 'Select finding f1']),
-    );
-
-    await surfaceI18n.changeLanguage('tr');
-    page = await mount(deadCode('dead-tr'), '.dead-code-scan-controls .button.primary');
-    for (const text of [
-      'Ölü Kod',
-      'Ölü kodu yeniden tara',
-      'Giriş noktaları',
-      'Gösterilen: projenin tamamı. 1,2 saniye · 10 ayrıştırıldı · 2 test dosyası',
-      'Ölü dışa aktarım',
-      '1 görünür bulgu · 0 seçili · 0 mekanik olarak düzeltilebilir',
-      'Yüksek güven',
-      'Mekanik eylem: bildirimi kaldır',
-      'Kurtarma yedekleri (1)',
-      '2 dosya · 1 bulgu',
-    ])
-      expect(page.text).toContain(text);
-    expect(page.labels).toEqual(
-      expect.arrayContaining(['Proje ölü kod çalışma alanı', 'f1 bulgusunu seç']),
-    );
-  });
 
   it('show the Chronicle timeline and an event in English, then in Turkish', async () => {
     await surfaceI18n.changeLanguage('en');

@@ -125,7 +125,7 @@ CREATE TABLE refs (
 | **Incremental Invalidation** | `mtimeMs` timestamp checking | Git branch switching, `touch`, or formatting updates trigger full re-parsing even when code content is byte-identical | Fast 64-bit content hashing (`xxHash64` / `BLAKE3`) |
 | **Search Capabilities** | Keyword-exact BM25 / FTS5 search | Cannot find symbols by conceptual intent (e.g. searching "user authentication handler" won't match `verifySession()`) | Hybrid Retrieval: FTS5 Trigram + Vector Embeddings |
 | **FTS Tokenization** | `unicode61` tokenization | CamelCase splitting handled in JS; substring/partial matches degrade to `LIKE '%query%'` table scans | SQLite FTS5 `trigram` tokenizer configuration |
-| **Graph Traversals** | In-memory JS BFS loops ([`dead-code-scan.ts`](../../packages/tools/src/dead-code/tools.ts)) | High memory allocations, slow SQL-to-JS object marshaling for large dependency graphs | Native SQLite Recursive CTE (Common Table Expressions) |
+| **Graph Traversals** | In-memory JS BFS loops (`dead-code-scan.ts`) | High memory allocations, slow SQL-to-JS object marshaling for large dependency graphs | Native SQLite Recursive CTE (Common Table Expressions) |
 | **IPC Transport** | Newline-delimited JSON text frames | JSON stringify/parse serialization CPU overhead on large payload responses (e.g., full graph queries) | Binary framing protocol (MessagePack / CBOR) |
 | **Concurrency Scaling** | Single-threaded project server event-loop parsing | Dynamic import parse tasks for 50,000+ files can block server event loop turns | Dynamic Worker Thread Pool for initial bulk indexing passes |
 
@@ -246,7 +246,7 @@ Enable both exact identifier matching (via SQLite FTS5 Trigram) and conceptual s
 Offload graph traversal algorithms (incoming calls, outgoing calls, dead code detection) from JavaScript memory loops to native SQLite execution.
 
 #### Implementation Details
-Replace the in-memory BFS in [`dead-code-scan.ts`](../../packages/tools/src/dead-code/tools.ts) and [`writer-graph-reader.ts`](../../packages/codebase/src/writer-graph-reader.ts) with SQL recursive queries:
+Replace the in-memory BFS in `dead-code-scan.ts` and [`writer-graph-reader.ts`](../../packages/codebase/src/writer-graph-reader.ts) with SQL recursive queries:
 
 ```sql
 -- Recursive Incoming Call Tree (Native SQL Execution)

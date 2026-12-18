@@ -57,7 +57,6 @@ const TIER3_NAMES = [
   'audit',
   'outdated',
   'logs',
-  'dead-code-scan',
 ];
 
 const makeTool = (name: string): Tool =>

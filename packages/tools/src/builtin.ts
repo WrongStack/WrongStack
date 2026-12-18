@@ -23,7 +23,6 @@ import {
   codebaseStatsTool,
   codebaseTargetedTestTool,
 } from './codebase-index/index.js';
-import { deadCodeFixTool, deadCodeScanTool } from './dead-code/index.js';
 import { designTool } from './design.js';
 import { designReferenceTool } from './design-reference.js';
 import { diffTool } from './diff.js';
@@ -170,10 +169,6 @@ export const BUILTIN_TOOL_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Find indexed call sites for a named function, method, or type in either direction: incoming (callers), outgoing (callees), or both in one call.',
   'codebase-index':
     'Build or refresh the local semantic codebase index, optionally for selected languages. Use it when index results are absent or stale; force performs a full reindex.',
-  'dead-code-scan':
-    'Find dead code in executable TS/JS sources: unreachable files, exports nothing imports, unused re-exports, test-only code and unused dependencies. Read-only; pass previewIds to see the exact cleanup diff.',
-  'dead-code-fix':
-    'Remove dead code by dead-code-scan finding id: re-scans, applies, typechecks, rolls back on failure and keeps an undo backup. Only for ids the user chose after reviewing the scan.',
   replace:
     'Preview or apply a regular-expression replacement across selected project files. Start with dry_run, constrain files and globs carefully, then apply only reviewed changes.',
   glob: 'Find project files by glob pattern, respecting repository boundaries and ignore rules. Use it to locate candidate paths before reading or editing them.',
@@ -354,12 +349,12 @@ export const TIER2_TOOLS: Tool[] = [
 
 /**
  * Tier 3 tool set — specialized, administrative, and exploratory tools.
- * Adds 13 tools: architecture_decisions, language_info, language,
- * language_package, install, audit, outdated, logs, dead-code-scan,
- * dead-code-fix, codebase-flow-trace, codebase-onboard, codebase-atlas.
+ * Adds 11 tools: architecture_decisions, language_info, language,
+ * language_package, install, audit, outdated, logs,
+ * codebase-flow-trace, codebase-onboard, codebase-atlas.
  *
- * These tools are situational (log tailing, dependency maintenance, dead-code
- * sweeps, multi-language profile dispatch). Omitting their schemas below tier
+ * These tools are situational (log tailing, dependency maintenance,
+ * multi-language profile dispatch). Omitting their schemas below tier
  * `off` saves tokens; they stay registered and executable, and the model
  * reaches them through `tool_search` / `tool_use` — which is why that pair
  * lives in TIER1 rather than here.
@@ -373,8 +368,6 @@ export const TIER3_TOOLS: Tool[] = [
   auditTool,
   outdatedTool,
   logsTool,
-  deadCodeScanTool,
-  deadCodeFixTool,
   codebaseFlowTraceTool,
   codebaseOnboardTool,
   codebaseAtlasTool,
@@ -409,8 +402,6 @@ const rawBuiltinTools: Tool[] = [
   securityAstScanTool,
   codebaseCallsTool,
   codebaseIndexTool,
-  deadCodeScanTool,
-  deadCodeFixTool,
   replaceTool,
   globTool,
   grepTool,

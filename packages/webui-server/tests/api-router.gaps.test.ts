@@ -49,9 +49,6 @@ vi.mock('../src/server/codemap-handlers.js', () => ({
   handleCodemapPackages: vi.fn(),
   handleCodemapSymbols: vi.fn(),
 }));
-vi.mock('../src/server/deadcode-handlers.js', () => ({
-  handleDeadCodeRequest: vi.fn(async () => true),
-}));
 vi.mock('../src/server/memory-diagnostics.js', () => ({
   readRecentProcessMemoryDiagnostics: vi.fn(async () => [{ pid: 1 }]),
 }));
@@ -72,7 +69,6 @@ vi.mock('@wrongstack/tools', () => ({
 }));
 
 import * as codemapHandlers from '../src/server/codemap-handlers.js';
-import * as deadcodeHandlers from '../src/server/deadcode-handlers.js';
 import * as analyticsHandlers from '../src/server/http-server/analytics-handler.js';
 import * as apiHandlers from '../src/server/http-server/api-handlers.js';
 import { handleApiRoutes } from '../src/server/http-server/api-router.js';
@@ -87,7 +83,6 @@ const analytics = analyticsHandlers as unknown as Record<string, ReturnType<type
 const vector = vectorHandlers as unknown as Record<string, ReturnType<typeof vi.fn>>;
 const intake = intakeHandlers as unknown as Record<string, ReturnType<typeof vi.fn>>;
 const codemap = codemapHandlers as unknown as Record<string, ReturnType<typeof vi.fn>>;
-const deadcode = deadcodeHandlers as unknown as Record<string, ReturnType<typeof vi.fn>>;
 const tech = techstackHandlers as unknown as Record<string, ReturnType<typeof vi.fn>>;
 
 interface FakeRes {
@@ -535,7 +530,7 @@ describe('handleApiRoutes — techstack routes', () => {
   });
 });
 
-describe('handleApiRoutes — debug and deadcode routes', () => {
+describe('handleApiRoutes — debug routes', () => {
   it('reports watcher metrics with the average debounce delay', async () => {
     const out = await route('GET', '/debug/watcher-metrics', {
       watcherMetrics: { broadcastsSent: 4, totalDebounceDelayMs: 100, dropped: 0 },
@@ -577,26 +572,6 @@ describe('handleApiRoutes — debug and deadcode routes', () => {
     expect(body.codebaseIndexServer).toBe('running');
     expect(body.processes).toEqual([{ pid: 1 }]);
     expect(out.res.headers['Cache-Control']).toBe('no-store');
-  });
-
-  it('requires a project root for deadcode scans with 400', async () => {
-    const out = await route('POST', '/api/deadcode/scan', { projectRoot: undefined });
-    expect(out.res.statusCode).toBe(400);
-    expect(JSON.parse(out.res.body).error).toBe('Project root not configured');
-  });
-
-  it('dispatches every deadcode route through the access-token gate', async () => {
-    await route('POST', '/api/deadcode/apply');
-    expect(deadcode['handleDeadCodeRequest']).toHaveBeenCalledWith(
-      '/api/deadcode/apply',
-      expect.anything(),
-      expect.anything(),
-      { projectRoot: '/proj' },
-    );
-    deadcode['handleDeadCodeRequest']!.mockClear();
-    const denied = await route('POST', '/api/deadcode/apply', {}, { accessTokenOk: false });
-    expect(denied.res.statusCode).toBe(401);
-    expect(deadcode['handleDeadCodeRequest']).not.toHaveBeenCalled();
   });
 });
 

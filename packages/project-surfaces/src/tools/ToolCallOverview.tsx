@@ -118,7 +118,6 @@ export const TOOL_OVERVIEW_REGISTRY: Readonly<Record<string, OverviewKind>> = {
   'codebase-incoming-calls': 'codebase',
   'codebase-outgoing-calls': 'codebase',
   'codebase-index': 'codebase',
-  'dead-code-scan': 'codebase',
   language_info: 'language',
   language: 'language',
   language_package: 'packages',

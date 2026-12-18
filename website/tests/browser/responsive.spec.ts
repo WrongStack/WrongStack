@@ -27,7 +27,7 @@ const detailRoutes = [
   '/commands/help',
   '/commands/goal',
   '/commands/goals',
-  '/tools/dead-code-scan',
+  '/tools/codebase-stats',
   '/features/brain-council',
   '/plugins/wstack-prompts',
   '/modes/default',

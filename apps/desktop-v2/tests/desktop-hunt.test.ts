@@ -52,7 +52,6 @@ describe('desktop hunt commands', () => {
       '/bughunt',
       '/sechunt',
       '/racehunt',
-      '/debloat',
       '/uipolish',
       '/typehunt',
       '/testgap',
@@ -69,10 +68,6 @@ describe('desktop hunt commands', () => {
     expect(runDesktopCommand('/bughunt --rounds 3 packages/core', contextWith())).toEqual({
       kind: 'hunt',
       request: { mode: 'bughunt', maxBugs: 3, scope: 'packages/core' },
-    });
-    expect(runDesktopCommand('/deadcode', contextWith())).toEqual({
-      kind: 'hunt',
-      request: { mode: 'debloat', maxBugs: 1, scope: '' },
     });
     expect(runDesktopCommand('/bughunt --rounds 11', contextWith())).toMatchObject({
       kind: 'refused',

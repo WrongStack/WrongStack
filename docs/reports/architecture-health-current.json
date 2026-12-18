@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T23:35:33.115Z",
+  "generatedAt": "2026-12-18T03:34:34.995Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7036,
-    "testFiles": 7051,
-    "sourceLines": 1457573,
+    "sourceFiles": 7006,
+    "testFiles": 7040,
+    "sourceLines": 1450139,
     "workspaceEdges": 274,
-    "moduleEdges": 20860,
+    "moduleEdges": 20783,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -428,8 +428,8 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 632,
-      "testFiles": 442,
+      "sourceFiles": 628,
+      "testFiles": 441,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 442
+          "testFiles": 441
         }
       ]
     },
@@ -1112,8 +1112,8 @@
     {
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
-      "sourceFiles": 355,
-      "testFiles": 431,
+      "sourceFiles": 335,
+      "testFiles": 425,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/browser-tools",
@@ -1135,7 +1135,7 @@
         {
           "path": "packages/tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 431
+          "testFiles": 425
         }
       ]
     },
@@ -1225,8 +1225,8 @@
     {
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
-      "sourceFiles": 833,
-      "testFiles": 636,
+      "sourceFiles": 828,
+      "testFiles": 634,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 636
+          "testFiles": 634
         }
       ]
     },
@@ -1282,8 +1282,8 @@
     {
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
-      "sourceFiles": 392,
-      "testFiles": 495,
+      "sourceFiles": 391,
+      "testFiles": 493,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 495
+          "testFiles": 493
         }
       ]
     },
@@ -1937,12 +1937,6 @@
       },
       {
         "file": "apps/desktop-v2/tests/council-decisions.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
-        "file": "apps/desktop-v2/tests/dead-code-model.test.ts",
         "projects": [
           "root-node"
         ]
@@ -31036,42 +31030,6 @@
         ]
       },
       {
-        "file": "packages/tools/tests/dead-code-backup-identity.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
-        "file": "packages/tools/tests/dead-code-delete-initializer.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
-        "file": "packages/tools/tests/dead-code-edit-package-json.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
-        "file": "packages/tools/tests/dead-code-engine.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
-        "file": "packages/tools/tests/dead-code-fix-non-utf8.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
-        "file": "packages/tools/tests/dead-code-side-effect-initializer.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
         "file": "packages/tools/tests/description-coverage.test.ts",
         "projects": [
           "root-node"
@@ -37246,18 +37204,6 @@
         ]
       },
       {
-        "file": "packages/webui-server/tests/deadcode-body-validation.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
-        "file": "packages/webui-server/tests/deadcode-handlers.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
         "file": "packages/webui-server/tests/design-checked-overrides.test.ts",
         "projects": [
           "root-node"
@@ -40295,18 +40241,6 @@
       },
       {
         "file": "packages/webui/tests/components/dashboard-primitives.test.ts",
-        "projects": [
-          "webui-jsdom"
-        ]
-      },
-      {
-        "file": "packages/webui/tests/components/dead-code-panel-model.test.ts",
-        "projects": [
-          "webui-jsdom"
-        ]
-      },
-      {
-        "file": "packages/webui/tests/components/dead-code-scan-panel.test.tsx",
         "projects": [
           "webui-jsdom"
         ]
@@ -44747,11 +44681,6 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ProjectDeadCode.tsx",
-      "specifier": "./project-dead-code.css",
-      "syntax": "import"
-    },
-    {
       "from": "apps/desktop-v2/src/ProjectDesignStudio.tsx",
       "specifier": "./project-design-studio.css",
       "syntax": "import"
@@ -45602,8 +45531,8 @@
     },
     {
       "file": "packages/webui-server/src/server/http-server/api-router.ts",
-      "lines": 739,
-      "relativeImports": 17
+      "lines": 724,
+      "relativeImports": 16
     },
     {
       "file": "packages/webui-server/src/server/kanban-supervisor.ts",
@@ -45732,7 +45661,7 @@
     },
     {
       "file": "apps/desktop-v2/src/useDesktop.ts",
-      "lines": 747,
+      "lines": 746,
       "relativeImports": 16
     },
     {

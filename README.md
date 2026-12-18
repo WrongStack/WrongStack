@@ -377,7 +377,7 @@ required**. Each row links to its full write-up in
 
 | Capability | What you get |
 |------------|--------------|
-| [Tools & code intelligence](docs/capabilities.md#tools--code-intelligence) | 80 built-in tools, a SQLite/FTS5 codebase index with call-graph navigation, dead-code cleanup with rollback, and [ToolFlow](docs/toolflow.md) for scripted tool batches |
+| [Tools & code intelligence](docs/capabilities.md#tools--code-intelligence) | 78 built-in tools, a SQLite/FTS5 codebase index with call-graph navigation, and [ToolFlow](docs/toolflow.md) for scripted tool batches |
 | [Autonomy & goals](docs/capabilities.md#autonomy--goals) | Scheduled automation jobs, `/goal` loops governed by the Brain, project goal tracking, `/nextsteps`, YOLO/YOLO+ and `/solo` |
 | [Multi-agent fleet + Director](docs/capabilities.md#multi-agent-fleet--director) | A specialist roster under a Director; each subagent has its own budget and a replayable transcript |
 | [Self-improving roster agents](docs/capabilities.md#self-improving-roster-agents) | Roles learn project-specific practice per skill and load the useful parts on the next spawn |
@@ -467,7 +467,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 | [Configuration](docs/configuration.md) | Config files, env vars, project conventions |
 | [Architecture](docs/architecture.md) | Kernel primitives, pipelines, agent lifecycle |
 | [Project goals](docs/architecture/project-goals.md) | Goal ownership, checkouts, progress and verification |
-| [Tool workflows](docs/tools/README.md) | Language tools, dead-code cleanup, codebase context and web evidence |
+| [Tool workflows](docs/tools/README.md) | Language tools, codebase context and web evidence |
 | [Typed client API](docs/client-api.md) | Integrating with the WebUI protocol and client |
 | [SAGE memory](docs/sage/SYSTEM-REPORT.md) | Long-term memory: storage, anchors, knowledge graph, retrieval |
 | [SAGE feedback lifecycle](docs/sage-feedback-lifecycle.md) | Memory Companion, validity conditions, evidence-based feedback |

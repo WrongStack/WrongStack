@@ -46,8 +46,8 @@ describe('BugHuntRunningPanel', () => {
         <BugHuntRunningPanel
           currentRound={1}
           totalRounds={5}
-          commandName="debloat"
-          label="Proof-Driven Dead-Code & Bloat Excisor"
+          commandName="uipolish"
+          label="Proof-Driven UI & Accessibility Ratchet"
         />
       </Box>,
     );
@@ -55,7 +55,7 @@ describe('BugHuntRunningPanel', () => {
     expect(frame).not.toContain('\n');
     expect(frame).toContain('Proof');
     expect(frame).toContain('Round 1/5');
-    expect(frame.trimEnd()).toMatch(/\/debloat stop$/);
+    expect(frame.trimEnd()).toMatch(/\/uipolish stop$/);
     view.unmount();
   });
 
@@ -63,7 +63,6 @@ describe('BugHuntRunningPanel', () => {
     ['bughunt', 'Proof-Driven Bug Hunter'],
     ['sechunt', 'Proof-Driven Security Hardener'],
     ['racehunt', 'Proof-Driven Race & Leak Hunter'],
-    ['debloat', 'Proof-Driven Dead-Code & Bloat Excisor'],
     ['uipolish', 'Proof-Driven UI & Accessibility Ratchet'],
     ['typehunt', 'Proof-Driven Type & Boundary Guard'],
     ['testgap', 'Proof-Driven Blind-Spot & Invariant Tester'],

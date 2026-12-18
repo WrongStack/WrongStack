@@ -30,7 +30,7 @@ into these families:
 | Language ops | `language_info`, `language`, `language_package` |
 | Execution | `bash`, `exec`, `pwsh` |
 | Search & web | `search`, `fetch`, `read_url_content` |
-| Project insight | `codebase-index` (SQLite/FTS5 symbol index), `codebase-search`, `codebase-skeleton`, `codebase-repo-map`, `codebase-impact-analysis`, `codebase-incoming-calls`, `codebase-outgoing-calls`, `codebase-stats`, `codebase-context`, `dead-code-scan`, `dead-code-fix` |
+| Project insight | `codebase-index` (SQLite/FTS5 symbol index), `codebase-search`, `codebase-skeleton`, `codebase-repo-map`, `codebase-impact-analysis`, `codebase-incoming-calls`, `codebase-outgoing-calls`, `codebase-stats`, `codebase-context` |
 | Planning | `todo`, `plan`, `task`, `kanban` |
 | Git | `git` |
 | Packages | `install`, `audit`, `outdated`, `logs` |
@@ -55,7 +55,7 @@ mode to `off` to describe the whole catalog directly.
 
 Run `wstack tools` for the live, version-specific list. The
 [tool workflow index](tools/README.md) explains detection/planning/execution,
-dead-code cleanup, context retrieval and web evidence with schema examples.
+context retrieval and web evidence with schema examples.
 
 ---
 

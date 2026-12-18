@@ -26,7 +26,7 @@ const HEX_REPORT_ID_RE =
 const FENCED_JSON_RE = /```json[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```/gi;
 
 const WRITE_TOOL_NAMES = new Set(
-  'edit,edit_file,multi_edit,write,write_file,patch,apply_patch,replace,codebase-ast-replace,dead-code-fix,notebook_edit,str_replace_editor'.split(
+  'edit,edit_file,multi_edit,write,write_file,patch,apply_patch,replace,codebase-ast-replace,notebook_edit,str_replace_editor'.split(
     ',',
   ),
 );

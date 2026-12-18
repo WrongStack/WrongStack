@@ -5,7 +5,6 @@ export const BUG_HUNT_MODES = [
   'bughunt',
   'sechunt',
   'racehunt',
-  'debloat',
   'uipolish',
   'typehunt',
   'testgap',
@@ -24,7 +23,6 @@ export const BUG_HUNT_MODE_LABELS: Record<BugHuntMode, string> = {
   bughunt: 'Proof-Driven Bug Hunter',
   sechunt: 'Proof-Driven Security Hardener',
   racehunt: 'Proof-Driven Race & Leak Hunter',
-  debloat: 'Proof-Driven Dead-Code & Bloat Excisor',
   uipolish: 'Proof-Driven UI & Accessibility Ratchet',
   typehunt: 'Proof-Driven Type & Boundary Guard',
   testgap: 'Proof-Driven Blind-Spot & Invariant Tester',
@@ -35,7 +33,6 @@ export const BUG_HUNT_MODE_SLUGS: Record<BugHuntMode, string> = {
   bughunt: 'proof-driven-bug-hunter',
   sechunt: 'proof-driven-security-hardener',
   racehunt: 'proof-driven-race-leak-hunter',
-  debloat: 'proof-driven-dead-code-excisor',
   uipolish: 'proof-driven-ui-a11y-ratchet',
   typehunt: 'proof-driven-type-boundary-guard',
   testgap: 'proof-driven-blind-spot-tester',
@@ -47,8 +44,6 @@ export const BUG_HUNT_MODE_DESCRIPTIONS: Record<BugHuntMode, string> = {
   sechunt: 'Prove one reachable boundary or auth/input flaw locally, harden it, and verify.',
   racehunt:
     'Prove one concurrency race or resource leak with deterministic barriers/counters, fix, and 5x verify.',
-  debloat:
-    'Prove zero static and dynamic reachability for one dead unit, excise it, and ratchet via build/tests.',
   uipolish:
     'Measure one concrete DOM layout or WCAG accessibility failure, fix with design tokens, and re-measure.',
   typehunt:

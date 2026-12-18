@@ -513,7 +513,6 @@
   .skill-reader,
   .requirements-detail,
   .prompt-preset-variant,
-  .dead-code-stats > div,
   .live-fleet-metrics > span
 ) {
   border-color: var(--ds-border-subtle);

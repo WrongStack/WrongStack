@@ -52,9 +52,6 @@ const ProjectKit = lazy(() =>
 const ProjectGitHub = lazy(() =>
   import('./ProjectGitHub').then((module) => ({ default: module.ProjectGitHub })),
 );
-const ProjectDeadCode = lazy(() =>
-  import('./ProjectDeadCode').then((module) => ({ default: module.ProjectDeadCode })),
-);
 const ProjectDesignStudio = lazy(() =>
   import('./ProjectDesignStudio').then((module) => ({ default: module.ProjectDesignStudio })),
 );
@@ -288,25 +285,6 @@ function ProjectContent({
               events={state.results}
               onOpenFile={(path) => {
                 setFileTarget(path);
-                vm.setProjectPage('files');
-              }}
-            />
-          </Suspense>
-        ) : vm.projectPage === 'deadcode' ? (
-          <Suspense
-            fallback={
-              <p role="status">{t('project.openingPage', { page: t('pages.deadcode') })}</p>
-            }
-          >
-            <ProjectDeadCode
-              key={project.id}
-              http={http}
-              projectId={project.id}
-              sessions={projectSessions}
-              onPrepare={(id, text) => vm.prepareProjectRequest(project.id, id, text)}
-              onNewSession={() => vm.newSession(project.id)}
-              onOpenFile={(path, line, endLine) => {
-                setFileTarget(path, line, endLine);
                 vm.setProjectPage('files');
               }}
             />

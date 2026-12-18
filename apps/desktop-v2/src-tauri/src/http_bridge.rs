@@ -147,13 +147,6 @@ fn server_deadline(method: &str, path: &str) -> Option<Duration> {
     if path.starts_with("/api/techstack/deps/") && path.ends_with("/research") {
         return Some(Duration::from_secs(75));
     }
-    if ["/api/deadcode/scan", "/api/deadcode/preview"].contains(&path) {
-        return Some(Duration::from_secs(300));
-    }
-    if path == "/api/deadcode/apply" {
-        // Verification can run several workspace typechecks (10 minutes each).
-        return Some(Duration::from_secs(3600));
-    }
     // Pull-request operations call GitHub under a two-minute deadline, and publication waits
     // for the PR view to show an updated head; a retry of the same plan is idempotent.
     if let Some(rest) = path.strip_prefix("/api/automation/runs/") {
@@ -381,10 +374,6 @@ mod tests {
         assert_eq!(
             server_deadline("POST", "/api/techstack/deps/react/research"),
             Some(Duration::from_secs(75))
-        );
-        assert_eq!(
-            server_deadline("POST", "/api/deadcode/apply"),
-            Some(Duration::from_secs(3600))
         );
         assert_eq!(server_deadline("POST", "/api/automation/state"), None);
     }

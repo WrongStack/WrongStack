@@ -45,7 +45,6 @@ export type UnlistedView =
   | 'debug'
   | 'refresh-debug'
   | 'analytics'
-  | 'deadcode'
   | 'intake';
 
 /**

@@ -97,9 +97,6 @@ const ProjectKitView = lazy(() =>
   import('./ProjectKitView').then((m) => ({ default: m.ProjectKitView })),
 );
 const GitHubView = lazy(() => import('./GitHubView').then((m) => ({ default: m.GitHubView })));
-const DeadCodeScanPanel = lazy(() =>
-  import('./DeadCodeScanPanel/DeadCodeScanPanel').then((m) => ({ default: m.DeadCodeScanPanel })),
-);
 const ChimeraReviewsView = lazy(() =>
   import('./ChimeraReviewsView').then((m) => ({ default: m.ChimeraReviewsView })),
 );
@@ -365,14 +362,6 @@ const VIEW_REGISTRY_STRICT = {
     wrapperClassName: 'flex-1 min-h-0 min-w-0 overflow-hidden',
     boundaryNameKey: 'activity:panels.techstack',
     loadingLabelKey: 'activity:panels.techstack',
-  },
-  deadcode: {
-    // Different scroll axis (`overflow-y-auto` vs the standard
-    // `overflow-hidden`) — preserved verbatim.
-    Component: DeadCodeScanPanel,
-    wrapperClassName: 'flex-1 min-h-0 min-w-0 overflow-y-auto',
-    boundaryNameKey: 'activity:panels.deadcode',
-    loadingLabelKey: 'activity:panels.deadcode',
   },
   chimera: {
     Component: ChimeraReviewsView,

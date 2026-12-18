@@ -274,13 +274,13 @@ describe('useBugHuntLoop', () => {
     expect(state.bugHuntRunning?.currentRound).toBe(1);
   });
 
-  it('preserves target scope across continuation rounds for extended hunt commands (/debloat, /sechunt)', () => {
+  it('preserves target scope across continuation rounds for extended hunt commands (/sechunt)', () => {
     vi.useFakeTimers();
     const dispatch = vi.fn<(action: Action) => void>();
     const submit = vi.fn<(command: string) => void>();
     const { result } = renderHook(() => useBugHuntLoop(dispatch, submit));
 
-    act(() => result.current.onBugHuntStarted('/debloat --rounds 3 packages/tools', 3));
+    act(() => result.current.onBugHuntStarted('/sechunt --rounds 3 packages/tools', 3));
     act(() => result.current.onRunFinished('done'));
     act(() => vi.runOnlyPendingTimers());
 

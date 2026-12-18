@@ -9,7 +9,7 @@ and invoke it through `tool_use`; discovery does not grant permission.
 |---|---|---|
 | Locate relevant source | `codebase-context`, search/skeleton/repo-map/index tools | [Context retrieval](codebase-context.md), [calls and impact](../codebase-index-calls.md) |
 | Check/build/test a language workspace | `language_info`, `language`, `language_package` | [Language operations](language.md) |
-| Remove confirmed dead code | `dead-code-scan`, `dead-code-fix` | [Scan, preview, apply and undo](dead-code.md) |
+| Language & formatting | `lint`, `format` |
 | Read public web evidence | `search`, `read_url_content`, `fetch` | [Web content](web-content.md) |
 | Interact with a rendered page | `browser_*`, `e2e_plan` | [Browser automation](../browser-automation.md), [E2E planning](../e2e-runner.md) |
 | Compose dependent calls and compact results | `tool_script` | [ToolFlow](../toolflow.md) |

@@ -237,10 +237,6 @@
       "types": "./dist/codebase-index/index.d.ts",
       "import": "./dist/codebase-index/index.js"
     },
-    "./dead-code": {
-      "types": "./dist/dead-code/index.d.ts",
-      "import": "./dist/dead-code/index.js"
-    },
     "./e2e": {
       "types": "./dist/e2e.d.ts",
       "import": "./dist/e2e.js"

@@ -38,7 +38,6 @@ export const PROJECT_PAGES = [
   'kit',
   'github',
   'techstack',
-  'deadcode',
   'design',
   'reviews',
   'history',

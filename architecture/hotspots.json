@@ -363,8 +363,8 @@
       "relativeImports": 6
     },
     "packages/webui-server/src/server/http-server/api-router.ts": {
-      "lines": 739,
-      "relativeImports": 17
+      "lines": 724,
+      "relativeImports": 16
     },
     "packages/webui-server/src/server/kanban-supervisor.ts": {
       "lines": 723,
@@ -467,7 +467,7 @@
       "relativeImports": 12
     },
     "apps/desktop-v2/src/useDesktop.ts": {
-      "lines": 747,
+      "lines": 746,
       "relativeImports": 16
     },
     "apps/desktop-v2/src/useFileWorkspace.ts": {

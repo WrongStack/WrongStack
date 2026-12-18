@@ -43,9 +43,8 @@ The default stdio surface is read-only:
 - `codebase_diff_impact`
 - `codebase_flow_trace`
 - `codebase_onboard`
-- `dead_code_scan`
 
-Add `--writable` to also expose index-refresh, surgical AST mutation, targeted testing, and dead-code cleanup tools (`codebase_index`, `codebase_ast_replace`, `codebase_targeted_test`, `dead_code_fix`):
+Add `--writable` to also expose index-refresh, surgical AST mutation, and targeted testing tools (`codebase_index`, `codebase_ast_replace`, `codebase_targeted_test`):
 
 ```sh
 wstack-codebase-index-mcp --project-root /absolute/path/to/project --writable

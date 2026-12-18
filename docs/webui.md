@@ -319,7 +319,6 @@ See [recovery and budgets](goal-pause-resume-stage-reporting.md) and
 | `analytics` | palette |
 | `debug` | palette, context-breakdown drill-down |
 | `refresh-debug` | palette |
-| `deadcode` | palette → "Dead Code Scan" (`POST /api/deadcode/*`) |
 
 Chat and the workspace dock stay **mounted for the session lifetime** and are
 parked (`inert`, out of flow) while another view is in front — the transcript,
