@@ -1,7 +1,12 @@
 import type { AgentPhase } from '@wrongstack/agent-catalog';
-import { AGENTS_BY_PHASE, summarizeDispatchLog } from '@wrongstack/agent-catalog';
+import {
+  AGENTS_BY_PHASE,
+  getAgentDefinition,
+  listProjectAgentRoles,
+  summarizeDispatchLog,
+} from '@wrongstack/agent-catalog';
 import type { SlashCommand } from '@wrongstack/contracts/types';
-import { dispatchAgent } from '@wrongstack/coordination';
+import { dispatchAgent, FLEET_ROSTER } from '@wrongstack/coordination';
 import { sandboxTierForAgent } from '@wrongstack/core/sandbox';
 import { color, toErrorMessage } from '@wrongstack/core/utils';
 import { formatFleetBudgetLines } from '@wrongstack/fleet';
@@ -496,6 +501,61 @@ function handleRouting(opts: SlashCommandContext, subargs: string[]): { message:
         `    ${color.bold(row.role.padEnd(20))} ${String(row.runnerUp).padStart(5)} ${color.dim('runner-up')}`,
       );
     }
+  }
+
+  // Frequently considered, never chosen. The log records runner-up
+  // appearances, not score gaps, so this is a shortlist for investigation —
+  // shared vocabulary with the winners is the common cause, not a diagnosis.
+  const losingTies = summary.roles
+    .filter((row) => row.spawns === 0 && row.runnerUp >= 3)
+    .sort((a, b) => b.runnerUp - a.runnerUp)
+    .slice(0, 10);
+  if (losingTies.length > 0) {
+    lines.push('');
+    lines.push(color.cyan('  Repeatedly considered, never chosen (3+ runner-up finishes)'));
+    for (const row of losingTies) {
+      lines.push(
+        `    ${color.bold(row.role.padEnd(20))} ${String(row.runnerUp).padStart(5)} ${color.dim('runner-up finishes')}`,
+      );
+    }
+    lines.push(
+      color.dim('    Possible cause: keywords or dispatch.summary overlap with the winners. Check'),
+    );
+    lines.push(
+      color.dim('    .wrongstack/agents/<role>/config.json and capability.rationale.differentiatesFrom.'),
+    );
+  }
+
+  // Ad-hoc specialists: session-scoped names (define_subagent or a free-form
+  // spawn name) that keep delivering graded work. They die with the session;
+  // a repeated pattern is worth a durable role. The report only proposes —
+  // creation stays on the confirm-gated `create_specialist` path.
+  const projectRoles = listProjectAgentRoles(opts.projectRoot);
+  const promotionCandidates = summary.roles
+    .filter((row) => {
+      if (Object.hasOwn(FLEET_ROSTER, row.role)) return false;
+      // Defense in depth against catalog/roster drift: today every catalog
+      // role is in FLEET_ROSTER, but the log's `rosterMiss` field exists
+      // exactly because that can stop holding. A catalog-defined role is a
+      // durable built-in regardless, and `create_specialist` refuses it.
+      if (getAgentDefinition(row.role)) return false;
+      if (projectRoles.includes(row.role)) return false;
+      const ended = row.outcomes.success + row.outcomes.failed + row.outcomes.timeout;
+      return ended >= 3 && row.outcomes.success >= 2;
+    })
+    .sort((a, b) => b.outcomes.success - a.outcomes.success)
+    .slice(0, 8);
+  if (promotionCandidates.length > 0) {
+    lines.push('');
+    lines.push(color.cyan('  Ad-hoc specialists worth promoting'));
+    for (const row of promotionCandidates) {
+      const ended = row.outcomes.success + row.outcomes.failed + row.outcomes.timeout;
+      lines.push(
+        `    ${color.bold(row.role.padEnd(20))} ${String(row.outcomes.success).padStart(5)}/${ended} ${color.dim('ended OK')}`,
+      );
+    }
+    lines.push(color.dim('    Session-scoped names delivering repeatedly — persist one with the'));
+    lines.push(color.dim('    confirm-gated `create_specialist` tool so it learns across sessions.'));
   }
   return { message: lines.join('\n') };
 }

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import {
@@ -6,6 +6,7 @@ import {
   loadConsolidationMetadata,
   loadProjectSkillAugmentation,
   resetCaptureWindows,
+  SHARED_LEARNED_ROLE,
 } from '@wrongstack/agent-catalog';
 import type { Provider, Request, Response } from '@wrongstack/contracts/types';
 import { SlashCommandRegistry } from '@wrongstack/core/registry';
@@ -87,6 +88,25 @@ describe('/agent-improve capture', () => {
     const run = dispatcher(makeOpts(undefined, '## LEARNED\nWhen I worked on this today.'));
     const res = await run('/agent-improve verifier capture');
     expect(res?.message).toMatch(/directives, not session logs|no_blocks|quality/i);
+  });
+
+  it('routes a [project] block to the shared cross-role buffer instead of the role', async () => {
+    const run = dispatcher(
+      makeOpts(
+        undefined,
+        '## LEARNED [project]\nAlways quote PowerShell file paths containing spaces in project scripts.',
+      ),
+    );
+    const res = await run('/agent-improve verifier capture');
+    expect(res?.message).toContain('Captured 1 project-wide directive(s)');
+    expect(
+      existsSync(path.join(projectRoot, '.wrongstack', 'agents', 'verifier', 'learned.md')),
+    ).toBe(false);
+    const shared = readFileSync(
+      path.join(projectRoot, '.wrongstack', 'agents', SHARED_LEARNED_ROLE, 'learned.md'),
+      'utf8',
+    );
+    expect(shared).toContain('PowerShell');
   });
 });
 

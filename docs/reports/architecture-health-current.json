@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T09:34:21.999Z",
+  "generatedAt": "2026-12-18T12:33:53.395Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7006,
-    "testFiles": 7040,
-    "sourceLines": 1450136,
+    "sourceFiles": 7008,
+    "testFiles": 7046,
+    "sourceLines": 1450832,
     "workspaceEdges": 274,
-    "moduleEdges": 20783,
+    "moduleEdges": 20788,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1141
+    "testOnlyExports": 1142
   },
   "errors": [],
   "packageCycles": [],
@@ -116,8 +116,8 @@
     {
       "name": "@wrongstack/agent-catalog",
       "dir": "packages/agent-catalog",
-      "sourceFiles": 45,
-      "testFiles": 24,
+      "sourceFiles": 46,
+      "testFiles": 26,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/persistence",
@@ -132,7 +132,7 @@
         {
           "path": "packages/agent-catalog/tsconfig.test.json",
           "error": null,
-          "testFiles": 24
+          "testFiles": 26
         }
       ]
     },
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 687,
-      "testFiles": 796,
+      "testFiles": 797,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 796
+          "testFiles": 797
         }
       ]
     },
@@ -377,8 +377,8 @@
     {
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
-      "sourceFiles": 197,
-      "testFiles": 259,
+      "sourceFiles": 198,
+      "testFiles": 260,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -396,7 +396,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 259
+          "testFiles": 260
         }
       ]
     },
@@ -456,7 +456,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 53,
+      "testFiles": 55,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 53
+          "testFiles": 55
         }
       ]
     },
@@ -4858,6 +4858,12 @@
         ]
       },
       {
+        "file": "packages/agent-catalog/tests/project-agent-knowledge-manifests.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/agent-catalog/tests/project-agent-learning-order.test.ts",
         "projects": [
           "root-node"
@@ -4871,6 +4877,12 @@
       },
       {
         "file": "packages/agent-catalog/tests/project-agent-skill-layer.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/agent-catalog/tests/project-shared-learning.test.ts",
         "projects": [
           "root-node"
         ]
@@ -7487,6 +7499,12 @@
       },
       {
         "file": "packages/cli/tests/fleet-log-sidecar.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/fleet-routing-report.test.ts",
         "projects": [
           "root-node"
         ]
@@ -11909,6 +11927,12 @@
       },
       {
         "file": "packages/coordination/tests/coordinator-session-ownership.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/create-specialist-tool.test.ts",
         "projects": [
           "root-node"
         ]
@@ -18526,6 +18550,12 @@
         ]
       },
       {
+        "file": "packages/fleet/tests/dispatch-outcome-feedback.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/fleet/tests/explore-companion-factory.test.ts",
         "projects": [
           "root-node"
@@ -18641,6 +18671,12 @@
       },
       {
         "file": "packages/fleet/tests/host-shadow-manager-release-session.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/fleet/tests/host-shared-learning.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46411,6 +46447,10 @@
     {
       "file": "packages/agent-catalog/src/project-agent-skill-layer.ts",
       "name": "projectSkillAffinityPath"
+    },
+    {
+      "file": "packages/agent-catalog/src/project-shared-learning.ts",
+      "name": "loadSharedLearned"
     },
     {
       "file": "packages/agent-catalog/src/role-skills.ts",

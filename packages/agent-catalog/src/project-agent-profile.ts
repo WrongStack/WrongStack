@@ -8,6 +8,7 @@ import {
   assertProjectAgentRole,
   projectAgentProfilePath,
   roleDir,
+  SHARED_LEARNED_ROLE,
   writeTextAtomically,
 } from './project-agent-paths.js';
 
@@ -72,6 +73,11 @@ export function createProjectAgent(
   const role = assertProjectAgentRole(
     (input.role?.trim() || slugifyProjectAgentRole(name)).toLowerCase(),
   );
+  if (role === SHARED_LEARNED_ROLE) {
+    throw new Error(
+      'The shared project-wide learning buffer is reserved and cannot be recreated as a role.',
+    );
+  }
   const baseRole = assertProjectAgentRole((input.baseRole?.trim() || 'generic').toLowerCase());
   const taskTypes = [...new Set(input.taskTypes.map((item) => item.trim()).filter(Boolean))];
   if (

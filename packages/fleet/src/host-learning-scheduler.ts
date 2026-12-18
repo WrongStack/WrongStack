@@ -9,10 +9,12 @@ import {
   type LearningOptimizerLlm,
   listProjectAgentRoles,
   resolveAutoOptimizePolicy,
+  SHARED_LEARNED_ROLE,
+  summarizeDispatchLog,
 } from '@wrongstack/agent-catalog';
 import type { Config } from '@wrongstack/contracts/types';
-import { resolveSubagentModelTarget } from '@wrongstack/coordination';
-import { makeDispatchClassifier } from './dispatch-classifier.js';
+import { type DispatchClassifier, resolveSubagentModelTarget } from '@wrongstack/coordination';
+import { makeDispatchClassifier, withDispatchOutcomes } from './dispatch-classifier.js';
 import { buildHostSubagentProvider } from './host-provider.js';
 import type { MultiAgentDeps } from './host-types.js';
 
@@ -57,7 +59,14 @@ export class HostLearningScheduler {
     this.learningSwept = true;
     if (this.deps.configStore.get().fleet?.learning?.autoOptimize?.sweepOnStart === false) return;
     try {
-      this.getOptimizer()?.sweep(listProjectAgentRoles(this.deps.projectRoot));
+      // The shared cross-role buffer is excluded from `listProjectAgentRoles`
+      // (it is a pseudo-role, never roster-reachable), but it still warrants
+      // the same consolidation pass — append it explicitly; eligibility
+      // re-checks that it actually has entries.
+      this.getOptimizer()?.sweep([
+        ...listProjectAgentRoles(this.deps.projectRoot),
+        SHARED_LEARNED_ROLE,
+      ]);
     } catch {
       // A sweep is an optimization, never a startup dependency.
     }
@@ -65,7 +74,7 @@ export class HostLearningScheduler {
 
   async classifyDispatch(
     task: string,
-    candidates: { role: string; name: string; summary: string }[],
+    candidates: Parameters<DispatchClassifier>[1],
   ): Promise<{ role: string; reason?: string | undefined } | null> {
     if (this.disposed) return null;
     try {
@@ -76,9 +85,15 @@ export class HostLearningScheduler {
       if (!providerId || !model) return null;
       const provider = await buildHostSubagentProvider(this.deps, config, providerId, model);
       if (this.disposed) return null;
+      // Close the routing feedback loop: the classifier sees each candidate's
+      // graded task history from the dispatch log, not just its summary. The
+      // log is bounded (1 MiB rotation) and this path only runs on ambiguous
+      // dispatches, so a fresh read per call is cheap and never stale.
+      const summary = summarizeDispatchLog(this.deps.projectRoot);
+      const enriched = withDispatchOutcomes(candidates, summary.roles);
       return await makeDispatchClassifier({ config, provider: provider as never, model })(
         task,
-        candidates,
+        enriched,
       );
     } catch {
       return null;

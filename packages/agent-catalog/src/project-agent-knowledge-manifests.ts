@@ -62,4 +62,60 @@ export const BUILT_IN_KNOWLEDGE_MANIFESTS: Record<string, RoleKnowledgeManifest>
     ],
     verifyThreshold: 0.6,
   },
+  'tech-stack': {
+    role: 'tech-stack',
+    liveQueries: {
+      typescript: {
+        registry: 'https://registry.npmjs.org/typescript/latest',
+        key: 'version',
+        description: 'TypeScript latest stable',
+      },
+      bun: {
+        registry: 'https://registry.npmjs.org/bun/latest',
+        key: 'version',
+        description: 'Bun latest stable release',
+      },
+    },
+    checklist: [
+      'TypeScript version from package.json (and whether a newer major line is stable)',
+      'Package manager version (.bun-version / bun.lock / packageManager field)',
+      'Node.js runtime version from .nvmrc or package.engines',
+      'Framework and build-tool majors in play (react, vite, esbuild, vitest)',
+      'Recommendations match the declared engines ranges of the project',
+    ],
+    verifyThreshold: 0.5,
+  },
+  dependency: {
+    role: 'dependency',
+    // The artifact under review varies per task, so there is no fixed registry
+    // endpoint — per the android doctrine above, only fixed machine-readable
+    // endpoints belong in liveQueries. Verification here is procedural.
+    liveQueries: {},
+    checklist: [
+      'Requested versions satisfy the declared package.engines ranges',
+      'Latest published minor/patch of each touched dependency (query the live registry for that specific package)',
+      'Lockfile stays consistent with the manifest after edits',
+      'Peer-dependency conflicts for the added or upgraded package',
+      'Known CVEs on the touched versions (npm audit / OSV)',
+    ],
+    verifyThreshold: 0.5,
+  },
+  backend: {
+    role: 'backend',
+    liveQueries: {
+      node: {
+        registry: 'https://registry.npmjs.org/node/latest',
+        key: 'version',
+        description: 'Node.js latest release',
+      },
+    },
+    checklist: [
+      'Runtime version from .nvmrc or package.engines (and whether it matches production)',
+      'Framework majors in play (fastify, hono, nestjs, express) against their current stable',
+      'Database migration tool state — pending migrations, schema drift',
+      'Queue/cache infrastructure client versions (redis, rabbitmq, kafka)',
+      'API contracts stay backward-compatible for in-flight consumers',
+    ],
+    verifyThreshold: 0.6,
+  },
 };

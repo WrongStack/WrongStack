@@ -1,10 +1,29 @@
 import {
   type DispatchLogEntry,
+  type DispatchOutcomeStatus,
   recordDispatch,
   recordDispatchOutcome,
 } from '@wrongstack/agent-catalog';
 import type { EventBus } from '@wrongstack/contracts/kernel';
-import type { Director } from '@wrongstack/coordination';
+
+/**
+ * The slice of the Director the recorder reads. Structural on purpose: the
+ * real Director satisfies it, and tests can supply a typed fake without a
+ * double assertion.
+ */
+export interface DispatchOutcomeDirectorPort {
+  usage: {
+    snapshot(): {
+      perSubagent: Record<
+        string,
+        { cost?: number | undefined; provider?: string | undefined; model?: string | undefined } | undefined
+      >;
+    };
+  };
+  resolvedModelFor(
+    subagentId: string,
+  ): { provider?: string | undefined; model?: string | undefined } | undefined;
+}
 
 /**
  * Workers remembered for outcome joining. A routed worker's tasks finish well
@@ -24,28 +43,54 @@ const MAX_TRACKED_WORKERS = 1_000;
  */
 export function createDispatchOutcomeRecorder(opts: {
   events: EventBus;
-  director: () => Director | undefined;
+  director: () => DispatchOutcomeDirectorPort | undefined;
   projectRoot: string;
 }): { onSpawnRouted(entry: DispatchLogEntry): void; dispose(): void } {
-  // subagentId → role and the spend already attributed to earlier tasks, so a
-  // reused worker's outcome carries its own task's cost, not the running sum.
-  const tracked = new Map<string, { role: string; costSeen: number }>();
+  // subagentId → role, the spend already attributed to earlier tasks (so a
+  // reused worker's outcome carries its own task's cost, not the running sum),
+  // and the last status graded per task. One task can reach this listener more
+  // than once: the runner emits on its own completion and the host lifecycle
+  // bridge emits again from the Director's `task.completed`; a terminate can
+  // fire both within milliseconds. Identical repeats are dropped (one stopped
+  // task once wrote three outcome lines). A DIFFERENT status for the same task
+  // is a correction, not a repeat: the runner emits `success` before its
+  // empty-response / unrecovered-tool guards run, and the Director finalizes
+  // the same task `failed` afterwards — the correction must reach the log, and
+  // `summarizeDispatchLog` keeps the last line per (subagentId, taskId).
+  const tracked = new Map<
+    string,
+    {
+      role: string;
+      costSeen: number;
+      gradedTasks: Map<string, { status: DispatchOutcomeStatus; costBefore: number }>;
+    }
+  >();
 
   const off = opts.events.on('subagent.task_completed', (e) => {
     const worker = tracked.get(e.subagentId);
     if (!worker) return;
+    const taskId = typeof e.taskId === 'string' && e.taskId.length > 0 ? e.taskId : undefined;
+    const priorGrade = taskId !== undefined ? worker.gradedTasks.get(taskId) : undefined;
+    if (priorGrade && priorGrade.status === e.status) return;
     const director = opts.director();
     const usage = director?.usage.snapshot().perSubagent[e.subagentId];
     const resolved = director?.resolvedModelFor(e.subagentId);
     const cost = usage?.cost;
     const finiteCost = typeof cost === 'number' && Number.isFinite(cost) ? cost : undefined;
-    const taskCost =
-      finiteCost !== undefined ? Math.max(0, finiteCost - worker.costSeen) : undefined;
+    // A correction re-attributes from the task's START spend, not from the
+    // superseded emit — otherwise the finalized line carries zero cost and the
+    // task's spend vanishes from the summary.
+    const baseCost = priorGrade ? priorGrade.costBefore : worker.costSeen;
+    const taskCost = finiteCost !== undefined ? Math.max(0, finiteCost - baseCost) : undefined;
     if (finiteCost !== undefined) worker.costSeen = finiteCost;
+    if (taskId !== undefined) {
+      worker.gradedTasks.set(taskId, { status: e.status, costBefore: baseCost });
+    }
     recordDispatchOutcome(
       {
         at: new Date().toISOString(),
         subagentId: e.subagentId,
+        ...(taskId !== undefined ? { taskId } : {}),
         role: worker.role,
         status: e.status,
         durationMs: e.durationMs,
@@ -61,7 +106,7 @@ export function createDispatchOutcomeRecorder(opts: {
     onSpawnRouted(entry) {
       recordDispatch(entry, opts.projectRoot);
       if (!entry.subagentId) return;
-      tracked.set(entry.subagentId, { role: entry.role, costSeen: 0 });
+      tracked.set(entry.subagentId, { role: entry.role, costSeen: 0, gradedTasks: new Map() });
       if (tracked.size > MAX_TRACKED_WORKERS) {
         const oldest = tracked.keys().next().value;
         if (oldest !== undefined) tracked.delete(oldest);

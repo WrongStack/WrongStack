@@ -54,6 +54,25 @@ describe('AgentRosterWSHandler Extended Coverage', () => {
     expect((customRes.payload as { role: string }).role).toBe('executor');
   });
 
+  it('routes project-tagged capture output into the shared buffer', async () => {
+    const res = await handler.handleMessage(ws, 'agent-roster.capture', {
+      role: 'verifier',
+      output:
+        '## LEARNED [project]\nAlways quote PowerShell file paths containing spaces in project scripts.',
+    });
+    const payload = res.payload as { captured: number; sharedCaptured?: number };
+    expect(payload.sharedCaptured).toBe(1);
+    expect(payload.captured).toBe(0);
+    const shared = fs.readFileSync(
+      path.join(projectRoot, '.wrongstack', 'agents', 'project-shared', 'learned.md'),
+      'utf8',
+    );
+    expect(shared).toContain('PowerShell');
+    expect(
+      fs.existsSync(path.join(projectRoot, '.wrongstack', 'agents', 'verifier', 'learned.md')),
+    ).toBe(false);
+  });
+
   it('handles agent-roster.create with validations', async () => {
     // Missing required fields
     const res1 = await handler.handleMessage(ws, 'agent-roster.create', {

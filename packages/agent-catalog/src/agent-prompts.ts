@@ -5,7 +5,7 @@ import {
   buildProjectContextualizedPrompt,
   listProjectSkillAugmentations,
 } from './project-agent-identity.js';
-import { assertProjectAgentRole } from './project-agent-paths.js';
+import { assertProjectAgentRole, SHARED_LEARNED_ROLE } from './project-agent-paths.js';
 
 /**
  * Cache of resolved prompt text, keyed by
@@ -242,6 +242,16 @@ function agentOverlayFingerprint(id: string, projectRoot: string): string {
     } catch {
       // File absent — contributes nothing to the overlay.
     }
+  }
+  // The shared project-wide buffer is injected into EVERY role, so a
+  // project-wide capture must invalidate every role's cached prompt too.
+  try {
+    const shared = statSync(
+      path.join(projectRoot, '.wrongstack', 'agents', SHARED_LEARNED_ROLE, 'learned.md'),
+    );
+    fp += `shared-learned:${shared.mtimeMs}:${shared.size};`;
+  } catch {
+    // Absent shared buffer — contributes nothing to the fingerprint.
   }
   const skills = listProjectSkillAugmentations(id, projectRoot);
   if (skills.length > 0) {

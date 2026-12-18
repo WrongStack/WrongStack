@@ -28,6 +28,19 @@ export function agentsDir(projectRoot?: string): string {
   return path.join(root, '.wrongstack', 'agents');
 }
 
+/**
+ * Reserved pseudo-role holding the project-wide learning buffer (cross-role
+ * knowledge transfer). It is a real directory under `.wrongstack/agents/` so
+ * the entire per-role learning pipeline — structured entries, de-duplication,
+ * quality gates, hard-limit budget, outcome scoring, quarantine — works on it
+ * unchanged, but `listProjectAgentRoles` excludes it, so it never appears in
+ * the roster, the leader menu, dispatch, or conflict detection.
+ */
+export const SHARED_LEARNED_ROLE = 'project-shared';
+
+/** `## LEARNED [project]` heading tag: route the directive to the shared buffer. */
+export const LEARNED_PROJECT_TAG = /\[\s*project\s*\]/i;
+
 export function roleDir(role: string, projectRoot?: string): string {
   return path.join(agentsDir(projectRoot), assertProjectAgentRole(role));
 }

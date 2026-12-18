@@ -60,6 +60,7 @@ export * from './project-agent-paths.js';
 export * from './project-agent-profile.js';
 export * from './project-agent-quarantine.js';
 export * from './project-agent-roster.js';
+export * from './project-shared-learning.js';
 export * from './project-agent-skill-layer.js';
 export * from './role-skills.js';
 export * from './types.js';

@@ -22,6 +22,7 @@ import { parseStructuredLearnedEntries } from '@wrongstack/agent-catalog';
 import type { Provider } from '@wrongstack/contracts/types';
 import {
   captureLearnedFromAgentOutputDetailed,
+  captureSharedLearnedFromOutput,
   clearProjectAgentConsolidated,
   clearProjectSkillAugmentation,
   createProjectAgent,
@@ -431,13 +432,15 @@ export class AgentRosterWSHandler {
         // Coerce optional content to a string so the fallback never interpolates
         // the literal token "undefined" into a LEARNED block.
         const fallback = `## LEARNED\n${String(p.content ?? '')}`;
-        const result = captureLearnedFromAgentOutputDetailed(
-          output || fallback,
-          role,
-          projectRoot,
-          true,
-        );
-        return { type, payload: result };
+        const text = output || fallback;
+        const result = captureLearnedFromAgentOutputDetailed(text, role, projectRoot, true);
+        // `## LEARNED [project]` blocks belong to the shared cross-role buffer,
+        // not this role's — route them or they are dropped on the manual path.
+        const sharedCaptured = captureSharedLearnedFromOutput(text, projectRoot);
+        return {
+          type,
+          payload: { ...result, ...(sharedCaptured > 0 ? { sharedCaptured } : {}) },
+        };
       }
 
       // ── Detect conflicts ───────────────────────────────────────────────

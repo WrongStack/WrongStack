@@ -1,5 +1,6 @@
 import type { SubagentConfig } from '@wrongstack/contracts/types/multi-agent';
 import type { Tool } from '@wrongstack/contracts/types/tool';
+import { createCreateSpecialistTool } from '../create-specialist-tool.js';
 import { createDefineSubagentTool } from '../define-subagent-tool.js';
 import {
   makeAskResultTool,
@@ -56,5 +57,6 @@ export function buildDirectorToolset(
     makeFleetEmitTool(director),
     makeWorkCompleteTool(director),
     createDefineSubagentTool({ roster }),
+    createCreateSpecialistTool({ roster }),
   ];
 }

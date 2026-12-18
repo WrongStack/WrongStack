@@ -272,6 +272,61 @@ describe('dispatch outcomes', () => {
     expect(line.subagentId).toBe('w9');
   });
 
+  it('keeps the final verdict when one task reports a corrected status', () => {
+    const root = newRoot();
+    recordDispatch(entry({ role: 'test', method: 'heuristic', subagentId: 'w1' }), root);
+    recordDispatchOutcome(
+      {
+        at: '2026-10-20T10:00:00.000Z',
+        subagentId: 'w1',
+        taskId: 't1',
+        status: 'success',
+        costUsd: 0.2,
+      },
+      root,
+    );
+    recordDispatchOutcome(
+      {
+        at: '2026-10-20T10:02:00.000Z',
+        subagentId: 'w1',
+        taskId: 't1',
+        status: 'failed',
+        costUsd: 0.5,
+      },
+      root,
+    );
+
+    const summary = summarizeDispatchLog(root);
+    // One task, one verdict: the finalized failure supersedes the early success.
+    expect(summary.totals.outcomes).toBe(1);
+    const test = summary.roles.find((row) => row.role === 'test');
+    expect(test?.outcomes).toEqual({ success: 0, failed: 1, timeout: 0, stopped: 0 });
+    expect(test?.costUsd).toBe(0.5);
+    expect(summary.totals.outcomesByMethod.heuristic).toEqual({
+      success: 0,
+      failed: 1,
+      timeout: 0,
+      stopped: 0,
+    });
+  });
+
+  it('records the outcome taskId so two tasks of one worker stay distinguishable', () => {
+    const root = newRoot();
+    recordDispatchOutcome(
+      { at: '2026-10-20T10:00:00.000Z', subagentId: 'w1', taskId: 't-9', status: 'success' },
+      root,
+    );
+    recordDispatchOutcome(
+      { at: '2026-10-20T10:01:00.000Z', subagentId: 'w1', status: 'failed' },
+      root,
+    );
+    const lines = readFileSync(dispatchLogPath(root), 'utf8').trim().split('\n');
+    expect(JSON.parse(lines[0] as string).taskId).toBe('t-9');
+    // An outcome without a taskId keeps the legacy shape rather than writing
+    // an empty string that would read as a real task id.
+    expect(JSON.parse(lines[1] as string)).not.toHaveProperty('taskId');
+  });
+
   it('ignores prototype keys in source/method and counts model="toString" numerically (F760)', () => {
     const root = newRoot();
     recordDispatch(

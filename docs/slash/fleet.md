@@ -12,6 +12,7 @@
 | `/fleet status` | Pending + completed task table **and** read-only budget block (concurrency + lifetime spawns) |
 | `/fleet list` | List the agent roster grouped by phase (role → capability) |
 | `/fleet dispatch <task>` | Route a task to the best agent (heuristic + LLM) and spawn it |
+| `/fleet routing` | Spawn-routing report: sources/methods, delivery by method, runner-up-only roles, ad-hoc promotion candidates (`--all` shows every spawned role) |
 | `/fleet usage` | Per-subagent iterations, tool calls, duration, cost rollup |
 | `/fleet kill` | Terminate all running subagents |
 | `/fleet terminate <id>` | Terminate a specific running subagent |
@@ -42,9 +43,10 @@
 
 ## Agent roster
 
-The built-in roster contains 50 catalog agents across 9 phases (Discovery →
-Meta), plus the operational `shadow-agent` role. Five optional ACP runtimes
-extend the addressable set from 51 to 56. The phase catalog is defined in
+The built-in roster contains 79 catalog roles across 9 phases (Discovery →
+Meta), plus the operational `generic`, `shadow-agent`, `explore-companion`,
+and `chaos-monkey` roles (83 total). Five optional ACP runtimes extend the
+addressable set to 88. The phase catalog is defined in
 `packages/agent-catalog/src/`.
 Each agent has a scoped tool allowlist and budget tier. Spawn any of them by
 role: `/fleet spawn debugger`, `/fleet spawn e2e 2`, or let the dispatcher pick
@@ -56,7 +58,11 @@ too. Run `/fleet list` to see every role and its one-line capability.
 `/fleet dispatch <task>` scores the task against each agent's capability
 keywords (deterministic, instant). When the heuristic is ambiguous it falls
 back to an LLM classifier (`onDispatchClassify`, wired to the session provider).
-The chosen agent is spawned automatically when a fleet is active.
+The chosen agent is spawned automatically when a fleet is active. Candidate
+roles are also annotated with their graded task history from the dispatch log
+(`recent tasks: …`), and `/fleet routing` reports roles that keep finishing
+runner-up without being chosen plus ad-hoc session names worth promoting with
+the confirm-gated `create_specialist` tool.
 
 ## Live status line
 

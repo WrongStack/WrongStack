@@ -18,6 +18,7 @@ import {
   isProjectAgentRoleName,
   readRoleFileForUpdate,
   roleDir,
+  SHARED_LEARNED_ROLE,
   writeTextAtomically,
 } from './project-agent-paths.js';
 
@@ -194,6 +195,10 @@ export function listProjectAgentRoles(projectRoot?: string): string[] {
   const dir = agentsDir(projectRoot);
   try {
     return readdirSync(dir).filter((name: string) => {
+      // The shared project-wide learning buffer is a pseudo-role, not a role:
+      // exclude it so it can never become roster-reachable or appear in the
+      // leader menu, dispatch, or conflict detection.
+      if (name === SHARED_LEARNED_ROLE) return false;
       if (!isProjectAgentRoleName(name)) return false;
       const sub = path.join(dir, name);
       try {

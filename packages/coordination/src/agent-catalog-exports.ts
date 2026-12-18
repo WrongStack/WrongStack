@@ -24,6 +24,7 @@ export {
   canCaptureNewLearned,
   captureLearnedFromAgentOutput,
   captureLearnedFromAgentOutputDetailed,
+  captureSharedLearnedFromOutput,
   clearProjectAgentConsolidated,
   clearProjectSkillAugmentation,
   consolidatedDocumentPath,

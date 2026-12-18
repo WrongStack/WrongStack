@@ -95,6 +95,13 @@ export type DispatchOutcomeStatus = 'success' | 'failed' | 'timeout' | 'stopped'
 export interface DispatchOutcomeEntry {
   at: string;
   subagentId: string;
+  /**
+   * The finished task. Recorded so a reader can tell two tasks of one reused
+   * worker apart from one task emitted twice — the recorder deduplicates on
+   * (subagentId, taskId), and lines written before this field existed cannot
+   * be distinguished at read time.
+   */
+  taskId?: string | undefined;
   /** Role as the host knew it; the joined spawn line wins when present. */
   role?: string | undefined;
   status: DispatchOutcomeStatus;
@@ -180,6 +187,7 @@ export function recordDispatchOutcome(entry: DispatchOutcomeEntry, projectRoot?:
       kind: 'outcome',
       at: entry.at,
       subagentId: entry.subagentId,
+      ...(entry.taskId ? { taskId: entry.taskId } : {}),
       ...(entry.role ? { role: entry.role } : {}),
       status: entry.status,
       ...(typeof entry.durationMs === 'number' && Number.isFinite(entry.durationMs)
@@ -431,10 +439,31 @@ export function summarizeDispatchLog(projectRoot?: string): DispatchSummary {
     }
   }
 
+  // One task can carry several outcome lines: the runner reports completion
+  // before its final guards run, and the host bridge reports the Director's
+  // finalized status afterwards. The LAST line for a (subagentId, taskId) pair
+  // is the authoritative verdict; earlier lines are superseded, not extra
+  // tasks. Lines without a taskId (written before the field existed) cannot be
+  // distinguished and all count.
+  const finalOutcomes: DispatchOutcomeEntry[] = [];
+  const indexByTask = new Map<string, number>();
+  for (const outcome of outcomes) {
+    if (typeof outcome.taskId === 'string' && outcome.taskId.length > 0) {
+      const key = `${outcome.subagentId}\u0000${outcome.taskId}`;
+      const prior = indexByTask.get(key);
+      if (prior !== undefined) {
+        finalOutcomes[prior] = outcome;
+        continue;
+      }
+      indexByTask.set(key, finalOutcomes.length);
+    }
+    finalOutcomes.push(outcome);
+  }
+
   // Outcomes join after every spawn line is read: a worker's spawn line always
   // precedes its outcomes, but a rotation can cut the spawn and keep the
   // outcome — that one still counts for its role, just not by source.
-  for (const outcome of outcomes) {
+  for (const outcome of finalOutcomes) {
     const spawn = spawnsById.get(outcome.subagentId);
     const role =
       spawn?.role ??

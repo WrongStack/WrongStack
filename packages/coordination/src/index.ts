@@ -115,6 +115,12 @@ export {
   type ForeignFile,
 } from './commit-safety.js';
 export {
+  type CreateCreateSpecialistToolOptions,
+  createCreateSpecialistTool,
+  type CreateSpecialistInput,
+  type CreateSpecialistOutput,
+} from './create-specialist-tool.js';
+export {
   type CreateDefineSubagentToolOptions,
   createDefineSubagentTool,
   type DefineSubagentInput,

@@ -302,6 +302,9 @@
     "packages/agent-catalog/src/project-agent-skill-layer.ts": [
       "projectSkillAffinityPath"
     ],
+    "packages/agent-catalog/src/project-shared-learning.ts": [
+      "loadSharedLearned"
+    ],
     "packages/agent-catalog/src/role-skills.ts": [
       "BUNDLED_AGENT_SKILLS"
     ],

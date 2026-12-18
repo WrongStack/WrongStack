@@ -32,7 +32,7 @@ import { BUILT_IN_KNOWLEDGE_MANIFESTS } from './project-agent-knowledge-manifest
 import { splitLearnedEntries } from './project-agent-learning-entries.js';
 import { loadProjectAgentLearningPolicy } from './project-agent-learning-policy.js';
 import { parseStructuredLearnedEntriesFromContent } from './project-agent-learning-structured.js';
-import { roleDir } from './project-agent-paths.js';
+import { SHARED_LEARNED_ROLE, roleDir } from './project-agent-paths.js';
 import { listProjectSkillAugmentations } from './project-agent-skill-layer.js';
 
 export {
@@ -260,6 +260,65 @@ function normalizeKnowledgeManifest(
  *   4. Learned wisdom (learned.md)
  *   5. Live-knowledge checklist
  */
+/**
+ * Pick the document to inject for one learning buffer (a role's or the shared
+ * project-wide buffer): the consolidated document when it is fresh, the
+ * consolidated document plus a fresh delta when new captures landed since the
+ * last optimization pass, and the raw capture buffer otherwise. Shared by the
+ * role appendix and the project-wide layer so both follow one freshness rule.
+ */
+function selectLearnedInjection(
+  targetRole: string,
+  projectRoot: string | undefined,
+): {
+  content: string;
+  sourceFile: 'learned.md' | 'consolidated.md';
+  consolidated: boolean;
+} {
+  // Bounded at read as well as at write: documents written before the cap
+  // existed would otherwise keep costing their full size on every spawn
+  // until the role's next optimization pass happens to run.
+  const consolidated = boundConsolidatedDocument(
+    loadProjectAgentConsolidated(targetRole, projectRoot),
+  );
+  const rawLearned = loadProjectAgentLearned(targetRole, projectRoot);
+  if (!consolidated) {
+    return { content: rawLearned, sourceFile: 'learned.md', consolidated: false };
+  }
+  const meta = loadConsolidationMetadata(targetRole, projectRoot);
+  const rawEntries = parseStructuredLearnedEntriesFromContent(
+    rawLearned,
+    splitLearnedEntries(rawLearned),
+  );
+  const rawBytes = Buffer.byteLength(rawLearned, 'utf8');
+  const freshEntries =
+    meta === undefined
+      ? []
+      : // `>=` not `>`: the raw buffer is reset at consolidation time, so
+        // every entry left in it was captured afterwards in write order —
+        // but on millisecond-resolution clocks (Linux) the ISO stamps can
+        // tie, and a strict `>` would misread a genuinely fresh capture as
+        // already consolidated.
+        rawEntries.filter((entry) => entry.capturedAt >= meta.consolidatedAt);
+  const stale =
+    meta === undefined ||
+    freshEntries.length > 0 ||
+    rawEntries.length > meta.sourceEntryCount ||
+    rawBytes > meta.sourceBytes;
+  if (!stale) {
+    return { content: consolidated, sourceFile: 'consolidated.md', consolidated: true };
+  }
+  if (freshEntries.length > 0) {
+    const delta = freshEntries.map((entry) => `- **${entry.what}**`).join('\n');
+    return {
+      content: `${consolidated}\n\n---\n\n## Recently captured (pending next optimization)\n\n${delta}`,
+      sourceFile: 'consolidated.md',
+      consolidated: true,
+    };
+  }
+  return { content: rawLearned, sourceFile: 'learned.md', consolidated: false };
+}
+
 export function buildProjectContextualizedPrompt(
   basePrompt: string,
   role: string,
@@ -298,49 +357,12 @@ export function buildProjectContextualizedPrompt(
   // Which repo file the body came from, for the WS-SEC-02 provenance label.
   let learnedSourceFile = 'learned.md';
   if (learningPolicy.enabled) {
-    // Bounded at read as well as at write: documents written before the cap
-    // existed would otherwise keep costing their full size on every spawn
-    // until the role's next optimization pass happens to run.
-    const consolidated = boundConsolidatedDocument(loadProjectAgentConsolidated(role, projectRoot));
-    const rawLearned = loadProjectAgentLearned(role, projectRoot);
-    if (consolidated) {
-      const meta = loadConsolidationMetadata(role, projectRoot);
-      const rawEntries = parseStructuredLearnedEntriesFromContent(
-        rawLearned,
-        splitLearnedEntries(rawLearned),
-      );
-      const rawBytes = Buffer.byteLength(rawLearned, 'utf8');
-      const freshEntries =
-        meta === undefined
-          ? []
-          : // `>=` not `>`: the raw buffer is reset at consolidation time, so
-            // every entry left in it was captured afterwards in write order —
-            // but on millisecond-resolution clocks (Linux) the ISO stamps can
-            // tie, and a strict `>` would misread a genuinely fresh capture as
-            // already consolidated.
-            rawEntries.filter((entry) => entry.capturedAt >= meta.consolidatedAt);
-      const stale =
-        meta === undefined ||
-        freshEntries.length > 0 ||
-        rawEntries.length > meta.sourceEntryCount ||
-        rawBytes > meta.sourceBytes;
-      if (!stale) {
-        learnedContent = consolidated;
-        learnedLabel = 'Consolidated knowledge for this project';
-        learnedSourceFile = 'consolidated.md';
-      } else if (freshEntries.length > 0) {
-        const delta = freshEntries.map((entry) => `- **${entry.what}**`).join('\n');
-        learnedContent = `${consolidated}\n\n---\n\n## Recently captured (pending next optimization)\n\n${delta}`;
-        learnedLabel = 'Consolidated knowledge for this project';
-        learnedSourceFile = 'consolidated.md';
-      } else {
-        learnedContent = rawLearned;
-        learnedLabel = 'Learned instructions for this project (structured: what / why / how)';
-      }
-    } else {
-      learnedContent = rawLearned;
-      learnedLabel = 'Learned instructions for this project (structured: what / why / how)';
-    }
+    const selected = selectLearnedInjection(role, projectRoot);
+    learnedContent = selected.content;
+    learnedSourceFile = selected.sourceFile;
+    learnedLabel = selected.consolidated
+      ? 'Consolidated knowledge for this project'
+      : 'Learned instructions for this project (structured: what / why / how)';
   }
   if (learnedContent) {
     const meaningful = learnedContent.replace(/<!--[\s\S]*?-->/g, '').trim();
@@ -353,6 +375,31 @@ export function buildProjectContextualizedPrompt(
         note: 'It was captured by earlier runs in this repository.',
       });
       if (fenced) parts.push(`\n\n# ${learnedLabel}\n\n${fenced}`);
+    }
+  }
+
+  // Cross-role knowledge transfer: repository-wide conventions captured by ANY
+  // role (`## LEARNED [project]`) land in the shared buffer and are injected
+  // into every roster role whose learning policy is enabled — the policy
+  // opt-out means "no learned content in this role's prompt", shared included.
+  // Same freshness rules as the role appendix: after an optimization pass the
+  // shared buffer injects its consolidated document (plus any fresh delta).
+  const sharedSelection = learningPolicy.enabled
+    ? selectLearnedInjection(SHARED_LEARNED_ROLE, projectRoot)
+    : undefined;
+  const sharedLearned = sharedSelection?.content ?? '';
+  if (sharedLearned) {
+    const meaningful = sharedLearned.replace(/<!--[\s\S]*?-->/g, '').trim();
+    if (meaningful.length > 0) {
+      // Same boundary as the role appendix above: the shared buffer lives in
+      // the repository, so a clone can author it. Fence it the same way
+      // (WS-SEC-02) rather than injecting raw.
+      const fenced = formatProjectSuppliedBlock({
+        source: `.wrongstack/agents/${SHARED_LEARNED_ROLE}/${sharedSelection?.sourceFile ?? 'learned.md'}`,
+        body: sharedLearned,
+        note: 'Captured across roles by earlier runs in this repository.',
+      });
+      if (fenced) parts.push(`\n\n# Project-wide conventions (all roles)\n\n${fenced}`);
     }
   }
 
@@ -380,6 +427,7 @@ export function buildProjectContextualizedPrompt(
         `- **Front-load concrete anchors** — commands in backticks, package names like \`@wrongstack/core\`, file paths like \`packages/core/src/.../foo.ts\`. The structured-list renderer extracts these as the "how" for the entry.\n\n` +
         `**Your directives are scored against real outcomes.** After every task the runtime checks which stored directives were actually exercised — it matches their anchors against the report — and folds that task's success or failure into each one's record. A directive that keeps correlating with success outlives newer arrivals and survives rewording; one that has been exercised repeatedly and kept correlating with failure is retired and stops being injected. Anchors are what make a directive *measurable*, not just runnable, so an anchorless directive can never earn a record. Only emit a \`## LEARNED\` block when you discovered a genuine, verified cross-session principle; skip it on routine tasks, never emit rules that force repo-wide sweeps on narrow tasks or weaken type/verification safety, and never append raw JSON or verdict blocks after \`## LEARNED\`.\n\n` +
         `**Tag the skill you are developing.** When a directive refines one of your skills, mark it: \`## LEARNED [skill: testing]\`. Tagged directives are distilled into that skill's project addendum, so the lesson arrives as part of the skill itself on every future run instead of as a loose fact. Untagged directives are routed automatically when the wording makes the target obvious, and stay role-level otherwise.\n\n` +
+        `**Or tag it project-wide.** When a directive is a repository-wide convention every role should follow — naming, verification policy, toolchain rules — mark it \`## LEARNED [project]\`. It is stored in the project's shared buffer and injected into every roster role's prompt (yours included). Keep role-specific lessons untagged or skill-tagged.\n\n` +
         `**Bad** (session log — rejected at capture time):\n\n` +
         `\`\`\`\n## LEARNED\nWhen I worked on the telegram plugin today, commit 9c7682b84 had a race condition in poll-lock at line 42 because writeFileSync wasn't using the 'wx' flag.\n\`\`\`\n\n` +
         `**Good** (directive — persists, then merges into the structured list):\n\n` +

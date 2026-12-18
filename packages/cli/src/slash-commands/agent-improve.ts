@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { SlashCommand } from '@wrongstack/contracts/types';
 import {
   captureLearnedFromAgentOutputDetailed,
+  captureSharedLearnedFromOutput,
   getProjectAgentLearnStats,
   listProjectSkillAugmentations,
   loadConsolidationMetadata,
@@ -204,11 +205,26 @@ export function buildAgentImproveCommand(opts: SlashCommandContext): SlashComman
             projectRoot,
             true,
           );
+          // `## LEARNED [project]` blocks are routed to the shared cross-role
+          // buffer instead of this role's — every capture surface must run the
+          // shared pass too, or tagged directives vanish from the manual path.
+          const sharedCaptured = captureSharedLearnedFromOutput(recentOutput, projectRoot);
+          const messages: string[] = [];
           if (result.captured > 0) {
             const routed = result.skills?.length
               ? ` Routed to skill(s): ${result.skills.join(', ')}.`
               : '';
-            const msg = `Captured ${result.captured} learned item(s) for role "${role}".${routed} Use /agent-improve ${role} to see them.`;
+            messages.push(
+              `Captured ${result.captured} learned item(s) for role "${role}".${routed} Use /agent-improve ${role} to see them.`,
+            );
+          }
+          if (sharedCaptured > 0) {
+            messages.push(
+              `Captured ${sharedCaptured} project-wide directive(s) for all roles.`,
+            );
+          }
+          if (messages.length > 0) {
+            const msg = messages.join(' ');
             opts.renderer.write(msg);
             return { message: msg };
           }

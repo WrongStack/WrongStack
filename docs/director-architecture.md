@@ -36,7 +36,7 @@
 | `makeDirectorSessionFactory` | `packages/coordination/src/director-session.ts` | Produces per-subagent JSONL session writers under `<runDir>/<subagentId>.jsonl`. |
 | `createDelegateTool` | `packages/coordination/src/delegate-tool.ts` | One-call spawn+assign for a self-contained task. Background by default: returns a `delegationId`, a `DelegationTracker` follows the worker to settlement, and the result is delivered to the owning leader as a `[DELEGATION RESULT]` block (`leader-delivery-hub.ts`). `wait: true` keeps the blocking spawn+assign+await call. |
 
-### Director tools (14 total)
+### Director tools (17 total)
 
 `Director.tools()` currently returns these tool definitions:
 
@@ -50,12 +50,15 @@
 | `ask_result` | Retrieve the result of an earlier bridge request. |
 | `roll_up` | Aggregate completed task results into markdown or JSON. |
 | `quality_gate` | Run verifier/reviewer agents and optionally request repair work. |
+| `mutation_test` | Chaos-monkey mutation testing over target files: run the tests per mutant, report survivors, optionally loop a repair subagent. |
 | `terminate_subagent` | Abort one subagent. |
 | `terminate_all` | Abort all running subagents. |
 | `fleet` | Query status, usage, session, and health actions. |
 | `collab_debug` | Run the collaborative debug workflow. |
 | `fleet_emit` | Emit a fleet coordination event. |
 | `work_complete` | Record completion of delegated work. |
+| `define_subagent` | Define an ad-hoc, session-scoped subagent type in the active roster (not persisted). |
+| `create_specialist` | Create a durable project specialist under `.wrongstack/agents/` (confirm-gated; refuses built-in role ids); dispatchable by description and inherits per-role learning. |
 
 ### Pre-built fleet roster
 
@@ -105,6 +108,20 @@ each is now closed:
 The roster block in the leader prompt is introduced as a routing instruction
 rather than a bare list — a menu of 83 look-alike lines gets skimmed, and the
 leader falls back to the four ids it can recall.
+
+Closing the loop on routing quality: the dispatch log records `taskId` on
+outcomes, drops identical repeats and keeps status corrections (the runner
+emits `success` before its empty-response guard and the Director finalizes the
+same task `failed`), and `summarizeDispatchLog` keeps the last verdict per
+(subagentId, taskId). `HostLearningScheduler.classifyDispatch` feeds each
+candidate's graded history into the classifier prompt (`withDispatchOutcomes` →
+`recent tasks: …` lines; zero-evidence roles get none), and `/fleet routing`
+reports roles that finish runner-up without ever being chosen plus ad-hoc
+session names worth promoting via the confirm-gated `create_specialist` tool.
+Cross-role lessons live in the shared `project-shared` buffer: a
+`## LEARNED [project]` directive routes there, is injected into every role whose
+learning policy is enabled (consolidated-first, same freshness rule as role
+buffers), and is excluded from the roster.
 
 ### Role toolsets
 

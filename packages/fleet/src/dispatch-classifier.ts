@@ -14,6 +14,7 @@
  * heuristic is ambiguous, so this runs on a minority of dispatches.
  */
 
+import type { DispatchOutcomeCounts, DispatchRoleSummary } from '@wrongstack/agent-catalog';
 import type { Config } from '@wrongstack/contracts/types';
 import type { DispatchClassifier } from '@wrongstack/coordination';
 import { makeLLMClassifier, makeTypeSafeDispatchClassifier } from '@wrongstack/coordination';
@@ -130,4 +131,24 @@ export function makeDispatchClassifier(deps: {
     warnFeatureUnusable(deps.logger, 'fleet.dispatch.typesafeClassifier', account.reason);
   }
   return makeProviderClassifier(deps.provider, deps.model);
+}
+
+/**
+ * Attach graded task history to dispatch candidates so the classifier sees
+ * which specialists actually deliver. Pure and provider-free: the host reads
+ * the dispatch log, this merges it onto the candidate list. Roles with no
+ * graded tasks keep their exact shape — a new specialist must not carry a
+ * "0 success" line that reads as a failure record.
+ */
+export function withDispatchOutcomes<T extends { role: string }>(
+  candidates: readonly T[],
+  roles: readonly DispatchRoleSummary[],
+): (T & { outcomes?: DispatchOutcomeCounts })[] {
+  const byRole = new Map(roles.map((row) => [row.role, row.outcomes]));
+  return candidates.map((candidate) => {
+    const outcomes = byRole.get(candidate.role);
+    if (!outcomes) return candidate;
+    const total = outcomes.success + outcomes.failed + outcomes.timeout + outcomes.stopped;
+    return total > 0 ? { ...candidate, outcomes } : candidate;
+  });
 }

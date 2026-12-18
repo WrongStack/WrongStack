@@ -1,7 +1,9 @@
 import {
   captureLearnedFromAgentOutputDetailed,
+  captureSharedLearnedFromOutput,
   recordDirectiveOutcomes,
   recordSkillOutcome,
+  SHARED_LEARNED_ROLE,
 } from '@wrongstack/agent-catalog';
 import { TOKENS } from '@wrongstack/contracts/kernel';
 import type { TaskResult } from '@wrongstack/contracts/types';
@@ -80,6 +82,30 @@ export function captureCompletedTaskLearningForHost(
         `directive outcome update failed for role "${subject.role}": ${describe(error)}`,
       );
     }
+
+    // Project-wide directives are exercised by EVERY role's task, so the
+    // shared buffer gets the same outcome fold-in the role buffers get —
+    // before the same output is captured, with the same attribution text.
+    try {
+      const sharedOutcome = recordDirectiveOutcomes(
+        SHARED_LEARNED_ROLE,
+        attributionText(finalText, result),
+        succeeded,
+        deps.projectRoot,
+      );
+      if (sharedOutcome.attributed > 0) {
+        logger?.debug?.(
+          `shared directive outcomes: ${sharedOutcome.attributed} applied (project-wide) (${succeeded ? 'success' : 'failure'})`,
+        );
+      }
+      for (const retired of sharedOutcome.quarantined) {
+        logger?.info?.(
+          `retired a project-wide directive after repeated failures: ${retired.slice(0, 120)}`,
+        );
+      }
+    } catch (error) {
+      logger?.debug?.(`shared directive outcome update failed: ${describe(error)}`);
+    }
   }
 
   try {
@@ -102,6 +128,24 @@ export function captureCompletedTaskLearningForHost(
     }
   } catch (error) {
     logger?.warn(`agent learning capture failed for role "${subject.role}": ${describe(error)}`);
+  }
+
+  try {
+    const sharedCaptured = captureSharedLearnedFromOutput(finalText, deps.projectRoot);
+    if (sharedCaptured > 0) {
+      logger?.debug?.(
+        `project-wide learning captured ${sharedCaptured} item(s) from "${subject.role}"`,
+      );
+      // The shared buffer gets the same auto-optimize notification a role
+      // buffer gets, so consolidation follows a project-wide capture too.
+      try {
+        onCaptured?.(SHARED_LEARNED_ROLE);
+      } catch {
+        // The scheduler is best-effort; never let it fail a task completion.
+      }
+    }
+  } catch (error) {
+    logger?.debug?.(`project-wide capture failed: ${describe(error)}`);
   }
 }
 

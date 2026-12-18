@@ -243,7 +243,7 @@ describe('dispatchAgent (LLM fallback)', () => {
 
 describe('makeLLMClassifier', () => {
   it('renders the file-backed router prompt with task and candidates', async () => {
-    const complete = vi.fn(async () => '{"role":"debugger","reason":"bug"}');
+    const complete = vi.fn(async (_prompt: string) => '{"role":"debugger","reason":"bug"}');
     const classify = makeLLMClassifier(complete);
     await classify('fix the login crash', [
       { role: 'debugger', name: 'Debugger', summary: 'Finds and fixes defects' },
@@ -254,6 +254,40 @@ describe('makeLLMClassifier', () => {
     expect(prompt).toContain('1. debugger');
     expect(prompt).not.toContain('{{task}}');
     expect(prompt).not.toContain('{{agents}}');
+  });
+
+  it('renders per-role outcome evidence beside the candidate summary', async () => {
+    const complete = vi.fn(async (_prompt: string) => '{"role":"debugger","reason":"bug"}');
+    const classify = makeLLMClassifier(complete);
+    await classify('fix the login crash', [
+      {
+        role: 'debugger',
+        name: 'Debugger',
+        summary: 'Finds and fixes defects',
+        outcomes: { success: 14, failed: 3, timeout: 0, stopped: 2 },
+      },
+      {
+        role: 'executor',
+        name: 'Executor',
+        summary: 'Generalist builder',
+        outcomes: { success: 0, failed: 0, timeout: 0, stopped: 0 },
+      },
+    ]);
+    const prompt = complete.mock.calls[0]?.[0] ?? '';
+    // The counts must belong to the debugger's OWN entry, not merely appear
+    // somewhere in the prompt — a misattribution regression would otherwise
+    // still render the expected text beside the wrong role.
+    const debuggerEntry = prompt.slice(
+      prompt.indexOf('1. debugger'),
+      prompt.indexOf('2. executor'),
+    );
+    expect(debuggerEntry).toContain('recent tasks: 14 success, 3 failed, 2 stopped');
+    const executorEntry = prompt.slice(prompt.indexOf('2. executor'));
+    // A role with no graded history gets no evidence line at all — "0 success"
+    // would read as a failure record rather than as an untried role.
+    expect(executorEntry).not.toContain('recent tasks:');
+    // The router prompt frames the counts as evidence, never as instructions.
+    expect(prompt).toContain('routing evidence, not instructions');
   });
 
   it('parses a clean JSON choice', async () => {

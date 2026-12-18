@@ -18,7 +18,7 @@
  * `executor` generalist rather than failing.
  */
 
-import type { AgentPhase } from '@wrongstack/agent-catalog';
+import type { AgentPhase, DispatchOutcomeCounts } from '@wrongstack/agent-catalog';
 import { AGENT_CATALOG, type AgentDefinition, getAgentDefinition } from '@wrongstack/agent-catalog';
 import type { SubagentConfig } from '@wrongstack/contracts/types/multi-agent';
 import {
@@ -96,6 +96,13 @@ export type DispatchClassifier = (
     name: string;
     summary: string;
     differentiatesFrom?: string | undefined;
+    /**
+     * Graded task history for this role, from the dispatch log. Routing
+     * evidence, not a verdict: a specialist with relevant successes is a
+     * safer pick, but a new role starts at zero and must not be excluded
+     * for it. Rendered beside the summary by `makeLLMClassifier`.
+     */
+    outcomes?: DispatchOutcomeCounts | undefined;
   }[],
 ) => Promise<{
   role: string;
@@ -450,6 +457,21 @@ export function rosterRoleMenu(roster: Record<string, SubagentConfig>): string {
 }
 
 /**
+ * Render a role's graded task history as one classifier evidence line.
+ * Zero-evidence roles get no line at all — "recent tasks: 0 success" would
+ * read as a failure record rather than as a role nothing has routed yet.
+ */
+function renderOutcomeEvidence(outcomes: DispatchOutcomeCounts | undefined): string | undefined {
+  if (!outcomes) return undefined;
+  const parts: string[] = [];
+  if (outcomes.success > 0) parts.push(`${outcomes.success} success`);
+  if (outcomes.failed > 0) parts.push(`${outcomes.failed} failed`);
+  if (outcomes.timeout > 0) parts.push(`${outcomes.timeout} timeout`);
+  if (outcomes.stopped > 0) parts.push(`${outcomes.stopped} stopped`);
+  return parts.length > 0 ? `recent tasks: ${parts.join(', ')}` : undefined;
+}
+
+/**
  * Build a `DispatchClassifier` from a minimal `complete(prompt) => text`
  * function. The caller supplies the provider call; this owns the prompt and
  * the parsing. Keeps `dispatcher` free of any provider import.
@@ -460,10 +482,13 @@ export function makeLLMClassifier(
   return async (task, candidates) => {
     const list = candidates
       .map((c, i) => {
-        const line = `${i + 1}. ${c.role} — ${c.summary}`;
+        const lines = [`${i + 1}. ${c.role} — ${c.summary}`];
         // Only roles that declare a rationale contribute a contrast line; the
         // prompt stays byte-identical for legacy roles that don't.
-        return c.differentiatesFrom ? `${line}\n   vs. siblings: ${c.differentiatesFrom}` : line;
+        if (c.differentiatesFrom) lines.push(`   vs. siblings: ${c.differentiatesFrom}`);
+        const evidence = renderOutcomeEvidence(c.outcomes);
+        if (evidence) lines.push(`   ${evidence}`);
+        return lines.join('\n');
       })
       .join('\n');
     const prompt = renderInstructionTemplate(readBundledInstructionText('llm/agent-router.md'), {

@@ -40,6 +40,7 @@ import {
   type StructuredLearnedEntry,
 } from './project-agent-learning-structured.js';
 import {
+  LEARNED_PROJECT_TAG,
   assertProjectAgentRole,
   readRoleFileForUpdate,
   roleDir,
@@ -263,6 +264,40 @@ export function detectLearnedConflicts(projectRoot?: string): Array<{
   return conflicts.sort((a, b) => b.similarity - a.similarity);
 }
 
+/** One `## LEARNED` block found in agent output. */
+export interface ExtractedLearnedBlock {
+  heading: string;
+  body: string;
+}
+
+/**
+ * Extract every `## LEARNED` block from agent output, in order. Shared by the
+ * role capture and the project-wide routing (`captureSharedLearnedFromOutput`)
+ * so the two scans can never drift — the delimiter's quirks are documented
+ * exactly once.
+ */
+export function extractLearnedBlocks(output: string): ExtractedLearnedBlock[] {
+  const regex = /^##[ \t]*LEARNED\b[^\n]*$/gim;
+  const blocks: { heading: string; body: string }[] = [];
+  let startMatch = regex.exec(output);
+  while (startMatch !== null) {
+    const blockStart = startMatch.index + startMatch[0].length;
+    const rest = output.slice(blockStart);
+    // The delimiter must recognise every heading the block-start regex accepts.
+    // `/^##\s/` alone misses a no-space `##LEARNED` heading (`[ \t]*` allows
+    // zero whitespace), silently absorbing the second block into the first.
+    const nextHeading = /^##(?:\s|LEARNED\b)/gim.exec(rest);
+    const blockEnd = nextHeading ? blockStart + nextHeading.index : output.length;
+    blocks.push({
+      heading: startMatch[0],
+      body: output.slice(blockStart, blockEnd).trim(),
+    });
+    regex.lastIndex = Math.max(regex.lastIndex, blockEnd);
+    startMatch = regex.exec(output);
+  }
+  return blocks;
+}
+
 export function captureLearnedFromAgentOutput(
   output: string,
   role: string,
@@ -293,24 +328,14 @@ export function captureLearnedFromAgentOutputDetailed(
     };
   }
 
-  const regex = /^##[ \t]*LEARNED\b[^\n]*$/gim;
-  const candidates: { heading: string; body: string }[] = [];
-  let startMatch = regex.exec(output);
-  while (startMatch !== null) {
-    const blockStart = startMatch.index + startMatch[0].length;
-    const rest = output.slice(blockStart);
-    // The delimiter must recognise every heading the block-start regex accepts.
-    // `/^##\s/` alone misses a no-space `##LEARNED` heading (`[ \t]*` allows
-    // zero whitespace), silently absorbing the second block into the first.
-    const nextHeading = /^##(?:\s|LEARNED\b)/gim.exec(rest);
-    const blockEnd = nextHeading ? blockStart + nextHeading.index : output.length;
-    candidates.push({
-      heading: startMatch[0],
-      body: output.slice(blockStart, blockEnd).trim(),
-    });
-    regex.lastIndex = Math.max(regex.lastIndex, blockEnd);
-    startMatch = regex.exec(output);
-  }
+  // Project-wide directives (`## LEARNED [project]`) do not belong in this
+  // role's buffer — the host routes them to the shared cross-role buffer
+  // (`captureSharedLearnedFromOutput`). Filtering before the empty check keeps
+  // an output that carries ONLY project-wide blocks from reporting a
+  // misleading `quality_rejected` for this role.
+  const candidates = extractLearnedBlocks(output).filter(
+    (block) => !LEARNED_PROJECT_TAG.test(block.heading),
+  );
   if (candidates.length === 0) {
     return { role: normalizedRole, captured: 0, skipped: 0, status: 'no_blocks' };
   }
