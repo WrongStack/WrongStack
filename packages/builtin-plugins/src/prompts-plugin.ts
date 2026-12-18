@@ -26,7 +26,6 @@ interface PromptsPluginOptions {
  *   - `/perf`        run one measure-change-measure performance ratchet round
  *   - `/sechunt`     run one Proof-Driven Security Hardener round
  *   - `/racehunt`    run one Proof-Driven Race & Leak Hunter round
- *   - `/debloat`     run one Proof-Driven Dead-Code & Bloat Excisor round
  *   - `/uipolish`    run one Proof-Driven UI & Accessibility Ratchet round
  *   - `/typehunt`    run one Proof-Driven Type & Boundary Guard round
  *   - `/testgap`     run one Proof-Driven Blind-Spot & Invariant Tester round

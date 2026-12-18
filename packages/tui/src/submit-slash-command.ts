@@ -197,7 +197,7 @@ export async function submitSlashCommand({
       dispatch({ type: 'addEntry', entry: { kind: 'info', text: res.message } });
     }
     const bugHuntMatch = trimmed.match(
-      /^\/(?:bughunt|sechunt|secproof|racehunt|leakhunt|flakehunt|debloat|deadcode|excise|uipolish|a11yhunt|uihunt|typehunt|boundaryhunt|testgap|covhunt|invarianthunt)(?:\s+--rounds(?:\s+|=)(\d+))?(?:\s|$)/,
+      /^\/(?:bughunt|sechunt|secproof|racehunt|leakhunt|flakehunt|uipolish|a11yhunt|uihunt|typehunt|boundaryhunt|testgap|covhunt|invarianthunt)(?:\s+--rounds(?:\s+|=)(\d+))?(?:\s|$)/,
     );
     if (bugHuntMatch && res?.runText) {
       onBugHuntStarted(trimmed, bugHuntMatch[1] ? Number(bugHuntMatch[1]) : undefined);

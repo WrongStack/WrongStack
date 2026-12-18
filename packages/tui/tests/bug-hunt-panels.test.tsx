@@ -90,15 +90,15 @@ describe('BugHuntRunningPanel', () => {
       React.createElement(BugHuntRunningPanel, {
         currentRound: 1,
         totalRounds: 5,
-        commandName: 'debloat',
-        label: 'Proof-Driven Dead-Code & Bloat Excisor',
+        commandName: 'uipolish',
+        label: 'Proof-Driven UI & Accessibility Ratchet',
       }),
     );
     const frame = view.lastFrame() ?? '';
     expect(frame).not.toContain('\n');
-    expect(frame).toContain('Proof-Driven Dead-Code & Bloat Excisor');
+    expect(frame).toContain('Proof-Driven UI & Accessibility Ratchet');
     expect(frame).toContain('Round 1/5');
-    expect(frame).toContain('/debloat stop');
+    expect(frame).toContain('/uipolish stop');
     view.unmount();
   });
 });

@@ -5,9 +5,9 @@ import { areSubagentsAllowed, setSessionSubagentPolicy } from '@wrongstack/core/
 import type { PromptUsageStore } from '@wrongstack/core/storage';
 
 interface ProofDrivenHuntSpec {
-  /** Primary slash command name, e.g. 'bughunt', 'sechunt', 'debloat'. */
+  /** Primary slash command name, e.g. 'bughunt', 'sechunt', 'uipolish'. */
   name: string;
-  /** Optional command aliases, e.g. ['deadcode', 'excise']. */
+  /** Optional command aliases, e.g. ['a11yhunt', 'uihunt']. */
   aliases?: readonly string[] | undefined;
   /** Builtin prompt slug in `packages/core/data/prompts/prompts/`. */
   slug: string;

@@ -562,7 +562,7 @@ export function startHttpServer(opts: {
    * tunneled origins that the CLI-embedded host accepts.
    */
   allowedHostnames?: readonly string[] | undefined;
-  /** Optional codebase-index directory override for `/api/codemap/*` and `/api/deadcode/*`. */
+  /** Optional codebase-index directory override for `/api/codemap/*`. */
   indexDir?: string | undefined;
   /** `/ws-auth` cookie exchange; defaults to enabled (see `CreateHttpServerOptions`). */
   enableWsCookie?: boolean | undefined;

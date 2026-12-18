@@ -46,7 +46,6 @@ const READ_ONLY: Readonly<Record<string, 'any' | readonly string[]>> = {
   perf: 'any',
   sechunt: 'any',
   racehunt: 'any',
-  debloat: 'any',
   uipolish: 'any',
   typehunt: 'any',
   testgap: 'any',

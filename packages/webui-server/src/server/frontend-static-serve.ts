@@ -164,7 +164,7 @@ export interface StaticServeOptions {
   /**
    * Optional codebase-index directory override. `createHttpServer` hands the
    * whole options object to `handleApiRoutes`, so this reaches the
-   * `/api/codemap/*` and `/api/deadcode/*` handlers. Omitting it here made the
+   * `/api/codemap/*` handlers. Omitting it here made the
    * CLI-embedded WebUI ignore a `meta.codebaseIndexDir` override and silently
    * fall back to the default `<projectRoot>/.codebase-index`.
    */

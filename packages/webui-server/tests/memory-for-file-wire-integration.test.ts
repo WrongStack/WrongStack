@@ -58,7 +58,7 @@ afterEach(async () => {
 describe('memory.sage.forFile wire contract (real store)', () => {
   it('delivers file-anchored memories under payload.response', async () => {
     const remembered = await store.rememberSage({
-      text: 'Dead-code scan must stay incremental.',
+      text: 'Codebase indexing must stay incremental.',
       kind: 'decision',
       scope: 'project',
       anchors: [{ type: 'file', path: ANCHORED_FILE }],

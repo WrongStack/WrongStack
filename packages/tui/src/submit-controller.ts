@@ -168,7 +168,7 @@ export function createSubmitController(host: SubmitControllerHost) {
     // TUI workflow control must bypass prompt expansion and run/queue handling,
     // including when a round is currently streaming.
     if (
-      /^\/(?:bughunt|sechunt|secproof|racehunt|leakhunt|flakehunt|debloat|deadcode|excise|uipolish|a11yhunt|uihunt|typehunt|boundaryhunt|testgap|covhunt|invarianthunt)\s+stop$/.test(
+      /^\/(?:bughunt|sechunt|secproof|racehunt|leakhunt|flakehunt|uipolish|a11yhunt|uihunt|typehunt|boundaryhunt|testgap|covhunt|invarianthunt)\s+stop$/.test(
         trimmed,
       )
     ) {

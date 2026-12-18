@@ -219,7 +219,7 @@ describe('filterToolsByMaxCount', () => {
         'replace',
         'tree',
         'context_manager',
-        'dead-code-scan',
+        'codebase-rank',
       ),
       // 16 browser tools
       ...Array.from({ length: 16 }, (_, i) => makeTool(`browser_${i}`)),

@@ -27,7 +27,6 @@ it('every Proof-Driven Hunt command has catalog, usage, and detail entries', () 
     '/bughunt',
     '/sechunt',
     '/racehunt',
-    '/debloat',
     '/uipolish',
     '/typehunt',
     '/testgap',

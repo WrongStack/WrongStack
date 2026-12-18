@@ -7,7 +7,7 @@ export const SKILL_COMPANION_ROLE = 'skill-companion';
 export const SKILL_COMPANION_ID_PREFIX = 'skill-companion-';
 
 const PROOF_DRIVEN_HUNT_SLASH_RE =
-  /^\/(?:bughunt|sechunt|secproof|racehunt|leakhunt|flakehunt|debloat|deadcode|excise|uipolish|a11yhunt|uihunt|typehunt|boundaryhunt|testgap|covhunt|invarianthunt)(?:\s|$)/;
+  /^\/(?:bughunt|sechunt|secproof|racehunt|leakhunt|flakehunt|uipolish|a11yhunt|uihunt|typehunt|boundaryhunt|testgap|covhunt|invarianthunt)(?:\s|$)/;
 
 /** Builtin hunt entry points and their generated continuation turns. */
 export function isProofDrivenBugHuntRequest(text: string): boolean {

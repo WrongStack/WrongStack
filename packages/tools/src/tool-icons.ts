@@ -358,7 +358,6 @@ export const TOOL_ICON_MAP: Record<string, ToolIconId> = {
   codebase_outgoing_calls: 'index',
   codebase_invariant_check: 'index',
   codebase_read_symbol: 'file',
-  dead_code_scan: 'index',
   parse: 'json',
   query: 'json',
   compare: 'diff',
