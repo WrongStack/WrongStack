@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T10:41:07.495Z",
+  "generatedAt": "2026-12-19T10:42:07.981Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7009,
-    "testFiles": 7050,
-    "sourceLines": 1451069,
+    "sourceFiles": 7010,
+    "testFiles": 7052,
+    "sourceLines": 1451307,
     "workspaceEdges": 274,
-    "moduleEdges": 20792,
+    "moduleEdges": 20793,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -231,8 +231,8 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 688,
-      "testFiles": 801,
+      "sourceFiles": 689,
+      "testFiles": 803,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 801
+          "testFiles": 803
         }
       ]
     },
@@ -7061,6 +7061,18 @@
       },
       {
         "file": "packages/cli/tests/chimera-work-registry.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/chronicle-evidence-handler.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/chronicle-evidence.test.ts",
         "projects": [
           "root-node"
         ]

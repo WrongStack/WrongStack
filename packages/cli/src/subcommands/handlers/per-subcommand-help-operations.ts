@@ -343,8 +343,12 @@ export const OPERATIONS_HELP_ENTRIES: Record<string, PerSubcommandHelp> = {
     description:
       'Query the cross-session event ledger, inspect daemon status, compute ' +
       'facet aggregations, view token/cost metrics, or purge old retention entries.',
-    usage: 'wstack chronicle [query|status|facet|metrics|prune|compact] [...]',
+    usage: 'wstack chronicle [query|status|evidence|facet|metrics|prune|compact] [...]',
     subcommands: [
+      {
+        name: 'evidence <session-id>',
+        description: 'Inspect local evidence without starting a daemon.',
+      },
       { name: 'query [field=value ...]', description: 'Query recorded provenance events.' },
       { name: 'status', description: 'Check the Chronicle daemon and pipeline status.' },
       { name: 'facet <field>', description: 'Group and count events across a facet.' },

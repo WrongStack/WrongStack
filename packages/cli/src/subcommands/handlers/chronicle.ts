@@ -32,6 +32,11 @@ export const chronicleCmd: SubcommandHandler = async (args, deps) => {
     deps.renderer.write(usage());
     return 0;
   }
+  if (operation === 'evidence') {
+    // Only the pre-boot entry point may inspect evidence.
+    deps.renderer.write(usage());
+    return 2;
+  }
   let access: ReturnType<typeof createChronicleProjectAccess> | undefined;
   try {
     if (operation === 'compact') {
@@ -318,6 +323,7 @@ function parseValue(value: string): unknown {
 function usage(): string {
   return (
     'Usage:\n' +
+    '  wstack chronicle evidence <session-id>\n' +
     '  wstack chronicle query [field=value ...]\n' +
     '  wstack chronicle status\n' +
     '  wstack chronicle facet <field> [field=value ...]\n' +

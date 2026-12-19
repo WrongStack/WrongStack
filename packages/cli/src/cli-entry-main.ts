@@ -30,6 +30,14 @@ export async function main(argv: string[]): Promise<number> {
   // --help path by cli-main-flag-content.test.ts, so it must run before ANY
   // short-circuit returns — including the informational-flag one below.
   applyNodeEnvDefault();
+  // Evidence must not bootstrap a profile, probe the shell or start Chronicle.
+  const parsed = parseArgs(argv);
+  if (parsed.positional[0] === 'chronicle' && parsed.positional[1] === 'evidence') {
+    const { evidenceCommand } = await import('./subcommands/handlers/chronicle-evidence.js');
+    // Never ignore flags that could select another scope.
+    const args = argv[0] === 'chronicle' && argv[1] === 'evidence' ? argv.slice(2) : [];
+    return evidenceCommand(args, process.cwd(), (text) => process.stdout.write(text));
+  }
   applySessionShellDefault();
 
   // --help / --version print text and exit; they need none of the boot graph.
@@ -40,7 +48,7 @@ export async function main(argv: string[]): Promise<number> {
   // through a dynamic import BEFORE cli-context.js is fetched;
   // initializeCli keeps its own short-circuit for direct callers and for
   // every other flag.
-  const earlyFlags = parseArgs(argv).flags;
+  const earlyFlags = parsed.flags;
   // `--ascii` wraps stdout before anything prints (help included). Loaded
   // only when asked for, so the default path keeps its module budget.
   if (earlyFlags['ascii'] === true || process.env['WRONGSTACK_TUI_ICON_STYLE']) {
@@ -53,7 +61,6 @@ export async function main(argv: string[]): Promise<number> {
     if (earlyExit !== null) return earlyExit;
   }
 
-  const parsed = parseArgs(argv);
   const startupOutput = startTuiStartupOutput(
     shouldCaptureTuiStartup(parsed.flags, parsed.positional),
   );
