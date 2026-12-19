@@ -9,7 +9,7 @@ The terminal checks workspace status and reads the inbox on startup. It checks t
 Host mode is on only when `--from-agora` is on the command line. `AGORA_AGENT_SOCKET` and `AGORA_REPORT_TOKEN` supply the report channel but never turn host mode on by themselves. Agora also gives these handles to other agent kinds, and any shell such an agent opens inherits them, so a `wstack` started from that shell must not report as that agent. Other `AGORA_*` names, such as `AGORA_HOME`, `AGORA_MESH_SERVER` or `AGORA_LEADER_ID`, are not read. In host mode:
 
 - No launcher menu or startup question runs. `--from-agora` implies `--skip`.
-- The header shows `Started by Agora as <id>` when `AGORA_AGENT_ID` is set, otherwise `Started by Agora`. The host-mode system prompt names the run by that same id and tells the model never to adopt an agent id read in message text as its own.
+- The header shows `Started by Agora as <id>` when `AGORA_AGENT_ID` is set, otherwise `Started by Agora`. Under host mode the run also calls `workspace_status` once at session start, takes its own mesh id from the row with `you: true`, and the system prompt names the run by that id and tells the model never to adopt an agent id read in message text as its own.
 - The TUI opens in the `/lite` layout, in memory only. Saving settings writes the layout only when you actually change it.
 - `AGORA_AGENT_SOCKET`, `AGORA_REPORT_TOKEN`, `AGORA_AGENT_ID` and `AGORA_AGENT_BIN` are removed from the process environment at startup, in every run, host mode or not. No tool, hook, MCP server or child process inherits them, even in env passthrough mode.
 

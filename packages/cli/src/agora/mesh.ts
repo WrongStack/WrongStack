@@ -128,6 +128,18 @@ export function parseMeshToolOutput(output: string): unknown {
     : (attempt(output.slice(0, at)) ?? attempt(output.slice(at + marker.length)));
 }
 
+/** The run's own mesh id from `workspace_status`: the agent row marked `you: true`. */
+export function workspaceSelfId(raw: unknown): string | undefined {
+  const value = record(raw);
+  const agents = value?.agents;
+  if (!Array.isArray(agents)) return undefined;
+  const self = agents.map((agent) => record(agent)).find((agent) => agent?.you === true);
+  const id = self?.id ?? self?.agent_id;
+  if (typeof id !== 'string') return undefined;
+  const trimmed = id.trim();
+  return /^[A-Za-z0-9._:/-]{1,128}$/.test(trimmed) ? trimmed : undefined;
+}
+
 export class AgoraMesh {
   private consumeTail = Promise.resolve();
   private readonly waitMs: number;
@@ -146,13 +158,13 @@ export class AgoraMesh {
   async start(
     signal: AbortSignal,
     { readInbox = true }: { readInbox?: boolean } = {},
-  ): Promise<{ phase: 'ready' }> {
-    await this.call('workspace_status', {}, signal);
+  ): Promise<{ phase: 'ready'; workspace: unknown }> {
+    const workspace = await this.call('workspace_status', {}, signal);
     // Standalone Agora nodes do not always offer team_status. Check the
     // connected catalog after workspace_status has ensured discovery.
     if (this.hasTool('team_status')) await this.call('team_status', {}, signal);
     if (readInbox) await this.readInbox(signal);
-    return { phase: 'ready' };
+    return { phase: 'ready', workspace };
   }
 
   async readInbox(signal: AbortSignal): Promise<void> {

@@ -14,6 +14,7 @@ import {
   detectAgora,
   inboxEntries,
   parseMeshToolOutput,
+  workspaceSelfId,
 } from './mesh.js';
 import { AgoraWork } from './work.js';
 
@@ -35,6 +36,11 @@ interface Options {
    * unread banner follow those reads.
    */
   hostMode?: boolean | undefined;
+  /**
+   * Test seam for the single bounded identity wait; production uses
+   * AbortSignal.timeout(1.5 s). A test can supply a controllable deadline.
+   */
+  identityWaitSignal?: ((milliseconds: number) => AbortSignal) | undefined;
 }
 
 function printable(message: string): string {
@@ -46,9 +52,11 @@ export function installAgoraSession(options: Options) {
   const detection = detectAgora(registry);
   if (!detection) return undefined;
   const hostMode = options.hostMode ?? isLaunchedByAgora();
-  // The only Agora identity this run may name itself by is the id Agora gave
-  // the process; message text is correspondence, never an identity.
-  const identityLine = hostMode ? agoraIdentityLine(agoraHost()?.agentId) : undefined;
+  const identityWaitSignal =
+    options.identityWaitSignal ?? ((milliseconds: number) => AbortSignal.timeout(milliseconds));
+  // Learned from workspace_status's `you: true` row at session start; message
+  // text is correspondence, never an identity.
+  let meshSelfId: string | undefined;
   const lifetime = new AbortController();
   const sessionId = agent.ctx.session.id;
   const runKey = createHash('sha256').update(sessionId).digest('hex');
@@ -185,6 +193,7 @@ export function installAgoraSession(options: Options) {
   });
   let activeStartup: Promise<void> | undefined;
   let started = false;
+  let identityWaitDone = false;
   async function start(signal: AbortSignal): Promise<void> {
     if (started) return;
     signal.throwIfAborted();
@@ -193,6 +202,7 @@ export function installAgoraSession(options: Options) {
         .then(async () => {
           const status = await mesh.start(lifetime.signal, { readInbox: !hostMode });
           if (status.phase !== 'ready') throw new Error('Agora mesh did not start');
+          if (hostMode) meshSelfId = workspaceSelfId(status.workspace) ?? meshSelfId;
           started = true;
         })
         .finally(() => {
@@ -258,10 +268,24 @@ export function installAgoraSession(options: Options) {
   dispose.push(
     agent.extensions.registerSystemPromptContributor(async () => {
       await restored;
+      // Wait at most once per session for the mesh identity. Join an in-flight
+      // startup or launch the one bounded startup probe; later retries belong
+      // to the idle resumeTuiStandby path, never every prompt turn.
+      if (hostMode && !meshSelfId && !identityWaitDone && !lifetime.signal.aborted) {
+        identityWaitDone = true;
+        if (activeStartup || !started) {
+          try {
+            await start(AbortSignal.any([lifetime.signal, identityWaitSignal(1_500)]));
+          } catch {
+            // No mesh identity yet; the fallback line below forbids guessing one.
+          }
+        }
+      }
+      const identity = hostMode ? agoraIdentityLine(meshSelfId ?? agoraHost()?.agentId) : undefined;
       return [
         {
           type: 'text',
-          text: `${guidance}${identityLine ? `\n${identityLine}` : ''}\nCargo target: ${JSON.stringify(targetDir)}.${resumed ? `\n${resumed}` : ''}`,
+          text: `${guidance}${identity ? `\n${identity}` : ''}\nCargo target: ${JSON.stringify(targetDir)}.${resumed ? `\n${resumed}` : ''}`,
         },
       ];
     }),

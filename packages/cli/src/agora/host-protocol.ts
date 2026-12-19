@@ -185,10 +185,10 @@ export function agoraHostHeaderLine(host: AgoraHost): string {
 }
 
 /**
- * The system-prompt identity line for a host run. The only mesh identity is
- * the id Agora gave this run in `AGORA_AGENT_ID`; an id read in message text
- * is never an identity. The value is quoted because it comes from the launch
- * environment.
+ * The system-prompt identity line for a host run. The mesh identity is the
+ * id in the `you: true` row from `workspace_status` (or a launch-supplied
+ * id); an id read in message text is never an identity. The value is quoted
+ * because it comes from an external data source.
  */
 export function agoraIdentityLine(agentId: string | undefined): string {
   return agentId

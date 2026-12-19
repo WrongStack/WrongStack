@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T11:44:55.669Z",
+  "generatedAt": "2026-12-19T11:47:12.703Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 52,
     "sourceFiles": 7010,
     "testFiles": 7052,
-    "sourceLines": 1451344,
+    "sourceLines": 1451380,
     "workspaceEdges": 274,
     "moduleEdges": 20794,
     "nonCommandSlashImports": 0,
