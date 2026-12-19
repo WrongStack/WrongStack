@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.16 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.17 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.17',
+    date: '2026-12-19',
+    tagline: 'Offline session evidence and reusable project specialists',
+    latest: true,
+    highlights: [
+      'Run wstack chronicle evidence <session-id> to inspect local records without starting a daemon or printing conversation text',
+      'The report distinguishes exact session references from daily totals and unavailable data',
+      'Leaders can request reusable project roles with create_specialist',
+      'The built-in dead-code scan and fix tools have been removed',
+    ],
+  },
+  {
     version: '1.8.16',
     date: '2026-12-18',
     tagline: 'Agora host mode, tool audit recording, pinned MCP presets',
-    latest: true,
     highlights: [
       'wstack --from-agora reports its own state to Agora and wakes on unread-mail notices',
       'session.toolAudit records every tool call to the tamper-evident audit log, in every interface',

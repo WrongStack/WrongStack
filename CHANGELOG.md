@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.17] — 2026-12-19
+
+### Added
+
+- `wstack chronicle evidence <session-id>` reports local session evidence as JSON without starting Chronicle or exposing conversation text. Missing records mean unknown usage, not zero.
+- Leaders can request confirmation to save a reusable project role with `create_specialist`.
+
+### Removed
+
+- The built-in `dead-code-scan` and `dead-code-fix` tools. Check saved workflows before upgrading.
+
+See the [1.8.17 release notes](docs/releases/1.8.17.md) for examples and compatibility details.
+
 ## [1.8.10] — 2026-12-12
 
 Loom in chat and VibeUI's ACP controls work when WebUI is opened over plain

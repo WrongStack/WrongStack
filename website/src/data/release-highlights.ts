@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.16',
-  title: 'Let Agora drive, keep a record of every call',
+  version: '1.8.17',
+  title: 'See what a session recorded',
   summary:
-    'WrongStack can run as an Agora host that reports its own state and wakes on new mail. Turn on tool auditing to keep a tamper-evident record of every call, and use MCP presets pinned to known versions.',
+    'Check which local records refer to one session, even when Chronicle is offline. Save a specialist role for the next time your project needs it.',
   socialDescription:
-    'WrongStack 1.8.16 runs as an Agora host, records tool calls to a tamper-evident audit log, pins MCP presets and reads SQLite files without writing them.',
+    'WrongStack 1.8.17 lets you inspect session evidence offline without sharing conversation text and create project specialists you can reuse.',
   cards: [
     {
-      title: 'Run under Agora',
-      body: 'wstack --from-agora reports idle, working, blocked and done to Agora, and an unread-mail notice can start the next turn.',
+      title: 'Inspect a session offline',
+      body: 'Run wstack chronicle evidence with the exact session ID for a read-only JSON report. Prompts and file paths stay out of the output.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.16 notes',
+      linkLabel: 'Read 1.8.17 notes',
     },
     {
-      title: 'Audit every tool call',
-      body: 'With session.toolAudit on, each call is added to a hash-chained log, and wstack audit lists any calls it is missing.',
+      title: 'Check what is linked',
+      body: 'See which task and file records match your session. Daily provider totals stay separate, and missing records never count as zero usage.',
+      href: '/changelog',
+      linkLabel: 'Explore the report',
+    },
+    {
+      title: 'Reuse a project specialist',
+      body: 'With your confirmation, a leader can create a specialist role that stays available across project sessions.',
       href: '/changelog',
       linkLabel: 'See what changed',
-    },
-    {
-      title: 'Trust your MCP servers',
-      body: 'Bundled presets run pinned versions, and the recommended list offers GitHub, GitLab and Brave servers from the vendors themselves.',
-      href: '/changelog',
-      linkLabel: 'Compare releases',
     },
   ],
 } as const;
