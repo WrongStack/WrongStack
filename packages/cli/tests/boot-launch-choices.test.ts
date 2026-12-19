@@ -17,6 +17,7 @@ vi.mock('../src/pre-launch.js', () => ({
   LaunchAbortedError: class extends Error {},
 }));
 
+import { applyHostTuiDefault } from '../src/boot/execution-mode.js';
 import { applyBootLaunchChoices, type BootLaunchInput } from '../src/boot-launch-choices.js';
 
 function fixture(
@@ -58,6 +59,34 @@ describe('boot launch choices', () => {
     const input = fixture({ config: {}, flags: { skip: true } });
     await applyBootLaunchChoices(input);
     expect(input.flags).toMatchObject({ tui: false, 'no-tui': true });
+  });
+
+  it('restores the saved TUI preference when prompts are skipped', async () => {
+    const input = fixture({ flags: { skip: true } });
+    await applyBootLaunchChoices(input);
+    expect(input.flags.tui).toBe(true);
+    expect(input.flags['no-tui']).not.toBe(true);
+    expect(mocks.prompts).not.toHaveBeenCalled();
+  });
+
+  it('keeps an explicit --no-tui over the saved TUI preference when prompts are skipped', async () => {
+    const input = fixture({ flags: { skip: true, 'no-tui': true } });
+    await applyBootLaunchChoices(input);
+    expect(input.flags.tui).toBe(false);
+    expect(input.flags['no-tui']).toBe(true);
+  });
+
+  it('does not turn on the TUI for a skipped single-shot prompt', async () => {
+    const input = fixture({ isSingleShot: true, flags: { skip: true } });
+    await applyBootLaunchChoices(input);
+    expect(input.flags.tui).not.toBe(true);
+  });
+
+  it('defaults an Agora host launch to the TUI even without saved launch preferences', async () => {
+    const input = fixture({ config: {}, flags: { skip: true, 'from-agora': true } });
+    await applyBootLaunchChoices(input);
+    expect(input.flags.tui).toBe(true);
+    expect(input.flags['no-tui']).not.toBe(true);
   });
 
   it('honours non-interactive autonomy opt-out and explicit REPL mode', async () => {
@@ -155,5 +184,33 @@ describe('boot launch choices', () => {
     expect(await applyBootLaunchChoices(fixture({ isInteractiveTTY: true }))).toMatchObject({
       kind: 'ok',
     });
+  });
+});
+
+describe('Agora host launch surface', () => {
+  it('defaults host mode to the TUI when Agora does not repeat --tui', () => {
+    const flags: Record<string, string | boolean> = { 'from-agora': true, skip: true };
+    applyHostTuiDefault([], flags);
+    expect(flags.tui).toBe(true);
+  });
+
+  it('honours --no-tui and keeps one-shot prompts out of the TUI default', () => {
+    const noTui: Record<string, string | boolean> = { 'from-agora': true, 'no-tui': true };
+    applyHostTuiDefault([], noTui);
+    expect(noTui.tui).not.toBe(true);
+
+    const prompted: Record<string, string | boolean> = { 'from-agora': true };
+    applyHostTuiDefault(['fix this'], prompted);
+    expect(prompted.tui).not.toBe(true);
+
+    const flagPrompt: Record<string, string | boolean> = { 'from-agora': true, prompt: 'fix this' };
+    applyHostTuiDefault([], flagPrompt);
+    expect(flagPrompt.tui).not.toBe(true);
+  });
+
+  it('leaves non-host launches unchanged', () => {
+    const flags: Record<string, string | boolean> = { skip: true };
+    applyHostTuiDefault([], flags);
+    expect(flags.tui).toBeUndefined();
   });
 });

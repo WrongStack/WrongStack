@@ -17,3 +17,24 @@ export function resolveExecutionMode(
   if (flags.webui) return 'webui';
   return 'repl';
 }
+
+/**
+ * Agora starts host-mode runs with `--from-agora`, and its reopen path does not
+ * always repeat `--tui`. Host mode is the TUI surface unless the caller asked
+ * for a one-shot prompt, a subcommand, `--no-tui`, or another surface.
+ */
+export function applyHostTuiDefault(
+  positional: readonly string[],
+  flags: Record<string, string | boolean>,
+): void {
+  if (
+    flags['from-agora'] === true &&
+    flags.tui !== true &&
+    flags['no-tui'] !== true &&
+    flags.webui !== true &&
+    positional.length === 0 &&
+    typeof flags['prompt'] !== 'string'
+  ) {
+    flags.tui = true;
+  }
+}

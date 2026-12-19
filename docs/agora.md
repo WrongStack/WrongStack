@@ -10,7 +10,7 @@ Host mode is on only when `--from-agora` is on the command line. `AGORA_AGENT_SO
 
 - No launcher menu or startup question runs. `--from-agora` implies `--skip`.
 - The header shows `Started by Agora as <id>` when `AGORA_AGENT_ID` is set, otherwise `Started by Agora`. Under host mode the run also calls `workspace_status` once at session start, takes its own mesh id from the row with `you: true`, and the system prompt names the run by that id and tells the model never to adopt an agent id read in message text as its own.
-- The TUI opens in the `/lite` layout, in memory only. Saving settings writes the layout only when you actually change it.
+- The TUI opens in the `/lite` layout, in memory only. Host mode defaults to the TUI even when the opening launch does not repeat `--tui`; a one-shot prompt or `--no-tui` still opts out. Saving settings writes the layout only when you actually change it.
 - `AGORA_AGENT_SOCKET`, `AGORA_REPORT_TOKEN`, `AGORA_AGENT_ID` and `AGORA_AGENT_BIN` are removed from the process environment at startup, in every run, host mode or not. No tool, hook, MCP server or child process inherits them, even in env passthrough mode.
 
 A host run reports its own state to `AGORA_AGENT_SOCKET` with one `agora/report_state` line per change, so Agora does not read the screen:

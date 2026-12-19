@@ -9,6 +9,7 @@ import { parseArgs } from './arg-parser.js';
 import { resolveAppendedSystemPrompt } from './boot/append-system-prompt.js';
 import { discoverAndMergeProviders } from './boot/auto-discover-providers.js';
 import { maybeRestoreDefaultProfileFromBackup } from './boot/config-backup-recovery.js';
+import { applyHostTuiDefault } from './boot/execution-mode.js';
 import { applyGoalTuiDefault } from './boot/goal-tui-default.js';
 import { applyHeadlessHarnessDefaults } from './boot/headless-harness-defaults.js';
 import { applyIconsSetting } from './boot/icons-setting.js';
@@ -134,6 +135,10 @@ export async function boot(argv: string[]): Promise<BootContext | number> {
     flags['resume'] = positional[1];
     positional.splice(0, 2);
   }
+
+  // Agora reopens host-mode runs without necessarily repeating --tui; keep
+  // the interactive host surface on the TUI unless the launch is one-shot.
+  applyHostTuiDefault(positional, flags);
 
   // Before bootConfig: the pinned variant lands in the config patch like a
   // typed `--system-quick` would.
@@ -462,6 +467,7 @@ export async function boot(argv: string[]): Promise<BootContext | number> {
   // Mode + YOLO + Director + Autonomy prompts
   const launch = await applyBootLaunchChoices({
     isInteractiveTTY,
+    isSingleShot,
     flags,
     config,
     renderer,

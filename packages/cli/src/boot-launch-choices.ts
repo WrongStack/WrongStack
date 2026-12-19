@@ -22,6 +22,8 @@ import { patchConfig } from './utils.js';
 
 export interface BootLaunchInput {
   isInteractiveTTY: boolean;
+  /** A positional prompt or `--prompt` owns the run; never switch it to TUI. */
+  isSingleShot?: boolean | undefined;
   flags: Record<string, string | boolean>;
   config: Config;
   renderer: TerminalRenderer;
@@ -197,9 +199,14 @@ export async function applyBootLaunchChoices(
     const nonInteractiveAutonomy: 'off' | 'auto' =
       flags['no-autonomy'] === true || config.autonomy?.defaultMode === 'off' ? 'off' : 'auto';
     const savedMode = config.launch ? (config.launch.mode ?? 'tui') : 'repl';
-    if ((modePinned ?? savedMode) === 'repl') {
+    const hostMode = flags['from-agora'] === true;
+    const effectiveMode = modePinned ?? (hostMode ? 'tui' : savedMode);
+    if (effectiveMode === 'repl') {
       flags['tui'] = false;
       flags['no-tui'] = true;
+    } else if (!input.isSingleShot) {
+      flags['tui'] = true;
+      flags['no-tui'] = false;
     }
     flags['autonomy'] = nonInteractiveAutonomy;
   }
