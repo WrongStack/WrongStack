@@ -20,6 +20,23 @@ let root: string;
 let project: string;
 const saved = { ...process.env };
 const frames: { type: string; payload: Record<string, unknown> }[] = [];
+const approvalErrors = new Map<string, string>();
+
+function observeDriver({ type, payload }: { type: string; payload: unknown }) {
+  if (
+    type === 'loom.error' &&
+    payload &&
+    typeof payload === 'object' &&
+    'request' in payload &&
+    payload.request === 'loom.run.approve' &&
+    'runId' in payload &&
+    typeof payload.runId === 'string' &&
+    'message' in payload &&
+    typeof payload.message === 'string'
+  ) {
+    approvalErrors.set(payload.runId, payload.message);
+  }
+}
 
 const ws = {
   readyState: WebSocket.OPEN,
@@ -39,7 +56,7 @@ const ctx = (): LoomRouteContext => ({
 /** One chat request through one route handler; the last frame is the reply. */
 async function chat(type: string, payload: Record<string, unknown> = {}) {
   frames.length = 0;
-  const host = loomHostFor(project, () => undefined);
+  const host = loomHostFor(project, observeDriver);
   expect(await handleLoomChatRoute(ws, { type, payload } as never, ctx(), host)).toBe(true);
   return frames.at(-1) as { type: string; payload: Record<string, unknown> };
 }
@@ -184,27 +201,28 @@ describe('loom.chat.* routes', () => {
       choice: 'go',
     });
     expect(stale.type).toBe('loom.chat.state');
-    await until(async () =>
-      ((await chatRuns('2026-12-10/s1')).find((r) => r.runId === run.runId)?.approval?.seq ?? 0) ===
-      seq
-        ? true
-        : undefined,
-    );
+    // The unchanged seq alone can be observed before the stale driver even starts.
+    const refusal = await until(async () => approvalErrors.get(run.runId));
+    expect(refusal).toContain(`Approval ${seq + 500} is stale`);
+    approvalErrors.delete(run.runId);
+    const pending = (await chatRuns('2026-12-10/s1')).find((r) => r.runId === run.runId);
+    expect(pending).toMatchObject({ status: 'waiting', approval: { seq } });
 
     // The current seq continues the run to its result string.
-    await chat('loom.chat.approve', {
+    const accepted = await chat('loom.chat.approve', {
       sessionId: '2026-12-10/s1',
       token: 't1',
       runId: run.runId,
       approvalSeq: seq,
       choice: 'go',
     });
-    await until(async () =>
-      (await chatRuns('2026-12-10/s1')).find((r) => r.runId === run.runId)?.status === 'success'
-        ? true
-        : undefined,
-    );
-    const done = (await chatRuns('2026-12-10/s1')).find((r) => r.runId === run.runId) as ChatRun;
+    expect(accepted.type).toBe('loom.chat.state');
+    const done = await until(async () => {
+      const error = approvalErrors.get(run.runId);
+      if (error) throw new Error(error);
+      const current = (await chatRuns('2026-12-10/s1')).find((r) => r.runId === run.runId);
+      return current?.status === 'success' ? current : undefined;
+    });
     expect(done.result).toContain('"choice":"go"');
   }, 120_000);
 
