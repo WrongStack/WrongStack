@@ -6,6 +6,7 @@ import {
   createAgoraWakeHandler,
   normalizeWakeMode,
   parseUnreadNotice,
+  resolveWakeMode,
 } from '../src/agora/host-wake.js';
 
 const METHOD = 'notifications/agora/unread';
@@ -172,6 +173,17 @@ describe('wake mode and journal bounds', () => {
     typo.handle('agora-mesh', METHOD, notice('n1'));
     expect(typo.startTurn).not.toHaveBeenCalled();
     expect(typo.banner).toEqual([2]);
+  });
+
+  it('defaults to standby (turn) under Agora and banner elsewhere', () => {
+    expect(resolveWakeMode(undefined, true)).toBe('turn');
+    expect(resolveWakeMode(null, true)).toBe('banner');
+    expect(resolveWakeMode(undefined, false)).toBe('banner');
+    expect(resolveWakeMode('banner', true)).toBe('banner');
+    expect(resolveWakeMode('off', true)).toBe('off');
+    expect(resolveWakeMode('turn', false)).toBe('turn');
+    expect(resolveWakeMode('trun', true)).toBe('banner');
+    expect(resolveWakeMode('Turn', true)).toBe('banner');
   });
 
   it('caps refusals a stranger can write to the journal', () => {

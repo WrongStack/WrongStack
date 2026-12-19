@@ -8,11 +8,13 @@ import {
   getProxyConfig,
   shouldRewriteFor,
 } from '@wrongstack/core/wiring/proxy-rewrite';
+import { agoraDoctorChecks } from '../../agora/doctor.js';
+import { agoraHost, resolveAgoraHost } from '../../agora/host-protocol.js';
 import { API_VERSION } from '../../version.js';
 import { startProxyProbe } from '../../wiring/proxy-probe.js';
 import {
-  loadWrongTraceGateCounters,
   formatGateCounterReport,
+  loadWrongTraceGateCounters,
 } from '../../wiring/wrongtrace-gate-counters.js';
 import type { SubcommandHandler } from '../contracts.js';
 import {
@@ -201,6 +203,10 @@ export const doctorCmd: SubcommandHandler = async (args, deps) => {
   type CheckResult = { name: string; status: 'ok' | 'warn' | 'fail'; detail: string };
   const checks: CheckResult[] = [];
   const cfg = deps.config;
+  const host = agoraHost() ?? resolveAgoraHost(deps.flags ?? {}, process.env);
+  if (host) {
+    checks.push(...(await agoraDoctorChecks({ host, config: cfg, cwd: deps.cwd })));
+  }
   if (!cfg.provider)
     checks.push({
       name: 'provider',

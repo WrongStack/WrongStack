@@ -9,7 +9,7 @@ The terminal checks workspace status and reads the inbox on startup. It checks t
 Host mode is on only when `--from-agora` is on the command line. `AGORA_AGENT_SOCKET` and `AGORA_REPORT_TOKEN` supply the report channel but never turn host mode on by themselves. Agora also gives these handles to other agent kinds, and any shell such an agent opens inherits them, so a `wstack` started from that shell must not report as that agent. Other `AGORA_*` names, such as `AGORA_HOME`, `AGORA_MESH_SERVER` or `AGORA_LEADER_ID`, are not read. In host mode:
 
 - No launcher menu or startup question runs. `--from-agora` implies `--skip`.
-- The header shows `Started by Agora as <id>` when `AGORA_AGENT_ID` is set, otherwise `Started by Agora`.
+- The header shows `Started by Agora as <id>` when `AGORA_AGENT_ID` is set, otherwise `Started by Agora`. The host-mode system prompt names the run by that same id and tells the model never to adopt an agent id read in message text as its own.
 - The TUI opens in the `/lite` layout, in memory only. Saving settings writes the layout only when you actually change it.
 - `AGORA_AGENT_SOCKET`, `AGORA_REPORT_TOKEN`, `AGORA_AGENT_ID` and `AGORA_AGENT_BIN` are removed from the process environment at startup, in every run, host mode or not. No tool, hook, MCP server or child process inherits them, even in env passthrough mode.
 
@@ -61,8 +61,10 @@ What happens depends on `mesh.onNotify` in your user config. A repo's in-project
 | `mesh.onNotify` | Effect |
 |---|---|
 | `off` | Nothing; acknowledged as `disabled`. |
-| `banner` (default) | `N unread Agora messages` in the status line. It clears when the model reads its inbox, or when Agora sends a count of `0`. |
-| `turn` | The banner, and a turn if the run is idle with no approval pending. The turn starts from an internal event with the fixed prompt "Your Agora inbox has N unread direct items. Read them with the mesh tools and handle them." A draft in the input box is left untouched and is not submitted. |
+| `banner` | `N unread Agora messages` in the status line. It clears when the model reads its inbox, or when Agora sends a count of `0`. |
+| `turn` (default under `--from-agora`) | The banner, and a turn if the run is idle with no approval pending. The turn starts from an internal event with the fixed prompt "Your Agora inbox has N unread direct items. Read them with the mesh tools and handle them." A draft in the input box is left untouched and is not submitted. |
+
+Unset `mesh.onNotify` under `--from-agora` is Agora standby: unread direct mail and assignments start a turn by themselves, with no person needed. Set `banner` or `off` to opt out; a misspelt value is read as `banner`. Outside host mode the default stays `banner`. The TUI build advertises `standby` in `hostProtocol.features` (`wstack --version --json`) so Agora may send person-started host-mode runs the direct-mail wake.
 
 The run acknowledges each notification on the report socket with `agora/notify_ack` and `{notice_id, accepted, turn_started, reason}`. The reason is one of:
 
@@ -78,6 +80,8 @@ Every notification and its outcome is written to the session journal as a `host_
 
 `wstack --version --json` lists the host protocol version, its features and the launch settings a supervisor may pass: `--provider`, `--model` and `--effort`. All three also apply with `--resume`. An explicit `--provider` or `--model` wins over the route the session recorded.
 
+Under host mode, `wstack doctor` reports three Agora checks: `agora report socket` probes the report channel, `agora mesh` connects to the configured `agora-mesh` or `agora` MCP server and calls `workspace_status` (never `inbox`, so no mail is read), and `agora wake` says whether `mesh.onNotify` will start a turn and whether its acknowledgement can reach the report socket.
+
 Use `agora_work` for shared folder changes:
 
 1. Claim a card and acquire a lease for each file before editing. A dirty path that isn't in the ledger is **unconfirmed**. Ask who owns it; a Git diff cannot establish authorship.
@@ -86,4 +90,4 @@ Use `agora_work` for shared folder changes:
 4. Review sensitive changes before pushing. Set `AGORA_LEADER_ID` to the leader's mesh identity so the workflow can send the exact patch path and recognize an `approve <full-sha>` reply from that identity. If the leader is on a different machine, deliver the patch using the workspace's shared artifact mechanism, not a local-only pathname. A different candidate needs its own review.
 5. Push only the prepared commit. A successful response means the remote-tracking `origin/main` was checked for the exact SHA. A remote advance or ambiguous push stops the workflow instead of force-pushing. Release leases after verifying and complete with verified references, or hand off with a reason if you cannot finish.
 
-For shared-machine work, announce cargo, browser/e2e, and benchmark runs in `#project` before and after each job. Put targets and exports under `~/.cache`. On Linux use `nice -n 19`, `ionice -c3`, and Cargo `-j4`. Coordinate at most two concurrent Cargo jobs and reserve an exclusive window for profiling. Do not substitute an unverified claim for output: quote hashes, test counts, and digests only when the current turn has observed the evidence.
+For shared-machine work, the harness does not post per command. Before a heavy cargo, browser/e2e or benchmark gate you declare, post one NOW in `#project`; post one DONE with the results when the gate finishes. Put targets and exports under `~/.cache`. On Linux use `nice -n 19`, `ionice -c3`, and Cargo `-j4`; on Windows and other non-Linux hosts an approved job runs as given inside the same concurrency slots. Coordinate at most two concurrent Cargo jobs and reserve an exclusive window for profiling. Do not substitute an unverified claim for output: quote hashes, test counts, and digests only when the current turn has observed the evidence.

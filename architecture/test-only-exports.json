@@ -412,8 +412,7 @@
       "isSharedGitWrite"
     ],
     "packages/cli/src/agora/host-protocol.ts": [
-      "resetAgoraHostForTests",
-      "resolveAgoraHost"
+      "resetAgoraHostForTests"
     ],
     "packages/cli/src/agora/host-report.ts": [
       "reportLine",
@@ -421,6 +420,7 @@
       "socketTransport"
     ],
     "packages/cli/src/agora/host-wake.ts": [
+      "normalizeWakeMode",
       "parseUnreadNotice"
     ],
     "packages/cli/src/agora/ledger.ts": [

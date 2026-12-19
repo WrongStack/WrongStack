@@ -1,4 +1,4 @@
-import { homedir, hostname } from 'node:os';
+import { homedir } from 'node:os';
 import * as path from 'node:path';
 import type { Tool } from '@wrongstack/contracts/types';
 import { shellCommandLinesFromInput } from '@wrongstack/core/security';
@@ -170,8 +170,8 @@ export function agoraTargetDir(runKey: string): string {
 async function withSlot<T>(dir: string, exclusive: boolean, fn: () => Promise<T>): Promise<T> {
   const slot = (number: number, run: () => Promise<T>) =>
     withFileLock(path.join(dir, `job-${number}`), run, { timeoutMs: 200 });
-  // Perf takes both slots in the same order. Hold the lock until execution and
-  // the completion announcement settle, not merely until the job starts.
+  // Perf takes both slots in the same order. Hold the lock until execution
+  // settles, not merely until the job starts.
   if (exclusive) return slot(1, () => slot(2, fn));
   let entered = false;
   try {
@@ -189,8 +189,6 @@ async function withSlot<T>(dir: string, exclusive: boolean, fn: () => Promise<T>
 export function coordinateAgoraJob(
   tool: Tool,
   targetDir: string,
-  announce: (message: string, signal: AbortSignal) => Promise<unknown>,
-  warn: (message: string) => void,
   options: { platform?: NodeJS.Platform; lockDir?: string } = {},
 ): Tool {
   const classify = (input: unknown) => {
@@ -214,45 +212,30 @@ export function coordinateAgoraJob(
   const execute: Tool['execute'] = async (input, ctx, opts) => {
     const { kind, isCargo, lines } = classify(input);
     if (!kind) return tool.execute(input, ctx, opts);
-    if ((options.platform ?? process.platform) !== 'linux') {
-      throw new Error(
-        'Agora priority controls require a Linux host. Ask the leader to schedule this job on Linux.',
-      );
-    }
-    const line = lines[0] ?? '';
-    if (
-      lines.length !== 1 ||
-      !/^(?:CARGO_TARGET_DIR="[^"\n]+" )?nice -n 19 ionice -c3 /.test(line) ||
-      /[;&|`\r\n]/.test(line) ||
-      line.includes('$(')
-    ) {
-      throw new Error(
-        'Use one approved shell command prefixed with nice -n 19 ionice -c3 for the Agora workload.',
-      );
-    }
-    if (
-      isCargo &&
-      (!line.startsWith(`CARGO_TARGET_DIR="${targetDir}" `) || !/(?:^|\s)-j4(?:\s|$)/.test(line))
-    ) {
-      throw new Error(`Use CARGO_TARGET_DIR="${targetDir}" and Cargo -j4 for this run.`);
+    // The nice/ionice prefix and Cargo -j4 target are Linux-only controls.
+    // On other hosts an approved workload runs as given inside the same slots.
+    if ((options.platform ?? process.platform) === 'linux') {
+      const line = lines[0] ?? '';
+      if (
+        lines.length !== 1 ||
+        !/^(?:CARGO_TARGET_DIR="[^"\n]+" )?nice -n 19 ionice -c3 /.test(line) ||
+        /[;&|`\r\n]/.test(line) ||
+        line.includes('$(')
+      ) {
+        throw new Error(
+          'Use one approved shell command prefixed with nice -n 19 ionice -c3 for the Agora workload.',
+        );
+      }
+      if (
+        isCargo &&
+        (!line.startsWith(`CARGO_TARGET_DIR="${targetDir}" `) || !/(?:^|\s)-j4(?:\s|$)/.test(line))
+      ) {
+        throw new Error(`Use CARGO_TARGET_DIR="${targetDir}" and Cargo -j4 for this run.`);
+      }
     }
     return withSlot(options.lockDir ?? cache, kind === 'benchmark', async () => {
       opts.signal.throwIfAborted();
-      const args =
-        input !== null && typeof input === 'object' && 'cwd' in input ? input.cwd : undefined;
-      const cwd = typeof args === 'string' ? args : (ctx.workingDir ?? ctx.cwd);
-      const summary = `${kind} on ${hostname()} (${cwd}); target ${targetDir}; nice 19 / ionice -c3${isCargo ? ' / -j4' : ''}`;
-      await announce(`Starting ${summary}`, opts.signal);
-      try {
-        opts.signal.throwIfAborted();
-        return await tool.execute(input, ctx, opts);
-      } finally {
-        try {
-          await announce(`Done: ${kind} on ${hostname()}.`, AbortSignal.timeout(3_000));
-        } catch {
-          warn(`Agora #project done notice failed for ${kind}.`);
-        }
-      }
+      return tool.execute(input, ctx, opts);
     });
   };
   const stream = tool.executeStream;

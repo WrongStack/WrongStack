@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T12:33:53.395Z",
+  "generatedAt": "2026-12-19T10:39:46.002Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7008,
-    "testFiles": 7046,
-    "sourceLines": 1450832,
+    "sourceFiles": 7009,
+    "testFiles": 7049,
+    "sourceLines": 1451069,
     "workspaceEdges": 274,
-    "moduleEdges": 20788,
+    "moduleEdges": 20792,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -231,8 +231,8 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 687,
-      "testFiles": 797,
+      "sourceFiles": 688,
+      "testFiles": 800,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 797
+          "testFiles": 800
         }
       ]
     },
@@ -6526,6 +6526,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/agora-doctor.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/agora-host-jobs.test.ts",
         "projects": [
           "root-node"
@@ -6544,7 +6550,19 @@
         ]
       },
       {
+        "file": "packages/cli/tests/agora-host-wake-tui.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/agora-host-wake.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/agora-identity.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46657,10 +46675,6 @@
       "name": "resetAgoraHostForTests"
     },
     {
-      "file": "packages/cli/src/agora/host-protocol.ts",
-      "name": "resolveAgoraHost"
-    },
-    {
       "file": "packages/cli/src/agora/host-report.ts",
       "name": "reportLine"
     },
@@ -46671,6 +46685,10 @@
     {
       "file": "packages/cli/src/agora/host-report.ts",
       "name": "socketTransport"
+    },
+    {
+      "file": "packages/cli/src/agora/host-wake.ts",
+      "name": "normalizeWakeMode"
     },
     {
       "file": "packages/cli/src/agora/host-wake.ts",

@@ -126,6 +126,18 @@ export function normalizeWakeMode(value: unknown): AgoraWakeMode {
   return value === 'turn' || value === 'off' ? value : 'banner';
 }
 
+/**
+ * Effective wake mode. When Agora launched this run (`--from-agora`) an
+ * unset `mesh.onNotify` means standby: an idle run treats a direct unread
+ * wake as a turn, without a person. An explicit word still wins (`banner`
+ * and `off` remain opt-outs), and a misspelt value is still read as
+ * `banner`, never as permission to act.
+ */
+export function resolveWakeMode(configured: unknown, launchedByAgora: boolean): AgoraWakeMode {
+  if (configured === undefined) return launchedByAgora ? 'turn' : 'banner';
+  return normalizeWakeMode(configured);
+}
+
 /** Returns the listener for `MCPRegistry.subscribeServerNotifications`. */
 export function createAgoraWakeHandler(options: WakeOptions) {
   const now = options.now ?? Date.now;

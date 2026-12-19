@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 573,
-      "typeOnly": 409,
+      "files": 574,
+      "typeOnly": 410,
       "runtimeOrMixed": 196
     },
     "@wrongstack/core/boot": {
@@ -59,9 +59,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/infrastructure": {
-      "files": 76,
+      "files": 77,
       "typeOnly": 8,
-      "runtimeOrMixed": 71
+      "runtimeOrMixed": 72
     },
     "@wrongstack/core/kernel": {
       "files": 1,
@@ -950,6 +950,12 @@
       "file": "packages/cli/tests/acp-turn-reminders.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/tests/agora-identity.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -4974,6 +4980,12 @@
     {
       "specifier": "@wrongstack/core/infrastructure",
       "file": "packages/cli/src/acp-server-runtime.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/infrastructure",
+      "file": "packages/cli/src/agora/doctor.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

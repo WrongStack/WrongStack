@@ -12,7 +12,7 @@ import {
   isLaunchedByAgora,
 } from './host-protocol.js';
 import { notifyAckSender } from './host-report.js';
-import { createAgoraWakeHandler, normalizeWakeMode, onAgoraInboxRead } from './host-wake.js';
+import { createAgoraWakeHandler, onAgoraInboxRead, resolveWakeMode } from './host-wake.js';
 import { detectAgora } from './mesh.js';
 
 interface StatusChips {
@@ -50,7 +50,8 @@ export function installAgoraWake(options: InstallOptions): () => void {
   const handler = createAgoraWakeHandler({
     serverName,
     port: {
-      mode: () => normalizeWakeMode(options.mode()),
+      // Under Agora, an unset setting means standby (wake-as-turn).
+      mode: () => resolveWakeMode(options.mode(), isLaunchedByAgora()),
       showUnread: (count) => {
         if (count === 0) {
           chip?.dispose();
