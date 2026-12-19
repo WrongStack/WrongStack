@@ -24,6 +24,7 @@ import {
   captureLearnedFromAgentOutputDetailed,
   extractLearnedBlocks,
 } from './project-agent-capture.js';
+import { loadProjectAgentLearningPolicy } from './project-agent-learning-policy.js';
 import {
   LEARNED_PROJECT_TAG,
   SHARED_LEARNED_ROLE,
@@ -47,18 +48,48 @@ export function loadSharedLearned(projectRoot?: string): string {
   }
 }
 
+/** Who is writing to the shared buffer, and on whose behalf. */
+export interface SharedLearnedCaptureOptions {
+  /**
+   * True only for an explicit person-driven surface (`/agent-improve capture`,
+   * WebUI `agent-roster.capture`). Manual capture bypasses the shared buffer's
+   * learning policy and its cooldown/frequency window, exactly as manual role
+   * capture does. Defaults to false: automatic.
+   */
+  isManual?: boolean | undefined;
+  /**
+   * The roster role whose output is being captured. On the automatic path a
+   * role whose learning is disabled must not write project-wide directives
+   * either, or opting a role out would still let its output reach every
+   * other role's prompt.
+   */
+  sourceRole?: string | undefined;
+}
+
 /**
  * Capture `## LEARNED [project]` blocks from one agent output into the shared
- * buffer. Runs the full role capture pipeline on the reserved pseudo-role
- * with manual semantics: no per-buffer window cap, because several roles may
- * route to it inside one window and de-duplication plus the hard-limit budget
- * already bound its growth. Returns how many directives landed.
+ * buffer. Runs the full role capture pipeline on the reserved pseudo-role.
+ *
+ * Automatic capture (the default) is gated like any role capture: the shared
+ * pseudo-role's learning policy, its cooldown and per-window frequency cap,
+ * and — when `sourceRole` is given — the producing role's learning policy.
+ * Only an explicit manual surface may bypass those gates. Returns how many
+ * directives landed.
  */
 export function captureSharedLearnedFromOutput(
   output: string,
   projectRoot?: string,
+  options: SharedLearnedCaptureOptions = {},
 ): number {
   if (!output.trim()) return 0;
+  const isManual = options.isManual === true;
+  if (
+    !isManual &&
+    options.sourceRole !== undefined &&
+    !loadProjectAgentLearningPolicy(options.sourceRole, projectRoot).enabled
+  ) {
+    return 0;
+  }
   const sharedOutput = extractLearnedBlocks(output)
     .filter((block) => LEARNED_PROJECT_TAG.test(block.heading))
     .map((block) => `## LEARNED\n\n${block.body}`)
@@ -68,6 +99,6 @@ export function captureSharedLearnedFromOutput(
     sharedOutput,
     SHARED_LEARNED_ROLE,
     projectRoot,
-    true,
+    isManual,
   ).captured;
 }

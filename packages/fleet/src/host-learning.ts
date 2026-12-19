@@ -131,7 +131,9 @@ export function captureCompletedTaskLearningForHost(
   }
 
   try {
-    const sharedCaptured = captureSharedLearnedFromOutput(finalText, deps.projectRoot);
+    const sharedCaptured = captureSharedLearnedFromOutput(finalText, deps.projectRoot, {
+      sourceRole: subject.role,
+    });
     if (sharedCaptured > 0) {
       logger?.debug?.(
         `project-wide learning captured ${sharedCaptured} item(s) from "${subject.role}"`,

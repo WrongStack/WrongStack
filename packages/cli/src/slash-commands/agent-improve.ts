@@ -208,7 +208,9 @@ export function buildAgentImproveCommand(opts: SlashCommandContext): SlashComman
           // `## LEARNED [project]` blocks are routed to the shared cross-role
           // buffer instead of this role's — every capture surface must run the
           // shared pass too, or tagged directives vanish from the manual path.
-          const sharedCaptured = captureSharedLearnedFromOutput(recentOutput, projectRoot);
+          const sharedCaptured = captureSharedLearnedFromOutput(recentOutput, projectRoot, {
+            isManual: true,
+          });
           const messages: string[] = [];
           if (result.captured > 0) {
             const routed = result.skills?.length

@@ -17,7 +17,9 @@ import {
   updateProjectAgentLearningPolicy,
   buildProjectContextualizedPrompt,
 } from '../src/index.js';
+import { resetCaptureWindows } from '../src/project-agent-capture-window.js';
 
+const MANUAL = { isManual: true } as const;
 const roots: string[] = [];
 
 function newRoot(): string {
@@ -27,6 +29,7 @@ function newRoot(): string {
 }
 
 afterEach(() => {
+  resetCaptureWindows();
   while (roots.length > 0) {
     const root = roots.pop();
     if (root) rmSync(root, { recursive: true, force: true });
@@ -55,7 +58,7 @@ describe('project-shared learning (cross-role transfer)', () => {
     expect(executorLearned).not.toContain('PowerShell');
 
     expect(loadSharedLearned(root)).toBe('');
-    expect(captureSharedLearnedFromOutput(mixedOutput, root)).toBe(1);
+    expect(captureSharedLearnedFromOutput(mixedOutput, root, MANUAL)).toBe(1);
     const shared = loadSharedLearned(root);
     expect(shared).toContain('PowerShell');
     expect(shared).not.toContain('bun instead of npm');
@@ -63,7 +66,7 @@ describe('project-shared learning (cross-role transfer)', () => {
 
   it('injects the shared buffer into every roster prompt, fenced as project material', () => {
     const root = newRoot();
-    captureSharedLearnedFromOutput(mixedOutput, root);
+    captureSharedLearnedFromOutput(mixedOutput, root, MANUAL);
 
     for (const role of ['executor', 'backend']) {
       const prompt = buildProjectContextualizedPrompt(`# ${role} base`, role, root);
@@ -77,7 +80,7 @@ describe('project-shared learning (cross-role transfer)', () => {
   it('keeps role-specific lessons out of other roles while shared content spreads', () => {
     const root = newRoot();
     captureLearnedFromAgentOutputDetailed(mixedOutput, 'executor', root, true);
-    captureSharedLearnedFromOutput(mixedOutput, root);
+    captureSharedLearnedFromOutput(mixedOutput, root, MANUAL);
 
     const backend = buildProjectContextualizedPrompt('# Backend base', 'backend', root);
     expect(backend).toContain('PowerShell');
@@ -86,7 +89,7 @@ describe('project-shared learning (cross-role transfer)', () => {
 
   it('scores project-wide directives against every role task and retires failing ones', () => {
     const root = newRoot();
-    captureSharedLearnedFromOutput(mixedOutput, root);
+    captureSharedLearnedFromOutput(mixedOutput, root, MANUAL);
     const report = 'quoted PowerShell file paths containing spaces and project scripts';
 
     // Directives live through the same outcome loop as role buffers: eight
@@ -105,7 +108,7 @@ describe('project-shared learning (cross-role transfer)', () => {
 
   it('keeps the shared pseudo-role out of the roster and refuses to recreate it', () => {
     const root = newRoot();
-    captureSharedLearnedFromOutput(mixedOutput, root);
+    captureSharedLearnedFromOutput(mixedOutput, root, MANUAL);
 
     expect(listProjectAgentRoles(root)).not.toContain(SHARED_LEARNED_ROLE);
     expect(createProjectAgentRoster({}, root)[SHARED_LEARNED_ROLE]).toBeUndefined();
@@ -157,13 +160,13 @@ describe('project-shared learning (cross-role transfer)', () => {
 
     // Both routes split the same output the same way — the exact drift the
     // shared extraction exists to prevent.
-    expect(captureSharedLearnedFromOutput(output, root)).toBe(1);
+    expect(captureSharedLearnedFromOutput(output, root, MANUAL)).toBe(1);
     expect(captureLearnedFromAgentOutputDetailed(output, 'executor', root, true).captured).toBe(1);
   });
 
   it('honours a role learning opt-out: disabled roles receive no shared content', () => {
     const root = newRoot();
-    captureSharedLearnedFromOutput(mixedOutput, root);
+    captureSharedLearnedFromOutput(mixedOutput, root, MANUAL);
     updateProjectAgentLearningPolicy('backend', { enabled: false }, root);
 
     const backend = buildProjectContextualizedPrompt('# Backend base', 'backend', root);
@@ -177,7 +180,7 @@ describe('project-shared learning (cross-role transfer)', () => {
 
   it('consolidates the shared buffer and injects the consolidated document across roles', async () => {
     const root = newRoot();
-    captureSharedLearnedFromOutput(mixedOutput, root);
+    captureSharedLearnedFromOutput(mixedOutput, root, MANUAL);
     const llm = {
       model: 'stub-model',
       provider: {
@@ -205,10 +208,48 @@ describe('project-shared learning (cross-role transfer)', () => {
     captureSharedLearnedFromOutput(
       '## LEARNED [project]\nAlways run bun instead of npm for workspace scripts in this repository.',
       root,
+      MANUAL,
     );
     const after = buildProjectContextualizedPrompt('# Backend base', 'backend', root);
     expect(after).toContain('# Shared project rules');
     expect(after).toContain('Recently captured');
     expect(after).toContain('bun instead of npm');
+  });
+
+  describe('automatic capture gates', () => {
+    const projectOnly =
+      '## LEARNED [project]\nAlways quote PowerShell file paths containing spaces in project scripts.';
+    const second =
+      '## LEARNED [project]\nAlways run bun instead of npm for workspace scripts in this repository.';
+
+    it('refuses project-wide directives from a role whose learning is disabled', () => {
+      const root = newRoot();
+      updateProjectAgentLearningPolicy('backend', { enabled: false }, root);
+      expect(captureSharedLearnedFromOutput(projectOnly, root, { sourceRole: 'backend' })).toBe(0);
+      expect(loadSharedLearned(root)).toBe('');
+      // An enabled producing role still writes.
+      expect(captureSharedLearnedFromOutput(projectOnly, root, { sourceRole: 'executor' })).toBe(1);
+    });
+
+    it('honours the shared pseudo-role learning policy on the automatic path only', () => {
+      const root = newRoot();
+      updateProjectAgentLearningPolicy(SHARED_LEARNED_ROLE, { enabled: false }, root);
+      expect(captureSharedLearnedFromOutput(projectOnly, root, { sourceRole: 'executor' })).toBe(0);
+      expect(captureSharedLearnedFromOutput(projectOnly, root, MANUAL)).toBe(1);
+    });
+
+    it('applies the capture cooldown to automatic writes but not to manual ones', () => {
+      const root = newRoot();
+      expect(captureSharedLearnedFromOutput(projectOnly, root, { sourceRole: 'executor' })).toBe(1);
+      expect(captureSharedLearnedFromOutput(second, root, { sourceRole: 'backend' })).toBe(0);
+      expect(loadSharedLearned(root)).not.toContain('bun instead of npm');
+      expect(captureSharedLearnedFromOutput(second, root, MANUAL)).toBe(1);
+    });
+
+    it('defaults to automatic semantics when no options are given', () => {
+      const root = newRoot();
+      updateProjectAgentLearningPolicy(SHARED_LEARNED_ROLE, { enabled: false }, root);
+      expect(captureSharedLearnedFromOutput(projectOnly, root)).toBe(0);
+    });
   });
 });

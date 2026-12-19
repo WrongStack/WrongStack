@@ -436,7 +436,9 @@ export class AgentRosterWSHandler {
         const result = captureLearnedFromAgentOutputDetailed(text, role, projectRoot, true);
         // `## LEARNED [project]` blocks belong to the shared cross-role buffer,
         // not this role's — route them or they are dropped on the manual path.
-        const sharedCaptured = captureSharedLearnedFromOutput(text, projectRoot);
+        const sharedCaptured = captureSharedLearnedFromOutput(text, projectRoot, {
+          isManual: true,
+        });
         return {
           type,
           payload: { ...result, ...(sharedCaptured > 0 ? { sharedCaptured } : {}) },
