@@ -69,6 +69,21 @@ beforeEach(() => {
   chronicleProjectServerMetadataPath.mockClear();
 });
 
+describe('chronicle error reporting', () => {
+  it.each(['query', 'metrics'])('redacts credentials in %s failures', async (operation) => {
+    const deps = fakeDeps();
+    const marker = 'synthetic'.repeat(4);
+    call.mockRejectedValueOnce(new Error(`Gateway refused sk-${marker}`));
+
+    expect(await chronicleCmd([operation], deps)).toBe(1);
+    expect(deps.renderer.writeError).toHaveBeenCalledWith(
+      expect.stringContaining('Gateway refused'),
+    );
+    expect(deps.renderer.writeError).not.toHaveBeenCalledWith(expect.stringContaining(marker));
+    expect(close).toHaveBeenCalledOnce();
+  });
+});
+
 describe('chronicle prune — flags must survive the dispatcher', () => {
   // The form printed in this command's own usage text. Scanning `args` alone
   // saw neither flag, so it resolved to `dryRun:false, retentionDays:30` and

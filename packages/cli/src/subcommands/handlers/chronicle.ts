@@ -9,6 +9,7 @@ import {
   createChronicleProjectAccess,
   resolveChronicleProjectServerOptions,
 } from '@wrongstack/chronicle';
+import { toErrorMessage } from '@wrongstack/primitives/error';
 import type { SubcommandHandler } from '../contracts.js';
 
 const facets = new Set<ChronicleFacet>([
@@ -206,7 +207,7 @@ export const chronicleCmd: SubcommandHandler = async (args, deps) => {
         );
         return 0;
       } catch (error) {
-        deps.renderer.writeError(`${error instanceof Error ? error.message : String(error)}\n`);
+        deps.renderer.writeError(`${toErrorMessage(error)}\n`);
         return 1;
       }
     }
@@ -230,7 +231,7 @@ export const chronicleCmd: SubcommandHandler = async (args, deps) => {
     deps.renderer.write(JSON.stringify(result, null, 2) + '\n');
     return 0;
   } catch (error) {
-    deps.renderer.writeError(`${error instanceof Error ? error.message : String(error)}\n`);
+    deps.renderer.writeError(`${toErrorMessage(error)}\n`);
     return 1;
   } finally {
     await access?.close();
