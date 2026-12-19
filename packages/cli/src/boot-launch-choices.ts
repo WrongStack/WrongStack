@@ -204,7 +204,7 @@ export async function applyBootLaunchChoices(
     if (effectiveMode === 'repl') {
       flags['tui'] = false;
       flags['no-tui'] = true;
-    } else if (!input.isSingleShot) {
+    } else if (hostMode && !input.isSingleShot) {
       flags['tui'] = true;
       flags['no-tui'] = false;
     }

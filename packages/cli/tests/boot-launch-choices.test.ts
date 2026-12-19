@@ -61,10 +61,10 @@ describe('boot launch choices', () => {
     expect(input.flags).toMatchObject({ tui: false, 'no-tui': true });
   });
 
-  it('restores the saved TUI preference when prompts are skipped', async () => {
+  it('keeps non-Agora skipped launches on their previous surface behavior', async () => {
     const input = fixture({ flags: { skip: true } });
     await applyBootLaunchChoices(input);
-    expect(input.flags.tui).toBe(true);
+    expect(input.flags.tui).not.toBe(true);
     expect(input.flags['no-tui']).not.toBe(true);
     expect(mocks.prompts).not.toHaveBeenCalled();
   });
@@ -87,6 +87,25 @@ describe('boot launch choices', () => {
     await applyBootLaunchChoices(input);
     expect(input.flags.tui).toBe(true);
     expect(input.flags['no-tui']).not.toBe(true);
+  });
+
+  it('keeps an explicit --no-tui in Agora host mode', async () => {
+    const input = fixture({
+      config: {},
+      flags: { skip: true, 'from-agora': true, 'no-tui': true },
+    });
+    await applyBootLaunchChoices(input);
+    expect(input.flags).toMatchObject({ tui: false, 'no-tui': true });
+  });
+
+  it('does not force the TUI for an Agora single-shot prompt', async () => {
+    const input = fixture({
+      isSingleShot: true,
+      config: {},
+      flags: { skip: true, 'from-agora': true },
+    });
+    await applyBootLaunchChoices(input);
+    expect(input.flags.tui).not.toBe(true);
   });
 
   it('honours non-interactive autonomy opt-out and explicit REPL mode', async () => {
