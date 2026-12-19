@@ -4,7 +4,7 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 574,
+      "files": 575,
       "typeOnly": 410,
       "runtimeOrMixed": 196
     },
@@ -1073,9 +1073,15 @@
     },
     {
       "specifier": "@wrongstack/core/agent",
-      "file": "packages/cli/tests/multi-agent.test.ts",
+      "file": "packages/cli/tests/multi-agent-factory.test.ts",
       "typeOnly": 0,
-      "runtimeOrMixed": 2
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/tests/multi-agent-fixture.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -4265,7 +4271,7 @@
     },
     {
       "specifier": "@wrongstack/core/execution",
-      "file": "packages/cli/tests/multi-agent.test.ts",
+      "file": "packages/cli/tests/multi-agent-fixture.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -5117,7 +5123,7 @@
     },
     {
       "specifier": "@wrongstack/core/infrastructure",
-      "file": "packages/cli/tests/multi-agent.test.ts",
+      "file": "packages/cli/tests/multi-agent-fixture.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -6983,7 +6989,7 @@
     },
     {
       "specifier": "@wrongstack/core/registry",
-      "file": "packages/cli/tests/multi-agent.test.ts",
+      "file": "packages/cli/tests/multi-agent-fixture.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -8813,7 +8819,7 @@
     },
     {
       "specifier": "@wrongstack/core/security",
-      "file": "packages/cli/tests/multi-agent.test.ts",
+      "file": "packages/cli/tests/multi-agent-fixture.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

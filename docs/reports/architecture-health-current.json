@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T10:39:46.002Z",
+  "generatedAt": "2026-12-19T10:41:07.495Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7009,
-    "testFiles": 7049,
+    "testFiles": 7050,
     "sourceLines": 1451069,
     "workspaceEdges": 274,
     "moduleEdges": 20792,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 688,
-      "testFiles": 800,
+      "testFiles": 801,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 800
+          "testFiles": 801
         }
       ]
     },
@@ -8855,6 +8855,12 @@
       },
       {
         "file": "packages/cli/tests/models.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/multi-agent-factory.test.ts",
         "projects": [
           "root-node"
         ]
