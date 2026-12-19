@@ -45,7 +45,8 @@ git diff --stat
 
 ## 2. Release notes and website
 
-- [ ] CHANGELOG.md has a new dated release section; do not rewrite older release entries
+- [ ] CHANGELOG.md has a new dated release section; do not rewrite older release entries.
+      Above 700 lines, follow the [archival policy](changelog-archival.md) before release. Keep each file within 800 lines.
 - [ ] README highlights, website changelog/homepage and HTML metadata are updated together
 - [ ] `bun run docs:check`, `bun run website:tools:check`, and `bun run --filter wrongstack-website build` pass
 
