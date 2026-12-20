@@ -306,6 +306,9 @@
     "filterPlaceholder": "篩選模型…"
   },
   "mcp": {
+    "activity": "MCP 活動",
+    "toolVisibility": "{{source}} · 已註冊：{{registered}} · 模型可見：{{visible}}",
+    "oneArgumentPerLine": "每行輸入一個引數，不需加上 Shell 引號",
     "tasks": {
       "title": "MCP 任務",
       "description": "此工作階段儲存的任務。復原操作只會繼續觀察，不會再次執行工具。",

@@ -5634,6 +5634,8 @@
     }
   },
   "integrations": {
+    "activity": "Atividade do MCP",
+    "visibility": "{{source}} · Ferramentas registradas: {{registered}} · Visíveis para o modelo: {{visible}}",
     "toolCount_one": "{{count}} ferramenta disponível",
     "title": "Ferramentas conectadas",
     "intro": "Conecte servidores MCP para ampliar o que o WrongStack pode ler e fazer. Essas conexões pertencem ao seu perfil.",

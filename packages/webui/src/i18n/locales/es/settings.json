@@ -251,6 +251,9 @@
     "filterPlaceholder": "Filtrar modelos…"
   },
   "mcp": {
+    "activity": "Actividad de MCP",
+    "toolVisibility": "{{source}} · Herramientas registradas: {{registered}} · Visibles para el modelo: {{visible}}",
+    "oneArgumentPerLine": "Un argumento por línea, sin comillas de shell",
     "tasks": {
       "title": "Tareas MCP",
       "description": "Tareas guardadas para esta sesión. La recuperación reanuda el seguimiento sin ejecutar de nuevo la herramienta.",

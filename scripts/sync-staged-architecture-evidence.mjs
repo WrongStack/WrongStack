@@ -153,7 +153,19 @@ export function main() {
       if (path.dirname(work) !== temporaryRoot || !inside(realRepoRoot, realpathSync(work))) {
         throw new Error('Refusing to remove an architecture scratch path outside the repository.');
       }
-      rmSync(work, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+      // Bun on Windows can surface EBUSY even with rmSync retries enabled.
+      // Retry only transient locks, and revalidate ownership before each attempt.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          rmSync(work, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+          break;
+        } catch (error) {
+          if (process.platform !== 'win32' || error.code !== 'EBUSY' || attempt >= 5) throw error;
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100 * 2 ** attempt);
+          if (!existsSync(work)) break;
+          if (!inside(realRepoRoot, realpathSync(work))) throw error;
+        }
+      }
     }
   } catch (error) {
     errors.push(error);

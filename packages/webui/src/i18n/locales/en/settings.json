@@ -306,6 +306,9 @@
     "filterPlaceholder": "Filter models…"
   },
   "mcp": {
+    "activity": "MCP activity",
+    "toolVisibility": "{{source}} · {{registered}} registered · {{visible}} model-visible",
+    "oneArgumentPerLine": "One argument per line, without shell quoting",
     "tasks": {
       "title": "MCP tasks",
       "description": "Tasks saved for this session. Recovery resumes observation without running the tool again.",

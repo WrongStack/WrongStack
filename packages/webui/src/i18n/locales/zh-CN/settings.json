@@ -306,6 +306,9 @@
     "filterPlaceholder": "筛选模型…"
   },
   "mcp": {
+    "activity": "MCP 活动",
+    "toolVisibility": "{{source}} · 已注册：{{registered}} · 模型可见：{{visible}}",
+    "oneArgumentPerLine": "每行输入一个参数，无需添加 Shell 引号",
     "tasks": {
       "title": "MCP 任务",
       "description": "此会话保存的任务。恢复操作只会继续观察，不会再次运行工具。",

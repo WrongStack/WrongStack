@@ -251,6 +251,9 @@
     "filterPlaceholder": "Modelleri filtrele…"
   },
   "mcp": {
+    "activity": "MCP etkinliği",
+    "toolVisibility": "{{source}} · Kayıtlı: {{registered}} · Modelin görebildiği: {{visible}}",
+    "oneArgumentPerLine": "Her satıra bir argüman girin, kabuk tırnakları kullanmayın",
     "tasks": {
       "title": "MCP görevleri",
       "description": "Bu oturumun kaydedilmiş görevleri. Kurtarma, aracı yeniden çalıştırmadan görevi izlemeye devam eder.",

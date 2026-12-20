@@ -251,6 +251,9 @@
     "filterPlaceholder": "Filtrer les modèles…"
   },
   "mcp": {
+    "activity": "Activité MCP",
+    "toolVisibility": "{{source}} · Outils enregistrés : {{registered}} · Visibles par le modèle : {{visible}}",
+    "oneArgumentPerLine": "Un argument par ligne, sans guillemets de shell",
     "tasks": {
       "title": "Tâches MCP",
       "description": "Tâches enregistrées pour cette session. La récupération reprend le suivi sans relancer l’outil.",

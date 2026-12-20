@@ -49,17 +49,20 @@ describe('createSageMcpServer (read-only default)', () => {
     await cleanup();
   });
 
-  it('handles initialize and returns protocolVersion 2024-11-05', async () => {
+  it.each([
+    [{}, '2025-11-25'],
+    [{ protocolVersion: '2024-11-05' }, '2024-11-05'],
+  ] as const)('negotiates initialize %j as %s', async (params, expected) => {
     const server = createSageMcpServer(port);
     const res = await call(server, {
       jsonrpc: '2.0',
       id: 1,
       method: 'initialize',
-      params: {},
+      params,
     });
     expect(res?.id).toBe(1);
     const result = res?.result as Record<string, unknown>;
-    expect(result['protocolVersion']).toBe('2024-11-05');
+    expect(result['protocolVersion']).toBe(expected);
     expect((result['serverInfo'] as { name: string }).name).toBe('wrongstack-sage-mcp');
     expect((result['capabilities'] as Record<string, unknown>)['tools']).toBeDefined();
   });
