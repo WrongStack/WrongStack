@@ -66,8 +66,8 @@ describe('parseGoalState', () => {
   });
 
   it('returns null when goal is not a string', () => {
-    expect(parseGoalState({ goal: null as never as string })).toBeNull();
-    expect(parseGoalState({ goal: null as string })).toBeNull();
+    expect(parseGoalState({ goal: 42 })).toBeNull();
+    expect(parseGoalState({ goal: null })).toBeNull();
   });
 
   it('parses a full goal object', () => {

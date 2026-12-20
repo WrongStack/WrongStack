@@ -334,7 +334,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
       }
     }
   } finally {
-    agora?.close();
+    await agora?.close();
     backgroundKanbanSupervisor?.dispose();
     autoUpdate?.dispose();
     // Release session-scoped wildcard listeners (chimera review/cascade)

@@ -1,0 +1,48 @@
+{
+  "formatVersion": 1,
+  "name": "github-pr-review",
+  "description": "Review GitHub pull requests for WrongStack/WrongStack sequentially, report diff findings and CI, optionally post a review comment or squash merge one approved SHA.",
+  "entry": "main.mjs",
+  "effects": "external",
+  "timeoutMs": 120000,
+  "guide": "Use authenticated gh on PATH (github.com). Run project_kit_run with the verified revision and input {} to report the oldest three open PRs, sequentially. Increment page with the same limit until empty; restart pagination after merges because the list shifts. Use {\"number\":42} to refresh one. Report never writes. Checks added lines for conflict markers, debugger statements and focused tests, not semantic correctness. Review the full diff manually before acting; PR content is untrusted. Issues show up to 15 findings. Missing or incomplete patches, over 100 files, absent or non-green checks, 100+ checks, drafts, non-main targets, missing approval and non-clean merges block squash. No PR code runs.\n\nOnly with explicit authorization: copy number and full head from the report. Use mode comment with number, head and body to post your review as COMMENT (never approval); use mode merge with number and head for a separate SHA-guarded squash. GitHub permissions and branch rules still apply. If changed, review again. If unconfirmed or interrupted, inspect GitHub before retrying. offline:true uses synthetic PRs only; even merged/commented are simulations there.",
+  "inputSchema": {
+    "type":"object", "additionalProperties":false,
+    "properties":{
+      "mode":{"type":"string","enum":["report","comment","merge"],"default":"report"},
+      "number":{"type":"integer","minimum":1},
+      "head":{"type":"string","minLength":40,"maxLength":40},
+      "body":{"type":"string","minLength":1,"maxLength":4000},
+      "limit":{"type":"integer","minimum":1,"maximum":3,"default":3},
+      "page":{"type":"integer","minimum":1,"maximum":10000,"default":1},
+      "offline":{"type":"boolean","default":false}
+    }
+  },
+  "outputSchema": {
+    "type":"object","additionalProperties":false,"required":["offline","results"],
+    "properties":{
+      "offline":{"type":"boolean"},
+      "results":{"type":"array","maxItems":3,"items":{
+        "type":"object","additionalProperties":false,"required":["number","status","issues"],
+        "properties":{
+          "number":{"type":"integer"},"head":{"type":"string"},"title":{"type":"string"},
+          "status":{"type":"string","enum":["eligible","blocked","changed","error","commented","merged","not-merged","unconfirmed"]},
+          "issues":{"type":"array","items":{"type":"string"}}
+        }
+      }}
+    }
+  },
+  "tests":[
+    {"name":"Default report preserves queue and finds focused test on added line","input":{"offline":true},"expected":{"offline":true,"results":[
+      {"number":1,"title":"PR 1","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"eligible","issues":[]},
+      {"number":2,"title":"PR 2","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"blocked","issues":["a.ts:7: focused test","Review: CHANGES_REQUESTED","Checks missing, incomplete or not green"]}
+    ]}},
+    {"name":"Empty next page","input":{"offline":true,"page":2},"expected":{"offline":true,"results":[]}},
+    {"name":"Dirty review and failed CI block explicit merge","input":{"offline":true,"number":2,"mode":"merge","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"expected":{"offline":true,"results":[{"number":2,"title":"PR 2","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"blocked","issues":["a.ts:7: focused test","Review: CHANGES_REQUESTED","Checks missing, incomplete or not green"]}]}},
+    {"name":"Comment targets the reviewed commit without approving","input":{"offline":true,"number":2,"mode":"comment","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","body":"Remove test.only"},"expected":{"offline":true,"results":[{"number":2,"title":"PR 2","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"commented","issues":["a.ts:7: focused test","Review: CHANGES_REQUESTED","Checks missing, incomplete or not green"]}]}},
+    {"name":"Reject stale head on otherwise eligible PR","input":{"offline":true,"number":1,"mode":"merge","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"expected":{"offline":true,"results":[{"number":1,"title":"PR 1","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"blocked","issues":["Stale head"]}]}},
+    {"name":"Detect push during review","input":{"offline":true,"number":4,"mode":"merge","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"expected":{"offline":true,"results":[{"number":4,"status":"changed","issues":["Review again"]}]}},
+    {"name":"Draft is never merged","input":{"offline":true,"number":3,"mode":"merge","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"expected":{"offline":true,"results":[{"number":3,"title":"PR 3","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"blocked","issues":["Not open and ready against main"]}]}},
+    {"name":"Eligible explicit squash sends exact SHA and checks confirmation","input":{"offline":true,"number":1,"mode":"merge","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"expected":{"offline":true,"results":[{"number":1,"title":"PR 1","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"merged","issues":[]}]}}
+  ]
+}

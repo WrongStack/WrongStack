@@ -40,7 +40,7 @@ describe('MCP client-side protocol version enforcement', () => {
 
   it('disconnects on a version it does not implement', () => {
     const warn = capturedWarn();
-    for (const reported of ['2025-06-18', '2026-07-28', '2099-01-01', '']) {
+    for (const reported of ['2025-01-01', '2026-07-28', '2099-01-01', '']) {
       expect(() => assertSupportedServerProtocolVersion('srv', reported)).toThrow(
         /does not implement/,
       );

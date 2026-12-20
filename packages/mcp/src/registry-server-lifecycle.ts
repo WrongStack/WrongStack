@@ -19,6 +19,7 @@ export interface RegistryServerLifecycleHost {
   markDisabled(cfg: MCPServerConfig): void;
   disabledServers: Map<string, MCPServerConfig>;
   cacheDir: string | undefined;
+  cwd?: string | undefined;
   startLazy(slot: ServerSlot): Promise<void>;
   singleFlightConnect(slot: ServerSlot): Promise<MCPClient | undefined>;
   startups: Set<Promise<void>>;
@@ -140,7 +141,8 @@ export async function startLazy(
 ): Promise<void> {
   // start() only marks a slot lazy when a cache directory is configured.
   const cacheDir = expectDefined(host.cacheDir);
-  const hash = manifestConfigHash(slot.cfg);
+  slot.manifestCwd = host.cwd;
+  const hash = manifestConfigHash(slot.cfg, host.cwd);
   const generation = slot.startupGeneration;
   const cached = await readCapabilityManifest(cacheDir, slot.cfg.name, hash);
   if (host.servers.get(slot.cfg.name) !== slot || slot.startupGeneration !== generation) return;
@@ -231,6 +233,7 @@ export function activateServer(host: RegistryServerLifecycleHost, name: string):
       host.log.warn(`MCP tool "${tool.name}" activate failed`, err);
     }
   }
+  if (slot.toolNames.length) host.events.emit('mcp.catalog.changed', { name, kind: 'visibility' });
   // Visibility only — no connection changed, so no `mcp.server.connected`:
   // that event drove a "connected" toast and the connects counter on every
   // ephemeral `mcp_use` call.
@@ -251,6 +254,7 @@ export function deactivateServer(host: RegistryServerLifecycleHost, name: string
   }
   slot.toolNames = [];
   slot.registeredLazy = false;
+  host.events.emit('mcp.catalog.changed', { name, kind: 'visibility' });
   // The connection stays up: emitting `mcp.server.disconnected` here flipped
   // the WebUI row to an error state with a warning toast after every call.
   host.log.info(`MCP server "${name}" deactivated (${count} tools removed)`);

@@ -1,6 +1,6 @@
 # Changelog history — Volume 007: 0.272.0 to 0.262.0
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [0.272.0] — 2026-06-24
 
@@ -549,7 +549,7 @@ discoverable instead of implicit.
   - **ToS caveat surfaced everywhere.** Each flow and the login help warn that
     using a subscription outside its official client is a Terms-of-Service gray
     area with account-ban risk; an API key remains the sanctioned path. Full
-    reference: [`docs/oauth-signin.md`](docs/oauth-signin.md).
+    reference: [`docs/oauth-signin.md`](../../oauth-signin.md).
   (`packages/cli/src/auth-menu/{openai-codex-oauth,anthropic-oauth,github-copilot-oauth}.ts`,
   `packages/providers/src/{openai-codex,anthropic-oauth,github-copilot}.ts`,
   `packages/providers/src/tool-format/to-responses.ts`,
@@ -712,4 +712,4 @@ discoverable instead of implicit.
   relevant CI runners). The fix is platform-specific regex
   branching; tracked outside this release.
 
-[Older entries](CHANGELOG.history-006.md)
+[Older entries](volume-006.md)

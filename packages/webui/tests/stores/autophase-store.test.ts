@@ -1,5 +1,22 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import type { PhaseItem } from '../../src/components/PhasePanel';
 import { useGoalRunStore } from '../../src/stores/goal-run-store';
+
+function runningPhase(): PhaseItem {
+  return {
+    id: 'p1',
+    name: 'Thinking',
+    description: 'Plan the next task',
+    status: 'running',
+    priority: 'medium',
+    estimateHours: 1,
+    progressPercent: 0,
+    taskCount: 1,
+    completedTasks: 0,
+    assignedAgents: [],
+    isActive: true,
+  };
+}
 
 describe('goal run store', () => {
   afterEach(() => {
@@ -19,15 +36,13 @@ describe('goal run store', () => {
   });
 
   it('setState patches each field individually', () => {
-    useGoalRunStore
-      .getState()
-      .setState({ phases: [{ id: 'p1', label: 'Thinking', status: 'active' }] });
+    useGoalRunStore.getState().setState({ phases: [runningPhase()] });
     expect(useGoalRunStore.getState().phases).toHaveLength(1);
   });
 
   it('setState preserves unspecified fields', () => {
     useGoalRunStore.setState({
-      phases: [{ id: 'p1', label: 'Thinking', status: 'active' }],
+      phases: [runningPhase()],
       autonomous: true,
     });
     useGoalRunStore.getState().setState({ title: 'My Title', graphId: 'g1', status: 'running' });
@@ -60,7 +75,7 @@ describe('goal run store', () => {
 
   it('clear resets all fields', () => {
     useGoalRunStore.setState({
-      phases: [{ id: 'p1', label: 'Thinking', status: 'active' }],
+      phases: [runningPhase()],
       activePhaseId: 'p1',
       overallPercent: 50,
       autonomous: true,

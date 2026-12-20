@@ -146,7 +146,7 @@ client.send = message => {
   return true;
 };
 setActiveSessionLane('tab-a-' + width); useConfigStore.setState({wsConnected:true});
-window.__tasks = { requests, switchTab: tab => setActiveSessionLane('tab-' + tab + '-' + width), disconnected: value => useConfigStore.setState({wsConnected:!value}) };
+window.__tasks = { emit, requests, switchTab: tab => setActiveSessionLane('tab-' + tab + '-' + width), disconnected: value => useConfigStore.setState({wsConnected:!value}) };
 createRoot(document.getElementById('root')).render(<ThemeProvider><main className="mx-auto max-w-4xl p-4"><MCPSection/></main></ThemeProvider>);
 `;
 const taskHandlers = createMcpTaskHandlers({ registry, context: (id) => contexts.get(id) });
@@ -255,6 +255,18 @@ try {
     await page.goto(`http://127.0.0.1:${vite.httpServer.address().port}/__task_ui?width=${width}`, {
       waitUntil: 'networkidle',
     });
+    await page.getByRole('tab', { name: 'MCP tasks' }).waitFor();
+    await page.evaluate(() =>
+      window.__tasks.emit({
+        type: 'mcp.activity',
+        payload: { name: 'builder', text: '#progress-7 1/2 ' + 'x'.repeat(480) },
+      }),
+    );
+    const activity = page.getByText('MCP activity', { exact: true });
+    await activity.press('Enter');
+    await expect(page.getByText(/builder: #progress-7 1\/2/)).toBeVisible();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await activity.press('Enter');
     await page.getByRole('tab', { name: 'MCP tasks' }).click();
     const panel = page.getByRole('region', { name: 'MCP tasks' });
     await expect(panel.getByText('builder / compile')).toBeVisible();

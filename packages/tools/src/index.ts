@@ -607,6 +607,7 @@ export {
   type TypecheckOutput,
   typecheckTool,
 } from './typecheck.js';
+export { withWindowsJob } from './windows-job.js';
 export {
   type WriteInput,
   type WriteOutput,

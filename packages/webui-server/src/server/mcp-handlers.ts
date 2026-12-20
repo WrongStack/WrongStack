@@ -26,7 +26,7 @@ import {
 } from '@wrongstack/mcp';
 import type { WebSocket } from 'ws';
 import { authorizeMcpMutation, deps, name } from './mcp-handler-guards.js';
-import { toolAnnotationsFor, toView } from './mcp-server-view.js';
+import { mapStatus, toolAnnotationsFor, toView } from './mcp-server-view.js';
 import type { WSClientMessage } from './types.js';
 import { validateMcpServerPayload } from './ws-payload-validation.js';
 import { send } from './ws-utils.js';
@@ -103,8 +103,6 @@ export async function handleMcpAdd(
         type: 'mcp.server.error',
         payload: { name: result.server.name, error: result.registryError },
       });
-    } else if (result.server.enabled) {
-      send(ws, { type: 'mcp.server.connected', payload: { name: result.server.name } });
     }
   }
   send(ws, {
@@ -187,8 +185,6 @@ export async function handleMcpEnable(
         type: 'mcp.server.error',
         payload: { name: name(msg), error: result.registryError },
       });
-    } else {
-      send(ws, { type: 'mcp.server.connected', payload: { name: name(msg) } });
     }
   }
   send(ws, {
@@ -213,7 +209,6 @@ export async function handleMcpDisable(
   if (!(await authorizeMcpMutation(ws, 'mcp.disable', name(msg), trustBoundary))) return;
   const result = await disableMcp(name(msg), d);
   if (result.ok) {
-    send(ws, { type: 'mcp.server.sleeping', payload: { name: name(msg) } });
     if (result.server) {
       send(ws, { type: 'mcp.server.updated', payload: { server: toView(result.server) } });
     }
@@ -239,7 +234,8 @@ export async function handleMcpSleep(
   try {
     if (typeof d.registry.sleep === 'function') await d.registry.sleep(name(msg));
     else await d.registry.stop(name(msg));
-    send(ws, { type: 'mcp.server.sleeping', payload: { name: name(msg) } });
+    if (d.registry.list().some((item) => item.name === name(msg) && item.state === 'dormant'))
+      send(ws, { type: 'mcp.server.sleeping', payload: { name: name(msg) } });
     send(ws, {
       type: 'mcp.operation_result',
       payload: { success: true, message: `Server "${name(msg)}" stopped` },
@@ -270,14 +266,14 @@ export async function handleMcpWake(
   // bypassable through mcp.wake.
   if (!(await authorizeMcpMutation(ws, 'mcp.wake', name(msg), trustBoundary))) return;
   send(ws, { type: 'mcp.server.waking', payload: { name: name(msg) } });
-  const result = await restartMcp(name(msg), d);
-  if (result.ok && !result.registryError) {
-    send(ws, { type: 'mcp.server.connected', payload: { name: name(msg) } });
-  } else if (result.registryError) {
+  const result = await discoverMcp(name(msg), d);
+  if (!result.ok || result.registryError) {
     send(ws, {
       type: 'mcp.server.error',
-      payload: { name: name(msg), error: result.registryError },
+      payload: { name: name(msg), error: result.registryError ?? result.message },
     });
+  } else {
+    await handleMcpList(ws, msg, globalConfigPath, d.registry);
   }
   send(ws, {
     type: 'mcp.operation_result',
@@ -298,9 +294,7 @@ export async function handleMcpRestart(
   // Same spawn-capable class as wake/enable — see handleMcpWake.
   if (!(await authorizeMcpMutation(ws, 'mcp.restart', name(msg), trustBoundary))) return;
   const result = await restartMcp(name(msg), d);
-  if (result.ok && !result.registryError) {
-    send(ws, { type: 'mcp.server.connected', payload: { name: name(msg) } });
-  } else if (result.registryError) {
+  if (result.registryError) {
     send(ws, {
       type: 'mcp.server.error',
       payload: { name: name(msg), error: result.registryError },
@@ -336,6 +330,7 @@ export async function handleMcpDiscover(
       type: 'mcp.server.discovered',
       payload: {
         name: name(msg),
+        status: mapStatus(result.state ?? 'stopped'),
         tools: result.tools ?? [],
         ...(toolAnnotations !== undefined ? { toolAnnotations } : {}),
       },

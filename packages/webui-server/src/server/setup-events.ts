@@ -535,6 +535,10 @@ export function setupEvents(deps: SetupEventsDeps): () => void {
     });
   });
 
+  on('mcp.catalog.changed', (payload) =>
+    broadcast(clients, { type: 'mcp.catalog.changed', payload }),
+  );
+  on('mcp.activity', (payload) => broadcast(clients, { type: 'mcp.activity', payload }));
   on('mcp.server.connected', (e) => {
     broadcast(clients, {
       type: 'mcp.server.connected',

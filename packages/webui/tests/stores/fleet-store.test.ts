@@ -624,7 +624,7 @@ describe('selectSortedAgentList', () => {
 
   it('works when leaderId is undefined (no leader)', () => {
     fleet().applyEvent({ kind: 'spawned', subagentId: 'a', name: 'Alpha' });
-    fleet().applyEvent({ kind: 'task_completed', subagentId: 'a', status: 'completed' });
+    fleet().applyEvent({ kind: 'task_completed', subagentId: 'a', status: 'success' });
     fleet().applyEvent({ kind: 'spawned', subagentId: 'b', name: 'Beta' });
 
     const sorted = selectSortedAgentList(fleet());

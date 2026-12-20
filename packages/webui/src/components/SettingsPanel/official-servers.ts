@@ -22,6 +22,7 @@ export function toServerConfig(server: OfficialServer, enabled = false): MCPServ
     env: server.env,
     bearerTokenEnv: server.bearerTokenEnv,
     allowedTools: server.allowedTools,
+    passthroughEnv: server.passthroughEnv,
     enabled,
   };
 }

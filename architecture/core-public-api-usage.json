@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 575,
-      "typeOnly": 410,
-      "runtimeOrMixed": 196
+      "files": 577,
+      "typeOnly": 411,
+      "runtimeOrMixed": 197
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -59,9 +59,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/infrastructure": {
-      "files": 77,
+      "files": 79,
       "typeOnly": 8,
-      "runtimeOrMixed": 72
+      "runtimeOrMixed": 74
     },
     "@wrongstack/core/kernel": {
       "files": 1,
@@ -104,9 +104,9 @@
       "runtimeOrMixed": 62
     },
     "@wrongstack/core/registry": {
-      "files": 229,
+      "files": 231,
       "typeOnly": 87,
-      "runtimeOrMixed": 151
+      "runtimeOrMixed": 153
     },
     "@wrongstack/core/replay": {
       "files": 3,
@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 323,
+      "files": 325,
       "typeOnly": 32,
-      "runtimeOrMixed": 294
+      "runtimeOrMixed": 296
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 246,
+      "files": 247,
       "typeOnly": 73,
-      "runtimeOrMixed": 211
+      "runtimeOrMixed": 212
     },
     "@wrongstack/core/tasking": {
       "files": 50,
@@ -2951,6 +2951,12 @@
     },
     {
       "specifier": "@wrongstack/core/agent",
+      "file": "packages/tui/tests/prompt-images.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
       "file": "packages/tui/tests/rewind-result-generation.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -3666,6 +3672,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/webui/src/types/runtime.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/webui/tests/stores/auto-submit-streak.test.tsx",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },
@@ -5274,6 +5286,18 @@
     {
       "specifier": "@wrongstack/core/infrastructure",
       "file": "packages/mcp/tests/preset-pin-ratchet.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/infrastructure",
+      "file": "packages/mcp/tests/sdk-interoperability.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/infrastructure",
+      "file": "packages/mcp/tests/sdk-lazy-cache.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -7391,6 +7415,18 @@
     },
     {
       "specifier": "@wrongstack/core/registry",
+      "file": "packages/mcp/tests/sdk-interoperability.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/registry",
+      "file": "packages/mcp/tests/sdk-lazy-cache.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/registry",
       "file": "packages/mcp/tests/server-notification.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -9227,6 +9263,12 @@
     },
     {
       "specifier": "@wrongstack/core/security",
+      "file": "packages/mcp/src/registry-slot-events.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
       "file": "packages/mcp/src/wrap-tool.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -9234,6 +9276,12 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/mcp/tests/authorization-manager.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
+      "file": "packages/mcp/tests/oauth-loopback.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -11814,6 +11862,12 @@
     {
       "specifier": "@wrongstack/core/storage",
       "file": "packages/tui/tests/helpers/browser-pty-app.tsx",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/tui/tests/prompt-images.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

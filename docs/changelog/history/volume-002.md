@@ -1,6 +1,6 @@
 # Changelog history — Volume 002: 0.6.0 to 0.2.0
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [0.6.0] - 2026-05-22
 
@@ -712,4 +712,4 @@ commands and CLI flags work unchanged.
   iterations/tools/elapsed/$ footer; multi-tool turns grouped under
   a single bubble.
 
-[Older entries](CHANGELOG.history-001.md)
+[Older entries](volume-001.md)

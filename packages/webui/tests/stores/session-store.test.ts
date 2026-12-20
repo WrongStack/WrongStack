@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useSessionLanes, useSessionStore } from '../../src/stores/session-store';
+import type { SessionInfo } from '../../src/stores/types';
 
 const PERSIST_KEY = 'wrongstack-session-lanes';
 
@@ -57,18 +58,10 @@ afterEach(() => {
   resetStore();
 });
 
-const makeSession = (
-  overrides: Partial<{
-    id: string;
-    title: string;
-    startedAt: string;
-    provider: string;
-    model: string;
-  }> = {},
-): Parameters<typeof useSessionStore.getState>[0]['session'] => ({
+const makeSession = (overrides: Partial<SessionInfo> = {}): SessionInfo => ({
   id: 'session-1',
   title: 'Test Session',
-  startedAt: '2024-01-01T00:00:00.000Z',
+  startedAt: Date.parse('2024-01-01T00:00:00.000Z'),
   provider: 'anthropic',
   model: 'anthropic-test-model',
   ...overrides,

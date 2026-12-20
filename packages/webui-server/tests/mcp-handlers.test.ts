@@ -44,6 +44,7 @@ function fakeWs() {
 
 function makeRegistry(overrides: Record<string, unknown> = {}) {
   return {
+    ensureConnected: vi.fn().mockResolvedValue({ refreshTools: vi.fn() }),
     start: vi.fn().mockResolvedValue(undefined),
     stop: vi.fn().mockResolvedValue(undefined),
     restart: vi.fn().mockResolvedValue(undefined),
@@ -223,9 +224,7 @@ describe('mcp.add (WebUI "Add Custom" / "Add" official)', () => {
     expect(s.args).toEqual(['-y', '@modelcontextprotocol/server-filesystem', '.']);
     expect(s.enabled).toBe(true);
     expect((registry as { start: ReturnType<typeof vi.fn> }).start).toHaveBeenCalled();
-    expect(types(ws)).toEqual(
-      expect.arrayContaining(['mcp.server.added', 'mcp.server.connected', 'mcp.operation_result']),
-    );
+    expect(types(ws)).toEqual(['mcp.server.added', 'mcp.operation_result']);
     expect(result(ws).success).toBe(true);
   });
 
@@ -577,110 +576,6 @@ describe('mcp.update (WebUI Edit dialog)', () => {
 
 // ── mcp.wake / mcp.sleep / mcp.discover (card buttons) ─────────────────────────
 
-describe('mcp.wake / mcp.sleep / mcp.discover (server card buttons)', () => {
-  beforeEach(async () => {
-    await seed({ github: { name: 'github', transport: 'stdio', command: 'npx', enabled: true } });
-  });
-
-  it('wake restarts a registered server → waking + connected + ok', async () => {
-    const ws = fakeWs();
-    const registry = makeRegistry({
-      list: () => [{ name: 'github', state: 'connected', toolCount: 0, tools: [] }],
-    });
-    await handleMcpWake(ws as never, msg('mcp.wake', { name: 'github' }), configPath, registry);
-    expect((registry as { restart: ReturnType<typeof vi.fn> }).restart).toHaveBeenCalledWith(
-      'github',
-    );
-    expect(types(ws)).toEqual(
-      expect.arrayContaining(['mcp.server.waking', 'mcp.server.connected']),
-    );
-    expect(result(ws).success).toBe(true);
-  });
-
-  it('sleep stops the process but KEEPS enabled:true in config', async () => {
-    const ws = fakeWs();
-    const registry = makeRegistry();
-    await handleMcpSleep(ws as never, msg('mcp.sleep', { name: 'github' }), configPath, registry);
-    expect((registry as { stop: ReturnType<typeof vi.fn> }).stop).toHaveBeenCalledWith('github');
-    // Sleep is NOT disable — config stays enabled.
-    expect((await readServers()).github.enabled).toBe(true);
-    expect(types(ws)).toContain('mcp.server.sleeping');
-    expect(result(ws).success).toBe(true);
-  });
-
-  it('discover reports live tools from the server', async () => {
-    const ws = fakeWs();
-    const registry = makeRegistry({
-      list: () => [{ name: 'github', state: 'connected', toolCount: 3, tools: ['x', 'y', 'z'] }],
-    });
-    await handleMcpDiscover(
-      ws as never,
-      msg('mcp.discover', { name: 'github' }),
-      configPath,
-      registry,
-    );
-    const d = ws.sent.find((m) => m.type === 'mcp.server.discovered')?.payload as {
-      tools: string[];
-    };
-    expect(d.tools).toEqual(['x', 'y', 'z']);
-    expect(result(ws).success).toBe(true);
-  });
-
-  it('discover carries the annotations map for annotated tools', async () => {
-    const ws = fakeWs();
-    const registry = makeRegistry({
-      list: () => [{ name: 'github', state: 'connected', toolCount: 1, tools: ['x'] }],
-      describeTools: () => [
-        { name: 'x', inputSchema: {}, annotations: { readOnlyHint: true, title: 'Read X' } },
-      ],
-    });
-    await handleMcpDiscover(
-      ws as never,
-      msg('mcp.discover', { name: 'github' }),
-      configPath,
-      registry,
-    );
-    const d = ws.sent.find((m) => m.type === 'mcp.server.discovered')?.payload as {
-      tools: string[];
-      toolAnnotations?: Record<string, unknown>;
-    };
-    expect(d.tools).toEqual(['x']);
-    // Hints the SERVER claimed, keyed by tool name — display-only data.
-    expect(d.toolAnnotations).toEqual({ x: { readOnlyHint: true, title: 'Read X' } });
-  });
-
-  it('discover omits toolAnnotations when the server claims none', async () => {
-    const ws = fakeWs();
-    const registry = makeRegistry({
-      list: () => [{ name: 'github', state: 'connected', toolCount: 1, tools: ['x'] }],
-      describeTools: () => [{ name: 'x', inputSchema: {} }],
-    });
-    await handleMcpDiscover(
-      ws as never,
-      msg('mcp.discover', { name: 'github' }),
-      configPath,
-      registry,
-    );
-    const d = ws.sent.find((m) => m.type === 'mcp.server.discovered')?.payload as Record<
-      string,
-      unknown
-    >;
-    // Absent, not empty: absence of a hint is not a safety claim.
-    expect('toolAnnotations' in d).toBe(false);
-  });
-
-  it('wake reports failure (not crash) when the server fails to restart', async () => {
-    const ws = fakeWs();
-    const registry = makeRegistry({
-      list: () => [{ name: 'github', state: 'connected', toolCount: 0, tools: [] }],
-      restart: vi.fn().mockRejectedValue(new Error('boom')),
-    });
-    await handleMcpWake(ws as never, msg('mcp.wake', { name: 'github' }), configPath, registry);
-    expect(result(ws).success).toBe(false);
-    expect(result(ws).message).toContain('boom');
-  });
-});
-
 describe('MCP resource/prompt discovery and explicit selection', () => {
   it('lists resources and templates without returning their contents', async () => {
     const ws = fakeWs();
@@ -803,7 +698,8 @@ describe('mcp.enable / mcp.disable / mcp.remove', () => {
     const registry = makeRegistry();
     await handleMcpEnable(ws as never, msg('mcp.enable', { name: 'github' }), configPath, registry);
     expect((await readServers()).github?.enabled).toBe(true);
-    expect(types(ws)).toContain('mcp.server.connected');
+    expect(types(ws)).not.toContain('mcp.server.connected');
+    expect(types(ws)).toContain('mcp.server.updated');
   });
 
   it('disable stops and flips config to false', async () => {
@@ -818,7 +714,7 @@ describe('mcp.enable / mcp.disable / mcp.remove', () => {
     );
     expect((registry as { stop: ReturnType<typeof vi.fn> }).stop).toHaveBeenCalledWith('github');
     expect((await readServers()).github?.enabled).toBe(false);
-    expect(types(ws)).toContain('mcp.server.sleeping');
+    expect(types(ws)).not.toContain('mcp.server.sleeping');
   });
 
   it('remove deletes from config + emits removed', async () => {

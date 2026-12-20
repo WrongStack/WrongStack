@@ -379,3 +379,13 @@ describe('configureChildEnvGitIdentity', () => {
     expect(env.NODE_OPTIONS).toBe('--max-old-space-size=4096');
   });
 });
+it('keeps the restricted Agora opener and launcher search order for tools and MCP', () => {
+  const opener = {
+    BROWSER: 'open-url',
+    AGORA_OPEN_URL_SOCKET: 'fixture',
+    AGORA_OPEN_URL_TOKEN: 'fixture',
+    PATH: '/bin/openers:/bin',
+  };
+  Object.assign(process.env, opener);
+  expect(buildChildEnv()).toMatchObject(opener);
+});

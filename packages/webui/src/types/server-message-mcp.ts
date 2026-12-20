@@ -1,4 +1,6 @@
 export type WSMcpServerMessage =
+  | { type: 'mcp.activity'; payload: { name: string; text: string } }
+  | { type: 'mcp.catalog.changed'; payload: { name: string; kind: string } }
   | {
       type: 'mcp.tasks.list';
       payload: {
@@ -106,7 +108,7 @@ export type WSMcpServerMessage =
         };
       };
     }
-  | { type: 'mcp.server.discovered'; payload: { name: string; tools: string[] } }
+  | { type: 'mcp.server.discovered'; payload: { name: string; tools: string[]; status?: string } }
   | { type: 'mcp.server.sleeping'; payload: { name: string } }
   | { type: 'mcp.server.waking'; payload: { name: string } }
   | { type: 'mcp.server.connected'; payload: { name: string; pid?: number; toolCount?: number } }

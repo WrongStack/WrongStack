@@ -21,7 +21,7 @@ import {
 import { MAX_MCP_HTTP_BODY_BYTES, readBodyCapped } from './read-body.js';
 import { supportsTasks, taskCapabilities } from './task-protocol.js';
 import { modernRequest } from './task-request.js';
-import { listAllTools, toToolCallResult } from './tool-schema.js';
+import { initialToolCatalog, listAllTools, toToolCallResult } from './tool-schema.js';
 import {
   BaseHTTPTransport,
   type HttpTransportOptions,
@@ -176,13 +176,16 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
     }
   }
 
-  private async refreshTools(): Promise<void> {
+  async refreshTools(strict = false): Promise<void> {
     const version = ++this.toolCatalogVersion;
     try {
       const tools = this.filterModernTools(
         await listAllTools((params) => this.postRaw('tools/list', params)),
       );
-      if (!tools || version !== this.toolCatalogVersion) return;
+      if (!tools || version !== this.toolCatalogVersion) {
+        if (strict) throw new Error('Catalog refresh failed or superseded');
+        return;
+      }
       this.tools.splice(0, this.tools.length, ...tools);
       this.toolCatalogRevision++;
       for (const listener of this.toolsChangedListeners) {
@@ -193,8 +196,9 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
           /* ignore */
         }
       }
-    } catch {
-      /* keep the last known tool catalog */
+    } catch (error) {
+      if (strict) throw error;
+      // Notification refresh is best effort. Never replace the last complete snapshot.
     }
   }
 
@@ -367,7 +371,14 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
       );
       assertCurrent();
       if (revision === this.toolCatalogRevision) {
-        this.tools.splice(0, this.tools.length, ...(tools ?? []));
+        this.tools.splice(
+          0,
+          this.tools.length,
+          ...initialToolCatalog(
+            tools,
+            this.requireToolCatalog && !!this.serverMetadata?.capabilities.tools,
+          ),
+        );
       }
 
       this.state = 'connected';

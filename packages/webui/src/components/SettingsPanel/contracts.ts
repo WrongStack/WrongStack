@@ -27,6 +27,7 @@ export interface MCPServerConfig {
   env?: Record<string, string>;
   bearerTokenEnv?: string;
   allowedTools?: string[];
+  passthroughEnv?: string[];
   url?: string;
   lazy?: boolean;
 }

@@ -62,10 +62,44 @@ function setup() {
     notify: vi.fn(),
     hostMode: true,
   });
-  return { session, called, events, extensions };
+  registry.stop = vi.fn(async () => {});
+  return { session, called, events, extensions, registry };
 }
 
 describe('Agora session in host mode', () => {
+  it('keeps the bridge usable after a non-exiting Ctrl+C', async () => {
+    const interrupt = vi.fn();
+    process.on('SIGINT', interrupt);
+    const existing = new Set(process.listeners('SIGINT'));
+    const t = setup();
+    try {
+      // Invoke only session-owned listeners, not the test runner's handlers.
+      for (const listener of process.listeners('SIGINT')) {
+        if (!existing.has(listener)) listener('SIGINT');
+      }
+      await t.session?.startup();
+      await vi.waitFor(() => expect(t.called).toContain('workspace_status'));
+      expect(t.registry.stop).not.toHaveBeenCalled();
+    } finally {
+      process.off('SIGINT', interrupt);
+      await t.session?.close();
+    }
+  });
+
+  it('drains on SIGHUP even without another shutdown handler and preserves exit', async () => {
+    const existing = new Set(process.listeners('SIGHUP'));
+    const exit = vi.spyOn(process, 'exit').mockReturnValueOnce(undefined as never);
+    const t = setup();
+    try {
+      const stop = process.listeners('SIGHUP').find((fn) => !existing.has(fn));
+      expect(stop).toBeDefined();
+      stop?.('SIGHUP');
+      await vi.waitFor(() => expect(t.registry.stop).toHaveBeenCalledOnce());
+    } finally {
+      await t.session?.close();
+      exit.mockRestore();
+    }
+  });
   it('reaches the mesh but never reads the inbox itself', async () => {
     const t = setup();
     await t.session?.startup();
@@ -118,4 +152,12 @@ describe('reading mesh tool output', () => {
     ]);
     expect(parseMeshToolOutput('not json')).toBeUndefined();
   });
+});
+it('A7 retires only the adopted mesh on host close exactly once', async () => {
+  const t = setup();
+  await t.session?.startup();
+  await vi.waitFor(() => expect(t.called).toContain('workspace_status'));
+  await t.session?.close();
+  await t.session?.close();
+  expect(t.registry.stop).toHaveBeenCalledExactlyOnceWith('agora-mesh');
 });

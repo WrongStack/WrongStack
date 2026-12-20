@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import type { TodoItem } from '@wrongstack/core/agent';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useAutoSubmitStreak } from '../../src/stores/auto-submit-streak.js';
 import { useLocalPrefs } from '../../src/stores/local-prefs.js';
@@ -45,7 +46,7 @@ describe('useAutoSubmitStreak loop guard', () => {
 
   it('recordGroundedPrompt returns canFeed:true on first grounded feed', () => {
     const { result } = renderHook(() => useAutoSubmitStreak());
-    const todos = [{ id: 't1', content: 'Do the thing', status: 'pending' }];
+    const todos: TodoItem[] = [{ id: 't1', content: 'Do the thing', status: 'pending' }];
     const response = result.current.recordGroundedPrompt('Continue with plan: Do the thing', todos);
     expect(response.canFeed).toBe(true);
     expect(response.advancement).toBeUndefined();
@@ -54,7 +55,7 @@ describe('useAutoSubmitStreak loop guard', () => {
 
   it('recordGroundedPrompt returns advancement when the same todo prompt repeats', () => {
     const { result } = renderHook(() => useAutoSubmitStreak());
-    const todos = [
+    const todos: TodoItem[] = [
       { id: 't1', content: 'Task 1', status: 'in_progress' },
       { id: 't2', content: 'Task 2', status: 'pending' },
     ];
@@ -73,7 +74,7 @@ describe('useAutoSubmitStreak loop guard', () => {
 
   it('recordGroundedPrompt halts when there are no more todos to advance to', () => {
     const { result } = renderHook(() => useAutoSubmitStreak());
-    const single = [{ id: 't1', content: 'Only task', status: 'pending' }];
+    const single: TodoItem[] = [{ id: 't1', content: 'Only task', status: 'pending' }];
     // Feed 1: feed
     result.current.recordGroundedPrompt('Something: Only task', single);
     // Feed 2: steer (no halt yet for grounded, just feed with steer appended)
@@ -87,7 +88,7 @@ describe('useAutoSubmitStreak loop guard', () => {
 
   it('reset() clears the continuation tracker so previously halted prompts can be retried', () => {
     const { result } = renderHook(() => useAutoSubmitStreak());
-    const single = [{ id: 't1', content: 'Only task', status: 'pending' }];
+    const single: TodoItem[] = [{ id: 't1', content: 'Only task', status: 'pending' }];
     // Run through feed -> steer -> halt (3 feeds)
     result.current.recordGroundedPrompt('Task: Only task', single);
     result.current.recordGroundedPrompt('Task: Only task', single);
@@ -102,7 +103,7 @@ describe('useAutoSubmitStreak loop guard', () => {
 
   it('recordGroundedPrompt advances to next todo when current stalls', () => {
     const { result } = renderHook(() => useAutoSubmitStreak());
-    const todos = [
+    const todos: TodoItem[] = [
       { id: 't1', content: 'Stalled task', status: 'in_progress' },
       { id: 't2', content: 'Next task', status: 'pending' },
     ];

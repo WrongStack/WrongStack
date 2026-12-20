@@ -151,6 +151,13 @@ function renderList(
       lines.push(
         `  ${color.bold(name)}  ${enabled}${stateStr}${toolCount}${trustBadge}${operations}`,
       );
+      const visibility = mcpRegistry.toolVisibility?.(name);
+      if (visibility)
+        lines.push(
+          color.dim(
+            `    ${visibility.source} · ${visibility.registered} registered · ${visibility.providerVisible} model-visible${visibility.protocolVersion ? ` · MCP ${visibility.protocolVersion}` : ''}`,
+          ),
+        );
       if (cfg.description) lines.push(`    ${color.dim(cfg.description)}`);
       // Tool inventory with server-claimed annotation badges. `describeTools`
       // is a cache read (never wakes the server) and returns undefined for a

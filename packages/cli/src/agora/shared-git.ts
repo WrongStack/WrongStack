@@ -48,110 +48,25 @@ import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import * as path from 'node:path';
 import { runGit } from '../services/run-git.js';
+import { SharedGitError } from './shared-git-error.js';
 
-/** Machine-readable failure kinds so callers can branch on the outcome. */
-export type SharedGitErrorCode =
-  | 'invalid-input'
-  | 'git-failed'
-  | 'unknown-candidate'
-  | 'missing-commit'
-  | 'patch-conflict'
-  | 'record-conflict'
-  | 'origin-advanced'
-  | 'remote-mismatch'
-  | 'foreign-head-commits'
-  | 'remote-changed'
-  | 'aborted';
+export { SharedGitError, type SharedGitErrorCode } from './shared-git-error.js';
 
-/** Error with a stable `code` and structured `detail` for caller decisions. */
-export class SharedGitError extends Error {
-  readonly code: SharedGitErrorCode;
-  readonly detail?: Readonly<Record<string, unknown>> | undefined;
+import type {
+  PreparedSharedCommit,
+  PrepareSharedCommitInput,
+  PushedSharedCommit,
+  PushSharedCommitInput,
+  SharedCommitRecord,
+} from './shared-git-types.js';
 
-  constructor(
-    code: SharedGitErrorCode,
-    message: string,
-    detail?: Readonly<Record<string, unknown>>,
-  ) {
-    super(message);
-    this.name = 'SharedGitError';
-    this.code = code;
-    this.detail = detail;
-  }
-}
-
-/** Input for {@link prepareSharedCommit}. */
-export interface PrepareSharedCommitInput {
-  /** Repository to build the candidate in (must be a git work tree). */
-  cwd: string;
-  /** Repo-relative file paths to include; current working-tree content wins. */
-  paths: readonly string[];
-  /** Commit message for the candidate. */
-  message: string;
-  /** Commit shas this agent already created; excluded from push-time drift. */
-  ownCommits?: readonly string[];
-  /** Target remote branch; defaults to `origin/HEAD`, then the current branch. */
-  branch?: string;
-  /** Cache root override (tests/isolation); default `~/.cache/wrongstack/agora/shared-git`. */
-  cacheDir?: string;
-  /** Cooperative cancellation; checked around each git invocation. */
-  signal?: AbortSignal | undefined;
-}
-
-/** Result of {@link prepareSharedCommit}: an immutable, reviewable candidate. */
-export interface PreparedSharedCommit {
-  /** Candidate commit sha (dangling object until {@link pushSharedCommit}). */
-  sha: string;
-  /** Immutable patch (candidate vs base) written once under the runtime cache. */
-  patchPath: string;
-  /** Origin tip the candidate is built on; `null` when the branch is new. */
-  baseSha: string | null;
-  /** Remote branch the candidate targets. */
-  branch: string;
-  /** Exact remote URL captured at prepare time; pushes verify against it. */
-  remoteUrl: string;
-}
-
-/** Input for {@link pushSharedCommit}. */
-export interface PushSharedCommitInput {
-  cwd: string;
-  /** Candidate sha returned by {@link prepareSharedCommit}. */
-  sha: string;
-  /** Own-commit shas; excluded from per-path drift classification. */
-  ownCommits?: readonly string[];
-  /** Cache root override; must match the one used at prepare time. */
-  cacheDir?: string;
-  /** Cooperative cancellation; checked around each git invocation. */
-  signal?: AbortSignal | undefined;
-}
-
-/** Result of {@link pushSharedCommit}: the sha verified on the exact remote. */
-export interface PushedSharedCommit {
-  sha: string;
-  branch: string;
-  /** Exact remote URL the push and the verification query went to. */
-  remoteUrl: string;
-  /** Remote tip observed after the push (fetched `origin/<branch>`); `sha`
-   *  itself is proven contained by it, so a concurrent writer advancing the
-   *  branch after our push still verifies. */
-  remoteTip: string;
-}
-
-/** Persisted candidate metadata (runtime cache, `candidates/<sha>.json`). */
-export interface SharedCommitRecord {
-  version: 1;
-  sha: string;
-  treeSha: string;
-  baseSha: string | null;
-  branch: string;
-  remoteUrl: string;
-  paths: string[];
-  message: string;
-  patchPath: string;
-  ownCommits: string[];
-  /** ISO timestamp of the prepare call. */
-  createdAt: string;
-}
+export type {
+  PreparedSharedCommit,
+  PrepareSharedCommitInput,
+  PushedSharedCommit,
+  PushSharedCommitInput,
+  SharedCommitRecord,
+} from './shared-git-types.js';
 
 interface GitRunOptions {
   env?: NodeJS.ProcessEnv;
@@ -320,15 +235,16 @@ async function buildCandidateTree(
   baseSha: string | null,
   paths: readonly string[],
   tmpDir: string,
+  root = cwd,
 ): Promise<string> {
-  const env = { GIT_INDEX_FILE: path.join(tmpDir, 'index') };
+  const env = { GIT_INDEX_FILE: path.join(tmpDir, 'index'), GIT_WORK_TREE: root };
   if (baseSha) {
     await run(cwd, ['read-tree', baseSha], { env, op: 'read-tree' });
   } else {
     await run(cwd, ['read-tree', '--empty'], { env, op: 'read-tree' });
   }
   for (const p of paths) {
-    if (existsSync(path.join(cwd, p))) {
+    if (existsSync(path.join(root, p))) {
       await run(cwd, ['update-index', '--add', '--', p], { env, op: 'update-index' });
     } else if (baseSha) {
       const inBase = await run(cwd, ['ls-tree', baseSha, '--', p], { op: 'ls-tree' });
@@ -502,11 +418,19 @@ export async function prepareSharedCommit(
       );
     }
   }
+  if (
+    input.source &&
+    (!tip ||
+      (
+        await run(cwdAbs, ['rev-parse', tip + '^{tree}'], { signal: input.signal })
+      ).stdout.trim() !== input.source.tree)
+  )
+    throw invalid('Origin changed since export. Reconcile before publishing.');
   const { cacheRoot, candidatesDir } = await cacheDirs(input.cacheDir, cwdAbs);
   const tmpDir = await fs.mkdtemp(path.join(cacheRoot, 'tmp-'));
   try {
     const treeSha = await raceSignal(
-      buildCandidateTree(cwdAbs, tip, paths, tmpDir),
+      buildCandidateTree(cwdAbs, tip, paths, tmpDir, input.source?.root),
       input.signal,
       'build-candidate-tree',
     );

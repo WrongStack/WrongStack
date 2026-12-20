@@ -30,7 +30,7 @@ export function ServerDialog({
     server?.description ?? prefillConfig?.description ?? '',
   );
   const [command, setCommand] = useState(prefillConfig?.command ?? '');
-  const [args, setArgs] = useState(prefillConfig?.args?.join(' ') ?? '');
+  const [args, setArgs] = useState(prefillConfig?.args?.join('\n') ?? '');
   const [env, setEnv] = useState('');
   const [url, setUrl] = useState(prefillConfig?.url ?? '');
   const [enabled, setEnabled] = useState(server?.enabled ?? true);
@@ -46,7 +46,7 @@ export function ServerDialog({
         setEnabled(server.enabled);
         setLazy(server.lazy ?? false);
         setCommand(server.command ?? '');
-        setArgs(server.args?.join(' ') ?? '');
+        setArgs(server.args?.join('\n') ?? '');
         setEnv(
           server.env
             ? Object.entries(server.env)
@@ -59,10 +59,10 @@ export function ServerDialog({
         setName(prefillConfig.name);
         setTransport(prefillConfig.transport);
         setDescription(prefillConfig.description ?? '');
-        setEnabled(true);
+        setEnabled(prefillConfig.enabled ?? false);
         setLazy(prefillConfig.lazy ?? false);
         setCommand(prefillConfig.command ?? '');
-        setArgs(prefillConfig.args?.join(' ') ?? '');
+        setArgs(prefillConfig.args?.join('\n') ?? '');
         setEnv(
           prefillConfig.env
             ? Object.entries(prefillConfig.env)
@@ -100,12 +100,22 @@ export function ServerDialog({
       }
     }
     onSave({
+      ...(prefillConfig
+        ? {
+            allowedTools: prefillConfig.allowedTools,
+            bearerTokenEnv: prefillConfig.bearerTokenEnv,
+            passthroughEnv: prefillConfig.passthroughEnv,
+          }
+        : {}),
       name: name.trim(),
       transport,
       description: description.trim() || undefined,
       enabled,
       command: command.trim() || undefined,
-      args: args.trim() ? args.trim().split(/\s+/) : undefined,
+      args:
+        transport === 'stdio'
+          ? args.split(/\r?\n/).filter((arg) => arg.trim().length > 0)
+          : undefined,
       env: Object.keys(parsedEnv).length > 0 ? parsedEnv : undefined,
       url: url.trim() || undefined,
       lazy,
@@ -179,13 +189,18 @@ export function ServerDialog({
                 <span className="text-sm font-medium">
                   {t('settings:mcp.fieldArgs')}{' '}
                   <span className="text-muted-foreground font-normal">
-                    {t('settings:mcp.fieldArgsHint')}
+                    {t('settings:mcp.oneArgumentPerLine', {
+                      defaultValue: 'One argument per line, without shell quoting',
+                    })}
                   </span>
                 </span>
-                <Input
+                <textarea
+                  className="w-full border bg-transparent p-2 text-sm"
+                  rows={3}
+                  aria-label={t('settings:mcp.fieldArgs')}
                   value={args}
                   onChange={(e) => setArgs(e.target.value)}
-                  placeholder={t('settings:mcp.fieldArgsPlaceholder')}
+                  placeholder={'-y\npackage-name'}
                   disabled={isPrefill}
                 />
               </div>

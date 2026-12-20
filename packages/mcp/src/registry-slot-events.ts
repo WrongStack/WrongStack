@@ -1,3 +1,4 @@
+import { DefaultSecretScrubber } from '@wrongstack/core/security';
 import type { MCPClient } from './client.js';
 import { MCP_CONSTANTS } from './constants.js';
 import type { MCPLogMessageNotification, MCPProgressNotification } from './protocol.js';
@@ -29,6 +30,7 @@ export function handleToolsChanged(self: MCPRegistryInternals, name: string): vo
   // activation alive). No connection event: the connection did not change.
   const discovered = slot.client.listTools();
   self.applyTools(slot, discovered, slot.client);
+  self.events.emit('mcp.catalog.changed', { name, kind: 'tools' });
   // Refresh the lazy manifest so a future cold boot sees the new tool set.
   void self.persistCapabilityManifest(slot);
   self.log.info(
@@ -43,8 +45,19 @@ export function handleResourcesChanged(self: MCPRegistryInternals, name: string)
   advanceCatalogVersion(slot, 'resourceTemplates');
   slot.resources = undefined;
   slot.resourceTemplates = undefined;
+  self.events.emit('mcp.catalog.changed', { name, kind: 'resources' });
   void self.persistCapabilityManifest(slot);
   self.log.info(`MCP server "${name}" resource catalog invalidated`);
+}
+
+const scrubber = new DefaultSecretScrubber();
+// Never forward raw notification objects, URIs or server-provided control sequences to screens.
+function activity(self: MCPRegistryInternals, name: string, text: string) {
+  const clean = scrubber
+    .scrub(text)
+    .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
+    .slice(0, 512);
+  self.events.emit('mcp.activity', { name, text: clean });
 }
 
 export function handleResourceUpdated(self: MCPRegistryInternals, name: string, uri: string): void {
@@ -53,6 +66,7 @@ export function handleResourceUpdated(self: MCPRegistryInternals, name: string, 
   // valid, so nothing is invalidated. Surfaces that asked to subscribe get
   // the event; everyone else ignores it.
   self.events.emit('mcp.resource.updated', { name, uri });
+  activity(self, name, 'Resource updated');
 }
 
 export function handleProgress(
@@ -64,6 +78,11 @@ export function handleProgress(
   // Display-only telemetry for a long-running call; the payload is already
   // clamped/sanitized by the parser (attacker-controllable server output).
   self.events.emit('mcp.progress', { name, ...progress });
+  activity(
+    self,
+    name,
+    `#${progress.progressToken} ${progress.progress}${progress.total === undefined ? '' : `/${progress.total}`} ${progress.message ?? ''}`,
+  );
 }
 
 export function handleLogMessage(
@@ -75,6 +94,7 @@ export function handleLogMessage(
   // Display-only server log line. Never consulted by permission, sandbox,
   // or tool-call decisions.
   self.events.emit('mcp.log', { name, ...log });
+  activity(self, name, `${log.level} ${log.logger ?? ''}: ${log.data ?? ''}`);
 }
 
 /**
@@ -104,6 +124,7 @@ export function handlePromptsChanged(self: MCPRegistryInternals, name: string): 
   if (!slot) return;
   advanceCatalogVersion(slot, 'prompts');
   slot.prompts = undefined;
+  self.events.emit('mcp.catalog.changed', { name, kind: 'prompts' });
   void self.persistCapabilityManifest(slot);
   self.log.info(`MCP server "${name}" prompt catalog invalidated`);
 }

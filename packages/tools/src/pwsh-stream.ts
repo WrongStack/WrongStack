@@ -26,6 +26,7 @@ import { checkAndBlockKillCommand } from './bash-kill-guard.js';
 import { getProcessRegistry, redactCommand } from './process-registry.js';
 import { mergeDanger, tokenizePwshCommand, wrapPwshCommand } from './pwsh-command.js';
 import type { PwshInput, PwshOutput } from './pwsh-types.js';
+import { applyJobPriority, jobEnvironment } from './windows-job.js';
 
 const DEFAULT_TIMEOUT_MS = 300_000;
 const STREAM_FLUSH_INTERVAL_MS = 200;
@@ -127,6 +128,7 @@ export async function* executePwshStream(
   }
 
   const env = buildChildEnv(ctx.session?.id);
+  jobEnvironment(env);
   const startedAt = Date.now();
   const detached = !isWin;
 
@@ -147,6 +149,7 @@ export async function* executePwshStream(
         isWin,
         bin,
       );
+      applyJobPriority(child);
     } catch (err) {
       closeBackgroundLogFd(bgLog);
       // Spawn threw — release the breaker reservation the successful
@@ -307,6 +310,7 @@ export async function* executePwshStream(
       isWin,
       bin,
     );
+    applyJobPriority(child);
   } catch (err) {
     // Spawn threw — release the breaker reservation the successful
     // beforeCall(isBackground) took, mirroring the child 'error' handler.

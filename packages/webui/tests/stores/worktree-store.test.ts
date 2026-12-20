@@ -7,12 +7,26 @@ describe('worktree store', () => {
   });
 
   it('setSnapshot updates worktrees and baseBranch', () => {
-    useWorktreeStore
-      .getState()
-      .setSnapshot(
-        [{ handleId: 'wt1', path: '/repo/wt1', branch: 'feat/x', kind: 'worktree' }],
-        'main',
-      );
+    useWorktreeStore.getState().setSnapshot(
+      [
+        {
+          handleId: 'wt1',
+          dir: '/repo/wt1',
+          branch: 'feat/x',
+          baseBranch: 'main',
+          ownerId: 'worker',
+          ownerLabel: 'Worker',
+          status: 'active',
+          insertions: 0,
+          deletions: 0,
+          files: 0,
+          allocatedAt: 1,
+          lastEventAt: 1,
+          recentActivity: [],
+        },
+      ],
+      'main',
+    );
     const s = useWorktreeStore.getState();
     expect(s.worktrees).toHaveLength(1);
     expect(s.baseBranch).toBe('main');

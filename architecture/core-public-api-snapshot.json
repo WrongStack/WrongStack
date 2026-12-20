@@ -1131,7 +1131,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or focused infrastructure package",
       "sourceFiles": 7,
-      "sourceLines": 2291
+      "sourceLines": 2176
     },
     {
       "directory": "models",
@@ -1257,7 +1257,7 @@
       "classification": "kernel primitive",
       "intendedOwner": "split dependency-free primitives from concrete helpers",
       "sourceFiles": 98,
-      "sourceLines": 16578
+      "sourceLines": 16584
     },
     {
       "directory": "vcs",

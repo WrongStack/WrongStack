@@ -118,6 +118,7 @@ describe('SddTaskDrawer controls', () => {
     onReassign: noop,
     onSplit: noop,
     onSelectTask: noop,
+    onSetVerification: noop,
   };
 
   it('Stop (running task) requires inline confirm, then fires onCancel', () => {

@@ -1,6 +1,6 @@
 # Changelog history — Volume 012: 1.0.9 to 0.305.1
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [1.0.9] — 2026-09-13
 
@@ -551,7 +551,7 @@ documented release.
 
 ### Documentation
 
-- **WrongTrace integration is documented end to end.** New [`docs/wrongtrace.md`](docs/wrongtrace.md) covers the optional external daemon, the IPC → MCP → HTTP routing matrix, the deliberate `lockFile` HTTP-only exception, the full REST surface, agent helpers, executor hooks, test-suite map, troubleshooting, and file map. The README, docs index, package table, website feature story, and sitemap all link to the same integration contract. (`fb0b6a034`, `07b89779a`, `f66e25866`)
+- **WrongTrace integration is documented end to end.** New [`docs/wrongtrace.md`](../../wrongtrace.md) covers the optional external daemon, the IPC → MCP → HTTP routing matrix, the deliberate `lockFile` HTTP-only exception, the full REST surface, agent helpers, executor hooks, test-suite map, troubleshooting, and file map. The README, docs index, package table, website feature story, and sitemap all link to the same integration contract. (`fb0b6a034`, `07b89779a`, `f66e25866`)
 
 ## [0.310.1] — 2026-08-23
 
@@ -747,4 +747,4 @@ Consolidates the intermediate `0.306.1` package bump.
 - **ACP terminal teardown is explicit and idempotent.** `TerminalServer.dispose()` releases child processes, detaches the host abort listener, supports `Symbol.dispose`, and rejects post-disposal terminal creation so stale references cannot spawn orphan processes.
 - **Reconnects stop retaining dead sockets and session state.** Desktop agent-bridge and WebUI connection paths detach message handlers, clear reconnect timers, and fence late events by socket generation; ACP session shutdown now disposes its terminal server on every close path.
 
-[Older entries](CHANGELOG.history-011.md)
+[Older entries](volume-011.md)

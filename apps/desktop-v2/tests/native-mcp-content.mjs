@@ -227,12 +227,51 @@ export async function exerciseNativeMcpContent({ page, rpc, waitFor, artifactDir
     const card = page
       .locator('.integration-card')
       .filter({ has: page.getByRole('heading', { name: serverName, exact: true }) });
-    await card.getByRole('button', { name: 'Enable', exact: true }).click();
+    const button = (name) => card.getByRole('button', { name, exact: true });
+    const count = (method) => fixture.calls.filter((call) => call.method === method).length;
+    await button('Edit connection').click();
+    const setup = page.getByRole('dialog', { name: `Edit MCP connection ${serverName}` });
+    await setup.getByLabel('MCP connection lazy startup', { exact: true }).check();
+    await setup.getByRole('button', { name: 'Save connection changes' }).click();
+    await setup.waitFor({ state: 'hidden' });
+    assert.equal(count('initialize'), 0);
+    await button('Enable').click();
     await card
       .locator('.integration-status')
       .filter({ hasText: 'connected' })
       .waitFor({ timeout: 90000 });
     await card.getByText('1 tool available', { exact: true }).waitFor();
+    const visibility = card.locator('small').filter({ hasText: 'model-visible' });
+    const live = await visibility.textContent();
+    // Lazy connection alone keeps the default profile's tool wrapper visible.
+    assert.match(live, /^live · 1 registered · 1 model-visible/);
+    const starts = count('initialize');
+    const lists = count('tools/list');
+    await button('Refresh tools').click();
+    await waitFor(() => count('tools/list') > lists, 'Live catalog refresh');
+    await button('Pause').click();
+    await card
+      .locator('.integration-status')
+      .filter({ hasText: /^sleeping$/i })
+      .waitFor();
+    assert.equal(count('initialize'), starts);
+    assert.equal(await visibility.textContent(), live.replace(/^live/, 'cached'));
+    const paused = fixture.calls.length;
+    const summary = card.getByText('Available tools', { exact: true });
+    await summary.click();
+    await card
+      .locator('.integration-tool-list strong')
+      .filter({ hasText: 'native_note' })
+      .waitFor();
+    await summary.click();
+    assert.equal(fixture.calls.length, paused);
+    await button('Wake').click();
+    await card
+      .locator('.integration-status')
+      .filter({ hasText: /^connected$/i })
+      .waitFor();
+    assert.equal(count('initialize'), starts + 1);
+    assert.equal(await visibility.textContent(), live);
     await update({
       env: { SECRET_UI_TOKEN: 'fixture-mcp-secret-kept-in-config' },
       headers: { Authorization: 'Bearer fixture-mcp-header' },

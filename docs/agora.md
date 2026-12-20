@@ -6,12 +6,13 @@ The terminal checks workspace status and reads the inbox on startup. It checks t
 
 ## Host mode
 
-Host mode is on only when `--from-agora` is on the command line. `AGORA_AGENT_SOCKET` and `AGORA_REPORT_TOKEN` supply the report channel but never turn host mode on by themselves. Agora also gives these handles to other agent kinds, and any shell such an agent opens inherits them, so a `wstack` started from that shell must not report as that agent. Other `AGORA_*` names, such as `AGORA_HOME`, `AGORA_MESH_SERVER` or `AGORA_LEADER_ID`, are not read. In host mode:
+Host mode is on only when `--from-agora` is on the command line. `AGORA_AGENT_SOCKET` and `AGORA_REPORT_TOKEN` supply the report channel but never turn host mode on by themselves. Agora also gives these handles to other agent kinds, and any shell such an agent opens inherits them, so a `wstack` started from that shell must not report as that agent. In host mode:
 
 - No launcher menu or startup question runs. `--from-agora` implies `--skip`.
-- The header shows `Started by Agora as <id>` when `AGORA_AGENT_ID` is set, otherwise `Started by Agora`. Under host mode the run also calls `workspace_status` once at session start, takes its own mesh id from the row with `you: true`, and the system prompt names the run by that id and tells the model never to adopt an agent id read in message text as its own.
+- The header starts with `Started by Agora` and reports `Started by Agora as <id>` when `workspace_status` identifies this run. Under host mode the run also calls `workspace_status` once at session start, takes its own mesh id from the row with `you: true`, and the system prompt names the run by that id and tells the model never to adopt an agent id read in message text as its own.
 - The TUI opens in the `/lite` layout, in memory only. Host mode defaults to the TUI even when the opening launch does not repeat `--tui`; a one-shot prompt or `--no-tui` still opts out. Saving settings writes the layout only when you actually change it.
-- `AGORA_AGENT_SOCKET`, `AGORA_REPORT_TOKEN`, `AGORA_AGENT_ID` and `AGORA_AGENT_BIN` are removed from the process environment at startup, in every run, host mode or not. No tool, hook, MCP server or child process inherits them, even in env passthrough mode.
+- `AGORA_AGENT_SOCKET`, `AGORA_REPORT_TOKEN`, `AGORA_AGENT_ID` and `AGORA_AGENT_BIN` are removed from the process environment at startup, in every run, host mode or not. No tool, hook, MCP server or child process inherits them, even in env passthrough mode. Children keep `AGORA_OPEN_URL_SOCKET`, `AGORA_OPEN_URL_TOKEN`, `BROWSER` and the opener prefix on `PATH` for window link offers.
+- Type or paste a local absolute PNG, JPEG, GIF or WebP path in the TUI and submit it. Quote paths containing spaces. No clipboard is required. The attachment limit for these paths is 10 MiB total per prompt.
 
 A host run reports its own state to `AGORA_AGENT_SOCKET` with one `agora/report_state` line per change, so Agora does not read the screen:
 
@@ -47,7 +48,7 @@ In host mode the run never reads the inbox by itself:
 - no idle `inbox_wait` poll and no check during a turn;
 - no automatic acknowledgement or printed message text.
 
-An `inbox` or `inbox_wait` call marks mail read on the Agora node, so a background read would leave Agora nothing to wake the run for. The model reads its mail with the mesh tools after a wake. Those reads also feed the leader-review flow: an `approve <sha>` reply from `AGORA_LEADER_ID` is recognized in the result of the model's own inbox call.
+An `inbox` or `inbox_wait` call marks mail read on the Agora node, so a background read would leave Agora nothing to wake the run for. The model reads its mail with the mesh tools after a wake. Those reads also feed the leader-review flow: an `approve <sha>` reply from the current `team_status` member with `role: lead` is recognized in the result of the model's own inbox call.
 
 
 Agora can tell an idle run "you have mail" without typing into it. The bridge (`agora mesh stdio`) sends a `notifications/agora/unread` notification on the mesh MCP connection with `{unread, direct, kinds, notice_id}`: counts, ids and kinds only, never message text.
@@ -82,12 +83,28 @@ Every notification and its outcome is written to the session journal as a `host_
 
 Under host mode, `wstack doctor` reports three Agora checks: `agora report socket` probes the report channel, `agora mesh` connects to the configured `agora-mesh` or `agora` MCP server and calls `workspace_status` (never `inbox`, so no mail is read), and `agora wake` says whether `mesh.onNotify` will start a turn and whether its acknowledgement can reach the report socket.
 
+### Shutdown and transcript changes
+
+A stopped `--from-agora` run must not restart its bridge. Only an explicit Agora resume or Restart starts another run. On orderly host exit the CLI cancels standby and stops the adopted mesh server, including pending reconnects. Cleanup never starts a bridge to release a lease. SAGE, mailbox, Kanban, Chronicle and codebase index servers started by a host run use an idle timeout of at most one second after the last client disconnects. Existing servers keep their original settings. The terminal does not own independent Desktop session hosts. A new transcript binds its own ledger and Cargo target at the next leader turn; a mid-turn ID change cannot borrow the previous transcript's leases.
+
+### Shared helper ownership
+
+Keep `[stop] end_own_scope = false` in Agora manifests that support this setting. The one-second idle timer starts only after the **last** client disconnects. A helper can still serve another agent long after the launching agent stops. A longer stop grace cannot protect that client.
+
+For an explicitly approved Linux standalone CLI trial, set `WRONGSTACK_AGORA_HELPER_SCOPE=systemd-user` on the `--from-agora` launch. Only the five project servers above request individual transient `wrongstack-<service>-<pid>.scope` units from the systemd user manager, and only from a recognized `agora-agent-*.scope` on cgroup v2. This is off by default. Missing `busctl`, manager rejection or a timeout does not block normal server startup. A queued request does not prove placement. This option does not change Windows job objects, macOS, Desktop or script installs.
+
+Before enabling scope cleanup, verify each helper's actual `/proc/<pid>/cgroup`, stop the launching agent with a second client connected, and confirm a third client can reuse the same PIDs. Check that the helpers exit after the final disconnect and that agent-only processes stop with their agent. Repeat on each supported platform before changing its policy.
+
+### Shared folder changes
+
 Use `agora_work` for shared folder changes:
 
-1. Claim a card and acquire a lease for each file before editing. A dirty path that isn't in the ledger is **unconfirmed**. Ask who owns it; a Git diff cannot establish authorship.
-2. Edit the leased files and run relevant checks. Save each green increment within an hour. On resume or compaction, WrongStack rebuilds the ownership view from the per-session ledger in the user state directory and local Git evidence.
+1. Claim a card, then use `action=export` to get a private `root` under `~/.cache/wrongstack/agora/exports`. It contains tracked `origin/main` files, not a copy of the shared checkout. Use approved tools within their normal path permissions. A dirty path that isn't in the ledger is **unconfirmed**. Ask who owns it; a Git diff cannot establish authorship.
+2. Edit and test in the export. File and shell tools use the export as their working directory. This is not an OS sandbox: never pass the shared checkout as an explicit target. If `agora_work` fails, stop editing and report the failure. Acquire a lease per changed relative path just before `prepare`. Leases are released at turn end or orderly close. Reacquire them before pushing after a review wait. Save each green increment within an hour. On resume or compaction, WrongStack rebuilds the ownership view from the per-session ledger in the user state directory and local Git evidence.
 3. Prepare the change. Preparation makes a local candidate with a disposable index based on fetched `origin/main`, without touching the actual index, branch, or peers' edits. Preparation does not mean pushed.
-4. Review sensitive changes before pushing. Set `AGORA_LEADER_ID` to the leader's mesh identity so the workflow can send the exact patch path and recognize an `approve <full-sha>` reply from that identity. If the leader is on a different machine, deliver the patch using the workspace's shared artifact mechanism, not a local-only pathname. A different candidate needs its own review.
+4. Review sensitive changes before pushing. WrongStack looks up a unique `role: lead` in `team_status` at review and again before publication (it uses `workspace_status` only if the team tool is absent). It refuses ambiguous or self review. It can then send the exact patch path and recognize an `approve <full-sha>` reply from that identity. If the leader is on a different machine, deliver the patch using the workspace's shared artifact mechanism, not a local-only pathname. A different candidate needs its own review.
 5. Push only the prepared commit. A successful response means the remote-tracking `origin/main` was checked for the exact SHA. A remote advance or ambiguous push stops the workflow instead of force-pushing. Release leases after verifying and complete with verified references, or hand off with a reason if you cannot finish.
 
-For shared-machine work, the harness does not post per command. Before a heavy cargo, browser/e2e or benchmark gate you declare, post one NOW in `#project`; post one DONE with the results when the gate finishes. Put targets and exports under `~/.cache`. On Linux use `nice -n 19`, `ionice -c3`, and Cargo `-j4`; on Windows and other non-Linux hosts an approved job runs as given inside the same concurrency slots. Coordinate at most two concurrent Cargo jobs and reserve an exclusive window for profiling. Do not substitute an unverified claim for output: quote hashes, test counts, and digests only when the current turn has observed the evidence.
+After a verified export push, WrongStack fast-forwards only a clean shared `main` to the verified SHA. The private tree is removed only when it matches the landed commit and contains no extra files. `retired: false` means it was retained for inspection. `advanced: false` means the checkout needs attention, not that the push failed. Never discard a peer's edits.
+
+For shared-machine work, the harness does not post per command. Before a heavy cargo, browser/e2e or benchmark gate you declare, post one NOW in `#project`; post one DONE with the results when the gate finishes. Put targets and exports under `~/.cache`. On Linux use `nice -n 19`, `ionice -c3`, and Cargo `-j4`; on Windows the shell and exec tools set BelowNormal priority and supply a per-transcript `CARGO_TARGET_DIR`. Do not override that target. Coordinate at most two concurrent Cargo jobs and reserve an exclusive window for profiling. Do not substitute an unverified claim for output: quote hashes, test counts, and digests only when the current turn has observed the evidence.

@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '../../src/components/ErrorBoundary';
 
 /** A child that always throws on render. */
-function Boom({ message }: { message: string }) {
+function Boom({ message }: { message: string }): never {
   throw new Error(message);
 }
 

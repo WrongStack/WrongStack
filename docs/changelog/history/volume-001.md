@@ -1,6 +1,6 @@
 # Changelog history — Volume 001: 0.1.10 to 0.1.0
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [0.1.10] — 2026-05-15
 
@@ -176,7 +176,7 @@ fleet. Builds on the existing `MultiAgentCoordinator` + `SubagentBudget`
 without breaking either — `MultiAgentHost`'s legacy path is unchanged,
 director mode is opt-in via `--director`.
 
-Design doc: [`docs/director-architecture.md`](docs/director-architecture.md).
+Design doc: [`docs/director-architecture.md`](../../director-architecture.md).
 
 - **`Director`** — owns a `MultiAgentCoordinator`, a `FleetBus`, a
   `FleetUsageAggregator`, and an in-memory `AgentBridge` so the director
@@ -426,7 +426,7 @@ Security hardening pass: 7 CRITICAL, 16 HIGH, 20 MEDIUM, 9 LOW findings from
 a forensic codebase review closed out. **No public API breaking changes.**
 
 The full threat model and rationale for each control is documented in
-[SECURITY.md](SECURITY.md). Highlights below; if you only read one line,
+[SECURITY.md](../../../SECURITY.md). Highlights below; if you only read one line,
 read this one: **the `bash` tool now sanitizes its child process env so
 `ANTHROPIC_API_KEY` / `GITHUB_TOKEN` / etc. are no longer forwarded to
 LLM-generated commands.** Set `WRONGSTACK_BASH_ENV_PASSTHROUGH=1` if you
@@ -557,7 +557,7 @@ need the prior behavior.
   the policy heuristic could mismatch across tools (an HTTP tool whose
   `path` means request-path would have been checked against filesystem
   trust rules). Optional; legacy heuristic still applies as fallback.
-- **[SECURITY.md](SECURITY.md)** — Threat model, adversary assumptions,
+- **[SECURITY.md](../../../SECURITY.md)** — Threat model, adversary assumptions,
   every control with rationale, and known limitations.
 
 ### Internal

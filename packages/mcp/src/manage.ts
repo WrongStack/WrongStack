@@ -54,6 +54,7 @@ export interface McpServerInput {
 
 /** Projected view of one server, merging disk config with live registry state. */
 export interface McpServerInfo {
+  visibility?: ReturnType<MCPRegistry['toolVisibility']>;
   name: string;
   transport: MCPServerConfig['transport'];
   description?: string | undefined;
@@ -313,6 +314,7 @@ function projectServer(name: string, cfg: MCPServerConfig, registry: MCPRegistry
     status: live ? live.state : 'stopped',
     tools: live?.tools ?? [],
   };
+  if (registry.toolVisibility) info.visibility = registry.toolVisibility(name);
   if (cfg.description !== undefined) info.description = cfg.description;
   if (cfg.url !== undefined) info.url = cfg.url;
   if (cfg.command !== undefined) info.command = cfg.command;
@@ -515,17 +517,23 @@ export async function restartMcp(name: string, deps: McpManageDeps): Promise<Mcp
  */
 export async function discoverMcp(name: string, deps: McpManageDeps): Promise<McpOpResult> {
   if (!name) return { ok: false, message: 'Server name is required' };
-  const result = await restartMcp(name, deps);
-  if (!result.ok) return result;
-  // A lazy server restarts DORMANT from its manifest — that is the cache, not
-  // a discovery. Wake it so the reported tools come from the live server (and
-  // a changed tool list replaces the stale manifest).
-  if (liveState(name, deps.registry).state === 'dormant') {
-    try {
-      await deps.registry.ensureConnected(name);
-    } catch (err) {
-      return { ok: false, message: `Failed to discover "${name}": ${errMessage(err)}` };
+  const unsafe = unsafeServerNameResult(name);
+  if (unsafe) return unsafe;
+  const current = liveState(name, deps.registry).state;
+  try {
+    if (current === 'connected') {
+      const client = await deps.registry.ensureConnected(name);
+      await client.refreshTools();
+    } else {
+      if (current === 'stopped') {
+        const result = await restartMcp(name, deps);
+        if (!result.ok || result.registryError) return { ...result, ok: false };
+      }
+      if (liveState(name, deps.registry).state !== 'connected')
+        await deps.registry.ensureConnected(name);
     }
+  } catch (err) {
+    return { ok: false, message: `Failed to discover "${name}": ${errMessage(err)}` };
   }
   const { state, tools } = liveState(name, deps.registry);
   return {

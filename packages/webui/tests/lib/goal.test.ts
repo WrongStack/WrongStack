@@ -5,10 +5,10 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  parseGoalState,
   type GoalDeliverable,
   type GoalJournalEntry,
   type GoalState,
+  parseGoalState,
 } from '../../src/lib/goal';
 
 // ─── Null / invalid input ─────────────────────────────────────────────────────
@@ -35,8 +35,8 @@ describe('parseGoalState — null guard', () => {
   });
 
   it('returns null when goal is a non-string type', () => {
-    expect(parseGoalState({ goal: null as never as string })).toBeNull();
-    expect(parseGoalState({ goal: null as string })).toBeNull();
+    expect(parseGoalState({ goal: 42 })).toBeNull();
+    expect(parseGoalState({ goal: null })).toBeNull();
   });
 });
 

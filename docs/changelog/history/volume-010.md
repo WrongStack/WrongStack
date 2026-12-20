@@ -1,6 +1,6 @@
 # Changelog history — Volume 010: 0.289.0 to 0.282.1
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [0.289.0] — 2026-07-18
 
@@ -581,4 +581,4 @@
 - The WebUI `Ctrl+M` quick model switcher now filters by model description in
   addition to provider id, model id, and display name.
 
-[Older entries](CHANGELOG.history-009.md)
+[Older entries](volume-009.md)

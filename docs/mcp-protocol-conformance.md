@@ -10,7 +10,7 @@ Implemented capabilities and remaining gaps are described below.
 ## Short answer
 
 The client and server now implement modern `2026-07-28` core request flows over
-stdio and Streamable HTTP, alongside the existing `2024-11-05` handshake path.
+stdio and Streamable HTTP, alongside the `2025-11-25`, `2025-06-18`, `2025-03-26` and `2024-11-05` handshake paths.
 This is not a claim of full conformance or support for every optional extension.
 Modern clients advertise form/URL elicitation only when a host handler is installed.
 MRTR interactions use the existing user-input surface and the originating call's
@@ -322,15 +322,32 @@ the content is still usable.
 | Dynamic client registration (RFC 7591) | Deprecated in `2026-07-28` (PR #2858) | Migration path is Client ID Metadata Documents. Still the right call today: hosted MCP servers overwhelmingly expect DCR, and earliest removal is 2027-07-28. CIMD is tracked as remaining work. |
 | HTTP+SSE transport | Deprecated since `2025-03-26` | Streamable HTTP is also implemented and preferred; keeping SSE costs nothing and serves older servers. |
 
-## Known declaration drift
+## Management and verification
 
-The HTTP layer implements Streamable HTTP (`2025-03-26`), the `MCP-Protocol-Version` header and
-OAuth resource indicators (`2025-06-18`), the client answers elicitation and reads structured tool
-output (both `2025-06-18`), while negotiating `2024-11-05`. Elicitation rides on the declared client capability, which is what server
-SDKs check before sending the request. These ride on the transport
-and the 401 challenge rather than on the negotiated revision, so servers accept them. The
-declaration is narrower than the behavior — accepted, and recorded here so it is not rediscovered as
-a bug.
+The default handshake offers `2025-11-25`. A legacy peer may select any listed
+handshake version. The SDK is a test-only dependency: `sdk-interoperability.test.ts`
+starts an independent local TypeScript SDK peer over stdio. The companion
+`sdk-http-interoperability.test.ts` uses loopback Streamable HTTP and legacy SSE.
+Neither uses configured servers. Registry clients require a successful initial
+listing when the peer advertises tools, so an unavailable catalog cannot overwrite
+a manifest. An explicit empty list remains valid. Standalone clients retain
+best-effort first-page discovery unless `requireToolCatalog` is set.
+
+Discover refreshes `tools/list` in place when connected. On a dormant server it
+connects; an unstarted configuration may launch a process. Restart is a separate
+operation. Polling `mcp.list` and reading cached tool schemas do not wake servers.
+A partial paginated refresh is rejected instead of replacing the last good catalog.
+Lazy startup uses a matching manifest for up to 24 hours; changed launch directory
+or protocol mode requires fresh discovery. A cache miss can start an enabled server.
+
+Enabled is a configuration preference, not a connection. Tool counts distinguish
+known tools, registered wrappers and the current provider-visible subset (before
+per-request filters). Aggressive mode defers registration in CLI and standalone
+WebUI; ACP explicitly needs a complete inventory. Activation never implies a
+connection. The activity panel shows recent scrubbed progress by server and token,
+log messages and resource notifications. Catalog invalidations refresh the list.
+For custom stdio arguments use one argument per line; spaces within arguments
+are literal, not shell separators. Blank lines are ignored.
 
 ## Our own servers
 

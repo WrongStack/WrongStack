@@ -89,13 +89,13 @@ describe('listAllTools malformed catalog containers', () => {
     await expect(listAllTools(async () => ({ result: { tools: [] } }))).resolves.toEqual([]);
   });
 
-  it('retains collected tools if a later page is malformed', async () => {
+  it('rejects incomplete results if a later page is malformed', async () => {
     let calls = 0;
     const tools = [{ name: 'known', inputSchema: {} }];
-    const result = await listAllTools(async () => ({
+    const result = listAllTools(async () => ({
       result: ++calls === 1 ? { tools, nextCursor: 'next' } : { tools: 'invalid' },
     }));
-    expect(result).toEqual(tools);
+    await expect(result).rejects.toThrow('Incomplete');
     expect(calls).toBe(2);
   });
 });

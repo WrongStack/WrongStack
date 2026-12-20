@@ -282,3 +282,21 @@ describe('readManifest / writeManifest', () => {
     expect(files).toEqual(['blocked.json']);
   });
 });
+
+it('scopes manifests by launch directory and protocol and expires stale tools', async () => {
+  const cfg = { transport: 'stdio', command: 'node' };
+  const hash = manifestConfigHash(cfg);
+  expect(manifestConfigHash(cfg, tmp)).not.toBe(hash);
+  expect(manifestConfigHash({ ...cfg, protocolMode: 'legacy' })).not.toBe(hash);
+  await writeCapabilityManifest(tmp, 'age', hash, { tools: [] });
+  const now = Date.now();
+  const clock = vi.spyOn(Date, 'now');
+  try {
+    clock.mockReturnValue(now + 86_400_000);
+    expect(await readCapabilityManifest(tmp, 'age', hash)).toBeNull();
+    clock.mockReturnValue(now - 86_400_000);
+    expect(await readCapabilityManifest(tmp, 'age', hash)).toBeNull();
+  } finally {
+    clock.mockRestore();
+  }
+});

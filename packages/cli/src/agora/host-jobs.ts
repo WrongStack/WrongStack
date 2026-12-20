@@ -188,7 +188,7 @@ async function withSlot<T>(dir: string, exclusive: boolean, fn: () => Promise<T>
 /** Retain the original tool permission, sandbox, arguments, and execution. */
 export function coordinateAgoraJob(
   tool: Tool,
-  targetDir: string,
+  target: string | (() => string),
   options: { platform?: NodeJS.Platform; lockDir?: string } = {},
 ): Tool {
   const classify = (input: unknown) => {
@@ -211,6 +211,7 @@ export function coordinateAgoraJob(
   };
   const execute: Tool['execute'] = async (input, ctx, opts) => {
     const { kind, isCargo, lines } = classify(input);
+    const targetDir = typeof target === 'string' ? target : target();
     if (!kind) return tool.execute(input, ctx, opts);
     // The nice/ionice prefix and Cargo -j4 target are Linux-only controls.
     // On other hosts an approved workload runs as given inside the same slots.
@@ -235,6 +236,13 @@ export function coordinateAgoraJob(
     }
     return withSlot(options.lockDir ?? cache, kind === 'benchmark', async () => {
       opts.signal.throwIfAborted();
+      if ((options.platform ?? process.platform) === 'win32') {
+        if (lines.some((line) => /--target-dir\b|\bCARGO_TARGET_DIR\s*=/i.test(line))) {
+          throw new Error('Use the isolated Agora Cargo target without overrides.');
+        }
+        const { withWindowsJob } = await import('@wrongstack/tools');
+        return withWindowsJob(targetDir, () => tool.execute(input, ctx, opts));
+      }
       return tool.execute(input, ctx, opts);
     });
   };

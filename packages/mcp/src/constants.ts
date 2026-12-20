@@ -15,35 +15,16 @@
  * requirements are met, because the version we send in `initialize` is a
  * promise about what the peer may then use.
  *
- * WrongStack speaks the 2024-11-05 shape: tools, resources, prompts,
- * pagination, list_changed, resource subscriptions, cancellation, and
- * progress notifications (`notifications/progress`, with a
- * `params._meta.progressToken` sent on every `tools/call`). The client also
- * exposes ping and argument completion and renders resource links. Exported
- * servers do not supply completion suggestions. Sampling is deliberately
- * denied. This list is not a full-conformance certificate.
- *
- * Known drift, accepted: the HTTP layer already implements Streamable HTTP
- * (added 2025-03-26), the `MCP-Protocol-Version` header and OAuth resource
- * indicators (2025-06-18), and the client answers form- and URL-mode
- * elicitation (2025-06-18 / 2025-11-25) and reads structured tool output
- * (2025-06-18), even though we negotiate 2024-11-05. Those ride on the
- * transport, the 401 challenge and the declared client capability rather than
- * on the negotiated revision, so servers accept them; the declaration is
- * narrower than the behavior.
- *
- * Not gaps, by the spec's own reckoning: Roots, Sampling and Logging were all
- * Deprecated in revision 2026-07-28 (SEP-2577), with new implementations told
- * not to adopt them. Not having them is alignment, not lag.
- *
- * The modern revision (2026-07-28) uses server/discover, request metadata and
- * stateless HTTP. Its compatibility path selects this legacy list explicitly.
- *
- * Adding a revision: implement its additions, then put it at the FRONT.
- * `PROTOCOL_VERSION` follows automatically, and the negotiation below starts
- * accepting a peer that asks for it.
+ * Optional features remain capability gated. Streamable HTTP, protocol
+ * headers, resource indicators, structured output and elicitation are
+ * supported independently of the separate server/discover request path.
  */
-export const SUPPORTED_PROTOCOL_VERSIONS: readonly string[] = Object.freeze(['2024-11-05']);
+export const SUPPORTED_PROTOCOL_VERSIONS: readonly string[] = Object.freeze([
+  '2025-11-25',
+  '2025-06-18',
+  '2025-03-26',
+  '2024-11-05',
+]);
 
 /**
  * Pick the version to answer an `initialize` with.

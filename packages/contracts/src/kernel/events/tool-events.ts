@@ -379,6 +379,8 @@ export interface ToolEventMap {
     /** LLM model that produced this tool call. */
     model?: string | undefined;
   };
+  'mcp.activity': { name: string; text: string };
+  'mcp.catalog.changed': { name: string; kind: 'tools' | 'resources' | 'prompts' | 'visibility' };
   'mcp.server.connected': { name: string; toolCount: number };
   'mcp.server.reconnected': { name: string; toolCount: number };
   'mcp.server.disconnected': {

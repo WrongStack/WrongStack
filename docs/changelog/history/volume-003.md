@@ -1,6 +1,6 @@
 # Changelog history — Volume 003: 0.7.6 to 0.6.1
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [0.7.6] - 2026-05-27
 
@@ -730,4 +730,4 @@
   `@wrongstack/telegram`, `@wrongstack/tools`, `@wrongstack/tui`,
   `@wrongstack/webui`.
 
-[Older entries](CHANGELOG.history-002.md)
+[Older entries](volume-002.md)

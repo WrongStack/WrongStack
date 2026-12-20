@@ -92,9 +92,11 @@ describe('ws-client-utils', () => {
         value: { hostname: 'wrongstack.example.com', port: '', protocol: 'https:', search: '' },
         writable: true,
       });
-      vi.spyOn(document, 'querySelector').mockReturnValue({
-        getAttribute: () => 'wss://wrongstack-ws.example.com/socket',
-      } as Element);
+      vi.spyOn(document, 'querySelector').mockReturnValue(
+        Object.assign(document.createElement('meta'), {
+          content: 'wss://wrongstack-ws.example.com/socket',
+        }),
+      );
       expect(defaultWsUrl()).toBe('wss://wrongstack-ws.example.com/socket');
     });
   });
@@ -115,16 +117,20 @@ describe('ws-client-utils', () => {
         value: { search: '?token=abc 123' },
         writable: true,
       });
-      vi.spyOn(document, 'querySelector').mockReturnValue({
-        getAttribute: () => 'wss://wrongstack-ws.example.com/socket',
-      } as Element);
+      vi.spyOn(document, 'querySelector').mockReturnValue(
+        Object.assign(document.createElement('meta'), {
+          content: 'wss://wrongstack-ws.example.com/socket',
+        }),
+      );
       expect(resolvePublicWsUrl()).toBe('wss://wrongstack-ws.example.com/socket?token=abc+123');
     });
 
     it('rejects non-WS public URLs', () => {
-      vi.spyOn(document, 'querySelector').mockReturnValue({
-        getAttribute: () => 'https://wrongstack.example.com',
-      } as Element);
+      vi.spyOn(document, 'querySelector').mockReturnValue(
+        Object.assign(document.createElement('meta'), {
+          content: 'https://wrongstack.example.com',
+        }),
+      );
       expect(resolvePublicWsUrl()).toBeNull();
     });
   });

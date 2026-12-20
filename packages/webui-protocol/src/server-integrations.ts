@@ -53,6 +53,8 @@ export const SERVER_EXTENSION_MESSAGE_TYPES = [
   'code.assist.delta',
   'code.assist.result',
   'code.assist.started',
+  'mcp.activity',
+  'mcp.catalog.changed',
   'mcp.auth.pending',
   'mcp.auth.status',
   'mcp.content.error',

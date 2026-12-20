@@ -168,10 +168,7 @@ describe('runChatSlashCommand — /queue', () => {
   it('shows queued items count and preview', () => {
     const opts = makeOptions({
       raw: '/queue',
-      queue: [
-        { text: 'first message', mode: 'btw', addedAt: 0 },
-        { text: 'second', mode: 'queue', addedAt: 1 },
-      ],
+      queue: [{ text: 'first message' }, { text: 'second' }],
     });
     expect(runChatSlashCommand(opts)).toBe(true);
     expect(opts.addMessage).toHaveBeenCalledWith(

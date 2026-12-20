@@ -134,3 +134,34 @@ it('refuses shared git writes behind global options, wrappers and inline aliases
   for (const line of writes) expect(isSharedGitWrite(line), line).toBe(true);
   for (const line of reads) expect(isSharedGitWrite(line), line).toBe(false);
 });
+it.runIf(process.platform === 'win32')(
+  'E3 observes BelowNormal and isolated target inside a real PowerShell job',
+  async () => {
+    const { pwshTool } = await import('@wrongstack/tools');
+    const root = path.resolve('.temp_files');
+    await mkdir(root, { recursive: true });
+    const lockDir = await mkdtemp(path.join(root, 'agora-job-'));
+    try {
+      const target = path.join(lockDir, 'own target');
+      const wrapped = coordinateAgoraJob(pwshTool, target, { lockDir });
+      const ctx = { workingDir: lockDir, projectRoot: lockDir } as Parameters<Tool['execute']>[1];
+      const opts = { signal: AbortSignal.timeout(15000) };
+      const output = await wrapped.execute(
+        {
+          command:
+            '(Get-Process -Id $PID).PriorityClass.ToString(); $env:CARGO_TARGET_DIR # cargo test',
+        },
+        ctx,
+        opts,
+      );
+      expect(output).toMatchObject({ output: expect.stringContaining('BelowNormal') });
+      expect(output).toMatchObject({ output: expect.stringContaining(target) });
+      await expect(
+        wrapped.execute({ command: 'cargo test --target-dir shared' }, ctx, opts),
+      ).rejects.toThrow('isolated');
+    } finally {
+      await rm(lockDir, { recursive: true, force: true });
+    }
+  },
+  20000,
+);

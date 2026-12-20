@@ -36,6 +36,12 @@ export async function startStandalone(assetPackPath, { main = 'cli', runMain, ru
   if (first === DAEMON_ARG) {
     const [name, ...daemonArgs] = rest;
     process.argv = [process.argv[0], process.argv[1], ...daemonArgs];
+    if (main === 'cli' && process.env.WRONGSTACK_AGORA_HELPER_SCOPE === 'systemd-user') {
+      const { requestSharedHelperScope } = await import('./shared-helper-scope.ts');
+      if (requestSharedHelperScope(name) === 'unavailable') {
+        process.stderr.write('WrongStack: shared helper scope unavailable; using idle shutdown.\n');
+      }
+    }
     await runDaemon(name);
   } else {
     await runMain();

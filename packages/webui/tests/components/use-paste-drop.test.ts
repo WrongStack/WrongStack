@@ -311,7 +311,7 @@ describe('usePasteDrop', () => {
         fenced: '```typescript\nconst x = 1;\n```',
       });
 
-      const { options, setInput, _textarea } = makeHookOptions({
+      const { options, setInput } = makeHookOptions({
         input: 'before ',
         selectionStart: 7,
       });

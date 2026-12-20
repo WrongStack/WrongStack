@@ -31,6 +31,12 @@ export type MCPAuthState =
   | 'failed';
 
 export interface MCPServer {
+  visibility?: {
+    source: string;
+    registered: number;
+    providerVisible: number;
+    protocolVersion?: string;
+  };
   name: string;
   transport: string;
   status: 'stopped' | 'connecting' | 'connected' | 'sleeping' | 'discovering' | 'error';
@@ -328,6 +334,17 @@ export function ServerCard({
               </>
             )}
           </div>
+          {server.visibility && (
+            <p className="text-xs text-muted-foreground break-words">
+              {t('settings:mcp.toolVisibility', {
+                defaultValue: '{{source}} · {{registered}} registered · {{visible}} model-visible',
+                source: server.visibility.source,
+                registered: server.visibility.registered,
+                visible: server.visibility.providerVisible,
+              })}{' '}
+              {server.visibility.protocolVersion}
+            </p>
+          )}
           {server.tools && server.tools.length > 0 && (
             <div>
               <span className="text-muted-foreground">

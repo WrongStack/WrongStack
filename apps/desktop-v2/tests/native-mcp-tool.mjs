@@ -52,7 +52,21 @@ export async function exerciseNativeMcpTool({
     const draft = page.getByRole('textbox', { name: 'Message WrongStack', exact: true });
     await draft.waitFor({ timeout: 100000 });
     await page.locator('.composer-options').getByLabel('Composer options', { exact: true }).click();
-    await page.getByRole('button', { name: 'MCP resources & prompts', exact: true }).click();
+    try {
+      await page.getByRole('button', { name: 'MCP resources & prompts', exact: true }).click();
+    } catch (cause) {
+      // A disconnected composer also disables this button. Don't mistake an
+      // engine exit for a selector timeout or log the full profile snapshot.
+      const snapshot = await rpc('snapshot').catch(() => undefined);
+      const current = snapshot?.sessions?.find((row) => row.id === session.id);
+      if (current?.status !== 'error' || !Number.isInteger(current.exitCode)) throw cause;
+      const hex = (current.exitCode >>> 0).toString(16).padStart(8, '0').toUpperCase();
+      const calls = fixture.calls.filter((call) => call.method === 'tools/call').length;
+      throw new Error(
+        `MCP composer engine exited: ${current.exitCode} (0x${hex}); fixture tools/call=${calls}`,
+        { cause },
+      );
+    }
     await page
       .getByRole('dialog', { name: 'Add MCP content to draft', exact: true })
       .getByRole('button', { name: `Run tools from ${name}`, exact: true })

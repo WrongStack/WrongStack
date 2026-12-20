@@ -22,6 +22,7 @@ export function MCPSection(): ReactElement {
   const ws = useWebSocket();
   const { t } = useAppTranslation();
   const [servers, setServers] = useState<MCPServer[]>([]);
+  const [activity, setActivity] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<'list' | 'add' | 'recommended' | 'tasks'>('list');
   const [editServer, setEditServer] = useState<MCPServer | undefined>();
@@ -37,6 +38,22 @@ export function MCPSection(): ReactElement {
   useEffect(() => {
     if (!ws.client) return;
 
+    let refresh: ReturnType<typeof setTimeout> | undefined;
+    const invalidate = () => {
+      if (refresh !== undefined) return;
+      refresh = setTimeout(() => {
+        refresh = undefined;
+        ws.client?.listMcpServers();
+      }, 100);
+    };
+    const offCatalog = ws.client.on('mcp.catalog.changed', invalidate);
+    const offActivity = ws.client.on('mcp.activity', (msg: WSServerMessage) => {
+      if (msg.type === 'mcp.activity')
+        setActivity((previous) => [
+          `${msg.payload.name}: ${msg.payload.text}`,
+          ...previous.slice(0, 19),
+        ]);
+    });
     const handleMcpList = (msg: WSServerMessage) => {
       if (msg.type === 'mcp.list') {
         const p = msg.payload as { servers: MCPServer[] };
@@ -73,6 +90,7 @@ export function MCPSection(): ReactElement {
         const p = msg.payload as {
           name: string;
           tools: string[];
+          status?: MCPServer['status'];
           toolAnnotations?: Record<string, MCPToolHints>;
         };
         setServers((prev) =>
@@ -80,7 +98,7 @@ export function MCPSection(): ReactElement {
             s.name === p.name
               ? {
                   ...s,
-                  status: 'sleeping' as const,
+                  status: p.status ?? s.status,
                   tools: p.tools,
                   // Fresh discovery owns the hint set: a payload without
                   // annotations clears stale badges rather than keeping them.
@@ -118,6 +136,7 @@ export function MCPSection(): ReactElement {
 
     const handleMcpServerConnected = (msg: WSServerMessage) => {
       if (msg.type === 'mcp.server.connected') {
+        invalidate();
         const p = msg.payload as { name: string; pid?: number; toolCount?: number };
         setServers((prev) =>
           prev.map((s) =>
@@ -133,6 +152,7 @@ export function MCPSection(): ReactElement {
 
     const handleMcpServerReconnected = (msg: WSServerMessage) => {
       if (msg.type === 'mcp.server.reconnected') {
+        invalidate();
         const p = msg.payload as { name: string; toolCount?: number };
         setServers((prev) =>
           prev.map((s) =>
@@ -148,6 +168,7 @@ export function MCPSection(): ReactElement {
 
     const handleMcpServerDisconnected = (msg: WSServerMessage) => {
       if (msg.type === 'mcp.server.disconnected') {
+        invalidate();
         const p = msg.payload as { name: string; reason: string };
         // Idle sleep and lazy dormancy are the designed lifecycle of a lazy
         // server, and `stop` is a user action — none of them is an error.
@@ -186,6 +207,7 @@ export function MCPSection(): ReactElement {
 
     const handleMcpOperationResult = (msg: WSServerMessage) => {
       if (msg.type === 'mcp.operation_result') {
+        invalidate();
         const p = msg.payload as { success: boolean; message: string };
         if (!p.success) {
           toast.error(p.message);
@@ -269,6 +291,9 @@ export function MCPSection(): ReactElement {
     ws.client?.listMcpServers();
 
     return () => {
+      clearTimeout(refresh);
+      offActivity?.();
+      offCatalog?.();
       off1?.();
       off2?.();
       off3?.();
@@ -434,6 +459,14 @@ export function MCPSection(): ReactElement {
         </div>
       </div>
 
+      {activity.length > 0 && (
+        <details>
+          <summary>{t('settings:mcp.activity', { defaultValue: 'MCP activity' })}</summary>
+          <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all text-xs">
+            {activity.join('\n')}
+          </pre>
+        </details>
+      )}
       {authPrompt && (
         <div className="mb-3 rounded-md border border-primary/40 bg-primary/5 p-3 text-sm">
           <p className="font-medium">

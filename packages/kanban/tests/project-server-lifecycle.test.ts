@@ -182,6 +182,49 @@ describe('kanban project server lifecycle', { retry: 1 }, () => {
     }
   });
 
+  it('keeps the same daemon available to other clients past the first disconnect', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-kanban-shared-'));
+    const endpoint = kanbanProjectServerEndpoint(root);
+    const child = startDaemon(root, 1000);
+    const clients: net.Socket[] = [];
+    async function join() {
+      const socket = await connectWithin(endpoint, 8000, () => why(child));
+      clients.push(socket);
+      const hello = await new Promise<string>((resolve, reject) => {
+        let data = '';
+        socket.setTimeout(3000, () => socket.destroy(new Error('hello timeout')));
+        socket.once('error', reject);
+        socket.once('close', () => reject(new Error('closed before hello')));
+        socket.on('data', (chunk) => {
+          data += chunk.toString();
+          if (data.includes('\n')) {
+            socket.setTimeout(0);
+            resolve(data.slice(0, data.indexOf('\n')));
+          }
+        });
+      });
+      expect(JSON.parse(hello)).toMatchObject({ type: 'hello', pid: child.pid });
+      return socket;
+    }
+    try {
+      await waitForDaemonReady(child);
+      const a = await join();
+      const b = await join();
+      a.destroy();
+      // Hold B across the idle deadline before connecting C to the same PID.
+      await new Promise((resolve) => setTimeout(resolve, 1250));
+      expect(b.destroyed).toBe(false);
+      const c = await join();
+      b.destroy();
+      c.destroy();
+      expect(await waitForExit(child), why(child)).toBe(0);
+    } finally {
+      for (const socket of clients) socket.destroy();
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      await removeProjectFixtureDirectory(root, { maxRetries: 5, retryDelay: 25 });
+    }
+  });
+
   it('stops serving and releases the endpoint on exit', async () => {
     const projectRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-kanban-endpoint-'));
     const endpoint = kanbanProjectServerEndpoint(projectRoot);

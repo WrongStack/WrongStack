@@ -3,6 +3,7 @@ import { Check, Link2, Plug, Plus, Power, RefreshCw, Server, Trash2, X } from 'l
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand } from './engine-operations';
+import { backendStream } from './engine-stream';
 import { entries, record } from './engine-values';
 import { McpAuthorization } from './McpAuthorization';
 import { McpRecommendedPicker, recommendedExtras } from './McpRecommendedPicker';
@@ -33,14 +34,35 @@ export function IntegrationSettings({
     [notice, setNotice] = useState('');
   const [browsing, setBrowsing] = useState('');
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
+  const [activity, setActivity] = useState<string[]>([]);
+  const generation = useRef(0);
   const load = useCallback(async () => {
+    const current = ++generation.current;
     const result = await command('mcp.list', {}, ['mcp.list']);
-    setServers(entries(result['servers']));
+    if (current === generation.current) setServers(entries(result['servers']));
   }, [command]);
   useEffect(() => {
-    void load().catch((error: unknown) =>
-      setError(String(error instanceof Error ? error.message : error)),
-    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      timer = undefined;
+      void load().catch((error: unknown) =>
+        setError(String(error instanceof Error ? error.message : error)),
+      );
+    };
+    refresh();
+    const stop = backendStream('profile', '').listen(({ type, payload }) => {
+      if (type === 'mcp.activity' && typeof payload['text'] === 'string') {
+        const line = `${payload['name']}: ${payload['text']}`;
+        setActivity((previous) => [line, ...previous.slice(0, 19)]);
+      }
+      if ((type === 'mcp.catalog.changed' || type.startsWith('mcp.server.')) && timer === undefined)
+        timer = setTimeout(refresh, 100);
+    });
+    return () => {
+      stop();
+      clearTimeout(timer);
+      generation.current++;
+    };
   }, [load]);
   const action = async (name: string, type: string, payload: Record<string, unknown> = {}) => {
     setBusy(name || 'new');
@@ -81,8 +103,24 @@ export function IntegrationSettings({
           {notice}
         </p>
       )}
+      {activity.length > 0 && (
+        <details>
+          <summary>{t('integrations.activity', { defaultValue: 'MCP activity' })}</summary>
+          <pre
+            style={{
+              maxHeight: '10rem',
+              overflow: 'auto',
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {activity.join('\n')}
+          </pre>
+        </details>
+      )}
       <div className="integration-grid">
         {servers.map((server) => {
+          const visibility = record(server['visibility']);
           const name = String(server['name']);
           const status = String(
             server['status'] ?? (server['enabled'] ? 'Configured' : 'Disabled'),
@@ -112,7 +150,7 @@ export function IntegrationSettings({
                     tone={
                       server['enabled'] === false
                         ? 'neutral'
-                        : status.toLowerCase().includes('connect')
+                        : status === 'connected'
                           ? 'success'
                           : 'accent'
                     }
@@ -120,6 +158,18 @@ export function IntegrationSettings({
                   >
                     {statusLabel}
                   </Badge>
+                  {typeof visibility['source'] === 'string' && (
+                    <small>
+                      {t('integrations.visibility', {
+                        defaultValue:
+                          '{{source}} · {{registered}} registered · {{visible}} model-visible',
+                        source: String(visibility['source']),
+                        registered: Number(visibility['registered']),
+                        visible: Number(visibility['providerVisible']),
+                      })}{' '}
+                      {String(visibility['protocolVersion'] ?? '')}
+                    </small>
+                  )}
                 </div>
                 <TooltipHint label={t('integrations.restartTitle')}>
                   <Button
@@ -389,10 +439,7 @@ function IntegrationDialog({
               : {
                   transport: 'stdio',
                   command: command.trim(),
-                  args: args
-                    .split('\n')
-                    .map((arg) => arg.trim())
-                    .filter(Boolean),
+                  args: args.split('\n').filter((arg) => arg.trim().length > 0),
                 }),
           });
         }}

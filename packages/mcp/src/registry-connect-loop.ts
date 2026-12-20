@@ -252,13 +252,18 @@ export async function persistSlotCapabilityManifest(
     // Nothing learned yet (no discovery, no live client): writing would
     // replace a good manifest with an empty tool list.
     if (!tools) return;
-    return writeCapabilityManifest(cacheDir, slot.cfg.name, manifestConfigHash(slot.cfg), {
-      tools,
-      serverMetadata: slot.serverMetadata,
-      resources: slot.resources,
-      resourceTemplates: slot.resourceTemplates,
-      prompts: slot.prompts,
-    });
+    return writeCapabilityManifest(
+      cacheDir,
+      slot.cfg.name,
+      manifestConfigHash(slot.cfg, slot.manifestCwd),
+      {
+        tools,
+        serverMetadata: slot.serverMetadata,
+        resources: slot.resources,
+        resourceTemplates: slot.resourceTemplates,
+        prompts: slot.prompts,
+      },
+    );
   });
   slot.manifestWrite = pending;
   await pending;
@@ -309,6 +314,7 @@ export async function attemptConnectSlot(
         ...expanded,
         bearerTokenEnv: slot.cfg.bearerTokenEnv,
         startupTimeoutMs: slot.cfg.startupTimeoutMs,
+        requireToolCatalog: true,
         protocolMode: slot.cfg.protocolMode,
         requestTimeoutMs: slot.cfg.requestTimeoutMs,
         cwd: ctx.cwd,
@@ -363,6 +369,7 @@ export async function attemptConnectSlot(
       const discovered = mc.listTools();
       // Record before persisting: the manifest must carry THIS connect's tool
       // list, not the one a dormant boot loaded from the previous cache.
+      slot.manifestCwd = ctx.cwd;
       slot.discoveredTools = discovered;
       await discoverSlotCapabilities(ctx, slot, mc);
       if (!ownsConnectedSlot(ctx, slot, mc)) return;

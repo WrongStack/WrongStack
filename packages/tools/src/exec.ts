@@ -29,6 +29,7 @@ import { execSafetyCommandName, normalizeExecCommandName } from './exec-command-
 import { validateGitDevelopmentArgs } from './exec-git-development-args.js';
 import { checkExecKillCommand } from './exec-kill-guard.js';
 import { getProcessRegistry, redactCommand } from './process-registry.js';
+import { applyJobPriority, jobEnvironment } from './windows-job.js';
 
 const isWin = process.platform === 'win32';
 
@@ -462,12 +463,13 @@ function runCommand(
       // stdio pipes open. registry.kill() tree-kills via taskkill instead.
       child = spawn(spawnCmd, spawnArgs, {
         cwd,
-        env: buildChildEnv(sessionId),
+        env: jobEnvironment(buildChildEnv(sessionId)),
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
         ...(isWin ? {} : { signal }),
         ...(shim ? { windowsVerbatimArguments: shim.windowsVerbatimArguments } : {}),
       });
+      applyJobPriority(child);
     } catch (err) {
       // spawn() can throw synchronously — e.g. ERR_INVALID_ARG_TYPE for a
       // malformed `signal`, or for some Node versions ENOENT when the binary

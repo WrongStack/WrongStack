@@ -1,6 +1,6 @@
 # Changelog history — Volume 017: 1.7.33 to 1.7.20
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [1.7.33] — 2026-12-01
 
@@ -742,4 +742,4 @@ security, Chronicle and audit fixes.
   Kitty detection, review diff annotation, and text clipping and bounds that
   never split a UTF-16 surrogate pair.
 
-[Older entries](CHANGELOG.history-016.md)
+[Older entries](volume-016.md)

@@ -14,6 +14,7 @@ import {
 
 /** Wire view of a server as the browser MCP panel consumes it. */
 interface MCPServerView {
+  visibility?: McpServerInfo['visibility'];
   name: string;
   transport: string;
   status: 'stopped' | 'connecting' | 'connected' | 'sleeping' | 'discovering' | 'error';
@@ -78,7 +79,7 @@ export function toolAnnotationsFor(
 }
 
 /** Map a raw registry state to the UI status union. */
-function mapStatus(raw: string): MCPServerView['status'] {
+export function mapStatus(raw: string): MCPServerView['status'] {
   switch (raw) {
     case 'connected':
       return 'connected';
@@ -138,6 +139,7 @@ export function toView(
 ): MCPServerView {
   const view: MCPServerView = {
     name: info.name,
+    ...(info.visibility ? { visibility: info.visibility } : {}),
     transport: info.transport,
     // A dormant lazy server is "asleep", not stopped — preserve that even when
     // it's enabled in config.

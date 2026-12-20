@@ -5,14 +5,14 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  defaultWsUrl,
+  getTokenFromPageUrl,
+  httpOriginForAuth,
   isActiveSessionMessage,
+  resolvePublicWsUrl,
   safePayload,
   stripTokenFromAddressBar,
   stripTokenFromUrl,
-  getTokenFromPageUrl,
-  defaultWsUrl,
-  httpOriginForAuth,
-  resolvePublicWsUrl,
 } from '../../src/lib/ws-client-utils';
 import type { WSServerMessage } from '../../src/types';
 
@@ -280,16 +280,16 @@ describe('resolvePublicWsUrl edge cases', () => {
   });
 
   it('returns null when meta tag content is whitespace after trim', () => {
-    vi.spyOn(document, 'querySelector').mockReturnValue({
-      getAttribute: () => '   ',
-    } as Element);
+    vi.spyOn(document, 'querySelector').mockReturnValue(
+      Object.assign(document.createElement('meta'), { content: '   ' }),
+    );
     expect(resolvePublicWsUrl()).toBeNull();
   });
 
   it('returns null when the wsUrl is not a valid URL', () => {
-    vi.spyOn(document, 'querySelector').mockReturnValue({
-      getAttribute: () => 'not a valid url',
-    } as Element);
+    vi.spyOn(document, 'querySelector').mockReturnValue(
+      Object.assign(document.createElement('meta'), { content: 'not a valid url' }),
+    );
     expect(resolvePublicWsUrl()).toBeNull();
   });
 

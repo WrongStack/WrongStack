@@ -1,6 +1,6 @@
 # Changelog history — Volume 011: 0.304.0 to 0.290.0
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [0.304.0] — 2026-08-11
 
@@ -413,7 +413,7 @@ Consolidates intermediate bumps 0.296.4 through 0.297.2.
 > the permission model is safe-by-default, structured logging replaces
 > ad-hoc `console.*` calls, and the OpenAI tool-call adapter no longer
 > emulates legacy bugs. See
-> [`docs/migration/v0.293.0.md`](docs/migration/v0.293.0.md) for the full
+> [`docs/migration/v0.293.0.md`](../../migration/v0.293.0.md) for the full
 > migration guide.
 
 ### Security
@@ -736,4 +736,4 @@ Consolidates intermediate bumps 0.296.4 through 0.297.2.
   `force: true`). The `memory_update({ status: 'deleted' })` and `forget`
   paths remain available as explicit escape hatches for non-permanent memories.
 
-[Older entries](CHANGELOG.history-010.md)
+[Older entries](volume-010.md)

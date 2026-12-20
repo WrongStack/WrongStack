@@ -226,7 +226,7 @@ describe('modern MCP core', () => {
       );
     expect((await request('server/discover', { _meta: meta })).result).toMatchObject({
       resultType: 'complete',
-      supportedVersions: ['2026-07-28', '2024-11-05'],
+      supportedVersions: ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'],
     });
     expect(
       (await request('tools/call', { name: 'echo', arguments: { tenant: 'team' }, _meta: meta }))
@@ -240,7 +240,10 @@ describe('modern MCP core', () => {
       ).error,
     ).toMatchObject({
       code: -32022,
-      data: { requested: '2099-01-01', supported: ['2026-07-28', '2024-11-05'] },
+      data: {
+        requested: '2099-01-01',
+        supported: ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'],
+      },
     });
     expect(
       (

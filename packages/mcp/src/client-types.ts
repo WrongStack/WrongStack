@@ -10,6 +10,8 @@ export type Transport = 'stdio' | 'sse' | 'streamable-http';
 export interface MCPClientOptions {
   name: string;
   transport: Transport;
+  /** Reject failed discovery for advertised tools before publishing a manifest. */
+  requireToolCatalog?: boolean | undefined;
   protocolMode?: 'auto' | 'modern' | 'legacy' | undefined;
   command?: string | undefined;
   args?: string[] | undefined;

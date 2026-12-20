@@ -1,4 +1,5 @@
 import type { MCPServerConfig } from '@wrongstack/contracts/types/config';
+import * as recommended from '@wrongstack/contracts/types/mcp-presets';
 
 /**
  * Built-in MCP server presets available to all WrongStack users out of the box.
@@ -15,14 +16,7 @@ import type { MCPServerConfig } from '@wrongstack/contracts/types/config';
  */
 
 /** Filesystem access: read, write, list, search, tree. Good for exploring projects. */
-export const filesystemServer = (): MCPServerConfig => ({
-  name: 'filesystem',
-  description: 'Read, write, and navigate the local filesystem (read-heavy tools)',
-  transport: 'stdio',
-  command: 'npx',
-  args: ['-y', '@modelcontextprotocol/server-filesystem@2.4.3', '.'],
-  permission: 'confirm',
-});
+export const filesystemServer = recommended.filesystemServer;
 
 /** GitHub API: issues, PRs, repos, search, file operations. Requires GITHUB_PERSONAL_ACCESS_TOKEN. */
 export const githubServer = (): MCPServerConfig => ({
@@ -47,27 +41,13 @@ export const githubServer = (): MCPServerConfig => ({
  * those users run GitHub's local server instead. Requires a personal access
  * token in GITHUB_PERSONAL_ACCESS_TOKEN, sent as a bearer token.
  */
-export const githubOfficialServer = (): MCPServerConfig => ({
-  name: 'github-official',
-  description:
-    "GitHub's own MCP server — issues, PRs, repos, search (hosted by GitHub, requires GITHUB_PERSONAL_ACCESS_TOKEN)",
-  transport: 'streamable-http',
-  url: 'https://api.githubcopilot.com/mcp/',
-  bearerTokenEnv: 'GITHUB_PERSONAL_ACCESS_TOKEN',
-  permission: 'confirm',
-});
+export const githubOfficialServer = recommended.githubOfficialServer;
 
 /**
  * Context7 — codebase-aware documentation and Q&A using context from your code.
  * Live documentation for any library, grounded in your actual versions.
  */
-export const context7Server = (): MCPServerConfig => ({
-  name: 'context7',
-  description: 'Codebase-aware documentation and Q&A (context7.ai)',
-  transport: 'streamable-http',
-  url: 'https://mcp.context7.com/mcp',
-  permission: 'confirm',
-});
+export const context7Server = recommended.context7Server;
 
 /**
  * Brave Search — web search via Brave Browser's API.
@@ -94,16 +74,7 @@ export const braveSearchServer = (): MCPServerConfig => ({
  * BRAVE_SEARCH_API_KEY the old preset forwards, so this is a separate preset
  * rather than a swap that would leave existing users without a key.
  */
-export const braveSearchOfficialServer = (): MCPServerConfig => ({
-  name: 'brave-search-official',
-  description:
-    "Brave's own MCP server — web, news, image, video and local search (requires BRAVE_API_KEY)",
-  transport: 'stdio',
-  command: 'npx',
-  args: ['-y', '@brave/brave-search-mcp-server@2.2.0', '--transport', 'stdio'],
-  passthroughEnv: ['BRAVE_API_KEY'],
-  permission: 'confirm',
-});
+export const braveSearchOfficialServer = recommended.braveSearchOfficialServer;
 
 /** GitLab API: issues, PRs, repos, search, file operations. Requires GITLAB_PERSONAL_ACCESS_TOKEN. */
 export const gitlabServer = (): MCPServerConfig => ({
@@ -130,15 +101,7 @@ export const gitlabServer = (): MCPServerConfig => ({
  * MCP access must also be allowed for the top-level group (gitlab.com) or the
  * instance (self-managed).
  */
-export const gitlabOfficialServer = (): MCPServerConfig => ({
-  name: 'gitlab-official',
-  description:
-    "GitLab's own MCP server — issues, merge requests, pipelines (gitlab.com; requires GITLAB_MCP_TOKEN, a fine-grained token)",
-  transport: 'streamable-http',
-  url: 'https://gitlab.com/api/v4/mcp',
-  bearerTokenEnv: 'GITLAB_MCP_TOKEN',
-  permission: 'confirm',
-});
+export const gitlabOfficialServer = recommended.gitlabOfficialServer;
 
 /**
  * PostgreSQL — database inspection and read-only query execution.
@@ -316,21 +279,7 @@ export const slackServer = (): MCPServerConfig => ({
  * AWS knowledge base & API management — EC2, S3, Lambda, IAM, CloudFormation, CloudWatch.
  * Provided by @yawlabs/aws-mcp. Requires AWS credentials in environment or AWS SSO.
  */
-export const awsServer = (): MCPServerConfig => ({
-  name: 'aws',
-  description: 'AWS — EC2, S3, Lambda, IAM, CloudFormation, CloudWatch (yawlabs/aws-mcp)',
-  transport: 'stdio',
-  command: 'npx',
-  args: ['-y', '@yawlabs/aws-mcp@2.7.7'],
-  passthroughEnv: [
-    'AWS_ACCESS_KEY_ID',
-    'AWS_SECRET_ACCESS_KEY',
-    'AWS_REGION',
-    'AWS_SESSION_TOKEN',
-    'AWS_PROFILE',
-  ],
-  permission: 'confirm',
-});
+export const awsServer = recommended.awsServer;
 
 /**
  * Google Maps — directions, distance matrix, geocoding, places.
@@ -363,90 +312,26 @@ export const sentinelServer = (): MCPServerConfig => ({
  * Z.AI Vision MCP — image understanding fallback for text-only models.
  * Requires Z_AI_API_KEY. Tools are read-only and safe to run automatically.
  */
-export const zaiVisionServer = (): MCPServerConfig => ({
-  name: 'zai-vision',
-  description: 'Z.AI Vision MCP — image analysis and screenshot understanding',
-  transport: 'stdio',
-  command: 'npx',
-  // Pinned rather than floating — see the note on `playwrightServer`.
-  args: ['-y', '@z_ai/mcp-server@0.1.5'],
-  env: { Z_AI_MODE: 'ZAI' },
-  passthroughEnv: ['Z_AI_API_KEY'],
-  allowedTools: [
-    'ui_to_artifact',
-    'image_analysis',
-    'video_analysis',
-    'extract_text_from_screenshot',
-    'diagnose_error_screenshot',
-    'understand_technical_diagram',
-    'analyze_data_visualization',
-    'ui_diff_check',
-  ],
-  permission: 'auto',
-});
+export const zaiVisionServer = recommended.zaiVisionServer;
 
 /** Z.AI Coding Plan Web Search — remote, read-only search capability. */
-export const zaiWebSearchServer = (): MCPServerConfig => ({
-  name: 'zai-web-search',
-  description: 'Z.AI Coding Plan Web Search — current web results via webSearchPrime',
-  transport: 'streamable-http',
-  url: 'https://api.z.ai/api/mcp/web_search_prime/mcp',
-  bearerTokenEnv: 'Z_AI_API_KEY',
-  allowedTools: ['webSearchPrime'],
-  permission: 'confirm',
-});
+export const zaiWebSearchServer = recommended.zaiWebSearchServer;
 
 /** Z.AI Coding Plan Web Reader — remote, read-only webpage extraction. */
-export const zaiWebReaderServer = (): MCPServerConfig => ({
-  name: 'zai-web-reader',
-  description: 'Z.AI Coding Plan Web Reader — webpage content and metadata extraction',
-  transport: 'streamable-http',
-  url: 'https://api.z.ai/api/mcp/web_reader/mcp',
-  bearerTokenEnv: 'Z_AI_API_KEY',
-  allowedTools: ['webReader'],
-  permission: 'confirm',
-});
+export const zaiWebReaderServer = recommended.zaiWebReaderServer;
 
 /**
  * Playwright — browser automation: navigate, snapshot, click, type, evaluate JS.
  * Spawns headless browser via Microsoft's official @playwright/mcp.
  */
-export const playwrightServer = (): MCPServerConfig => ({
-  name: 'playwright',
-  description:
-    'Browser automation — navigate, snapshot, click, type, evaluate JS (Microsoft Playwright)',
-  transport: 'stdio',
-  command: 'npx',
-  // Pinned, not `@latest` (security-check 2026-09-17, DEP-NOTE-001): `npx`
-  // resolves this at every server start, so a floating tag runs whatever was
-  // published most recently — outside `pnpm-lock.yaml` and outside the
-  // `minimumReleaseAge: 1440` cooldown that SECURITY.md calls the strongest
-  // defence against a compromised-maintainer publish. Bumping this is a
-  // deliberate review event, exactly like an `allowBuilds` entry.
-  args: ['-y', '@playwright/mcp@0.0.81'],
-  permission: 'confirm',
-});
+export const playwrightServer = recommended.playwrightServer;
 
 /**
  * MiniMax Token Plan MCP — search + understand_image.
  * This preset exposes only the read-only image understanding tool by default.
  * Requires MINIMAX_API_KEY and uvx on PATH.
  */
-export const miniMaxVisionServer = (): MCPServerConfig => ({
-  name: 'minimax-vision',
-  description: 'MiniMax MCP — image understanding via understand_image',
-  transport: 'stdio',
-  command: 'uvx',
-  args: ['minimax-coding-plan-mcp@0.0.5', '-y'],
-  env: {
-    MINIMAX_MCP_BASE_PATH: './.wrongstack/minimax-output',
-    MINIMAX_API_HOST: 'https://api.minimax.io',
-    MINIMAX_API_RESOURCE_MODE: 'url',
-  },
-  passthroughEnv: ['MINIMAX_API_KEY'],
-  allowedTools: ['understand_image'],
-  permission: 'auto',
-});
+export const miniMaxVisionServer = recommended.miniMaxVisionServer;
 
 /**
  * SSH Manager — remote SSH execution, file transfer, tunnels, health checks, and deployment ops.

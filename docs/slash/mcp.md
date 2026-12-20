@@ -4,6 +4,13 @@ Manages Model Context Protocol server presets and project configuration from
 inside the REPL. The slash command delegates to the same MCP management helper
 used by the CLI subcommand.
 
+The CLI prints MCP progress and log messages to stderr, not stdout. Like the
+TUI, it announces changes to tools, resources and prompts, but not temporary
+tool visibility changes. In WebUI, open Settings → MCP for activity and live
+catalog updates. All three interfaces warn once when automatic retries are
+exhausted and report recovery once. Normal stops, sleep and transient drops
+are quiet. Use `/mcp restart <name>` to retry a failed connection.
+
 ## Usage
 
 | Command | Effect |

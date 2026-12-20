@@ -91,15 +91,18 @@ function urlElicitationsOf(error: { code?: number | undefined; data?: unknown })
 const MAX_TOOL_PAGES = 100;
 const MAX_TOOLS = 10_000;
 
+/** A missing listing is not an authoritative empty snapshot for a tool server.
+ * Peers offering only resources or prompts may legitimately reject tools/list. */
+export function initialToolCatalog(tools: MCPTool[] | null, required: boolean): MCPTool[] {
+  if (tools === null && required) throw new Error('MCP tools/list failed during discovery');
+  return tools ?? [];
+}
+
 /**
  * Collect every page of `tools/list`.
  *
- * The result carries `nextCursor` when a server paginates, and every transport
- * used to read only the first page — a server with a large catalog silently
- * lost the rest of its tools. Returns `null` when the FIRST page is a JSON-RPC
- * error (callers keep their previous catalog instead of wiping it); a failure
- * on a later page keeps the pages already collected. A transport exception on
- * the first page propagates, as it did before.
+ * A failed first page yields no snapshot. Reject incomplete pagination so
+ * refreshers retain the prior generation and never persist a prefix.
  */
 export async function listAllTools(
   requestPage: (
@@ -115,27 +118,29 @@ export async function listAllTools(
       response = await requestPage(cursor ? { cursor } : {});
     } catch (err) {
       if (page === 0) throw err;
-      break;
+      throw new Error('Incomplete MCP tools/list response');
     }
     if (response.error) {
       if (page === 0) return null;
-      break;
+      throw new Error('Incomplete MCP tools/list response');
     }
     const result = response.result as
       | { tools?: unknown | undefined; nextCursor?: unknown | undefined }
       | undefined;
     if (!Array.isArray(result?.tools)) {
       if (page === 0) return null;
-      break;
+      throw new Error('Incomplete MCP tools/list response');
     }
     tools.push(...normalizeMCPTools(result?.tools));
     const next = result?.nextCursor;
-    if (typeof next !== 'string' || next.length === 0) break;
-    if (seenCursors.has(next) || tools.length >= MAX_TOOLS) break;
+    if (tools.length > MAX_TOOLS) throw new Error('Incomplete MCP tools/list: tool limit');
+    if (next === undefined || next === '') return tools;
+    if (typeof next !== 'string' || seenCursors.has(next) || tools.length === MAX_TOOLS)
+      throw new Error('Incomplete MCP tools/list: invalid cursor or tool limit');
     seenCursors.add(next);
     cursor = next;
   }
-  return tools.slice(0, MAX_TOOLS);
+  throw new Error('Incomplete MCP tools/list: page limit');
 }
 
 export function normalizeMCPTools(value: unknown): MCPTool[] {

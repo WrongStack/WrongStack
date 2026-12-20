@@ -42,10 +42,6 @@
       "lines": 724,
       "relativeImports": 17
     },
-    "packages/cli/src/agora/shared-git.ts": {
-      "lines": 772,
-      "relativeImports": 1
-    },
     "packages/cli/src/boot/tui-session-resume.ts": {
       "lines": 713,
       "relativeImports": 3
@@ -262,6 +258,10 @@
       "lines": 740,
       "relativeImports": 5
     },
+    "packages/tools/src/bash-stream.ts": {
+      "lines": 701,
+      "relativeImports": 12
+    },
     "packages/tools/src/codebase-index/ast-symbol-mutator.ts": {
       "lines": 703,
       "relativeImports": 6
@@ -285,6 +285,10 @@
     "packages/tools/src/process-registry.ts": {
       "lines": 758,
       "relativeImports": 3
+    },
+    "packages/tools/src/pwsh-stream.ts": {
+      "lines": 703,
+      "relativeImports": 14
     },
     "packages/tools/src/read.ts": {
       "lines": 763,
@@ -383,7 +387,7 @@
       "relativeImports": 32
     },
     "packages/webui-server/src/server/pre-context-services.ts": {
-      "lines": 721,
+      "lines": 722,
       "relativeImports": 13
     },
     "packages/webui-server/src/server/pref-helpers.ts": {

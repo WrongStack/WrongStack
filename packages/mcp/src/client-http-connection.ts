@@ -36,6 +36,7 @@ export async function connectSSE(host: ClientHttpConnectionHost): Promise<void> 
     throw new Error('MCP SSE transport requires "url"');
   }
   const httpOpts: HttpTransportOptions = {
+    requireToolCatalog: host.opts.requireToolCatalog,
     protocolMode: host.opts.protocolMode,
     name: host.opts.name,
     url: host.opts.url,
@@ -130,6 +131,7 @@ export async function connectStreamableHTTP(host: ClientHttpConnectionHost): Pro
     throw new Error('MCP streamable-http transport requires "url"');
   }
   const httpOpts: HttpTransportOptions = {
+    requireToolCatalog: host.opts.requireToolCatalog,
     protocolMode: host.opts.protocolMode,
     name: host.opts.name,
     url: host.opts.url,

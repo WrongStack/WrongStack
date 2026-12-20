@@ -8,6 +8,7 @@ import type { MCPPrompt, MCPResource, MCPResourceTemplate, MCPServerMetadata } f
 
 export interface ServerSlot {
   cfg: MCPServerConfig;
+  manifestCwd?: string | undefined;
   /** Restore explicit launch visibility when restarting the same server. */
   launchVisibility?: 'activate' | 'provider' | undefined;
   client?: MCPClient | undefined;

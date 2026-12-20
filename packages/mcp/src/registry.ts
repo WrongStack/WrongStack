@@ -147,6 +147,18 @@ export class MCPRegistry extends MCPRegistryRuntime {
     this.disabledServers.delete(name);
   }
 
+  toolVisibility(name: string) {
+    const slot = this.servers.get(name);
+    if (!slot) return undefined;
+    const visible = new Set(this.toolRegistry.listForProvider().map((tool) => tool.name));
+    return {
+      registered: slot.toolNames.length,
+      providerVisible: slot.toolNames.filter((tool) => visible.has(tool)).length,
+      source: slot.state === 'connected' ? 'live' : slot.discoveredTools ? 'cached' : 'unknown',
+      protocolVersion: slot.serverMetadata?.protocolVersion,
+    };
+  }
+
   /**
    * Ensure a lazy server is connected, spawning it on demand. Single-flight:
    * concurrent first-calls share one connect. Resolver wrappers call this.

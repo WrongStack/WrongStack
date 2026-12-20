@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { markdownComponents, rehypePlugins } from '../../src/components/MessageBubble/utils.js';
 
 describe('message code block copy', () => {
-  const writeText = vi.fn<() => Promise<void>>();
+  const writeText = vi.fn<Clipboard['writeText']>();
 
   beforeEach(() => {
     writeText.mockReset();

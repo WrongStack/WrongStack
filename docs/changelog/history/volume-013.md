@@ -1,6 +1,6 @@
 # Changelog history — Volume 013: 1.0.27 to 1.0.19
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [1.0.27] — 2026-09-27
 
@@ -770,4 +770,4 @@ This entry consolidates changes since 1.0.9, including the intermediate
   `--no-index` and reads files outside the project. The git directory lookup
   also stops at the project root.
 
-[Older entries](CHANGELOG.history-012.md)
+[Older entries](volume-012.md)

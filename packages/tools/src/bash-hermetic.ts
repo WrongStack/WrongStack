@@ -16,6 +16,9 @@
  */
 const HERMETIC_KEYS = new Set([
   'PATH',
+  'BROWSER',
+  'AGORA_OPEN_URL_SOCKET',
+  'AGORA_OPEN_URL_TOKEN',
   'HOME',
   'USER',
   'LOGNAME',

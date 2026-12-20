@@ -2,10 +2,12 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel';
 import type { Logger } from '@wrongstack/contracts/types';
+
 import { ToolRegistry } from '@wrongstack/core/registry';
 import { MCPRegistry } from '@wrongstack/mcp';
 import { expect, it, vi } from 'vitest';
 import { type AgoraCursorValue, AgoraMesh, detectAgora } from '../src/agora/mesh.js';
+import { installAgoraSession } from '../src/agora/session.js';
 
 const logger: Logger = {
   level: 'error',
@@ -34,6 +36,8 @@ rl.on('line', (line) => {
   const { name, arguments: args } = params;
   calls.push([name, args]);
   let value = { ok: true };
+  if (name === 'team_status') value = {members:[{agent_id:'team-lead',role:'lead'}]};
+  if (name === 'workspace_status') value = {agents:[{id:'workspace-lead',role:'lead'}]};
   if (name === 'inbox') value = args.since ? [] : [presence, assignment];
   if (name === 'inbox_wait') {
     if (!Number.isInteger(args.timeout_s) || 'timeout_ms' in args) return respond({ isError: true, content: [] });
@@ -49,6 +53,123 @@ rl.on('line', (line) => {
   respond({ content: [{ type: 'text', text: JSON.stringify(value) }] });
 });
 `;
+
+class ReconnectRegistry extends MCPRegistry {
+  pendingTimer(name: string) {
+    return this.requireSlot(name).reconnectTimer;
+  }
+}
+
+const realSetTimeout = globalThis.setTimeout;
+const realClearTimeout = globalThis.clearTimeout;
+
+function waitForDisconnect(events: EventBus, name: string, timeoutMs = 4000) {
+  return new Promise<void>((resolve, reject) => {
+    const off = events.on('mcp.server.disconnected', (event) => {
+      if (event.name !== name) return;
+      off();
+      realClearTimeout(timer);
+      resolve();
+    });
+    const timer = realSetTimeout(() => {
+      off();
+      reject(new Error(`No disconnect from ${name}`));
+    }, timeoutMs);
+  });
+}
+
+it('removes the disconnect listener even when the child stays connected under fake timers', async () => {
+  const events = new EventBus();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    await expect(waitForDisconnect(events, 'agora-mesh', 10)).rejects.toThrow('No disconnect');
+    expect(events.listenerCount('mcp.server.disconnected')).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.each(['running', 'closed'])(
+  'pending stdio mesh reconnect respects a %s host',
+  async (phase) => {
+    const root = path.resolve('.temp_files');
+    await mkdir(root, { recursive: true });
+    const dir = await mkdtemp(path.join(root, 'agora-reconnect-'));
+    const events = new EventBus();
+    const tools = new ToolRegistry();
+    const registry = new ReconnectRegistry({ toolRegistry: tools, events, log: logger });
+    const agent = {
+      ctx: { session: { id: 'sess_reconnect' } },
+      tools,
+      events,
+      extensions: { register: () => () => {}, registerSystemPromptContributor: () => () => {} },
+    } satisfies Parameters<typeof installAgoraSession>[0]['agent'];
+    let session: ReturnType<typeof installAgoraSession>;
+    try {
+      const script = path.join(dir, 'bridge.cjs');
+      await writeFile(
+        script,
+        server +
+          `\nrl.on('line', line => {
+      if (JSON.parse(line).params?.name === 'agents_list') process.exit(0);
+    });`,
+      );
+      const name = 'agora-mesh';
+      await registry.start({
+        name,
+        transport: 'stdio',
+        command: process.execPath,
+        args: [script],
+        permission: 'auto',
+      });
+      session = installAgoraSession({
+        registry,
+        agent,
+        cwd: dir,
+        stateDir: dir,
+        interactive: false,
+        hostMode: true,
+        notify: vi.fn(),
+      });
+      expect(session).toBeDefined();
+      await session?.startup();
+      const client = await registry.ensureConnected(name);
+      const disconnected = waitForDisconnect(events, name);
+      // Keep the live control on real time: switching clocks mid-handshake drops its timers.
+      if (phase === 'closed') vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      void client
+        .callTool('agents_list', {}, { signal: AbortSignal.timeout(3000), tasks: false })
+        .catch(() => {});
+      await disconnected;
+      if (phase === 'closed') {
+        const reconnect = registry.pendingTimer(name);
+        expect(reconnect).toBeDefined();
+        const clear = vi.spyOn(globalThis, 'clearTimeout');
+        try {
+          await session?.close();
+          expect(clear.mock.calls.some(([handle]) => handle === reconnect)).toBe(true);
+        } finally {
+          clear.mockRestore();
+        }
+        await vi.advanceTimersByTimeAsync(60_000);
+      }
+      const state = () => registry.describe().find((row) => row.name === name)?.state;
+      if (phase === 'running') {
+        await vi.waitFor(() => expect(state()).toBe('connected'), { timeout: 5000 });
+      } else {
+        expect(
+          registry.describe().some((row) => row.name === name && row.state !== 'disconnected'),
+        ).toBe(false);
+      }
+    } finally {
+      vi.useRealTimers();
+      await session?.close();
+      await registry.stopAll();
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+  15000,
+);
 
 it.each(['standalone', 'with-team'])(
   'starts against %s Agora and acks only direct messages without moving the cursor on timeout',
@@ -90,6 +211,7 @@ it.each(['standalone', 'with-team'])(
       });
       const signal = AbortSignal.timeout(10_000);
       await mesh.start(signal);
+      expect(mesh.leaderId).toBe(mode === 'with-team' ? 'team-lead' : 'workspace-lead');
       expect(since).toBe('incoming-1');
       await mesh.wait(signal);
       expect(since).toBe('incoming-1');

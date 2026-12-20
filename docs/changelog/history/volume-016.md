@@ -1,6 +1,6 @@
 # Changelog history — Volume 016: 1.7.19 to 1.7.3
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [1.7.19] — 2026-11-24
 
@@ -721,4 +721,4 @@ and paths reject inherited properties and escaping symlinks.
   shared checkout cannot alter the committed baselines and reports; verify
   unchanged Core API snapshots from the same index before refusing a commit.
 
-[Older entries](CHANGELOG.history-015.md)
+[Older entries](volume-015.md)

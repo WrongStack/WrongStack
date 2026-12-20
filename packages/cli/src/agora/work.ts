@@ -2,6 +2,7 @@ import { realpath } from 'node:fs/promises';
 import * as path from 'node:path';
 import type { Tool } from '@wrongstack/contracts/types';
 import type { AgoraLedger } from './ledger.js';
+import { advanceCleanMain, exportTree, retireExport } from './private-export.js';
 import { prepareSharedCommit, pushSharedCommit } from './shared-git.js';
 
 type MeshCall = (
@@ -12,6 +13,7 @@ type MeshCall = (
 
 interface WorkInput {
   action:
+    | 'export'
     | 'status'
     | 'claim'
     | 'lease'
@@ -29,6 +31,7 @@ interface WorkInput {
 }
 
 const actions = [
+  'export',
   'status',
   'claim',
   'lease',
@@ -98,22 +101,43 @@ async function projectPath(cwd: string, input: string): Promise<string> {
 export class AgoraWork {
   private readonly candidates = new Map<
     string,
-    { paths: string[]; patchPath: string; requested?: true; approved?: true }
+    { paths: string[]; patchPath: string; requested?: string; approved?: true }
   >();
+  private source: Awaited<ReturnType<typeof exportTree>> | undefined;
+  private stopped = false;
   private queue = Promise.resolve();
+
+  hasExport() {
+    return Boolean(this.source);
+  }
+
+  inExport<T>(paths: string[], run: (root: string) => Promise<T>): Promise<T> {
+    return this.serial(async () => {
+      if (this.stopped || !this.source)
+        throw new Error(
+          'Editing stopped. Claim and export with agora_work first. Never edit the shared folder.',
+        );
+      const { root } = this.source;
+      if (path.relative(await realpath(root), root) !== '')
+        throw new Error('Private export moved. Editing stopped.');
+      for (const file of paths) await projectPath(root, file);
+      return run(root);
+    });
+  }
 
   constructor(
     private readonly cwd: string,
     private readonly ledger: AgoraLedger,
     private readonly mesh: MeshCall,
-    private readonly getLeader: () => string | undefined = () => process.env.AGORA_LEADER_ID,
+    private readonly getLeader: () => string | undefined = () => undefined,
+    private readonly refreshLeader?: (signal: AbortSignal) => Promise<void>,
   ) {}
 
   observeLeaderReply(sender: string, text: string): void {
     if (!sender || sender !== this.getLeader()) return;
     const sha = /^approve ([a-f0-9]{40,64})$/i.exec(text.trim())?.[1]?.toLowerCase();
     const candidate = sha ? this.candidates.get(sha) : undefined;
-    if (candidate?.requested) candidate.approved = true;
+    if (candidate?.requested === sender) candidate.approved = true;
   }
 
   // Model calls often arrive in a parallel tool batch. Don't let a release/push
@@ -132,6 +156,7 @@ export class AgoraWork {
       signal.throwIfAborted();
       const state = await this.ledger.read();
       if (!state.cardId) throw new Error('Claim an Agora card before editing shared files.');
+      if (this.source) throw new Error('Edit the private export, not the shared folder.');
       const files = await Promise.all(paths.map((file) => projectPath(this.cwd, file)));
       if (files.length === 0 || files.some((file) => !hasOwnLease(state.leases, file))) {
         throw new Error('Every edit path needs a held Agora lease (agora_work action=lease).');
@@ -159,7 +184,7 @@ export class AgoraWork {
       capabilities: ['mcp.proxy', 'net.outbound', 'fs.write', 'shell.exec'],
       timeoutMs: 180_000,
       description:
-        'Manage the current Agora card, acquire individual path leases, prepare a temp-index commit, or push and verify that exact commit on origin/main. Use status to reconstruct ownership.',
+        'Manage the current Agora card, acquire individual path leases, prepare a temp-index commit, or push and verify that exact commit on origin/main. Use export after claim for a private tree. Edit there, then lease only changed paths for prepare. Use status to reconstruct ownership.',
       inputSchema: {
         type: 'object',
         additionalProperties: false,
@@ -168,6 +193,7 @@ export class AgoraWork {
           action: {
             type: 'string',
             enum: [
+              'export',
               'status',
               'claim',
               'lease',
@@ -188,7 +214,18 @@ export class AgoraWork {
       },
       execute: (input, _ctx, { signal }) => {
         if (!isWorkInput(input)) throw new Error('Invalid Agora work input.');
-        return this.serial(() => this.execute(input, signal));
+        return this.serial(async () => {
+          try {
+            if (this.refreshLeader && ['prepare', 'lease'].includes(input.action) && !this.source)
+              throw new Error('Create a private export before leasing or preparing files.');
+            const result = await this.execute(input, signal);
+            if (input.action === 'export') this.stopped = false;
+            return result;
+          } catch (error) {
+            this.stopped = true;
+            throw error;
+          }
+        });
       },
     };
   }
@@ -212,6 +249,19 @@ export class AgoraWork {
     const cardId = state.cardId;
     if (!cardId) throw new Error('Claim an Agora card first.');
     switch (input.action) {
+      case 'export': {
+        // Recovery reuses the process-owned tree, never a new tree over existing leases.
+        if (this.source) {
+          const { root } = this.source;
+          if (path.relative(await realpath(root), root) !== '')
+            throw new Error('Private export moved. Editing stopped.');
+          return this.source;
+        }
+        if (state.files.length || Object.keys(state.leases).length)
+          throw new Error('Export before taking shared leases.');
+        this.source = await exportTree(this.cwd, signal);
+        return this.source;
+      }
       case 'lease': {
         const file = await projectPath(this.cwd, nonempty(input.path, 'Path'));
         if (hasOwnLease(state.leases, file)) return { path: file, alreadyHeld: true };
@@ -242,10 +292,16 @@ export class AgoraWork {
       }
       case 'prepare': {
         const { ownPaths } = await this.ledger.rebuildOwnership();
-        const paths = ownPaths.filter((file) => hasOwnLease(state.leases, file));
+        const paths = this.source
+          ? Object.keys(state.leases)
+          : ownPaths.filter((file) => hasOwnLease(state.leases, file));
+        if (this.source) {
+          for (const file of paths) await projectPath(this.source.root, file);
+        }
         const candidate = await prepareSharedCommit({
           cwd: this.cwd,
           paths,
+          ...(this.source ? { source: this.source } : {}),
           message: nonempty(input.message, 'Commit message'),
           ownCommits: state.localCommits,
           branch: 'main',
@@ -265,8 +321,13 @@ export class AgoraWork {
         const sha = nonempty(input.sha, 'Prepared SHA');
         const candidate = this.candidates.get(sha);
         if (!candidate) throw new Error('Prepare an exact patch before requesting review.');
-        const leader = nonempty(this.getLeader(), 'Agora leader ID (AGORA_LEADER_ID)');
-        candidate.requested = true;
+        await this.refreshLeader?.(signal);
+        const leader = nonempty(
+          this.getLeader(),
+          'A unique Agora lead from team_status or workspace_status',
+        );
+        delete candidate.approved;
+        candidate.requested = leader;
         try {
           return await this.mesh(
             'send_message',
@@ -294,7 +355,11 @@ export class AgoraWork {
             'Prepare the candidate in this process and keep all path leases until verified.',
           );
         }
-        if (candidate.paths.some((file) => riskyPath.test(file)) && !candidate.approved) {
+        if (candidate.approved) await this.refreshLeader?.(signal);
+        if (
+          candidate.paths.some((file) => riskyPath.test(file)) &&
+          (!candidate.approved || candidate.requested !== this.getLeader())
+        ) {
           throw new Error(
             'Send this exact patch to the leader with action=review and wait for approval before pushing.',
           );
@@ -304,6 +369,26 @@ export class AgoraWork {
           sha,
           ownCommits: state.localCommits,
           signal,
+        }).catch(async (error: unknown) => {
+          if (!this.source || signal.aborted) throw error;
+          this.stopped = true;
+          let delivered = false;
+          try {
+            await this.refreshLeader?.(signal);
+            const to = nonempty(this.getLeader(), 'Current lead');
+            await this.mesh(
+              'send_message',
+              { to, body: `Push unverified for ${sha}. Patch: ${candidate.patchPath}` },
+              signal,
+            );
+            delivered = true;
+          } catch {
+            // Preserve a local handoff when the mesh itself is unavailable.
+          }
+          throw new Error(
+            `Editing stopped. Push unverified; ${delivered ? 'sent to lead' : 'handoff required'}: ${candidate.patchPath}`,
+            { cause: error },
+          );
         });
         await this.ledger.update((next) => {
           if (!next.pushedCommits.includes(sha)) next.pushedCommits.push(sha);
@@ -320,6 +405,22 @@ export class AgoraWork {
           }
         }
         if (outstanding.length === 0) this.candidates.delete(sha);
+        if (this.source) {
+          const retired = await retireExport(this.cwd, this.source.root, sha, signal).catch(
+            () => false,
+          );
+          this.source = undefined;
+          this.candidates.clear();
+          const advanced = await advanceCleanMain(this.cwd, sha, signal).catch(() => false);
+          return {
+            branch: verified.branch,
+            sha,
+            pushed: true,
+            outstandingLeases: outstanding,
+            advanced,
+            retired,
+          };
+        }
         return { branch: verified.branch, sha, pushed: true, outstandingLeases: outstanding };
       }
       case 'complete':
@@ -365,6 +466,7 @@ export class AgoraWork {
           delete next.cardPushedCommits;
           if (handoff) next.leases = {};
         });
+        this.source = undefined;
         this.candidates.clear();
         if (
           outstanding.length > 0 &&
@@ -377,6 +479,21 @@ export class AgoraWork {
         return result;
       }
     }
+  }
+
+  releaseIdle(signal: AbortSignal): Promise<void> {
+    return this.serial(async () => {
+      const state = await this.ledger.read();
+      const failed: string[] = [];
+      for (const [file, lease] of Object.entries(state.leases)) {
+        try {
+          await this.releaseLease(file, lease, signal);
+        } catch {
+          failed.push(file);
+        }
+      }
+      if (failed.length) throw new Error('Outstanding idle leases');
+    });
   }
 
   private async releaseLease(

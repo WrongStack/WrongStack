@@ -40,6 +40,7 @@
     "undici": "^8.12.4"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2",
     "undici-types": "^8.12.4",

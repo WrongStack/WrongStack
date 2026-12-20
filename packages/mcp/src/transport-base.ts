@@ -79,6 +79,8 @@ if (!pinnedAgentsCleanupRegistered) {
 export interface HttpTransportOptions {
   name: string;
   url: string;
+  /** Reject failed discovery for advertised tools before publishing a manifest. */
+  requireToolCatalog?: boolean | undefined;
   protocolMode?: 'auto' | 'modern' | 'legacy' | undefined;
   headers?: Record<string, string> | undefined;
   startupTimeoutMs?: number | undefined;
@@ -210,6 +212,7 @@ export abstract class BaseHTTPTransport {
   protected readonly headers: Record<string, string>;
   protected readonly timeout: number;
   protected readonly requestTimeout: number;
+  protected readonly requireToolCatalog: boolean;
   protected readonly name: string;
   protected readonly authorizationProvider?: MCPAuthorizationProvider | undefined;
   protected readonly authorizationResource: string;
@@ -236,6 +239,7 @@ export abstract class BaseHTTPTransport {
   constructor(opts: HttpTransportOptions, transportName: string) {
     this.serverRequests = opts.serverRequests ?? new ServerRequestResponder();
     validateTransportUrl(opts.url);
+    this.requireToolCatalog = opts.requireToolCatalog === true;
     this.name = opts.name;
     this.url = opts.url;
     this.headers = { ...opts.headers };

@@ -1,6 +1,6 @@
 # Changelog history — Volume 006: 0.260.0 to 0.104.0
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [0.260.0] — 2026-06-14
 
@@ -40,8 +40,8 @@
     isolated `WRONGSTACK_HOME` for true end-to-end harness measurement and crash
     isolation. Reports (`report.md` / `summary.json` / `results.jsonl`) cover
     pass@1, edit-apply %, cost, tokens, p50 iterations/wall, timeout %, and 429s.
-  - Docs: [docs/subcommands/bench.md](docs/subcommands/bench.md),
-    [packages/bench/README.md](packages/bench/README.md).
+  - Docs: [docs/subcommands/bench.md](../../subcommands/bench.md),
+    [packages/bench/README.md](../../../packages/bench/README.md).
 
 - **`storage.*` EventBus observability for all stores.** Every store — config-loader,
   memory-store, session-store, session-recovery store, todos-checkpoint, queue-store,
@@ -756,4 +756,4 @@
   `@wrongstack/tui`, `@wrongstack/webui`, and `@wrongstack/acp`. The app
   package and the marketing site (`website/`) are aligned in lockstep.
 
-[Older entries](CHANGELOG.history-005.md)
+[Older entries](volume-005.md)

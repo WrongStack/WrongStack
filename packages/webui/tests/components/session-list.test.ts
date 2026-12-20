@@ -89,11 +89,9 @@ describe('getEmptySessionIds', () => {
 describe('formatRelative', () => {
   // We freeze Date.now() so tests are deterministic
   const FIXED_NOW = new Date('2026-01-15T12:00:00Z').getTime();
-  let getNowStub: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    getNowStub = vi.fn(() => FIXED_NOW);
-    vi.spyOn(Date, 'now').mockImplementation(getNowStub);
+    vi.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
   });
 
   afterEach(() => {

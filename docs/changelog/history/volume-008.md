@@ -1,6 +1,6 @@
 # Changelog history — Volume 008: 0.276.0 to 0.273.0
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [0.276.0] — 2026-06-28
 
@@ -661,4 +661,4 @@
   `stop()` on the active run (aborts workers, drains, returns the prompt). The WebUI Stop
   already worked via the cross-process control-file drain.
 
-[Older entries](CHANGELOG.history-007.md)
+[Older entries](volume-007.md)

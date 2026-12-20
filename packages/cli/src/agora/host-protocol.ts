@@ -101,7 +101,18 @@ export function captureAgoraHost(
 ): AgoraHost | undefined {
   if (captured) return captured.host;
   const host = resolveAgoraHost(flags, env);
-  for (const name of Object.values(ENV)) delete env[name];
+  for (const name of [ENV.socket, ENV.token, ENV.agentId, ENV.agentBin]) delete env[name];
+  // A nested CLI without --from-agora must not inherit the supervisor's opt-in.
+  if (!host) delete env['WRONGSTACK_AGORA_HELPER_SCOPE'];
+  if (host) {
+    // These detached project servers inherit process.env. Let the server own
+    // last-client shutdown even if the terminal dies without running cleanup.
+    for (const service of ['SAGE', 'MAILBOX', 'KANBAN', 'CHRONICLE', 'INDEX']) {
+      const key = `WRONGSTACK_${service}_SERVER_IDLE_MS`;
+      const idle = Number(service === 'INDEX' ? env[key]?.replaceAll('_', '') : env[key]);
+      if (!(idle >= 100 && idle <= 1000)) env[key] = '1000';
+    }
+  }
   captured = { host };
   return host;
 }

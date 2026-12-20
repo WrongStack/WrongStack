@@ -1,6 +1,6 @@
 # Changelog history — Volume 005: 0.89.4 to 0.51.3
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [0.89.4] - 2026-06-08
 
@@ -760,4 +760,4 @@
 - **`docs/slash/autonomy.md`** now documents parallel-mode stop semantics and
   live stage progression.
 
-[Older entries](CHANGELOG.history-004.md)
+[Older entries](volume-004.md)

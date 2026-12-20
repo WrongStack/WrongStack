@@ -32,6 +32,7 @@ afterEach(async () => {
 /** Minimal MCPRegistry stub — records calls, lets tests drive list() state. */
 function makeRegistry(overrides: Record<string, unknown> = {}) {
   return {
+    ensureConnected: vi.fn().mockResolvedValue({ refreshTools: vi.fn() }),
     start: vi.fn().mockResolvedValue(undefined),
     stop: vi.fn().mockResolvedValue(undefined),
     restart: vi.fn().mockResolvedValue(undefined),
@@ -320,6 +321,7 @@ describe('restart / discover', () => {
     expect(r.ok).toBe(true);
     expect(r.tools).toEqual(['x']);
     expect(r.message).toContain('1 tool');
+    expect(deps(registry).registry.restart).not.toHaveBeenCalled();
   });
 
   it('restartMcp returns error when restart throws', async () => {

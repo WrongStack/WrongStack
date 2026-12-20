@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ServerDialog } from '../../src/components/SettingsPanel/MCPServerDialog';
 
 const { handlers, client } = vi.hoisted(() => {
   const handlers = new Map<string, (message: unknown) => void>();
@@ -11,6 +12,7 @@ const { handlers, client } = vi.hoisted(() => {
     send: vi.fn(),
     listMcpServers: vi.fn(),
     updateMcpServer: vi.fn(),
+    addMcpServer: vi.fn(),
   };
   return { handlers, client };
 });
@@ -94,4 +96,70 @@ describe('MCPSection Edit dialog', () => {
 
     expect(screen.getByDisplayValue('https://mcp.example.com/mcp')).toBeDefined();
   });
+});
+
+it('keeps spaces, JSON and Windows paths intact and ignores blank argument lines', () => {
+  render(<MCPSection />);
+  emitServerList([
+    {
+      name: 'local',
+      transport: 'stdio',
+      status: 'stopped',
+      enabled: false,
+      command: 'node',
+      args: ['old'],
+    },
+  ]);
+  fireEvent.click(screen.getByTitle('Edit'));
+  const args = ['C:\\Example User\\server.js', '{"label":"a b"}'];
+  fireEvent.change(screen.getByDisplayValue('old'), {
+    target: { value: `${args.join('\n  \n')}\n` },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  expect(client.updateMcpServer).toHaveBeenCalledWith(expect.objectContaining({ args }));
+});
+it('renders activity and invalidates the displayed snapshot without a connection transition', async () => {
+  render(<MCPSection />);
+  emitServerList([{ name: 'local', transport: 'stdio', status: 'sleeping', enabled: true }]);
+  act(() => {
+    handlers.get('mcp.activity')?.({
+      type: 'mcp.activity',
+      payload: { name: 'local', text: 'indexing 4/5' },
+    });
+    handlers.get('mcp.server.discovered')?.({
+      type: 'mcp.server.discovered',
+      payload: { name: 'local', status: 'connected', tools: ['probe'] },
+    });
+    handlers.get('mcp.activity')?.({
+      type: 'mcp.activity',
+      payload: { name: 'local', text: 'info worker: ready' },
+    });
+    for (const kind of ['tools', 'resources', 'prompts', 'visibility']) {
+      handlers.get('mcp.catalog.changed')?.({
+        type: 'mcp.catalog.changed',
+        payload: { name: 'local', kind },
+      });
+    }
+  });
+  expect(screen.getByText(/local: indexing 4\/5/).textContent).toBe(
+    'local: info worker: ready\nlocal: indexing 4/5',
+  );
+  fireEvent.click(screen.getByText('local'));
+  expect(screen.getByText(/^connected$/i)).toBeDefined();
+  await vi.waitFor(() => expect(client.listMcpServers).toHaveBeenCalledTimes(2));
+});
+
+it('preserves preset restrictions and authentication when saving disabled recommendations', () => {
+  const save = vi.fn();
+  const config = {
+    name: 'remote',
+    transport: 'streamable-http',
+    url: 'https://example.test/mcp',
+    enabled: false,
+    allowedTools: ['read'],
+    bearerTokenEnv: 'REMOTE_TOKEN',
+  };
+  render(<ServerDialog open onOpenChange={vi.fn()} onSave={save} prefillConfig={config} />);
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('settings:mcp.addServer') }));
+  expect(save).toHaveBeenCalledWith(expect.objectContaining(config));
 });

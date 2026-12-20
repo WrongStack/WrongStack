@@ -55,23 +55,21 @@ describe('listAllTools', () => {
 
   it('stops on a repeated cursor instead of looping', async () => {
     let calls = 0;
-    const tools = await listAllTools(async () => {
+    const tools = listAllTools(async () => {
       calls++;
       return page([`t${calls}`], 'same');
     });
+    await expect(tools).rejects.toThrow('Incomplete');
     expect(calls).toBe(2);
-    expect(tools).toHaveLength(2);
   });
 
-  it('returns null for a first-page error and keeps pages collected before a later one', async () => {
+  it('returns null for a first-page error and rejects a later failure', async () => {
     await expect(listAllTools(async () => ({ error: { message: 'no' } }))).resolves.toBeNull();
     const pages: Array<{ result?: unknown; error?: unknown }> = [
       page(['a'], 'c1'),
       { error: { message: 'boom' } },
     ];
-    await expect(listAllTools(async () => pages.shift() ?? {})).resolves.toEqual([
-      { name: 'a', inputSchema: { type: 'object' } },
-    ]);
+    await expect(listAllTools(async () => pages.shift() ?? {})).rejects.toThrow('Incomplete');
   });
 });
 

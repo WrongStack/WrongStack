@@ -27,6 +27,7 @@ import { checkAndBlockKillCommand } from './bash-kill-guard.js';
 import { applyShellPlanEnv, buildShellSpawnArgs, resolveBashShellPlan } from './bash-shell-plan.js';
 import type { BashInput, BashOutput } from './bash-types.js';
 import { getProcessRegistry, redactCommand } from './process-registry.js';
+import { applyJobPriority, jobEnvironment } from './windows-job.js';
 
 const DEFAULT_TIMEOUT_MS = 300_000;
 const MAX_TIMEOUT_MS = 600_000;
@@ -120,6 +121,7 @@ export async function* executeBashStream(
     Object.assign(env, filtered);
   }
   applyShellPlanEnv(env, plan);
+  jobEnvironment(env);
 
   // Spawn in the SESSION working dir (set via `set_working_dir`; containment
   // against projectRoot is enforced by Context.setWorkingDir), falling back
@@ -153,6 +155,7 @@ export async function* executeBashStream(
         windowsHide: true,
         ...(plan.verbatim ? { windowsVerbatimArguments: true } : {}),
       });
+      applyJobPriority(child);
     } catch (err) {
       closeBackgroundLogFd(bgLog);
       // Spawn threw (e.g. shell binary missing) — release the breaker
@@ -314,6 +317,7 @@ export async function* executeBashStream(
       ...(plan.verbatim ? { windowsVerbatimArguments: true } : {}),
       ...(isWin ? {} : { signal: callerSignal }),
     });
+    applyJobPriority(child);
   } catch (err) {
     // Spawn threw — release the breaker reservation the successful
     // beforeCall() took, mirroring the background catch above.

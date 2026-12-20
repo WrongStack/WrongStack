@@ -1,6 +1,7 @@
 import { type Dispatch, useEffect } from 'react';
 import type { Action } from '../app-action-type.js';
 import type { AppProps } from '../app-props.js';
+import { sanitizeTerminalText } from '../terminal-width.js';
 
 /**
  * Tells the person when an MCP server is down for good, and when it is back.
@@ -21,6 +22,19 @@ export function useMcpStatusBridge({
 }): void {
   useEffect(() => {
     const reportedDown = new Set<string>();
+    const offActivity = events.on('mcp.activity', ({ name, text }) =>
+      dispatch({
+        type: 'addEntry',
+        entry: { kind: 'info', text: sanitizeTerminalText(`MCP ${name}: ${text}`) },
+      }),
+    );
+    const offCatalog = events.on('mcp.catalog.changed', ({ name, kind }) => {
+      if (kind !== 'visibility')
+        dispatch({
+          type: 'addEntry',
+          entry: { kind: 'info', text: sanitizeTerminalText(`MCP ${name}: ${kind} changed`) },
+        });
+    });
     const offDown = events.on('mcp.server.disconnected', (e) => {
       if (!e.terminal || reportedDown.has(e.name)) return;
       reportedDown.add(e.name);
@@ -43,6 +57,8 @@ export function useMcpStatusBridge({
     const offConnected = events.on('mcp.server.connected', onUp);
     const offReconnected = events.on('mcp.server.reconnected', onUp);
     return () => {
+      offActivity();
+      offCatalog();
       offDown();
       offConnected();
       offReconnected();

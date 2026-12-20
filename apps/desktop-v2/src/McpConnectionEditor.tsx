@@ -84,10 +84,7 @@ export function McpConnectionEditor({
       const patch = prepareSettingsPatch(base, draft, current);
       const payload = { ...patch };
       if (typeof payload['argsText'] === 'string') {
-        payload['args'] = payload['argsText']
-          .split('\n')
-          .map((arg) => arg.trim())
-          .filter(Boolean);
+        payload['args'] = payload['argsText'].split('\n').filter((arg) => arg.trim().length > 0);
         delete payload['argsText'];
       }
       if (typeof payload['url'] === 'string') payload['url'] = payload['url'].trim();

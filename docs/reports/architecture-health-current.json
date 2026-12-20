@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T14:56:45.531Z",
+  "generatedAt": "2026-12-20T16:45:46.976Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7010,
-    "testFiles": 7052,
-    "sourceLines": 1451415,
+    "sourceFiles": 7016,
+    "testFiles": 7065,
+    "sourceLines": 1452153,
     "workspaceEdges": 274,
-    "moduleEdges": 20795,
+    "moduleEdges": 20809,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -231,8 +231,8 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 689,
-      "testFiles": 803,
+      "sourceFiles": 692,
+      "testFiles": 804,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 803
+          "testFiles": 804
         }
       ]
     },
@@ -355,7 +355,7 @@
     {
       "name": "@wrongstack/contracts",
       "dir": "packages/contracts",
-      "sourceFiles": 139,
+      "sourceFiles": 140,
       "testFiles": 18,
       "workspaceDependencies": [
         "@wrongstack/kanban",
@@ -677,7 +677,7 @@
       "name": "@wrongstack/mcp",
       "dir": "packages/mcp",
       "sourceFiles": 79,
-      "testFiles": 137,
+      "testFiles": 145,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -691,7 +691,7 @@
         {
           "path": "packages/mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 137
+          "testFiles": 145
         }
       ]
     },
@@ -699,7 +699,7 @@
       "name": "@wrongstack/persistence",
       "dir": "packages/persistence",
       "sourceFiles": 10,
-      "testFiles": 34,
+      "testFiles": 35,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -710,7 +710,7 @@
         {
           "path": "packages/persistence/tsconfig.test.json",
           "error": null,
-          "testFiles": 34
+          "testFiles": 35
         }
       ]
     },
@@ -1112,7 +1112,7 @@
     {
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
-      "sourceFiles": 335,
+      "sourceFiles": 336,
       "testFiles": 425,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
@@ -1142,8 +1142,8 @@
     {
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
-      "sourceFiles": 530,
-      "testFiles": 522,
+      "sourceFiles": 531,
+      "testFiles": 523,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1172,7 +1172,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 522
+          "testFiles": 523
         }
       ]
     },
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 828,
-      "testFiles": 634,
+      "testFiles": 635,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 634
+          "testFiles": 635
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 391,
-      "testFiles": 493,
+      "testFiles": 494,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 493
+          "testFiles": 494
         }
       ]
     },
@@ -8765,6 +8765,12 @@
       },
       {
         "file": "packages/cli/tests/mcp-config-visibility.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/mcp-event-wiring.test.ts",
         "projects": [
           "root-node"
         ]
@@ -21832,6 +21838,12 @@
         ]
       },
       {
+        "file": "packages/mcp/tests/authorization-discovery-network.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/mcp/tests/authorization-endpoint-query.test.ts",
         "projects": [
           "root-node"
@@ -21851,6 +21863,18 @@
       },
       {
         "file": "packages/mcp/tests/authorization-registration.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/authorization-token.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/authorization-transport.test.ts",
         "projects": [
           "root-node"
         ]
@@ -22114,6 +22138,12 @@
         ]
       },
       {
+        "file": "packages/mcp/tests/oauth-loopback.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/mcp/tests/operations-nan.test.ts",
         "projects": [
           "root-node"
@@ -22300,6 +22330,24 @@
         ]
       },
       {
+        "file": "packages/mcp/tests/sdk-http-interoperability.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/sdk-interoperability.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/sdk-lazy-cache.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/mcp/tests/server-defensive-branches.test.ts",
         "projects": [
           "root-node"
@@ -22349,6 +22397,12 @@
       },
       {
         "file": "packages/mcp/tests/server-transport-guards.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/server-transports.test.ts",
         "projects": [
           "root-node"
         ]
@@ -22799,6 +22853,12 @@
       },
       {
         "file": "packages/persistence/tests/project-metadata-reassert.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/persistence/tests/shared-helper-scope.test.ts",
         "projects": [
           "root-node"
         ]
@@ -34384,6 +34444,12 @@
         ]
       },
       {
+        "file": "packages/tui/tests/prompt-images.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tui/tests/prompt-picker-hook.test.ts",
         "projects": [
           "root-node"
@@ -38027,6 +38093,12 @@
       },
       {
         "file": "packages/webui-server/tests/mcp-content-request-correlation.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/mcp-discovery.test.ts",
         "projects": [
           "root-node"
         ]
@@ -43354,6 +43426,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/stores/viz-ws-conversion.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/stores/worktree-store.test.ts",
         "projects": [
           "webui-jsdom"
@@ -45202,11 +45280,6 @@
       "relativeImports": 17
     },
     {
-      "file": "packages/cli/src/agora/shared-git.ts",
-      "lines": 772,
-      "relativeImports": 1
-    },
-    {
       "file": "packages/cli/src/boot/tui-session-resume.ts",
       "lines": 713,
       "relativeImports": 3
@@ -45477,6 +45550,11 @@
       "relativeImports": 5
     },
     {
+      "file": "packages/tools/src/bash-stream.ts",
+      "lines": 701,
+      "relativeImports": 12
+    },
+    {
       "file": "packages/tools/src/codebase-index/ast-symbol-mutator.ts",
       "lines": 703,
       "relativeImports": 6
@@ -45505,6 +45583,11 @@
       "file": "packages/tools/src/process-registry.ts",
       "lines": 758,
       "relativeImports": 3
+    },
+    {
+      "file": "packages/tools/src/pwsh-stream.ts",
+      "lines": 703,
+      "relativeImports": 14
     },
     {
       "file": "packages/tools/src/read.ts",
@@ -45628,7 +45711,7 @@
     },
     {
       "file": "packages/webui-server/src/server/pre-context-services.ts",
-      "lines": 721,
+      "lines": 722,
       "relativeImports": 13
     },
     {
@@ -45959,11 +46042,6 @@
       "relativeImports": 8
     },
     {
-      "file": "packages/cli/src/agora/shared-git.ts",
-      "lines": 772,
-      "relativeImports": 1
-    },
-    {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",
       "lines": 770,
       "relativeImports": 13
@@ -45997,6 +46075,11 @@
       "file": "packages/plugins/src/adversary-mode/policy.ts",
       "lines": 763,
       "relativeImports": 2
+    },
+    {
+      "file": "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx",
+      "lines": 763,
+      "relativeImports": 6
     }
   ],
   "testOnlyExports": [

@@ -1,6 +1,6 @@
 # Changelog history — Volume 015: 1.7.2 to 1.2.1
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [1.7.2] — 2026-11-14
 
@@ -127,7 +127,7 @@ and narrow-screen layouts.
   edges and enrichment. It retries an expired snapshot once and gives
   scope-narrowing guidance for graphs above the transfer budget. Older engines
   still return ordinary graphs; update both engine and desktop for chunked
-  transfer. See the [transport contract](docs/codemap-transfer.md).
+  transfer. See the [transport contract](../../codemap-transfer.md).
 
 ### Changed
 
@@ -739,4 +739,4 @@ SAGE injects fewer, more relevant memories.
 - **`--full-auto` retired.** The SimpleUI-only shortcut for YOLO + autonomy in one run is accepted but ignored with a warning; use `--yolo` instead.
 - **Background coordination context mode removed.** Only SimpleUI used it; mailbox messages are now always folded into the turn.
 
-[Older entries](CHANGELOG.history-014.md)
+[Older entries](volume-014.md)

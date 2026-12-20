@@ -118,9 +118,46 @@ describe('captureAgoraHost', () => {
     };
     const host = captureAgoraHost({ 'from-agora': true }, env);
     expect(host?.token).toBe('secret');
-    expect(env).toEqual({ AGORA_MESH_SERVER: 'agora-mesh', PATH: '/bin' });
+    expect(env).toEqual({
+      WRONGSTACK_SAGE_SERVER_IDLE_MS: '1000',
+      WRONGSTACK_MAILBOX_SERVER_IDLE_MS: '1000',
+      WRONGSTACK_KANBAN_SERVER_IDLE_MS: '1000',
+      WRONGSTACK_CHRONICLE_SERVER_IDLE_MS: '1000',
+      WRONGSTACK_INDEX_SERVER_IDLE_MS: '1000',
+      AGORA_HOST_PROTOCOL: '2',
+      AGORA_MESH_SERVER: 'agora-mesh',
+      PATH: '/bin',
+    });
     expect(isLaunchedByAgora()).toBe(true);
     expect(agoraHost()?.agentId).toBe('agent-7');
+  });
+
+  it('caps long or invalid idle windows but keeps shorter supported ones on host resume', () => {
+    const env = {
+      WRONGSTACK_INDEX_SERVER_IDLE_MS: '300000',
+      WRONGSTACK_SAGE_SERVER_IDLE_MS: '99',
+      WRONGSTACK_MAILBOX_SERVER_IDLE_MS: '250',
+    };
+    captureAgoraHost({ 'from-agora': true, resume: 'sess_test' }, env);
+    expect(env.WRONGSTACK_INDEX_SERVER_IDLE_MS).toBe('1000');
+    expect(env.WRONGSTACK_SAGE_SERVER_IDLE_MS).toBe('1000');
+    expect(env.WRONGSTACK_MAILBOX_SERVER_IDLE_MS).toBe('250');
+  });
+
+  it('only arms shared scopes for explicitly opted-in host launches', () => {
+    const env: NodeJS.ProcessEnv = { WRONGSTACK_AGORA_HELPER_SCOPE: 'systemd-user' };
+    captureAgoraHost({}, env);
+    expect(env['WRONGSTACK_AGORA_HELPER_SCOPE']).toBeUndefined();
+    resetAgoraHostForTests();
+    env['WRONGSTACK_AGORA_HELPER_SCOPE'] = 'systemd-user';
+    captureAgoraHost({ 'from-agora': true }, env);
+    expect(env['WRONGSTACK_AGORA_HELPER_SCOPE']).toBe('systemd-user');
+  });
+
+  it('respects the index server’s numeric separators', () => {
+    const env = { WRONGSTACK_INDEX_SERVER_IDLE_MS: '2_50' };
+    captureAgoraHost({ 'from-agora': true }, env);
+    expect(env.WRONGSTACK_INDEX_SERVER_IDLE_MS).toBe('2_50');
   });
 
   it('keeps the first result when called again after the scrub', () => {

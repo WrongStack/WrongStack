@@ -8,7 +8,7 @@ import type { ConnectionState, JsonRpcResponse, MCPTool } from './contracts.js';
 import type { ServerRequestResponder } from './elicitation.js';
 import { isModernError, MODERN_PROTOCOL_VERSION, parseDiscovery } from './modern-protocol.js';
 import { type MCPServerMetadata, parseServerMetadata } from './protocol.js';
-import { listAllTools } from './tool-schema.js';
+import { initialToolCatalog, listAllTools } from './tool-schema.js';
 
 export interface ClientStdioHost {
   readonly opts: MCPClientOptions;
@@ -276,15 +276,24 @@ export async function connectStdio(host: ClientStdioHost): Promise<void> {
     }
   }
   const revision = host.toolCatalogRevision;
-  const tools = (await listAllTools((params) => host.request('tools/list', params))) ?? [];
-  // A later tools/list page failing is swallowed by listAllTools, so a child
-  // that died (or a close) mid-pagination lands here. Resolving would report a
-  // dead connection as connected; the caller's catch closes and marks it failed.
+  const tools = await listAllTools((params) => host.request('tools/list', params)).catch(
+    (error: unknown) => {
+      if (host.state !== 'connecting' || host.child !== child)
+        throw new Error(`MCP "${host.opts.name}" connection ended during tool discovery`, {
+          cause: error,
+        });
+      throw error;
+    },
+  );
+  // A child may exit while the final list response is in flight.
   if (host.state !== 'connecting' || host.child !== child) {
     throw new Error(`MCP "${host.opts.name}" connection ended during tool discovery`);
   }
   if (revision === host.toolCatalogRevision) {
-    host._tools = tools;
+    host._tools = initialToolCatalog(
+      tools,
+      host.opts.requireToolCatalog === true && !!host._serverMetadata?.capabilities.tools,
+    );
     // Cache tools so reconnect can re-register without re-discovering
     host._toolsCache = host._tools;
   }

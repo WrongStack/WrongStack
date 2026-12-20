@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { EventBus } from '@wrongstack/contracts/kernel';
+import type { EventBus, EventMap } from '@wrongstack/contracts/kernel';
 import {
   reduceStreamActivity,
   type StreamActivity,
@@ -10,6 +10,38 @@ import { Spinner } from '../spinner.js';
 
 interface EventWiringRenderer {
   write(text: string): void;
+  writeInfo?(text: string): void;
+  writeWarning?(text: string): void;
+  isSilent?(): boolean;
+}
+
+// Subscribe before registry startup, using the same teardown as the other CLI events.
+function wireMcpDiagnostics({ evOn, renderer, tuiOwnsScreen }: WireEventWiringDeps): void {
+  if (tuiOwnsScreen) return;
+  const reportedDown = new Set<string>();
+  const line = (value: string) => sanitizeTerminalText(value).replace(/[\r\n]+/g, ' ');
+  const info = (text: string) => {
+    if (!renderer.isSilent?.()) renderer.writeInfo?.(line(text));
+  };
+  // The registry already scrubs progress and logs. Never mirror the raw events too.
+  evOn('mcp.activity', ({ name, text }: EventMap['mcp.activity']) => info(`MCP ${name}: ${text}`));
+  evOn('mcp.catalog.changed', ({ name, kind }: EventMap['mcp.catalog.changed']) => {
+    if (kind !== 'visibility') info(`MCP ${name}: ${kind} changed`);
+  });
+  evOn('mcp.server.disconnected', (e: EventMap['mcp.server.disconnected']) => {
+    if (e.terminal !== true || reportedDown.has(e.name) || renderer.isSilent?.()) return;
+    reportedDown.add(e.name);
+    const reason = line(e.reason.split(/[\r\n]/, 1)[0] ?? '').trim() || 'unknown';
+    const name = line(e.name);
+    renderer.writeWarning?.(
+      `MCP server "${name}" is not connected (${reason}); its tools are unavailable. Retry with /mcp restart ${name}.`,
+    );
+  });
+  const onUp = ({ name }: EventMap['mcp.server.connected']) => {
+    if (reportedDown.delete(name)) info(`MCP server "${name}" is connected again.`);
+  };
+  evOn('mcp.server.connected', onUp);
+  evOn('mcp.server.reconnected', onUp);
 }
 
 export type EvOn = (
@@ -37,6 +69,7 @@ export interface EventWiring {
 /** Wire CLI spinner, live streaming, and client.status emission. */
 export function wireEventWiring(deps: WireEventWiringDeps): EventWiring {
   const { evOn, events, renderer, projectSlug, getActiveModeId, getProvider, getModel } = deps;
+  wireMcpDiagnostics(deps);
   let streamActivity: StreamActivity | null = null;
   // `enabled` overrides the spinner's own TTY check, so keep it here: a bare
   // `!tuiOwnsScreen` animated 80ms `\x1b[2K` frames into piped / CI stderr.

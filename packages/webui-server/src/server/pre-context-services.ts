@@ -409,6 +409,7 @@ export async function createPreContextServices(
     onStateChange: onMcpAuthorizationState,
   });
   const mcpRegistry = new MCPRegistry({
+    lazyMode: tokenSavingTier === 'aggressive',
     toolRegistry,
     events,
     log: logger,

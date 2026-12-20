@@ -1,6 +1,6 @@
 # Changelog history — Volume 004: 0.41.0 to 0.7.8
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [0.41.0] - 2026-06-03
 
@@ -754,4 +754,4 @@ runtime/cli suites green, workspace typecheck + Biome clean.
   regex loops, fix a stale `handleKeyDown` hook dependency, and drop a dead
   suppression comment.
 
-[Older entries](CHANGELOG.history-003.md)
+[Older entries](volume-003.md)

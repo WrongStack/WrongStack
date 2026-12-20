@@ -82,6 +82,11 @@
       "fingerprint": "b6bed90afffce85b"
     },
     {
+      "file": "packages/cli/tests/agora-host-jobs.test.ts",
+      "kind": "runIf",
+      "fingerprint": "82bb3dd09be7f2e4"
+    },
+    {
       "file": "packages/cli/tests/auth-panel-tui-e2e.test.ts",
       "kind": "skipIf",
       "fingerprint": "6ec5e9ce19834641"

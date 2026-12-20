@@ -140,7 +140,32 @@ export function workspaceSelfId(raw: unknown): string | undefined {
   return /^[A-Za-z0-9._:/-]{1,128}$/.test(trimmed) ? trimmed : undefined;
 }
 
+function leadOf(raw: unknown): string | undefined {
+  const value = record(raw);
+  const rows = value?.members ?? value?.agents;
+  if (!Array.isArray(rows)) return undefined;
+  const leads = rows.map(record).filter((row) => row?.role === 'lead');
+  if (!leads.length) return undefined;
+  const lead = leads[0];
+  const id = lead?.agent_id ?? lead?.id;
+  if (
+    leads.length !== 1 ||
+    lead?.you === true ||
+    typeof id !== 'string' ||
+    !/^[A-Za-z0-9._:/-]{1,128}$/.test(id)
+  )
+    throw new Error('Unconfirmed Agora leader');
+  return id;
+}
+
 export class AgoraMesh {
+  leaderId: string | undefined;
+  private lastClient: Awaited<ReturnType<Registry['ensureConnected']>> | undefined;
+  private draining = false;
+
+  beginClose(): void {
+    this.draining = true;
+  }
   private consumeTail = Promise.resolve();
   private readonly waitMs: number;
 
@@ -162,7 +187,15 @@ export class AgoraMesh {
     const workspace = await this.call('workspace_status', {}, signal);
     // Standalone Agora nodes do not always offer team_status. Check the
     // connected catalog after workspace_status has ensured discovery.
-    if (this.hasTool('team_status')) await this.call('team_status', {}, signal);
+    const team = this.hasTool('team_status')
+      ? await this.call('team_status', {}, signal)
+      : undefined;
+    try {
+      const id = this.hasTool('team_status') ? leadOf(team) : leadOf(workspace);
+      this.leaderId = id !== workspaceSelfId(workspace) ? id : undefined;
+    } catch {
+      this.leaderId = undefined;
+    }
     if (readInbox) await this.readInbox(signal);
     return { phase: 'ready', workspace };
   }
@@ -200,7 +233,7 @@ export class AgoraMesh {
     // itself launched this process, since the control plane supplied the
     // server. Provenance is the host check in host-protocol.ts, not any
     // `AGORA_*` variable: the user sets `AGORA_MESH_SERVER` themselves to
-    // pin a server, and `AGORA_LEADER_ID` to route leader review. An explicit
+    // pin a server. An explicit
     // `confirm` is never driven around.
     const launchedByAgora = this.options.launchedByAgora ?? isLaunchedByAgora();
     const permitted =
@@ -210,7 +243,13 @@ export class AgoraMesh {
         'Agora mesh calls run unprompted, so the server needs permission auto; with confirm (the default) they would bypass confirmation.',
       );
     }
-    const client = await this.registry.ensureConnected(serverName);
+    // Never demand-wake a disconnected bridge to release a lease during shutdown.
+    const client = this.draining
+      ? this.lastClient
+      : await this.registry.ensureConnected(serverName);
+    if (!client || (this.draining && name !== 'lease_release'))
+      throw new Error('Agora session closed');
+    this.lastClient = client;
     signal.throwIfAborted();
     if (!this.hasTool(name)) {
       throw new Error(`Agora mesh tool ${name} is unavailable or filtered by configuration.`);
@@ -239,7 +278,7 @@ export class AgoraMesh {
       for (const { item, id, sender, to, text, kind } of inboxEntries(raw)) {
         signal.throwIfAborted();
         if (seen.has(id)) continue;
-        const leader = (this.options.leaderId ?? (() => process.env.AGORA_LEADER_ID))();
+        const leader = this.options.leaderId?.() ?? this.leaderId;
         // Agora also delivers presence and channel posts. A reply is already
         // part of a conversation; don't turn acknowledgements into an echo loop.
         const direct =
@@ -264,6 +303,8 @@ export class AgoraMesh {
             signal,
           );
         }
+        // An acknowledgement may finish after a transcript switch.
+        signal.throwIfAborted();
         this.options.onMessage({ id, sender, text: typeof text === 'string' ? text : undefined });
         // Never use an opaque server cursor, an empty timeout, or our outbound ack ID.
         await this.options.cursor.set(id);

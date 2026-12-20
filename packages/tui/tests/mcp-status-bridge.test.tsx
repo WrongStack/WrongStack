@@ -46,6 +46,20 @@ it('shows a terminal MCP failure once, stays quiet about routine drops, and repo
     await settle();
     expect(lines().at(-1)).toBe('info: MCP server "flaky" is connected again.');
     expect(lines()).toHaveLength(2);
+    events.emit('mcp.activity', { name: 'lazy', text: '#progress-3 2/5' });
+    events.emit('mcp.activity', { name: 'lazy', text: 'info worker: ready' });
+    for (const kind of ['tools', 'resources', 'prompts', 'visibility'] as const) {
+      events.emit('mcp.catalog.changed', { name: 'lazy', kind });
+    }
+    events.emit('mcp.server.connected', { name: 'flaky', toolCount: 2 });
+    await settle();
+    expect(lines().slice(2)).toEqual([
+      'info: MCP lazy: #progress-3 2/5',
+      'info: MCP lazy: info worker: ready',
+      'info: MCP lazy: tools changed',
+      'info: MCP lazy: resources changed',
+      'info: MCP lazy: prompts changed',
+    ]);
   } finally {
     view.unmount();
   }

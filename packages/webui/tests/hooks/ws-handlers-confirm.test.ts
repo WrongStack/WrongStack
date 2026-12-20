@@ -42,7 +42,8 @@ describe('handleToolConfirmNeeded', () => {
       id: 'sess_1',
       title: 'test',
       startedAt: Date.now(),
-      messages: [],
+      provider: 'test',
+      model: 'test-model',
     });
   });
 

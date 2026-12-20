@@ -15,6 +15,7 @@ export function recommendedExtras(server: OfficialServer): Record<string, unknow
       description: server.description,
       env: server.env,
       allowedTools: server.allowedTools,
+      passthroughEnv: server.passthroughEnv,
       bearerTokenEnv: server.bearerTokenEnv,
     }).filter(([, value]) => value !== undefined),
   );

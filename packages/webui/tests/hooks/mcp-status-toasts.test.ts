@@ -49,6 +49,8 @@ describe('MCP status toasts', () => {
       'MCP server "flaky" is not connected (reconnect-exhausted:5); its tools are unavailable. Retry with /mcp restart flaky.',
     );
     handleMcpServerUp(msg('mcp.server.reconnected', { name: 'flaky', toolCount: 2 }));
+    handleMcpServerUp(msg('mcp.server.connected', { name: 'flaky', toolCount: 2 }));
+    expect(toast.info).toHaveBeenCalledTimes(1);
     expect(toast.info).toHaveBeenCalledWith('MCP server "flaky" is connected again.');
   });
 });

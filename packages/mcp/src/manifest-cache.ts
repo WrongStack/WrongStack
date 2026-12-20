@@ -31,6 +31,7 @@ import {
 
 interface ManifestFile {
   version?: number | undefined;
+  savedAt?: number;
   configHash: string;
   tools: MCPTool[];
   serverMetadata?: MCPServerMetadata | undefined;
@@ -63,18 +64,24 @@ export interface MCPCapabilityManifest {
 }
 
 /** Stable hash of the fields that define how/where we connect to a server. */
-export function manifestConfigHash(cfg: {
-  transport: string;
-  command?: string | undefined;
-  args?: string[] | undefined;
-  url?: string | undefined;
-  env?: Record<string, string> | undefined;
-  headers?: Record<string, string> | undefined;
-  bearerTokenEnv?: string | undefined;
-  passthroughEnv?: string[] | undefined;
-}): string {
+export function manifestConfigHash(
+  cfg: {
+    protocolMode?: string | undefined;
+    transport: string;
+    command?: string | undefined;
+    args?: string[] | undefined;
+    url?: string | undefined;
+    env?: Record<string, string> | undefined;
+    headers?: Record<string, string> | undefined;
+    bearerTokenEnv?: string | undefined;
+    passthroughEnv?: string[] | undefined;
+  },
+  cwd = process.cwd(),
+): string {
   const placeholders = mcpEnvPlaceholders(cfg);
   const basis = JSON.stringify({
+    cwd: cfg.transport === 'stdio' ? path.resolve(cwd) : null,
+    protocolMode: cfg.protocolMode ?? 'auto',
     transport: cfg.transport,
     command: cfg.command ?? null,
     args: cfg.args ?? null,
@@ -144,8 +151,17 @@ export async function readCapabilityManifest(
   try {
     const raw = await fs.readFile(manifestFile(cacheDir, name), 'utf8');
     const parsed = JSON.parse(raw) as ManifestFile;
+    const savedAt =
+      parsed.savedAt ??
+      (parsed.version === undefined || parsed.version === 2
+        ? Math.floor((await fs.stat(manifestFile(cacheDir, name))).mtimeMs)
+        : undefined);
     if (
       parsed.configHash !== configHash ||
+      !Number.isSafeInteger(savedAt) ||
+      typeof savedAt !== 'number' ||
+      savedAt > Date.now() ||
+      Date.now() - savedAt >= 86_400_000 ||
       !Array.isArray(parsed.tools) ||
       !parsed.tools.every(isCachedTool)
     )
@@ -199,7 +215,7 @@ export async function writeCapabilityManifest(
   try {
     const file = manifestFile(cacheDir, name);
     await fs.mkdir(path.dirname(file), { recursive: true });
-    const body: ManifestFile = { version: 2, configHash, ...manifest };
+    const body: ManifestFile = { version: 3, savedAt: Date.now(), configHash, ...manifest };
     // Process-unique temp name so two WrongStack processes (e.g. CLI + TUI, or
     // parallel sessions) writing the same server's manifest can't share one
     // `${file}.tmp` and rename each other's half-written file into place.

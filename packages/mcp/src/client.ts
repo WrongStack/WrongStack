@@ -150,6 +150,13 @@ export class MCPClient {
     };
   }
 
+  /** Unlike push invalidations, an explicit refresh reports errors to the operator. */
+  async refreshTools(): Promise<void> {
+    if (this.httpTransport) return this.httpTransport.refreshTools(true);
+    if (this.sseTransport) return this.sseTransport.handleToolsListChanged(true);
+    return refreshToolsOnListChanged(this.internals(), true);
+  }
+
   listTools(): MCPTool[] {
     return this._tools.length > 0
       ? [...this._tools]

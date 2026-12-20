@@ -120,3 +120,70 @@ it('publishes the three leased paths after a context reset, never adopting the p
     await rm(base, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
   }
 });
+it('E4 publishes from an isolated export, drops idle leases and advances only clean main', async () => {
+  const tmp = path.resolve('.temp_files');
+  await mkdir(tmp, { recursive: true });
+  const base = await mkdtemp(path.join(tmp, 'agora-private-'));
+  let root: string | undefined;
+  try {
+    const shared = path.join(base, 'shared');
+    await mkdir(shared);
+    const git = (...args: string[]) =>
+      execFileSync('git', args, { cwd: shared, encoding: 'utf8' }).trim();
+    git('init', '-b', 'main');
+    git('config', 'user.name', 'Fixture');
+    git('config', 'user.email', 'fixture@example.invalid');
+    git('init', '--bare', path.join(base, 'origin.git'));
+    git('remote', 'add', 'origin', path.join(base, 'origin.git'));
+    await writeFile(path.join(shared, 'file.txt'), 'base\n');
+    git('add', '.');
+    git('commit', '-m', 'base');
+    git('push', '-u', 'origin', 'main');
+    const ledger = new AgoraLedger(path.join(base, 'state'), 'private-run', shared);
+    const mesh = vi.fn(async (name: string) =>
+      name === 'lease_acquire' ? { lease_id: 'fixture' } : { ok: true },
+    );
+    const work = new AgoraWork(shared, ledger, mesh);
+    const tool = work.tool();
+    const signal = AbortSignal.timeout(30000);
+    const call = (input: unknown) =>
+      tool.execute(input, {} as Parameters<typeof tool.execute>[1], { signal });
+    await call({ action: 'claim', cardId: 'a' });
+    const exported = await call({ action: 'export' });
+    if (
+      !exported ||
+      typeof exported !== 'object' ||
+      !('root' in exported) ||
+      typeof exported.root !== 'string'
+    )
+      throw Error('Missing export');
+    root = exported.root;
+    await expect(
+      work.inExport([path.join(shared, 'file.txt')], async () => 'unsafe'),
+    ).rejects.toThrow('repository-relative');
+    await work.inExport(['file.txt'], async (dir) =>
+      writeFile(path.join(dir, 'file.txt'), 'private\n'),
+    );
+    await call({ action: 'lease', path: 'file.txt' });
+    await work.releaseIdle(signal);
+    expect((await ledger.read()).leases).toEqual({});
+    await call({ action: 'lease', path: 'file.txt' });
+    const draft = await call({ action: 'prepare', message: 'private' });
+    if (!draft || typeof draft !== 'object' || !('sha' in draft)) throw Error('Missing draft');
+    expect(await readFile(path.join(shared, 'file.txt'), 'utf8')).toBe('base\n');
+    expect(await call({ action: 'push', sha: draft.sha })).toMatchObject({
+      advanced: true,
+      retired: true,
+      outstandingLeases: [],
+    });
+    expect(git('show', 'HEAD:file.txt')).toBe('private');
+  } finally {
+    if (
+      root &&
+      path.basename(root) === 'tree' &&
+      path.basename(path.dirname(root)).startsWith('run-')
+    )
+      await rm(path.dirname(root), { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true });
+  }
+}, 40000);

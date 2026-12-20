@@ -157,13 +157,19 @@ export function requireResourceSubscriptions(self: MCPClientInternals, method: s
  * re-register. Failures are swallowed — a stale cache is preferable
  * to a hard crash on a transient notification glitch.
  */
-export async function refreshToolsOnListChanged(self: MCPClientInternals): Promise<void> {
+export async function refreshToolsOnListChanged(
+  self: MCPClientInternals,
+  strict = false,
+): Promise<void> {
   const version = ++self.toolCatalogVersion;
   try {
     const tools = await listAllTools((params) => self.request('tools/list', params));
     // An error response used to normalize to [] and wipe every registered
     // tool on a transient refresh failure — keep the last catalog instead.
-    if (!tools || version !== self.toolCatalogVersion) return;
+    if (!tools || version !== self.toolCatalogVersion) {
+      if (strict) throw new Error('Catalog refresh failed or superseded');
+      return;
+    }
     self._tools = tools;
     self._toolsCache = tools;
     self.toolCatalogRevision++;
@@ -175,8 +181,9 @@ export async function refreshToolsOnListChanged(self: MCPClientInternals): Promi
         // listeners must be best-effort
       }
     }
-  } catch {
-    // ignore — keep the existing cache
+  } catch (error) {
+    if (strict) throw error;
+    // Notification refresh is best effort. Never replace the last complete snapshot.
   }
 }
 

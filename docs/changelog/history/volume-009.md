@@ -1,6 +1,6 @@
 # Changelog history — Volume 009: 0.282.0 to 0.276.2
 
-[Current changelog](CHANGELOG.md) · [History index](docs/changelog-history.md)
+[Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
 
 ## [0.282.0] — 2026-07-06
 
@@ -655,4 +655,4 @@ _No notable changes — internal version bump._
   The marketing site (`website/`) is aligned in lockstep. The `0.276.1` bump
   was bump-only.
 
-[Older entries](CHANGELOG.history-008.md)
+[Older entries](volume-008.md)

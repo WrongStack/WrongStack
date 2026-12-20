@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-[Browse older releases](docs/changelog-history.md)
+[Browse older releases](docs/changelog/README.md)
 
 ## [Unreleased]
 
@@ -21,6 +21,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The built-in `dead-code-scan` and `dead-code-fix` tools. Check saved workflows before upgrading.
 
 See the [1.8.17 release notes](docs/releases/1.8.17.md) for examples and compatibility details.
+
+## [1.8.16] — 2026-12-18
+
+`wstack --from-agora` runs WrongStack as an Agora host that reports its own
+state and wakes on new mail. Tool calls can be recorded to a tamper-evident
+audit log (`session.toolAudit`), and `wstack audit` lists calls the log is
+missing. The opt-in sqlite-inspector plugin reads SQLite files without changing
+them. `AI!` and `AI?` comments in watched files reach the leader, and skill
+commands accept `--check` and `--dry-run`. Bundled MCP presets run pinned
+versions and recommend the vendors' own servers. Mailbox requests are offered
+again until a turn handles them. See the
+[full release notes](docs/releases/1.8.16.md).
+
+## [1.8.15] — 2026-12-16
+
+Following up on a Chimera review is always manual: one **Follow up** button
+sends a single prompt to the reviewed session, and `autoFix` is now a legacy
+setting. Desktop opens its window while the session host is still starting,
+and its model picker filters again after a profile reset. See the
+[full release notes](docs/releases/1.8.15.md).
+
+## [1.8.14] — 2026-12-15
+
+The agent can find, explain, run and report on Loom workflows from chat,
+asking before every start, and `wstack loom run` accepts time and cost limits.
+In the CLI and standalone WebUI the agent can read and apply supported
+settings after confirmation. Accepted architecture decisions are rechecked
+before a run reports success, Goal limits survive a resume, and worktree
+merges are tested in a separate checkout before your branch moves. See the
+[full release notes](docs/releases/1.8.14.md).
+
+## [1.8.13] — 2026-12-14
+
+OpenCode Go discovers its chat models again, workers get their tools on the
+first request, and Kanban keeps the selected board after a reconnect.
+WrongForge pauses at the leader step limit (`providers.wrongforge.maxSteps`,
+default 150) instead of retrying the turn. See the
+[full release notes](docs/releases/1.8.13.md).
+
+## [1.8.12] — 2026-12-14
+
+Maintenance release: version metadata only, with no changes to features or
+commands. See the [release notes](docs/releases/1.8.12.md).
+
+## [1.8.11] — 2026-12-13
+
+Desktop ties confirmations to the session and project where you gave them.
+WebUI keeps a tab with unsaved edits selected when its file fails to load, and
+servers from `--mcp-config` keep their tool visibility across restarts.
+Revising a spec invalidates the old task graph and plan. See the
+[full release notes](docs/releases/1.8.11.md).
 
 ## [1.8.10] — 2026-12-12
 
@@ -521,4 +572,4 @@ Chimera reviews that run again in the WebUI and Desktop.
   skip review. A reviewer subagent's project root moves into its working
   directory only when that is a completed Tribunal export.
 
-[Older entries](CHANGELOG.history-017.md)
+[Older entries](docs/changelog/history/volume-017.md)

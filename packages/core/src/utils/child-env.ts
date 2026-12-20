@@ -316,7 +316,13 @@ export function buildChildEnv(optsOrSessionId?: BuildChildEnvOptions | string): 
     if (valueHasEmbeddedCredential(v) || valueHasHeaderCredential(v)) continue;
     // 1. Forward names on the explicit allowlist — these are well-known
     //    non-secret system variables (PATH, HOME, LANG, ...).
-    if (ALLOWED_KEYS.has(upper)) {
+    // Agora's restricted opener is intended for children, unlike report handles.
+    if (
+      ALLOWED_KEYS.has(upper) ||
+      upper === 'BROWSER' ||
+      upper === 'AGORA_OPEN_URL_SOCKET' ||
+      upper === 'AGORA_OPEN_URL_TOKEN'
+    ) {
       out[k] = v;
       continue;
     }
