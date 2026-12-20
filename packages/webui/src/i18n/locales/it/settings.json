@@ -251,6 +251,9 @@
     "filterPlaceholder": "Filtra modelli…"
   },
   "mcp": {
+    "activity": "Attività MCP",
+    "toolVisibility": "{{source}} · Strumenti registrati: {{registered}} · Visibili al modello: {{visible}}",
+    "oneArgumentPerLine": "Un argomento per riga, senza virgolette della shell",
     "tasks": {
       "title": "Attività MCP",
       "description": "Attività salvate per questa sessione. Il recupero riprende il monitoraggio senza eseguire di nuovo lo strumento.",

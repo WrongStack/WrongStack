@@ -5634,6 +5634,8 @@
     }
   },
   "integrations": {
+    "activity": "MCP activity",
+    "visibility": "{{source}} · {{registered}} registered · {{visible}} model-visible",
     "toolCount_one": "{{count}} tool available",
     "title": "Connected tools",
     "intro": "Connect MCP servers to extend what WrongStack can read and do. These connections belong to your profile.",

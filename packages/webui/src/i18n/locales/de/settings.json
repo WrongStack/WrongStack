@@ -251,6 +251,9 @@
     "filterPlaceholder": "Modelle filtern…"
   },
   "mcp": {
+    "activity": "MCP-Aktivität",
+    "toolVisibility": "{{source}} · Registriert: {{registered}} · Für das Modell sichtbar: {{visible}}",
+    "oneArgumentPerLine": "Ein Argument pro Zeile, ohne Shell-Anführungszeichen",
     "tasks": {
       "title": "MCP-Aufgaben",
       "description": "Gespeicherte Aufgaben dieser Sitzung. Die Wiederherstellung setzt die Beobachtung fort, ohne das Werkzeug erneut auszuführen.",

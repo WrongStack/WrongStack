@@ -251,6 +251,9 @@
     "filterPlaceholder": "Filtrar modelos…"
   },
   "mcp": {
+    "activity": "Atividade do MCP",
+    "toolVisibility": "{{source}} · Ferramentas registradas: {{registered}} · Visíveis para o modelo: {{visible}}",
+    "oneArgumentPerLine": "Um argumento por linha, sem aspas do shell",
     "tasks": {
       "title": "Tarefas MCP",
       "description": "Tarefas salvas para esta sessão. A recuperação retoma o acompanhamento sem executar a ferramenta novamente.",

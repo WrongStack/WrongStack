@@ -5634,6 +5634,8 @@
     }
   },
   "integrations": {
+    "activity": "MCP 活动",
+    "visibility": "{{source}} · 已注册：{{registered}} · 模型可见：{{visible}}",
     "toolCount_one": "{{count}} 工具可用",
     "title": "已连接的工具",
     "intro": "连接 MCP 服务器以扩展 WrongStack 的读取和操作能力。这些连接属于您的配置方案。",

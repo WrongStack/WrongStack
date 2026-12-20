@@ -120,7 +120,11 @@ describe('surface protocol contract', () => {
     // +9: loom.item / loom.history / loom.validation / loom.catalog / loom.result / loom.bundle /
     //     loom.bundle.plan / loom.trust / loom.triggers (Loom editor and library).
     // +1: loom.chat.state (a conversation's own Loom runs and approvals).
-    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(356);
+    // +2: MCP activity and catalog invalidation are independent of connection state.
+    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(358);
+    expect(SERVER_MESSAGE_TYPES).toEqual(
+      expect.arrayContaining(['mcp.activity', 'mcp.catalog.changed']),
+    );
     expect(SERVER_MESSAGE_TYPES).toEqual(
       expect.arrayContaining(['agent_watch.snapshot', 'agent_watch.notice']),
     );
