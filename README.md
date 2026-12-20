@@ -55,7 +55,16 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.17
+### What's new in 1.8.18
+
+- **Live MCP activity:** follow progress and logs in the REPL, TUI or WebUI.
+  Refresh a connected server's tools without restarting it.
+- **Lazy servers:** distinguish cached tools from registered tools and tools
+  visible to the model. A failed refresh preserves the last complete list.
+- **TUI images:** paste a local image path into your prompt. Quote paths
+  containing spaces.
+
+### Previously in 1.8.17
 
 - **Offline session evidence:** run `wstack chronicle evidence <session-id>`
   from the project root to see which records refer to one session. The JSON
@@ -129,7 +138,7 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.17 release notes](docs/releases/1.8.17.md), the
+See the [1.8.18 release notes](docs/releases/1.8.18.md), the
 [1.8.15](docs/releases/1.8.15.md), [1.8.14](docs/releases/1.8.14.md), [1.8.13](docs/releases/1.8.13.md), [1.8.12](docs/releases/1.8.12.md),
 [1.8.11](docs/releases/1.8.11.md), [1.8.10](docs/releases/1.8.10.md),
 [1.8.9](docs/releases/1.8.9.md), [1.8.8](docs/releases/1.8.8.md),
@@ -452,7 +461,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- See the [1.8.17 release notes](docs/releases/1.8.17.md). Versions follow semver.
+- See the [1.8.18 release notes](docs/releases/1.8.18.md). Versions follow semver.
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements

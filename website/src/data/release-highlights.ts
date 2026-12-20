@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.17',
-  title: 'See what a session recorded',
+  version: '1.8.18',
+  title: 'Follow MCP calls as they run',
   summary:
-    'Check which local records refer to one session, even when Chronicle is offline. Save a specialist role for the next time your project needs it.',
+    'Watch server progress in the terminal or WebUI. Refresh tools without interrupting a connected server, and see which tools the model can use.',
   socialDescription:
-    'WrongStack 1.8.17 lets you inspect session evidence offline without sharing conversation text and create project specialists you can reuse.',
+    'WrongStack 1.8.18 shows MCP progress and logs, refreshes tools without restarting connected servers and accepts image paths in TUI prompts.',
   cards: [
     {
-      title: 'Inspect a session offline',
-      body: 'Run wstack chronicle evidence with the exact session ID for a read-only JSON report. Prompts and file paths stay out of the output.',
+      title: 'Track server activity',
+      body: 'Follow progress and logs during long calls. Get a warning when retries run out and a notice when the server reconnects.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.17 notes',
+      linkLabel: 'Read 1.8.18 notes',
     },
     {
-      title: 'Check what is linked',
-      body: 'See which task and file records match your session. Daily provider totals stay separate, and missing records never count as zero usage.',
+      title: 'Refresh tools in place',
+      body: 'Discover new tools without restarting a connected server. If a listing fails, the last complete catalog stays available.',
       href: '/changelog',
-      linkLabel: 'Explore the report',
+      linkLabel: 'Explore MCP updates',
     },
     {
-      title: 'Reuse a project specialist',
-      body: 'With your confirmation, a leader can create a specialist role that stays available across project sessions.',
+      title: 'Attach images by path',
+      body: 'Paste a local image path into a TUI prompt. Put quotes around paths that contain spaces.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },

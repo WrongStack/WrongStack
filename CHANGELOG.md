@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.18] — 2026-12-20
+
+### Fixed
+
+- MCP clients negotiate the 2025 handshake revisions and refresh connected servers without restarting them. Failed listings no longer replace a complete catalog.
+- MCP settings preserve arguments containing spaces and show the difference between cached, registered and model-visible tools.
+- Agora host mode requires `--from-agora`. Child processes no longer inherit the host reporting credentials.
+
+### Added
+
+- MCP progress, logs, catalog updates and connection recovery notices in the terminal and WebUI.
+- Local image paths in TUI prompts, including quoted paths with spaces.
+
 ## [1.8.17] — 2026-12-19
 
 ### Added

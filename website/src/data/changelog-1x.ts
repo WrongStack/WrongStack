@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.17 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.18 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.18',
+    date: '2026-12-20',
+    tagline: 'Live MCP activity and tool refresh without a restart',
+    latest: true,
+    highlights: [
+      'Follow MCP progress, logs and connection recovery in the terminal and WebUI',
+      'Refresh connected servers without restarting and keep the last complete catalog on failure',
+      'Connect to servers using the 2025 MCP handshake revisions',
+      'Attach local images by pasting paths into TUI prompts',
+    ],
+  },
+  {
     version: '1.8.17',
     date: '2026-12-19',
     tagline: 'Offline session evidence and reusable project specialists',
-    latest: true,
     highlights: [
       'Run wstack chronicle evidence <session-id> to inspect local records without starting a daemon or printing conversation text',
       'The report distinguishes exact session references from daily totals and unavailable data',
