@@ -30,6 +30,8 @@ export const AGORA_HOST_FEATURES: readonly string[] = [
   'wake.mcp',
   'notify-ack',
   'standby',
+  // Answers to TUI prompts on the report socket (Agora protocol 3 and later).
+  'answers',
 ];
 
 /** Agora's JSON-RPC method names on the report socket and the mesh connection. */
@@ -270,7 +272,7 @@ export function hostProtocolInfo() {
     surfaces: {
       tui: [...AGORA_HOST_FEATURES],
       cli: AGORA_HOST_FEATURES.filter(
-        (f) => f !== 'wake.mcp' && f !== 'notify-ack' && f !== 'standby',
+        (f) => f !== 'wake.mcp' && f !== 'notify-ack' && f !== 'standby' && f !== 'answers',
       ),
       acp: ['host-mode'],
     },

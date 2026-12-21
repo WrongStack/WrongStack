@@ -24,6 +24,8 @@ export interface AgoraReport extends PromptReport {
   event?: string | undefined;
   /** Letters, digits and `._-` only; anything else is left out. */
   sessionId?: string | undefined;
+  /** On `turn_end` only: a failed turn. Left out means `ok`. */
+  outcome?: 'failed' | undefined;
   /**
    * What the run actually uses (protocol v2 only). Plain values of
    * letters, digits and `. _ : / @ + -`, at most 128 characters; anything
@@ -100,6 +102,7 @@ export function reportLine(
   const params: Record<string, unknown> = { token, state: report.state, seq: report.seq };
   if (report.sessionId && SESSION_ID.test(report.sessionId)) params.session_id = report.sessionId;
   if (report.event && EVENT_WORD.test(report.event)) params.event = report.event;
+  if (report.outcome === 'failed' && report.event === 'turn_end') params.outcome = 'failed';
   for (const field of ['provider', 'model', 'effort'] as const) {
     const value = report.route?.[field];
     if (value && ROUTE_VALUE.test(value)) params[field] = value;
@@ -241,7 +244,7 @@ export function commandTransport(bin: string, socket: string, token: string): Ag
 function supportsAnswers(host: AgoraHost | undefined, platform = process.platform): boolean {
   return (
     host?.source === 'env' &&
-    host.peerVersion === AGORA_ANSWER_VERSION &&
+    (host.peerVersion ?? 0) >= AGORA_ANSWER_VERSION &&
     !!host.socket &&
     !!host.token &&
     (platform !== 'win32' || WINDOWS_PIPE.test(host.socket))
@@ -412,11 +415,13 @@ export function installHostStateReports(options: InstallOptions) {
     event: string,
     route = changedRoute(event === 'session_start'),
     prompt?: PromptReport,
+    outcome?: 'failed',
   ) =>
     reporter.report({
       ...prompt,
       state: current(),
       event,
+      ...(outcome ? { outcome } : {}),
       sessionId: resumableSessionId(prompt?.ownerSession ?? options.sessionId()),
       ...(route ? { route } : {}),
     });
@@ -463,7 +468,8 @@ export function installHostStateReports(options: InstallOptions) {
     events.on('agent.run.completed', (e) => {
       if (!leader(e.sessionId) || !isLeaderRun(e.ctx)) return;
       running = false;
-      send('turn_end');
+      // Agora reads `outcome` (ok | failed; absent means ok) on turn_end.
+      send('turn_end', undefined, undefined, e.status === 'failed' ? 'failed' : undefined);
     }),
     events.on('tool.confirm_needed', (e) => {
       if (!leader(e.sessionId)) return;
@@ -488,18 +494,30 @@ export function installHostStateReports(options: InstallOptions) {
       else send('input_resolved');
     }),
   ];
-  return {
-    /** Unsubscribe and send `done` with the exit reason as the event word. */
-    async close(reason: 'exit' | 'exit_error' | 'session_ended' = 'exit'): Promise<void> {
-      prompts?.clear();
-      for (const off of offs.splice(0)) off();
-      await reporter.close({
-        state: 'done',
-        event: reason,
-        sessionId: resumableSessionId(options.sessionId()),
-      });
-    },
+  /** Unsubscribe and send `done` with the exit reason as the event word. */
+  const close = async (reason: 'exit' | 'exit_error' | 'session_ended' = 'exit'): Promise<void> => {
+    if (activeClose === close) activeClose = undefined;
+    prompts?.clear();
+    for (const off of offs.splice(0)) off();
+    await reporter.close({
+      state: 'done',
+      event: reason,
+      sessionId: resumableSessionId(options.sessionId()),
+    });
   };
+  activeClose = close;
+  return { close };
+}
+
+let activeClose: ((reason?: 'exit') => Promise<void>) | undefined;
+
+/**
+ * Send `done` from a host stop signal. The signal handlers exit the process
+ * without returning through `execute`, whose finally would otherwise send it.
+ * Bounded to ~2 s like any close; a no-op when no reporter is installed.
+ */
+export function closeHostReportsOnStop(): Promise<void> {
+  return activeClose?.('exit') ?? Promise.resolve();
 }
 
 interface MailDelivery {

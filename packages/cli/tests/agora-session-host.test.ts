@@ -6,6 +6,8 @@ import type { Agent } from '@wrongstack/core/agent';
 import { mcpQualifiedToolName } from '@wrongstack/core/utils';
 import type { MCPRegistry } from '@wrongstack/mcp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetAgoraHostForTests } from '../src/agora/host-protocol.js';
+import { AgoraStateReporter, installHostStateReports } from '../src/agora/host-report.js';
 import { onAgoraInboxRead } from '../src/agora/host-wake.js';
 import { inboxEntries, parseMeshToolOutput } from '../src/agora/mesh.js';
 import { installAgoraSession } from '../src/agora/session.js';
@@ -20,12 +22,16 @@ afterEach(async () => {
 
 const TOOLS = ['workspace_status', 'inbox', 'inbox_wait', 'send_message'];
 
-function setup() {
+function setup(selfId?: string) {
   const called: string[] = [];
   const client = {
     callTool: vi.fn(async (name: string) => {
       called.push(name);
-      return { content: [{ type: 'text', text: JSON.stringify({ ok: true, messages: [] }) }] };
+      const body =
+        name === 'workspace_status' && selfId
+          ? { agents: [{ id: selfId, you: true }] }
+          : { ok: true, messages: [] };
+      return { content: [{ type: 'text', text: JSON.stringify(body) }] };
     }),
   };
   const registry = {
@@ -53,17 +59,18 @@ function setup() {
       },
     },
   } as unknown as Agent;
+  const notify = vi.fn();
   const session = installAgoraSession({
     registry,
     agent,
     cwd: stateDir,
     stateDir,
     interactive: true,
-    notify: vi.fn(),
+    notify,
     hostMode: true,
   });
   registry.stop = vi.fn(async () => {});
-  return { session, called, events, extensions, registry };
+  return { session, called, events, extensions, registry, notify };
 }
 
 describe('Agora session in host mode', () => {
@@ -89,17 +96,86 @@ describe('Agora session in host mode', () => {
   it('drains on SIGHUP even without another shutdown handler and preserves exit', async () => {
     const existing = new Set(process.listeners('SIGHUP'));
     const exit = vi.spyOn(process, 'exit').mockReturnValueOnce(undefined as never);
+    // The signal exits without returning through execute, so the stop
+    // handler itself must send Agora's done before process.exit.
+    const sent: string[] = [];
+    const reports = installHostStateReports({
+      events: new EventBus(),
+      sessionId: () => 'sess_A',
+      reporter: new AgoraStateReporter(
+        async (r) => {
+          sent.push(`${r.state}:${r.event}:exited=${exit.mock.calls.length > 0}`);
+          return { accepted: true };
+        },
+        { sleep: async () => {} },
+      ),
+    });
     const t = setup();
     try {
       const stop = process.listeners('SIGHUP').find((fn) => !existing.has(fn));
       expect(stop).toBeDefined();
       stop?.('SIGHUP');
       await vi.waitFor(() => expect(t.registry.stop).toHaveBeenCalledOnce());
+      await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(129));
+      expect(sent).toEqual(['idle:session_start:exited=false', 'done:exit:exited=false']);
     } finally {
       await t.session?.close();
+      await reports.close();
       exit.mockRestore();
     }
   });
+  it('sends done on SIGTERM when the graceful shutdown owns the exit', async () => {
+    // Agora stops a run with SIGTERM; the session registry's graceful
+    // shutdown also listens and exits, so this handler must not wait for it.
+    const graceful = vi.fn();
+    process.on('SIGTERM', graceful);
+    const existing = new Set(process.listeners('SIGTERM'));
+    const exit = vi.spyOn(process, 'exit');
+    const sent: string[] = [];
+    const reports = installHostStateReports({
+      events: new EventBus(),
+      sessionId: () => 'sess_A',
+      reporter: new AgoraStateReporter(
+        async (r) => {
+          sent.push(`${r.state}:${r.event}`);
+          return { accepted: true };
+        },
+        { sleep: async () => {} },
+      ),
+    });
+    const t = setup();
+    try {
+      const stop = process.listeners('SIGTERM').find((fn) => !existing.has(fn));
+      expect(stop).toBeDefined();
+      stop?.('SIGTERM');
+      await vi.waitFor(() => expect(sent).toContain('done:exit'));
+      expect(exit).not.toHaveBeenCalled();
+    } finally {
+      process.off('SIGTERM', graceful);
+      await t.session?.close();
+      await reports.close();
+      exit.mockRestore();
+    }
+  });
+
+  it('names the mesh identity once, not again when the header already did', async () => {
+    const said = async (launchId: string | undefined, meshId: string) => {
+      resetAgoraHostForTests({ source: 'env', agentId: launchId });
+      const t = setup(meshId);
+      try {
+        await t.session?.startup();
+        await vi.waitFor(() => expect(t.called).toContain('workspace_status'));
+        return t.notify.mock.calls.map(([line]) => line);
+      } finally {
+        await t.session?.close();
+        resetAgoraHostForTests();
+      }
+    };
+    expect(await said('agent-7', 'agent-7')).not.toContain('Started by Agora as agent-7');
+    expect(await said(undefined, 'agent-7')).toContain('Started by Agora as agent-7');
+    expect(await said('agent-1', 'agent-7')).toContain('Started by Agora as agent-7');
+  });
+
   it('reaches the mesh but never reads the inbox itself', async () => {
     const t = setup();
     await t.session?.startup();

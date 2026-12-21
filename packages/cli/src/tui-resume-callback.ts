@@ -62,6 +62,11 @@ export function createTuiResumeCallback({
           : `Session "${sessionId}" could not be resumed.`,
       );
     }
+    // A committed resume (not a read-only or rolled-back one) is a new live
+    // session for Agora host reports, the LSP rebind and the memory monitor.
+    if (result.attached) {
+      events.emit('session.started', { id: result.sessionId, sessionId: result.sessionId });
+    }
     // ── Next steps of the RESUMED session ────────────────────────
     // A session that ended on a `<nextsteps>` block must come back
     // with those steps offered, not executed: the user picks one (or

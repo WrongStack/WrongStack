@@ -13,7 +13,7 @@ function callback(todos: unknown[] = []) {
     agent,
     tokenCounter: {},
     switchProviderAndModel: vi.fn(),
-    events: {},
+    events: { emit: vi.fn() },
   } as unknown as Parameters<typeof createTuiResumeCallback>[0];
   return { run: createTuiResumeCallback(dependencies), dependencies };
 }
@@ -64,5 +64,21 @@ describe('TUI resume callback', () => {
       entries: [],
     });
     expect((await run('session-c')).nextSteps).toEqual([]);
+  });
+
+  it('announces a committed resume as a started session, never a read-only one', async () => {
+    // Agora's host reports, the LSP rebind and the memory monitor all listen
+    // for session.started; nothing emitted it on /resume.
+    const { run, dependencies } = callback();
+    const emit = dependencies.events.emit as ReturnType<typeof vi.fn>;
+    resumeSession.mockResolvedValue({ attached: false, sessionId: 'sess_ro', entries: [] });
+    await run('sess_ro');
+    expect(emit).not.toHaveBeenCalled();
+    resumeSession.mockResolvedValue({ attached: true, sessionId: 'sess_live', entries: [] });
+    await run('sess_live');
+    expect(emit).toHaveBeenCalledExactlyOnceWith('session.started', {
+      id: 'sess_live',
+      sessionId: 'sess_live',
+    });
   });
 });

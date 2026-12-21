@@ -8,6 +8,7 @@ import {
   type AgoraReport,
   type AgoraReportTransport,
   AgoraStateReporter,
+  closeHostReportsOnStop,
   deliverAgoraMail,
   installHostStateReports,
   notifyAckSender,
@@ -254,6 +255,48 @@ describe('installHostStateReports', () => {
     const seqs = sent.map((r) => r.seq);
     expect([...seqs].sort((a, b) => a - b)).toEqual(seqs);
     expect(new Set(seqs).size).toBe(seqs.length);
+  });
+
+  it('sends done once from a stop signal, which never returns through execute', async () => {
+    const { sent, reports } = setup();
+    await closeHostReportsOnStop();
+    // The later close from execute's finally (if it runs at all) adds nothing.
+    await reports.close('exit_error');
+    await closeHostReportsOnStop();
+    expect(sent.map((r) => [r.state, r.event])).toEqual([
+      ['idle', 'session_start'],
+      ['done', 'exit'],
+    ]);
+  });
+
+  it('marks a failed turn with outcome failed on turn_end, and only then', async () => {
+    const { events, sent, reports } = setup();
+    const ctx = {} as never;
+    for (const status of ['failed', 'done', 'aborted', 'max_iterations'] as const) {
+      events.emit('agent.run.started', { sessionId: 'sess_A', ctx, model: 'm', at: '' });
+      events.emit('agent.run.completed', {
+        sessionId: 'sess_A',
+        ctx,
+        status,
+        iterations: 1,
+        at: '',
+        durationMs: 1,
+      });
+    }
+    await reports.close();
+    const ends = sent.filter((r) => r.event === 'turn_end');
+    expect(ends.map((r) => r.outcome)).toEqual(['failed', undefined, undefined, undefined]);
+    expect(ends.map((r) => r.state)).toEqual(['idle', 'idle', 'idle', 'idle']);
+    // On the wire only turn_end may carry it, and only the word `failed`.
+    const wire = (report: AgoraReport & { seq: number }) =>
+      JSON.parse(reportLine('tok', report) ?? '').params;
+    expect(wire({ state: 'idle', seq: 1, event: 'turn_end', outcome: 'failed' })).toMatchObject({
+      outcome: 'failed',
+    });
+    expect(
+      wire({ state: 'idle', seq: 2, event: 'turn_start', outcome: 'failed' }),
+    ).not.toHaveProperty('outcome');
+    expect(wire({ state: 'idle', seq: 3, event: 'turn_end' })).not.toHaveProperty('outcome');
   });
 
   it('stays blocked at the end of a turn while an approval is open', async () => {

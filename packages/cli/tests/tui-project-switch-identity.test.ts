@@ -77,6 +77,7 @@ describe('TUI project switch identity', () => {
   function makeHarness() {
     const events = new EventBus();
     vi.spyOn(events, 'emitCustom');
+    vi.spyOn(events, 'emit');
     const oldWriter = writer('2026-07-27/sess_old');
     const nextWriter = writer('2026-07-27/sess_new');
     mocks.create.mockResolvedValue(nextWriter);
@@ -167,6 +168,10 @@ describe('TUI project switch identity', () => {
       expect.objectContaining({ to: targetRoot, sessionId: h.nextWriter.id }),
     );
     expect(h.context.session).toBe(h.nextWriter);
+    expect(h.switchContext.events.emit).toHaveBeenCalledWith('session.started', {
+      id: h.nextWriter.id,
+      sessionId: h.nextWriter.id,
+    });
     expect(h.oldWriter.close).toHaveBeenCalledOnce();
   });
 
@@ -185,6 +190,10 @@ describe('TUI project switch identity', () => {
     expect(h.context.session).toBe(h.oldWriter);
     expect(h.nextWriter.close).toHaveBeenCalledOnce();
     expect(mocks.delete).toHaveBeenCalledWith(h.nextWriter.id);
+    expect(h.switchContext.events.emit).not.toHaveBeenCalledWith(
+      'session.started',
+      expect.anything(),
+    );
     expect(process.cwd()).toBe(originalCwd);
   });
 });

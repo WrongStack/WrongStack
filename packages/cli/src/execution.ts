@@ -272,7 +272,11 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
           onCoordinatorStopImpl = fn;
         },
       });
-      if (tui.exitWith !== undefined) return tui.exitWith;
+      if (tui.exitWith !== undefined) {
+        // The finally below reports this code to Agora, so record it first.
+        code = tui.exitWith;
+        return code;
+      }
       code = tui.code;
     } else if (executionMode === 'webui') {
       code = await runExecutionWebui(deps);
@@ -334,6 +338,10 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
         headlessKanbanMirror?.dispose();
       }
     }
+  } catch (err) {
+    // A thrown run must reach Agora as exit_error, not a clean exit.
+    if (code === 0) code = 1;
+    throw err;
   } finally {
     await agora?.close();
     backgroundKanbanSupervisor?.dispose();

@@ -132,10 +132,12 @@ describe('buildClearCommand', () => {
       clearHistory: vi.fn().mockResolvedValue(undefined),
     };
     const sessionRef = { current: undefined as any };
+    const events = { emit: vi.fn() };
     const cmd = buildClearCommand({
       renderer,
       sessionStore,
       sessionRef,
+      events,
     } as never);
     const oldSession = {
       id: 'old-session-id',
@@ -152,6 +154,11 @@ describe('buildClearCommand', () => {
     expect(oldSession.close).toHaveBeenCalled();
     expect(ctx.session.id).toBe('fresh-session-id');
     expect(sessionRef.current.id).toBe('fresh-session-id');
+    // Listeners (Agora host reports, LSP rebind) learn of the new session.
+    expect(events.emit).toHaveBeenCalledWith('session.started', {
+      id: 'fresh-session-id',
+      sessionId: 'fresh-session-id',
+    });
     expect(areSubagentsAllowed(ctx)).toBe(true);
     expect(isSubagentPolicyLocked(ctx)).toBe(false);
     expect(res?.message ?? '').toContain('Session cleared');

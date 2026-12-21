@@ -82,7 +82,16 @@ export function openBrowser(url: string): void {
     // open manually, so nothing is lost by declining a suspicious one.
     return;
   }
-  try {
+  const launch = (command: string, args: string[], onError: () => void): void => {
+    try {
+      const child = spawn(command, args, { stdio: 'ignore', windowsHide: true });
+      child.on('error', onError);
+      child.unref();
+    } catch {
+      onError();
+    }
+  };
+  const platformOpener = (): void => {
     const platform = process.platform;
     const { command, args } =
       platform === 'win32'
@@ -90,12 +99,17 @@ export function openBrowser(url: string): void {
         : platform === 'darwin'
           ? { command: 'open', args: [url] }
           : { command: 'xdg-open', args: [url] };
-    const child = spawn(command, args, { stdio: 'ignore', windowsHide: true });
-    child.on('error', () => {});
-    child.unref();
-  } catch {
     // Best-effort — the URL is always printed in the terminal.
-  }
+    launch(command, args, () => {});
+  };
+  // `$BROWSER` first, as one executable with the URL as its one argument and
+  // no shell. Agora sets it to its own launcher on every OS, which offers the
+  // address in the person's window; Windows `cmd /c start` would bypass that.
+  // A value that is not a runnable program (a list, arguments, `%s`) fails to
+  // spawn and falls back to the platform opener.
+  const browser = process.env['BROWSER']?.trim();
+  if (browser) launch(browser, [url], platformOpener);
+  else platformOpener();
 }
 
 // ── Loopback callback server ──────────────────────────────────────────────

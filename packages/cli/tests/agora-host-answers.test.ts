@@ -409,4 +409,14 @@ describe('v3 reverse requests over the report socket', () => {
       await h.close();
     }
   });
+  it('carries answer cards from protocol 3 upward, not only at exactly 3', async () => {
+    // Agora gates on the `answers` feature word; a later version keeps them.
+    const h = await node(4);
+    try {
+      approve(h.events);
+      expect((await h.report('approval_request')).request).toMatchObject({ kind: 'approval' });
+    } finally {
+      await h.close();
+    }
+  });
 });

@@ -174,6 +174,11 @@ export function buildClearCommand(opts: SlashCommandContext): SlashCommand {
       resetCaptureWindows();
       opts.onClear?.();
       await opts.onNewSession?.();
+      // The session boundary is complete: tell listeners (Agora host reports,
+      // LSP rebind, memory monitor) that a new session started.
+      if (nextSession) {
+        opts.events?.emit('session.started', { id: nextSession.id, sessionId: nextSession.id });
+      }
       opts.renderer.clear();
       const msg = 'Session cleared (context and history reset; SAGE preserved).';
       opts.renderer.writeInfo(msg);

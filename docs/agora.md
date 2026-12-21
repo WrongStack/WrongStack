@@ -23,8 +23,8 @@ A host run reports its own state to `AGORA_AGENT_SOCKET` with one `agora/report_
 | `tool_end` | after a tool call in a turn, at most once a second | `working` |
 | `approval_request`, `input_request` | a permission or form is pending | `blocked` |
 | `approval_resolved`, `input_resolved` | it was answered | `working` or `idle` |
-| `turn_end` | a turn ends | `idle`, or `blocked` while an approval is still open |
-| `exit`, `exit_error` | the process ends | `done` |
+| `turn_end` | a turn ends; a failed turn adds `outcome: "failed"` (absent means `ok`) | `idle`, or `blocked` while an approval is still open |
+| `exit`, `exit_error` | the process ends, including on SIGTERM or SIGHUP (`exit`); `exit_error` for a non-zero code or a thrown run | `done` |
 
 - `seq` is wall-clock microseconds and strictly rising, also across `--resume`.
 - `session_id` is the id `wstack --resume` takes (`sess_…`, without the date folder).
@@ -35,6 +35,7 @@ A host run reports its own state to `AGORA_AGENT_SOCKET` with one `agora/report_
 
   Values are plain ids; `effort` is left out unless the model advertises that level. Without the variable, none of these fields are sent.
 - Each report finishes within about 2 s, and a failed report never blocks the run.
+- On SIGTERM or SIGHUP the run sends `done` while it shuts down, possibly before its cleanup ends. SIGKILL, a Windows kill and a lost terminal send nothing: treat the process exit or a lost report socket as `done`.
 - On Windows, until `AGORA_AGENT_SOCKET` is a `\\.\pipe\` name, reports go through `AGORA_AGENT_BIN agent report`.
 - If Agora's answer carries `mail`, only the count is used:
   - `context` adds the fixed line "You have N unread Agora mesh messages; read them with the inbox tool before you go on." to the running turn.
@@ -42,7 +43,7 @@ A host run reports its own state to `AGORA_AGENT_SOCKET` with one `agora/report_
 
 ### Answering TUI prompts (host protocol 3)
 
-Check for `3` in `wstack --version --json` → `hostProtocol.agoraVersions` (not the independent `version: 1` field). Launch the TUI with `--from-agora`, `AGORA_HOST_PROTOCOL=3` and the normal private report socket and token. V1/V2, one-shot/REPL and the Windows command fallback have no answer channel. Host mode still skips startup menus.
+Check for the `answers` word in `wstack --version --json` → `hostProtocol.features` (`3` is also in `hostProtocol.agoraVersions`; ignore the independent `version: 1` field). Launch the TUI with `--from-agora`, `AGORA_HOST_PROTOCOL=3` or later and the normal private report socket and token. V1/V2, one-shot/REPL and the Windows command fallback have no answer channel. Host mode still skips startup menus.
 
 **Node contract:** validate the report token and the person's signed decision on the node. Never forward a mesh message as an answer. Render all strings as untrusted text, including control characters. Prompt content may contain commands, source and paths; do not log it or the token. If `params.request` is absent (including sensitive or unrepresentable payloads), use the terminal fallback.
 
@@ -54,7 +55,7 @@ On an `approval_request` or `input_request` with `params.request`, ACK the repor
 {"jsonrpc":"2.0","id":7,"result":{"status":"accepted"}}
 ```
 
-The RPC `id` is independent of `params.id`, which must equal the current `request.id`. Use `result.status`: `accepted` means applied, `refused` includes `result.reason` and permits correction, `stale` means no longer current. First answer wins. The TUI never waits for a network reply. Close the socket after resolution; WrongStack gives crossed answers up to 2 seconds to receive `stale`. Disconnection leaves the terminal usable. A hidden prompt invalidates its ID; if shown again it gets a new one. `approval_resolved` and `input_resolved` carry `params.id`, `params.by` (`terminal`, `agora`, or `system` for abort, timeout or withdrawal), and `params.decision` (`allow`, `deny`, `choose`, `answer`, or `cancelled`). No answer text is echoed.
+The RPC `id` is independent of `params.id`, which must equal the current `request.id`. Use `result.status`: `accepted` means applied, `refused` includes `result.reason` and permits correction, `stale` means no longer current. First answer wins. The TUI never waits for a network reply. Close the socket after resolution; WrongStack gives crossed answers up to 2 seconds to receive `stale`. Disconnection leaves the terminal usable. A hidden prompt invalidates its ID; if shown again it gets a new one. A prompt resolved before its report went out sends no request line; its `*_resolved` line arrives alone. `approval_resolved` and `input_resolved` carry `params.id`, `params.by` (`terminal`, `agora`, or `system` for abort, timeout or withdrawal), and `params.decision` (`allow`, `deny`, `choose`, `answer`, or `cancelled`). No answer text is echoed.
 
 - **Approval:** `kind: "approval"`, `title`, `tool`, `input`, optional `diff` for a patch, `scopes`, `allow_note`, `expires_ms` (remaining milliseconds to the existing 120-second fallback), optional `context`, `risk`, `source` and `write_targets`. Send `decision: "allow"` with an advertised scope (default `once`), or `decision: "deny"` with optional `note` (4 KiB, passed to the model as part of the denied tool result). Deny has the same retry prevention as terminal `no`. `session` remembers an eligible exact tool, input, working directory and project in memory only, after normal permission checks. Policy exceptions and destructive calls are not session grants. No remote `always`: local prompt-driven always rules expire after 24 hours in `~/.wrongstack/projects/<slug>/trust.json`.
 - **Clarify:** one request per form. Single `kind: "choice"` or `"question"` has `question`, `allow_free_text`, `required`, optional `options: [{id,label,description?}]`, `multiple`, and recommendations. Send `decision: "choose"` with `option` (or `options` for multiple IDs), or `decision: "answer"` with `text` (16 KiB) when permitted. `expires_ms: 0` adds no host deadline; existing cancellation and unattended policy still apply.
@@ -93,7 +94,7 @@ What happens depends on `mesh.onNotify` in your user config. A repo's in-project
 
 Unset `mesh.onNotify` under `--from-agora` is Agora standby: unread direct mail and assignments start a turn by themselves, with no person needed. Set `banner` or `off` to opt out; a misspelt value is read as `banner`. Outside host mode the default stays `banner`. The TUI build advertises `standby` in `hostProtocol.features` (`wstack --version --json`) so Agora may send person-started host-mode runs the direct-mail wake.
 
-The run acknowledges each notification on the report socket with `agora/notify_ack` and `{notice_id, accepted, turn_started, reason}`. The reason is one of:
+The run acknowledges each well-formed notification from its adopted mesh server on the report socket with `agora/notify_ack` and `{notice_id, accepted, turn_started, reason}`. A repeated `notice_id` gets its first acknowledgement again and is never acted on twice. One from another server, or without a usable `notice_id`, gets no acknowledgement; it is only journaled. The reason is one of:
 
 | Reason | When |
 |---|---|

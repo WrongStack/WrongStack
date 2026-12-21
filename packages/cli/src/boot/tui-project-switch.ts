@@ -287,5 +287,6 @@ export async function switchProjectInPlace(
     name: displayName,
     sessionId: nextWriter.id,
   });
+  events.emit('session.started', { id: nextWriter.id, sessionId: nextWriter.id });
   return null;
 }

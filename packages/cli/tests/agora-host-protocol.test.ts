@@ -223,14 +223,14 @@ describe('wstack --version --json', () => {
       hostProtocol: {
         name: 'agora',
         version: 1,
-        features: ['host-mode', 'state', 'mail', 'wake.mcp', 'notify-ack', 'standby'],
+        features: ['host-mode', 'state', 'mail', 'wake.mcp', 'notify-ack', 'standby', 'answers'],
       },
     });
     expect(typeof info.version).toBe('string');
     expect(info.hostProtocol).toEqual(hostProtocolInfo());
     expect(info.hostProtocol.agoraVersions).toEqual([1, 2, 3]);
     expect(info.hostProtocol.surfaces).toEqual({
-      tui: ['host-mode', 'state', 'mail', 'wake.mcp', 'notify-ack', 'standby'],
+      tui: ['host-mode', 'state', 'mail', 'wake.mcp', 'notify-ack', 'standby', 'answers'],
       cli: ['host-mode', 'state', 'mail'],
       acp: ['host-mode'],
     });

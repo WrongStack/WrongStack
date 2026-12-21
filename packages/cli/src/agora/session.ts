@@ -253,7 +253,10 @@ export function installAgoraSession(options: Options) {
           startupSignal.throwIfAborted();
           if (hostMode) {
             meshSelfId = workspaceSelfId(status.workspace);
-            if (meshSelfId) notify(`Started by Agora as ${meshSelfId}`);
+            // The header already named the launch id; repeat only a new one.
+            if (meshSelfId && meshSelfId !== agoraHost()?.agentId) {
+              notify(`Started by Agora as ${meshSelfId}`);
+            }
           }
           started = true;
         })
@@ -449,7 +452,11 @@ export function installAgoraSession(options: Options) {
       const onStop = () => {
         const handled = process.listenerCount(signal) > 1;
         if (signal === 'SIGINT' && handled) return;
-        const drain = close();
+        // The exit skips execute's finally, so send Agora's `done` here too.
+        const drain = Promise.all([
+          close(),
+          import('./host-report.js').then((m) => m.closeHostReportsOnStop()),
+        ]);
         if (handled) return;
         const code = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 }[signal];
         const timer = setTimeout(() => process.exit(code), 2500);
