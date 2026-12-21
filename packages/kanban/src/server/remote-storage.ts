@@ -73,6 +73,12 @@ class RemoteKanbanStorage implements KanbanStorageBackend {
     await this.request('storageWriteMetadata', { key, value });
   }
 
+  syncRecords(
+    request: import('@wrongstack/persistence').RecordRequest,
+  ): Promise<import('@wrongstack/persistence').RecordResult> {
+    return this.request('storageRecordSync', { request });
+  }
+
   async mutateBoard<T>(
     boardRef: string,
     mutator: (board: KanbanBoard) => T | Promise<T>,

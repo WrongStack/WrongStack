@@ -5,12 +5,16 @@ const mocks = vi.hoisted(() => ({
   hqPresence: vi.fn(),
   stopDepWatcher: vi.fn(),
   hq: { switchProject: vi.fn(), dispose: vi.fn() },
+  startProjectSyncRunner: vi.fn(),
 }));
 vi.mock('../src/server/standalone-dep-watcher.js', () => ({
   startStandaloneDepWatcher: mocks.depWatcher,
 }));
 vi.mock('../src/server/standalone-hq-presence.js', () => ({
   startStandaloneHqPresence: mocks.hqPresence,
+}));
+vi.mock('@wrongstack/runtime', () => ({
+  startProjectSyncRunner: mocks.startProjectSyncRunner,
 }));
 
 import { startStandaloneHostServices } from '../src/server/standalone-host-services.js';
@@ -19,6 +23,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.depWatcher.mockReturnValue(mocks.stopDepWatcher);
   mocks.hqPresence.mockReturnValue(mocks.hq);
+  // Default: no opted-in runner (no binding env in tests).
+  mocks.startProjectSyncRunner.mockResolvedValue(undefined);
 });
 
 function start(withFleet: boolean) {
@@ -64,6 +70,29 @@ describe('standalone host services', () => {
         paths: { globalRoot: '/g', projectSlug: 'slug' },
       }),
     );
+  });
+
+  it('stops a resolved runner on dispose', async () => {
+    const stop = vi.fn();
+    mocks.startProjectSyncRunner.mockResolvedValue({ owned: true, stop });
+    const { services } = start(false);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    services.dispose();
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops a runner that resolves after dispose', async () => {
+    const stop = vi.fn();
+    mocks.startProjectSyncRunner.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(() => resolve({ owned: true, stop }), 20);
+        }),
+    );
+    const { services } = start(false);
+    services.dispose();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 
   it('binds HQ presence to the engine’s runs, conversations, fleet and session identity', () => {

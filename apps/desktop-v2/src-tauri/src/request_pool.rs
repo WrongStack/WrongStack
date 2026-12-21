@@ -1,45 +1,79 @@
-//! Fixed workers avoid creating an OS thread for every renderer poll.
-use crate::{err, Result};
+//! Bounded connection threads for persistent loopback clients.
+//!
+//! Clients keep a few connections open and send sequential requests over each, so the
+//! host must not pin a fixed pool of single-request workers to idle connections. One
+//! thread per live connection keeps keep-alive working while bounding accepted clients;
+//! once the cap is reached, new connects wait in the OS listen backlog.
 use std::{
     net::TcpStream,
-    sync::{
-        mpsc::{sync_channel, SyncSender},
-        Arc, Mutex,
-    },
+    sync::{Arc, Condvar, Mutex, PoisonError},
     thread,
 };
 
-const WORKERS: usize = 8;
-const QUEUED: usize = 24;
-pub struct RequestPool {
-    sender: SyncSender<TcpStream>,
+const MAX_CONNECTIONS: usize = 64;
+const CONNECTION_STACK_BYTES: usize = 256 * 1024;
+
+struct Shared {
+    live: Mutex<usize>,
+    changed: Condvar,
+    handler: Box<dyn Fn(TcpStream) + Send + Sync>,
 }
+
+pub struct RequestPool {
+    shared: Arc<Shared>,
+}
+
 impl RequestPool {
-    pub fn new(handler: impl Fn(TcpStream) + Send + Sync + 'static) -> Result<Self> {
-        let (sender, receiver) = sync_channel::<TcpStream>(QUEUED);
-        let receiver = Arc::new(Mutex::new(receiver));
-        let handler = Arc::new(handler);
-        for index in 0..WORKERS {
-            let receiver = Arc::clone(&receiver);
-            let handler = Arc::clone(&handler);
-            thread::Builder::new()
-                .name(format!("desktop-request-{index}"))
-                .spawn(move || loop {
-                    let next = match receiver.lock() {
-                        Ok(receiver) => receiver.recv(),
-                        Err(_) => return,
-                    };
-                    match next {
-                        Ok(stream) => handler(stream),
-                        Err(_) => return,
-                    }
-                })
-                .map_err(err)?;
+    pub fn new(handler: impl Fn(TcpStream) + Send + Sync + 'static) -> Self {
+        Self {
+            shared: Arc::new(Shared {
+                live: Mutex::new(0),
+                changed: Condvar::new(),
+                handler: Box::new(handler),
+            }),
         }
-        Ok(Self { sender })
     }
-    pub fn submit(&self, stream: TcpStream) -> bool {
-        self.sender.try_send(stream).is_ok()
+
+    /// Runs `handler` on its own thread, waiting for a slot while the connection cap is
+    /// reached. A failed thread spawn drops the stream without leaking its slot.
+    pub fn submit(&self, stream: TcpStream) {
+        {
+            let mut live = self
+                .shared
+                .live
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            while *live >= MAX_CONNECTIONS {
+                live = self
+                    .shared
+                    .changed
+                    .wait(live)
+                    .unwrap_or_else(PoisonError::into_inner);
+            }
+            *live += 1;
+        }
+        let shared = Arc::clone(&self.shared);
+        let spawned = thread::Builder::new()
+            .name("desktop-connection".into())
+            .stack_size(CONNECTION_STACK_BYTES)
+            .spawn(move || {
+                (shared.handler)(stream);
+                let mut live = shared
+                    .live
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                *live -= 1;
+                shared.changed.notify_one();
+            });
+        if spawned.is_err() {
+            let mut live = self
+                .shared
+                .live
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            *live -= 1;
+            self.shared.changed.notify_one();
+        }
     }
 }
 
@@ -51,52 +85,85 @@ mod tests {
         sync::{
             atomic::{AtomicUsize, Ordering},
             mpsc::channel,
-            Condvar,
         },
         time::Duration,
     };
+
+    fn pair(listener: &TcpListener) -> (TcpStream, TcpStream) {
+        let address = listener.local_addr().unwrap();
+        let client = TcpStream::connect(address).unwrap();
+        let (server, _) = listener.accept().unwrap();
+        (client, server)
+    }
+
     #[test]
-    fn bounds_running_and_queued_requests_and_drains_after_shutdown() {
+    fn bounds_live_connections_and_releases_each_slot_when_its_handler_returns() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
-        let (stream, _) = listener.accept().unwrap();
         let gate = Arc::new((Mutex::new(false), Condvar::new()));
-        let count = Arc::new(AtomicUsize::new(0));
+        let active = Arc::new(AtomicUsize::new(0));
         let peak = Arc::new(AtomicUsize::new(0));
         let (started_tx, started) = channel();
         let (done_tx, done) = channel();
-        let (worker_gate, worker_count, worker_peak) =
-            (Arc::clone(&gate), Arc::clone(&count), Arc::clone(&peak));
-        let pool = RequestPool::new(move |_stream| {
-            let active = worker_count.fetch_add(1, Ordering::SeqCst) + 1;
-            worker_peak.fetch_max(active, Ordering::SeqCst);
+        let worker_gate = Arc::clone(&gate);
+        let worker_active = Arc::clone(&active);
+        let worker_peak = Arc::clone(&peak);
+        let pool = Arc::new(RequestPool::new(move |_stream| {
+            let current = worker_active.fetch_add(1, Ordering::SeqCst) + 1;
+            worker_peak.fetch_max(current, Ordering::SeqCst);
             started_tx.send(()).unwrap();
             let (lock, signal) = &*worker_gate;
             let mut released = lock.lock().unwrap();
             while !*released {
                 released = signal.wait(released).unwrap();
             }
-            worker_count.fetch_sub(1, Ordering::SeqCst);
+            worker_active.fetch_sub(1, Ordering::SeqCst);
             done_tx.send(()).unwrap();
-        })
-        .unwrap();
-        for _ in 0..WORKERS {
-            assert!(pool.submit(stream.try_clone().unwrap()));
+        }));
+        let mut clients = Vec::new();
+        for _ in 0..MAX_CONNECTIONS {
+            let (client, server) = pair(&listener);
+            clients.push(client);
+            pool.submit(server);
             started.recv_timeout(Duration::from_secs(3)).unwrap();
         }
-        for _ in 0..QUEUED {
-            assert!(pool.submit(stream.try_clone().unwrap()));
-        }
-        assert!(!pool.submit(stream.try_clone().unwrap()));
-        assert_eq!(peak.load(Ordering::SeqCst), WORKERS);
+        assert_eq!(peak.load(Ordering::SeqCst), MAX_CONNECTIONS);
+
+        let (extra_client, extra_server) = pair(&listener);
+        clients.push(extra_client);
+        let extra_pool = Arc::clone(&pool);
+        let (submitted_tx, submitted) = channel();
+        let submitter = thread::spawn(move || {
+            extra_pool.submit(extra_server);
+            submitted_tx.send(()).unwrap();
+        });
+        assert!(
+            submitted.recv_timeout(Duration::from_millis(50)).is_err(),
+            "a connection beyond the cap waits for a slot"
+        );
+
         *gate.0.lock().unwrap() = true;
         gate.1.notify_all();
-        drop(pool);
-        for _ in 0..WORKERS + QUEUED {
+        for _ in 0..MAX_CONNECTIONS {
             done.recv_timeout(Duration::from_secs(3)).unwrap();
         }
-        assert_eq!(count.load(Ordering::SeqCst), 0);
-        assert!(peak.load(Ordering::SeqCst) <= WORKERS);
+        submitted.recv_timeout(Duration::from_secs(3)).unwrap();
+        submitter.join().unwrap();
+        done.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert_eq!(active.load(Ordering::SeqCst), 0);
+        assert!(peak.load(Ordering::SeqCst) <= MAX_CONNECTIONS);
+        drop(clients);
+    }
+
+    #[test]
+    fn one_connection_serves_a_whole_handler_lifetime() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let (finished_tx, finished) = channel();
+        let pool = RequestPool::new(move |_stream| {
+            finished_tx.send(()).unwrap();
+        });
+        let (client, server) = pair(&listener);
+        pool.submit(server);
+        finished.recv_timeout(Duration::from_secs(3)).unwrap();
         drop(client);
     }
 }

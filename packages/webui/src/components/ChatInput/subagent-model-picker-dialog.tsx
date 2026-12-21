@@ -9,6 +9,7 @@ import {
   type ModelCandidate,
 } from '@/components/QuickModelSwitcher.filter';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { useMissingModelLists } from '@/hooks/useMissingModelLists';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
@@ -121,13 +122,7 @@ export function SubagentModelPickerDialog({
     };
   }, [open, wsUrl, listSavedProviders]);
 
-  // Lazy-load each saved provider's catalogue.
-  useEffect(() => {
-    if (!open) return;
-    for (const sp of saved) {
-      if (!modelsByProvider[sp.id]) listProviderModels(sp.id);
-    }
-  }, [open, saved, modelsByProvider, listProviderModels]);
+  useMissingModelLists(open, saved, modelsByProvider, listProviderModels);
 
   const providerList = useMemo(
     () => [...new Set(saved.map((sp) => sp.id))].sort((a, b) => a.localeCompare(b)),

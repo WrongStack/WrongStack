@@ -42,7 +42,13 @@ export interface ModelOperationsContext {
   getConfig: () => Config | undefined;
   getLiveProviderId: () => string;
   buildProvider: (providerId: string, config: ProviderConfig) => Provider | Promise<Provider>;
-  applyModelSwitch: (providerId: string, modelId: string, sessionId?: string) => Promise<void>;
+  /** Queued hosts call onTransitionStart inside the session barrier, before any work can fail. */
+  applyModelSwitch: (
+    providerId: string,
+    modelId: string,
+    sessionId?: string,
+    onTransitionStart?: (ctx: Context) => void,
+  ) => Promise<void>;
   isRunActive?: ((sessionId?: string) => boolean) | undefined;
   /** Resolve a session's own Context; falls back to the root when unknown. */
   getSessionContext?: ((sessionId?: string) => Context | undefined) | undefined;
@@ -88,10 +94,21 @@ function sendResult(
 }
 
 export function createModelOperations(context: ModelOperationsContext) {
-  // A model switch rebuilds and persists shared live session state. Serialize
-  // requests from multiple tabs so a slower provider build cannot overwrite a
-  // newer selection after it completes.
-  let switchQueue: Promise<void> = Promise.resolve();
+  // Both hosts enqueue directly on Context.runModelTransition. A second queue
+  // here would block unrelated tabs and leave continuations blind to queued picks.
+  const routeOf = (ctx: Context) => ({
+    previousProvider: ctx.provider?.id ?? context.getLiveProviderId(),
+    previousModel: ctx.model,
+  });
+  const pending = new WeakMap<
+    Context,
+    {
+      provider: string;
+      model: string;
+      previous: ReturnType<typeof routeOf>;
+      work: Promise<void>;
+    }
+  >();
 
   async function switchModel(ws: WebSocket, input: unknown): Promise<void> {
     const parsed = validateModelSwitchPayload(input);
@@ -123,7 +140,7 @@ export function createModelOperations(context: ModelOperationsContext) {
       return;
     }
     const { provider, model, requestId, sessionId } = parsed.value;
-    const queued = switchQueue.then(async () => {
+    {
       // Report the switch against the TAB that asked, so a "switched from X"
       // toast in tab 2 never quotes tab 3's model. A named session the host
       // cannot serve must REFUSE — `?? context.context` would silently apply
@@ -145,11 +162,26 @@ export function createModelOperations(context: ModelOperationsContext) {
         return;
       }
       const targetCtx = named ?? context.context;
-      const previousProvider = targetCtx.provider?.id ?? context.getLiveProviderId();
-      const previousModel = targetCtx.model;
+      const last = pending.get(targetCtx);
+      const duplicate = last?.provider === provider && last.model === model;
+      // Immediate hosts use the current route. Queued hosts refresh this shared
+      // snapshot once earlier transitions have settled, including failed picks.
+      const previous = duplicate ? last.previous : routeOf(targetCtx);
       const runActive = context.isRunActive?.(sessionId) ?? false;
       try {
-        await context.applyModelSwitch(provider, model, sessionId);
+        if (duplicate) {
+          await last.work;
+        } else {
+          const work = context.applyModelSwitch(provider, model, sessionId, (ctx) => {
+            Object.assign(previous, routeOf(ctx));
+          });
+          pending.set(targetCtx, { provider, model, previous, work });
+          try {
+            await work;
+          } finally {
+            if (pending.get(targetCtx)?.work === work) pending.delete(targetCtx);
+          }
+        }
         sendResult(
           context,
           ws,
@@ -160,8 +192,7 @@ export function createModelOperations(context: ModelOperationsContext) {
             message: `Switched to ${provider} / ${model}`,
             provider,
             model,
-            previousProvider,
-            previousModel,
+            ...previous,
             runActive,
           },
           requestId === undefined,
@@ -177,16 +208,13 @@ export function createModelOperations(context: ModelOperationsContext) {
             message: `Switch failed: ${toErrorMessage(error)}`,
             provider,
             model,
-            previousProvider,
-            previousModel,
+            ...previous,
             runActive,
           },
           requestId === undefined,
         );
       }
-    });
-    switchQueue = queued.catch(() => undefined);
-    await queued;
+    }
   }
 
   async function buildTargetProvider(

@@ -1,27 +1,23 @@
 import { toErrorMessage } from '@wrongstack/core/utils/error';
 import {
   Activity,
-  AlertTriangle,
   Bot,
-  Check,
-  Copy,
-  Download,
-  ExternalLink,
-  KeyRound,
   LoaderCircle,
   Plus,
   RefreshCw,
   Save,
-  Search,
   Settings2,
   Stethoscope,
-  Trash2,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAppTranslation } from '../lib/i18n';
 import './acp-pages.css';
+
+import { AcpAgentList, useAgentFilters } from './AcpAgentList.js';
+import { AcpExternalClients } from './AcpExternalClients.js';
 import type {
   AcpBridgeServer,
+  AcpClientVisibility,
   AcpConfigData,
   AcpConfigResponse,
   AcpDoctorAgentEntry,
@@ -32,7 +28,6 @@ import type {
 } from './types.js';
 
 type PageMode = 'agents' | 'external-clients';
-type FilterTab = 'all' | 'ready' | 'needs-login' | 'available';
 
 const ALL_BRIDGE_SERVERS: readonly AcpBridgeServer[] = [
   'codebase-index',
@@ -42,88 +37,6 @@ const ALL_BRIDGE_SERVERS: readonly AcpBridgeServer[] = [
   'requirement-intake',
 ];
 
-function buildManualClientRecipes(wstackCommand: string) {
-  const cmd = wstackCommand || 'wstack';
-  return [
-    {
-      id: 'zed-manual',
-      name: 'Zed',
-      category: 'Editor / IDE',
-      guide: 'https://zed.dev/docs/ai/external-agents',
-      note: 'Add under settings.json → agent_servers',
-      config: JSON.stringify(
-        { agent_servers: { WrongStack: { type: 'custom', command: cmd, args: ['acp'] } } },
-        null,
-        2,
-      ),
-    },
-    {
-      id: 'vscode-manual',
-      name: 'VS Code / Cursor / Windsurf / Trae',
-      category: 'Editor / IDE',
-      guide: 'https://github.com/formulahendry/vscode-acp#quick-start',
-      note: 'Install ACP Client (or ACP Pro on Open VSX) and add to settings.json',
-      config: JSON.stringify(
-        { 'acp.agents': { WrongStack: { command: cmd, args: ['acp'] } } },
-        null,
-        2,
-      ),
-    },
-    {
-      id: 'jetbrains-manual',
-      name: 'JetBrains IDEs (IntelliJ, WebStorm, PyCharm, …)',
-      category: 'Editor / IDE',
-      guide: 'https://www.jetbrains.com/help/ai-assistant/acp.html',
-      note: 'Configure in AI Assistant → ACP External Agents',
-      config: JSON.stringify(
-        { agent_servers: { WrongStack: { command: cmd, args: ['acp'] } } },
-        null,
-        2,
-      ),
-    },
-    {
-      id: 'neovim-manual',
-      name: 'Neovim (CodeCompanion / avante.nvim / agentic.nvim)',
-      category: 'Editor / IDE',
-      guide: 'https://agentclientprotocol.com/get-started/clients',
-      note: 'Register WrongStack as an ACP stdio server',
-      config: `command = "${cmd}", args = { "acp" }`,
-    },
-    {
-      id: 'emacs-manual',
-      name: 'Emacs (agent-shell.el)',
-      category: 'Editor / IDE',
-      guide: 'https://agentclientprotocol.com/get-started/clients',
-      note: 'Point agent-shell at WrongStack ACP stdio transport',
-      config: `(setq agent-shell-acp-command '("${cmd}" "acp"))`,
-    },
-    {
-      id: 'obsidian-manual',
-      name: 'Obsidian (Agent Client)',
-      category: 'Workspace',
-      guide: 'https://agentclientprotocol.com/get-started/clients',
-      note: 'Add a custom ACP agent in Obsidian Agent Client settings',
-      config: JSON.stringify({ name: 'WrongStack', command: cmd, args: ['acp'] }, null, 2),
-    },
-    {
-      id: 'acpx-manual',
-      name: 'acpx (Scriptable ACP CLI)',
-      category: 'Terminal',
-      guide: 'https://github.com/openclaw/acpx/blob/main/docs/custom-agents.md',
-      note: 'Add to acpx config',
-      config: JSON.stringify({ agents: { wrongstack: { argv: [cmd, 'acp'] } } }, null, 2),
-    },
-    {
-      id: 'generic-acp',
-      name: 'Any ACP v1 Client (Stdio JSON-RPC)',
-      category: 'Generic',
-      guide: 'https://agentclientprotocol.com/get-started/clients',
-      note: 'WrongStack speaks standard ACP v1 over stdio when launched with `acp`',
-      config: `${cmd} acp`,
-    },
-  ];
-}
-
 function openUrl(url: string, onOpenExternal?: (url: string) => void | Promise<void>) {
   if (onOpenExternal) {
     void Promise.resolve(onOpenExternal(url)).catch(() => undefined);
@@ -132,9 +45,15 @@ function openUrl(url: string, onOpenExternal?: (url: string) => void | Promise<v
   }
 }
 
-export function AcpClientsPage({ http, onOpenExternal, onNavigate }: AcpPageProps) {
+export function AcpClientsPage({
+  http,
+  onOpenExternal,
+  onNavigate,
+  visibility,
+}: AcpPageProps & { visibility?: AcpClientVisibility }) {
   const { t } = useAppTranslation();
   const [mode, setMode] = useState<PageMode>('agents');
+  const filters = useAgentFilters();
   const [report, setReport] = useState<AcpDoctorReport | null>(null);
   const [externalClients, setExternalClients] = useState<AcpExternalClientsInventory | null>(null);
   const [config, setConfig] = useState<AcpConfigData>({});
@@ -143,8 +62,6 @@ export function AcpClientsPage({ http, onOpenExternal, onNavigate }: AcpPageProp
   const [error, setError] = useState('');
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const [tab, setTab] = useState<FilterTab>('all');
-  const [search, setSearch] = useState('');
   const [installingId, setInstallingId] = useState<string | null>(null);
   const [probingId, setProbingId] = useState<string | null>(null);
   const [loggingInId, setLoggingInId] = useState<string | null>(null);
@@ -484,27 +401,6 @@ export function AcpClientsPage({ http, onOpenExternal, onNavigate }: AcpPageProp
     );
   };
 
-  const agents = report?.agents ?? [];
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return agents.filter((agent) => {
-      if (agent.status === 'quarantined' && !agent.configured) return false;
-      if (tab === 'ready' && agent.status !== 'ready') return false;
-      if (tab === 'needs-login' && agent.status !== 'needs-login') return false;
-      if (tab === 'available' && agent.installed) return false;
-      if (q) {
-        const hay = `${agent.id} ${agent.displayName} ${agent.vendor}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [agents, tab, search]);
-
-  const manualClientRecipes = useMemo(
-    () => buildManualClientRecipes(externalClients?.command ?? 'wstack'),
-    [externalClients?.command],
-  );
-
   return (
     <div className="ws-acp-page">
       <div className="ws-acp-hero">
@@ -580,157 +476,12 @@ export function AcpClientsPage({ http, onOpenExternal, onNavigate }: AcpPageProp
       </div>
 
       {mode === 'external-clients' ? (
-        <>
-          <section
-            className="ws-acp-section"
-            aria-label={t('activity:acpClients.detectedSectionLabel', {
-              defaultValue: 'Detected ACP Clients on This Machine',
-            })}
-          >
-            <div className="ws-acp-card-head">
-              <h3>
-                {t('activity:acpClients.detectedHeading', {
-                  defaultValue: 'Detected Editors & Tools on This Machine',
-                })}
-              </h3>
-              <button
-                type="button"
-                className="ws-acp-btn"
-                onClick={() =>
-                  openUrl('https://agentclientprotocol.com/get-started/clients', onOpenExternal)
-                }
-              >
-                <ExternalLink size={13} />{' '}
-                {t('activity:acpClients.officialDirectory', {
-                  defaultValue: 'Official ACP Clients Directory',
-                })}
-              </button>
-            </div>
-            <div className="ws-acp-cmd">
-              <span>
-                {externalClients?.command ? `${externalClients.command} acp` : 'wstack acp'}
-              </span>
-              <button
-                type="button"
-                className="ws-acp-btn"
-                onClick={() =>
-                  copyText(
-                    'wstack-cmd',
-                    externalClients?.command ? `${externalClients.command} acp` : 'wstack acp',
-                  )
-                }
-              >
-                {copiedKey === 'wstack-cmd' ? <Check size={12} /> : <Copy size={12} />}
-                {copiedKey === 'wstack-cmd'
-                  ? t('activity:acpDoctor.copied', { defaultValue: 'Copied' })
-                  : t('activity:acpClients.copyCommand', { defaultValue: 'Copy command' })}
-              </button>
-            </div>
-            {externalClients && externalClients.clients.length > 0 ? (
-              <div className="ws-acp-grid">
-                {externalClients.clients.map((client) => (
-                  <article key={client.id} className="ws-acp-card ready">
-                    <div className="ws-acp-card-head">
-                      <div className="ws-acp-card-title">
-                        <strong>{client.name}</strong>
-                        <code>{client.status}</code>
-                      </div>
-                      <span className="ws-acp-pill ok">
-                        <Check size={12} />{' '}
-                        {t('activity:acpClients.detectedPill', { defaultValue: 'Detected' })}
-                      </span>
-                    </div>
-                    {client.config && (
-                      <div className="ws-acp-cmd">
-                        <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{client.config}</pre>
-                        <button
-                          type="button"
-                          className="ws-acp-btn"
-                          onClick={() => copyText(`ext:${client.id}`, client.config!)}
-                        >
-                          {copiedKey === `ext:${client.id}` ? (
-                            <Check size={12} />
-                          ) : (
-                            <Copy size={12} />
-                          )}
-                          {copiedKey === `ext:${client.id}`
-                            ? t('activity:acpDoctor.copied', { defaultValue: 'Copied' })
-                            : t('activity:acpDoctor.copy', { defaultValue: 'Copy' })}
-                        </button>
-                      </div>
-                    )}
-                    <div className="ws-acp-actions">
-                      <button
-                        type="button"
-                        className="ws-acp-btn"
-                        onClick={() => openUrl(client.guide, onOpenExternal)}
-                      >
-                        <ExternalLink size={13} />{' '}
-                        {t('activity:acpClients.setupGuide', { defaultValue: 'Setup Guide' })}
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p className="ws-acp-hero-desc">
-                {t('activity:acpClients.noDetectedClients', {
-                  defaultValue:
-                    'No auto-detected ACP client editor found yet — use any ready-made config below to connect WrongStack (`wstack acp`) to your editor or workspace.',
-                })}
-              </p>
-            )}
-          </section>
-
-          <section
-            className="ws-acp-section"
-            aria-label={t('activity:acpClients.recipesSectionLabel', {
-              defaultValue: 'Setup Recipes for ACP Clients',
-            })}
-          >
-            <h3>
-              {t('activity:acpClients.recipesHeading', {
-                defaultValue: 'Setup Snippets for Popular ACP Clients',
-              })}
-            </h3>
-            <div className="ws-acp-grid">
-              {manualClientRecipes.map((item) => (
-                <article key={item.id} className="ws-acp-card">
-                  <div className="ws-acp-card-head">
-                    <div className="ws-acp-card-title">
-                      <strong>{item.name}</strong>
-                      <code>{item.category}</code>
-                    </div>
-                  </div>
-                  <p className="ws-acp-hero-desc">{item.note}</p>
-                  <div className="ws-acp-cmd">
-                    <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{item.config}</pre>
-                    <button
-                      type="button"
-                      className="ws-acp-btn"
-                      onClick={() => copyText(`recipe:${item.id}`, item.config)}
-                    >
-                      {copiedKey === `recipe:${item.id}` ? <Check size={12} /> : <Copy size={12} />}
-                      {copiedKey === `recipe:${item.id}`
-                        ? t('activity:acpDoctor.copied', { defaultValue: 'Copied' })
-                        : t('activity:acpDoctor.copy', { defaultValue: 'Copy' })}
-                    </button>
-                  </div>
-                  <div className="ws-acp-actions">
-                    <button
-                      type="button"
-                      className="ws-acp-btn"
-                      onClick={() => openUrl(item.guide, onOpenExternal)}
-                    >
-                      <ExternalLink size={13} />{' '}
-                      {t('activity:acpClients.docs', { defaultValue: 'Docs' })}
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        </>
+        <AcpExternalClients
+          externalClients={externalClients}
+          copiedKey={copiedKey}
+          copyText={copyText}
+          openUrl={(url) => openUrl(url, onOpenExternal)}
+        />
       ) : (
         <>
           {report && (
@@ -784,375 +535,31 @@ export function AcpClientsPage({ http, onOpenExternal, onNavigate }: AcpPageProp
             </div>
           )}
 
-          <div className="ws-acp-toolbar">
-            <div className="ws-acp-tabs" role="tablist">
-              {(
-                [
-                  [
-                    'all',
-                    t('activity:acpClients.filterAll', {
-                      count: agents.filter((a) => a.status !== 'quarantined').length,
-                      defaultValue: `All (${agents.filter((a) => a.status !== 'quarantined').length})`,
-                    }),
-                  ],
-                  [
-                    'ready',
-                    t('activity:acpClients.filterReady', {
-                      count: report?.summary.ready ?? 0,
-                      defaultValue: `Ready (${report?.summary.ready ?? 0})`,
-                    }),
-                  ],
-                  [
-                    'needs-login',
-                    t('activity:acpClients.filterNeedsLogin', {
-                      count: report?.summary.needsLogin ?? 0,
-                      defaultValue: `Needs Login (${report?.summary.needsLogin ?? 0})`,
-                    }),
-                  ],
-                  [
-                    'available',
-                    t('activity:acpClients.filterInstallable', {
-                      count: report?.summary.notInstalled ?? 0,
-                      defaultValue: `Installable (${report?.summary.notInstalled ?? 0})`,
-                    }),
-                  ],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  className={`ws-acp-tab${tab === id ? ' active' : ''}`}
-                  onClick={() => setTab(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="ws-acp-search">
-              <Search size={14} />
-              <input
-                type="search"
-                placeholder={t('activity:acpClients.filterPlaceholder', {
-                  defaultValue: 'Filter ACP clients…',
-                })}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-          </div>
-
-          {loading && !report ? (
-            <p role="status">
-              <LoaderCircle size={15} className="ws-acp-spin" />{' '}
-              {t('activity:acpClients.scanningStatus', {
-                defaultValue: 'Scanning ACP clients and login status…',
-              })}
-            </p>
-          ) : (
-            <div className="ws-acp-grid">
-              {filtered.map((agent) => {
-                const isEditing = editingId === agent.id;
-                const override = config.agents?.[agent.id];
-                const canAutoInstall = Boolean(agent.install && agent.install.method !== 'manual');
-                const isProbing = probingId === agent.id;
-                const isInstalling = installingId === agent.id;
-                const cardClass =
-                  agent.health === 'error'
-                    ? 'error'
-                    : agent.status === 'ready'
-                      ? 'ready'
-                      : agent.status === 'needs-login'
-                        ? 'needs-login'
-                        : '';
-
-                return (
-                  <article key={agent.id} className={`ws-acp-card ${cardClass}`}>
-                    <div className="ws-acp-card-head">
-                      <div className="ws-acp-card-title">
-                        <strong>{agent.displayName}</strong>
-                        <code>
-                          {agent.id}
-                          {agent.registryVersion ? ` · v${agent.registryVersion}` : ''}
-                          {agent.configured ? ' · custom override' : ''}
-                        </code>
-                      </div>
-                      {agent.probe ? (
-                        <span className={`ws-acp-pill ${agent.probe.ok ? 'ok' : 'err'}`}>
-                          {agent.probe.ok ? <Check size={12} /> : <AlertTriangle size={12} />}
-                          {agent.probe.ok
-                            ? t('activity:acpClients.probeOkPill', {
-                                ms: agent.probe.ms,
-                                defaultValue: `OK · ${agent.probe.ms}ms`,
-                              })
-                            : t('activity:acpClients.probeFailedPill', {
-                                defaultValue: 'Probe failed',
-                              })}
-                        </span>
-                      ) : agent.status === 'ready' ? (
-                        <span className="ws-acp-pill ok">
-                          <Check size={12} />{' '}
-                          {t('activity:acpClients.statusLoggedIn', { defaultValue: 'Logged in' })}
-                        </span>
-                      ) : agent.status === 'needs-login' ? (
-                        <span className="ws-acp-pill warn">
-                          <KeyRound size={12} />{' '}
-                          {t('activity:acpClients.statusNeedsLogin', {
-                            defaultValue: 'Needs login',
-                          })}
-                        </span>
-                      ) : agent.installed ? (
-                        <span className="ws-acp-pill muted">
-                          {t('activity:acpDoctor.kpiInstalled', { defaultValue: 'Installed' })}
-                        </span>
-                      ) : (
-                        <span className="ws-acp-pill muted">
-                          {t('activity:acpClients.statusNotInstalled', {
-                            defaultValue: 'Not installed',
-                          })}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="ws-acp-meta">
-                      {agent.binaryPath && (
-                        <div className="ws-acp-meta-line">
-                          <span>
-                            {t('activity:acpClients.metaBinary', { defaultValue: 'Binary:' })}
-                          </span>
-                          <code>{agent.binaryPath}</code>
-                        </div>
-                      )}
-                      {agent.launchCommand && (
-                        <div className="ws-acp-meta-line">
-                          <span>
-                            {t('activity:acpClients.metaLaunch', { defaultValue: 'Launch:' })}
-                          </span>
-                          <code>{agent.launchCommand}</code>
-                        </div>
-                      )}
-                      {agent.authSource && (
-                        <div className="ws-acp-meta-line">
-                          <span>
-                            {t('activity:acpClients.metaAuth', { defaultValue: 'Auth:' })}
-                          </span>
-                          <span>{agent.authSource}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {agent.probe?.ok && agent.probe.capabilities.length > 0 && (
-                      <div className="ws-acp-chips">
-                        {agent.probe.capabilities.map((cap) => (
-                          <span key={cap} className="ws-acp-chip">
-                            {cap}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {agent.probe && !agent.probe.ok && (
-                      <div className="ws-acp-banner err">
-                        <span>
-                          {agent.probe.error ??
-                            t('activity:acpClients.handshakeFailedFallback', {
-                              defaultValue: 'ACP handshake failed',
-                            })}
-                        </span>
-                      </div>
-                    )}
-
-                    {agent.status === 'needs-login' && agent.loginCommand && (
-                      <div className="ws-acp-cmd">
-                        <span>{agent.loginCommand}</span>
-                        <button
-                          type="button"
-                          className="ws-acp-btn"
-                          onClick={() => copyText(`login:${agent.id}`, agent.loginCommand!)}
-                        >
-                          {copiedKey === `login:${agent.id}` ? (
-                            <Check size={12} />
-                          ) : (
-                            <Copy size={12} />
-                          )}
-                          {copiedKey === `login:${agent.id}`
-                            ? t('activity:acpDoctor.copied', { defaultValue: 'Copied' })
-                            : t('activity:acpClients.copyLogin', { defaultValue: 'Copy login' })}
-                        </button>
-                      </div>
-                    )}
-
-                    {!agent.installed && agent.install?.hint && (
-                      <div className="ws-acp-cmd">
-                        <span>{agent.install.hint}</span>
-                        <button
-                          type="button"
-                          className="ws-acp-btn"
-                          onClick={() => copyText(`install:${agent.id}`, agent.install!.hint)}
-                        >
-                          {copiedKey === `install:${agent.id}` ? (
-                            <Check size={12} />
-                          ) : (
-                            <Copy size={12} />
-                          )}
-                        </button>
-                      </div>
-                    )}
-
-                    {isEditing && (
-                      <div className="ws-acp-section" style={{ padding: '0.75rem' }}>
-                        <div className="ws-acp-field">
-                          <label htmlFor={`acp-cmd-${agent.id}`}>
-                            {t('activity:acpClients.labelCommand', { defaultValue: 'Command' })}
-                          </label>
-                          <input
-                            id={`acp-cmd-${agent.id}`}
-                            value={editCmd}
-                            onChange={(e) => setEditCmd(e.target.value)}
-                            placeholder="e.g. npx or opencode"
-                          />
-                        </div>
-                        <div className="ws-acp-field">
-                          <label htmlFor={`acp-args-${agent.id}`}>
-                            {t('activity:acpClients.labelArgs', {
-                              defaultValue: 'Args (space-separated)',
-                            })}
-                          </label>
-                          <input
-                            id={`acp-args-${agent.id}`}
-                            value={editArgs}
-                            onChange={(e) => setEditArgs(e.target.value)}
-                            placeholder="e.g. acp"
-                          />
-                        </div>
-                        <div className="ws-acp-actions">
-                          <button
-                            type="button"
-                            className="ws-acp-btn primary"
-                            disabled={savingConfig}
-                            onClick={() => void saveOverride(agent.id)}
-                          >
-                            <Save size={13} />{' '}
-                            {t('activity:acpClients.saveOverride', {
-                              defaultValue: 'Save Override',
-                            })}
-                          </button>
-                          {override && (
-                            <button
-                              type="button"
-                              className="ws-acp-btn danger"
-                              disabled={savingConfig}
-                              onClick={() => void removeOverride(agent.id)}
-                            >
-                              <Trash2 size={13} />{' '}
-                              {t('activity:acpClients.reset', { defaultValue: 'Reset' })}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="ws-acp-btn"
-                            onClick={() => setEditingId(null)}
-                          >
-                            {t('activity:acpClients.cancel', { defaultValue: 'Cancel' })}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="ws-acp-actions">
-                      {agent.installed ? (
-                        <>
-                          {agent.status === 'needs-login' && agent.loginCommand && (
-                            <button
-                              type="button"
-                              className="ws-acp-btn primary"
-                              disabled={loggingInId !== null}
-                              onClick={() => void launchLogin(agent)}
-                            >
-                              {loggingInId === agent.id ? (
-                                <LoaderCircle size={13} className="ws-acp-spin" />
-                              ) : (
-                                <KeyRound size={13} />
-                              )}
-                              {loggingInId === agent.id
-                                ? t('activity:acpDoctor.opening', { defaultValue: 'Opening…' })
-                                : t('activity:acpDoctor.signInTerminal', {
-                                    defaultValue: 'Sign in in Terminal',
-                                  })}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="ws-acp-btn"
-                            disabled={probingId !== null}
-                            onClick={() => void probeAgent(agent)}
-                          >
-                            {isProbing ? (
-                              <LoaderCircle size={13} className="ws-acp-spin" />
-                            ) : (
-                              <Activity size={13} />
-                            )}
-                            {isProbing
-                              ? t('activity:acpDoctor.probing', { defaultValue: 'Probing…' })
-                              : t('activity:acpDoctor.testHandshake', {
-                                  defaultValue: 'Test Handshake',
-                                })}
-                          </button>
-                          <button
-                            type="button"
-                            className="ws-acp-btn"
-                            onClick={() => {
-                              setEditingId(isEditing ? null : agent.id);
-                              setEditCmd(
-                                override?.command ?? agent.launchCommand?.split(' ')[0] ?? '',
-                              );
-                              setEditArgs(
-                                override?.args?.join(' ') ??
-                                  agent.launchCommand?.split(' ').slice(1).join(' ') ??
-                                  '',
-                              );
-                            }}
-                          >
-                            <Settings2 size={13} />{' '}
-                            {t('activity:acpClients.config', { defaultValue: 'Config' })}
-                          </button>
-                        </>
-                      ) : (
-                        canAutoInstall && (
-                          <button
-                            type="button"
-                            className="ws-acp-btn primary"
-                            disabled={installingId !== null}
-                            onClick={() => void installAgent(agent)}
-                          >
-                            {isInstalling ? (
-                              <LoaderCircle size={13} className="ws-acp-spin" />
-                            ) : (
-                              <Download size={13} />
-                            )}
-                            {isInstalling
-                              ? t('activity:acpDoctor.installing', { defaultValue: 'Installing…' })
-                              : t('activity:acpDoctor.install', { defaultValue: 'Install' })}
-                          </button>
-                        )
-                      )}
-                      {agent.docs && (
-                        <button
-                          type="button"
-                          className="ws-acp-btn"
-                          onClick={() => openUrl(agent.docs, onOpenExternal)}
-                        >
-                          <ExternalLink size={13} />{' '}
-                          {t('activity:acpClients.docs', { defaultValue: 'Docs' })}
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+          <AcpAgentList
+            filters={filters}
+            report={report}
+            loading={loading}
+            config={config}
+            copyText={copyText}
+            copiedKey={copiedKey}
+            savingConfig={savingConfig}
+            loggingInId={loggingInId}
+            probingId={probingId}
+            installingId={installingId}
+            editingId={editingId}
+            setEditingId={setEditingId}
+            editCmd={editCmd}
+            setEditCmd={setEditCmd}
+            editArgs={editArgs}
+            setEditArgs={setEditArgs}
+            saveOverride={saveOverride}
+            removeOverride={removeOverride}
+            launchLogin={launchLogin}
+            probeAgent={probeAgent}
+            installAgent={installAgent}
+            openUrl={(url) => openUrl(url, onOpenExternal)}
+            visibility={visibility}
+          />
 
           {/* Global ACP Configuration Section */}
           <section

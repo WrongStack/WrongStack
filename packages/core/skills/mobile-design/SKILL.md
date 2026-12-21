@@ -2,7 +2,7 @@
 name: mobile-design
 description: "Mobile UI design: touch targets, safe areas, keyboard insets, tab bars, sheets, gestures, Dynamic Type and phone/tablet/foldable layouts. Use when designing or reviewing a mobile screen or flow, adapting a web design to phones, or fixing cramped, clipped or unreachable mobile UI; device evidence matters alongside visual tokens. Not for platform code mechanics (use swift-ios, kotlin-android, flutter-mobile or react-native-expo) or desktop web layout (use design-craft)."
 trigger: "Use when a mobile screen, sheet, tab bar, form or gesture is designed, reviewed or fixed for touch, keyboard, safe-area or large-text behavior."
-version: 1.2.2
+version: 1.2.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Design or fix mobile layouts, navigation and touch behavior for phones, tablets and foldables.
 - Start: Name the platform(s), the screen's primary task, the smallest supported device and the existing components and tokens.
 - Finish: the measurable acceptance table below holds on a device, simulator or 390/320 px viewport (stated which), with evidence for keyboard-open, large-text and landscape states.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

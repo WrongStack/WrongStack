@@ -37,8 +37,8 @@ afterEach(async () => {
 // ─── project-server-protocol ────────────────────────────────────────────────
 
 describe('SAGE_PROJECT_SERVER_PROTOCOL_VERSION', () => {
-  it('is 1', () => {
-    expect(SAGE_PROJECT_SERVER_PROTOCOL_VERSION).toBe(1);
+  it('is 2', () => {
+    expect(SAGE_PROJECT_SERVER_PROTOCOL_VERSION).toBe(2);
   });
 });
 

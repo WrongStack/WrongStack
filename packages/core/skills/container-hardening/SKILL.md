@@ -2,7 +2,7 @@
 name: container-hardening
 description: "Container hardening in Dockerfiles, Compose and pods: non-root USER, cap_drop, read-only rootfs, build secrets, digests, CVE scans. Use when reducing container privileges, removing secrets from images, slimming and pinning bases, triaging Trivy, Grype or Docker Scout findings, or meeting Pod Security restricted. Not for crash diagnosis (use container-debugging) or application-code vulnerabilities (use security-scanner)."
 trigger: "Use when a request asks to harden, slim or secure a container image or runtime config, or to triage image CVE scanner output."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Reduce container privilege, attack surface and secret exposure without breaking the app.
 - Start: Inspect the image config (`docker image inspect`), `docker history --no-trunc`, the Dockerfile and the runtime spec (Compose service or pod spec) as deployed.
 - Finish: the hardened container starts, serves a real request and stops gracefully under the new restrictions, and findings are split into confirmed issues and hardening advice.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

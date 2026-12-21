@@ -2,7 +2,7 @@
 name: swift-ios
 description: "Native iOS with Swift: SwiftUI, UIKit, Swift 6 concurrency (actors, Sendable, MainActor), @Observable, SwiftData, Xcode and Package.swift. Use when building or fixing iOS screens, navigation, data flow, concurrency errors, platform integrations or Swift/Xcode migrations; verify toolchain, deployment target and device behavior separately. Not for cross-platform apps (use react-native-expo or flutter-mobile) or App Store submission (use mobile-release)."
 trigger: "Use when the change touches *.swift files, Package.swift, Info.plist, an Xcode project or Swift concurrency diagnostics."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["*.swift", "Package.swift", "Info.plist"]
 - Task: Build or repair native iOS features with SwiftUI/UIKit, data flow and Swift concurrency.
 - Start: Read the Xcode project or Package.swift settings (Swift language mode, deployment target, default isolation), Info.plist and the affected view and model.
 - Finish: the scheme builds and tests on a named simulator (and device when hardware matters) with zero new concurrency diagnostics, and the checks below pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

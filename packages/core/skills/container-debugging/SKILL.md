@@ -2,7 +2,7 @@
 name: container-debugging
 description: "Docker container failures: build errors, exit codes 127/137/139, OOMKilled, exec format error, crash loops, DNS, ports, mounts. Use when an image fails to build, a container exits or restarts, a service is unreachable from the host or sibling containers, or an image behaves differently on another machine. Not for Compose wiring (use compose-operations) or privilege reduction (use container-hardening)."
 trigger: "Use when a container exits, crash-loops, is OOMKilled, cannot be reached, or an image build fails or behaves differently on another host."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Find the root cause of a container build, startup, network, permission or resource failure.
 - Start: Capture `docker inspect` state (exit code, OOMKilled, restarts, health), bounded logs, and the exact image digest and platform that fails.
 - Finish: the final-stage image starts cleanly from the same digest path, passes its health check, stops gracefully on SIGTERM, and the failing user path works.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

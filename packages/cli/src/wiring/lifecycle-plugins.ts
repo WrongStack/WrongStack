@@ -42,7 +42,6 @@ import type { MaxContextBranch } from '@wrongstack/fleet';
 import {
   describeMaxContextChange,
   publishRuntimePriceCliff,
-  refreshRuntimeModelCatalog,
   resolveRuntimeMaxContextDetailed,
 } from '@wrongstack/fleet';
 import {
@@ -411,25 +410,18 @@ export async function setupLifecycleAndPlugins(
   ): Promise<void> => {
     lastMaxContextTarget = { providerId, modelId, cfg: runtimeProviderConfig };
     const seq = ++maxContextRefreshSeq;
-    const resolveAndApply = async (): Promise<void> => {
-      const { maxContext, branch } = await resolveRuntimeMaxContextDetailed({
-        modelsRegistry,
-        config,
-        provider: context.provider,
-        runtimeProviderConfig,
-        providerId,
-        modelId,
-      });
-      applyMaxContext(providerId, modelId, maxContext, seq, branch);
-      await publishCliff(providerId, modelId, maxContext, runtimeProviderConfig, seq);
-    };
-    await resolveAndApply();
-    const refreshed = await refreshRuntimeModelCatalog({
+    // Only the local window and price policy belong on the request barrier.
+    // Boot and periodic refreshes publish changes through onCatalogChanged below.
+    const { maxContext, branch } = await resolveRuntimeMaxContextDetailed({
       modelsRegistry,
-      logger,
-      reason: `${providerId}/${modelId}`,
+      config,
+      provider: context.provider,
+      runtimeProviderConfig,
+      providerId,
+      modelId,
     });
-    if (refreshed) await resolveAndApply();
+    applyMaxContext(providerId, modelId, maxContext, seq, branch);
+    await publishCliff(providerId, modelId, maxContext, runtimeProviderConfig, seq);
   };
 
   // Boot now serves the cached catalog and refreshes it in the background (and

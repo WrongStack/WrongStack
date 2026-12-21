@@ -4,7 +4,7 @@ description: |
   Dockerfiles, docker compose and image builds: multi-stage, layer caching, size, non-root users, healthchecks, failing containers.
   Use this skill when writing or reviewing a Dockerfile, docker-compose setup, or container image build for a project, or when debugging a container that won't build, start, or stay healthy.
   Triggers: user says "docker", "Dockerfile", "container", "image", "docker compose", "containerize", "multi-stage", "distroless", "registry", "healthcheck", "image size".
-version: 2.1.7
+version: 2.1.8
 required-capabilities: [filesystem.read, filesystem.write, execution.shell]
 required-tools: []
 trigger: "Use this skill when writing or reviewing a Dockerfile, docker-compose setup, or container image build for a project, or when debugging a container that won't build, start, or stay healthy."
@@ -19,6 +19,7 @@ paths: ["Dockerfile", "Dockerfile.*", "*.Dockerfile", ".dockerignore"]
 - Task: Build and deploy a reproducible container image.
 - Start: Read the Dockerfile, compose files, .dockerignore and how CI builds and runs the image.
 - Finish: The image builds from a clean cache, runs as non-root, passes its healthcheck, and size and layer changes are reported.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

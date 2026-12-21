@@ -206,6 +206,26 @@ export async function checkComposerChips(browser, base, output, errors) {
         await expect(popover).toHaveCount(0);
         await expect(chip).toBeFocused();
 
+        // Hold the transport reply. Enter must dismiss and restore focus now, not on ack.
+        await page.evaluate(() => {
+          window.fixture.client.switchModel = (provider, model) =>
+            new Promise((resolve) => {
+              window.fixture.pendingPick = { provider, model };
+              window.fixture.releasePick = () =>
+                resolve({ success: false, message: 'Not available' });
+            });
+        });
+        await chip.click();
+        await popover.getByRole('button', { name: /Claude Code/ }).press('Enter');
+        await expect(popover).toHaveCount(0);
+        await expect(chip).toBeFocused();
+        assert.deepEqual(await page.evaluate(() => window.fixture.pendingPick), {
+          provider: 'acp',
+          model: 'claude-code',
+        });
+        await page.evaluate(() => window.fixture.releasePick());
+        await expect(chip).toContainText('claude-sonnet-4-5');
+
         // Permissions: YOLO+ turns the chip red and is written as a session pref.
         await runSettings(page, width);
         const permission = page.getByTestId('composer-permission-chip').filter({ visible: true });

@@ -289,9 +289,13 @@ export function tryAuthModelPickerKeys(
           dispatch({ type: 'modelPickerClose' });
           return true;
         }
+        dispatch({ type: 'modelPickerClose' });
         const complete = (err: string | null | undefined) => {
           if (err) {
-            dispatch({ type: 'modelPickerHint', text: err });
+            dispatch({
+              type: 'addEntry',
+              entry: { kind: 'warn', text: `Could not switch to ${providerId}/${modelId}: ${err}` },
+            });
             return;
           }
           const previousProvider = host.currentProvider;
@@ -343,9 +347,14 @@ export function tryAuthModelPickerKeys(
                 });
               });
           }
-          dispatch({ type: 'modelPickerClose' });
         };
-        const result = host.switchProviderAndModel?.(providerId, modelId);
+        let result;
+        try {
+          result = host.switchProviderAndModel?.(providerId, modelId);
+        } catch (error) {
+          complete(error instanceof Error ? error.message : String(error));
+          return true;
+        }
         if (result && typeof (result as Promise<string | null>).then === 'function') {
           void (result as Promise<string | null>).then(complete).catch((err: unknown) => {
             complete(err instanceof Error ? err.message : String(err));

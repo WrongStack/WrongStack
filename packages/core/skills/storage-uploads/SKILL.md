@@ -2,7 +2,7 @@
 name: storage-uploads
 description: "File uploads and object storage on S3, R2, GCS or MinIO: presigned URLs, multipart, checksums, content-type safety, lifecycle. Use when building attachment or avatar uploads, direct-to-bucket uploads, signed downloads, image processing, or bucket CORS and lifecycle rules, or upgrading the AWS SDK. Not for database backups (use backup-recovery) or retention and erasure policy (use data-governance)."
 trigger: "Use when code presigns URLs, calls PutObject, GetObject or multipart APIs, accepts multipart/form-data files, or configures bucket CORS or lifecycle."
-version: 1.1.4
+version: 1.1.5
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Build or repair upload and download flows where database records and bucket objects stay consistent and safe to serve.
 - Start: Read the storage client setup (SDK version, endpoint, region, checksum settings), bucket policy, CORS and lifecycle config, and the upload record model.
 - Finish: a real upload goes pending → verified → active against a local or dev bucket, wrong type, size, expiry and cross-tenant access are refused, and abandoned uploads get cleaned up.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

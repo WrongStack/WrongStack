@@ -39,7 +39,7 @@
       "relativeImports": 6
     },
     "packages/chronicle/src/project-server.ts": {
-      "lines": 724,
+      "lines": 728,
       "relativeImports": 17
     },
     "packages/cli/src/boot/tui-session-resume.ts": {
@@ -83,7 +83,7 @@
       "relativeImports": 4
     },
     "packages/coordination/src/sqlite-mailbox.ts": {
-      "lines": 769,
+      "lines": 772,
       "relativeImports": 14
     },
     "packages/coordination/src/subagent-budget.ts": {
@@ -99,8 +99,8 @@
       "relativeImports": 35
     },
     "packages/core/src/core/agent-tools.ts": {
-      "lines": 708,
-      "relativeImports": 11
+      "lines": 736,
+      "relativeImports": 12
     },
     "packages/core/src/execution/auto-compaction-middleware.ts": {
       "lines": 732,
@@ -183,8 +183,8 @@
       "relativeImports": 1
     },
     "packages/project-surfaces/src/acp/AcpClientsPage.tsx": {
-      "lines": 1312,
-      "relativeImports": 3
+      "lines": 719,
+      "relativeImports": 5
     },
     "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx": {
       "lines": 763,
@@ -339,7 +339,7 @@
       "relativeImports": 0
     },
     "packages/webui/src/components/SettingsPanel/index.tsx": {
-      "lines": 735,
+      "lines": 743,
       "relativeImports": 25
     },
     "packages/webui/src/components/ToolResult.tsx": {
@@ -369,6 +369,10 @@
     "packages/webui-server/src/server/http-server/api-router.ts": {
       "lines": 724,
       "relativeImports": 16
+    },
+    "packages/webui-server/src/server/http-server.ts": {
+      "lines": 763,
+      "relativeImports": 15
     },
     "packages/webui-server/src/server/kanban-supervisor.ts": {
       "lines": 723,
@@ -479,8 +483,8 @@
       "relativeImports": 19
     },
     "apps/desktop-v2/src/WrongStackSettings.tsx": {
-      "lines": 826,
-      "relativeImports": 52
+      "lines": 723,
+      "relativeImports": 55
     }
   }
 }

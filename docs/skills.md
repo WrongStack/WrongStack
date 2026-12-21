@@ -368,6 +368,14 @@ compatibility matrix. A latest registry tag can point to a preview; the
 [live version helper](../packages/core/skills/tech-stack/scripts/check-versions.mjs)
 reports stable selections, preview tags, engines and peer requirements.
 
+Bundled stable targets are minimums per release channel. From the tech-stack
+skill directory, run `bun scripts/check-versions.mjs --new NAME TARGET` before
+scaffolding or `bun scripts/check-versions.mjs --update NAME PREVIOUS TARGET`
+before an update. Use exact versions. Repeat with the actual resolutions appended;
+all must match the target. Updates cannot downgrade the previous resolution.
+The offline comparison does not replace live verification. A registry result below
+the recorded minimum blocks version sync before any writes (exit 2).
+
 The expanded catalog covers design handoff/interaction/visual checks; mobile
 frameworks, native platforms and release; authorized SSH/Linux operations;
 containers, VPS/proxy/rollback/recovery; web and backend frameworks; databases,

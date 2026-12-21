@@ -1,6 +1,6 @@
 ---
 name: code-quality
-version: 1.1.2
+version: 1.1.3
 description: "Dead code and dependency cleanup: Knip, unused exports, files and packages, ghost dependencies, circular imports and bundle bloat. Use when cleaning exports or packages, reviewing Knip or dead-code scanner output, removing unused dependencies or reducing dead code with source-confirmed reachability; preserve public and dynamic entrypoints. Not for security findings (use security-scanner) or restructuring live code (use refactor-planner)."
 trigger: "Use when cleaning unused exports, files or packages, reviewing Knip output, or reducing dead code and bundle waste."
 required-capabilities: [filesystem.read]
@@ -16,6 +16,7 @@ metadata:
 - Task: Measure dead code, unused dependencies and bundle waste.
 - Start: Run the repository's configured dead-code scan (Knip or the ecosystem equivalent) and keep its candidate list as the baseline.
 - Finish: Confirmed-unused items are removed, the rescan no longer reports them, and typecheck, build and tests pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

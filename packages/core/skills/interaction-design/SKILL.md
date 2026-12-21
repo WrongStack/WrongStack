@@ -2,7 +2,7 @@
 name: interaction-design
 description: "Interaction flows: forms and validation timing, wizards, optimistic updates, undo vs confirm, loading, error recovery and focus. Use when designing or fixing how a flow behaves (onboarding, checkout, settings, inline edit, delete, async save) or when users double-submit, lose drafts, get stuck or miss feedback. Not for tokens (use design-system) or visual composition (use design-craft)."
 trigger: "Use when a user flow's states, feedback, validation, navigation or recovery behavior is designed or fixed."
-version: 1.2.2
+version: 1.2.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Design and implement how a flow behaves: states, transitions, feedback timing, validation, navigation and recovery.
 - Start: Write the flow's state map (entry points; idle, pending, success and error per async action; cancel and back) and find the existing form, mutation and routing primitives.
 - Finish: every state in the map is reachable and was observed by keyboard, on a throttled network and with a failed request; the acceptance table below is recorded as observed or not observed.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

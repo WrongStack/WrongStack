@@ -4,7 +4,7 @@ description: |
   Node.js runtime code: ESM/CommonJS, async flow, AbortSignal cancellation, streams, fs, child_process, fetch and the event loop.
   Use this skill when writing, reviewing, or refactoring Node.js code — modules, async flow, cancellation, file and process I/O, HTTP — on a current Node.js release.
   Triggers: user mentions "Node", "Node.js", "ESM", "CommonJS", "require", "import", "fetch", "AbortSignal", "AbortController", "stream", "child_process", "spawn", "fs", "event loop".
-version: 2.1.7
+version: 2.1.8
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run]
@@ -19,6 +19,7 @@ metadata:
 - Task: Node runtime APIs, ESM and async cancellation.
 - Start: Read package.json (type, engines, exports, scripts) and the Node version the project actually runs on.
 - Finish: The code runs on the target Node version with cancellation, errors and cleanup handled, and type checks and tests pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

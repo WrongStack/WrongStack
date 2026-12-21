@@ -1,7 +1,7 @@
 ---
 name: llm-runtime
 description: "LLM API integration: streaming, tool calling, structured outputs, prompt caching, retries with backoff, token budgets and fallbacks. Use when implementing or debugging an AI feature or agent runtime against OpenAI, Anthropic, Google or Vercel AI SDK APIs: tool-calling loops, SSE streaming, JSON outputs, cost and latency. Not for writing the prompt text itself (use prompt-engineering) or exposing tools over MCP (use mcp-development)."
-version: 1.2.4
+version: 1.2.5
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Implement or repair LLM provider integration, tool-calling loops, streaming and structured outputs.
 - Start: Find the provider client, model configuration, message assembly and the place where usage (tokens, cache) is logged.
 - Finish: recorded-fixture tests cover success, tool loop, truncation and provider errors; one live smoke call (when credentials exist) shows correct usage and cache numbers.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

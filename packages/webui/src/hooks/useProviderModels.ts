@@ -5,6 +5,7 @@ import {
   isModelInFavorites,
   isProviderDisabled,
 } from '@/components/QuickModelSwitcher.filter';
+import { useMissingModelLists } from '@/hooks/useMissingModelLists';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { getWSClient } from '@/lib/ws-client';
 import { useConfigStore } from '@/stores';
@@ -82,10 +83,7 @@ export function useProviderModels(active: boolean): ModelCandidate[] {
     if (active) listSavedProviders();
   }, [active, listSavedProviders]);
 
-  useEffect(() => {
-    if (!active) return;
-    for (const { id } of saved) if (!byProvider[id]) listProviderModels(id);
-  }, [active, saved, byProvider, listProviderModels]);
+  useMissingModelLists(active, saved, byProvider, listProviderModels);
 
   return useMemo(() => {
     const out: ModelCandidate[] = [];

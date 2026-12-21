@@ -5,7 +5,7 @@ description: |
   Use this skill when writing, fixing, reviewing, or planning tests in any project, in whatever runner the project already uses.
   Also use it to write the failing proof for a suspected bug and to promote that proof into a durable regression test.
   Triggers: user says "test", "unit test", "integration test", "e2e", "mock", "coverage", "flaky", "failing test", "regression test", "write tests", "vitest", "jest", "pytest", "go test", "proof", "red/green".
-version: 2.2.5
+version: 2.2.6
 required-capabilities: [filesystem.read, verification.run]
 required-tools: []
 optional-capabilities: [execution.shell, code.inspect]
@@ -20,6 +20,7 @@ metadata:
 - Task: Write meaningful behavior and regression tests.
 - Start: Find the project's test runner, a neighbouring test and how CI runs the suite.
 - Finish: New or fixed tests fail without the change, pass with it, and run deterministically in the project's own runner.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

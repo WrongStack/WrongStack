@@ -2,7 +2,7 @@
 name: database-development
 description: "SQL and data access with PostgreSQL, MySQL, SQLite, MongoDB, Redis, Prisma and Drizzle: queries, indexes, transactions, pools. Use when writing or fixing queries, ORM models, upserts, locking, pagination, connection pooling or slow queries, or upgrading a driver or ORM. Not for schema rollout and backfills (use database-migrations) or backup and restore (use backup-recovery)."
 trigger: "Use when a change touches SQL, ORM queries or models, transactions, indexes, connection pools, or MongoDB and Redis access."
-version: 1.1.4
+version: 1.1.5
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["*.sql"]
 - Task: Implement or repair queries, data models, transactions and pooling with correct concurrency and bounded cost.
 - Start: Identify the engine and server version, the ORM or driver and its version, the pool or pooler, and the callers of the query being changed.
 - Finish: the change is proven against the real engine (concurrency test plus `EXPLAIN` on realistic volume), and schema changes are handed to the migration workflow.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

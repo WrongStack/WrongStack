@@ -46,13 +46,13 @@
   },
   {
     "package": "three",
-    "version": "0.187.0",
-    "latestTag": "0.187.0",
+    "version": "0.188.0",
+    "latestTag": "0.188.0",
     "selection": "latest stable tag",
     "engines": {},
     "peerDependencies": {},
     "source": "https://registry.npmjs.org/three",
-    "checkedAt": "2026-12-17T21:25:36.898Z"
+    "checkedAt": "2026-12-21T13:44:56.351Z"
   },
   {
     "package": "remotion",

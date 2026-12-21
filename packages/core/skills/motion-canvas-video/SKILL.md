@@ -1,6 +1,6 @@
 ---
 name: motion-canvas-video
-version: 1.1.2
+version: 1.1.3
 description: "Motion Canvas TypeScript videos: makeScene2D, yield* generators, signals, Txt/Code/Line nodes, waitUntil narration cues, rendering. Use when building an animated diagram, code walkthrough or explainer timeline in Motion Canvas, syncing it to voiceover, or exporting frames or MP4. Not for interactive web UI motion (use motion-design) or equation-heavy math (use manim-video)."
 trigger: "Use when a request mentions Motion Canvas, @motion-canvas packages, makeScene2D, yield* animations or a scripted 2D video timeline."
 required-capabilities: [filesystem.read, filesystem.write]
@@ -16,6 +16,7 @@ metadata:
 - Task: Animate and export a scripted 2D scene with Motion Canvas.
 - Start: Read package.json, the lockfile, vite.config and src/project.ts; list the scenes, their .meta files and the configured exporter.
 - Finish: the scene seeks and replays deterministically in the editor, the exported frames or MP4 were probed and viewed, and narration cues land on their beats.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
-import type { EngineCommand } from './engine-operations';
 import { type EngineState, emptyEngineState } from './engine-state';
 import { entries } from './engine-values';
 import { type ComparedModel, ModelComparison } from './ModelComparison';
@@ -41,7 +40,7 @@ import { AgentRuntimeBadge } from '@wrongstack/project-surfaces/ui/AgentRuntimeB
 
 interface Props {
   session: EngineState;
-  sessionCommand?: EngineCommand;
+  onSessionPick?: (provider: string, model: string) => void;
   onPick?: (provider: string, model: string) => void | Promise<void>;
   title?: string;
   description?: string;
@@ -61,7 +60,7 @@ export function ProfileModelPicker(props: Props) {
 }
 function LiveProfileModelPicker({
   session,
-  sessionCommand,
+  onSessionPick,
   onPick,
   title,
   description,
@@ -244,6 +243,7 @@ function LiveProfileModelPicker({
   );
   const choose = async (model: string, target = provider) => {
     if (switching || !ready) return;
+    if (onSessionPick) return onSessionPick(target, model);
     setSwitching(true);
     onBusy(true);
     setError('');
@@ -254,8 +254,6 @@ function LiveProfileModelPicker({
       if (!selectableCatalogModels([{ id: model }], target, current).length)
         throw Error(t('modelPicker.disabled'));
       if (onPick) await onPick(target, model);
-      else if (sessionCommand)
-        await sessionCommand('model.switch', { provider: target, model }, ['model.switch_result']);
       else throw Error(t('modelPicker.noTarget'));
       const next = withRecentModel(recents, { provider: target, model });
       setRecents(next);

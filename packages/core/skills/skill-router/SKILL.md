@@ -2,7 +2,7 @@
 name: skill-router
 description: "Pick the right bundled skill, or order several, for unclear or multi-domain requests (design + code, media + web, ops + review). Use for an unclear request, overlapping skill descriptions, or work combining design, web/mobile, video, backend and deployment. Exact single-technology tasks should load their specialized skill directly."
 trigger: "choose skills, hangi skill, ne kullanmalı, mixed design/video/mobile/deploy workflows, unclear task routing"
-version: 1.1.1
+version: 1.1.2
 required-capabilities: [filesystem.read]
 required-tools: [skill]
 optional-capabilities: []
@@ -16,6 +16,7 @@ metadata:
 - Task: select a small, ordered skill pipeline for an ambiguous or multi-domain request.
 - Start: extract the requested result, exact technology, action and acceptance check.
 - Finish: load each selected skill before its phase and verify the delivered result.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

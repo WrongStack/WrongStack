@@ -18,7 +18,7 @@ import {
   wstackGlobalRoot,
 } from '@wrongstack/core/utils';
 import { toErrorMessage } from '@wrongstack/core/utils/error';
-import { loadRuntimeDatabaseSync } from '@wrongstack/persistence';
+import { loadRuntimeDatabaseSync, projectDataDir } from '@wrongstack/persistence';
 import type {
   DeliveryOutbox,
   DeliveryStatus,
@@ -76,7 +76,11 @@ export class TechStackStore {
   constructor(options: StoreOptions) {
     this.dbPath =
       options.dbPath ??
-      join(wstackGlobalRoot(), 'projects', options.projectSlug, 'techstack', 'techstack.db');
+      join(
+        projectDataDir(join(wstackGlobalRoot(), 'projects', options.projectSlug)),
+        'techstack',
+        'techstack.db',
+      );
 
     // Ensure parent directory exists
     const dir = dirname(this.dbPath);

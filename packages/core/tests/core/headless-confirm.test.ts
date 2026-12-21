@@ -116,6 +116,43 @@ describe('Headless confirm fallback (P1 #4)', () => {
     for (const d of cleanupDirs) await fs.rm(d, { recursive: true, force: true });
   });
 
+  it('remembers only identical session calls, never persists them, and delivers a denial note once', async () => {
+    const execute = vi.fn(async () => 'ok');
+    const provider = new MockProvider([
+      ...['echo one', 'echo one', 'echo two'].map((command, i) => ({
+        content: [{ type: 'tool_use' as const, id: `u${i}`, name: 'bash', input: { command } }],
+        stopReason: 'tool_use' as const,
+      })),
+      { content: [{ type: 'text', text: 'done' }], stopReason: 'end_turn' },
+    ]);
+    const { agent, events, tmp } = await buildHeadlessAgent(provider, [
+      {
+        name: 'bash',
+        description: 'Shell',
+        permission: 'confirm',
+        riskTier: 'destructive',
+        inputSchema: { type: 'object' },
+        mutating: true,
+        execute,
+      },
+    ]);
+    cleanupDirs.push(tmp);
+    const prompts: string[] = [];
+    events.on('tool.confirm_needed', (event) => {
+      prompts.push(event.toolUseId);
+      if (event.toolUseId === 'u0') event.allowForSession?.();
+      else event.denyWithNote?.('use the first result');
+      event.resolve('no'); // late terminal response, or a bounded fallback if unsupported
+    });
+    await agent.run('compare');
+    expect(prompts).toEqual(['u0', 'u2']);
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(provider.receivedRequests.at(-1)?.messages.at(-1))).toContain(
+      'use the first result',
+    );
+    expect(await fs.readdir(tmp)).not.toContain('trust.json');
+  });
+
   it('auto-denies a confirm-required tool when no UI listener is attached (no deadlock)', async () => {
     const danger: Tool = {
       name: 'danger',
@@ -149,6 +186,46 @@ describe('Headless confirm fallback (P1 #4)', () => {
     // The tool was never executed (denied before execute()).
     expect(provider.calls).toBe(2);
   }, 10_000);
+
+  it.each(['no', 'deny', 'yes'] as const)(
+    'distinguishes a declined review check from observed output (decision: %s)',
+    async (decision) => {
+      const execute = vi.fn(async () => 'observed output');
+      const provider = new MockProvider([
+        {
+          content: [{ type: 'tool_use', id: 'check', name: 'exec', input: { command: 'python' } }],
+          stopReason: 'tool_use',
+        },
+        { content: [{ type: 'text', text: 'review' }], stopReason: 'end_turn' },
+      ]);
+      const { agent, events, tmp } = await buildHeadlessAgent(provider, [
+        {
+          name: 'exec',
+          description: 'Check a rounding example',
+          inputSchema: { type: 'object' },
+          permission: 'confirm',
+          mutating: true,
+          execute,
+        },
+      ]);
+      cleanupDirs.push(tmp);
+      events.on('tool.confirm_needed', (event) => event.resolve(decision));
+
+      await agent.run('Review a rounding change and give a counterexample.');
+      const content = provider.receivedRequests[1]?.messages.at(-1)?.content;
+      expect(execute).toHaveBeenCalledTimes(decision === 'yes' ? 1 : 0);
+      if (decision === 'yes') {
+        expect(JSON.stringify(content)).toContain('observed output');
+        expect(JSON.stringify(content)).not.toContain('calculated by hand');
+      } else {
+        expect(content).toContainEqual(
+          expect.objectContaining({ type: 'tool_result', tool_use_id: 'check', is_error: true }),
+        );
+        expect(JSON.stringify(content)).toContain('calculated by hand, not executed');
+        expect(JSON.stringify(content)).toContain('both versions');
+      }
+    },
+  );
 
   it('still resolves via the event when a listener IS attached (regression guard)', async () => {
     const danger: Tool = {

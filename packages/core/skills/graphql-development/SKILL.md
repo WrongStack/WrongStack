@@ -2,7 +2,7 @@
 name: graphql-development
 description: "GraphQL APIs and clients: SDL schemas, resolvers, DataLoader, Apollo Server, Yoga, codegen, subscriptions, federation, query limits. Use when adding or changing types, fields, resolvers or mutations, fixing N+1 or authorization gaps, evolving a schema without breaking clients, or upgrading GraphQL.js or the server. Not for REST or HTTP contract design (use api-design) or WebSocket transport tuning (use realtime-systems)."
 trigger: "Use when a change touches .graphql or .gql files, resolvers, DataLoaders, GraphQL server config, generated client operations or subscriptions."
-version: 1.1.2
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["*.{graphql,gql}"]
 - Task: Implement or evolve GraphQL schema, resolvers and client operations with authorization, batching and bounded cost.
 - Start: Read the schema (SDL or code-first builder), the server and context factory, the resolvers and loaders for the touched types, and the client operations or persisted documents that use them.
 - Finish: the schema diff shows no unintended breaking change, codegen and operation tests pass, a second user cannot reach the data through any path, and query cost stays bounded.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

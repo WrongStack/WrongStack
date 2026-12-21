@@ -67,6 +67,40 @@ describe('bundled skill catalog rows', () => {
     await fs.rm(tmp, { recursive: true, force: true });
   });
 
+  it('requires the version gate in full and compact skills with release targets', async () => {
+    const manifest = await buildProgressiveSkillManifestText(loader, everyTool);
+    expect(manifest).toContain('never downgrade installed versions');
+    for (const skill of await loader.list()) {
+      if (skill.source !== 'bundled') continue;
+      const directory = path.join(bundledDir, skill.name);
+      const files = await fs.readdir(directory);
+      const bodies = [await loader.readBody(skill.name)];
+      if (files.includes('SKILL.save.md'))
+        bodies.push(await fs.readFile(path.join(directory, 'SKILL.save.md'), 'utf8'));
+      const text = bodies
+        .join('\n')
+        .replace(/^(?:version:|<!-- source-version:).*$/gm, '')
+        .replace(/(?:127\.0\.0\.1|0\.0\.0\.0)/g, '');
+      if (!/\d+\.\d+\.\d+|WCAG 2\.2|OpenSSH portable|systemd release|PostgreSQL.*19\.0/.test(text))
+        continue;
+      for (const body of bodies) {
+        expect(body, skill.name).toContain(
+          'Version gate: When selecting or changing technology versions',
+        );
+        expect(body, skill.name).toContain('below either the minimum or the installed version');
+      }
+    }
+  });
+
+  it('surfaces the Three.js minimum before selection and both checks after loading', async () => {
+    expect(rows.get('threejs-3d')).toContain('r188 minimum');
+    for (const name of ['threejs-3d', 'tech-stack']) {
+      const body = await loader.readBody(name);
+      expect(body).toContain('--new ');
+      expect(body).toContain('--update ');
+    }
+  });
+
   it('lists every prompt-visible bundled skill', async () => {
     const visible = (await loader.list()).filter(
       (skill) => skill.source === 'bundled' && !isSkillHiddenFromPrompt(skill.audience),

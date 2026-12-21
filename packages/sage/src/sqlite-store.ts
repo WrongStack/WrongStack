@@ -14,6 +14,7 @@
  */
 import * as path from 'node:path';
 import type { MemoryEntry, MemoryScope, MemoryStore } from '@wrongstack/contracts/types';
+import { syncSageRecords } from './record-sync.js';
 import type { HqSageRecord } from '@wrongstack/hq';
 import type { SageDoctorOptions, SageDoctorReport } from './memory-doctor-types.js';
 import type { VectorAugmentHit } from './retrieval/vector-augment.js';
@@ -179,6 +180,14 @@ export class SqliteSageStore extends SqliteSageStoreCore implements MemoryStore 
 
   async applyHqSync(records: HqSageRecord[]): Promise<void> {
     return applyHqSyncFromHost.call(this.sqliteMemoryMutationsHost(), records);
+  }
+
+  /** ADR-61e8d248: one record-level sync cycle inside the owner's mutation transaction. */
+  async syncRecords(
+    request: import('@wrongstack/persistence').RecordRequest,
+  ): Promise<import('@wrongstack/persistence').RecordResult> {
+    await this.initialize();
+    return this.runMutation(() => syncSageRecords(this.sqliteMemoryMutationsHost(), request));
   }
 
   async updateSage(id: string, input: UpdateSageInput): Promise<Sage> {

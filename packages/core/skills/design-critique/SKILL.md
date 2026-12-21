@@ -1,7 +1,7 @@
 ---
 name: design-critique
 description: "UI design review and critique: scored rubric for layout, typography, color, states, accessibility and copy, with a ranked fix list. Use when asked to review, critique or audit an existing screen or page, give design feedback, explain why a UI looks bad, generic, AI-generated or unprofessional, or say what is wrong with it. Not for building a new design (use design-craft) or code-level review (use code-review)."
-version: 2.2.2
+version: 2.2.3
 required-capabilities: [filesystem.read]
 required-tools: [design, skill, read, grep]
 optional-capabilities: [browser.interact, verification.run]
@@ -16,6 +16,7 @@ metadata:
 - Task: Critique an existing interface with visual evidence.
 - Start: Run `design {action:"list"}`, read `.design/brief.md` and `.design/rules.md`, and get a rendered view (served URL or supplied screenshot) with its viewport, theme and state.
 - Finish: the report opens with a one-sentence verdict, scores adherence and craft separately, lists at most 10 ranked findings each with `file:line` or region@viewport and a replacement, and marks unverified axes.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

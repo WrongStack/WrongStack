@@ -147,6 +147,42 @@ function findButton(el: HTMLElement, match: RegExp): HTMLButtonElement {
 }
 
 describe('AcpClientsPage', () => {
+  it('keeps the filtered agent list when returning from external client setup', async () => {
+    const el = await mount(
+      <AcpClientsPage
+        http={async (path) => (path.endsWith('acp-doctor') ? fixtureReport() : {})}
+      />,
+    );
+    await act(async () => findButton(el, /^Ready/i).click());
+    expect(el.textContent).not.toContain('GitHub Copilot CLI');
+    await act(async () => findButton(el, /Use WrongStack in Other Clients/i).click());
+    await act(async () => findButton(el, /^ACP Agents/i).click());
+    expect(findButton(el, /^Ready/i).getAttribute('aria-selected')).toBe('true');
+    expect(el.textContent).not.toContain('GitHub Copilot CLI');
+  });
+
+  it('hides just the selected ACP agent and keeps its settings card available to restore it', async () => {
+    const http = vi.fn(async (path: string) =>
+      path.endsWith('acp-doctor') ? fixtureReport() : {},
+    );
+    const original = ['openai/claude-code', 'acp/copilot'];
+    const change = vi.fn();
+    const page = (refs: string[]) => (
+      <AcpClientsPage http={http} visibility={{ disabledModels: refs, onChange: change }} />
+    );
+    const el = await mount(page(original));
+    const card = Array.from(el.querySelectorAll('article')).find((item) =>
+      item.textContent?.includes('Claude Code'),
+    );
+    if (!card) throw new Error('Missing Claude Code card');
+    await act(async () => findButton(card, /disable ACP client/i).click());
+    expect(change).toHaveBeenCalledWith([...original, 'acp/claude-code']);
+    await act(async () => root?.render(page([...original, 'ACP/Claude-Code', 'acp claude-code'])));
+    await act(async () => findButton(card, /enable ACP client/i).click());
+    expect(change).toHaveBeenLastCalledWith(original);
+    expect(http).toHaveBeenCalledTimes(3);
+  });
+
   it('renders inventory, filters by tab, probes an agent, installs missing, and saves ACP config', async () => {
     const http = vi.fn(async (resource: string, method = 'GET', body?: unknown) => {
       if (resource.startsWith('/api/desktop/acp-doctor') && resource.includes('probe=1')) {

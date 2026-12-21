@@ -4,7 +4,7 @@ description: |
   HTTP API design and review: REST endpoints, status codes, error bodies, pagination, versioning, idempotency, rate limits, OpenAPI.
   Use this skill when designing, implementing, or reviewing an HTTP API — endpoints, request and response shapes, errors, pagination, versioning, and authorization.
   Triggers: user says "API", "endpoint", "REST", "route", "status code", "pagination", "request body", "response shape", "OpenAPI", "versioning", "idempotency", "rate limit".
-version: 2.1.4
+version: 2.1.5
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, verification.run]
@@ -19,6 +19,7 @@ metadata:
 - Task: Define HTTP contracts, pagination and error schemas.
 - Start: Find the existing routes, error envelope, pagination style, auth scheme and OpenAPI document the change must match.
 - Finish: The contract (schemas, status codes, errors, pagination, auth, idempotency) is specified or reviewed, with a request/response example for success and each error case.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

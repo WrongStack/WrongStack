@@ -2,7 +2,7 @@
 name: go-services
 description: "Go services, workers and CLIs: net/http ServeMux, context cancellation, goroutines, errgroup, database/sql, slog and go.mod toolchains. Use when adding or fixing Go handlers, workers, shutdown or data access, chasing races or goroutine leaks, or bumping the go directive or toolchain. Not for HTTP contract design (use api-design) or container image builds (use docker-deploy)."
 trigger: "Use when a change touches go.mod, Go handlers or middleware, goroutine and channel lifecycles, database/sql access or a Go toolchain upgrade."
-version: 1.1.2
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["*.go", "go.mod"]
 - Task: Implement or repair Go HTTP services, workers and CLIs with correct cancellation and goroutine ownership.
 - Start: Read go.mod (the `go` and `toolchain` lines), the `main` package, and the handler or worker being changed.
 - Finish: `go vet ./...` and `go test -race` pass, the real binary starts, the changed path answers, and SIGTERM drains cleanly.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

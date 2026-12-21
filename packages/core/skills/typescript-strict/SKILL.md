@@ -4,7 +4,7 @@ description: |
   TypeScript type safety: tsc errors, narrowing, any/unknown, unsafe casts, discriminated unions, generics and stricter tsconfig flags.
   Use this skill when writing, reviewing, or fixing TypeScript where type safety matters — type errors, narrowing, unsafe casts, or tightening compiler strictness.
   Triggers: user mentions "TypeScript", "type error", "tsc", "strict", "type safety", "narrowing", "any", "unknown", "discriminated union", "branded type", "noUncheckedIndexedAccess", "exactOptionalPropertyTypes".
-version: 2.2.2
+version: 2.2.3
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run]
@@ -20,6 +20,7 @@ paths: ["tsconfig*.json"]
 - Task: TypeScript contracts and narrowing without any.
 - Start: Run the project's type check and read the tsconfig strictness flags before touching types.
 - Finish: The type check passes without new any, unchecked casts or suppressions, and the types match runtime behavior.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

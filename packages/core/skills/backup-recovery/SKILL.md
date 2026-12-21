@@ -2,7 +2,7 @@
 name: backup-recovery
 description: "Backups and restore drills for PostgreSQL, MySQL, SQLite, volumes and buckets: pg_dump, WAL/PITR, restic, snapshots, RPO/RTO. Use when setting up or auditing backup jobs, proving a restore, planning point-in-time recovery or recovering deleted data into an isolated target. Not for schema changes (use database-migrations) or live outage triage (use incident-response)."
 trigger: "Use when a request asks whether data can be restored: backup scripts, cron dumps, WAL archiving, snapshot policy, restore drills or lost-row recovery."
-version: 1.1.2
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Design, audit or prove backups and restores for owned data stores.
 - Start: Inventory the data stores, the jobs that claim to back them up and the date of the last restore drill; read the backup scripts and schedules.
 - Finish: a backup was restored into an isolated target, counts and an application query match the source, and the measured RPO/RTO is reported.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

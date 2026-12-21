@@ -115,11 +115,49 @@ try {
           .locator('span:last-child')
           .evaluate((label) => label.scrollWidth <= label.clientWidth);
       assert.equal(await labelFits('Alpha'), true, `Short project name is clipped at ${width}px`);
-      await page.evaluate(() => window.proofVm.jumpToSession(window.fixtureSessions[0]));
-      await reveal();
+      const tools = page.getByRole('button', { name: 'Project tools', exact: true });
+      const tree = page.locator('.project-tree');
       const current = page.locator('.tree-session.chosen');
-      await current.waitFor();
+      const openSession = async (index, title) => {
+        await page.evaluate((i) => window.proofVm.jumpToSession(window.fixtureSessions[i]), index);
+        // Navigation dismisses the compact overlay. Reopen it after the selection changes.
+        const selected = current.filter({ hasText: title });
+        await selected.waitFor({ state: 'attached' });
+        await reveal();
+        await selected.waitFor();
+      };
+      await openSession(1, 'Review pending changes');
+      // Zoom can leave a short client area in both the overlay and docked explorer.
+      await page.setViewportSize({ width, height: 295 });
+      for (const expanded of [true, false]) {
+        assert.equal(await tools.getAttribute('aria-expanded'), String(expanded));
+        const box = await tree.boundingBox();
+        assert.ok(
+          box.height >= 40 && box.y + box.height <= 295,
+          `Projects needs one full row at ${width}×295 (tools open: ${expanded}): ${JSON.stringify(box)}`,
+        );
+        await current.click({ trial: true });
+        await tools.click();
+      }
+      await page.setViewportSize({ width, height });
+      await openSession(0, 'Build shell');
       assert.equal(await current.getAttribute('aria-current'), 'page');
+      const expandedHeight = (await tree.boundingBox()).height;
+      assert.ok(expandedHeight >= 40, 'Projects has room for a row with tools open');
+      const lastTool = page.locator('.sidebar-tool-item').last();
+      await lastTool.scrollIntoViewIfNeeded();
+      await lastTool.click({ trial: true });
+      assert.equal((await tree.boundingBox()).height, expandedHeight);
+      await tools.click();
+      assert.equal(await tools.getAttribute('aria-expanded'), 'false');
+      const collapsedHeight = (await tree.boundingBox()).height;
+      assert.ok(
+        collapsedHeight > expandedHeight,
+        `Collapsing tools should give Projects more room at ${width}×${height}: ${expandedHeight} → ${collapsedHeight}`,
+      );
+      await tools.press('Enter');
+      assert.equal(await tools.getAttribute('aria-expanded'), 'true');
+      assert.equal((await tree.boundingBox()).height, expandedHeight);
       assert.ok(await current.locator('.tree-session-icon svg.lucide-square-terminal').isVisible());
       const actions = current
         .locator('..')

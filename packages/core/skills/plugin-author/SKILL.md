@@ -2,7 +2,7 @@
 name: plugin-author
 description: "WrongStack plugin authoring: register tools, hooks, slash commands and host API extensions with config and clean teardown. Use when implementing tools, hooks or host API extensions in packages/plugins; verify contracts from current source and test multiple instances, failed setup and reload."
 audience: roster
-version: 1.3.0
+version: 1.3.1
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Author WrongStack plugin hooks and registration.
 - Start: Read an existing plugin of the same kind and the Plugin and PluginAPI contracts it implements.
 - Finish: The plugin loads, registers its surfaces, tears down cleanly, and its tests pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

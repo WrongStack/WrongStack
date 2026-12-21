@@ -36,6 +36,7 @@ export const AGORA_HOST_FEATURES: readonly string[] = [
 export const AGORA_METHODS = {
   report: 'agora/report_state',
   ack: 'agora/notify_ack',
+  answer: 'agora/answer',
   unread: 'notifications/agora/unread',
 } as const;
 
@@ -52,6 +53,7 @@ const ENV = {
 
 /** The first Agora protocol version whose reports carry provider/model/effort. */
 export const AGORA_ROUTE_FIELDS_VERSION = 2;
+export const AGORA_ANSWER_VERSION = 3;
 
 export interface AgoraHost {
   /** `env` when the flag came with Agora's launch handles, `flag` for the flag alone. */
@@ -80,8 +82,9 @@ export function resolveAgoraHost(
   const token = nonEmpty(env[ENV.token]);
   const agentId = nonEmpty(env[ENV.agentId]);
   const agentBin = nonEmpty(env[ENV.agentBin]);
-  const peer = Number.parseInt(nonEmpty(env[ENV.peerVersion]) ?? '', 10);
-  const peerVersion = Number.isSafeInteger(peer) && peer > 0 ? peer : undefined;
+  const raw = nonEmpty(env[ENV.peerVersion]) ?? '';
+  const peer = /^\d+$/.test(raw) ? Number(raw) : undefined;
+  const peerVersion = peer && Number.isSafeInteger(peer) ? peer : undefined;
   if (flags[AGORA_HOST_FLAG] !== true) return undefined;
   if (socket && token) return { source: 'env', socket, token, agentId, agentBin, peerVersion };
   return { source: 'flag', agentId, agentBin, peerVersion };
@@ -256,9 +259,9 @@ export function hostProtocolInfo() {
     /**
      * Agora protocol versions this build understands, read from
      * `AGORA_HOST_PROTOCOL`. Version 2 adds provider/model/effort to reports;
-     * they are sent only when Agora announces 2 or later.
+     * version 3 supports TUI answers on the originating report socket.
      */
-    agoraVersions: [1, AGORA_ROUTE_FIELDS_VERSION],
+    agoraVersions: [1, AGORA_ROUTE_FIELDS_VERSION, AGORA_ANSWER_VERSION],
     /**
      * Where each feature works. The TUI has all of them. In ACP the client
      * drives turns with `session/prompt`, so only host mode applies there; a

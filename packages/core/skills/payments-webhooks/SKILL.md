@@ -2,7 +2,7 @@
 name: payments-webhooks
 description: "Stripe and payment-provider integrations: Checkout, subscriptions, raw-body webhook signatures, idempotency keys and entitlements. Use when building checkout or billing, handling payment or subscription webhooks, granting access from payment state, reconciling with the provider, or upgrading a payment SDK or API version. Not for generic queue semantics (use queues-jobs) or sign-in flows (use authentication-sessions)."
 trigger: "Use when code creates charges, Checkout sessions or subscriptions, receives provider webhooks, or grants access based on payment state."
-version: 1.1.4
+version: 1.1.5
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Build or repair payment flows and webhook handlers whose entitlements follow verified provider state.
 - Start: Read the provider SDK version and pinned API version, the webhook route (including body parsing), the event ledger table, and where entitlements are granted.
 - Finish: signed sandbox events (valid, tampered, duplicate, out of order) produce the correct final state exactly once, and the redirect page grants nothing on its own.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

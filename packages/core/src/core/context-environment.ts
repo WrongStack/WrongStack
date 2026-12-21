@@ -239,7 +239,12 @@ export abstract class ContextEnvironment {
   }
 
   async waitForModelTransition(): Promise<void> {
-    await this._modelTransition;
+    // A second pick can join the queue while a continuation waits for the first.
+    let tail: Promise<void>;
+    do {
+      tail = this._modelTransition;
+      await tail;
+    } while (tail !== this._modelTransition);
   }
 
   /**

@@ -4,7 +4,7 @@ description: |
   Browser support facts for CSS, HTML and ARIA features (container queries, :has, popover, anchor positioning) before relying on them.
   Use this skill before asserting that a CSS, HTML or accessibility capability is available, unavailable, or the right tool — it carries dated, refreshable platform facts and refuses to let stale knowledge be stated as current.
   Triggers: user says "container query", "can I use", "browser support", "modern CSS", ":has", "subgrid", "view transition", "popover", "dialog", "anchor positioning", "scroll-driven animation", "baseline", "polyfill", "is it supported", "fallback needed".
-version: 1.1.7
+version: 1.1.8
 required-capabilities: [filesystem.read]
 required-tools: [skill, search, fetch]
 optional-capabilities: [web.research]
@@ -19,6 +19,7 @@ metadata:
 - Task: Choose compatible HTML, CSS and browser APIs.
 - Start: Name the exact feature and the browsers or Baseline target the project supports.
 - Finish: The answer gives the feature's support status with a dated source, plus the fallback when one is needed.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

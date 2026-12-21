@@ -4,7 +4,7 @@ description: |
   React components and hooks: state, effects, re-renders, data fetching, forms, Suspense, Server and Client Components, React 19 APIs.
   Use this skill when writing, reviewing, or debugging React components and hooks — state, effects, data fetching, forms, Server and Client Components — in whatever React setup the project uses.
   Triggers: user mentions "React", "component", "hook", "useState", "useEffect", "re-render", "Server Component", "use client", "Suspense", "useTransition", "useActionState", "Next.js", "JSX", "TSX".
-version: 2.2.1
+version: 2.2.2
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, browser.interact]
@@ -19,6 +19,7 @@ metadata:
 - Task: React component state, forms and hooks.
 - Start: Read the component, its parents and the React version and framework setup (Vite, Next.js, Remix or other).
 - Finish: The component behaves correctly in tests or the browser with no new effect loops, key warnings or hydration errors.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

@@ -1,7 +1,7 @@
 ---
 name: theme-factory
 description: "Themes and palettes: font pairings, OKLCH color ramps, light and dark modes, Tailwind v4 @theme tokens, contrast-checked accents. Use when choosing or generating a visual theme for a deck, document, web artifact, landing page or app, adding dark mode, or fixing a palette that fails contrast; output semantic tokens with measured ratios. Not for WrongStack's own brand (use brand-guidelines) or extending a project's established tokens (use design-system)."
-version: 1.2.3
+version: 1.2.4
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Choose or generate a cohesive theme (type pairing, palette, semantic tokens, light and dark) and bind it to an artifact.
 - Start: Name the medium (web, slides, doc), the mood and the lighting (dark-first or daylight); check whether the project already has tokens — if it does, theme inside them.
 - Finish: every semantic pair has a measured ratio that meets its threshold in each mode, fonts are licensed and loaded, and the rendered artifact references tokens only.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

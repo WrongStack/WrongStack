@@ -1,7 +1,7 @@
 ---
 name: motion-design
 description: "Web UI animation with Motion (motion/react), GSAP, CSS transitions, View Transitions and scroll effects: gestures, layout, exits. Use when adding or fixing hover and press feedback, modal or page transitions, layout animations, scroll reveals, animation jank or reduced-motion issues in a live web app. Not for exported videos (use motion-canvas-video) or rendered 3D scenes (use threejs-3d)."
-version: 1.3.2
+version: 1.3.3
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Animate live web UI state changes, gestures, layout and scroll with the project's animation stack.
 - Start: Read package.json for motion, framer-motion, gsap and tailwindcss versions, the motion tokens (durations, easings), and the component whose states change.
 - Finish: every animated state works interrupted, under reduced motion and after unmount; the performance trace shows no per-frame layout from the animation; checks below pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

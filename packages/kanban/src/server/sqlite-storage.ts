@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { loadRuntimeDatabaseSync } from '@wrongstack/persistence';
+import { loadRuntimeDatabaseSync, syncRecords } from '@wrongstack/persistence';
+import { kanbanRecordAdapter } from './record-adapter.js';
 
 import { STALE_WRITE_PREFIX, StaleWriteError } from '../manager/lifecycle-error.js';
 import {
@@ -82,6 +83,38 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
     if (this.closed) return;
     this.closed = true;
     this.db.close();
+  }
+
+  /** ADR-61e8d248: one record-level sync cycle inside the owner's write transaction. */
+  async syncRecords(
+    request: import('@wrongstack/persistence').RecordRequest,
+  ): Promise<import('@wrongstack/persistence').RecordResult> {
+    return this.exclusive(async () => {
+      this.db.exec('BEGIN IMMEDIATE');
+      try {
+        const result = syncRecords(
+          this.db,
+          this.projectRoot,
+          request,
+          kanbanRecordAdapter({
+            db: this.db,
+            writeBoardRow: (board) => {
+              this.writeBoardUnlocked(board);
+            },
+          }),
+        );
+        this.db.exec('COMMIT');
+        return result;
+      } catch (error) {
+        // Preserve the original error if ROLLBACK itself fails.
+        try {
+          this.db.exec('ROLLBACK');
+        } catch {
+          /* preserve original error */
+        }
+        throw error;
+      }
+    });
   }
 
   async listBoardIds(): Promise<string[]> {

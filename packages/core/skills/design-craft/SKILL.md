@@ -1,7 +1,7 @@
 ---
 name: design-craft
 description: "New screens, landing pages and redesigns that look generic or AI-made: visual direction, layout, type, color and a rendered build loop. Use for a new screen or page, a substantial restyle, typography or layout work, or UI that feels templated, and to write the design brief; small fixes keep the existing design without a new brief. Not for token or kit work (use design-system) or matching a supplied reference (use design-to-code)."
-version: 2.2.2
+version: 2.2.3
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: [design, skill]
 optional-capabilities: [web.research, browser.interact, verification.run]
@@ -17,6 +17,7 @@ paths: [".design/brief.md"]
 - Task: Build or restyle a concrete product interface.
 - Start: Read `.design/brief.md`, the token source (`design {action:"list"}` for a pinned kit, or the project's theme file) and the screens being changed; write the user's primary task in one line. For greenfield pages, run `design {action:"draw", job:"<verb>", material:"photo|product|words"}` to deal a job-native skeleton; for redesigns of existing screens, run `design {action:"snapshot"}` first so `design {action:"kept"}` can verify preserved routes, inputs, and handlers afterward.
 - Finish: the opening fold clears `design_reference {action:"inspect", stage:"hero"}` (`1280×800` + `375×800`), the full served surface passes `design_reference {action:"inspect"}` with 0 FAIL at 1440/768/390, `design {action:"verify"}` (and `design {action:"kept"}` on redesigns) passes, and each WARN is fixed or defended with `design-ignore: <id> -- <reason>` or in `.design/review.md`.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

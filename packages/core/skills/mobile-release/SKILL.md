@@ -2,7 +2,7 @@
 name: mobile-release
 description: "Mobile release: iOS/Android signing, build numbers, TestFlight, Play tracks, EAS Build/Submit, .ipa/.aab, privacy manifests, rollout. Use when preparing, debugging or verifying a signed mobile build, store upload, review rejection or rollout; report build, upload, review and live states separately. Not for app feature code (use the platform skill) or web deploys (use release-rollback)."
 trigger: "Use when a task involves signing, provisioning, keystores, versionCode/CFBundleVersion, TestFlight, Play Console tracks, eas build/submit or a store rejection."
-version: 1.1.2
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Prepare, verify and (when authorized) submit signed mobile releases.
 - Start: Read the release configuration (Xcode scheme and signing, Gradle signingConfigs, eas.json profiles), the current version and build numbers and the store state of the last release.
 - Finish: the signed artifact was inspected and exercised, and build, upload, review and live states are reported separately with version, build number and commit.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

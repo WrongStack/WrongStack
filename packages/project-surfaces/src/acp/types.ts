@@ -138,6 +138,13 @@ export interface AcpExternalClientsInventory {
   clients: AcpExternalClientItem[];
 }
 
+export interface AcpClientVisibility {
+  disabledModels: readonly string[];
+  disabledProviders?: readonly string[] | undefined;
+  busy?: boolean;
+  onChange: (disabledModels: string[]) => void;
+}
+
 export interface AcpPageProps {
   /** Transport to call `/api/desktop/acp-*` endpoints. */
   http: AcpHttpTransport;

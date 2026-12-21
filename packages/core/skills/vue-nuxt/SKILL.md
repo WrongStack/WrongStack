@@ -2,7 +2,7 @@
 name: vue-nuxt
 description: "Vue 3 and Nuxt 4: .vue SFCs, Composition API, composables, Pinia, useFetch/useAsyncData, Nitro server/api routes, routeRules and SSR. Use when building or fixing Vue components, composables, Nuxt pages, server routes, hydration issues or a Nuxt upgrade; distinguish client-only Vue from Nuxt server features. Not for generic TypeScript typing (use typescript-strict) or HTTP contract design (use api-design)."
 trigger: "Use when the change touches *.vue files, nuxt.config.*, composables, Pinia stores, server/api routes or Nuxt data fetching."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["*.vue", "nuxt.config.*"]
 - Task: Build or repair Vue components and composables, Nuxt pages, data fetching and Nitro server routes.
 - Start: Read package.json (Vue-only or Nuxt), nuxt.config.* or the Vite config, the affected page/component and its composables.
 - Finish: type checking and the production build pass, the route renders server-side without hydration warnings, and the checks below pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

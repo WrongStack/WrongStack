@@ -1,11 +1,12 @@
 # Testing (Compact)
 
-<!-- source-version: 2.2.5 -->
+<!-- source-version: 2.2.6 -->
 
 ## Selection card
 - Task: Write meaningful behavior and regression tests. / TR: Anlamlı davranış ve regresyon testleri yaz.
 - Start: Find the project's test runner, a neighbouring test and how CI runs the suite.
 - Finish: New or fixed tests fail without the change, pass with it, and run deterministically in the project's own runner.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

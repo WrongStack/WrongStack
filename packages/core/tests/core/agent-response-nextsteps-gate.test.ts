@@ -219,6 +219,28 @@ describe('provider request live-context tail', () => {
     expect(texts.join('\n')).toContain('[nextsteps_gate]');
   });
 
+  it('pairs successful tool output with the original constraints before a completion claim', async () => {
+    const goal = 'Count one copy per singer and edition. List conflicts separately.';
+    const output = 'exit 0; edition A: 3 singers, 4 copies, 1 conflict';
+    const { ctx, a } = makeInternals({
+      messages: [
+        { role: 'user', content: goal },
+        { role: 'assistant', content: [{ type: 'tool_use', id: 't1', name: 'exec', input: {} }] },
+        { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: output }] },
+      ],
+    });
+    recordUserIntentEvidence(ctx, goal);
+
+    const { request } = await createAgentResponseHandler(a).buildAndRunRequestPipeline({});
+    const tail = JSON.stringify(request.messages.at(-1)?.content);
+    expect(tail).toContain(output);
+    expect(tail).toContain(`Our objective here is: ${goal}`);
+    expect(tail).toMatch(/actual output against the user's constraints/i);
+    expect(tail).toMatch(/fix and recheck/i);
+    expect(tail).toMatch(/expected vs\. actual in the reply/i);
+    expect(tail).toMatch(/do not claim completion/i);
+  });
+
   it('does not inject the leader mission anchor into a subagent request', async () => {
     const history = [{ role: 'user', content: 'research the parser' }];
     const { ctx, a } = makeInternals({ messages: history });

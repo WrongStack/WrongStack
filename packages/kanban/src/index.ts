@@ -106,6 +106,8 @@ export {
 } from './server/client.js';
 export { kanbanProjectServerEndpoint } from './server/endpoint.js';
 export * from './server/kanban-store.js';
+export { SqliteKanbanStorage } from './server/sqlite-storage.js';
+export { normalizeBoard } from './board-normalize.js';
 export {
   type BridgeOptions,
   bridgeKanbanSupervisor,

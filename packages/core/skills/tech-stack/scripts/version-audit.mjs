@@ -1,72 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  aliases,
+  channels,
+  checkTarget,
+  loadMinimums,
+  minimumFor,
+  primary,
+} from './version-floors.mjs';
 import { buildReplacementPairs } from './version-prose.mjs';
-
-// Expected channels must not be inferred from successful lookups. Each pattern
-// selects one release in the version column, never a source URL or peer range.
-const primary = /^v?(\d+(?:\.\d+){1,2})(?=\s|$|[;,])/i;
-const channels = new Map([
-  [
-    'node.js',
-    [
-      ['nodeCurrent', /^(?:Node\.js\s+)?v?(\d+\.\d+\.\d+)/i],
-      ['nodeLts', /LTS\s+v?(\d+\.\d+\.\d+)/i],
-    ],
-  ],
-  [
-    'flutter',
-    [
-      ['flutter', primary],
-      ['dart', /bundled Dart(?: SDK)?\s+(\d+\.\d+\.\d+)/i],
-    ],
-  ],
-  [
-    '.net',
-    [
-      ['dotnetSdk', /SDK\s+(\d+\.\d+\.\d+)/i],
-      ['dotnetRuntime', /runtime\s+(\d+\.\d+\.\d+)/i],
-    ],
-  ],
-  [
-    'nginx',
-    [
-      ['nginxStable', /\bstable\s+(\d+\.\d+\.\d+)/i],
-      ['nginxMainline', /mainline\s+(\d+\.\d+\.\d+)/i],
-    ],
-  ],
-  ['systemd upstream', [['systemd', /^(\d+(?:\.\d+)?)(?=\s|$)/]]],
-]);
-for (const [label, key] of Object.entries({
-  bun: 'bun',
-  go: 'go',
-  rust: 'rust',
-  python: 'python',
-  'spring boot': 'springBoot',
-  php: 'php',
-  laravel: 'laravel',
-  swift: 'swift',
-  kotlin: 'kotlin',
-  gradle: 'gradle',
-  'docker engine': 'docker',
-  'docker compose': 'compose',
-  caddy: 'caddy',
-  traefik: 'traefik',
-  kubernetes: 'kubernetes',
-  terraform: 'terraform',
-  opentofu: 'opentofu',
-  pulumi: 'pulumi',
-  'redis server': 'redisServer',
-}))
-  channels.set(label, [[key, primary]]);
-
-const aliases = new Map([
-  ['manim community', 'manim'],
-  ['ai (vercel ai sdk)', 'ai'],
-  ['graphql.js', 'graphql'],
-  ['aws s3 sdk', '@aws-sdk/client-s3'],
-  ['next.js', 'next'],
-  ['react native', 'react-native'],
-]);
 
 function checkSnapshot(file, names, npmMap, report) {
   const location = path.basename(file);
@@ -157,7 +99,23 @@ function checkMarkdown(file, text, sources, report) {
       for (const match of line.matchAll(pattern)) {
         const from = match[0];
         const to = from.replace(pattern, replacement);
-        if (from !== to) report.drift(location, `${from} -> ${to}`);
+        if (from === to) continue;
+        report.drift(location, `${from} -> ${to}`);
+        // A specialist can be refreshed ahead of the shared table. A sync
+        // must never roll that update back. Compare exact release stamps
+        // matched by the writer, excluding preview tags and revision labels.
+        const stamp = /\d+\.\d+\.\d+(?=-bookworm|[^\d-]|$)/g;
+        const before = from.match(stamp) ?? [];
+        const after = to.match(stamp) ?? [];
+        if (before.length !== after.length) continue;
+        for (const [i, version] of before.entries()) {
+          if (version === after[i]) continue;
+          try {
+            checkTarget(from, version, after[i]);
+          } catch (error) {
+            report.unavailable(location, error.message);
+          }
+        }
       }
     }
   }
@@ -194,20 +152,37 @@ export function reportVersionDrift({
         report.drift(location, `${name}: ${from ?? 'missing or unrecognized'} -> ${to}`);
     },
   };
+  let floors;
+  try {
+    floors = loadMinimums();
+  } catch (error) {
+    report.unavailable('version minimums', error.message);
+  }
+  function verify(source, name, version) {
+    const minimum = floors && minimumFor(floors, name);
+    if (!minimum || !version) return;
+    try {
+      checkTarget(name, minimum, version);
+    } catch (error) {
+      report.unavailable(source + ':' + name, error.message);
+    }
+  }
   const packages = new Map();
   for (const [name, result] of Object.entries(npmMap)) {
+    verify('npm', name, result.version);
     if (!result.version) report.unavailable(`npm:${name}`, result.error);
     packages.set(name, { name, ...result });
   }
   for (const [name, version] of Object.entries(pypiMap)) {
+    verify('PyPI', name, version);
     if (!version) report.unavailable(`PyPI:${name}`);
     packages.set(name.toLowerCase(), { name, version });
   }
+  for (const [name, version] of Object.entries(eco)) verify('ecosystem', name, version);
   for (const group of channels.values()) {
     for (const [name] of group) if (!eco[name]) report.unavailable(`ecosystem:${name}`);
   }
-  // The Dockerfile examples are prose-only, with no row in the runtime table.
-  if (!eco.nodeBookwormSlim) report.unavailable('ecosystem:nodeBookwormSlim');
+
   checkSnapshot(registryCheckPath, snapshotPackages, npmMap, report);
   const registryCount = drift.length;
   const sources = { packages, eco, pairs: buildReplacementPairs(npmMap, pypiMap, eco) };

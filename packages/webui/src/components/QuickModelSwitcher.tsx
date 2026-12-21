@@ -2,11 +2,11 @@ import { AcpAgentNotice } from '@wrongstack/project-surfaces/ui/AcpAgentNotice';
 import { AgentRuntimeBadge } from '@wrongstack/project-surfaces/ui/AgentRuntimeBadge';
 import { ArrowRight, Cpu, Filter, Search, Star } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from '@/components/Toaster';
+import { useMissingModelLists } from '@/hooks/useMissingModelLists';
+import { useModelSwitch } from '@/hooks/useModelSwitch';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAppTranslation } from '@/i18n';
 import { peekClientAcpRuntimeSummary } from '@/lib/acp-runtime';
-import { applyModelSwitch } from '@/lib/apply-model-switch';
 import { registerOpenModal } from '@/lib/open-modal-registry';
 import {
   AUTO_EFFORT,
@@ -67,13 +67,7 @@ export function QuickModelSwitcher() {
   const [selected, setSelected] = useState(0);
   const [saved, setSaved] = useState<SavedProvider[]>([]);
   const [modelsByProvider, setModelsByProvider] = useState<Record<string, CatalogModel[]>>({});
-  const [switchingTarget, setSwitchingTarget] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const openRef = useRef(open);
-  useEffect(() => {
-    openRef.current = open;
-  }, [open]);
 
   const wsUrl = useConfigStore((s) => s.wsUrl);
   const fallbackProvider = useConfigStore((s) => s.provider);
@@ -108,7 +102,7 @@ export function QuickModelSwitcher() {
   // that object itself in a dep array makes the effect run on every
   // render, which would reset `query` to '' and clear the user's input
   // mid-keystroke (the "filter doesn't work" symptom).
-  const { listSavedProviders, listProviderModels, switchModel, updatePrefs } = useWebSocket();
+  const { listSavedProviders, listProviderModels, updatePrefs } = useWebSocket();
 
   // Ctrl/Cmd+M opens. Skip when the command palette is already open so
   // the two overlays don't fight for focus.
@@ -166,15 +160,7 @@ export function QuickModelSwitcher() {
     requestAnimationFrame(() => inputRef.current?.focus());
   }, [open, listSavedProviders]);
 
-  // Lazy-load models per saved provider once we know what's saved.
-  useEffect(() => {
-    if (!open) return;
-    for (const sp of saved) {
-      if (!modelsByProvider[sp.id]) {
-        listProviderModels(sp.id);
-      }
-    }
-  }, [open, saved, modelsByProvider, listProviderModels]);
+  useMissingModelLists(open, saved, modelsByProvider, listProviderModels);
 
   /** Derive unique provider IDs (sorted) from the saved list for the
    *  filter dropdown. */
@@ -219,292 +205,267 @@ export function QuickModelSwitcher() {
     if (selected >= candidates.length) setSelected(0);
   }, [candidates.length, selected]);
 
-  const commit = async (idx: number) => {
+  const { switching: switchingTarget, choose } = useModelSwitch(currentProvider, currentModel, () =>
+    setOpen(false),
+  );
+  const commit = (idx: number) => {
     const pick = candidates[idx];
-    if (!pick || switchingTarget) return;
-    if (pick.isCurrent) {
-      setOpen(false);
-      return;
-    }
-    const target = `${pick.provider} / ${pick.model}`;
-    setSwitchingTarget(target);
-    const result = await switchModel(pick.provider, pick.model);
-    if (result.success) {
-      applyModelSwitch({
-        provider: pick.provider,
-        model: pick.model,
-        reasoningEffortLevels: pick.reasoningEffortLevels,
-        effortSupported: pick.effortSupported,
-      });
-    }
-    // Suppress toast notifications if the dialog was closed while switching
-    if (openRef.current) {
-      if (result.success) {
-        toast.success(
-          t(
-            result.runActive
-              ? 'settings:toast.modelSwitchedRunActive'
-              : 'settings:toast.modelSwitchedNextRequest',
-            { from: `${currentProvider} / ${currentModel}`, to: target },
-          ),
-        );
-        setOpen(false);
-      } else {
-        toast.error(result.message);
-      }
-    }
-    setSwitchingTarget(null);
+    if (pick) void choose(pick);
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(v) => {
-        if (!v) {
-          setSwitchingTarget(null);
-          setOpen(false);
-        }
-      }}
-    >
-      <DialogContent
-        className="flex max-w-xl flex-col gap-0 p-0 overflow-hidden"
-        showCloseButton={false}
-        onOpenAutoFocus={(e) => {
-          e.preventDefault();
-          inputRef.current?.focus();
-        }}
-        aria-busy={switchingTarget !== null}
-      >
-        <DialogTitle className="sr-only">{t('activity:modelSwitcher.heading')}</DialogTitle>
-        <DialogDescription className="sr-only">
-          {t('activity:modelSwitcher.filterPlaceholder')}
-        </DialogDescription>
-        <div className="flex items-center gap-2 border-b px-3 py-2">
-          <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setSelected(0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                setSelected((i) => Math.min(candidates.length - 1, i + 1));
-              } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                setSelected((i) => Math.max(0, i - 1));
-              } else if (e.key === 'Enter') {
-                e.preventDefault();
-                void commit(selected);
-              }
-            }}
-            placeholder={t('activity:modelSwitcher.filterPlaceholder')}
-            aria-label={t('activity:modelSwitcher.filterPlaceholder')}
-            className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground min-w-0"
-          />
-
-          <button
-            type="button"
-            onClick={() => {
-              setFavoritesOnly((v) => !v);
-              setSelected(0);
-            }}
-            title={t('activity:modelSwitcher.favoritesOnly')}
-            aria-label={t('activity:modelSwitcher.favoritesOnly')}
-            aria-pressed={favoritesOnly}
-            className={cn(
-              'flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors border shrink-0',
-              favoritesOnly
-                ? 'bg-warning/15 border-warning/40 text-warning font-medium'
-                : 'bg-transparent border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted/50',
-            )}
-          >
-            <Star
-              className={cn(
-                'h-3.5 w-3.5',
-                favoritesOnly ? 'fill-warning text-warning' : 'text-muted-foreground',
-              )}
+    <>
+      {!open && switchingTarget && (
+        <div
+          role="status"
+          className="pointer-events-none fixed bottom-4 right-4 z-50 max-w-[90vw] break-words border border-border bg-card px-3 py-2 text-sm text-foreground shadow-sm"
+        >
+          {t('settings:toast.switchingToTarget', { target: switchingTarget })}
+        </div>
+      )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          className="flex max-w-xl flex-col gap-0 p-0 overflow-hidden"
+          showCloseButton={false}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            inputRef.current?.focus();
+          }}
+          aria-busy={switchingTarget !== null}
+        >
+          <DialogTitle className="sr-only">{t('activity:modelSwitcher.heading')}</DialogTitle>
+          <DialogDescription className="sr-only">
+            {t('activity:modelSwitcher.filterPlaceholder')}
+          </DialogDescription>
+          <div className="flex items-center gap-2 border-b px-3 py-2">
+            <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+            <input
+              ref={inputRef}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSelected(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setSelected((i) => Math.min(candidates.length - 1, i + 1));
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setSelected((i) => Math.max(0, i - 1));
+                } else if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void commit(selected);
+                }
+              }}
+              placeholder={t('activity:modelSwitcher.filterPlaceholder')}
+              aria-label={t('activity:modelSwitcher.filterPlaceholder')}
+              className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground min-w-0"
             />
-            <span className="hidden text-[11px] whitespace-nowrap sm:inline">
-              {t('activity:modelSwitcher.favoritesOnly')}
-            </span>
-          </button>
 
-          {providerList.length > 1 && (
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Filter className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              <select
-                value={providerFilter ?? ''}
-                onChange={(e) => {
-                  setProviderFilter(e.target.value || null);
-                  setSelected(0);
-                }}
-                aria-label={t('activity:modelSwitcher.providerFilter')}
-                className="bg-transparent text-xs text-muted-foreground outline-none cursor-pointer border-0 min-w-0 truncate"
+            <button
+              type="button"
+              onClick={() => {
+                setFavoritesOnly((v) => !v);
+                setSelected(0);
+              }}
+              title={t('activity:modelSwitcher.favoritesOnly')}
+              aria-label={t('activity:modelSwitcher.favoritesOnly')}
+              aria-pressed={favoritesOnly}
+              className={cn(
+                'flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors border shrink-0',
+                favoritesOnly
+                  ? 'bg-warning/15 border-warning/40 text-warning font-medium'
+                  : 'bg-transparent border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted/50',
+              )}
+            >
+              <Star
+                className={cn(
+                  'h-3.5 w-3.5',
+                  favoritesOnly ? 'fill-warning text-warning' : 'text-muted-foreground',
+                )}
+              />
+              <span className="hidden text-[11px] whitespace-nowrap sm:inline">
+                {t('activity:modelSwitcher.favoritesOnly')}
+              </span>
+            </button>
+
+            {providerList.length > 1 && (
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Filter className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                <select
+                  value={providerFilter ?? ''}
+                  onChange={(e) => {
+                    setProviderFilter(e.target.value || null);
+                    setSelected(0);
+                  }}
+                  aria-label={t('activity:modelSwitcher.providerFilter')}
+                  className="bg-transparent text-xs text-muted-foreground outline-none cursor-pointer border-0 min-w-0 truncate"
+                >
+                  <option value="">{t('activity:modelSwitcher.providerFilterAll')}</option>
+                  {providerList.map((pid) => (
+                    <option key={pid} value={pid}>
+                      {pid}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <span className="hidden text-[10px] text-muted-foreground font-mono shrink-0 sm:inline">
+              {switchingTarget
+                ? t('settings:toast.switchingToTarget', { target: switchingTarget })
+                : '↑↓ · Enter · Esc'}
+            </span>
+          </div>
+          <AcpAgentNotice
+            count={modelsByProvider.acp?.length ?? 0}
+            selected={providerFilter === 'acp'}
+            onShowAgents={() => {
+              setProviderFilter(providerFilter === 'acp' ? null : 'acp');
+              setQuery('');
+              setFavoritesOnly(false);
+              setSelected(0);
+            }}
+          />
+          {/* Per-session reasoning effort for the active model. Writes the
+            session-scoped reasoningEffort pref — the same trip the Settings →
+            Agent select makes (local set + prefs.update). */}
+          {currentProvider === 'acp' ? (
+            <SessionAcpRuntime agentId={currentModel ?? ''} />
+          ) : (
+            <div className="flex items-center gap-2 border-b px-3 py-1.5">
+              <label
+                htmlFor="quick-model-effort"
+                className="text-[11px] text-muted-foreground shrink-0"
               >
-                <option value="">{t('activity:modelSwitcher.providerFilterAll')}</option>
-                {providerList.map((pid) => (
-                  <option key={pid} value={pid}>
-                    {pid}
+                {t('settings:agent.reasoningEffortLabel')}
+              </label>
+              <select
+                id="quick-model-effort"
+                value={reasoningEffort}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  useLocalPrefs.getState().set({ reasoningEffort: value });
+                  updatePrefs({ reasoningEffort: value });
+                }}
+                className="bg-transparent text-xs outline-none cursor-pointer border-0"
+              >
+                {effortOptions.map((level) => (
+                  <option key={level} value={level}>
+                    {t(effortLabelKey(level))}
                   </option>
                 ))}
               </select>
+              {effortNotAdvertised(effortLevels, reasoningEffort) && (
+                <span
+                  className="text-[10px] text-warning truncate min-w-0"
+                  title={t('settings:agent.reasoningEffortUnsupported', {
+                    levels: (effortLevels ?? []).join(', '),
+                  })}
+                >
+                  {t('settings:agent.reasoningEffortUnsupported', {
+                    levels: (effortLevels ?? []).join(', '),
+                  })}
+                </span>
+              )}
+              {autoHint && (
+                <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
+                  {autoHint}
+                </span>
+              )}
             </div>
           )}
-          <span className="hidden text-[10px] text-muted-foreground font-mono shrink-0 sm:inline">
-            {switchingTarget
-              ? t('settings:toast.switchingToTarget', { target: switchingTarget })
-              : '↑↓ · Enter · Esc'}
-          </span>
-        </div>
-        <AcpAgentNotice
-          count={modelsByProvider.acp?.length ?? 0}
-          selected={providerFilter === 'acp'}
-          onShowAgents={() => {
-            setProviderFilter(providerFilter === 'acp' ? null : 'acp');
-            setQuery('');
-            setFavoritesOnly(false);
-            setSelected(0);
-          }}
-        />
-        {/* Per-session reasoning effort for the active model. Writes the
-            session-scoped reasoningEffort pref — the same trip the Settings →
-            Agent select makes (local set + prefs.update). */}
-        {currentProvider === 'acp' ? (
-          <SessionAcpRuntime agentId={currentModel ?? ''} />
-        ) : (
-          <div className="flex items-center gap-2 border-b px-3 py-1.5">
-            <label
-              htmlFor="quick-model-effort"
-              className="text-[11px] text-muted-foreground shrink-0"
-            >
-              {t('settings:agent.reasoningEffortLabel')}
-            </label>
-            <select
-              id="quick-model-effort"
-              value={reasoningEffort}
-              onChange={(e) => {
-                const value = e.target.value;
-                useLocalPrefs.getState().set({ reasoningEffort: value });
-                updatePrefs({ reasoningEffort: value });
-              }}
-              className="bg-transparent text-xs outline-none cursor-pointer border-0"
-            >
-              {effortOptions.map((level) => (
-                <option key={level} value={level}>
-                  {t(effortLabelKey(level))}
-                </option>
-              ))}
-            </select>
-            {effortNotAdvertised(effortLevels, reasoningEffort) && (
-              <span
-                className="text-[10px] text-warning truncate min-w-0"
-                title={t('settings:agent.reasoningEffortUnsupported', {
-                  levels: (effortLevels ?? []).join(', '),
-                })}
-              >
-                {t('settings:agent.reasoningEffortUnsupported', {
-                  levels: (effortLevels ?? []).join(', '),
-                })}
-              </span>
-            )}
-            {autoHint && (
-              <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">{autoHint}</span>
+          <div className="min-h-0 max-h-[50dvh] overflow-y-auto overscroll-contain py-1">
+            {candidates.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+                {saved.length === 0
+                  ? t('activity:modelSwitcher.noSavedProviders')
+                  : Object.keys(modelsByProvider).length === 0
+                    ? t('activity:model.loading')
+                    : favoritesOnly
+                      ? favoriteModels?.length === 0
+                        ? t('activity:modelSwitcher.noFavoritesConfigured')
+                        : t('activity:modelSwitcher.noFavoritesMatch')
+                      : t('activity:modelSwitcher.noMatch')}
+              </div>
+            ) : (
+              candidates.map((c, idx) => (
+                <button
+                  type="button"
+                  data-model-candidate="true"
+                  key={`${c.provider}:${c.model}`}
+                  onClick={() => void commit(idx)}
+                  disabled={switchingTarget !== null}
+                  onMouseEnter={() => setSelected(idx)}
+                  className={cn(
+                    'w-full flex items-center gap-3 px-3 py-2 text-left text-sm transition-colors',
+                    idx === selected ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/40',
+                    c.isCurrent && 'font-medium',
+                  )}
+                >
+                  <Cpu
+                    className={cn(
+                      'h-4 w-4 shrink-0',
+                      c.isCurrent ? 'text-primary' : 'text-muted-foreground',
+                    )}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 break-words">
+                      <AgentRuntimeBadge
+                        provider={c.provider}
+                        model={c.model}
+                        executionRole="agent"
+                        showName={false}
+                      />
+                      <span className="text-muted-foreground">{c.provider}</span>
+                      <span className="text-muted-foreground/65">·</span>
+                      <span>{c.modelName}</span>
+                      {c.isFavorite && (
+                        <span title={t('activity:modelSwitcher.favoriteModel')}>
+                          <Star className="h-3 w-3 fill-warning text-warning shrink-0" />
+                        </span>
+                      )}
+                    </div>
+                    {(c.contextWindow || c.reasoningEffortLevels) && (
+                      <div className="text-[10px] text-muted-foreground font-mono break-words">
+                        {c.model}
+                        {c.contextWindow ? ` · ctx ${c.contextWindow.toLocaleString()}` : ''}
+                        {c.reasoningEffortLevels
+                          ? ` · effort ${c.reasoningEffortLevels.join('/')}`
+                          : ''}
+                      </div>
+                    )}
+                    {c.provider === 'acp' &&
+                      (() => {
+                        const summary = peekClientAcpRuntimeSummary(c.model) ?? c.description;
+                        if (!summary) return null;
+                        const needsLogin = summary.startsWith('Needs login');
+                        return (
+                          <div
+                            className={
+                              needsLogin
+                                ? 'text-[10px] text-warning font-mono truncate'
+                                : 'text-[10px] text-muted-foreground font-mono truncate'
+                            }
+                          >
+                            {summary}
+                          </div>
+                        );
+                      })()}
+                  </div>
+                  {c.isCurrent ? (
+                    <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-foreground font-semibold">
+                      {t('activity:modelSwitcher.active')}
+                    </span>
+                  ) : (
+                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100" />
+                  )}
+                </button>
+              ))
             )}
           </div>
-        )}
-        <div className="min-h-0 max-h-[50dvh] overflow-y-auto overscroll-contain py-1">
-          {candidates.length === 0 ? (
-            <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-              {saved.length === 0
-                ? t('activity:modelSwitcher.noSavedProviders')
-                : Object.keys(modelsByProvider).length === 0
-                  ? t('activity:model.loading')
-                  : favoritesOnly
-                    ? favoriteModels?.length === 0
-                      ? t('activity:modelSwitcher.noFavoritesConfigured')
-                      : t('activity:modelSwitcher.noFavoritesMatch')
-                    : t('activity:modelSwitcher.noMatch')}
-            </div>
-          ) : (
-            candidates.map((c, idx) => (
-              <button
-                type="button"
-                data-model-candidate="true"
-                key={`${c.provider}:${c.model}`}
-                onClick={() => void commit(idx)}
-                disabled={switchingTarget !== null}
-                onMouseEnter={() => setSelected(idx)}
-                className={cn(
-                  'w-full flex items-center gap-3 px-3 py-2 text-left text-sm transition-colors',
-                  idx === selected ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/40',
-                  c.isCurrent && 'font-medium',
-                )}
-              >
-                <Cpu
-                  className={cn(
-                    'h-4 w-4 shrink-0',
-                    c.isCurrent ? 'text-primary' : 'text-muted-foreground',
-                  )}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5 break-words">
-                    <AgentRuntimeBadge
-                      provider={c.provider}
-                      model={c.model}
-                      executionRole="agent"
-                      showName={false}
-                    />
-                    <span className="text-muted-foreground">{c.provider}</span>
-                    <span className="text-muted-foreground/65">·</span>
-                    <span>{c.modelName}</span>
-                    {c.isFavorite && (
-                      <span title={t('activity:modelSwitcher.favoriteModel')}>
-                        <Star className="h-3 w-3 fill-warning text-warning shrink-0" />
-                      </span>
-                    )}
-                  </div>
-                  {(c.contextWindow || c.reasoningEffortLevels) && (
-                    <div className="text-[10px] text-muted-foreground font-mono break-words">
-                      {c.model}
-                      {c.contextWindow ? ` · ctx ${c.contextWindow.toLocaleString()}` : ''}
-                      {c.reasoningEffortLevels
-                        ? ` · effort ${c.reasoningEffortLevels.join('/')}`
-                        : ''}
-                    </div>
-                  )}
-                  {c.provider === 'acp' &&
-                    (() => {
-                      const summary = peekClientAcpRuntimeSummary(c.model) ?? c.description;
-                      if (!summary) return null;
-                      const needsLogin = summary.startsWith('Needs login');
-                      return (
-                        <div
-                          className={
-                            needsLogin
-                              ? 'text-[10px] text-warning font-mono truncate'
-                              : 'text-[10px] text-muted-foreground font-mono truncate'
-                          }
-                        >
-                          {summary}
-                        </div>
-                      );
-                    })()}
-                </div>
-                {c.isCurrent ? (
-                  <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-foreground font-semibold">
-                    {t('activity:modelSwitcher.active')}
-                  </span>
-                ) : (
-                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100" />
-                )}
-              </button>
-            ))
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

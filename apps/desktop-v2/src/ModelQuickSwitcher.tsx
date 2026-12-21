@@ -3,11 +3,10 @@ import { Check, ChevronDown, KeyRound, LoaderCircle, Search, TimerOff } from 'lu
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { displayLocale } from './display-dates';
-import type { EngineCommand } from './engine-operations';
 import { type EngineState, emptyEngineState } from './engine-state';
 import { entries } from './engine-values';
 import { compactCount, type PickerModel, pickerModel } from './model-picker-details';
-import { RECENT_MODELS_KEY, readRecentModels, withRecentModel } from './model-recents';
+import { RECENT_MODELS_KEY, readRecentModels } from './model-recents';
 import { type SwitcherRow, type SwitcherStatus, switcherRows } from './model-switcher-model';
 import { selectableCatalogModels } from './model-visibility';
 import { ProviderMark } from './ProviderMark';
@@ -19,12 +18,10 @@ import './model-switcher.css';
 
 interface Props {
   session: EngineState;
-  sessionCommand: EngineCommand;
-  onClose: () => void;
+  onSessionPick: (provider: string, model: string) => void;
   /** The full picker: search, comparison, favourites and every provider's catalog. */
   onAllModels: () => void;
   onSettings: () => void;
-  onBusy: (busy: boolean) => void;
 }
 
 /**
@@ -41,14 +38,7 @@ export function ModelQuickSwitcher(props: Props) {
 
 /** A provider's monogram hue, the same for the same name everywhere. */
 
-function LiveSwitcher({
-  session,
-  sessionCommand,
-  onClose,
-  onAllModels,
-  onSettings,
-  onBusy,
-}: Props) {
+function LiveSwitcher({ session, onSessionPick: choose, onAllModels, onSettings }: Props) {
   const { t } = useDesktopText();
   const [error, setError] = useState('');
   const report = useCallback(
@@ -59,8 +49,7 @@ function LiveSwitcher({
   const [rows, setRows] = useState<SwitcherRow[] | null>(null),
     [policy, setPolicy] = useState<Record<string, unknown>>(emptyModelPolicy),
     [expanded, setExpanded] = useState(''),
-    [models, setModels] = useState<Record<string, PickerModel[] | 'loading'>>({}),
-    [switching, setSwitching] = useState('');
+    [models, setModels] = useState<Record<string, PickerModel[] | 'loading'>>({});
   const list = useRef<HTMLDivElement>(null);
   const mounted = useRef(true);
   useEffect(
@@ -156,34 +145,6 @@ function LiveSwitcher({
       report(cause);
     }
   };
-  const choose = async (provider: string, model: string) => {
-    if (switching) return;
-    setSwitching(`${provider}/${model}`);
-    onBusy(true);
-    setError('');
-    try {
-      // The profile may have hidden the model since the rows were read.
-      const current = await readProfileModelPolicy(profile.command);
-      if (!selectableCatalogModels([{ id: model }], provider, current).length)
-        throw Error(t('modelPicker.disabled'));
-      if (provider !== session.provider || model !== session.model)
-        await sessionCommand('model.switch', { provider, model }, ['model.switch_result']);
-      try {
-        localStorage.setItem(
-          RECENT_MODELS_KEY,
-          JSON.stringify(withRecentModel(recents(), { provider, model })),
-        );
-      } catch {
-        // Recents are a convenience; a full or blocked store leaves them unsaved.
-      }
-      if (mounted.current) onClose();
-    } catch (cause) {
-      if (mounted.current) report(cause);
-    } finally {
-      onBusy(false);
-      if (mounted.current) setSwitching('');
-    }
-  };
   const pick = (row: SwitcherRow) => {
     if (row.status.kind === 'needs-key') return onSettings();
     if (row.model) return void choose(row.provider, row.model);
@@ -240,7 +201,6 @@ function LiveSwitcher({
                       data-ds="true"
                       className="model-switcher-pick"
                       aria-current={row.current ? 'true' : undefined}
-                      disabled={switching !== ''}
                       onClick={() => pick(row)}
                     >
                       <ProviderMark
@@ -256,9 +216,6 @@ function LiveSwitcher({
                       <StatusNote status={row.status} />
                       {row.current && (
                         <Check size={15} className="model-switcher-check" aria-hidden="true" />
-                      )}
-                      {switching.startsWith(`${row.provider}/`) && (
-                        <LoaderCircle size={14} className="spin" aria-hidden="true" />
                       )}
                     </button>
                     {!row.agent && (
@@ -292,7 +249,6 @@ function LiveSwitcher({
                               key={model.id}
                               className="model-switcher-model"
                               aria-current={chosen ? 'true' : undefined}
-                              disabled={switching !== ''}
                               onClick={() => void choose(row.provider, model.id)}
                             >
                               <span className="model-switcher-model-name">{model.name}</span>

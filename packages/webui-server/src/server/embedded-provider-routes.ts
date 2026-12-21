@@ -57,12 +57,13 @@ export function createEmbeddedProviderRoutes(
     },
     // The switch applies to the TAB that asked. Dropping the third argument
     // sent every tab's model change to the leader.
-    applyModelSwitch: (providerId, modelId, sessionId) =>
+    applyModelSwitch: (providerId, modelId, sessionId, onTransitionStart) =>
       applyEmbeddedModelSwitch(
         deps.agentConfigCtx,
         providerId,
         modelId,
         sessionContextOf(sessionId),
+        onTransitionStart,
       ),
     // Report the switch against the TAB that asked, so a "switched from X"
     // toast in tab 2 never quotes tab 3's model.

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import { projectDataDir } from '@wrongstack/persistence';
 import { loadDatabaseSync } from '../utils/sqlite-database.js';
 import { resolveWstackPaths } from '../utils/wstack-paths.js';
 import {
@@ -20,7 +21,7 @@ export class ArchitectureDecisionStore {
   constructor(readonly projectRoot: string) {
     this.projectId = resolveWstackPaths({ projectRoot }).projectHash;
     this.file = path.join(
-      resolveWstackPaths({ projectRoot }).projectDir,
+      projectDataDir(resolveWstackPaths({ projectRoot }).projectDir),
       'decisions',
       'decisions.sqlite',
     );

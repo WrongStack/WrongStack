@@ -4,6 +4,7 @@ import { validateAttachmentPayload, validateAttachments } from './composer-attac
 import { englishText } from './desktop-text';
 import type { EngineCommand, EngineSend } from './engine-operations';
 import { type EngineState, entries } from './engine-state';
+import { pendingSessionSwitch } from './session-model-switch';
 
 export type SubmitMode = 'btw' | 'queue' | 'steer';
 export const effortNames: Record<ReasoningEffort, string> = {
@@ -75,6 +76,8 @@ export async function dispatchComposer(
   images: WSUserMessageImage[] = [],
   freshContext = false,
 ): Promise<string> {
+  const pending = pendingSessionSwitch(ports.command);
+  if (pending) await pending;
   const content = text.trim();
   const state = ports.current();
   if (state.hydrating) throw Error(englishText('composerMessage', 'hydrating'));

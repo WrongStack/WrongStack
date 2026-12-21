@@ -39,7 +39,7 @@ import type {
   UpdateSageInput,
 } from './types.js';
 
-export const SAGE_PROJECT_SERVER_PROTOCOL_VERSION = 1;
+export const SAGE_PROJECT_SERVER_PROTOCOL_VERSION = 2;
 
 /**
  * What the daemon tells a connecting client about itself. Deliberately
@@ -114,6 +114,10 @@ export interface SageServerOperations {
   getHqSyncVersion: { args: Record<string, never>; result: string };
   listHqSync: { args: { after: string }; result: HqSageRecord[] };
   applyHqSync: { args: { records: HqSageRecord[] }; result: void };
+  syncRecords: {
+    args: { request: import('@wrongstack/persistence').RecordRequest };
+    result: import('@wrongstack/persistence').RecordResult;
+  };
   ping: { args: Record<string, never>; result: SageProjectServerStatus };
   readAll: { args: Record<string, never>; result: string };
   read: { args: { scope: MemoryScope }; result: string };
@@ -329,6 +333,7 @@ export const SAGE_DISPATCH_FIELD_SPECS = {
   getHqSyncVersion: [],
   listHqSync: [['after', 'string']],
   applyHqSync: [['records', 'any']],
+  syncRecords: [['request', 'any']],
   ping: [],
   readAll: [],
   read: [['scope', 'string']],

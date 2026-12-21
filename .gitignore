@@ -77,12 +77,10 @@ security-report/*
 !/.wrongstack/
 /.wrongstack/*
 !/.wrongstack/project.json
-# The Atlas is a deterministic projection of the codebase index, meant to be
-# reviewed in a pull request and read on a fresh clone. Re-including the
-# directory is not enough on its own: git will not descend into a directory
-# excluded by a parent pattern, so the contents need their own rule.
-!/.wrongstack/atlas/
-!/.wrongstack/atlas/**
+# Generated projections, databases and migration snapshots are private.
+/.wrongstack/atlas/
+/.wrongstack/state/
+/.wrongstack/state-preview-*/
 # Labeled cases for `wstack skill-suggest --eval`. Hand-curated against THIS
 # roster and meant to be reviewed in a pull request: a threshold chosen from an
 # unversioned eval set is a number nobody can reproduce.

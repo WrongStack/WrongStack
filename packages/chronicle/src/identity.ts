@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { projectDataDir } from '@wrongstack/persistence';
 
 export interface ChronicleRuntimeIdentityInput {
   globalRoot: string;
@@ -37,7 +38,7 @@ export function resolveChronicleRuntimeLocation(
     installationId: stableId('installation', path.resolve(input.globalRoot)),
     machineId: stableId('machine', `${os.hostname()}\0${os.platform()}\0${os.arch()}`),
     projectId: input.projectId,
-    chronicleDirectory: path.join(input.projectDir, 'chronicle'),
+    chronicleDirectory: path.join(projectDataDir(input.projectDir), 'chronicle'),
     day,
   };
 }

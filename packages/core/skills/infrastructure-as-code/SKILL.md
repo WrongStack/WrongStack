@@ -2,7 +2,7 @@
 name: infrastructure-as-code
 description: "Terraform, OpenTofu, Pulumi and CDK: plans, remote state, backends, provider locks, moved/import blocks, drift and modules. Use when writing or reviewing IaC, reading a plan for destroys or replacements, refactoring without recreation, importing existing resources, fixing drift, upgrading providers or clearing a stuck state lock. Not for choosing services (use cloud-architecture) or cluster runtime work (use kubernetes-operations)."
 trigger: "Use when a request touches .tf or .tfvars files, Pulumi stacks or CDK apps, a terraform plan or apply, state, drift or a provider upgrade."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["*.tf", "*.tfvars", "Pulumi.yaml", "Pulumi.*.yaml"]
 - Task: Change, refactor or reconcile infrastructure through reviewable IaC plans.
 - Start: Identify the engine, backend, workspace or stack, target account and region, and the committed provider lock file; read the module being changed.
 - Finish: fmt, validate and lint pass, a saved plan shows only the intended actions, and any authorized apply is followed by a clean no-change plan.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

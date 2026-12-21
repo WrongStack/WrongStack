@@ -40,6 +40,32 @@ A host run reports its own state to `AGORA_AGENT_SOCKET` with one `agora/report_
   - `context` adds the fixed line "You have N unread Agora mesh messages; read them with the inbox tool before you go on." to the running turn.
   - `block` on `turn_end` queues the same line as a notice. The auto-wake controller turns that notice into the next turn, within its budget.
 
+### Answering TUI prompts (host protocol 3)
+
+Check for `3` in `wstack --version --json` → `hostProtocol.agoraVersions` (not the independent `version: 1` field). Launch the TUI with `--from-agora`, `AGORA_HOST_PROTOCOL=3` and the normal private report socket and token. V1/V2, one-shot/REPL and the Windows command fallback have no answer channel. Host mode still skips startup menus.
+
+**Node contract:** validate the report token and the person's signed decision on the node. Never forward a mesh message as an answer. Render all strings as untrusted text, including control characters. Prompt content may contain commands, source and paths; do not log it or the token. If `params.request` is absent (including sensitive or unrepresentable payloads), use the terminal fallback.
+
+On an `approval_request` or `input_request` with `params.request`, ACK the report within 2 seconds as usual, **keeping that same socket open**. Use newline-delimited JSON-RPC 2.0 requests, not MCP notifications. Ordinary reports and resolutions still use fresh connections. Example traffic on the prompt connection after the report, in order (node, node, WrongStack):
+
+```jsonl
+{"jsonrpc":"2.0","id":1,"result":{"accepted":true}}
+{"jsonrpc":"2.0","id":7,"method":"agora/answer","params":{"id":"req-example","decision":"allow","scope":"once"}}
+{"jsonrpc":"2.0","id":7,"result":{"status":"accepted"}}
+```
+
+The RPC `id` is independent of `params.id`, which must equal the current `request.id`. Use `result.status`: `accepted` means applied, `refused` includes `result.reason` and permits correction, `stale` means no longer current. First answer wins. The TUI never waits for a network reply. Close the socket after resolution; WrongStack gives crossed answers up to 2 seconds to receive `stale`. Disconnection leaves the terminal usable. A hidden prompt invalidates its ID; if shown again it gets a new one. `approval_resolved` and `input_resolved` carry `params.id`, `params.by` (`terminal`, `agora`, or `system` for abort, timeout or withdrawal), and `params.decision` (`allow`, `deny`, `choose`, `answer`, or `cancelled`). No answer text is echoed.
+
+- **Approval:** `kind: "approval"`, `title`, `tool`, `input`, optional `diff` for a patch, `scopes`, `allow_note`, `expires_ms` (remaining milliseconds to the existing 120-second fallback), optional `context`, `risk`, `source` and `write_targets`. Send `decision: "allow"` with an advertised scope (default `once`), or `decision: "deny"` with optional `note` (4 KiB, passed to the model as part of the denied tool result). Deny has the same retry prevention as terminal `no`. `session` remembers an eligible exact tool, input, working directory and project in memory only, after normal permission checks. Policy exceptions and destructive calls are not session grants. No remote `always`: local prompt-driven always rules expire after 24 hours in `~/.wrongstack/projects/<slug>/trust.json`.
+- **Clarify:** one request per form. Single `kind: "choice"` or `"question"` has `question`, `allow_free_text`, `required`, optional `options: [{id,label,description?}]`, `multiple`, and recommendations. Send `decision: "choose"` with `option` (or `options` for multiple IDs), or `decision: "answer"` with `text` (16 KiB) when permitted. `expires_ms: 0` adds no host deadline; existing cancellation and unattended policy still apply.
+- **Several questions:** `kind: "question"` with `questions` in tab order; each has its own `id`, `tab` label and single-question fields. Submit once, atomically, keyed by question ID. Optional rows may be omitted. Example `params`:
+
+```json
+{"id":"req-example","decision":"answer","answers":[{"id":"db","decision":"choose","option":"pg"},{"id":"version","decision":"answer","text":"16"}]}
+```
+
+Limits are UTF-8 bytes: `input` JSON ≤16 KiB, `diff` ≤64 KiB, single-line `context` ≤300 B. Oversize input uses `{preview: "…"}` and `truncated: true`; do not offer allow when `scopes` is empty. Prompt report lines ≤128 KiB, ACKs and ordinary reports ≤4 KiB, answer lines ≤64 KiB (including newline); up to 31 answer attempts per connection. Malformed frames close only the mirror.
+
 ### Wake channel
 
 In host mode the run never reads the inbox by itself:

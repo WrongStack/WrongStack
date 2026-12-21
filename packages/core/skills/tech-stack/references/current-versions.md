@@ -1,6 +1,8 @@
 # Current stable technology targets
 
-Checked live on 2026-12-17. These values are a dated snapshot: query the
+Checked live on 2026-12-17. Three.js (r188), its types, Fiber and Drei were
+rechecked on 2026-12-21. The published types still target r187; verify new
+APIs against the runtime. These values are a dated snapshot: query the
 same authoritative endpoints before each new install or upgrade.
 The [latest npm verification record](stable-registry-check.json) records 21
 web, mobile, video and backend package lookups, including timestamps, stable
@@ -13,7 +15,7 @@ latest stable; record compatibility blockers instead of silently downgrading.
 | react | 19.3.1 | [npm](https://registry.npmjs.org/react/latest) |
 | react-dom | 19.3.1 | [npm](https://registry.npmjs.org/react-dom/latest) |
 | typescript | 7.1.2 | [npm](https://registry.npmjs.org/typescript/latest) |
-| three | 0.187.0 | [npm](https://registry.npmjs.org/three/latest) |
+| three | 0.188.0 | [npm](https://registry.npmjs.org/three/latest) |
 | @types/three | 0.187.0 | [npm](https://registry.npmjs.org/@types/three/latest) |
 | @react-three/fiber | 9.8.2 | [npm](https://registry.npmjs.org/@react-three/fiber/latest) |
 | @react-three/drei | 10.7.9 | [npm](https://registry.npmjs.org/@react-three/drei/latest) |
@@ -124,6 +126,31 @@ Checked 2026-12-17. Runtime/server versions and SDK/client versions are distinct
 | Redis server | 8.12.2 | [official source](https://github.com/redis/redis/releases) |
 | GraphQL.js | 17.1.0 | [official source](https://registry.npmjs.org/graphql/latest) |
 | AWS S3 SDK | 3.1193.0 | [official source](https://registry.npmjs.org/@aws-sdk/client-s3/latest) |
+
+## Minimums from specialist skills and additional registry checks
+
+These are minimums, not claims of current availability. Check each release channel independently.
+
+| Technology | Version | Source |
+|---|---|---|
+| @angular/compiler-cli | 22.3.4 | [npm](https://registry.npmjs.org/@angular/compiler-cli/latest) |
+| @tailwindcss/browser | 4.3.5 | [npm](https://registry.npmjs.org/@tailwindcss/browser/latest) |
+| web-features | 3.51.0 | [npm](https://registry.npmjs.org/web-features/latest) |
+| p5 | 2.4.0 | [npm](https://registry.npmjs.org/p5/latest) |
+| lucide-react | 1.94.0 | [npm](https://registry.npmjs.org/lucide-react/latest) |
+| puppeteer | 26.3.0 | [npm](https://registry.npmjs.org/puppeteer/latest) |
+| sharp | 0.35.6 | [npm](https://registry.npmjs.org/sharp/latest) |
+| @motion-canvas/player | 3.17.2 | [npm](https://registry.npmjs.org/@motion-canvas/player/latest) |
+| @sinclair/typebox | 0.34.52 | [npm](https://registry.npmjs.org/@sinclair/typebox/latest) |
+| valibot | 1.6.0 | [npm](https://registry.npmjs.org/valibot/latest) |
+| Pillow | 13.0.0 | [PyPI](https://pypi.org/pypi/Pillow/json) |
+| python-docx | 1.2.0 | [PyPI](https://pypi.org/pypi/python-docx/json) |
+| openpyxl | 3.1.5 | [PyPI](https://pypi.org/pypi/openpyxl/json) |
+| python-pptx | 1.0.2 | [PyPI](https://pypi.org/pypi/python-pptx/json) |
+| Node Bookworm Slim | 26.15.1 | [Docker Hub](https://hub.docker.com/_/node/tags) |
+| Pulumi | 3.281.0 | [CLI](https://github.com/pulumi/pulumi/releases) |
+| WCAG | 2.2 | [W3C](https://www.w3.org/TR/WCAG22/) |
+| ARIA | 1.2 | [W3C](https://www.w3.org/TR/wai-aria-1.2/) |
 
 ## Compatibility blockers found in this expansion
 

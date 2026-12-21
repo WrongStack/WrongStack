@@ -1,11 +1,12 @@
 # Modern React (Compact)
 
-<!-- source-version: 2.2.1 -->
+<!-- source-version: 2.2.2 -->
 
 ## Selection card
 - Task: React component state, forms and hooks. / TR: React bileşen durumu, form ve hook.
 - Start: Read the component, its parents and the React version and framework setup (Vite, Next.js, Remix or other).
 - Finish: The component behaves correctly in tests or the browser with no new effect loops, key warnings or hydration errors.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

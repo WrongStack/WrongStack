@@ -2,7 +2,7 @@
 name: compose-operations
 description: "Docker Compose stacks: compose.yaml, overrides, profiles, depends_on healthchecks, networks, named volumes, .env and published ports. Use when wiring or updating multi-service stacks, fixing unhealthy dependencies, exposed ports, lost volumes or env interpolation, or running Compose on a single production host. Not for Dockerfile and image builds (use docker-deploy) or one crashing container (use container-debugging)."
 trigger: "Use when a request touches compose.yaml or docker-compose*.yml, docker compose up/down, service healthchecks, Compose volumes, networks or .env files."
-version: 1.1.2
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["docker-compose*.{yml,yaml}", "compose.{yml,yaml}", "compose.*.{yml,yaml
 - Task: Operate and evolve multi-service Docker Compose stacks.
 - Start: Run `docker compose config` with the exact `-f`, `--profile` and project name the operator uses, and `docker compose ps -a` for current state.
 - Finish: `docker compose up -d --wait` reports every service healthy, the app answers through its real port, and named volumes still hold their data.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

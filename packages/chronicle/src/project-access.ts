@@ -2,6 +2,7 @@ import * as fsPromises from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { resolveWstackPaths } from '@wrongstack/core/utils';
+import { projectDataDir } from '@wrongstack/persistence';
 import { type ChronicleRuntimeLocation, resolveChronicleRuntimeLocation } from './identity.js';
 import { ChronicleJournal, type ChronicleJournalStats } from './journal.js';
 import { importLegacyChronicleJournal } from './legacy-journal-import.js';
@@ -184,7 +185,7 @@ export function createChronicleEventJournal(
   assertInlineWasRequested('createChronicleEventJournal');
   if (useSqliteStore()) {
     const journal = new ChronicleSqliteEventSink(
-      path.join(resolved.projectDir, 'chronicle'),
+      identity.chronicleDirectory,
       journalLimits(options),
     );
     return {
@@ -464,7 +465,7 @@ class InlineChronicleProjectAccess implements ChronicleProjectAccess {
   }
 
   private get chronicleDirectory(): string {
-    return path.join(this.options.projectDir, 'chronicle');
+    return path.join(projectDataDir(this.options.projectDir), 'chronicle');
   }
 
   /**

@@ -54,6 +54,49 @@ function harness(
 }
 
 describe('model switch lifecycle', () => {
+  it('starts independent tabs immediately and shares duplicate work without losing request ids', async () => {
+    const a = harness().context;
+    const b = harness().context;
+    const slow = Promise.withResolvers<void>();
+    const applyModelSwitch = vi.fn(async (_provider: string, _model: string, session?: string) => {
+      if (session === 'a') await slow.promise;
+    });
+    const send = vi.fn();
+    const ops = createModelOperations({
+      context: a,
+      getConfig: () => undefined,
+      getLiveProviderId: () => a.provider.id,
+      getSessionContext: (id) => (id === 'a' ? a : b),
+      buildProvider: () => a.provider,
+      applyModelSwitch,
+      send,
+    });
+    const pick = (sessionId: string, requestId: string) =>
+      ops.switchModel({} as WebSocket, {
+        sessionId,
+        requestId,
+        provider: 'acp',
+        model: 'copilot',
+      });
+    const first = pick('a', 'one');
+    const duplicate = pick('a', 'two');
+    const independent = pick('b', 'three');
+    try {
+      // Both transition barriers must exist before a continuation can start.
+      expect(applyModelSwitch.mock.calls.map((call) => call[2])).toEqual(['a', 'b']);
+      await independent;
+      expect(send.mock.calls.map((call) => call[1].payload.requestId)).toEqual(['three']);
+    } finally {
+      slow.resolve();
+      await Promise.all([first, duplicate, independent]);
+    }
+    expect(send.mock.calls.map((call) => call[1].payload.requestId)).toEqual([
+      'three',
+      'one',
+      'two',
+    ]);
+  });
+
   it('echoes refinement request ids on validation and missing-session failures', async () => {
     const h = harness({ liveSessionId: 'session-live' });
     await h.refineModel({ sessionId: 'session-live', requestId: 'refine-empty', text: '' });

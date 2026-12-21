@@ -1,7 +1,7 @@
 ---
 name: pdf
 description: "PDF generation and processing: HTML-to-PDF via Playwright/Chromium, Typst, pdf-lib merge and forms, embedded fonts, PDF/A, inspection. Use when rendering invoices, reports or printable pages to PDF, fixing page breaks, headers, footers or missing glyphs, merging, splitting, stamping or filling PDFs, or producing archival PDF/A. Not for editable Word output (use docx) or slide decks (use pptx)."
-version: 1.2.3
+version: 1.2.4
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Generate, assemble and inspect PDFs with real text, embedded fonts and correct page geometry.
 - Start: Fix page size, margins, header/footer needs, archival or print requirements and the source (HTML template, Typst/LaTeX, existing PDFs); read the current generator code and any print stylesheet.
 - Finish: the PDF has the expected page count and size, every font is embedded, text extracts in reading order, rendered pages were viewed, and any PDF/A claim has a validator report; checks below pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

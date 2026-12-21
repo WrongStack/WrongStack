@@ -1,7 +1,7 @@
 ---
 name: pptx
 description: "PowerPoint .pptx decks with PptxGenJS or python-pptx: slide masters, layouts, placeholders, native charts, notes, 16:9 sizing. Use when building a pitch, briefing or executive deck, filling a corporate template, turning a document into slides, or fixing text overflow, wrong slide size or broken layouts. Not for documents meant to be read as pages (use docx or pdf)."
-version: 1.2.2
+version: 1.2.3
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Build or edit slide decks that tell one argument, sit on the template's masters and render without overflow.
 - Start: Write the title of every slide first (the storyline); if a template exists, list its layouts and placeholder idx, type and name before placing anything.
 - Finish: the deck renders with no overflow or overlap on any slide, titles read as the story, charts are native and notes are present; checks below pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

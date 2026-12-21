@@ -1,6 +1,7 @@
 import type { Context } from '@wrongstack/core/agent';
 import { patchConfig } from './boot.js';
 import { buildConversationProvider, recordConversationPrimary } from './conversation-fallback.js';
+import { publishSwitchSnapshot, reserveModelDefault } from './model-switch-work.js';
 import { loadSavedProviders } from './provider-config-io.js';
 import type { WebuiCallbacks, WebuiDeps, WebuiMutableState } from './route-contracts.js';
 import { broadcast } from './ws-utils.js';
@@ -33,18 +34,21 @@ export function createApplyModelSwitch(
   deps: WebuiDeps,
   cb: WebuiCallbacks,
   sessionContext: (sessionId?: string) => Context,
-): (newProvider: string, newModel: string, sessionId?: string) => Promise<void> {
+) {
   return applyModelSwitchCore;
 
   async function applyModelSwitchCore(
     newProvider: string,
     newModel: string,
     sessionId?: string,
+    onTransitionStart?: (ctx: Context) => void,
   ): Promise<void> {
     // Target the requesting tab's context. Without a sessionId (the
     // adopt-first-provider boot path) this is still the root context.
     const targetCtx = sessionContext(sessionId);
+    const commitDefault = reserveModelDefault(state);
     await targetCtx.runModelTransition(async () => {
+      onTransitionStart?.(targetCtx);
       // provider.add persists the record directly to the profile file
       // (providerStore.save), while the credential watcher's state.setConfig
       // refresh is debounced — the adopt-on-first-add path can read memory
@@ -76,16 +80,16 @@ export function createApplyModelSwitch(
       );
       // Persist only after the target provider has been constructed. A failed
       // build must leave both the live session and durable selection untouched.
-      await cb.updateGlobalConfig((config) => {
-        config.provider = newProvider;
-        config.model = newModel;
-      }, 'model.switch');
-
-      // The global config keeps tracking the most recent choice so it is the
-      // default a NEW tab starts from and survives a restart — but the LIVE
-      // swap lands only on the session that asked for it.
-      state.setConfig(newCfg);
-      deps.configStore.update({ provider: newProvider, model: newModel });
+      await commitDefault(async () => {
+        await cb.updateGlobalConfig((config) => {
+          config.provider = newProvider;
+          config.model = newModel;
+        }, 'model.switch');
+        // Do not republish a pre-build snapshot over another tab's config changes.
+        const selection = { provider: newProvider, model: newModel };
+        state.setConfig(patchConfig(state.getConfig(), selection));
+        deps.configStore.update(selection);
+      });
       targetCtx.model = newModel;
       targetCtx.provider = newProv;
       // The tab's own primary: the fallback extension restores THIS, not the
@@ -105,12 +109,15 @@ export function createApplyModelSwitch(
           deps.logger.warn(`model.switch capability refresh failed: ${String(error)}`);
         });
 
-      broadcast(state.getClients(), {
-        type: 'session.start',
-        payload: await cb.sessionStartPayload(
-          sessionId ? { sessionId, model: newModel, provider: newProvider } : {},
-        ),
-      });
+      void publishSwitchSnapshot(
+        targetCtx,
+        () =>
+          cb.sessionStartPayload(
+            sessionId ? { sessionId, model: newModel, provider: newProvider } : {},
+          ),
+        (payload) => broadcast(state.getClients(), { type: 'session.start', payload }),
+        (error) => deps.logger.warn('model.switch snapshot failed: ' + String(error)),
+      );
     });
   }
 }

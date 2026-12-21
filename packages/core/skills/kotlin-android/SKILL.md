@@ -2,7 +2,7 @@
 name: kotlin-android
 description: "Native Android with Kotlin: Jetpack Compose, ViewModel/StateFlow, coroutines, Room, WorkManager, Hilt, Gradle/AGP and AndroidManifest. Use when building or fixing Android screens, navigation, permissions, background work, release-only crashes or Kotlin/AGP/SDK upgrades. Not for Flutter or React Native (use flutter-mobile or react-native-expo) or store submission (use mobile-release)."
 trigger: "Use when the change touches Kotlin Android sources, Compose UI, AndroidManifest.xml, Gradle build files or libs.versions.toml."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["AndroidManifest.xml"]
 - Task: Build or repair Kotlin Android features with Compose, lifecycle-aware state and background work.
 - Start: Read libs.versions.toml, the app and root Gradle files, AndroidManifest.xml and the screen's ViewModel and composables.
 - Finish: unit tests, lint and the release-variant build pass, and the journey survives rotation and process death on an emulator or device (stated which).
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

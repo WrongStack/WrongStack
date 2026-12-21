@@ -1,11 +1,12 @@
 # Bug Hunter (Compact)
 
-<!-- source-version: 2.2.2 -->
+<!-- source-version: 2.2.3 -->
 
 ## Selection card
 - Task: Run the WrongStack bug-hunt and cascade workflow. / TR: WrongStack bug hunt ve cascade akışını yürüt.
 - Start: Fix the scope (files, module or diff) and the mode: scan, proof-driven round, chimera cascade or fan-out worker.
 - Finish: Every reported finding cites file:line with a concrete failure scenario; in a proof-driven round exactly one defect is proven red, fixed and green.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Rules
 

@@ -205,6 +205,8 @@ export function createToolCoach(catalog: readonly Tool[]): ToolCoach {
   const catalogByName = new Map(catalog.map((tool) => [tool.name, tool]));
   const available = catalog.filter((tool) => tool.permission !== 'deny');
   const byName = new Map(available.map((tool) => [tool.name, tool]));
+  // A prior execution error must not suppress a later refusal for the same tool.
+  const advisedRefusals = new Set<string>();
   const advisedFailures = new Set<string>();
   const advisedUnknownTools = new Set<string>();
   let explorationAdvised = false;
@@ -248,15 +250,22 @@ export function createToolCoach(catalog: readonly Tool[]): ToolCoach {
       // a policy refusal anywhere in the batch outranks a plain failure.
       for (const result of results) {
         const name = byId.get(result.tool_use_id);
-        if (!name || !result.is_error || advisedFailures.has(name)) continue;
+        if (!name || !result.is_error || advisedRefusals.has(name)) continue;
         const settlement = settlements?.get(result.tool_use_id);
         if (
           settlement === 'denied_by_policy' ||
           settlement === 'blocked_by_hook' ||
           settlement === 'declined'
         ) {
+          advisedRefusals.add(name);
           advisedFailures.add(name);
-          return `[TOOL COACH — ${name} was denied]\nThe refusal is authoritative. Do not retry or route around the policy; continue only with actions the policy permits.`;
+          const refusal = `[TOOL COACH — ${name} was denied]\nThe refusal is authoritative. Do not retry or route around the policy; continue only with actions the policy permits.`;
+          if (name !== 'exec' && name !== 'bash') return refusal;
+          return [
+            refusal,
+            'This command produced no evidence. Label manual predictions as “calculated by hand, not executed”.',
+            'For a regression example, trace the same input through both versions, including intermediate rounding. Use an exactly checkable case or state what remains uncertain instead of guessing outputs.',
+          ].join('\n');
         }
       }
       for (const result of results) {

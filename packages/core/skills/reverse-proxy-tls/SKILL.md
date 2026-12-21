@@ -2,7 +2,7 @@
 name: reverse-proxy-tls
 description: "Reverse proxies and HTTPS with Caddy, Nginx and Traefik: ACME certificates, proxy_pass, X-Forwarded headers, WebSockets, SSE. Use when routing a domain to an app, fixing 502/504, redirect loops, certificate or renewal errors, upload limits, streaming or real client IPs behind a CDN. Not for app-level CORS and API contracts (use api-design) or deploying the app itself (use vps-deploy)."
 trigger: "Use when a request touches a Caddyfile, nginx.conf, Traefik config, a certificate, a 502/504, a redirect loop, or WebSocket/SSE through a proxy."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["Caddyfile", "nginx.conf", "**/nginx/**/*.conf", "traefik.{yml,yaml,toml
 - Task: Route domains to applications through a proxy with working, renewing TLS.
 - Start: Map DNS → CDN → TLS termination → proxy listener → upstream for the domain, and test each hop separately (`dig`, `openssl s_client`, `curl --resolve`, a loopback curl to the upstream).
 - Finish: config validates, a graceful reload succeeded, HTTPS answers on the real hostname with the right certificate, and redirects, streaming and limits behave on representative URLs.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

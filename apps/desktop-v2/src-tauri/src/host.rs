@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
     fs::{File, OpenOptions},
-    io::{BufRead, BufReader, Read, Write},
+    io::{BufRead, BufReader, ErrorKind, Read, Write},
     net::{TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -19,17 +19,48 @@ use std::{
 use uuid::Uuid;
 
 pub const REQUEST_FRAME_BYTES: u64 = 20 * 1024 * 1024;
+/// Persistent connections serve many sequential requests on one socket. Hosts that do
+/// not report at least this version close after one response and churn Windows ports.
+pub const TRANSPORT_VERSION: u64 = 2;
 const RESPONSE_FRAME_BYTES: u64 = 24 * 1024 * 1024;
-fn read_frame(reader: impl Read, limit: u64) -> Result<String> {
+mod transport;
+fn complete_frame(text: String, limit: u64) -> Result<String> {
+    if text.len() as u64 > limit || !text.ends_with('\n') {
+        return Err("Native transport frame exceeds its size limit or is incomplete".into());
+    }
+    Ok(text)
+}
+#[cfg(test)]
+fn read_frame(reader: impl std::io::Read, limit: u64) -> Result<String> {
     let mut text = String::new();
     BufReader::new(reader)
         .take(limit + 1)
         .read_line(&mut text)
         .map_err(err)?;
-    if text.len() as u64 > limit || !text.ends_with('\n') {
-        return Err("Native transport frame exceeds its size limit or is incomplete".into());
+    complete_frame(text, limit)
+}
+/// Next request frame on a persistent connection; `None` when the client closed or idled out.
+fn read_frame_next(reader: &mut BufReader<TcpStream>, limit: u64) -> Result<Option<String>> {
+    let mut text = String::new();
+    match reader.by_ref().take(limit + 1).read_line(&mut text) {
+        Ok(0) => Ok(None),
+        Ok(_) => complete_frame(text, limit).map(Some),
+        Err(error)
+            if matches!(
+                error.kind(),
+                ErrorKind::WouldBlock
+                    | ErrorKind::TimedOut
+                    | ErrorKind::Interrupted
+                    | ErrorKind::ConnectionReset
+                    | ErrorKind::ConnectionAborted
+                    | ErrorKind::BrokenPipe
+                    | ErrorKind::UnexpectedEof
+            ) =>
+        {
+            Ok(None)
+        }
+        Err(error) => Err(err(error)),
     }
-    Ok(text)
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -41,6 +72,15 @@ pub struct Endpoint {
 #[derive(Clone)]
 pub struct Client {
     pub endpoint: Endpoint,
+    pool: Arc<transport::ConnectionPool>,
+}
+impl Client {
+    pub fn for_endpoint(endpoint: Endpoint) -> Self {
+        Self {
+            endpoint,
+            pool: Arc::new(transport::ConnectionPool::new()),
+        }
+    }
 }
 pub fn engine_build() -> &'static str {
     option_env!("WRONGSTACK_DESKTOP_ENGINE_ID").unwrap_or("development")
@@ -59,6 +99,8 @@ pub fn can_share_services(capabilities: &Value) -> bool {
 mod service_version_tests;
 #[cfg(test)]
 mod startup_tests;
+#[cfg(test)]
+mod transport_tests;
 pub fn data_dir() -> Result<PathBuf> {
     if let Some(p) = std::env::var_os("WRONGSTACK_DESKTOP_DATA") {
         return Ok(PathBuf::from(p));
@@ -492,7 +534,7 @@ impl Client {
         serde_json::from_reader(File::open(dir.join("host.json")).map_err(err)?).map_err(err)
     }
     fn verify(endpoint: Endpoint) -> Result<(Self, Value)> {
-        let c = Self { endpoint };
+        let c = Self::for_endpoint(endpoint);
         let pong = c.call("ping", json!({}))?;
         if pong["protocol"] != 1 || pong["pid"] != c.endpoint.pid {
             return Err("Session host protocol mismatch".into());
@@ -521,34 +563,9 @@ impl Client {
         // Discovery is retried within the launch budget. A single silent port
         // must not consume the full timeout for a normal request.
         let probe = method == "ping";
-        let mut stream = TcpStream::connect_timeout(
-            &format!("127.0.0.1:{}", self.endpoint.port)
-                .parse()
-                .map_err(err)?,
-            if probe {
-                Duration::from_millis(400)
-            } else {
-                Duration::from_secs(2)
-            },
-        )
-        .map_err(err)?;
-        // Every renderer poll is one short request on a fresh connection; Nagle's algorithm
-        // would hold a trailing small segment back until the host's delayed ACK.
-        let _ = stream.set_nodelay(true);
-        stream
-            .set_read_timeout(Some(if probe {
-                Duration::from_secs(1)
-            } else {
-                Duration::from_secs(15)
-            }))
-            .map_err(err)?;
-        stream
-            .set_write_timeout(Some(Duration::from_secs(3)))
-            .map_err(err)?;
         let mut request = request;
         request.push(b'\n');
-        stream.write_all(&request).map_err(err)?;
-        let text = read_frame(stream, RESPONSE_FRAME_BYTES)?;
+        let text = self.pool.request(&self.endpoint, &request, probe)?;
         let reply: Value = serde_json::from_str(&text).map_err(err)?;
         if let Some(error) = reply["error"].as_str() {
             return Err(error.into());
@@ -588,35 +605,44 @@ pub fn serve() -> Result<()> {
     let token = endpoint.token.clone();
     let pool = crate::request_pool::RequestPool::new(move |stream| {
         let _ = handle(stream, &token, &state);
-    })?;
+    });
     for stream in server.incoming() {
         let stream = stream.map_err(err)?;
         pool.submit(stream);
     }
     Ok(())
 }
+/// Idle keep-alive connections close after this long without another request. Clients
+/// poll well inside it while open, and a pooled socket that was closed is discarded or
+/// retried by `transport`.
+const CONNECTION_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 fn handle(mut stream: TcpStream, token: &str, state: &Arc<HostState>) -> Result<()> {
     let _ = stream.set_nodelay(true);
     stream
-        .set_read_timeout(Some(Duration::from_secs(3)))
+        .set_read_timeout(Some(CONNECTION_IDLE_TIMEOUT))
         .map_err(err)?;
     stream
         .set_write_timeout(Some(Duration::from_secs(3)))
         .map_err(err)?;
-    let text = read_frame(stream.try_clone().map_err(err)?, REQUEST_FRAME_BYTES)?;
-    let request: Value = serde_json::from_str(&text).map_err(err)?;
-    if request["token"].as_str() != Some(token) {
-        return Err("Unauthorized".into());
+    let mut reader = BufReader::new(stream.try_clone().map_err(err)?);
+    loop {
+        let text = match read_frame_next(&mut reader, REQUEST_FRAME_BYTES)? {
+            Some(text) => text,
+            None => return Ok(()),
+        };
+        let request: Value = serde_json::from_str(&text).map_err(err)?;
+        if request["token"].as_str() != Some(token) {
+            return Err("Unauthorized".into());
+        }
+        let response = match state.request(
+            request["method"].as_str().ok_or("Missing method")?,
+            &request["params"],
+        ) {
+            Ok(result) => json!({"result":result}),
+            Err(error) => json!({"error":error}),
+        };
+        stream.write_all(&response_frame(&response)?).map_err(err)?;
     }
-    let response = match state.request(
-        request["method"].as_str().ok_or("Missing method")?,
-        &request["params"],
-    ) {
-        Ok(result) => json!({"result":result}),
-        Err(error) => json!({"error":error}),
-    };
-    stream.write_all(&response_frame(&response)?).map_err(err)?;
-    Ok(())
 }
 /// One reply as a complete newline-terminated frame, so it reaches the socket in a single
 /// write. `serde_json::to_writer` on a bare `TcpStream` issues a system call per JSON token:

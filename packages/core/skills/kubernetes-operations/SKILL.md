@@ -2,7 +2,7 @@
 name: kubernetes-operations
 description: "Kubernetes workloads with kubectl, Helm and Kustomize: Deployments, StatefulSets, probes, requests, HPA, PDBs, Services, Gateway API. Use when changing manifests or charts, debugging Pending, CrashLoopBackOff, ImagePullBackOff or OOMKilled pods, tuning probes and resources, rolling out or back, or migrating off ingress-nginx. Not for cluster provisioning (use infrastructure-as-code) or image hardening (use container-hardening)."
 trigger: "Use when a request touches Kubernetes manifests, Helm charts, kustomization files, kubectl output, or a pod that is pending, crashing or not receiving traffic."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["kustomization.{yml,yaml}", "Chart.yaml", "**/k8s/**/*.{yml,yaml}"]
 - Task: Change, diagnose or roll out owned Kubernetes workloads.
 - Start: Confirm `kubectl config current-context` and namespace, find who owns the object (Argo CD, Flux, Helm, Kustomize, an operator), then read `kubectl describe` and events for the workload.
 - Finish: `kubectl rollout status` succeeds, the Service has ready EndpointSlices, real traffic reaches the new version, and the source of truth (Git or chart) holds the change.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

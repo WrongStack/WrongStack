@@ -2,7 +2,7 @@
 name: sveltekit-modern
 description: "Svelte 5 runes and SvelteKit: .svelte components, +page/+layout loads, form actions, hooks, $env, adapters and svelte.config. Use when building or fixing Svelte components or SvelteKit routes, load/action data flow, SSR, auth in hooks or an upgrade; follow the installed runtime and migration contract. Not for generic TypeScript typing (use typescript-strict) or HTTP contract design (use api-design)."
 trigger: "Use when the change touches *.svelte or .svelte.ts files, svelte.config.*, +page/+layout/+server files, hooks.server.ts or a SvelteKit adapter."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["*.svelte", "svelte.config.*"]
 - Task: Build or repair Svelte 5 components and SvelteKit loads, actions, hooks and adapters.
 - Start: Read svelte.config.*, the adapter, src/hooks.server.ts, src/app.d.ts and the route's +page/+layout files.
 - Finish: svelte-check and the production build pass, and the route works through the real adapter with and without JavaScript where forms are involved.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

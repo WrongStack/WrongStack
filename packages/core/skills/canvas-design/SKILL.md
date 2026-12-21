@@ -1,7 +1,7 @@
 ---
 name: canvas-design
 description: "Posters, prints, book covers, social graphics and editorial one-pagers rendered to PDF, PNG or SVG: grid, type scale, bleed, DPI. Use when composing a single static visual (poster, flyer, cover, event or album art, infographic sheet, 4:5 or 16:9 social image) or preparing one for print. Not for code-driven generative art (use algorithmic-art), slide decks (use pptx) or multi-page documents (use pdf)."
-version: 1.2.3
+version: 1.2.4
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Compose and export one static visual (poster, cover, print, social image) at an exact physical or pixel size.
 - Start: Fix the output spec before styling — trim size, bleed, color mode, resolution, format, viewing distance — then write a three-line composition intent.
 - Finish: the exported file has the stated dimensions, embedded fonts, ≥300 effective PPI images for print, nothing critical outside the safe area, and it was viewed at full size and as a thumbnail.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

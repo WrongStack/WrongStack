@@ -76,6 +76,7 @@ describe('Agora host detection', () => {
     expect(at(undefined)?.peerVersion).toBeUndefined();
     expect(at('2')?.peerVersion).toBe(2);
     expect(at('zero')?.peerVersion).toBeUndefined();
+    expect(at('3-not-negotiated')?.peerVersion).toBeUndefined();
     expect(at('-3')?.peerVersion).toBeUndefined();
     expect(agoraAcceptsRouteFields(at(undefined))).toBe(false);
     expect(agoraAcceptsRouteFields(at('1'))).toBe(false);
@@ -227,7 +228,7 @@ describe('wstack --version --json', () => {
     });
     expect(typeof info.version).toBe('string');
     expect(info.hostProtocol).toEqual(hostProtocolInfo());
-    expect(info.hostProtocol.agoraVersions).toEqual([1, 2]);
+    expect(info.hostProtocol.agoraVersions).toEqual([1, 2, 3]);
     expect(info.hostProtocol.surfaces).toEqual({
       tui: ['host-mode', 'state', 'mail', 'wake.mcp', 'notify-ack', 'standby'],
       cli: ['host-mode', 'state', 'mail'],

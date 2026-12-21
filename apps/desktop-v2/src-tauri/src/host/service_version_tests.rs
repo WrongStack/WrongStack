@@ -15,13 +15,11 @@ fn native_client_preserves_fractional_revision_tokens_in_both_directions() {
             .write_all(b"{\"result\":{\"mtimeMs\":1793127358526.4639,\"control\":42}}\n")
             .unwrap();
     });
-    let client = Client {
-        endpoint: Endpoint {
-            port,
-            token: "fixture".into(),
-            pid: 0,
-        },
-    };
+    let client = Client::for_endpoint(Endpoint {
+        port,
+        token: "fixture".into(),
+        pid: 0,
+    });
     let response = client
         .call("profile.send", json!({"baseMtimeMs":expected}))
         .unwrap();

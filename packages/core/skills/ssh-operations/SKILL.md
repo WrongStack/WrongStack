@@ -2,7 +2,7 @@
 name: ssh-operations
 description: "OpenSSH client and server work: ~/.ssh/config, keys, known_hosts, ProxyJump bastions, agent, tunnels, scp/rsync, sshd_config. Use when connecting to or copying files with an authorized host, fixing Permission denied or host-key errors, setting up bastions and port forwards, or changing sshd_config without locking anyone out. Not for service management after login (use linux-service-ops) or diagnosing the app (use remote-debugging)."
 trigger: "Use when a request involves ssh, scp, sftp or rsync to a host, ~/.ssh/config, keys, host-key warnings, tunnels or sshd_config."
-version: 1.1.2
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Establish verified SSH access, transfers and tunnels to explicitly authorized hosts, and change sshd safely.
 - Start: Print the effective client config for the target (`ssh -G <alias>`) and confirm host, port, user, jump host and key match the authorization.
 - Finish: a non-interactive connection to the verified host key succeeds, the requested transfer or change is verified on the remote side, and tunnels, control sockets and staging files are closed or documented.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

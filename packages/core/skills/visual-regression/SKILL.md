@@ -2,7 +2,7 @@
 name: visual-regression
 description: "Screenshot and visual regression tests: Playwright toHaveScreenshot, Storybook or Vitest baselines, flaky diffs, masks, thresholds. Use when adding screenshot checks, reviewing a failing diff, stabilizing snapshots that flake across OS, fonts or animation, or investigating layout and theme regressions; never update a baseline just to turn CI green. Not for functional journey tests (use webapp-testing) or design taste review (use design-critique)."
 trigger: "Use when a UI change needs pixel-level evidence, or a screenshot test fails, flakes or needs a new baseline."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Catch unintended UI changes with deterministic screenshots and reviewed baselines.
 - Start: Read `playwright.config.*` (projects, `snapshotPathTemplate`, `expect.toHaveScreenshot` defaults) or the Storybook visual setup, and find where baselines are generated: a developer OS or the CI container.
 - Finish: the snapshot passes three consecutive runs in the CI-equivalent environment, every changed baseline was reviewed as actual, expected and diff, and the note says why each change is intended.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

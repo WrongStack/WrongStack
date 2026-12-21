@@ -1,7 +1,7 @@
 ---
 name: audio-studio
 description: "Music, voiceover and sound: Suno song prompts, lyrics, ElevenLabs TTS narration, LUFS loudness mastering and Web Audio UI sounds. Use when writing a song or soundtrack prompt, generating narration, mixing voice over music, fixing clipping or loudness, or adding browser sound effects. Not for assembling the final video timeline or mux (use media-production)."
-version: 1.3.2
+version: 1.3.3
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Produce music, narration and sound assets, or implement browser audio, to a measured delivery spec.
 - Start: Read the brief for duration, use and destination; list the available provider and model, existing audio code (AudioContext, Howler, audio elements) and any storyboard timestamps.
 - Finish: every delivered file was listened to end to end, ffprobe and loudness readings match the spec, and model, voice and license facts are recorded.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

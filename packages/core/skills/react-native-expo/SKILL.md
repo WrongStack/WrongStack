@@ -2,7 +2,7 @@
 name: react-native-expo
 description: "React Native and Expo apps: Expo Router, EAS Build/Update, config plugins, native modules, Reanimated, app.json/eas.json and Metro. Use when building or fixing mobile screens, navigation and deep links, native module integration, dev builds, OTA updates or an Expo SDK upgrade; keep packages on a supported SDK matrix. Not for native-only apps (use swift-ios or kotlin-android) or store submission (use mobile-release)."
 trigger: "Use when the change touches app.json/app.config.*, eas.json, metro.config.*, expo-router files, native modules or an Expo SDK upgrade."
-version: 1.1.2
+version: 1.1.3
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["eas.json", "metro.config.*"]
 - Task: Build or repair React Native/Expo screens, navigation, native integration and updates.
 - Start: Read package.json, app.json or app.config.*, eas.json, the Expo SDK version and whether ios/ and android/ are generated or committed.
 - Finish: `npx expo-doctor` is clean, type checks and tests pass, and the journey ran in a development or release build on a simulator or device (stated which).
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

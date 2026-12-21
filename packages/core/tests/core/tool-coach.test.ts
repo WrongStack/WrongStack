@@ -85,6 +85,17 @@ describe('Tool Coach', () => {
     expect(note).not.toContain('tool_search');
   });
 
+  it.each(['exec', 'bash'])('still flags an unexecuted %s check after a failure', (name) => {
+    const coach = createToolCoach([tool(name, 'Run a command.')]);
+    expect(coach.afterTools([call(name)], [result('call-1', true)])).toContain(`${name} failed`);
+    const decline = (id: string) =>
+      coach.afterTools([call(name, id)], [result(id, true)], new Map([[id, 'declined' as const]]));
+    const note = decline('check');
+    expect(note).toContain('refusal is authoritative');
+    expect(note).toContain('not executed');
+    expect(decline('repeat')).toBeNull();
+  });
+
   it('recognizes a registered but disabled tool as a policy refusal', () => {
     const coach = createToolCoach([
       tool('locked', 'Locked operation.', { permission: 'deny' }),

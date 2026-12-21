@@ -1,11 +1,12 @@
 # API Design (Compact)
 
-<!-- source-version: 2.1.4 -->
+<!-- source-version: 2.1.5 -->
 
 ## Selection card
 - Task: Define HTTP contracts, pagination and error schemas. / TR: HTTP sözleşmesi, sayfalama ve hata şeması tanımla.
 - Start: Find the existing routes, error envelope, pagination style, auth scheme and OpenAPI document the change must match.
 - Finish: The contract (schemas, status codes, errors, pagination, auth, idempotency) is specified or reviewed, with a request/response example for success and each error case.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

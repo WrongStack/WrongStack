@@ -2,7 +2,7 @@
 name: flutter-mobile
 description: "Flutter and Dart apps: widgets, state (Riverpod, Bloc, Provider), go_router, platform channels/Pigeon, pubspec.yaml and builds. Use when building or fixing Flutter screens, state, navigation, plugins, Android/iOS build failures or a Flutter SDK upgrade; distinguish stable SDK releases from future branch schedules. Not for React Native (use react-native-expo) or store submission (use mobile-release)."
 trigger: "Use when the change touches *.dart files, pubspec.yaml, Flutter platform folders or a Flutter build."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["pubspec.yaml", "*.dart"]
 - Task: Build or repair Flutter widgets, state, navigation and platform integration.
 - Start: Read pubspec.yaml and pubspec.lock, analysis_options.yaml, the SDK pin and the screen's widget, state and route definitions.
 - Finish: `flutter analyze` and tests pass, the platform build succeeds, and the journey was exercised on a simulator or device (stated which).
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

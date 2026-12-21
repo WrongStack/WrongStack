@@ -2,7 +2,7 @@
 name: rust-systems
 description: "Rust services, CLIs and crates with Tokio, Axum, serde, sqlx, thiserror and Cargo workspaces: async tasks, errors, unsafe, MSRV. Use when adding or fixing Rust handlers, async tasks, channels, error types, serde contracts or unsafe/FFI code, or moving edition, MSRV or crate majors. Not for HTTP contract design (use api-design) or container builds (use docker-deploy)."
 trigger: "Use when a change touches Cargo.toml, Rust source, Tokio tasks or channels, Axum extractors, serde types or an edition/MSRV upgrade."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["*.rs", "Cargo.toml"]
 - Task: Implement or repair Rust services, CLIs and libraries with sound ownership, async and error contracts.
 - Start: Read Cargo.toml (edition, `rust-version`, features, workspace resolver), `rust-toolchain.toml`, and the crate entrypoint being changed.
 - Finish: fmt, clippy with `-D warnings` and tests pass on the declared toolchain, and the real binary serves or exits as specified.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

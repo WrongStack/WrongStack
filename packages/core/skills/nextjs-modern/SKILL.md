@@ -1,7 +1,7 @@
 ---
 name: nextjs-modern
 description: "Next.js 16 App Router: Server Components, Server Actions, use cache/cacheComponents, proxy.ts, route handlers and next.config. Use when building, migrating or debugging Next.js routes, data fetching, caching and revalidation, auth checks in actions, hydration errors or production deployment. Not for React component logic outside Next.js (use react-modern) or container packaging (use docker-deploy)."
-version: 1.3.3
+version: 1.3.4
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -17,6 +17,7 @@ paths: ["next.config.*"]
 - Task: Build, migrate or debug Next.js App Router routes, actions and caching.
 - Start: Read package.json and the lockfile, next.config.*, the app/ segment being changed and any proxy.ts.
 - Finish: `next build` passes, direct load and client navigation of the route work, and cache behavior is proven across a mutation (and across two users for private data).
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 
