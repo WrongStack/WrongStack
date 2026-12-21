@@ -7,6 +7,7 @@
 import { TOKENS } from '@wrongstack/contracts/kernel';
 import { createEventUserInputAwaiter, isUnattendedAutonomy } from '@wrongstack/core/agent';
 import { flagsToConfigPatch } from '@wrongstack/core/boot';
+import { startProjectSyncRunner } from '@wrongstack/runtime';
 import { DefaultConfigLoader } from '@wrongstack/core/storage';
 import { writeErr } from '@wrongstack/core/utils';
 import { setProxyTransitionLogger } from '@wrongstack/core/wiring/proxy-rewrite';
@@ -88,6 +89,19 @@ export async function bootCliRuntime(cliCtx: CliContext, state: CliConfigState) 
   // below can register its teardown (event-mirror dispose, store close)
   // alongside the rest. Run in LIFO order on shutdown.
   const teardownHandlers: Array<() => void> = [];
+
+  // ADR-61e8d248 §3: opt-in single-owner startup of the encrypted exchange
+  // runner. Without a binding carrying autoStart, nothing runs at all. The
+  // runner reports its own failures and never rejects into boot.
+  const syncRunner = await startProjectSyncRunner({ projectRoot, logger }).catch(
+    (error: unknown) => {
+      logger.warn?.(
+        `Project sync runner startup failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return undefined;
+    },
+  );
+  if (syncRunner) teardownHandlers.push(() => syncRunner.stop());
 
   const {
     memoryStore: vectorWrappedMemoryStore,

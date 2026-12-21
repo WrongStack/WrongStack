@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import type { EventBus } from '@wrongstack/contracts/kernel/events';
 import type { MailboxHqPublisherPort } from '@wrongstack/contracts/types/hq-mailbox-publisher';
+import { projectDataDir } from '@wrongstack/persistence';
 import { HQ_MAILBOX_SNAPSHOT_MIN_INTERVAL_MS } from './mailbox-constants.js';
 import type {
   IssueCredentialOptions,
@@ -123,7 +124,7 @@ export class RemoteMailbox implements Mailbox {
           }
         : optionsOrProjectDir;
     this.projectDir = path.resolve(options.projectDir);
-    this.messagePath = path.join(this.projectDir, SQLITE_MAILBOX_FILE);
+    this.messagePath = path.join(projectDataDir(this.projectDir), SQLITE_MAILBOX_FILE);
     this.registryPath = this.messagePath;
     this.clientRegistryPath = this.messagePath;
     this.events = options.events;

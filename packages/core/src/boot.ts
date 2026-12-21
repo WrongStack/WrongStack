@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -130,7 +131,7 @@ export async function bootConfig(options: BootConfigOptions = {}): Promise<BootC
   const userHome = os.homedir();
   // No explicit userHome here: that would defeat the WRONGSTACK_HOME env
   // override (tests / sandboxed runs redirect all global state through it).
-  const wpaths = resolveWstackPaths({ projectRoot });
+  let wpaths = resolveWstackPaths({ projectRoot });
 
   // Refuse to treat WrongStack's own state directory as a project. Must run
   // BEFORE the mkdir/registerProjectInManifest block below, or the bogus
@@ -151,13 +152,25 @@ export async function bootConfig(options: BootConfigOptions = {}): Promise<BootC
   await fs.mkdir(wpaths.projectDir, { recursive: true });
   await fs.mkdir(wpaths.projectSessions, { recursive: true });
   let registeredProjectId: string | undefined;
+  let identityReadable = true;
   try {
     registeredProjectId = (await readProjectIdentity(projectRoot))?.projectId;
   } catch {
     // Malformed identity is reported by the HQ publisher; boot registration
     // still falls back to its historical path-scoped metadata.
+    identityReadable = false;
   }
-  await writeProjectMeta(wpaths, projectIdentityRoot, registeredProjectId);
+  // Check legacy metadata before registration replaces it, and before project
+  // stores consume any of the paths computed above.
+  if (identityReadable) {
+    const { upgradeProjectState } = await import('./boot-project-state.js');
+    await upgradeProjectState(wpaths, projectIdentityRoot, registeredProjectId);
+    wpaths = resolveWstackPaths({ projectRoot });
+  }
+  // Preserve the last known identity on parse errors without losing first registration.
+  if (identityReadable || !existsSync(wpaths.projectMeta)) {
+    await writeProjectMeta(wpaths, projectIdentityRoot, registeredProjectId);
+  }
   await registerProjectInManifest(
     wpaths,
     projectIdentityRoot,

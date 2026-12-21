@@ -9,6 +9,7 @@ import {
   createChronicleProjectAccess,
   resolveChronicleProjectServerOptions,
 } from '@wrongstack/chronicle';
+import { projectDataDir } from '@wrongstack/persistence';
 import { toErrorMessage } from '@wrongstack/primitives/error';
 import type { SubcommandHandler } from '../contracts.js';
 
@@ -49,7 +50,7 @@ export const chronicleCmd: SubcommandHandler = async (args, deps) => {
         userHome: deps.userHome,
       });
       const result = compactChronicleSqlite({
-        dbPath: path.join(resolved.projectDir, 'chronicle', 'chronicle.sqlite'),
+        dbPath: path.join(projectDataDir(resolved.projectDir), 'chronicle', 'chronicle.sqlite'),
         endpointMetadataPath: chronicleProjectServerMetadataPath(resolved.projectDir),
       });
       deps.renderer.write(`${JSON.stringify(result, null, 2)}\n`);

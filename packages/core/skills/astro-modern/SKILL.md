@@ -2,7 +2,7 @@
 name: astro-modern
 description: "Astro sites: .astro pages, islands and client: directives, content collections, Actions, server islands, adapters and astro.config. Use when building or fixing Astro routes, content schemas, on-demand rendering, view transitions or an Astro upgrade; hydrate only what is interactive. Not for the UI framework inside an island (use react-modern, vue-nuxt or sveltekit-modern) or general page speed work (use web-performance)."
 trigger: "Use when the change touches *.astro files, astro.config.*, src/content.config.ts, src/actions or an Astro adapter."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["*.astro", "astro.config.*"]
 - Task: Build or repair Astro pages, islands, content collections, Actions and deployment output.
 - Start: Read astro.config.*, the adapter and integrations, src/content.config.ts and the affected route.
 - Finish: `astro check` and the production build pass, and the route behaves correctly in the deployed rendering mode.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

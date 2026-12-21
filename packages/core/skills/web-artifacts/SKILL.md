@@ -1,7 +1,7 @@
 ---
 name: web-artifacts
 description: "Single-file HTML artifacts: mini-tools, calculators, dashboards, simulators, prototypes; React or vanilla JS, Tailwind, Lucide. Use when producing a standalone page or embed that runs without a backend (opened from a file, a sandboxed iframe or static hosting) with client-side state, charts and exports. Not for features inside an existing app codebase (use react-modern or nextjs-modern) or browser test automation (use webapp-testing)."
-version: 1.2.3
+version: 1.2.4
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, browser.interact, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Build a standalone interactive web artifact that runs from one HTML file (or a micro-bundle) with no backend.
 - Start: Fix the delivery context — `file://`, sandboxed iframe or static host — because it decides storage, modules, CDN access and downloads; then write the state model (inputs, derived values, persisted keys).
 - Finish: the file opens in its delivery context with zero console errors, every control changes the output, promised state survives reload, export works, and it renders at 390 px and desktop widths.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

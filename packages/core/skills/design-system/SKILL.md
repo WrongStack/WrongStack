@@ -1,7 +1,7 @@
 ---
 name: design-system
 description: "Design tokens and themes: DESIGN.md, Tailwind v4 @theme, CSS variables, Design Studio kits, light/dark roles, component states. Use when creating or extending a token system, dealing, pinning or tuning a Design Studio kit, adding a theme, or restyling palette, type, spacing, radii or motion across an app; small UI fixes extend the existing system without a kit migration. Not for a one-off artifact theme (use theme-factory) or screen composition (use design-craft)."
-version: 2.5.4
+version: 2.5.5
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -17,6 +17,7 @@ paths: ["DESIGN.md", "design-tokens.*", "design_tokens.dart"]
 - Task: Define shared colors, typography and component tokens.
 - Start: Find the token source — `DESIGN.md`, the `@theme` or `:root` block, `theme.ts`/`theme.dart`, or a pinned kit — and the app entry or theme provider that imports it.
 - Finish: tokens changed at the source and imported by the app, `design {action:"verify"}` (pinned kit) or the DESIGN.md diff shows no FAIL, and each supported theme was rendered with its contrast pairs checked.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

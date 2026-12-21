@@ -1,6 +1,6 @@
 ---
 name: manim-video
-version: 1.1.1
+version: 1.1.2
 description: "Manim Community Python videos: MathTex equations, Axes plots, geometry, transforms, ValueTracker updaters, rendered MP4 scenes. Use when animating an equation derivation, function plot, proof or physics/CS explainer in Python, or fixing a failing manim render or LaTeX error; ManimGL (3b1b) code is a different API. Not for UI demos or code walkthroughs (use media-production or motion-canvas-video)."
 trigger: "Use when a request mentions manim, a Scene class with construct(), MathTex or Tex, or an animated math or science explanation."
 required-capabilities: [filesystem.read, filesystem.write]
@@ -16,6 +16,7 @@ metadata:
 - Task: Plan, render and inspect mathematical or scientific animation with Manim Community.
 - Start: In the project environment run `python -m manim --version`, check whether code imports `manim` or `manimlib`, and run `latex --version` and `dvisvgm --version` if formulas are needed.
 - Finish: the scene renders at the agreed quality, the final MP4 was probed and its densest frames viewed, and every formula and label was checked for mathematical correctness.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

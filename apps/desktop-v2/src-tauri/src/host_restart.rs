@@ -20,14 +20,17 @@ use tauri::{AppHandle, Manager, State, WebviewWindow};
 const STOP_GRACE: Duration = Duration::from_secs(20);
 const POLL: Duration = Duration::from_millis(250);
 
-/// Whether a host whose `ping` answered `ping` runs another engine build than this application.
-/// A host too old to report its build is another build. Development builds never are: their
-/// identity is not a release.
+/// Whether a host whose `ping` answered runs another engine build than this application, or
+/// predates the persistent connection transport. A host too old to report its build or
+/// transport is stale. Development builds never are: their identity is not a release.
 pub fn host_is_stale(app_build: &str, ping: &Value) -> bool {
     if app_build == "development" {
         return false;
     }
     ping["engineBuild"].as_str() != Some(app_build)
+        || ping["transport"]
+            .as_u64()
+            .is_none_or(|version| version < crate::host::TRANSPORT_VERSION)
 }
 
 /// The steps of a replacement, apart so their order can be tested without processes.
@@ -234,10 +237,19 @@ mod tests {
     #[test]
     fn another_or_unreported_engine_build_is_stale_except_in_development() {
         let build = "a".repeat(64);
-        assert!(!host_is_stale(&build, &json!({"engineBuild": build})));
+        let current = json!({"engineBuild": build, "transport": crate::host::TRANSPORT_VERSION});
+        assert!(!host_is_stale(&build, &current));
         assert!(host_is_stale(
             &build,
-            &json!({"engineBuild": "b".repeat(64)})
+            &json!({"engineBuild": "b".repeat(64), "transport": crate::host::TRANSPORT_VERSION})
+        ));
+        assert!(
+            host_is_stale(&build, &json!({"engineBuild": build})),
+            "a one-shot host predates the persistent transport"
+        );
+        assert!(host_is_stale(
+            &build,
+            &json!({"engineBuild": build, "transport": 1})
         ));
         assert!(host_is_stale(&build, &json!({"protocol": 1})));
         assert!(host_is_stale(&build, &json!({"engineBuild": 7})));

@@ -2,7 +2,7 @@
 name: java-spring
 description: "Spring Boot and Java services: controllers, Spring Data JPA, @Transactional, Spring Security, Jackson, virtual threads, Maven/Gradle. Use when adding or fixing Spring endpoints, JPA queries, transactions, scheduled or async work, or upgrading the JDK, Spring Boot 3 to 4, or the build wrapper. Not for HTTP contract design (use api-design) or broker delivery semantics (use queues-jobs)."
 trigger: "Use when a change touches application.yml/properties, pom.xml or build.gradle, Spring beans, JPA entities or repositories, or a JDK or Spring Boot upgrade."
-version: 1.1.4
+version: 1.1.5
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["application.{properties,yml,yaml}", "application-*.{properties,yml,yaml
 - Task: Implement or repair Spring Boot APIs, JPA persistence, transactions and background work.
 - Start: Read the build file and wrapper (`mvnw` or `gradlew`), the Boot parent or BOM version, application.yml, and the controller-service-repository path being changed.
 - Finish: the wrapper's verify/check task passes, the packaged jar starts, `/actuator/health` and the changed route answer, and shutdown is graceful.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

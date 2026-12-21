@@ -153,7 +153,8 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
         const { agoraAcceptsRouteFields, agoraMailLine } = await import('./agora/host-protocol.js');
         const { activeLeaderEffort } = await import('@wrongstack/core/execution');
         hostReports = report.installHostStateReports({
-          // Protocol v2 only; nothing is sent to an Agora that has not announced it.
+          answerHost: executionMode === 'tui' ? host : undefined,
+          // Protocol v2 and later; nothing is sent to a legacy Agora.
           route: agoraAcceptsRouteFields(host)
             ? () => {
                 const configured = configStore.get().modelRuntime?.reasoning?.effort;

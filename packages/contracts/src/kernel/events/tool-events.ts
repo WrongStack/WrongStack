@@ -185,6 +185,9 @@ export interface ToolEventMap {
     /** Real write destinations from `Tool.writeTargets`, when declared (VULN-001 Phase 2). */
     writeTargets?: string[] | undefined;
     boundaryReason?: string | undefined;
+    /** Optional surface actions; each competes with resolve on the same live prompt. */
+    allowForSession?: (() => void) | undefined;
+    denyWithNote?: ((note: string) => void) | undefined;
     /** Wall-clock deadline after which Brain becomes the decision authority. */
     deadlineAt: number;
     resolve: (

@@ -1,16 +1,18 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Parse a stable npm semver core; release candidates/betas are intentionally excluded. */
-export function stableVersionParts(version) {
-  const match =
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.exec(
-      version,
-    );
-  if (!match) return undefined;
-  const parts = match.slice(1, 4).map(Number);
-  return parts.every(Number.isSafeInteger) ? parts : undefined;
-}
+import {
+  checkTarget,
+  compareParts,
+  loadMinimums,
+  minimumFor,
+  stableVersionParts,
+} from './version-floors.mjs';
+
+export { stableVersionParts };
+
+// One read-only catalog per CLI invocation, independent of the project's cwd.
+let npmMinimums;
 
 /** Pick highest stable, non-deprecated version from published npm metadata. */
 export function selectStableVersion(versions) {
@@ -19,12 +21,7 @@ export function selectStableVersion(versions) {
   for (const [version, metadata] of Object.entries(versions)) {
     const parts = stableVersionParts(version);
     if (!parts || metadata?.deprecated) continue;
-    if (
-      !bestParts ||
-      parts[0] > bestParts[0] ||
-      (parts[0] === bestParts[0] && parts[1] > bestParts[1]) ||
-      (parts[0] === bestParts[0] && parts[1] === bestParts[1] && parts[2] > bestParts[2])
-    ) {
+    if (!bestParts || compareParts(parts, bestParts) > 0) {
       best = version;
       bestParts = parts;
     }
@@ -100,6 +97,9 @@ export async function inspectPackage(name) {
       if (metadata?.version !== stable) throw new Error('Selected stable metadata is inconsistent');
       selection = 'highest published stable; latest tag is preview or deprecated';
     }
+    npmMinimums ??= loadMinimums({ npmOnly: true });
+    const floor = npmMinimums.get(name);
+    if (floor) checkTarget(name, floor, metadata.version);
     return {
       package: name,
       version: metadata.version,
@@ -116,13 +116,36 @@ export async function inspectPackage(name) {
 }
 
 async function main() {
-  const names = [...new Set(process.argv.slice(2))];
+  const args = process.argv.slice(2);
+  // Preserve repeated versions: the previous, proposed and resolved values can be identical.
+  // Backward-compatible aliases share the same data and validation path.
+  if (args[0] === '--three-new') args.splice(0, 1, '--new', 'three');
+  if (args[0] === '--three-update') args.splice(0, 1, '--update', 'three');
+  if (args[0] === '--new' || args[0] === '--update') {
+    const mode = args.shift();
+    const name = args.shift();
+    const previous = mode === '--update' ? args.shift() : undefined;
+    const [target, ...resolved] = args;
+    try {
+      if (!name || !target) throw new Error('Expected a technology and exact versions; see --help');
+      checkTarget(name, minimumFor(loadMinimums(), name), target, previous, resolved);
+      console.log('PASS:', name, target, resolved.length ? 'resolutions checked' : 'target only');
+    } catch (error) {
+      console.error('REJECTED:', error.message);
+      process.exitCode = 1;
+    }
+    return;
+  }
+  const names = [...new Set(args)];
   if (names.length === 0 || names.includes('--help')) {
     console.log(
       'Usage: bun run packages/core/skills/tech-stack/scripts/check-versions.mjs <npm-package> [package ...]',
     );
     console.log(
       'Read-only. Reports stable versions, preview tags, engines and peers; installs nothing.',
+    );
+    console.log(
+      'Offline check: --new NAME TARGET [RESOLVED ...] or --update NAME PREVIOUS TARGET [RESOLVED ...]',
     );
     return;
   }

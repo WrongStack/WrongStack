@@ -1,7 +1,7 @@
 ---
 name: algorithmic-art
 description: "Generative art in p5.js, Canvas2D, SVG or shaders: seeded noise flow fields, particles, circle packing, plotter SVG, PNG exports. Use when making code-driven artwork, a reproducible series from seeds, a high-resolution print or pen-plotter export, or an animated generative loop. Not for 3D scenes (use threejs-3d) or static editorial posters (use canvas-design)."
-version: 1.2.3
+version: 1.2.4
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Build seeded, resolution-independent generative artwork and export it for screen, print or plotter.
 - Start: Fix the output (screen PNG, print size and DPI, plotter SVG, or loop video), the canvas aspect and the runtime (p5.js, plain Canvas2D, SVG or a shader); read any existing sketch and its seed handling.
 - Finish: the same seed renders an identical image twice, a seed grid shows the parameter space holds up, and the export matches the target size; checks below pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

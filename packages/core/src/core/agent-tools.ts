@@ -23,6 +23,7 @@ import {
   isPersistentApproval,
   userRuleAnswer,
 } from '../security/scoped-approval.js';
+import { SessionConfirmations } from '../security/session-confirmations.js';
 import { recordToolOutputEvidence } from '../utils/context-evidence.js';
 import { toErrorMessage } from '../utils/error.js';
 import { capSageLines, splitSageOutputBlock } from '../utils/sage-output-block.js';
@@ -123,7 +124,10 @@ export function createAgentToolHandler(a: AgentInternals): AgentToolHandler {
     }
   }
 
+  const confirmations = new SessionConfirmations();
+
   function waitForConfirm(info: {
+    onDenyNote: (note: string) => void;
     tool: Tool;
     input: unknown;
     toolUseId: string;
@@ -166,6 +170,13 @@ export function createAgentToolHandler(a: AgentInternals): AgentToolHandler {
       );
       return Promise.resolve('no' as const);
     }
+    const session =
+      info.decisionSource === 'default' &&
+      !info.boundaryReason &&
+      !info.suggestedPattern.startsWith('kanban-boundary:')
+        ? confirmations.forCall(info.tool, info.input, a.ctx)
+        : undefined;
+    if (session?.allowed) return Promise.resolve('yes');
     return new Promise((resolve) => {
       let settled = false;
       const deadlineAt = Date.now() + HUMAN_APPROVAL_TIMEOUT_MS;
@@ -312,6 +323,18 @@ export function createAgentToolHandler(a: AgentInternals): AgentToolHandler {
         riskTier: info.riskTier,
         boundaryReason: info.boundaryReason,
         deadlineAt,
+        allowForSession: session
+          ? () => {
+              if (settled || signal.aborted) return;
+              session.grant();
+              settle('yes');
+            }
+          : undefined,
+        denyWithNote: (note) => {
+          if (settled || signal.aborted) return;
+          info.onDenyNote(note);
+          settle('no');
+        },
         ...(writeTargets.length > 0 ? { writeTargets } : {}),
         resolve: (choice) => {
           settle(choice);
@@ -427,7 +450,11 @@ export function createAgentToolHandler(a: AgentInternals): AgentToolHandler {
 
     for (const { result, tool, durationMs, settlement: executorSettlement } of outputs) {
       if (result.type === 'tool_confirm_pending' && tool) {
+        let denialNote: string | undefined;
         const answer = await waitForConfirm({
+          onDenyNote: (note) => {
+            denialNote = note;
+          },
           tool: tool,
           input: result.input,
           toolUseId: result.toolUseId,
@@ -519,7 +546,8 @@ export function createAgentToolHandler(a: AgentInternals): AgentToolHandler {
                       ? `Tool "${tool.name}" was not executed — the run was aborted while awaiting confirmation.`
                       : decision === 'deny'
                         ? `Tool "${tool.name}" denied and blocked for this pattern.`
-                        : `Tool "${tool.name}" denied by user.`,
+                        : `Tool "${tool.name}" denied by user.` +
+                          (denialNote ? ` User note: ${JSON.stringify(denialNote)}` : ''),
                   is_error: true,
                 },
                 durationMs: 0,

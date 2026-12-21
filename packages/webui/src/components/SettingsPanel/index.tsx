@@ -687,7 +687,15 @@ export function SettingsPanel() {
               </TabsContent>
 
               <TabsContent value="acp-clients" className="mt-0">
-                <AcpClientsPage http={webuiAcpHttp} onNavigate={(page) => selectTab(page)} />
+                <AcpClientsPage
+                  http={webuiAcpHttp}
+                  onNavigate={(page) => selectTab(page)}
+                  visibility={{
+                    disabledModels: localPrefs.disabledModels ?? [],
+                    disabledProviders: localPrefs.disabledProviders,
+                    onChange: (refs) => syncPref('disabledModels', refs),
+                  }}
+                />
               </TabsContent>
 
               <TabsContent value="acp-doctor" className="mt-0">

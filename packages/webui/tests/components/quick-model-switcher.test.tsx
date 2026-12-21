@@ -179,6 +179,7 @@ describe('catalogue loading', () => {
 
     await waitFor(() => expect(listProviderModels).toHaveBeenCalledTimes(2));
     emit('provider.models', { provider: 'openai', models: [model('gpt-5')] });
+    expect(listProviderModels).toHaveBeenCalledTimes(2);
     // The already-loaded provider isn't re-requested.
     expect(listProviderModels.mock.calls.filter((c) => c[0] === 'openai')).toHaveLength(1);
   });
@@ -361,7 +362,7 @@ describe('committing a switch', () => {
     expect(String(toast.success.mock.calls[0]![0])).toMatch(/run|current/i);
   });
 
-  it('toasts the failure and stays open', async () => {
+  it('reports failure outside the closed picker and retains the original model', async () => {
     switchModel.mockResolvedValue({ success: false, message: 'provider blocked' });
     await openWithCatalogue();
     fireEvent.change(input(), { target: { value: 'gpt-5' } });
@@ -369,10 +370,11 @@ describe('committing a switch', () => {
     fireEvent.keyDown(input(), { key: 'Enter' });
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('provider blocked'));
-    expect(useUIStore.getState().modelSwitcherOpen).toBe(true);
+    expect(useUIStore.getState().modelSwitcherOpen).toBe(false);
+    expect(useSessionStore.getState().session?.model).toBe('gpt-4');
   });
 
-  it('stays quiet when the overlay was closed mid-switch', async () => {
+  it('closes before confirmation and does not overwrite another tab or close a reopened dialog', async () => {
     let resolveSwitch: (v: unknown) => void = () => {};
     switchModel.mockReturnValue(
       new Promise((resolve) => {
@@ -384,11 +386,20 @@ describe('committing a switch', () => {
     await waitFor(() => expect(screen.queryByText('GPT-4')).toBeNull());
     fireEvent.keyDown(input(), { key: 'Enter' });
 
-    act(() => useUIStore.getState().setModelSwitcherOpen(false));
+    expect(useUIStore.getState().modelSwitcherOpen).toBe(false);
+    expect(useSessionStore.getState().session?.model).toBe('gpt-4');
+    act(() => {
+      const current = useSessionStore.getState().session;
+      if (!current) throw Error('missing test session');
+      useSessionStore.getState().setSession({ ...current, id: 'sess_other' });
+      useUIStore.getState().setModelSwitcherOpen(true);
+    });
     await act(async () => {
       resolveSwitch({ success: true, runActive: false, message: 'ok' });
     });
 
+    expect(useUIStore.getState().modelSwitcherOpen).toBe(true);
+    expect(useSessionStore.getState().session?.model).toBe('gpt-4');
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -402,25 +413,40 @@ describe('committing a switch', () => {
   });
 
   it('ignores a second commit while one is in flight', async () => {
-    switchModel.mockReturnValue(new Promise(() => {}));
+    let finish!: (value: unknown) => void;
+    switchModel.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     await openWithCatalogue();
     fireEvent.change(input(), { target: { value: 'gpt-5' } });
     await waitFor(() => expect(screen.queryByText('GPT-4')).toBeNull());
 
     fireEvent.keyDown(input(), { key: 'Enter' });
+    act(() => useUIStore.getState().setModelSwitcherOpen(true));
+    fireEvent.change(input(), { target: { value: 'gpt-5' } });
     fireEvent.keyDown(input(), { key: 'Enter' });
 
     await waitFor(() => expect(switchModel).toHaveBeenCalledTimes(1));
+    await act(async () => finish({ success: true, runActive: false, message: 'ok' }));
   });
 
-  it('shows the in-flight target in the hint slot', async () => {
-    switchModel.mockReturnValue(new Promise(() => {}));
+  it('shows the in-flight target outside the dismissed picker', async () => {
+    let finish!: (value: unknown) => void;
+    switchModel.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     await openWithCatalogue();
     fireEvent.change(input(), { target: { value: 'gpt-5' } });
     await waitFor(() => expect(screen.queryByText('GPT-4')).toBeNull());
     fireEvent.keyDown(input(), { key: 'Enter' });
 
-    await waitFor(() => expect(screen.getByText(/openai \/ gpt-5/)).toBeTruthy());
+    expect(useUIStore.getState().modelSwitcherOpen).toBe(false);
+    expect(screen.getByRole('status').textContent).toContain('openai / gpt-5');
+    await act(async () => finish({ success: true, runActive: false, message: 'ok' }));
   });
 
   it('does nothing when there is no row to commit', async () => {

@@ -1,7 +1,7 @@
 ---
 name: office-documents
 description: "Office files across formats (Word .docx, Excel .xlsx, PowerPoint .pptx, PDF): create, edit, convert via LibreOffice, render, verify. Use when a request spans several formats, converts between them, inspects an unknown office file, or needs the shared rules for templates, fonts, metadata and rendered verification; route single-format depth to docx, xlsx, pptx or pdf. Not for web pages or Google Workspace APIs."
-version: 1.3.3
+version: 1.3.4
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Coordinate Word, Excel, PowerPoint and PDF artifacts: format choice, conversion, cross-format data flow and delivery checks.
 - Start: List every input and output file with its format, whether it is created or edited, its template, its audience and the reader's application; run `unzip -l` on each existing OOXML input.
 - Finish: every deliverable is in the promised format, rendered pages or slides were viewed, spreadsheet values were recalculated, fonts and metadata were checked, and the report names what was not verified.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

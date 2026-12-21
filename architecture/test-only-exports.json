@@ -1211,6 +1211,9 @@
     "packages/persistence/src/project-endpoint.ts": [
       "_projectEndpointOps"
     ],
+    "packages/persistence/src/record-journal.ts": [
+      "recordsEnabled"
+    ],
     "packages/persistence/src/sqlite-runtime.ts": [
       "isRuntimeSqliteAvailable"
     ],

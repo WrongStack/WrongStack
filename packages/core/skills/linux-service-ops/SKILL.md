@@ -2,7 +2,7 @@
 name: linux-service-ops
 description: "systemd services on Linux: unit files, drop-ins, systemctl, journalctl, timers, sockets, service users, sandboxing and cgroup limits. Use when writing or fixing a .service, .timer or .socket unit, a service fails to start or restarts in a loop, logs need reading, or a daemon needs a dedicated user, secrets, resource limits or hardening. Not for container runtimes (use container-debugging) or proxy and TLS config (use reverse-proxy-tls)."
 trigger: "Use when a request touches systemd units, systemctl or journalctl output, a failed or restarting service, timers replacing cron, or service users and permissions."
-version: 1.1.4
+version: 1.1.5
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["*.{service,timer,socket}"]
 - Task: Configure, harden or repair systemd-managed services on an authorized Linux host.
 - Start: Read `systemctl status <unit>`, `systemctl cat <unit>` and a bounded `journalctl -u <unit>` window; note the owning user, listening sockets and access paths (SSH) you must not disturb.
 - Finish: `systemd-analyze verify` is clean, the unit is active with the expected PID, user and socket, a clean stop/start works, and the boot enablement state is what was asked.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

@@ -49,6 +49,7 @@ import {
 } from '../src/cli-main-helpers.js';
 
 afterEach(() => {
+  mocks.installedAcpAgents.mockReset();
   vi.clearAllMocks();
 });
 
@@ -93,7 +94,9 @@ describe('cli-main helpers', () => {
     });
   });
 
-  it('refreshes the model catalog before building picker options', async () => {
+  it('opens the picker from cached models while a single catalog refresh is outstanding', async () => {
+    const refresh = Promise.withResolvers<boolean>();
+    mocks.refreshRuntimeModelCatalog.mockReturnValueOnce(refresh.promise);
     const modelsRegistry = { id: 'models' };
     const logger = { warn: vi.fn() };
     const config = { provider: 'provider', model: 'model' };
@@ -105,7 +108,16 @@ describe('cli-main helpers', () => {
       getConfig: () => config as never,
     });
 
-    await expect(loader()).resolves.toBe(providers);
+    const first = loader();
+    const second = loader();
+    try {
+      expect(mocks.buildPickableProviders).toHaveBeenCalledWith(modelsRegistry, config);
+      expect(mocks.refreshRuntimeModelCatalog).toHaveBeenCalledOnce();
+    } finally {
+      refresh.resolve(true);
+    }
+    await expect(first).resolves.toBe(providers);
+    await expect(second).resolves.toBe(providers);
     expect(mocks.refreshRuntimeModelCatalog).toHaveBeenCalledWith({
       modelsRegistry,
       logger,
@@ -156,6 +168,25 @@ describe('cli-main helpers', () => {
         modelsLabel: 'WrongForge as leader',
       },
     ]);
+  });
+
+  it('re-reads ACP visibility without hiding a same-named provider model', async () => {
+    const providers = [{ id: 'api', family: 'openai', models: ['copilot'] }];
+    mocks.buildPickableProviders.mockReturnValue(providers);
+    mocks.installedAcpAgents.mockReturnValue(['copilot', 'claude-code']);
+    const config = { disabledModels: ['ACP/Copilot'], disabledProviders: [] as string[] };
+    const load = createPickableProvidersLoader({
+      modelsRegistry: {} as never,
+      logger: {} as never,
+      getConfig: () => config as never,
+    });
+    expect(await load()).toMatchObject([...providers, { id: 'acp', models: ['claude-code'] }]);
+    config.disabledModels.push('acp/claude-code');
+    expect(await load()).toEqual(providers);
+    config.disabledModels = [];
+    expect((await load())[1]?.models).toEqual(['copilot', 'claude-code']);
+    config.disabledProviders.push('ACP');
+    expect(await load()).toEqual(providers);
   });
 
   it('keeps the catalog list when the machine has no WrongForge', async () => {

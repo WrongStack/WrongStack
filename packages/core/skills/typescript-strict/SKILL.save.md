@@ -1,11 +1,12 @@
 # TypeScript Strict (Compact)
 
-<!-- source-version: 2.2.2 -->
+<!-- source-version: 2.2.3 -->
 
 ## Selection card
 - Task: TypeScript contracts and narrowing without any. / TR: any kullanmadan TypeScript sözleşmeleri ve daraltma.
 - Start: Run the project's type check and read the tsconfig strictness flags before touching types.
 - Finish: The type check passes without new any, unchecked casts or suppressions, and the types match runtime behavior.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

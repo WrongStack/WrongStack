@@ -4,13 +4,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 /**
- * Path layout. All developer-level state lives in ~/.wrongstack/.
- * Per-project state is keyed by the canonical project root under
- * ~/.wrongstack/projects/<slug>/. Linked Git worktrees resolve to their main
- * checkout so coordination and durable state are shared across worktrees.
- *
- * The ONLY thing inside the project tree is the optional
- * .wrongstack/AGENTS.md (committed) and .wrongstack/skills/ (committed).
+ * Home owns machine state, trust and session discovery. Migrated projects
+ * keep durable data under the canonical checkout's ignored .wrongstack/state.
+ * An untrusted checkout must never be able to opt itself in.
  */
 
 export interface WstackPaths {
@@ -74,9 +70,7 @@ export interface WstackPaths {
   /** ~/.wrongstack/cache/models-overlay.json — cached curated overlay. */
   modelsOverlayCache: string;
   /**
-   * Per-project codebase symbol index (SQLite). Lives under the global project
-   * dir — NOT inside the repo — so it never clutters the working tree or needs
-   * gitignoring. `~/.wrongstack/projects/<hash>/codebase-index`; a linked git
+   * SQLite symbol index in the project data directory. Main: `codebase-index`; a linked git
    * worktree gets its own `codebase-index-worktrees/<checkout>` beside it,
    * because the index holds absolute paths of exactly one checkout.
    */
@@ -87,7 +81,7 @@ export interface WstackPaths {
   logFile: string;
   /** ~/.wrongstack/projects/<hash> */
   projectDir: string;
-  /** ~/.wrongstack/projects/<hash>/memory.md */
+  /** <project data>/memory.md */
   projectMemory: string;
   /** ~/.wrongstack/projects/<hash>/sessions */
   projectSessions: string;
@@ -122,19 +116,19 @@ export interface WstackPaths {
   projectGoal: string;
   /** ~/.wrongstack/projects/<hash>/input-history.json — TUI prompt input history */
   projectInputHistory: string;
-  /** ~/.wrongstack/projects/<hash>/specs — SDD spec files */
+  /** <project data>/specs — SDD spec files */
   projectSpecs: string;
-  /** ~/.wrongstack/projects/<hash>/task-graphs — SDD task graphs */
+  /** <project data>/task-graphs — SDD task graphs */
   projectTaskGraphs: string;
   /** ~/.wrongstack/projects/<hash>/sdd-session.json — SDD session state */
   projectSddSession: string;
-  /** ~/.wrongstack/projects/<hash>/plan.json — plan persistence */
+  /** <project data>/plan.json — plan persistence */
   projectPlan: string;
-  /** ~/.wrongstack/projects/<hash>/autophase — Goal phase-graph JSON files (dir name kept for backward compat) */
+  /** <project data>/autophase — Goal phase-graph JSON files (dir name kept for backward compat) */
   projectAutophase: string;
-  /** ~/.wrongstack/projects/<hash>/sdd-boards — live SDD board snapshots + JSONL event logs */
+  /** <project data>/sdd-boards — live SDD board snapshots + JSONL event logs */
   projectSddBoards: string;
-  /** ~/.wrongstack/projects/<hash>/requirement-intakes — requirement intake records */
+  /** <project data>/requirement-intakes — requirement intake records */
   projectRequirementIntakes: string;
   /** ~/.wrongstack/profiles/<activeProfile>/sync.json — CloudSync configuration */
   syncConfig: string;
@@ -357,6 +351,37 @@ export function wstackGlobalRoot(): string {
   return path.join(os.homedir(), '.wrongstack');
 }
 
+/** Relative filename shared by the daemon and the offline migration inventory. */
+export const SQLITE_MAILBOX_FILE = '_mailbox.sqlite';
+
+/** Only the offline migrator creates this marker, never a project checkout.
+ * Daemons know the home project directory even when they don't have a cwd.
+ * Fail closed on broken activation rather than reopening stale home databases.
+ */
+export function projectDataDir(projectDir: string): string {
+  const marker = path.join(projectDir, 'local-state-v1.json');
+  const stat = fs.lstatSync(marker, { throwIfNoEntry: false });
+  if (!stat) return projectDir;
+  if (!stat.isFile() || stat.size > 32768 || fs.lstatSync(projectDir).isSymbolicLink()) {
+    throw new Error('Invalid project state marker');
+  }
+  const { root } = JSON.parse(fs.readFileSync(marker, 'utf8'));
+  if (
+    typeof root !== 'string' ||
+    !path.isAbsolute(root) ||
+    canonicalProjectRoot(root) !== root ||
+    projectSlug(root) !== path.basename(projectDir)
+  ) {
+    throw new Error('Invalid local state project identity');
+  }
+  const local = path.join(root, '.wrongstack');
+  const state = path.join(local, 'state');
+  if (!fs.lstatSync(local).isDirectory() || !fs.lstatSync(state).isDirectory()) {
+    throw new Error('Missing or redirected local project data');
+  }
+  return state;
+}
+
 export function resolveWstackPaths(opts: WstackPathOptions): WstackPaths {
   // Precedence: explicit globalRoot > explicit userHome (callers/tests that
   // pass one expect paths under it) > WRONGSTACK_HOME env > real home dir.
@@ -386,6 +411,7 @@ export function resolveWstackPaths(opts: WstackPathOptions): WstackPaths {
   const hash = projectHash(projectRoot);
   const slug = projectSlug(projectRoot);
   const projectDir = path.join(globalRoot, 'projects', slug);
+  const dataDir = projectDataDir(projectDir);
   return {
     globalRoot,
     profileName,
@@ -432,8 +458,8 @@ export function resolveWstackPaths(opts: WstackPathOptions): WstackPaths {
     historyFile: path.join(profileDir, 'history'),
     logFile: path.join(globalRoot, 'logs', 'wrongstack.log'),
     projectDir,
-    projectCodebaseIndex: codebaseIndexDir(projectDir, projectRoot),
-    projectMemory: path.join(projectDir, 'memory.md'),
+    projectCodebaseIndex: codebaseIndexDir(dataDir, projectRoot),
+    projectMemory: path.join(dataDir, 'memory.md'),
     projectSessions: path.join(projectDir, 'sessions'),
     projectTrust: path.join(projectDir, 'trust.json'),
     projectMeta: path.join(projectDir, 'meta.json'),
@@ -450,13 +476,13 @@ export function resolveWstackPaths(opts: WstackPathOptions): WstackPaths {
     projectSlug: slug,
     projectGoal: path.join(projectDir, 'goal.json'),
     projectInputHistory: path.join(projectDir, 'input-history.json'),
-    projectSpecs: path.join(projectDir, 'specs'),
-    projectTaskGraphs: path.join(projectDir, 'task-graphs'),
+    projectSpecs: path.join(dataDir, 'specs'),
+    projectTaskGraphs: path.join(dataDir, 'task-graphs'),
     projectSddSession: path.join(projectDir, 'sdd-session.json'),
-    projectPlan: path.join(projectDir, 'plan.json'),
-    projectAutophase: path.join(projectDir, 'autophase'),
-    projectSddBoards: path.join(projectDir, 'sdd-boards'),
-    projectRequirementIntakes: path.join(projectDir, 'requirement-intakes'),
+    projectPlan: path.join(dataDir, 'plan.json'),
+    projectAutophase: path.join(dataDir, 'autophase'),
+    projectSddBoards: path.join(dataDir, 'sdd-boards'),
+    projectRequirementIntakes: path.join(dataDir, 'requirement-intakes'),
     syncConfig: path.join(profileDir, 'sync.json'),
     configHistoryDir: path.join(globalRoot, 'config-history'),
     projectStatus: (statusProjectSlug: string) => {

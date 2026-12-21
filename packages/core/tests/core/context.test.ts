@@ -206,6 +206,23 @@ describe('Context', () => {
     expect(ctx.model).toBe('new-model');
   });
 
+  it('keeps an already waiting continuation behind a second pick queued during a switch', async () => {
+    const ctx = mkContext();
+    const next = Promise.withResolvers<void>();
+    const first = ctx.runModelTransition(() => {
+      ctx.model = 'first';
+    });
+    const route = ctx.waitForModelTransition().then(() => ctx.model);
+    const second = ctx.runModelTransition(async () => {
+      await next.promise;
+      ctx.model = 'second';
+    });
+    await first;
+    next.resolve();
+    await second;
+    expect(await route).toBe('second');
+  });
+
   it('serializes overlapping model transitions in request order', async () => {
     const ctx = mkContext();
     let releaseFirst!: () => void;

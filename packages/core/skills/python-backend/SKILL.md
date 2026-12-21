@@ -2,7 +2,7 @@
 name: python-backend
 description: "Python APIs and workers with FastAPI, Django, Pydantic v2, SQLAlchemy 2, Celery and uv: endpoints, validation, async I/O, sessions. Use when adding or fixing Python endpoints, models, settings or background jobs, or upgrading the Python/framework stack; preserve the project's framework and package manager. Not for language-neutral HTTP contract design (use api-design) or cross-language queue semantics (use queues-jobs)."
 trigger: "Use when a request touches a Python web service or worker: pyproject.toml, uv.lock, FastAPI routers, Django apps, Pydantic models or SQLAlchemy sessions."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Implement or repair Python APIs, workers and typed validation.
 - Start: Read pyproject.toml, the lockfile, the ASGI/WSGI entrypoint and the route or task being changed.
 - Finish: the real entrypoint starts, the changed path answers correctly, and the checks below pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

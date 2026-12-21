@@ -212,7 +212,7 @@ impl HostState {
     pub fn request(self: &Arc<Self>, method: &str, p: &Value) -> Result<Value> {
         match method {
             "ping" => Ok(
-                json!({"protocol":1,"pid":std::process::id(),"projectApi":1,"engineBuild":crate::host::engine_build(),"requestFrameBytes":crate::host::REQUEST_FRAME_BYTES,"engine":self.engine_command().is_ok()}),
+                json!({"protocol":1,"pid":std::process::id(),"projectApi":1,"transport":crate::host::TRANSPORT_VERSION,"engineBuild":crate::host::engine_build(),"requestFrameBytes":crate::host::REQUEST_FRAME_BYTES,"engine":self.engine_command().is_ok()}),
             ),
             "engine.adopt" => self.adopt_engine(field(p, "path")?),
             "snapshot" => {

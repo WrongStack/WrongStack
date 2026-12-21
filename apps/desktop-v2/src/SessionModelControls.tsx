@@ -8,12 +8,14 @@ import { effortNames, sessionEffort, sessionReasoning } from './composer-model';
 import { useDesktopText } from './desktop-i18n';
 import type { EngineCommand, EngineSend } from './engine-operations';
 import type { EngineState } from './engine-state';
+import { backendStream } from './engine-stream';
 import { identityLabel, sessionIdentity } from './identity-model';
 import { Modal } from './Modal';
 import { ModelQuickSwitcher } from './ModelQuickSwitcher';
 import { ProfileModelPicker } from './ProfileModelPicker';
 import { ProviderMark } from './ProviderMark';
 import { request } from './platform';
+import { switchSessionModel } from './session-model-switch';
 import { Popover, PopoverContent, PopoverTrigger } from './ui';
 
 export function SessionModelControls({
@@ -58,6 +60,26 @@ export function SessionModelControls({
     void send('prefs.get').catch((e) => setError(String(e instanceof Error ? e.message : e)));
     void send('system_prompt.get').catch(() => {});
   }, [state.connected, state.hydrating, state.provider, state.model, send]);
+  const chooseModel = async (provider: string, model: string) => {
+    if (busy) return;
+    setOpen('');
+    setError('');
+    if (provider === state.provider && model === state.model) return;
+    setBusy(true);
+    try {
+      await switchSessionModel(
+        backendStream('profile', ''),
+        command,
+        provider,
+        model,
+        t('modelPicker.disabled'),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
   const chooseEffort = async (value: string) => {
     setBusy(true);
     setError('');
@@ -243,6 +265,7 @@ export function SessionModelControls({
       <Popover
         open={open === 'switcher'}
         onOpenChange={(next) => {
+          if (busy && next) return;
           if (state.needsSetup) {
             if (next) onSettings();
             return;
@@ -257,7 +280,9 @@ export function SessionModelControls({
             data-ds="true"
             className="composer-chip model-selector"
             aria-label={t('modelControls.choose')}
-            disabled={!state.connected || busy}
+            aria-busy={busy}
+            aria-disabled={busy}
+            disabled={!state.connected}
             title={t('modelControls.title', { provider: state.provider, model: state.model })}
             ref={chip}
           >
@@ -290,9 +315,7 @@ export function SessionModelControls({
         >
           <ModelQuickSwitcher
             session={state}
-            sessionCommand={command}
-            onBusy={setBusy}
-            onClose={() => setOpen('')}
+            onSessionPick={chooseModel}
             onAllModels={() => setOpen('all')}
             onSettings={() => {
               setOpen('');
@@ -319,7 +342,7 @@ export function SessionModelControls({
         >
           <ProfileModelPicker
             session={state}
-            sessionCommand={command}
+            onSessionPick={chooseModel}
             onBusy={setBusy}
             onClose={() => setOpen('')}
             onSettings={() => {

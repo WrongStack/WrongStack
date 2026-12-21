@@ -2,7 +2,7 @@
 name: realtime-systems
 description: "Realtime with WebSocket (ws), Socket.IO and Server-Sent Events for live updates and presence: auth, ordering, reconnect, scaling. Use when building live feeds, notifications, chat, presence or collaborative updates, fixing dropped or duplicated events, reconnect storms or proxy timeouts, or scaling connections across nodes. Not for durable background work (use queues-jobs) or proxy and TLS setup (use reverse-proxy-tls)."
 trigger: "Use when code opens WebSocket or EventSource connections, configures Socket.IO, streams SSE, or fans out live events across server nodes."
-version: 1.1.1
+version: 1.1.2
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Build or repair live server-to-client updates with authenticated subscriptions, gap-free resume and bounded connection resources.
 - Start: Read the transport setup (server, client library, adapter), the event schema, the snapshot endpoint, and the proxy or load balancer config in front of it.
 - Finish: a client that disconnects, reconnects and changes node ends with the same state as the server, unauthorized joins are refused, and connections survive the real proxy path.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

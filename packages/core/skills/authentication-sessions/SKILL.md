@@ -2,7 +2,7 @@
 name: authentication-sessions
 description: "Sign-in and sessions: OAuth 2.x/OIDC with PKCE, passkeys, passwords and MFA, session cookies, JWTs, refresh rotation, Better Auth. Use when building or fixing login, OAuth callbacks, logout, session renewal, account linking, MFA or tenant-scoped authorization, or upgrading an auth library. Not for a requested defensive security review (use security-scanner) or HTTP status contracts (use api-design)."
 trigger: "Use when a change touches login or logout, OAuth callbacks, session cookies, JWT verification, refresh tokens, passkeys, MFA or account linking."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Build or repair sign-in, session lifecycle and identity linking with server-side authorization.
 - Start: Read the auth library config, the login and callback routes, session storage (cookie, table or token), and one protected route with its data access.
 - Finish: login, logout, refresh and revocation behave as specified in tests and a real browser run, and a second user or tenant cannot reach the first one's data.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

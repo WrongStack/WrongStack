@@ -2,7 +2,7 @@
 name: queues-jobs
 description: "Background jobs and consumers on BullMQ, SQS, RabbitMQ, Kafka, Celery, Sidekiq or Postgres queues: retries, idempotency, DLQs. Use when adding producers or workers, scheduling recurring jobs, fixing duplicate, stuck or lost jobs, tuning retries and concurrency, or upgrading a queue library. Not for live push to clients (use realtime-systems) or webhook signature handling (use payments-webhooks)."
 trigger: "Use when work moves to a queue or worker: BullMQ queues, SQS or RabbitMQ consumers, Kafka groups, Celery or Sidekiq jobs, or cron schedules."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Build or repair producers, workers and schedules with explicit delivery, retry, idempotency and shutdown semantics.
 - Start: Map producer → broker → consumer → side effect: read the queue setup, the worker entrypoint, broker config (lease, retention, eviction) and where the job is enqueued relative to the database transaction.
 - Finish: duplicate delivery, worker crash, retry exhaustion and SIGTERM were exercised against a real broker, and the business effect happened exactly once in each case.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

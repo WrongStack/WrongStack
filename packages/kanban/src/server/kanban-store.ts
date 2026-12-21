@@ -289,6 +289,9 @@ export class ServerKanbanStore {
   listBoardIds() {
     return this.call('storageListBoardIds', {});
   }
+  syncRecords(request: import('@wrongstack/persistence').RecordRequest) {
+    return this.call('storageRecordSync', { request });
+  }
 
   // ─── Internal: IPC is the only client transport ────────────────────────
 

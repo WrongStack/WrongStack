@@ -2,7 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { inspectPackage } from '../../skills/tech-stack/scripts/check-versions.mjs';
 import { REGISTRY_SNAPSHOT_PACKAGES } from '../../skills/tech-stack/scripts/sync-versions.mjs';
 
 // Run the actual CLI with only fixture files in its repository and no network.
@@ -11,6 +12,8 @@ const version = '1.2.3';
 const mode = process.env.FIXTURE;
 globalThis.fetch = async (url) => {
   const {hostname, pathname} = new URL(url);
+  if (mode === 'old-three' && pathname === '/three/latest') return Response.json({version:'0.187.0'});
+  if (mode === 'prose' && pathname === '/next/latest') return Response.json({version:'16.0.2'});
   if (mode === 'partial') {
     if (pathname === '/next/latest') return new Response(null, {status:503});
     if (pathname === '/vite/latest') throw new Error('offline');
@@ -63,7 +66,7 @@ function check(rows: string, mode = 'normal', files: Record<string, string> = {}
     writeFileSync(join(root, 'preload.mjs'), preload);
     const snapshot = REGISTRY_SNAPSHOT_PACKAGES.map((name) => ({
       package: name,
-      version: '1.2.3',
+      version: name === 'three' && mode === 'old-three' ? '0.188.0' : '1.2.3',
       latestTag: '1.2.3',
     }));
     if (mode === 'snapshot') {
@@ -82,7 +85,12 @@ function check(rows: string, mode = 'normal', files: Record<string, string> = {}
     }
     const child = spawnSync(
       'node',
-      ['--import', './preload.mjs', join(scripts, 'sync-versions.mjs'), '--check'],
+      [
+        '--import',
+        './preload.mjs',
+        join(scripts, 'sync-versions.mjs'),
+        mode === 'regression' ? '--write' : '--check',
+      ],
       {
         cwd: root,
         encoding: 'utf8',
@@ -99,6 +107,106 @@ function check(rows: string, mode = 'normal', files: Record<string, string> = {}
     rmSync(root, { recursive: true, force: true });
   }
 }
+
+describe('Three.js runtime minimum', () => {
+  it('blocks stale registry data before sync can lower the runtime target', () => {
+    const result = check('| three | 0.188.0 | npm |', 'old-three');
+    expect(result.output).toContain('Unavailable npm:three');
+    expect(result.output).toContain('0.188.0');
+    expect(result.status).toBe(2);
+  });
+
+  it.each([
+    ['--three-new', ['0.187.9'], 1],
+    ['--three-new', ['0.188.0-rc.1'], 1],
+    ['--three-new', ['latest'], 1],
+    ['--three-new', ['0.188.0', '0.187.0'], 1],
+    ['--three-new', ['0.188.0', '0.188.0'], 0],
+    ['--three-update', ['0.186.0', '0.187.0'], 1],
+    ['--three-update', ['0.189.0', '0.188.0'], 1],
+    ['--three-update', ['0.188.10', '0.188.9'], 1],
+    ['--three-update', ['0.187.0', '0.188.0', '0.187.0'], 1],
+    ['--three-update', ['0.187.0', '0.188.0', '0.188.0'], 0],
+    ['--three-update', ['0.189.0', '0.189.0'], 0],
+    ['--three-update', ['0.188.0'], 1],
+  ] as const)('checks %s %j', (mode, versions, expected) => {
+    const script = join(__dirname, '../../skills/tech-stack/scripts/check-versions.mjs');
+    const child = spawnSync('node', [script, mode, ...versions], {
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    expect(child.error).toBeUndefined();
+    expect(child.status).toBe(expected);
+    expect(child.stdout + child.stderr).toContain(expected ? 'REJECTED' : 'PASS');
+  });
+});
+
+describe('bundled version minimums', () => {
+  it('does not impose Docker Engine or PyPI versions on unrelated npm names', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ version: '0.1.0' }));
+    try {
+      for (const name of ['docker', 'django']) {
+        expect(await inspectPackage(name)).toMatchObject({ package: name, version: '0.1.0' });
+      }
+      expect(await inspectPackage('react')).toMatchObject({
+        error: expect.stringContaining('19.3.1'),
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('cannot lower a specialist release newer than the shared table', () => {
+    const result = check('| next | 1.2.3 | npm |', 'regression', {
+      'demo/SKILL.md': 'Next.js 16.5.4',
+    });
+    expect(result.status).toBe(2);
+    expect(result.output).toContain('16.5.4');
+  });
+
+  it.each([
+    ['--new', ['react', '19.3.0'], 1],
+    ['--new', ['react', '19.3.1', '19.3.1'], 0],
+    ['--new', ['@motion-canvas/2d', '3.17.1'], 1],
+    ['--new', ['@types/three', '0.187.0'], 0],
+    ['--new', ['python-docx', '1.1.0'], 1],
+    ['--new', ['nodeLts', '26.15.0'], 1],
+    ['--new', ['nginxStable', '1.30.9'], 0],
+    ['--new', ['nginxMainline', '1.30.9'], 1],
+    ['--new', ['Prisma', '8.0.0-rc.45'], 1],
+    ['--new', ['unknown-name', '9.9.9'], 1],
+    ['--new', ['express', '5.2.0'], 1],
+    ['--new', ['MCP specification', '2026-07-27'], 1],
+    ['--new', ['OpenSSH portable', '10.6p2'], 0],
+    ['--update', ['Python', '3.15.10', '3.15.9'], 1],
+    ['--update', ['react', '19.2.0', '19.3.0'], 1],
+    ['--update', ['react', '19.3.1', '19.3.2', '19.3.1'], 1],
+    ['--update', ['react', '19.2.0', '19.3.1', '19.3.1'], 0],
+  ] as const)('checks %s %j', (mode, versions, expected) => {
+    const script = join(__dirname, '../../skills/tech-stack/scripts/check-versions.mjs');
+    const child = spawnSync('node', [script, mode, ...versions], {
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    expect(child.error).toBeUndefined();
+    expect(child.status).toBe(expected);
+    expect(child.stdout + child.stderr).toContain(expected ? 'REJECTED' : 'PASS');
+  });
+
+  it.each([
+    ['react', 'npm:react'],
+    ['@playwright/test', 'npm:@playwright/test'],
+    ['FastAPI', 'PyPI:fastapi'],
+    ['Python', 'ecosystem:python'],
+    ['Node.js', 'ecosystem:nodeLts'],
+  ])('blocks a stale %s registry result before writing', (name, source) => {
+    const floor = name === 'Node.js' ? 'Node.js 1.2.3 / LTS 1.2.4' : '1.2.4';
+    const result = check('| ' + name + ' | ' + floor + ' | upstream |', 'regression');
+    expect(result.status).toBe(2);
+    expect(result.output).toContain('Unavailable ' + source);
+    expect(result.output).toContain('1.2.4');
+  });
+});
 
 describe('read-only skill version CLI', () => {
   it('checks repeated, scoped and grouped rows independently, including tag-only drift', () => {
@@ -175,7 +283,7 @@ describe('read-only skill version CLI', () => {
   });
 
   it('reports body, compact and resource drift separately from the registry', () => {
-    const result = check('| next | 1.2.3 | npm |', 'normal', {
+    const result = check('| next | 1.2.3 | npm |', 'prose', {
       'demo/SKILL.md': 'Checked 2026-01-01: Next.js 16.0.1',
       'demo/SKILL.save.md': 'Next.js 16.0.1',
       'demo/references/guide.md': header + '| next | 1.2.0 | npm |',

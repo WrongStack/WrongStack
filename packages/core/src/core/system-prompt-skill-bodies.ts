@@ -104,7 +104,7 @@ function bundledRoutingGuidance(
     'Choose by requested action and exact technology. For a clear task, load its specialist directly.',
     'For unclear, overlapping or multi-domain work, load `skill-router` first and use its selection map.',
     'Load only the skills needed for each phase; follow their acceptance checks before claiming completion.',
-    'For new setups/upgrades, verify current stable versions and compatibility with `tech-stack`.',
+    'For new setups/upgrades, verify current stable versions and compatibility with `tech-stack`. Reject registry or project targets below bundled minimums; never downgrade installed versions.',
   ];
 }
 

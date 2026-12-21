@@ -45,13 +45,11 @@ fn startup_reuses_a_successful_retry_without_opening_another_host() {
             || {
                 Ok(Connected {
                     _leases: vec![crate::desktop_lifetime::attach(&dir).map_err(err)?],
-                    client: RwLock::new(Client {
-                        endpoint: crate::host::Endpoint {
-                            port: 0,
-                            token: String::new(),
-                            pid: 0,
-                        },
-                    }),
+                    client: RwLock::new(Client::for_endpoint(crate::host::Endpoint {
+                        port: 0,
+                        token: String::new(),
+                        pid: 0,
+                    })),
                     companion_services: None,
                     drafts: Mutex::new(crate::registry::Registry::open(&dir)?),
                 })

@@ -2,7 +2,7 @@
 name: dotnet-backend
 description: "ASP.NET Core and .NET services: Minimal APIs, controllers, DI lifetimes, EF Core, BackgroundService, Options and ProblemDetails. Use when adding or fixing .NET endpoints, hosted workers, EF Core queries or migrations, configuration, or moving a project to a newer TargetFramework or SDK. Not for HTTP contract design (use api-design) or sign-in flows (use authentication-sessions)."
 trigger: "Use when a change touches *.csproj, Program.cs, appsettings*.json, ASP.NET Core endpoints, EF Core DbContexts or hosted services."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["*.csproj", "appsettings*.json", "Program.cs"]
 - Task: Implement or repair ASP.NET Core APIs, hosted workers and EF Core persistence.
 - Start: Read global.json, the .csproj (TargetFramework, Directory.Packages.props), Program.cs and the endpoint or service being changed.
 - Finish: build with warnings as errors, tests and format check pass, and the published artifact starts and answers the changed route.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

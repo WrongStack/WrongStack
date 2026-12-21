@@ -411,6 +411,80 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
         return;
       }
 
+      if (req.method === 'GET' && url.pathname === '/api/project-sync/status') {
+        if (!isLoopbackBind(opts.host) || !accessTokenOk || !opts.projectRoot) {
+          res.writeHead(404, { 'Cache-Control': 'no-store' });
+          res.end();
+          return;
+        }
+        const { readProjectSyncBinding, readProjectSyncRunnerStatus } = await import(
+          '@wrongstack/runtime'
+        );
+        const [binding, runner] = await Promise.all([
+          readProjectSyncBinding(opts.projectRoot),
+          readProjectSyncRunnerStatus(opts.projectRoot),
+        ]);
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(
+          JSON.stringify({
+            ...binding,
+            runner: runner ?? { running: false, autoStart: binding.autoStart },
+          }),
+        );
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/project-sync/schedule') {
+        // Origin-gated like every mutating /api route (WS-005); token required.
+        if (!isLoopbackBind(opts.host) || !accessTokenOk || !opts.projectRoot) {
+          res.writeHead(404, { 'Cache-Control': 'no-store' });
+          res.end();
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let length = 0;
+        for await (const chunk of req) {
+          length += (chunk as Buffer).length;
+          if (length > 65536) {
+            res.writeHead(413, { 'Cache-Control': 'no-store' });
+            res.end(JSON.stringify({ error: 'payload too large' }));
+            return;
+          }
+          chunks.push(chunk as Buffer);
+        }
+        let body: { autoStart?: unknown; intervalMinutes?: unknown };
+        try {
+          body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as typeof body;
+        } catch {
+          res.writeHead(400, { 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({ error: 'invalid JSON body' }));
+          return;
+        }
+        try {
+          const { writeProjectSyncSchedule } = await import('@wrongstack/runtime');
+          const binding = await writeProjectSyncSchedule(opts.projectRoot, {
+            autoStart: body['autoStart'] === true,
+            intervalMinutes:
+              typeof body['intervalMinutes'] === 'number' ? body['intervalMinutes'] : undefined,
+          });
+          res.writeHead(200, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+          });
+          res.end(JSON.stringify(binding));
+        } catch (error) {
+          res.writeHead(400, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+          });
+          res.end(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
+        }
+        return;
+      }
+
       if (req.method === 'GET' && acpSubpath === 'agents') {
         if (!acpRouteOk) {
           res.writeHead(404, { 'Cache-Control': 'no-store' });

@@ -3,7 +3,11 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import * as fsp from 'node:fs/promises';
 import * as net from 'node:net';
 import * as path from 'node:path';
-import { bindProjectEndpoint, createProjectMetadataReasserter } from '@wrongstack/persistence';
+import {
+  bindProjectEndpoint,
+  createProjectMetadataReasserter,
+  projectDataDir,
+} from '@wrongstack/persistence';
 import { timingSafeTokenEqual, WRONGSTACK_RUNTIME_VERSION } from '@wrongstack/primitives';
 import { restrictFilePermissions } from '../security/file-permissions.js';
 import { atomicWrite } from '../utils/atomic-write.js';
@@ -58,7 +62,7 @@ useDaemonPerfDefaults();
 const parsed = parseArgs(process.argv.slice(2));
 const endpoint = sessionCatalogProjectServerEndpoint(parsed.projectDir);
 const metadataPath = sessionCatalogProjectServerMetadataPath(parsed.projectDir);
-const databasePath = path.join(parsed.projectDir, 'sessions', 'catalog.sqlite');
+const databasePath = path.join(projectDataDir(parsed.projectDir), 'sessions', 'catalog.sqlite');
 const startedAt = new Date().toISOString();
 const instanceId = randomUUID();
 const authToken = randomBytes(32).toString('hex');

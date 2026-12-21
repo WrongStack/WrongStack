@@ -1,7 +1,7 @@
 ---
 name: research-web
 description: "Web research with primary sources and dated citations: latest releases, changelogs, API changes, limits, pricing, CVEs and standards. Use when checking latest releases, API changes, standards, product capabilities or conflicting claims; direct known URLs can be fetched without a preliminary search. Not for package upgrade execution (use tech-stack) or browser support verdicts (use web-platform-baseline)."
-version: 1.3.0
+version: 1.3.1
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [verification.run, web.research, filesystem.write]
@@ -16,6 +16,7 @@ metadata:
 - Task: Research a question using authoritative web sources.
 - Start: Split the question into separate claims and choose the primary source for each.
 - Finish: Each claim has a dated citation from a primary source, and conflicts or unknowns are stated plainly.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

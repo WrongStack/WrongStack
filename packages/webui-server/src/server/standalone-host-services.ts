@@ -1,4 +1,5 @@
 import type { createAgentServices } from './backend-services.js';
+import { startProjectSyncRunner } from '@wrongstack/runtime';
 import type { createPreContextServices } from './pre-context-services.js';
 import type { WebuiDeps, WebuiMutableState } from './routes.js';
 import { startStandaloneDepWatcher } from './standalone-dep-watcher.js';
@@ -63,11 +64,36 @@ export function startStandaloneHostServices(input: {
     onPublisher: (publisher) => preContext.sessionIdentity.bindHqPublisher(publisher),
   });
 
+  // ADR-61e8d248 §3: one opt-in exchange runner per checkout, shared with the
+  // CLI through the ownership lock. The binding decides whether anything runs
+  // at all; a disposed engine stops a late-resolved runner immediately.
+  let disposed = false;
+  let syncRunner: import('@wrongstack/runtime').ProjectSyncRunnerHandle | undefined;
+  void startProjectSyncRunner({
+    projectRoot: state.getProjectRoot(),
+    logger: deps.logger,
+  })
+    .then((runner) => {
+      if (disposed) {
+        runner?.stop();
+        return;
+      }
+      syncRunner = runner;
+    })
+    .catch((error: unknown) => {
+      // The runner is opt-in: a startup failure must not take the engine down.
+      deps.logger.warn?.(
+        `Project sync runner startup failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
+
   return {
     switchProject: (projectRoot) => hq.switchProject(projectRoot),
     dispose: () => {
+      disposed = true;
       hq.dispose();
       stopDepWatcher();
+      syncRunner?.stop();
     },
   };
 }

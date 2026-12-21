@@ -1,7 +1,7 @@
 ---
 name: skill-creator
 description: "Write, improve or validate SKILL.md skills: discovery-ready descriptions, frontmatter, references, checker runs and catalogs. Use when authoring skills, improving triggers or maintaining bundled skills; respect the requested destination and preserve existing audience and capability metadata."
-version: 1.5.0
+version: 1.5.1
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 trigger: "authoring skills, improving triggers or maintaining bundled skills; respect the requested destination and preserve existing audience and capability metadata."
@@ -16,6 +16,7 @@ metadata:
 - Task: Author and validate bundled or project skills.
 - Start: Identify the destination layer, the skill's role, and realistic requests that should and should not trigger it.
 - Finish: The bundle checker passes and the skill is discovered and loaded for its positive cases.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

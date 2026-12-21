@@ -18,7 +18,11 @@ import {
   startSharedHeapWatchdog,
   useDaemonPerfDefaults,
 } from '@wrongstack/core/utils';
-import { bindProjectEndpoint, createProjectMetadataReasserter } from '@wrongstack/persistence';
+import {
+  bindProjectEndpoint,
+  createProjectMetadataReasserter,
+  projectDataDir,
+} from '@wrongstack/persistence';
 import { timingSafeTokenEqual, WRONGSTACK_RUNTIME_VERSION } from '@wrongstack/primitives';
 import { MailboxEventEmitter } from './mailbox-events.js';
 import {
@@ -89,7 +93,7 @@ useDaemonPerfDefaults();
 const { projectDir } = parseArgs(process.argv.slice(2));
 const endpoint = mailboxProjectServerEndpoint(projectDir);
 const metadataPath = mailboxProjectServerMetadataPath(projectDir);
-const databasePath = path.join(projectDir, SQLITE_MAILBOX_FILE);
+const databasePath = path.join(projectDataDir(projectDir), SQLITE_MAILBOX_FILE);
 /**
  * Identity this daemon claims in the DB-level ownership fence.
  *
@@ -210,7 +214,8 @@ events.onAny((event, payload) => {
 eventEmitter.subscribe((event) => broadcast({ type: 'mailbox-event', event }));
 
 function serverStatus(): MailboxServerOperations['ping']['result'] {
-  const databasePath = mailbox?.databasePath ?? path.join(projectDir, SQLITE_MAILBOX_FILE);
+  const databasePath =
+    mailbox?.databasePath ?? path.join(projectDataDir(projectDir), SQLITE_MAILBOX_FILE);
   return {
     ...serverInfo,
     clients: clients.size,

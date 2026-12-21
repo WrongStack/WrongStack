@@ -16,7 +16,11 @@ import {
   startSharedHeapWatchdog,
   useDaemonPerfDefaults,
 } from '@wrongstack/core/utils';
-import { bindProjectEndpoint, createProjectMetadataReasserter } from '@wrongstack/persistence';
+import {
+  bindProjectEndpoint,
+  createProjectMetadataReasserter,
+  projectDataDir,
+} from '@wrongstack/persistence';
 import { timingSafeTokenEqual, WRONGSTACK_RUNTIME_VERSION } from '@wrongstack/primitives';
 import { type ChronicleContext, createChronicleContext } from './context.js';
 import { type ChronicleFileObserver, startChronicleFileObserver } from './file-observer.js';
@@ -65,7 +69,7 @@ const MAX_APPEND_BATCH = CHRONICLE_MAX_APPEND_BATCH;
 useDaemonPerfDefaults();
 
 const parsed = parseArgs(process.argv.slice(2));
-const chronicleDirectory = path.join(parsed.projectDir, 'chronicle');
+const chronicleDirectory = path.join(projectDataDir(parsed.projectDir), 'chronicle');
 const endpoint = chronicleProjectServerEndpoint(parsed.projectDir);
 const metadataPath = chronicleProjectServerMetadataPath(parsed.projectDir);
 // `silentClientMs` reaps sockets that connected and never spoke; see

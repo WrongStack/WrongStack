@@ -12,7 +12,7 @@ description: |
   dangerous here", "clean pass before release". Also use it when running as a
   cascade agent behind a chimera review, or as a fan-out worker auditing a chunk
   of files in parallel — those modes have extra constraints documented below.
-version: 2.2.2
+version: 2.2.3
 required-capabilities: [filesystem.read, code.inspect]
 required-tools: []
 optional-capabilities: [verification.run]
@@ -31,6 +31,7 @@ can prove, and hands it to the proof, fix, and verification discipline.
 - Task: Run the WrongStack bug-hunt and cascade workflow.
 - Start: Fix the scope (files, module or diff) and the mode: scan, proof-driven round, chimera cascade or fan-out worker.
 - Finish: Every reported finding cites file:line with a concrete failure scenario; in a proof-driven round exactly one defect is proven red, fixed and green.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Rules
 

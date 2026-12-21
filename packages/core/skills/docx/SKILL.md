@@ -1,7 +1,7 @@
 ---
 name: docx
 description: "Word .docx authoring and editing with docx (npm) or python-docx: styles, numbering, tables, headers, fields, tracked changes. Use when generating a Word report or contract, filling a Word template, editing an existing .docx without breaking its formatting, adding comments or redlines, or fixing layout that differs between Word and LibreOffice. Not for PDF-only output (use pdf) or drafting the content itself (use doc-coauthoring)."
-version: 1.2.3
+version: 1.2.4
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Create, fill or edit Word documents that stay editable, styled and structurally valid.
 - Start: Decide create vs edit; for edits copy the original, run `unzip -l` on it and read word/styles.xml and the target paragraphs in word/document.xml; note the reader's app (Word desktop, Word online, Google Docs, LibreOffice).
 - Finish: the file opens without repair, headings and body use real styles, rendered pages were inspected, and edits touched only the intended content; checks below pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

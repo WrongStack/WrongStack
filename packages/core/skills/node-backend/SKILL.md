@@ -2,7 +2,7 @@
 name: node-backend
 description: "Node.js HTTP services with Fastify, Hono, NestJS and Express 5: routes, schema validation, timeouts and graceful shutdown. Use when adding or fixing Node server endpoints, plugins, middleware or guards, server lifecycle, or upgrading Node or the framework major. Not for event-loop, stream and runtime detail (use node-modern) or HTTP contract design (use api-design)."
 trigger: "Use when a change touches a Node HTTP server: Fastify plugins, Hono routes, NestJS modules, Express handlers, or server startup and shutdown."
-version: 1.1.4
+version: 1.1.5
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -17,6 +17,7 @@ metadata:
 - Task: Implement or repair Node HTTP endpoints, middleware and server lifecycle in the project's framework.
 - Start: Read package.json (engines, scripts, framework version, `type`), the lockfile, the server entrypoint and the route being changed.
 - Finish: typecheck, lint and tests pass, the built server starts, the changed route answers valid and invalid input correctly, and SIGTERM drains in-flight work.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 ---
 name: cloudflare-workers
-version: 1.1.4
+version: 1.1.5
 description: "Cloudflare Workers with Wrangler: wrangler.jsonc, KV, R2, D1, Durable Objects, Queues and Hyperdrive bindings, versions, deploys. Use when writing or debugging a Worker handler, adding a binding, migrating D1, designing a Durable Object, upgrading Wrangler or shipping a gradual deployment or rollback. Not for generic HTTP contract design (use api-design) or generic pipeline plumbing (use ci-cd)."
 trigger: "Use when a request touches wrangler.jsonc or wrangler.toml, a Worker fetch/queue/scheduled handler, or Cloudflare KV, R2, D1, Durable Objects or Queues."
 required-capabilities: [filesystem.read, filesystem.write]
@@ -17,6 +17,7 @@ paths: ["wrangler.{toml,json,jsonc}"]
 - Task: Implement, debug or ship Cloudflare Workers code, bindings and deployments.
 - Start: Read the Wrangler config (compatibility_date, flags, environments, bindings), the generated Env types and the handler being changed.
 - Finish: types regenerate cleanly, tests pass inside workerd, the local dev server answers the changed route, and any live step names the exact environment and version.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

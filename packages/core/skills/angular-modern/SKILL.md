@@ -2,7 +2,7 @@
 name: angular-modern
 description: "Angular apps with signals, standalone components, zoneless change detection, SSR hydration, typed forms and ng update migrations. Use when building or fixing Angular components, services, routing, forms, signals/RxJS interop, SSR or upgrades; inspect zoneless versus Zone.js behavior instead of assuming either. Not for generic TypeScript typing (use typescript-strict) or non-Angular UI frameworks."
 trigger: "Use when the change touches angular.json, *.component.ts, Angular routing, signals, RxJS interop, SSR/hydration or an ng update."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["angular.json", "*.component.ts"]
 - Task: Build or repair Angular components, signals state, routing, forms, SSR and upgrades.
 - Start: Read angular.json, the bootstrap file (app.config.ts or main.ts), package.json versions and the affected component.
 - Finish: the production build passes with strict templates, the changed route works in the configured rendering mode, and the checks below pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

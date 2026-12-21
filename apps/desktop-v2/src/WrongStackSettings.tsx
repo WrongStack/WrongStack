@@ -1,37 +1,5 @@
 import { AcpClientsPage, AcpDoctorPage } from '@wrongstack/project-surfaces/acp';
-import {
-  ArrowLeft,
-  BookOpen,
-  Bot,
-  Brain,
-  CalendarDays,
-  Check,
-  ClipboardCheck,
-  Coins,
-  Eye,
-  FileText,
-  FlaskConical,
-  Gauge,
-  KeyRound,
-  Library,
-  Lightbulb,
-  ListChecks,
-  Plug,
-  Puzzle,
-  Rocket,
-  Route,
-  Save,
-  Search,
-  Send,
-  ShieldCheck,
-  SlidersHorizontal,
-  SquareTerminal,
-  Stethoscope,
-  Users,
-  WandSparkles,
-  Wrench,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, Check, Save, Search, X } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AvailabilitySettings } from './AvailabilitySettings';
 import { unavailableAutonomyModes } from './autonomy-model';
@@ -48,6 +16,7 @@ import { KanbanCompanionSettings } from './KanbanCompanionSettings';
 import { PluginInstaller } from './PluginInstaller';
 import { PluginToggles } from './PluginToggles';
 import { openExternal } from './platform';
+import { ProjectSyncSettings } from './ProjectSyncSettings';
 import { RefinementPolicySettings } from './RefinementPolicySettings';
 import { prepareRefinementPolicyPatch } from './refinement-policy-model';
 import { SettingsSectionSelect } from './SettingsSectionSelect';
@@ -77,6 +46,7 @@ import { reviewPolicyIssue } from './review-policy-model';
 import { SystemPromptPresets } from './SystemPromptPresets';
 import './review-policy.css';
 import { localizedText, useDesktopText } from './desktop-i18n';
+import { modelReferences } from './model-visibility';
 import { SettingRow } from './SettingRow';
 import { SkillLibrary } from './SkillLibrary';
 import {
@@ -88,109 +58,11 @@ import {
   writeOnlySettings,
 } from './settings-fields';
 import { useInitialSettingsSection } from './settings-initial-section';
+import { SETTINGS_GROUP_KEY, settingsNavigation } from './settings-navigation';
 import { useReportSettingsSection, useRequestedSettingsSection } from './settings-section-request';
 import { Button } from './ui';
 import type { DesktopController } from './useDesktop';
 import { useProfileEngine } from './useEngine';
-
-/** The catalog key of each settings navigation group. */
-const SETTINGS_GROUP_KEY = {
-  Models: 'models',
-  Conversations: 'conversations',
-  'Agents & tools': 'agents',
-  Diagnostics: 'diagnostics',
-} as const;
-
-const settingsNavigation = [
-  { id: 'setup', title: 'Quick setup', Icon: Rocket, group: 'Models' },
-  { id: 'providers', title: 'Providers & models', Icon: KeyRound, group: 'Models' },
-  { id: 'models', title: 'Model catalog', Icon: Library, group: 'Models' },
-  { id: 'model-visibility', title: 'Model visibility', Icon: Eye, group: 'Models' },
-  {
-    id: 'availability',
-    title: 'Model availability',
-    Icon: CalendarDays,
-    group: 'Models',
-  },
-  { id: 'routing', title: 'Fallbacks & agent defaults', Icon: Bot, group: 'Models' },
-  { id: 'model-routing', title: 'Model routing', Icon: Route, group: 'Models' },
-  { id: 'cost-tiers', title: 'Cost tiers', Icon: Coins, group: 'Models' },
-  {
-    id: 'execution',
-    title: 'Execution & permissions',
-    Icon: ShieldCheck,
-    group: 'Conversations',
-  },
-  {
-    id: 'refinement',
-    title: 'Prompt refinement',
-    Icon: WandSparkles,
-    group: 'Conversations',
-  },
-  {
-    id: 'context',
-    title: 'Context & reasoning',
-    Icon: Lightbulb,
-    group: 'Conversations',
-  },
-  {
-    id: 'instructions',
-    title: 'Global instructions',
-    Icon: FileText,
-    group: 'Conversations',
-  },
-  {
-    id: 'resource-limits',
-    title: 'Resource limits',
-    Icon: SlidersHorizontal,
-    group: 'Conversations',
-  },
-  {
-    id: 'reviews',
-    title: 'Review policy',
-    Icon: ClipboardCheck,
-    group: 'Conversations',
-  },
-  { id: 'acp-clients', title: 'ACP Clients', Icon: Bot, group: 'Agents & tools' },
-  { id: 'capabilities', title: 'Capabilities', Icon: Puzzle, group: 'Agents & tools' },
-  {
-    id: 'tool-access',
-    title: 'Tool availability',
-    Icon: Wrench,
-    group: 'Agents & tools',
-  },
-  { id: 'fleet', title: 'Fleet & companions', Icon: Users, group: 'Agents & tools' },
-  { id: 'brain', title: 'Brain policy', Icon: Brain, group: 'Agents & tools' },
-  { id: 'skills', title: 'Profile skills', Icon: BookOpen, group: 'Agents & tools' },
-  { id: 'integrations', title: 'Connected tools', Icon: Plug, group: 'Agents & tools' },
-  {
-    id: 'notifications',
-    title: 'HQ, proxy & Telegram',
-    Icon: Send,
-    group: 'Agents & tools',
-  },
-  { id: 'acp-doctor', title: 'ACP Doctor', Icon: Stethoscope, group: 'Diagnostics' },
-  {
-    id: 'health',
-    title: 'Provider diagnostics',
-    Icon: Stethoscope,
-    group: 'Diagnostics',
-  },
-  { id: 'quota', title: 'Plan quota', Icon: Gauge, group: 'Diagnostics' },
-  { id: 'model-tests', title: 'Model tests', Icon: FlaskConical, group: 'Diagnostics' },
-  {
-    id: 'terminal-display',
-    title: 'Terminal display',
-    Icon: SquareTerminal,
-    group: 'Diagnostics',
-  },
-  {
-    id: 'logging',
-    title: 'Logs & diagnostics',
-    Icon: ListChecks,
-    group: 'Diagnostics',
-  },
-] as const;
 
 export function WrongStackSettings({ vm }: { vm: DesktopController }) {
   return (
@@ -311,6 +183,10 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
     'tool-access': {
       title: 'Tool availability',
       description: 'Registered tool catalog, permission metadata, enable and disable tools.',
+    },
+    'project-sync': {
+      title: 'Project Sync',
+      description: 'Private repository connection, device identity, scheduling and synchronization status.',
     },
   };
   const sections = settingsNavigation.map((item) => ({
@@ -634,6 +510,11 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
                   : []
               }
             />
+          ) : section === 'project-sync' ? (
+            <ProjectSyncSettings
+              key={vm.currentProject?.id ?? ''}
+              projectId={vm.currentProject?.id ?? ''}
+            />
           ) : section === 'setup' || section === 'quota' || section === 'model-tests' ? (
             <ProviderSurfaces
               page={section === 'model-tests' ? 'tests' : section === 'quota' ? 'quota' : 'setup'}
@@ -661,11 +542,27 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
               }
             />
           ) : section === 'acp-clients' ? (
-            <AcpClientsPage
-              http={profileHttp()}
-              onOpenExternal={openExternal}
-              onNavigate={(page) => openSection(page, true)}
-            />
+            <>
+              <AcpClientsPage
+                http={profileHttp()}
+                onOpenExternal={openExternal}
+                onNavigate={(page) => openSection(page, true)}
+                visibility={{
+                  disabledModels: modelReferences(draft['disabledModels']),
+                  disabledProviders: modelReferences(draft['disabledProviders']),
+                  busy,
+                  onChange: (refs) => change('disabledModels', refs),
+                }}
+              />
+              {Object.hasOwn(dirty, 'disabledModels') && (
+                <div className="settings-save-bar">
+                  <Button variant="primary" disabled={busy} onClick={() => void save()}>
+                    <Save size={14} aria-hidden="true" />
+                    {busy ? t('settings.saveBar.saving') : t('settings.saveBar.save')}
+                  </Button>
+                </div>
+              )}
+            </>
           ) : section === 'acp-doctor' ? (
             <AcpDoctorPage
               http={profileHttp()}

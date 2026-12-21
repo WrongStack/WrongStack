@@ -1,6 +1,6 @@
 ---
 name: mcp-development
-version: 1.1.3
+version: 1.1.4
 description: "MCP servers and clients: tools, resources and prompts over stdio or Streamable HTTP, JSON Schema contracts, OAuth, MCP Inspector tests. Use when building, debugging or reviewing a Model Context Protocol server or client, choosing a transport, wiring auth, or fixing handshake, reconnect, cancellation or tool-schema problems; do not assume all protocol versions share one session model. Not for calling an LLM API directly (use llm-runtime)."
 trigger: "Use when exposing tools, resources or prompts over MCP, or fixing an MCP server's transport, auth, schemas or lifecycle."
 required-capabilities: [filesystem.read, filesystem.write]
@@ -16,6 +16,7 @@ metadata:
 - Task: Build, debug or review an MCP server or client and prove its contracts through a real client.
 - Start: Identify the host clients, the protocol versions they negotiate, the SDK and transport, and the authorization boundary.
 - Finish: the server lists and invokes its tools through MCP Inspector or a real host, including an error, a cancellation and a reconnect.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

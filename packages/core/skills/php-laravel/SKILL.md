@@ -2,7 +2,7 @@
 name: php-laravel
 description: "Laravel and PHP apps: routes, Form Requests, Policies, Eloquent, API Resources, queues and Horizon, Octane, Pest and Composer upgrades. Use when adding or fixing Laravel controllers, validation, authorization, Eloquent queries, jobs or scheduled commands, or upgrading PHP or Laravel. Not for HTTP contract design (use api-design) or broker-agnostic queue semantics (use queues-jobs)."
 trigger: "Use when a change touches artisan, routes/*.php, app/Http, app/Models, composer.json, queued jobs or a PHP or Laravel upgrade."
-version: 1.1.3
+version: 1.1.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [filesystem.write, execution.shell, verification.run, web.research]
@@ -18,6 +18,7 @@ paths: ["artisan", "routes/{web,api,console}.php", "app/Http/**/*.php", "app/Mod
 - Task: Implement or repair Laravel routes, validation, policies, Eloquent access and queued work.
 - Start: Read composer.json and composer.lock (PHP constraint, Laravel version), `bootstrap/app.php`, the route file and the controller, request, policy or job being changed.
 - Finish: Pint, static analysis and tests pass, the app answers the changed route (and `/up`), and any changed job runs once on a real worker.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

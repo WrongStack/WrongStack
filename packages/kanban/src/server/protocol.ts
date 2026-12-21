@@ -31,7 +31,7 @@ import type { KanbanBoard, KanbanBoardHistoryEntry, KanbanEvent } from '../types
  * sends the new operations — it would refuse them op-by-op with
  * INVALID_INPUT instead of failing the handshake loudly.
  */
-export const KANBAN_PROJECT_SERVER_PROTOCOL_VERSION = 11;
+export const KANBAN_PROJECT_SERVER_PROTOCOL_VERSION = 12;
 
 export type KanbanDomainWireValue =
   | ['null']
@@ -267,6 +267,10 @@ export interface KanbanServerOperations {
     args: { key: string; value: string };
     result: { written: boolean };
   };
+  storageRecordSync: {
+    args: { request: import('@wrongstack/persistence').RecordRequest };
+    result: import('@wrongstack/persistence').RecordResult;
+  };
 
   // Generic workflow control plane. SDD and Goal keep their engine-specific
   // checkpoints, while cross-process commands share the same project owner as
@@ -313,6 +317,7 @@ export const KANBAN_SERVER_METHODS = [
   'storageDeleteBoard',
   'storageReadMetadata',
   'storageWriteMetadata',
+  'storageRecordSync',
   'workflowEnqueueCommand',
   'workflowDrainCommands',
   'workflowReadState',

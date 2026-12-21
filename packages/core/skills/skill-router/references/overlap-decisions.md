@@ -68,5 +68,7 @@ truly requires and continue independent authorized work.
 For a new setup or requested upgrade, establish current stable releases with
 tech-stack. Preserve the project's manager and lockfile workflow. Check runtime,
 peer, platform and deployment-adapter compatibility together. An incompatibility
-is a migration/blocker to explain, not permission to silently choose an old major
+is a blocker, not permission to choose an older target. Enforce each bundled
+minimum before scaffolding and never downgrade on updates. Reject stale registry
+data and confirm actual resolutions. Do not force incompatible peers
 or install a preview. Never claim latest when the registry check did not succeed.

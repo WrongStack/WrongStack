@@ -3,20 +3,22 @@
  * Agora stops guessing state from the screen: each change is one
  * `agora/report_state` line on a fresh connection to `AGORA_AGENT_SOCKET`.
  *
- * Rules from Agora's contract: one JSON-RPC line per connection, answered by
+ * Legacy contract: one JSON-RPC line per connection, answered by
  * one line, then closed; line at most 4 KiB; at most 20 reports a second;
  * every report done within ~2 s; a failure never blocks or fails the agent.
- * Only state words, a rising seq, an argv-safe session id and an event word
- * are sent: never text, paths or secrets.
+ * Only v3 TUI prompt sockets carry bounded content and accept a reverse
+ * request on the same connection after the report ACK.
  */
 import { spawn } from 'node:child_process';
 import { createConnection } from 'node:net';
 import type { EventBus } from '@wrongstack/contracts/kernel';
-import { AGORA_METHODS, type AgoraHost } from './host-protocol.js';
+import { promptSocket } from './host-answer-socket.js';
+import { HostPrompts, type PromptReport } from './host-prompts.js';
+import { AGORA_ANSWER_VERSION, AGORA_METHODS, type AgoraHost } from './host-protocol.js';
 
 export type AgoraRunState = 'working' | 'blocked' | 'idle' | 'done';
 
-export interface AgoraReport {
+export interface AgoraReport extends PromptReport {
   state: AgoraRunState;
   /** A word of A-Za-z0-9_; anything else is left out. */
   event?: string | undefined;
@@ -93,6 +95,7 @@ function parseAnswer(line: string | undefined): AgoraReportAnswer | undefined {
 export function reportLine(
   token: string,
   report: AgoraReport & { seq: number },
+  v3 = false,
 ): string | undefined {
   const params: Record<string, unknown> = { token, state: report.state, seq: report.seq };
   if (report.sessionId && SESSION_ID.test(report.sessionId)) params.session_id = report.sessionId;
@@ -101,8 +104,15 @@ export function reportLine(
     const value = report.route?.[field];
     if (value && ROUTE_VALUE.test(value)) params[field] = value;
   }
+  if (v3 && report.request) params.request = report.request;
+  if (v3 && report.resolution) {
+    params.id = report.resolution.id;
+    params.by = report.resolution.by;
+    params.decision = report.resolution.decision;
+  }
   const line = JSON.stringify({ jsonrpc: '2.0', id: 1, method: REPORT_METHOD, params });
-  return Buffer.byteLength(line) + 1 <= MAX_LINE_BYTES ? line : undefined;
+  const limit = params.request ? 128 * 1024 : MAX_LINE_BYTES;
+  return Buffer.byteLength(line) + 1 <= limit ? line : undefined;
 }
 
 /**
@@ -138,10 +148,13 @@ export function socketRequest(path: string, line: string): Promise<string | unde
 }
 
 /** Unix socket or Windows named pipe: write the line, read one line, close. */
-export function socketTransport(path: string, token: string): AgoraReportTransport {
+export function socketTransport(path: string, token: string, v3 = false): AgoraReportTransport {
   return async (report) => {
-    const line = reportLine(token, report);
+    const line = reportLine(token, report, v3);
     if (!line) return undefined;
+    if (v3 && report.request && report.port) {
+      return parseAnswer(await promptSocket(path, line, report.port, TIMEOUT_MS));
+    }
     return parseAnswer(await socketRequest(path, line));
   };
 }
@@ -225,6 +238,16 @@ export function commandTransport(bin: string, socket: string, token: string): Ag
     });
 }
 
+function supportsAnswers(host: AgoraHost | undefined, platform = process.platform): boolean {
+  return (
+    host?.source === 'env' &&
+    host.peerVersion === AGORA_ANSWER_VERSION &&
+    !!host.socket &&
+    !!host.token &&
+    (platform !== 'win32' || WINDOWS_PIPE.test(host.socket))
+  );
+}
+
 /** The transport for this host, or undefined when it cannot report at all. */
 export function transportFor(
   host: AgoraHost,
@@ -232,7 +255,8 @@ export function transportFor(
 ): AgoraReportTransport | undefined {
   const { socket, token, agentBin } = host;
   if (!socket || !token) return undefined;
-  if (platform !== 'win32' || WINDOWS_PIPE.test(socket)) return socketTransport(socket, token);
+  if (platform !== 'win32' || WINDOWS_PIPE.test(socket))
+    return socketTransport(socket, token, supportsAnswers(host, platform));
   return agentBin ? commandTransport(agentBin, socket, token) : undefined;
 }
 
@@ -324,6 +348,7 @@ export function resumableSessionId(id: string): string {
 
 interface InstallOptions {
   events: ReportBus;
+  answerHost?: AgoraHost | undefined;
   /** The current leader session id; read on every event (it changes on /new or a switch). */
   sessionId: () => string;
   reporter: AgoraStateReporter;
@@ -383,11 +408,16 @@ export function installHostStateReports(options: InstallOptions) {
     lastRoute = key;
     return route;
   };
-  const send = (event: string, route = changedRoute(event === 'session_start')) =>
+  const send = (
+    event: string,
+    route = changedRoute(event === 'session_start'),
+    prompt?: PromptReport,
+  ) =>
     reporter.report({
+      ...prompt,
       state: current(),
       event,
-      sessionId: resumableSessionId(options.sessionId()),
+      sessionId: resumableSessionId(prompt?.ownerSession ?? options.sessionId()),
       ...(route ? { route } : {}),
     });
   const routeEvent = () => {
@@ -395,6 +425,9 @@ export function installHostStateReports(options: InstallOptions) {
     if (route) send('route_changed', route);
   };
 
+  const prompts = supportsAnswers(options.answerHost)
+    ? new HostPrompts(options.sessionId, (event, details) => send(event, undefined, details), now)
+    : undefined;
   send('session_start');
   const offs = [
     // Switches and fallbacks report at once; a user's own /effort change
@@ -412,6 +445,7 @@ export function installHostStateReports(options: InstallOptions) {
       if (e.sessionId !== undefined && e.sessionId !== options.sessionId()) return;
       running = false;
       pending.clear();
+      prompts?.clear();
       send('session_start');
     }),
     events.on('agent.run.started', (e) => {
@@ -434,25 +468,30 @@ export function installHostStateReports(options: InstallOptions) {
     events.on('tool.confirm_needed', (e) => {
       if (!leader(e.sessionId)) return;
       pending.add(`confirm:${e.toolUseId}`);
-      send('approval_request');
+      if (prompts) prompts.open(`confirm:${e.toolUseId}`, e);
+      else send('approval_request');
     }),
     events.on('tool.confirm_resolved', (e) => {
       if (!leader(e.sessionId) || !pending.delete(`confirm:${e.toolUseId}`)) return;
-      send('approval_resolved');
+      if (prompts) prompts.finish(`confirm:${e.toolUseId}`, e);
+      else send('approval_resolved');
     }),
     events.on('user.input_requested', (e) => {
       if (!leader(e.sessionId)) return;
       pending.add(`input:${e.request.id}`);
-      send('input_request');
+      if (prompts) prompts.open(`input:${e.request.id}`, e);
+      else send('input_request');
     }),
     events.on('user.input_resolved', (e) => {
       if (!leader(e.sessionId) || !pending.delete(`input:${e.requestId}`)) return;
-      send('input_resolved');
+      if (prompts) prompts.finish(`input:${e.requestId}`, e);
+      else send('input_resolved');
     }),
   ];
   return {
     /** Unsubscribe and send `done` with the exit reason as the event word. */
     async close(reason: 'exit' | 'exit_error' | 'session_ended' = 'exit'): Promise<void> {
+      prompts?.clear();
       for (const off of offs.splice(0)) off();
       await reporter.close({
         state: 'done',

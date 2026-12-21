@@ -1,7 +1,7 @@
 ---
 name: xlsx
 description: "Excel .xlsx workbooks with openpyxl or ExcelJS: formulas and cached values, number formats, tables, charts, financial models. Use when generating a spreadsheet, budget or KPI tracker, editing an existing workbook without losing formulas or charts, fixing #NAME? or #REF! errors or numbers stored as text, or auditing a model's calculations. Not for Word or slide output (use docx or pptx)."
-version: 1.2.2
+version: 1.2.3
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Build, edit and audit Excel workbooks whose numbers are typed, calculated and verified.
 - Start: For an existing file, inventory sheets, defined names, tables, charts, pivots, validation, conditional formats and macros before choosing a library; for a new one, write the input, calculation and output layout.
 - Finish: the workbook was recalculated by a real engine, formula cells read back without errors or blanks, key totals match an independent computation, and rendered sheets were viewed; checks below pass.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

@@ -1,11 +1,12 @@
 # Docker Deploy (Compact)
 
-<!-- source-version: 2.1.7 -->
+<!-- source-version: 2.1.8 -->
 
 ## Selection card
 - Task: Build and deploy a reproducible container image. / TR: Tekrarlanabilir container imajı kur ve deploy et.
 - Start: Read the Dockerfile, compose files, .dockerignore and how CI builds and runs the image.
 - Finish: The image builds from a clean cache, runs as non-root, passes its healthcheck, and size and layer changes are reported.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

@@ -96,6 +96,8 @@
   white-space: nowrap;
 }
 .project-views {
+  /* The workbench's 52% flex basis is a ceiling: give unused space back to Projects. */
+  max-height: max-content;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -157,6 +159,8 @@
 }
 .explorer .project-tree {
   flex: 1;
+  /* Let Views scroll before a short window clips the first project row. */
+  min-height: 64px;
   overflow-y: auto;
 }
 .explorer .add-project {
@@ -317,7 +321,7 @@
     padding-block-end: 4px;
     margin-block-end: 4px;
   }
-  .sidebar .explorer .project-views > .rail-tools {
+  .sidebar .explorer .project-views > .sidebar-tools-section {
     grid-column: 1 / -1;
   }
   .sidebar .explorer .project-views > button,

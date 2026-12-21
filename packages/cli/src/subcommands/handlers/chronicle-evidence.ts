@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { gunzipSync } from 'node:zlib';
-import { resolveWstackPaths } from '@wrongstack/persistence';
+import { projectDataDir, resolveWstackPaths } from '@wrongstack/persistence';
 
 const { closeSync, fstatSync, lstatSync, openSync, readSync, realpathSync } = fs;
 const limit = 32 * 1024 * 1024;
@@ -189,16 +189,16 @@ export function evidenceCommand(
     const projectRoot = realpathSync.native(cwd);
     const { globalRoot, projectSlug } = resolveWstackPaths({ projectRoot, profileName: 'default' });
     const base = `projects/${projectSlug}`;
-    const [journal] = inspectDatabase(globalRoot, `${base}/chronicle/chronicle.sqlite`, 3, id, [
-      'events',
+    const home = path.join(globalRoot, base);
+    const data = projectDataDir(home);
+    const dbRoot = data === home ? globalRoot : data;
+    const dbBase = data === home ? `${base}/chronicle` : 'chronicle';
+    const [journal] = inspectDatabase(dbRoot, `${dbBase}/chronicle.sqlite`, 3, id, ['events']);
+    const [tasks, files, daily] = inspectDatabase(dbRoot, `${dbBase}/metrics.db`, 6, id, [
+      'task_outcomes',
+      'file_lineage',
+      'provider_daily',
     ]);
-    const [tasks, files, daily] = inspectDatabase(
-      globalRoot,
-      `${base}/chronicle/metrics.db`,
-      6,
-      id,
-      ['task_outcomes', 'file_lineage', 'provider_daily'],
-    );
     const result = {
       ...transcript(globalRoot, base, id),
       journal,

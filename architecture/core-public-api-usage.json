@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 577,
-      "typeOnly": 411,
-      "runtimeOrMixed": 197
+      "files": 580,
+      "typeOnly": 412,
+      "runtimeOrMixed": 199
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -59,9 +59,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/infrastructure": {
-      "files": 79,
+      "files": 80,
       "typeOnly": 8,
-      "runtimeOrMixed": 74
+      "runtimeOrMixed": 75
     },
     "@wrongstack/core/kernel": {
       "files": 1,
@@ -69,9 +69,9 @@
       "runtimeOrMixed": 2
     },
     "@wrongstack/core/models": {
-      "files": 49,
+      "files": 50,
       "typeOnly": 10,
-      "runtimeOrMixed": 41
+      "runtimeOrMixed": 42
     },
     "@wrongstack/core/notifications": {
       "files": 7,
@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 325,
+      "files": 326,
       "typeOnly": 32,
-      "runtimeOrMixed": 296
+      "runtimeOrMixed": 297
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1088,
+      "files": 1089,
       "typeOnly": 80,
-      "runtimeOrMixed": 1044
+      "runtimeOrMixed": 1045
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -948,6 +948,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/cli/tests/acp-turn-reminders.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/tests/agora-host-answers.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -3293,6 +3299,12 @@
     },
     {
       "specifier": "@wrongstack/core/agent",
+      "file": "packages/webui-server/src/server/model-switch-work.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
       "file": "packages/webui-server/src/server/pre-context-services.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -3536,6 +3548,12 @@
       "file": "packages/webui-server/tests/context-editor.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/webui-server/tests/embedded-model-switch-agent-leader.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -5441,6 +5459,12 @@
     },
     {
       "specifier": "@wrongstack/core/infrastructure",
+      "file": "packages/webui-server/tests/embedded-model-switch-agent-leader.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/infrastructure",
       "file": "packages/webui-server/tests/session-agent-fallback-model.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -5516,6 +5540,12 @@
       "file": "packages/cli/src/boot/auto-discover-providers.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/models",
+      "file": "packages/cli/src/cli-main-helpers.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/models",
@@ -8322,6 +8352,12 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/cli/src/agora/host-jobs.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
+      "file": "packages/cli/src/agora/host-prompts.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -13224,6 +13260,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/acp-server-runtime.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/agora/host-prompts.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

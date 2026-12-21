@@ -1,7 +1,7 @@
 {
   "name": "wrongstack-monorepo",
   "private": true,
-  "version": "1.8.18",
+  "version": "1.8.19",
   "license": "MIT",
   "type": "module",
   "packageManager": "bun@1.4.5",
@@ -10,6 +10,7 @@
     "bun": ">=1.4.3"
   },
   "scripts": {
+    "project:state": "node scripts/project-state.mjs",
     "skill:route": "bun scripts/wrongstack-skill-engine.ts",
     "skill:list": "bun scripts/wrongstack-skill-engine.ts --list",
     "design:md": "bun scripts/design-md.mts",

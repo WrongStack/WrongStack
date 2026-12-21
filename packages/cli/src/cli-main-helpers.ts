@@ -2,6 +2,7 @@ import type { EventBus } from '@wrongstack/contracts/kernel';
 import type { Config, Logger, ModelsRegistry } from '@wrongstack/contracts/types';
 import { getSharedProjectMailbox, type MailboxAgentStatus } from '@wrongstack/coordination';
 import type { AgentPipelines } from '@wrongstack/core/agent';
+import { isModelRefListed } from '@wrongstack/core/models';
 import {
   installedAcpAgents,
   refreshRuntimeModelCatalog,
@@ -214,17 +215,29 @@ export function createPickableProvidersLoader(args: {
   getConfig: () => Config;
 }): () => Promise<Awaited<ReturnType<typeof buildPickableProviders>>> {
   const { modelsRegistry, logger, getConfig } = args;
+  let refreshing = false;
   return async () => {
-    await refreshRuntimeModelCatalog({
-      modelsRegistry,
-      logger,
-      reason: 'model-picker',
-    });
+    // Build from the boot catalog; a stale network refresh benefits the next open.
+    if (!refreshing) {
+      refreshing = true;
+      void Promise.resolve(
+        refreshRuntimeModelCatalog({ modelsRegistry, logger, reason: 'model-picker' }),
+      ).finally(() => {
+        refreshing = false;
+      });
+    }
     const config = getConfig();
     const providers = await buildPickableProviders(modelsRegistry, config);
     // ACP agents installed here can lead the session (`acp / claude-code`).
     // They are not in the models.dev catalog, so the catalog list never has them.
-    const agents = installedAcpAgents(config.acp);
+    const acpOff = config.disabledProviders?.some(
+      (id) => id.trim().toLowerCase() === ACP_LEADER_PROVIDER_ID,
+    );
+    const agents = acpOff
+      ? []
+      : installedAcpAgents(config.acp).filter(
+          (id) => !isModelRefListed(ACP_LEADER_PROVIDER_ID, id, config.disabledModels),
+        );
     const withAcp =
       agents.length > 0 && !providers.some((p) => p.id === ACP_LEADER_PROVIDER_ID)
         ? [

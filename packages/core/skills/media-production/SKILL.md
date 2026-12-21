@@ -1,7 +1,7 @@
 ---
 name: media-production
 description: "Video production with Remotion, FFmpeg, Motion Canvas, Manim or AI video: MP4/WebM renders, captions, narration mux, transcodes. Use when producing a product demo, explainer or social clip, burning or muxing subtitles, normalizing audio, or converting, trimming or compressing video; pick the engine from the content. Not for live web UI animation (use motion-design) or composing music and voice (use audio-studio)."
-version: 1.3.2
+version: 1.3.3
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Plan, render and deliver finished video: engine choice, shot list, encode, captions, audio mux.
 - Start: Run `ffmpeg -version`, read the media project's lockfile and render scripts, and probe every source asset with ffprobe.
 - Finish: the delivered file passes the stream and decode checks below, boundary frames were extracted and viewed, loudness was measured, and the render command reproduces it.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

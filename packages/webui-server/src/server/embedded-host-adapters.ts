@@ -25,6 +25,7 @@ import {
 } from './conversation-operations.js';
 import type { CustomModeStore } from './custom-context-modes.js';
 import type { WebuiLeaderAutoWakeHost } from './leader-auto-wake-host.js';
+import { publishSwitchSnapshot, reserveModelDefault } from './model-switch-work.js';
 import type { PendingConfirm } from './pending-confirms.js';
 import { createProjectHandlers } from './project-handlers.js';
 import type { ProjectRouteHandlers } from './project-routes.js';
@@ -95,9 +96,12 @@ export async function applyEmbeddedModelSwitch(
    * hosts without a registry keep the single-context behaviour.
    */
   targetContext?: Context | undefined,
+  onTransitionStart?: (ctx: Context) => void,
 ): Promise<void> {
   const agentContext = targetContext ?? ctx.agent.ctx;
+  const commitDefault = reserveModelDefault(ctx.agent);
   await agentContext.runModelTransition(async () => {
+    onTransitionStart?.(agentContext);
     const saved = await ctx.loadSavedProviders();
     const providerConfig = saved[providerId] ?? { type: providerId };
     // WrongProxy / WrongTrace: rewrite the switched provider's base URL through
@@ -112,18 +116,7 @@ export async function applyEmbeddedModelSwitch(
     const builtProvider =
       ctx.buildProvider?.(providerId, routedConfig) ??
       makeProviderFromConfig(providerId, routedConfig);
-    await ctx.modelsRegistry?.refresh().catch((error) => {
-      ctx.log(
-        JSON.stringify({
-          level: 'warn',
-          event: 'models.refresh_failed',
-          provider: providerId,
-          model: modelId,
-          message: toErrorMessage(error),
-          timestamp: new Date().toISOString(),
-        }),
-      );
-    });
+    // Use the registry's current catalog. Boot and periodic refresh own network IO.
     // An agent leader (ACP, WrongForge) has no catalog entry: the overlay would
     // hand it the unsupported-family defaults (`streaming: false`), and every
     // leader turn would go to `complete()` — WrongForge's one-step, tool-less
@@ -140,10 +133,15 @@ export async function applyEmbeddedModelSwitch(
         : builtProvider;
     const catalogId =
       providerConfig.type && providerConfig.type !== providerId ? providerConfig.type : providerId;
-    const resolved = await ctx.modelsRegistry?.getModel(catalogId, modelId).catch(() => undefined);
+    const resolved = agentLeader
+      ? undefined
+      : await ctx.modelsRegistry?.getModel(catalogId, modelId).catch(() => undefined);
     const maxContext = resolved?.capabilities.maxContext ?? nextProvider.capabilities.maxContext;
     nextProvider.capabilities.maxContext = maxContext;
-    await ctx.persistPrefs?.({ provider: providerId, model: modelId });
+    if (ctx.persistPrefs)
+      await commitDefault(async () => {
+        await ctx.persistPrefs?.({ provider: providerId, model: modelId });
+      });
 
     agentContext.provider = nextProvider;
     agentContext.model = modelId;
@@ -179,12 +177,12 @@ export async function applyEmbeddedModelSwitch(
       });
     }
     const switchedSessionId = agentContext.session?.id;
-    ctx.broadcast({
-      type: 'session.start',
-      payload: await ctx.buildSessionStart(
-        switchedSessionId ? { sessionId: switchedSessionId } : undefined,
-      ),
-    });
+    void publishSwitchSnapshot(
+      agentContext,
+      () => ctx.buildSessionStart(switchedSessionId ? { sessionId: switchedSessionId } : undefined),
+      (payload) => ctx.broadcast({ type: 'session.start', payload }),
+      (error) => ctx.log('model.switch snapshot failed: ' + toErrorMessage(error)),
+    );
   });
 }
 

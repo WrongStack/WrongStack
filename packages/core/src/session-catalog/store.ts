@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { SessionSummary } from '@wrongstack/contracts/types/session';
+import { projectDataDir } from '@wrongstack/persistence';
 import { DefaultSecretScrubber } from '../security/secret-scrubber.js';
 import { isSessionTranscriptFileName } from '../utils/session-scoped-path.js';
 import { loadDatabaseSync } from '../utils/sqlite-database.js';
@@ -57,7 +58,8 @@ export class SessionCatalogStore {
   constructor(readonly projectDir: string) {
     this.sessionsDir = path.join(projectDir, 'sessions');
     fs.mkdirSync(this.sessionsDir, { recursive: true, mode: 0o700 });
-    this.databasePath = path.join(this.sessionsDir, 'catalog.sqlite');
+    this.databasePath = path.join(projectDataDir(projectDir), 'sessions', 'catalog.sqlite');
+    fs.mkdirSync(path.dirname(this.databasePath), { recursive: true, mode: 0o700 });
     const Database = loadDatabaseSync();
     this.db = new Database(this.databasePath);
     try {

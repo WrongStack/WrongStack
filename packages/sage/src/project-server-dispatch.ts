@@ -31,6 +31,8 @@ export async function dispatch(
       return store.listHqSync((rawArgs as SageServerOperations['listHqSync']['args']).after);
     case 'applyHqSync':
       return store.applyHqSync((rawArgs as SageServerOperations['applyHqSync']['args']).records);
+    case 'syncRecords':
+      return store.syncRecords((rawArgs as SageServerOperations['syncRecords']['args']).request);
     case 'ping':
       return serverStatus();
     case 'readAll':

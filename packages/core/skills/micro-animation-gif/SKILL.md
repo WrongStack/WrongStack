@@ -1,7 +1,7 @@
 ---
 name: micro-animation-gif
 description: "Animated GIFs for Slack/Discord emoji, GitHub PRs and release notes via Pillow, FFmpeg palettegen and gifsicle, under byte budgets. Use when making an animated emoji, loading spinner, badge loop or short screen-recording GIF, or shrinking a GIF that is too large, flickers or has fringed transparency. Not for full videos with audio (use media-production) or live web UI animation (use motion-design)."
-version: 1.2.3
+version: 1.2.4
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Produce small, seamless animated GIFs for chat, PRs and release notes within a byte budget.
 - Start: Write the budget (destination, dimensions, byte ceiling, fps, loop length, background theme) and check which of Pillow, `ffmpeg -version` and `gifsicle --version` are available.
 - Finish: the GIF meets the byte budget by measured size, its delays and frame count are confirmed by gifsicle or ffprobe, and the coalesced first and last frames were viewed for the loop seam and edge fringes.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

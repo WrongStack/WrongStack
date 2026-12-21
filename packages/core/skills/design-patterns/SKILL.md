@@ -1,7 +1,7 @@
 ---
 name: design-patterns
 description: "UI pattern catalog by stable id: app shells, landing sections, navigation, tables, forms, wizards, empty, loading and error states. Use to choose or adapt a layout, page section, navigation, data display, form flow or feedback state — hero, pricing page, dashboard, admin console, settings, onboarding, checkout, toast vs banner, bento grid, sidebar vs top nav, command palette — or to name the pattern a reference site uses. Not for visual styling (use design-craft) or tokens (use design-system)."
-version: 1.0.3
+version: 1.0.4
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [web.research, browser.interact]
@@ -16,6 +16,7 @@ metadata:
 - Task: Pick, adapt, verify or identify a UI pattern for a concrete surface.
 - Start: Split the surface into regions and write, per region, the one-line job, the content shape and the density it needs.
 - Finish: One pattern id per region, adapted only along its declared Variables, passing its Accept checks.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

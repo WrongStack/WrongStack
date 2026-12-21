@@ -1,6 +1,6 @@
 ---
 name: ci-cd
-version: 1.1.2
+version: 1.1.3
 description: "CI/CD pipelines in GitHub Actions, GitLab CI, Jenkins and CircleCI: workflow YAML, caches, matrices, secrets, OIDC, deploy gates. Use when a pipeline fails, hangs or flakes, needs hardening (permissions, pinned actions, pull_request_target), or must build, sign and promote an artifact. Not for image internals (use docker-deploy) or branch and tag policy (use git-flow)."
 trigger: "Use when editing .github/workflows, .gitlab-ci.yml or a Jenkinsfile, or when a CI run fails, leaks secrets or deploys the wrong artifact."
 required-capabilities: [filesystem.read, filesystem.write]
@@ -17,6 +17,7 @@ paths: [".github/workflows/*.{yml,yaml}", ".gitlab-ci.yml", "Jenkinsfile", ".cir
 - Task: Build, repair or harden CI checks and delivery pipelines.
 - Start: Read the workflow file, the failing run's log for the exact commit, and the scripts it calls (package.json, Makefile).
 - Finish: the authoritative command passes locally, the workflow lints clean, and hosted, artifact and deployed evidence are reported separately.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

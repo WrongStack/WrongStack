@@ -139,6 +139,13 @@ export function registerStorageMethods(
   });
 
   defineMethod(
+    'storageRecordSync',
+    async ({ request }: { request: import('@wrongstack/persistence').RecordRequest }) => {
+      return ownerStorage().syncRecords(request);
+    },
+  );
+
+  defineMethod(
     'workflowEnqueueCommand',
     async ({ workflowId, command }: { workflowId: string; command: KanbanWorkflowCommand }) => {
       assertWorkflowId(workflowId);

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@wrongstack/core",
-  "packageVersion": "1.8.18",
+  "packageVersion": "1.8.19",
   "policy": "Root is compatibility-only; new imports use owned domain subpaths.",
   "subpaths": [
     {
@@ -1096,7 +1096,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core",
       "sourceFiles": 83,
-      "sourceLines": 17983
+      "sourceLines": 18025
     },
     {
       "directory": "design",
@@ -1207,15 +1207,15 @@
       "directory": "security",
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime security subsystem",
-      "sourceFiles": 40,
-      "sourceLines": 10470
+      "sourceFiles": 41,
+      "sourceLines": 10530
     },
     {
       "directory": "session-catalog",
       "classification": "storage/repository implementation",
       "intendedOwner": "project-scoped ownership and catalog subsystem",
       "sourceFiles": 20,
-      "sourceLines": 5851
+      "sourceLines": 5857
     },
     {
       "directory": "skills",
@@ -1236,7 +1236,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "repositories over dependency-free persistence",
       "sourceFiles": 131,
-      "sourceLines": 30941
+      "sourceLines": 30942
     },
     {
       "directory": "tasking",
@@ -1257,7 +1257,7 @@
       "classification": "kernel primitive",
       "intendedOwner": "split dependency-free primitives from concrete helpers",
       "sourceFiles": 98,
-      "sourceLines": 16584
+      "sourceLines": 16586
     },
     {
       "directory": "vcs",

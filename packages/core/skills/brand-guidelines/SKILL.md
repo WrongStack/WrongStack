@@ -1,7 +1,7 @@
 ---
 name: brand-guidelines
 description: "WrongStack brand: five-block logo, signal-pink and orange tokens, warm paper and ink surfaces, Space Grotesk type, voice and OG cards. Use when making WrongStack-branded collateral (README art, social or OG images, slides, release posts, website sections) or checking one against the shipped brand. Not for a user's own product tokens (use design-system) or picking a generic theme (use theme-factory)."
-version: 1.2.3
+version: 1.2.4
 required-capabilities: [filesystem.read, filesystem.write]
 required-tools: []
 optional-capabilities: [verification.run, web.research]
@@ -16,6 +16,7 @@ metadata:
 - Task: Make WrongStack collateral match the shipped brand: logo, color, type, geometry and voice.
 - Start: Inside the WrongStack repo, read `website/src/index.css` (`:root` and `.dark`) and the logo files in `website/public/`; elsewhere use the snapshot below and say it is a snapshot.
 - Finish: the rendered artifact uses only brand tokens, every text pair meets the measured table, the logo is unaltered with clear space, and each shipped theme was inspected as an image.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 

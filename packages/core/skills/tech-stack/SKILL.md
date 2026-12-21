@@ -1,7 +1,7 @@
 ---
 name: tech-stack
 description: "Dependency versions and upgrades: latest stable from live registries, peer and engine ranges, outdated packages, migration guides. Use when choosing packages, requesting latest versions, investigating deprecations, or planning a dependency upgrade; preserve the project package manager and distinguish recommendations from installs."
-version: 1.5.8
+version: 1.6.1
 required-capabilities: [filesystem.read]
 required-tools: []
 optional-capabilities: [verification.run, web.research, filesystem.write]
@@ -16,13 +16,15 @@ metadata:
 - Task: Verify latest stable versions and migration constraints.
 - Start: Read manifests and lockfiles for installed versions, then query the live registry for the current stable release.
 - Finish: Installed, latest stable and compatible versions are reported per package with peer or engine blockers and migration notes.
+- Version gate: When selecting or changing technology versions, verify registry or upstream releases with tech-stack. Reject new targets below the documented minimum and updates below either the minimum or the installed version. Verify resolutions or stop.
 
 ## Overview
 
 Use the latest stable release for new recommendations and requested upgrades.
 Verify it live; neither an old repository pin nor a remembered version defines
-the target. The [version snapshot](references/current-versions.md) records what
-was checked on 2026-12-17, not a permanent claim of latest.
+the target. The [version snapshot](references/current-versions.md) lists check
+dates, including package-specific refreshes. Verify runtime packages and their
+type declarations separately; they may ship on different dates.
 
 ## Rules
 
@@ -46,6 +48,13 @@ was checked on 2026-12-17, not a permanent claim of latest.
    upstream notice or demonstrated incompatibility.
 6. Validation is read-only unless adding/upgrading is authorized. A proposed
    install command and an auto next-step marker do not grant permission.
+7. Every bundled skill’s stable technology target is a minimum for that release
+   channel. Before scaffolding, check `check-versions.mjs --new NAME TARGET`.
+   For updates use `check-versions.mjs --update NAME PREVIOUS TARGET` with the
+   actual prior resolution. Never downgrade. Repeat with all resolved versions
+   appended; each must match TARGET. Reject stale registry results. Stop on
+   missing evidence or incompatible SDK pins; request an authorized migration
+   instead of forcing peers, lowering a minimum or trusting model memory.
 
 ## Workflow
 
@@ -92,6 +101,27 @@ bun run skill:check-versions
 UTC time. `skill:check-versions` is read-only: 0 means no detected drift, 1 means drift, and 2 means incomplete verification. Check manual-review rows separately.
 
 Only when updates are authorized, `bun run skill:sync-versions` writes the npm snapshot and rewrites supported prose. Review the diff, update the Markdown tables separately, verify peer constraints and bundled SDK pins, and rerun both checks. Do not refresh dates for unverified claims.
+
+Run [check-versions.mjs](scripts/check-versions.mjs) from this skill’s directory
+with Node or Bun. Use the package name or table label. For separate channels
+use nodeCurrent, nodeLts, nodeBookwormSlim, dotnetSdk, dotnetRuntime, flutter,
+dart, nginxStable or nginxMainline. Check drivers, servers, types and runtimes
+separately. Use exact stable releases, not ranges or tags. For example:
+
+~~~powershell
+bun scripts/check-versions.mjs --new react 19.3.1
+bun scripts/check-versions.mjs --update three 0.187.0 0.188.0 0.188.0
+~~~
+
+The checker takes the highest matching minimum from the version tables and
+selected npm snapshot versions. Apply any higher specialist minimum too. Peer
+ranges, old migration inputs, preview tags, sample app versions and skill
+metadata are not targets. Keep SDK-specific pins separate; if they cannot meet
+the minimum, report a blocker. An unknown target cannot pass this check.
+For unlisted or non-comparable releases, require authoritative version ordering
+and document equivalent checks manually or stop. A target-only pass does not
+verify publication or installation: check live sources and append versions from
+each affected workspace’s lockfile and installed tree after an authorized change.
 
 ## Report
 

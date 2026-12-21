@@ -3,11 +3,9 @@ import type { SwitcherStatus } from '@wrongstack/project-surfaces/providers/swit
 import { Bot, Check, ChevronDown, LoaderCircle, Search, Star } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { ProviderLogo } from '@/components/ProviderLogo';
-import { toast } from '@/components/Toaster';
 import { type ModelCandidate, useProviderModels } from '@/hooks/useProviderModels';
-import { useWebSocket } from '@/hooks/useWebSocket';
+import { useModelSwitch } from '@/hooks/useModelSwitch';
 import { useAppTranslation } from '@/i18n';
-import { applyModelSwitch } from '@/lib/apply-model-switch';
 import { cn } from '@/lib/utils';
 import { useLocalPrefs } from '@/stores/local-prefs';
 import { useProviderQuotaStore } from '@/stores/provider-quota-store';
@@ -120,11 +118,13 @@ export function ComposerModelChip({
   const { open, setOpen, anchorRef, panelRef } = useComposerPopover();
   const candidates = useProviderModels(open);
   const meters = useProviderQuotaStore((s) => s.meters);
-  const { switchModel } = useWebSocket();
+  const { switching, choose } = useModelSwitch(provider, model, () => {
+    setOpen(false);
+    anchorRef.current?.querySelector('button')?.focus();
+  });
   const keyboardShortcuts = useLocalPrefs((s) => s.keyboardShortcuts);
   const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘M' : 'Ctrl M';
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [switching, setSwitching] = useState<string | null>(null);
   const firstRowRef = useRef<HTMLButtonElement | null>(null);
   const isAgent = provider === 'acp';
   const rows = useMemo(
@@ -140,32 +140,6 @@ export function ComposerModelChip({
     { agent: isAgent, rows: rows.filter((row) => row.agent === isAgent) },
     { agent: !isAgent, rows: rows.filter((row) => row.agent !== isAgent) },
   ].filter((group) => group.rows.length > 0);
-
-  const choose = async (target: { provider: string; model: string }) => {
-    if (switching) return;
-    if (target.provider === provider && target.model === model) {
-      setOpen(false);
-      return;
-    }
-    const label = `${target.provider} / ${target.model}`;
-    setSwitching(label);
-    const result = await switchModel(target.provider, target.model);
-    setSwitching(null);
-    if (!result.success) {
-      toast.error(result.message);
-      return;
-    }
-    applyModelSwitch(target);
-    toast.success(
-      t(
-        result.runActive
-          ? 'settings:toast.modelSwitchedRunActive'
-          : 'settings:toast.modelSwitchedNextRequest',
-        { from: `${provider} / ${model}`, to: label },
-      ),
-    );
-    setOpen(false);
-  };
 
   const name = isAgent ? acpAgentName(model) : providerName(provider);
   const shownModel = isAgent ? '' : model;

@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { EventBus } from '@wrongstack/contracts/kernel/events';
 import type { MailboxProcessingInput } from '@wrongstack/contracts/types/mailbox';
 import { isMailboxMessageUnread } from '@wrongstack/contracts/types/mailbox';
+import { projectDataDir, SQLITE_MAILBOX_FILE } from '@wrongstack/persistence';
 import {
   AGENT_STALE_MS,
   AUTO_COMPACT_INTERVAL_MS,
@@ -89,7 +90,9 @@ import {
   migrateLegacyFiles,
   type SchemaContext,
 } from './sqlite-mailbox-schema.js';
-export const SQLITE_MAILBOX_FILE = '_mailbox.sqlite';
+
+export { SQLITE_MAILBOX_FILE };
+
 /**
  * Server-owned project mailbox persistence.
  *
@@ -125,7 +128,7 @@ export class SqliteMailbox implements Mailbox {
     eventEmitter?: MailboxEventEmitter,
   ) {
     fs.mkdirSync(projectDir, { recursive: true });
-    this.databasePath = path.join(projectDir, SQLITE_MAILBOX_FILE);
+    this.databasePath = path.join(projectDataDir(projectDir), SQLITE_MAILBOX_FILE);
     this.messagePath = this.databasePath;
     this.events = events;
     this.eventEmitter = eventEmitter;
