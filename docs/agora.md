@@ -1,6 +1,6 @@
 # WrongStack in an Agora workspace
 
-WrongStack enables the Agora workflow in the terminal when an `agora-mesh` MCP server is registered or Agora launched the process. Use the MCP configuration that Agora supplies; environment detection does not start an unconfigured process or infer a mesh URL. With an explicit tool allow/deny list, safe mode, or restricted mode, the automatic integration stays off. A server is adopted only by that name, by `AGORA_MESH_SERVER`, or as `agora` when Agora launched the process, never because its tools look like a mesh; the host calls it unprompted, so it needs `permission: "auto"` (an unset permission counts as `confirm` unless Agora launched the process). Inside an Agora session the shell tool runs only read-only git subcommands; every other one, including aliases, goes through `agora_work`.
+WrongStack enables the Agora workflow in the terminal when an `agora-mesh` MCP server is registered or Agora launched the process. Use the MCP configuration that Agora supplies; environment detection does not start an unconfigured process or infer a mesh URL. With an explicit tool allow/deny list, safe mode, or restricted mode, the automatic integration stays off. A server is adopted only by that name, by `AGORA_MESH_SERVER`, or as `agora` when Agora launched the process, never because its tools look like a mesh; the host calls it unprompted, so it needs `permission: "auto"` (an unset permission counts as `confirm` unless Agora launched the process). A connected mesh does not restrict the run's own tools. Only with `mesh.sharedWork: true` (see [Shared folder changes](#shared-folder-changes)) does the git tool stay read-only and every other git command go through `agora_work`.
 
 The terminal checks workspace status and reads the inbox on startup. It checks team status when the mesh advertises `team_status`; standalone nodes can omit it. It keeps polling while idle and cancels that wait rather than consuming or delaying typed input. Agora can enroll the terminal by typing `read your agora-mesh inbox`, which is also passed through as a normal user turn. Inbound correspondence is displayed as data, not promoted to a user prompt or approval. A direct acknowledgement confirms receipt, not acceptance or completion of a card. In host mode (below) none of this inbox reading happens.
 
@@ -38,7 +38,7 @@ A host run reports its own state to `AGORA_AGENT_SOCKET` with one `agora/report_
 - On SIGTERM or SIGHUP the run sends `done` while it shuts down, possibly before its cleanup ends. SIGKILL, a Windows kill and a lost terminal send nothing: treat the process exit or a lost report socket as `done`.
 - On Windows, until `AGORA_AGENT_SOCKET` is a `\\.\pipe\` name, reports go through `AGORA_AGENT_BIN agent report`.
 - If Agora's answer carries `mail`, only the count is used:
-  - `context` adds the fixed line "You have N unread Agora mesh messages; read them with the inbox tool before you go on." to the running turn.
+  - `context` adds the fixed line "You have N unread Agora mesh messages; read them with mcp__agora-mesh__inbox before you go on." to the running turn. The name follows the adopted server.
   - `block` on `turn_end` queues the same line as a notice. The auto-wake controller turns that notice into the next turn, within its budget.
 
 ### Answering TUI prompts (host protocol 3)
@@ -75,7 +75,7 @@ In host mode the run never reads the inbox by itself:
 - no idle `inbox_wait` poll and no check during a turn;
 - no automatic acknowledgement or printed message text.
 
-An `inbox` or `inbox_wait` call marks mail read on the Agora node, so a background read would leave Agora nothing to wake the run for. The model reads its mail with the mesh tools after a wake. Those reads also feed the leader-review flow: an `approve <sha>` reply from the current `team_status` member with `role: lead` is recognized in the result of the model's own inbox call.
+An `inbox` or `inbox_wait` call marks mail read on the Agora node, so a background read would leave Agora nothing to wake the run for. The model reads its mail with the mesh tools after a wake. Those reads also feed the leader-review flow: an `approve <sha>` reply from the current `team_status` leader (its role bound to a running agent) is recognized in the result of the model's own inbox call.
 
 
 Agora can tell an idle run "you have mail" without typing into it. The bridge (`agora mesh stdio`) sends a `notifications/agora/unread` notification on the mesh MCP connection with `{unread, direct, kinds, notice_id}`: counts, ids and kinds only, never message text.
@@ -90,7 +90,7 @@ What happens depends on `mesh.onNotify` in your user config. A repo's in-project
 |---|---|
 | `off` | Nothing; acknowledged as `disabled`. |
 | `banner` | `N unread Agora messages` in the status line. It clears when the model reads its inbox, or when Agora sends a count of `0`. |
-| `turn` (default under `--from-agora`) | The banner, and a turn if the run is idle with no approval pending. The turn starts from an internal event with the fixed prompt "Your Agora inbox has N unread direct items. Read them with the mesh tools and handle them." A draft in the input box is left untouched and is not submitted. |
+| `turn` (default under `--from-agora`) | The banner, and a turn if the run is idle with no approval pending. The turn starts from an internal event with the fixed prompt "Your Agora inbox has N unread direct items. Read them with mcp__agora-mesh__inbox and handle them." A draft in the input box is left untouched and is not submitted. |
 
 Unset `mesh.onNotify` under `--from-agora` is Agora standby: unread direct mail and assignments start a turn by themselves, with no person needed. Set `banner` or `off` to opt out; a misspelt value is read as `banner`. Outside host mode the default stays `banner`. The TUI build advertises `standby` in `hostProtocol.features` (`wstack --version --json`) so Agora may send person-started host-mode runs the direct-mail wake.
 
@@ -110,6 +110,10 @@ Every notification and its outcome is written to the session journal as a `host_
 
 Under host mode, `wstack doctor` reports three Agora checks: `agora report socket` probes the report channel, `agora mesh` connects to the configured `agora-mesh` or `agora` MCP server and calls `workspace_status` (never `inbox`, so no mail is read), and `agora wake` says whether `mesh.onNotify` will start a turn and whether its acknowledgement can reach the report socket.
 
+### Lost connection
+
+When the mesh bridge ends, the MCP registry reconnects by itself and then gives up. While the server is marked failed, each new turn tries it once more in the background, so a run recovers after an Agora node update. A server you stopped with `/mcp` stays stopped. An idle run cannot be woken until it is connected again.
+
 ### Shutdown and transcript changes
 
 A stopped `--from-agora` run must not restart its bridge. Only an explicit Agora resume or Restart starts another run. On orderly host exit the CLI cancels standby and stops the adopted mesh server, including pending reconnects. Cleanup never starts a bridge to release a lease. SAGE, mailbox, Kanban, Chronicle and codebase index servers started by a host run use an idle timeout of at most one second after the last client disconnects. Existing servers keep their original settings. The terminal does not own independent Desktop session hosts. A new transcript binds its own ledger and Cargo target at the next leader turn; a mid-turn ID change cannot borrow the previous transcript's leases.
@@ -124,12 +128,14 @@ Before enabling scope cleanup, verify each helper's actual `/proc/<pid>/cgroup`,
 
 ### Shared folder changes
 
-Use `agora_work` for shared folder changes:
+The card workflow below is off by default. Turn it on with `"mesh": { "sharedWork": true }` in your profile config, or for one project in `~/.wrongstack/projects/<slug>/config.local.json`. A repository's own config cannot set it. It is read at startup. With it on, edits and shell commands, read-only ones included, are refused until a card is claimed and exported; the read, glob, grep and read-only git tools keep working. With it off, the `agora_work` tool is not registered.
+
+With it on, use `agora_work` for shared folder changes:
 
 1. Claim a card, then use `action=export` to get a private `root` under `~/.cache/wrongstack/agora/exports`. It contains tracked `origin/main` files, not a copy of the shared checkout. Use approved tools within their normal path permissions. A dirty path that isn't in the ledger is **unconfirmed**. Ask who owns it; a Git diff cannot establish authorship.
 2. Edit and test in the export. File and shell tools use the export as their working directory. This is not an OS sandbox: never pass the shared checkout as an explicit target. If `agora_work` fails, stop editing and report the failure. Acquire a lease per changed relative path just before `prepare`. Leases are released at turn end or orderly close. Reacquire them before pushing after a review wait. Save each green increment within an hour. On resume or compaction, WrongStack rebuilds the ownership view from the per-session ledger in the user state directory and local Git evidence.
 3. Prepare the change. Preparation makes a local candidate with a disposable index based on fetched `origin/main`, without touching the actual index, branch, or peers' edits. Preparation does not mean pushed.
-4. Review sensitive changes before pushing. WrongStack looks up a unique `role: lead` in `team_status` at review and again before publication (it uses `workspace_status` only if the team tool is absent). It refuses ambiguous or self review. It can then send the exact patch path and recognize an `approve <full-sha>` reply from that identity. If the leader is on a different machine, deliver the patch using the workspace's shared artifact mechanism, not a local-only pathname. A different candidate needs its own review.
+4. Review sensitive changes before pushing. WrongStack looks up the bound `leader` in `team_status` at review and again before publication (it uses `workspace_status` only if the team tool is absent). It refuses ambiguous or self review. It can then send the exact patch path and recognize an `approve <full-sha>` reply from that identity. If the leader is on a different machine, deliver the patch using the workspace's shared artifact mechanism, not a local-only pathname. A different candidate needs its own review.
 5. Push only the prepared commit. A successful response means the remote-tracking `origin/main` was checked for the exact SHA. A remote advance or ambiguous push stops the workflow instead of force-pushing. Release leases after verifying and complete with verified references, or hand off with a reason if you cannot finish.
 
 After a verified export push, WrongStack fast-forwards only a clean shared `main` to the verified SHA. The private tree is removed only when it matches the landed commit and contains no extra files. `retired: false` means it was retained for inspection. `advanced: false` means the checkout needs attention, not that the push failed. Never discard a peer's edits.

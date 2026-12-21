@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Agora: a connected `agora-mesh` server no longer blocks edit and shell tools until a card is claimed. The `agora_work` card workflow is now opt-in with `mesh.sharedWork: true` in your own config.
+
+### Fixed
+
+- Agora: unread direct mail starts a turn in an idle host run. The count Agora sends was read as "not direct".
+- Agora: the project leader is found in `team_status`, also on another machine.
+- Agora: a mesh connection that was given up on is tried again when a turn starts.
+- Agora mail notices name the full inbox tool, and `tool_use` names the full MCP tool when it is called with a bare name.
+
 ## [1.8.19] — 2026-12-21
 
 ### Changed

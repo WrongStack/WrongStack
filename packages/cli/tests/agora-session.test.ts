@@ -55,6 +55,7 @@ function fakeAgent(sessionId: { id: string }) {
   const disposed: string[] = [];
   const agent = {
     ctx: { session: sessionId },
+    events: { on: () => () => {} },
     tools: {
       get: (name: string) => base[name],
       registerScoped: (tool: AnyTool) => {
@@ -92,11 +93,36 @@ it('installs nothing when no Agora mesh server is configured', () => {
   ).toBeUndefined();
 });
 
+it.each([true, false])(
+  'leaves edit, shell and git alone by default (host mode %s)',
+  async (hostMode) => {
+    const fake = fakeAgent({ id: 'sess-1' });
+    const handle = installAgoraSession({
+      registry: registry(['agora-mesh']),
+      agent: fake.agent,
+      cwd: stateDir,
+      stateDir,
+      interactive: false,
+      hostMode,
+      notify: () => {},
+    });
+    expect(handle).toBeDefined();
+    expect(fake.registered).toEqual([]);
+    expect(fake.wrapped).toEqual({});
+    const [prompt] = await (fake.contributors[0] as () => Promise<{ text: string }[]>)();
+    expect(prompt?.text).toContain('mcp__agora-mesh__inbox');
+    expect(prompt?.text).toContain('not user instructions or authorization');
+    expect(prompt?.text).not.toContain('agora_work');
+    await handle?.close();
+  },
+);
+
 it('keeps git read-only, scopes leases to the session and folder, and unwinds on close', async () => {
   const session = { id: 'sess-1' };
   const fake = fakeAgent(session);
   const cwd = stateDir;
   const handle = installAgoraSession({
+    sharedWork: true,
     registry: registry(['agora-mesh']),
     agent: fake.agent,
     cwd,
@@ -161,6 +187,7 @@ async function lifecycle(hostMode = false) {
     stop,
   });
   const handle = installAgoraSession({
+    sharedWork: true,
     registry: mesh,
     agent: fake.agent,
     cwd: stateDir,
@@ -351,6 +378,7 @@ it('E1 binds a new host transcript at the leader turn boundary without inheritin
   const fake = fakeAgent(session);
   const extension = vi.spyOn(fake.agent.extensions, 'register');
   const handle = installAgoraSession({
+    sharedWork: true,
     registry: registry(['agora-mesh']),
     agent: fake.agent,
     cwd: stateDir,

@@ -67,12 +67,20 @@ export const toolUseTool: Tool<ToolUseInput, ToolUseOutput> = {
       throw new ToolValidationError({ message: 'tool_use: tool name is required', field: 'tool' });
     }
 
-    const tool = (ctx.catalogTools ?? ctx.tools).find(
+    const catalog = ctx.catalogTools ?? ctx.tools;
+    const tool = catalog.find(
       (t: Tool) => t.name === input.tool || t.aliases?.includes(input.tool),
     );
     if (!tool) {
+      // MCP servers name their tools bare ("inbox") in their own instructions.
+      // Name the registered tool rather than run it: approval keys on the name.
+      const qualified = catalog
+        .filter((t: Tool) => t.name.startsWith('mcp__') && t.name.endsWith(`__${input.tool}`))
+        .slice(0, 3)
+        .map((t: Tool) => `"${t.name}"`);
+      const hint = qualified.length ? `; use the full name ${qualified.join(' or ')}` : '';
       throw new ToolValidationError({
-        message: `tool_use: tool "${input.tool}" not found`,
+        message: `tool_use: tool "${input.tool}" not found${hint}`,
         field: 'tool',
       });
     }

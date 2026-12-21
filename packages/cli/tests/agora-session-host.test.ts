@@ -176,6 +176,15 @@ describe('Agora session in host mode', () => {
     expect(await said('agent-1', 'agent-7')).toContain('Started by Agora as agent-7');
   });
 
+  it('tries a mesh the registry gave up on again when a turn starts', async () => {
+    const t = setup();
+    t.registry.describe = () =>
+      [{ name: 'agora-mesh', enabled: true, state: 'failed', toolCount: 0, tools: [] }] as never;
+    await t.extensions[0]?.beforeRun?.({ session: { id: 'sess_A' } }, { text: 'hi' });
+    expect(t.registry.ensureConnected).toHaveBeenCalledWith('agora-mesh');
+    await t.session?.close();
+  });
+
   it('reaches the mesh but never reads the inbox itself', async () => {
     const t = setup();
     await t.session?.startup();

@@ -43,7 +43,7 @@ describe('Agora standby wiring', () => {
     t.send({ unread: 2, direct: true, kinds: ['direct'], notice_id: 'n1' });
     expect(t.startHostTurn).toHaveBeenCalledWith(
       'sess_1',
-      expect.stringContaining('2 unread direct items'),
+      expect.stringMatching(/2 unread direct items.*mcp__agora-mesh__inbox/),
     );
     expect(t.append).toHaveBeenCalledWith(
       expect.objectContaining({ turnStarted: true, reason: 'ok' }),

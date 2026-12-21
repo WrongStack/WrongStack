@@ -145,9 +145,16 @@ export interface Config {
    * line) or `turn` (the banner, and a turn when the run is idle with no
    * approval pending; default under `--from-agora`, standby). Unset outside
    * host mode is `banner`. A notification never answers a permission.
+   * `sharedWork: true` turns on the `agora_work` card workflow: edits and shell
+   * commands wait for a claimed card and run in its private export. Default off.
    * In the in-project DENY list: a repo must not let a supervisor start turns.
    */
-  mesh?: { onNotify?: 'off' | 'banner' | 'turn' | undefined } | undefined;
+  mesh?:
+    | {
+        onNotify?: 'off' | 'banner' | 'turn' | undefined;
+        sharedWork?: boolean | undefined;
+      }
+    | undefined;
   acp?: {
     agents?: Record<string, { command: string; args?: string[]; env?: Record<string, string> }>;
     /**

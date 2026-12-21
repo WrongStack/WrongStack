@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T20:55:19.241Z",
+  "generatedAt": "2026-12-21T23:09:51.652Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7079,
-    "sourceLines": 1455044,
+    "testFiles": 7080,
+    "sourceLines": 1455119,
     "workspaceEdges": 274,
-    "moduleEdges": 20863,
+    "moduleEdges": 20864,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 695,
-      "testFiles": 806,
+      "testFiles": 807,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 806
+          "testFiles": 807
         }
       ]
     },
@@ -6587,6 +6587,12 @@
       },
       {
         "file": "packages/cli/tests/agora-ledger.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/agora-mesh-leader.test.ts",
         "projects": [
           "root-node"
         ]

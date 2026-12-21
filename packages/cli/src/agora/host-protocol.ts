@@ -180,8 +180,8 @@ export function agoraAcceptsRouteFields(host: AgoraHost | undefined): boolean {
 }
 
 /** The fixed prompt a wake turn starts with: a count, never a body or sender. */
-export function agoraWakePrompt(count: number): string {
-  return `Your Agora inbox has ${count} unread direct items. Read them with the mesh tools and handle them.`;
+export function agoraWakePrompt(count: number, inboxTool: string): string {
+  return `Your Agora inbox has ${count} unread direct items. Read them with ${inboxTool} and handle them.`;
 }
 
 /** The status-line banner for unread Agora mail (at most 24 columns). */
@@ -191,8 +191,8 @@ export function agoraUnreadBanner(count: number): string {
 }
 
 /** The fixed line Agora's mail answer puts before the model: a count, never a body or sender. */
-export function agoraMailLine(count: number): string {
-  return `You have ${count} unread Agora mesh messages; read them with the inbox tool before you go on.`;
+export function agoraMailLine(count: number, inboxTool: string): string {
+  return `You have ${count} unread Agora mesh messages; read them with ${inboxTool} before you go on.`;
 }
 
 /** The one header line a host run shows. */

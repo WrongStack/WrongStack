@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1090,
+      "files": 1091,
       "typeOnly": 80,
-      "runtimeOrMixed": 1046
+      "runtimeOrMixed": 1048
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -13271,6 +13271,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/agora/host-wake-tui.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/agora/session.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -13627,7 +13633,7 @@
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/execution.ts",
       "typeOnly": 0,
-      "runtimeOrMixed": 1
+      "runtimeOrMixed": 2
     },
     {
       "specifier": "@wrongstack/core/utils",

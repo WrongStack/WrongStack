@@ -140,8 +140,24 @@ export function workspaceSelfId(raw: unknown): string | undefined {
   return /^[A-Za-z0-9._:/-]{1,128}$/.test(trimmed) ? trimmed : undefined;
 }
 
-function leadOf(raw: unknown): string | undefined {
+/**
+ * The leader's mesh address in a `team_status` answer:
+ * `{ leader: { node, agent, bound } }`. Only a role bound to the agent's
+ * current run counts, since an agent id can be reused. An agent on another
+ * machine is addressed as `node/agent`, the way its messages name it.
+ */
+function boundLeaderOf(leader: unknown, machine: unknown): string | undefined {
+  const row = record(leader);
+  if (row?.bound !== true) return undefined;
+  const { node, agent } = row;
+  if (typeof node !== 'string' || !node || typeof agent !== 'string' || !agent) return undefined;
+  const id = node === machine ? agent : `${node}/${agent}`;
+  return /^[A-Za-z0-9._:/-]{1,128}$/.test(id) ? id : undefined;
+}
+
+function leadOf(raw: unknown, machine?: unknown): string | undefined {
   const value = record(raw);
+  if (value && 'leader' in value) return boundLeaderOf(value.leader, machine);
   const rows = value?.members ?? value?.agents;
   if (!Array.isArray(rows)) return undefined;
   const leads = rows.map(record).filter((row) => row?.role === 'lead');
@@ -177,6 +193,19 @@ export class AgoraMesh {
   }
 
   /**
+   * The registry stops retrying a server that stayed away, such as during an
+   * Agora node update, and drops its tools. Try again in the background at a
+   * turn's start. Only `failed`: a server the user stopped stays stopped.
+   */
+  reviveIfFailed(): void {
+    const { serverName } = this.options;
+    if (this.draining) return;
+    const server = this.registry.describe().find((entry) => entry.name === serverName);
+    if (!server?.enabled || server.state !== 'failed') return;
+    void this.registry.ensureConnected(serverName).catch(() => {});
+  }
+
+  /**
    * `readInbox: false` under Agora host mode: an inbox read marks the mail
    * read on the node, which would leave the wake channel nothing to report.
    */
@@ -191,7 +220,9 @@ export class AgoraMesh {
       ? await this.call('team_status', {}, signal)
       : undefined;
     try {
-      const id = this.hasTool('team_status') ? leadOf(team) : leadOf(workspace);
+      const id = this.hasTool('team_status')
+        ? leadOf(team, record(workspace)?.machine)
+        : leadOf(workspace);
       this.leaderId = id !== workspaceSelfId(workspace) ? id : undefined;
     } catch {
       this.leaderId = undefined;

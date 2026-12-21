@@ -152,6 +152,9 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
         const { enqueueRuntimeNotice, isLeaderAgentId } = await import('@wrongstack/coordination');
         const { agoraAcceptsRouteFields, agoraMailLine } = await import('./agora/host-protocol.js');
         const { activeLeaderEffort } = await import('@wrongstack/core/execution');
+        const { mcpQualifiedToolName } = await import('@wrongstack/core/utils');
+        const { detectAgora } = await import('./agora/mesh.js');
+        const inboxTool = mcpQualifiedToolName(detectAgora(mcpRegistry) ?? 'agora-mesh', 'inbox');
         hostReports = report.installHostStateReports({
           answerHost: executionMode === 'tui' ? host : undefined,
           // Protocol v2 and later; nothing is sent to a legacy Agora.
@@ -179,7 +182,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
                 mail: answer.mail,
                 report: sent,
                 sessionId: agent.ctx.session.id,
-                line: agoraMailLine,
+                line: (count) => agoraMailLine(count, inboxTool),
                 enqueue: (sessionId, notice) => enqueueRuntimeNotice(sessionId, notice, { events }),
               });
             },
@@ -199,6 +202,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
         cwd: projectRoot,
         stateDir: wpaths.projectDir,
         interactive: executionMode === 'tui',
+        sharedWork: configStore.get().mesh?.sharedWork === true,
         notify: (message) => renderer.writeInfo(message),
       });
       if (executionMode === 'single-shot') await agora?.startup();

@@ -44,6 +44,15 @@ describe('toolUseTool', () => {
     ).rejects.toThrow(/not found/);
   });
 
+  it('names the MCP tool behind a bare name without running it', async () => {
+    const execute = vi.fn();
+    const ctx = makeCtx([{ name: 'mcp__agora-mesh__inbox', execute, permission: 'auto' }]);
+    await expect(
+      toolUseTool.execute({ tool: 'inbox', input: {} }, ctx, makeOpts()),
+    ).rejects.toThrow('tool "inbox" not found; use the full name "mcp__agora-mesh__inbox"');
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it('throws for denied tool', async () => {
     const ctx = makeCtx([
       {

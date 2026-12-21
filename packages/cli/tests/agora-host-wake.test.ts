@@ -91,6 +91,20 @@ describe('Agora wake handler', () => {
     expect(t.journal[0]).toMatchObject({ noticeId: 'n1', unread: 2, turnStarted: true });
   });
 
+  it('reads direct as the count Agora sends, and starts a turn only when it is above zero', () => {
+    const t = setup();
+    t.handle(
+      'agora-mesh',
+      METHOD,
+      notice('n1', { unread: 3, direct: 2, kinds: ['ask', 'message'] }),
+    );
+    expect(t.startTurn).toHaveBeenCalledWith('inbox 3');
+    expect(t.acks[0]).toMatchObject({ accepted: true, turnStarted: true, reason: 'ok' });
+    for (const direct of [0, -1, 1.5, '2']) {
+      expect(parseUnreadNotice({ unread: 1, direct, notice_id: 'n' })?.direct).toBe(false);
+    }
+  });
+
   it('banner mode shows the count and never starts a turn', () => {
     const t = setup({ mode: 'banner' });
     t.handle('agora-mesh', METHOD, notice('n1'));

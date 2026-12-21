@@ -112,7 +112,10 @@ export function parseUnreadNotice(params: unknown): AgoraUnreadNotice | undefine
     : [];
   return {
     unread: Math.min(unread, MAX_UNREAD),
-    direct: p.direct === true,
+    // Agora sends how many of the unread items are direct; a flag is accepted too.
+    direct:
+      p.direct === true ||
+      (typeof p.direct === 'number' && Number.isInteger(p.direct) && p.direct > 0),
     kinds,
     noticeId,
   };

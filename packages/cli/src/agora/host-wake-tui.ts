@@ -4,6 +4,7 @@
  * on the report socket and written to the session journal. Host mode only.
  */
 import type { LeaderAutoWakeController } from '@wrongstack/coordination';
+import { mcpQualifiedToolName } from '@wrongstack/core/utils';
 import type { MCPRegistry } from '@wrongstack/mcp';
 import {
   agoraHost,
@@ -70,7 +71,7 @@ export function installAgoraWake(options: InstallOptions): () => void {
       },
       startTurn: (prompt) => options.controller.startHostTurn(options.sessionId(), prompt),
     },
-    prompt: agoraWakePrompt,
+    prompt: (count) => agoraWakePrompt(count, mcpQualifiedToolName(serverName, 'inbox')),
     ack: (noticeId, outcome) => {
       if (!sendAck) return false;
       void sendAck({ noticeId, ...outcome }).catch(() => false);
