@@ -132,6 +132,10 @@ const CHILD_ENV_EXEMPT: Record<string, string> = {
   'cli/src/auth-menu/loopback-server.ts': REASON_OPERATOR_TOOL,
   'cli/src/pre-launch/project-check.ts': REASON_OPERATOR_TOOL,
   'runtime/src/portable-commands/run-git.ts': REASON_OPERATOR_TOOL,
+  'core/src/project-state-migration.ts':
+    'Shared with the offline Node command (scripts/project-state.mjs), which must load without built workspace packages, so it cannot import buildChildEnv. Its read-only git calls get an allow-list env (PATH, SystemRoot, home and git config locations, TEMP/TMP).',
+  'runtime/src/project-sync-runner.ts':
+    'Starts the opted-in project exchange watcher (scripts/project-state.mjs), a wstack-owned child that reads its own WRONGSTACK_EXCHANGE*, WRONGSTACK_STATE_KEY binding and keys from its environment by design — filtering would break it.',
   'cli/src/slash-commands/review.ts': REASON_OPERATOR_TOOL,
   'cli/src/slash-commands/suggest.ts': REASON_OPERATOR_TOOL,
   'primitives/src/git-isolation.ts': REASON_GIT_ISOLATION_PROBE,

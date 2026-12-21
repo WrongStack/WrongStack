@@ -157,6 +157,29 @@ function offlineFingerprint(home: string, mailboxFile: string) {
   );
 }
 
+const GIT_READ_ENV = [
+  'PATH',
+  'Path',
+  'SystemRoot',
+  'HOME',
+  'USERPROFILE',
+  'HOMEDRIVE',
+  'HOMEPATH',
+  'XDG_CONFIG_HOME',
+  'GIT_CONFIG_GLOBAL',
+  'GIT_CONFIG_NOSYSTEM',
+  'TEMP',
+  'TMP',
+];
+
+/** No provider keys or vault passphrase reach git (buildChildEnv is out of reach here). */
+function gitReadEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const name of GIT_READ_ENV)
+    if (process.env[name] !== undefined) env[name] = process.env[name];
+  return env;
+}
+
 export async function migrateProjectState(
   root: string,
   home: string,
@@ -172,6 +195,9 @@ export async function migrateProjectState(
   const git = (...args: string[]) =>
     execFileSync('git', ['-c', 'core.fsmonitor=false', ...args], {
       cwd: root,
+      // Read-only rev-parse/ls-files: no credential belongs in this child.
+      // Only what git needs to run and find its config (safe.directory).
+      env: gitReadEnv(),
       encoding: 'utf8',
       timeout: 10000,
       windowsHide: true,
