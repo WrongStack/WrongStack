@@ -55,7 +55,17 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.18
+### What's new in 1.8.19
+
+- **Project data in the project:** databases move to `.wrongstack/state/` on
+  the first start. Close older clients before upgrading; see
+  [Project storage](docs/project-state.md).
+- **Sync between machines (opt-in):** keep SAGE memories and project boards in
+  step through a private repository, with encrypted, signed packets.
+- **Answer from Agora:** approve tool calls and answer TUI questions from Agora.
+  The first answer wins and the terminal stays usable.
+
+### Previously in 1.8.18
 
 - **Live MCP activity:** follow progress and logs in the REPL, TUI or WebUI.
   Refresh a connected server's tools without restarting it.
@@ -138,8 +148,8 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.18 release notes](docs/releases/1.8.18.md), the
-[1.8.15](docs/releases/1.8.15.md), [1.8.14](docs/releases/1.8.14.md), [1.8.13](docs/releases/1.8.13.md), [1.8.12](docs/releases/1.8.12.md),
+See the [1.8.19 release notes](docs/releases/1.8.19.md), the
+[1.8.18](docs/releases/1.8.18.md), [1.8.15](docs/releases/1.8.15.md), [1.8.14](docs/releases/1.8.14.md), [1.8.13](docs/releases/1.8.13.md), [1.8.12](docs/releases/1.8.12.md),
 [1.8.11](docs/releases/1.8.11.md), [1.8.10](docs/releases/1.8.10.md),
 [1.8.9](docs/releases/1.8.9.md), [1.8.8](docs/releases/1.8.8.md),
 [1.8.7](docs/releases/1.8.7.md), [1.8.6](docs/releases/1.8.6.md) and
@@ -461,7 +471,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- See the [1.8.18 release notes](docs/releases/1.8.18.md). Versions follow semver.
+- See the [1.8.19 release notes](docs/releases/1.8.19.md). Versions follow semver.
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements

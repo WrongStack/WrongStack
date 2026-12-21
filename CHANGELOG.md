@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.19] — 2026-12-21
+
+### Changed
+
+- Project databases move from `~/.wrongstack/projects/<slug>/` to `.wrongstack/state/` on the first start. The move waits while older clients run or Git does not ignore the directory; originals stay in home for rollback.
+- Model picks in the TUI, WebUI and Desktop apply at once, and a slower earlier pick no longer overwrites a later one.
+
+### Added
+
+- Opt-in encrypted sync of SAGE memories and project Kanban boards between machines through a private GitHub repository, with Desktop Settings → Project Sync.
+- Agora host protocol 3: answer TUI approvals and questions from Agora. Agora also receives failed turns, stop signals and new sessions.
+
+### Fixed
+
+- Desktop reuses host connections, so heavy terminal output no longer exhausts Windows ports (`os error 10048`).
+- WrongForge and ACP leaders keep streaming when the catalog has no entry for their model.
+- Git calls made during the project data move no longer inherit provider keys or the vault passphrase.
+
 ## [1.8.18] — 2026-12-20
 
 ### Fixed
