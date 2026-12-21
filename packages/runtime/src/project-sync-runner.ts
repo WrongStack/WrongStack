@@ -246,13 +246,16 @@ async function loadTrustedBinding(
   } catch {
     return undefined;
   }
-  if (binding['enabled'] !== true || binding['root'] !== projectRoot) {
-    if (
-      typeof binding['root'] !== 'string' ||
-      path.resolve(binding['root']) !== path.resolve(projectRoot)
-    )
-      return undefined;
-  }
+  // The enabled gate stands on its own: a disabled binding is never trusted,
+  // even when its root matches. Folding it into the root re-check below let a
+  // matching root bypass it (F1), so readProjectSyncBinding reported a disabled
+  // binding as bound/autoStart while readAutoStartBinding correctly saw it off.
+  if (binding['enabled'] !== true) return undefined;
+  if (
+    typeof binding['root'] !== 'string' ||
+    path.resolve(binding['root']) !== path.resolve(projectRoot)
+  )
+    return undefined;
   return { bindingPath, binding };
 }
 

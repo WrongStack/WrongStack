@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T18:27:09.707Z",
+  "generatedAt": "2026-12-21T20:17:44.086Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7078,
-    "sourceLines": 1455035,
+    "testFiles": 7079,
+    "sourceLines": 1455038,
     "workspaceEdges": 274,
     "moduleEdges": 20863,
     "nonCommandSlashImports": 0,
@@ -902,7 +902,7 @@
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
       "sourceFiles": 152,
-      "testFiles": 122,
+      "testFiles": 123,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -936,7 +936,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 122
+          "testFiles": 123
         }
       ]
     },
@@ -27299,6 +27299,12 @@
       },
       {
         "file": "packages/runtime/tests/plugin-watch-queued-after-error.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/runtime/tests/project-sync-binding-enabled.test.ts",
         "projects": [
           "root-node"
         ]
