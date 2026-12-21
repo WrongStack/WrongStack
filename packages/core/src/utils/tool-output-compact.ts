@@ -226,10 +226,16 @@ export function clipInline(value: string, max = INLINE_LIMIT): string {
   if (limit <= 0) return '';
   const compact = value.replace(/\s+/g, ' ').trim();
   if (compact.length <= limit) return compact;
+  const marker = `...(${compact.length} chars)`;
+  // Reserve the marker plus at least 15 chars of content, but grow the
+  // reservation when the length itself needs more digits so the result fits
+  // the requested cap.
+  const reserve = Math.max(15, marker.length);
+  if (limit <= reserve) return marker;
   // Never cut a surrogate pair: a lone half is invalid text in the rendered header.
-  let end = Math.max(0, limit - 15);
-  if (end > 0 && /[\uD800-\uDBFF]/.test(compact[end - 1]!)) end--;
-  return `${compact.slice(0, end)}...(${compact.length} chars)`;
+  let end = limit - reserve;
+  if (/[\uD800-\uDBFF]/.test(compact[end - 1]!)) end--;
+  return `${compact.slice(0, end)}${marker}`;
 }
 
 export function oneLineJson(value: unknown): string {

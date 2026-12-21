@@ -22,6 +22,14 @@ describe('clipInline', () => {
       expect(out.endsWith(`...(${text.length} chars)`)).toBe(true);
     }
   });
+
+  it('never exceeds the requested max when the length marker grows past 15 chars', () => {
+    for (const length of [10_000, 100_000, 1_000_000]) {
+      const out = clipInline('a'.repeat(length));
+      expect(out.length).toBeLessThanOrEqual(240);
+      expect(out.endsWith(`...(${length} chars)`)).toBe(true);
+    }
+  });
 });
 
 const DIFF_BODY_LINES = 270;
