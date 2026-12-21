@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1089,
+      "files": 1090,
       "typeOnly": 80,
-      "runtimeOrMixed": 1045
+      "runtimeOrMixed": 1046
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -174,9 +174,9 @@
       "runtimeOrMixed": 1
     },
     "@wrongstack/core/utils/error": {
-      "files": 31,
+      "files": 32,
       "typeOnly": 0,
-      "runtimeOrMixed": 31
+      "runtimeOrMixed": 32
     },
     "@wrongstack/core/utils/expect-defined": {
       "files": 16,
@@ -16979,6 +16979,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/runtime/src/project-sync-runner.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/runtime/src/provider-utility-tools.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -19452,6 +19458,12 @@
     {
       "specifier": "@wrongstack/core/utils/error",
       "file": "packages/webui/src/components/use-skill-detail.tsx",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils/error",
+      "file": "packages/webui/src/hooks/useModelSwitch.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

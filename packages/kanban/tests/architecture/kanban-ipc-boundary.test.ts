@@ -38,7 +38,11 @@ describe('Kanban IPC ownership boundary', () => {
         // The offline SAGE eval is a developer script, not shipped code: it
         // opens the live sage.db only to `VACUUM INTO` a private snapshot.
         // No kanban data is involved.
-        !file.endsWith(`${path.sep}sage${path.sep}scripts${path.sep}sage-eval.ts`),
+        !file.endsWith(`${path.sep}sage${path.sep}scripts${path.sep}sage-eval.ts`) &&
+        // The one-time project-state migration opens home databases read-only
+        // to snapshot them, and refuses to run while a known owner is alive.
+        // It never writes kanban data or bypasses the daemon for live reads.
+        !file.endsWith(`${path.sep}core${path.sep}src${path.sep}project-state-migration.ts`),
     );
     const offenders = productionFiles
       .filter((file) => /\bnew\s+DatabaseSync\s*\(/.test(fs.readFileSync(file, 'utf8')))
@@ -109,6 +113,9 @@ describe('Kanban IPC ownership boundary', () => {
       'storageDeleteBoard',
       'storageReadMetadata',
       'storageWriteMetadata',
+      // v12: owner-transaction record sync for project exchange. Applies ops
+      // inside the daemon's own SQLite transaction; never opens another store.
+      'storageRecordSync',
       'workflowEnqueueCommand',
       'workflowDrainCommands',
       'workflowReadState',

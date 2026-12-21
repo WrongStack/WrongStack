@@ -1,8 +1,9 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { toErrorMessage } from '@wrongstack/core/utils';
 
 /**
  * Opt-in startup ownership of the encrypted project-state exchange runner
@@ -55,8 +56,7 @@ async function readAutoStartBinding(bindingPath: string, projectRoot: string): P
   }
   if (binding.enabled !== true || binding.autoStart !== true) return false;
   return (
-    typeof binding.root === 'string' &&
-    path.resolve(binding.root) === path.resolve(projectRoot)
+    typeof binding.root === 'string' && path.resolve(binding.root) === path.resolve(projectRoot)
   );
 }
 
@@ -114,7 +114,14 @@ async function releaseOwnership(dir: string): Promise<void> {
 
 export function defaultRunnerScript(): string {
   // packages/runtime/dist → repo root. Tests inject an explicit path instead.
-  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'scripts', 'project-state.mjs');
+  return path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '..',
+    '..',
+    '..',
+    'scripts',
+    'project-state.mjs',
+  );
 }
 
 export async function startProjectSyncRunner(input: {
@@ -179,15 +186,13 @@ export async function startProjectSyncRunner(input: {
     };
   } catch (error) {
     if (dir) await releaseOwnership(dir);
-    logger?.warn(`Project sync runner failed to start: ${error instanceof Error ? error.message : String(error)}`);
+    logger?.warn(`Project sync runner failed to start: ${toErrorMessage(error)}`);
     return undefined;
   }
 }
 
 /** Read-only snapshot for surfaces: a stale status names a dead owner. */
-export async function readProjectSyncRunnerStatus(
-  projectRoot: string,
-): Promise<
+export async function readProjectSyncRunnerStatus(projectRoot: string): Promise<
   | {
       running: boolean;
       pid?: number | undefined;
@@ -198,18 +203,14 @@ export async function readProjectSyncRunnerStatus(
 > {
   const env = process.env;
   const bindingPath = env['WRONGSTACK_EXCHANGE'];
-  const autoStart = bindingPath
-    ? await readAutoStartBinding(bindingPath, projectRoot)
-    : false;
+  const autoStart = bindingPath ? await readAutoStartBinding(bindingPath, projectRoot) : false;
   const dir = path.join(projectRoot, '.wrongstack', 'state', 'sync');
   const raw = await fs.readFile(path.join(dir, RUNNER_STATUS), 'utf8').catch(() => undefined);
   if (!raw) return autoStart ? { running: false, autoStart } : undefined;
   try {
     const status = JSON.parse(raw) as { running?: unknown; pid?: unknown; startedAt?: unknown };
     const alive =
-      status.running === true &&
-      typeof status.pid === 'number' &&
-      (await pidAlive(status.pid));
+      status.running === true && typeof status.pid === 'number' && (await pidAlive(status.pid));
     return {
       running: alive,
       pid: typeof status.pid === 'number' ? status.pid : undefined,
@@ -246,7 +247,10 @@ async function loadTrustedBinding(
     return undefined;
   }
   if (binding['enabled'] !== true || binding['root'] !== projectRoot) {
-    if (typeof binding['root'] !== 'string' || path.resolve(binding['root']) !== path.resolve(projectRoot))
+    if (
+      typeof binding['root'] !== 'string' ||
+      path.resolve(binding['root']) !== path.resolve(projectRoot)
+    )
       return undefined;
   }
   return { bindingPath, binding };

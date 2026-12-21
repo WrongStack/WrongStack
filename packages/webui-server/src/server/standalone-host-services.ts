@@ -1,10 +1,11 @@
-import type { createAgentServices } from './backend-services.js';
 import { startProjectSyncRunner } from '@wrongstack/runtime';
+import type { createAgentServices } from './backend-services.js';
 import type { createPreContextServices } from './pre-context-services.js';
 import type { WebuiDeps, WebuiMutableState } from './routes.js';
 import { startStandaloneDepWatcher } from './standalone-dep-watcher.js';
 import { startStandaloneHqPresence } from './standalone-hq-presence.js';
 import type { createRunLockControl } from './start-webui-session-runtime.js';
+import { errMessage } from './ws-utils.js';
 
 type PreContext = Awaited<ReturnType<typeof createPreContextServices>>;
 type AgentServices = Awaited<ReturnType<typeof createAgentServices>>;
@@ -82,9 +83,7 @@ export function startStandaloneHostServices(input: {
     })
     .catch((error: unknown) => {
       // The runner is opt-in: a startup failure must not take the engine down.
-      deps.logger.warn?.(
-        `Project sync runner startup failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      deps.logger.warn?.(`Project sync runner startup failed: ${errMessage(error)}`);
     });
 
   return {

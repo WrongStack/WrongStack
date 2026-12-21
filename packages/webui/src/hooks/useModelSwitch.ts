@@ -1,3 +1,4 @@
+import { toErrorMessage } from '@wrongstack/core/utils/error';
 import { create } from 'zustand';
 import { toast } from '@/components/Toaster';
 import { useWebSocket } from '@/hooks/useWebSocket';
@@ -40,7 +41,7 @@ export function useModelSwitch(provider: string, model: string, dismiss: () => v
         ),
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error));
+      toast.error(toErrorMessage(error));
     } finally {
       usePending.setState((prev) => {
         const next = new Map(prev);

@@ -180,7 +180,8 @@ const CASES: HarnessCase[] = [
     endpoint: (root) => sageProjectServerEndpoint(root),
     metadataPath: (root) => sageProjectServerMetadataPath(root),
     idleEnv: 'WRONGSTACK_SAGE_SERVER_IDLE_MS',
-    expectedProtocolVersion: 1,
+    // v2 added `syncRecords` for project record exchange.
+    expectedProtocolVersion: 2,
     hasHello: true,
     supportsIdle: true,
     supportsShutdown: true,

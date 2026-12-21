@@ -480,7 +480,7 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
             'Content-Type': 'application/json; charset=utf-8',
             'Cache-Control': 'no-store',
           });
-          res.end(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
+          res.end(JSON.stringify({ error: errMessage(error) }));
         }
         return;
       }

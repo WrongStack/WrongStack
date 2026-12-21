@@ -7,10 +7,10 @@
 import { TOKENS } from '@wrongstack/contracts/kernel';
 import { createEventUserInputAwaiter, isUnattendedAutonomy } from '@wrongstack/core/agent';
 import { flagsToConfigPatch } from '@wrongstack/core/boot';
-import { startProjectSyncRunner } from '@wrongstack/runtime';
 import { DefaultConfigLoader } from '@wrongstack/core/storage';
-import { writeErr } from '@wrongstack/core/utils';
+import { toErrorMessage, writeErr } from '@wrongstack/core/utils';
 import { setProxyTransitionLogger } from '@wrongstack/core/wiring/proxy-rewrite';
+import { startProjectSyncRunner } from '@wrongstack/runtime';
 import { createMemoryCuratorLlmCall } from '@wrongstack/sage';
 import { resolveModeAndCapabilities } from './boot/system-prompt.js';
 import type { CliContext } from './cli-context.js';
@@ -95,9 +95,7 @@ export async function bootCliRuntime(cliCtx: CliContext, state: CliConfigState) 
   // runner reports its own failures and never rejects into boot.
   const syncRunner = await startProjectSyncRunner({ projectRoot, logger }).catch(
     (error: unknown) => {
-      logger.warn?.(
-        `Project sync runner startup failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      logger.warn?.(`Project sync runner startup failed: ${toErrorMessage(error)}`);
       return undefined;
     },
   );
