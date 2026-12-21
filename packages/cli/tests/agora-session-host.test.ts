@@ -185,6 +185,29 @@ describe('Agora session in host mode', () => {
     await t.session?.close();
   });
 
+  it('retries a failed mesh while idle, less often each time, until the run closes', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const t = setup();
+      t.registry.describe = () =>
+        [{ name: 'agora-mesh', enabled: true, state: 'failed', toolCount: 0, tools: [] }] as never;
+      const connect = vi.mocked(t.registry.ensureConnected);
+      vi.advanceTimersByTime(60_000);
+      expect(connect).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(119_000);
+      expect(connect).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1_000);
+      expect(connect).toHaveBeenCalledTimes(2);
+      const closed = t.session?.close();
+      vi.advanceTimersByTime(3_600_000);
+      expect(connect).toHaveBeenCalledTimes(2);
+      vi.useRealTimers();
+      await closed;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('reaches the mesh but never reads the inbox itself', async () => {
     const t = setup();
     await t.session?.startup();

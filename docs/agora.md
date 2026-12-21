@@ -112,7 +112,7 @@ Under host mode, `wstack doctor` reports three Agora checks: `agora report socke
 
 ### Lost connection
 
-When the mesh bridge ends, the MCP registry reconnects by itself and then gives up. While the server is marked failed, each new turn tries it once more in the background, so a run recovers after an Agora node update. A server you stopped with `/mcp` stays stopped. An idle run cannot be woken until it is connected again.
+When the mesh bridge ends, the MCP registry reconnects by itself and then gives up. While the server is marked failed, each new turn tries it once more in the background. An idle terminal run also tries by itself after one minute, then at doubling intervals up to 15 minutes, so it can be woken again after an Agora node update. A server you stopped with `/mcp` stays stopped.
 
 ### Shutdown and transcript changes
 

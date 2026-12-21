@@ -195,14 +195,16 @@ export class AgoraMesh {
   /**
    * The registry stops retrying a server that stayed away, such as during an
    * Agora node update, and drops its tools. Try again in the background at a
-   * turn's start. Only `failed`: a server the user stopped stays stopped.
+   * turn's start and, less and less often, while idle. Only `failed`: a server
+   * the user stopped stays stopped. Returns whether a new attempt was started.
    */
-  reviveIfFailed(): void {
+  reviveIfFailed(): boolean {
     const { serverName } = this.options;
-    if (this.draining) return;
+    if (this.draining) return false;
     const server = this.registry.describe().find((entry) => entry.name === serverName);
-    if (!server?.enabled || server.state !== 'failed') return;
+    if (!server?.enabled || server.state !== 'failed') return false;
     void this.registry.ensureConnected(serverName).catch(() => {});
+    return true;
   }
 
   /**

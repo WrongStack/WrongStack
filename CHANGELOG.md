@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Agora: unread direct mail starts a turn in an idle host run. The count Agora sends was read as "not direct".
 - Agora: the project leader is found in `team_status`, also on another machine.
-- Agora: a mesh connection that was given up on is tried again when a turn starts.
+- Agora: a mesh connection that was given up on is tried again when a turn starts, and at growing intervals while idle.
 - Agora mail notices name the full inbox tool, and `tool_use` names the full MCP tool when it is called with a bare name.
 
 ## [1.8.19] — 2026-12-21
