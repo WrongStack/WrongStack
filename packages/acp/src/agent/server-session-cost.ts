@@ -5,7 +5,7 @@
  * be incomplete is left out instead of sent too low: one call without a known
  * price, or earlier turns from before this process (`session/load`, a fork).
  */
-import type { EventBus } from '@wrongstack/contracts/kernel';
+import type { EventBus, EventMap } from '@wrongstack/contracts/kernel';
 import type { UsageCost } from '../types/acp-v1.js';
 
 interface SessionCost {
@@ -37,15 +37,14 @@ export function createSessionCosts(): SessionCosts {
       if (cost.buses.has(bus)) return;
       cost.buses.add(bus);
       const total = cost;
-      cost.offs.push(
-        // Background agents spend between turns too, so this outlives the turn.
-        bus.on('token.accounted', (e) => {
-          const used = e.deltaUsage;
-          if (e.deltaCost) total.amount += e.deltaCost.total;
-          else if (!used || used.input || used.output || used.cacheRead || used.cacheWrite)
-            total.complete = false;
-        }),
-      );
+      const count = (e: Pick<EventMap['token.accounted'], 'deltaUsage' | 'deltaCost'>): void => {
+        const used = e.deltaUsage;
+        if (e.deltaCost) total.amount += e.deltaCost.total;
+        else if (!used || used.input || used.output || used.cacheRead || used.cacheWrite)
+          total.complete = false;
+      };
+      // Background agents spend between turns too, so these outlive the turn.
+      cost.offs.push(bus.on('token.accounted', count), bus.on('subagent.token_accounted', count));
     },
     read(sessionId) {
       const cost = sessions.get(sessionId);
