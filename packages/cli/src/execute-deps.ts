@@ -127,7 +127,7 @@ interface CoreDeps {
   slashRegistry: SlashCommandRegistry;
   tokenCounter: TokenCounter;
   /** File logger for background work that must not write to the terminal. */
-  logger?: Pick<Logger, 'debug'> | undefined;
+  logger?: Pick<Logger, 'debug' | 'warn'> | undefined;
   /**
    * Forward-declared session ref owned by the host (cli-main). When an
    * in-process `/resume` swaps the agent's active writer, the resume

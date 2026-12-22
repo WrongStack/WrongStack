@@ -156,6 +156,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
         const { mcpQualifiedToolName } = await import('@wrongstack/core/utils');
         const { detectAgora } = await import('./agora/mesh.js');
         const inboxTool = mcpQualifiedToolName(detectAgora(mcpRegistry) ?? 'agora-mesh', 'inbox');
+        const logRefusal = report.refusalLog((message) => logger?.warn(message));
         hostReports = report.installHostStateReports({
           answerHost: executionMode === 'tui' ? host : undefined,
           // Protocol v2 and later; nothing is sent to a legacy Agora.
@@ -178,6 +179,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
           isLeaderRun: (ctx) => ctx === agent.ctx,
           reporter: new report.AgoraStateReporter(transport, {
             onAnswer: (sent, answer) => {
+              logRefusal(sent, answer);
               if (!answer?.mail) return;
               report.deliverAgoraMail({
                 mail: answer.mail,

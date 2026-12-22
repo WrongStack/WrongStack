@@ -263,6 +263,25 @@ export function transportFor(
   return agentBin ? commandTransport(agentBin, socket, token) : undefined;
 }
 
+/**
+ * Log each reason Agora refuses reports for, once. A standing reason (such as
+ * `session`) cuts off state, mail and prompts for the rest of the run, and
+ * nothing else on this side shows it.
+ */
+export function refusalLog(
+  log: (message: string) => void,
+): (report: AgoraReport, answer: AgoraReportAnswer | undefined) => void {
+  const seen = new Set<string>();
+  return (report, answer) => {
+    const reason = answer?.refused?.replace(/[^\w .:-]/g, '?').slice(0, 64);
+    if (!reason || seen.has(reason) || seen.size >= 16) return;
+    seen.add(reason);
+    log(
+      `Agora refused a state report: ${reason} (event ${report.event ?? 'none'}, session ${report.sessionId ?? 'none'}). Repeats are not logged.`,
+    );
+  };
+}
+
 interface ReporterOptions {
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;

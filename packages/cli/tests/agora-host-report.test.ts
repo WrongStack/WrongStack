@@ -12,6 +12,7 @@ import {
   deliverAgoraMail,
   installHostStateReports,
   notifyAckSender,
+  refusalLog,
   reportLine,
   resumableSessionId,
   socketTransport,
@@ -199,6 +200,30 @@ describe('AgoraStateReporter', () => {
     await reporter.close({ state: 'done' });
     reporter.report({ state: 'idle' });
     expect(calls).toBe(2);
+  });
+});
+
+describe('refusalLog', () => {
+  it('logs each refusal reason once, with the event and session', async () => {
+    const lines: string[] = [];
+    const log = refusalLog((message) => lines.push(message));
+    const reasons = ['session', 'session', undefined, 'token\u001b[2J'];
+    const reporter = new AgoraStateReporter(
+      async () => {
+        const refused = reasons.shift();
+        return refused ? { accepted: false, refused } : { accepted: true };
+      },
+      { sleep: async () => {}, onAnswer: log },
+    );
+    for (const event of ['turn_start', 'tool_end', 'tool_end', 'turn_end'])
+      reporter.report({ state: 'working', event, sessionId: 'sess_B' });
+    await reporter.close();
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain(
+      'refused a state report: session (event turn_start, session sess_B)',
+    );
+    expect(lines[1]).toContain('token?');
+    expect(lines[1]).not.toContain('\u001b');
   });
 });
 

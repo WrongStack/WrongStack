@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - TUI: a provider error shows one card instead of two, and a failed run no longer says "Failed [warning]".
 - TUI: a notice appears when an MCP server is down for good and when it is back, and for a server's own warnings and errors; none of these were shown before. Progress ticks and routine logs stay out of the chat.
+- Agora: a report the host refuses is written once per reason to the log file; it was dropped without a trace.
 
 ## [1.8.21] — 2026-12-22
 

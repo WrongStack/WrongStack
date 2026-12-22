@@ -37,7 +37,7 @@ A host run reports its own state to `AGORA_AGENT_SOCKET` with one `agora/report_
   - in the next report after any other change, such as your own `/effort`.
 
   Values are plain ids; `effort` is left out unless the model advertises that level. Without the variable, none of these fields are sent.
-- Each report finishes within about 2 s, and a failed report never blocks the run.
+- Each report finishes within about 2 s, and a failed report never blocks the run. A refused report is not sent again; each reason is written once to the log file as a warning.
 - On SIGTERM or SIGHUP the run sends `done` while it shuts down, possibly before its cleanup ends. SIGKILL, a Windows kill and a lost terminal send nothing: treat the process exit or a lost report socket as `done`.
 - On Windows, until `AGORA_AGENT_SOCKET` is a `\\.\pipe\` name, reports go through `AGORA_AGENT_BIN agent report`.
 - If Agora's answer carries `mail`, only the count is used:
