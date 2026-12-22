@@ -151,6 +151,30 @@ describe('ModelPicker - step model', () => {
     view.unmount();
   });
 
+  it('carries token limits that round up to 1000K into millions', () => {
+    const provider: ProviderOption = {
+      id: 'anthropic',
+      family: 'claude',
+      models: ['big-model'],
+      modelDetails: { 'big-model': { maxContext: 999_999, maxOutput: 999_499 } },
+    };
+    const view = render(
+      React.createElement(ModelPicker, {
+        step: 'model',
+        providerOptions: [provider],
+        modelOptions: provider.models,
+        filteredOptions: provider.models,
+        selected: 0,
+        pickedProviderId: 'anthropic',
+        columns: 110,
+        maxRows: 16,
+      }),
+    );
+    const frame = view.lastFrame() ?? '';
+    view.unmount();
+    expect(frame).toContain('context/output: 1.0M / 999K');
+  });
+
   it('renders step 2 title with provider ID', () => {
     const view = render(
       React.createElement(ModelPicker, {

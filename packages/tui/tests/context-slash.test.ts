@@ -123,4 +123,15 @@ describe('formatContextPanelSummary', () => {
       'Context panel opened · 28% · 280k/1m\nMemory · 6262 total · 2 ctx · 1 pending · 3 left',
     );
   });
+
+  it('carries thousands that round up to 1000k into millions', () => {
+    const summary = formatContextPanelSummary({
+      contextTokens: 999_499,
+      contextMaxTokens: 999_500,
+      memoryCtx: 0,
+      memoryPending: 0,
+      memoryLeft: 0,
+    });
+    expect(summary).toContain('999k/1m');
+  });
 });

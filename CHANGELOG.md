@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Agora: a connected `agora-mesh` server no longer blocks edit and shell tools until a card is claimed. The `agora_work` card workflow is now opt-in with `mesh.sharedWork: true` in your own config.
 - TUI: the agent swarm panel opens only while a subagent runs or a collab session is active. Its progress bar, which did not measure progress, is gone.
+- Opening the TUI, WebUI or Desktop no longer starts every installed ACP agent, or downloads `npx` adapters for them. An agent's models and modes are read when you select it, so the first selection takes longer. The agent that leads the session is still read at launch.
 - TUI: on the SDD board, `c`, `z` and `x` ask for confirmation before they clean up, roll back or destroy.
 
 ### Fixed
@@ -26,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TUI: the first Ctrl+C stops a run even when a picker or the slash menu is open.
 - TUI: `console.log` output from background work no longer draws over the screen.
 - A new session is no longer reported as a damaged catalog row before its first message.
+- TUI: token and memory counts just under a unit boundary read `1.0M` instead of `1000k`.
 - Project sync: a board edit from another device keeps this device's board policy, tags, column colors and WIP limits, and clears descriptions removed there. A card edited there after its board was deleted here is held for review instead of blocking the sync.
 
 ## [1.8.19] — 2026-12-21

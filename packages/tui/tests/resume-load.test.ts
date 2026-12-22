@@ -83,6 +83,12 @@ describe('resume loading block', () => {
     ).toContain('68%');
   });
 
+  it('carries kilobytes that round up to 1024 into megabytes', () => {
+    expect(
+      renderResumeLoadBlock(load({ loadedBytes: 1023 * 1024, totalBytes: 1024 * 1024 - 1 })),
+    ).toContain('1023 KB / 1.0 MB');
+  });
+
   it('collapses an immediately repeated stage line', () => {
     // A retried or renewed step can re-report the same stage, and three
     // identical visible rows say nothing.

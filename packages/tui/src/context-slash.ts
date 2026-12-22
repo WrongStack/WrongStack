@@ -128,7 +128,9 @@ export function formatContextPanelSummary(summary: ContextPanelSummary | undefin
 
 function formatTokens(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0';
-  if (value >= 1_000_000) return `${Number((value / 1_000_000).toFixed(1))}m`;
-  if (value >= 1_000) return `${Math.round(value / 1_000)}k`;
+  const k = Math.round(value / 1_000);
+  // Promote on the rounded value: 999_500 is "1m", not "1000k".
+  if (k >= 1_000) return `${Number((value / 1_000_000).toFixed(1))}m`;
+  if (value >= 1_000) return `${k}k`;
   return String(Math.max(0, Math.round(value)));
 }

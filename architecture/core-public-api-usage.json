@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 580,
-      "typeOnly": 412,
+      "files": 581,
+      "typeOnly": 413,
       "runtimeOrMixed": 199
     },
     "@wrongstack/core/boot": {
@@ -2952,6 +2952,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/tui/tests/helpers/monitor-panel-fixtures.tsx",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/tui/tests/monitor-token-unit-carry.test.tsx",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

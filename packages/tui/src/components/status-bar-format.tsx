@@ -168,15 +168,22 @@ export function dialGlyph(ratio: number): string {
 
 export function fmtTok(n: number): string {
   if (n < 1000) return String(n);
-  if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k`;
+  if (n < 1_000_000) {
+    // Promote on the rounded value: 999_500 is "1.0M", not "1000k".
+    const k = (n / 1000).toFixed(n < 10_000 ? 1 : 0);
+    if (Number(k) < 1000) return `${k}k`;
+  }
   return `${(n / 1_000_000).toFixed(1)}M`;
 }
 
 export function fmtMemory(bytes: number): string {
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1).replace(/\.0$/, '')}G`;
-  if (bytes >= 1024 ** 2) return `${Math.round(bytes / 1024 ** 2)}M`;
-  if (bytes >= 1024) return `${Math.round(bytes / 1024)}K`;
-  return `${Math.round(bytes)}B`;
+  // Promote on the rounded value: one byte under 1 GiB is "1G", not "1024M".
+  if (Math.round(bytes) < 1024) return `${Math.round(bytes)}B`;
+  const k = Math.round(bytes / 1024);
+  if (k < 1024) return `${k}K`;
+  const m = Math.round(bytes / 1024 ** 2);
+  if (m < 1024) return `${m}M`;
+  return `${(bytes / 1024 ** 3).toFixed(1).replace(/\.0$/, '')}G`;
 }
 
 export function fmtElapsed(ms: number): string {
@@ -193,7 +200,11 @@ export function fmtElapsed(ms: number): string {
 
 export function fmtDebugBytes(n: number): string {
   if (n < 1024) return `${n}B`;
-  if (n < 1_048_576) return `${(n / 1024).toFixed(1)}KB`;
+  if (n < 1_048_576) {
+    // Promote on the rounded value: 1_048_575 B is "1.0MB", not "1024.0KB".
+    const kb = (n / 1024).toFixed(1);
+    if (Number(kb) < 1024) return `${kb}KB`;
+  }
   return `${(n / 1_048_576).toFixed(1)}MB`;
 }
 

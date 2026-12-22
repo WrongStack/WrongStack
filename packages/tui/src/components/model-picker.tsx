@@ -460,7 +460,11 @@ export function ModelPicker({
 function formatTokens(value: number | undefined): string {
   if (!value) return 'unknown';
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}M`;
-  if (value >= 1_000) return `${Math.round(value / 1_000)}K`;
+  if (value >= 1_000) {
+    const k = Math.round(value / 1_000);
+    // 999_500 rounds to "1000K" — that is the next unit.
+    return k < 1_000 ? `${k}K` : `${(value / 1_000_000).toFixed(1)}M`;
+  }
   return String(value);
 }
 

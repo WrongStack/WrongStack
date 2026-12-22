@@ -95,8 +95,10 @@ function bar(fraction: number): string {
 }
 
 function mib(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  const kb = Math.round(bytes / 1024);
+  // Promote on the rounded value: 1_048_575 B is "1.0 MB", not "1024 KB".
+  if (kb >= 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${kb} KB`;
   return `${bytes} B`;
 }
 
