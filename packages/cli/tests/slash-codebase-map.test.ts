@@ -8,7 +8,9 @@ const {
   writeProjectAtlasMock,
   checkProjectAtlasFreshnessMock,
   exportProjectAtlasHtmlMock,
+  enrichProjectConceptsMock,
 } = vi.hoisted(() => ({
+  enrichProjectConceptsMock: vi.fn(async (..._args: unknown[]) => ({ indexed: false })),
   generateRepoMapMock: vi.fn(async (_options: { projectRoot: string; maxTokens?: number }) => ({
     map: '// Repo map — ranked by graph centrality (1.00 = most central).',
     filesCount: 7,
@@ -39,6 +41,7 @@ vi.mock('@wrongstack/tools', () => ({
   writeProjectAtlas: writeProjectAtlasMock,
   checkProjectAtlasFreshness: checkProjectAtlasFreshnessMock,
   exportProjectAtlasHtml: exportProjectAtlasHtmlMock,
+  enrichProjectConcepts: enrichProjectConceptsMock,
 }));
 
 const { buildCodebaseMapCommand } = await import('../src/slash-commands/codebase-map.js');
@@ -72,6 +75,27 @@ describe('buildCodebaseMapCommand', () => {
     writeProjectAtlasMock.mockClear();
     checkProjectAtlasFreshnessMock.mockClear();
     exportProjectAtlasHtmlMock.mockClear();
+  });
+
+  it('applies the saved indexing.concepts limits, and lets --max-files win', async () => {
+    const enrich = (concepts: Record<string, unknown>) =>
+      buildCodebaseMapCommand({
+        renderer: { write: () => {} },
+        projectRoot: '/proj',
+        codebaseConceptSummarizer: {},
+        configStore: { get: () => ({ indexing: { concepts } }) },
+      } as never);
+    const options = () => enrichProjectConceptsMock.mock.calls.at(-1)?.[2];
+
+    const limited = enrich({ enabled: true, concurrency: 2, maxFiles: 30, subsystems: false });
+    await limited.run('--enrich', ctx);
+    expect(options()).toMatchObject({ concurrency: 2, maxFiles: 30, subsystems: false });
+    await limited.run('--enrich --max-files 5', ctx);
+    expect(options()).toMatchObject({ maxFiles: 5 });
+
+    await enrich({ enabled: true }).run('--enrich', ctx);
+    expect(options()).toMatchObject({ subsystems: true });
+    expect(options()).not.toHaveProperty('maxFiles');
   });
 
   it('registers under codebase-map with an atlas alias', () => {

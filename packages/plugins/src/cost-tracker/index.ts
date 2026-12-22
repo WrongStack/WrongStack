@@ -105,8 +105,6 @@ const plugin: Plugin = {
   apiVersion: API_VERSION,
   capabilities: { tools: true, pipelines: ['request', 'response'] },
   defaultConfig: {
-    trackPerModel: true,
-    trackPerUser: false,
     budgetLimit: 0,
     warningThreshold: 80,
     pricingOverrides: {},
@@ -114,8 +112,6 @@ const plugin: Plugin = {
   configSchema: {
     type: 'object',
     properties: {
-      trackPerModel: { type: 'boolean', default: true },
-      trackPerUser: { type: 'boolean', default: false },
       budgetLimit: {
         type: 'number',
         default: 0,

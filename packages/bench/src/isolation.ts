@@ -51,7 +51,6 @@ const BEHAVIOR_CONFIG_KEYS = [
   'extensions',
   'features',
   'fleet',
-  'hints',
   'indexing',
   'maxConcurrent',
   'modelRuntime',

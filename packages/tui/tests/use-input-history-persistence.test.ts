@@ -45,6 +45,7 @@ interface HarnessRefs {
   projectRoot: string;
   inputHistory: State['inputHistory'];
   dispatch: Mock;
+  settings?: { enabled?: boolean; maxEntries?: number };
 }
 
 function buildHarness(): HarnessRefs {
@@ -62,6 +63,7 @@ function Harness({ refs }: { refs: HarnessRefs }): React.ReactElement {
     projectRoot: refs.projectRoot,
     inputHistory: refs.inputHistory,
     dispatch: refs.dispatch,
+    settings: refs.settings,
   });
   return React.createElement(Text, null, 'hist');
 }
@@ -105,6 +107,30 @@ describe('useInputHistoryPersistence', () => {
       }),
     );
     expect(store.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps prompts off disk when autonomy.inputHistory.enabled is false', async () => {
+    const store = await installStore(['old']);
+    const refs = { ...buildHarness(), settings: { enabled: false } };
+    const view = render(React.createElement(Harness, { refs }));
+    const next = ['secret prompt'] as unknown as State['inputHistory'];
+    view.rerender(React.createElement(Harness, { refs: { ...refs, inputHistory: next } }));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(store.load).not.toHaveBeenCalled();
+    expect(store.save).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
+  it('caps the stored history at autonomy.inputHistory.maxEntries', async () => {
+    const { InputHistoryStore } = await import('@wrongstack/core/storage');
+    const store = await installStore([]);
+    const refs = { ...buildHarness(), settings: { maxEntries: 7 } };
+    render(React.createElement(Harness, { refs }));
+    await vi.waitFor(() => expect(store.load).toHaveBeenCalled());
+    expect((InputHistoryStore as unknown as Mock).mock.calls.at(-1)?.[2]).toBe(7);
+    await vi.waitFor(() =>
+      expect(refs.dispatch).toHaveBeenCalledWith({ type: 'setInputHistory', entries: [], max: 7 }),
+    );
   });
 
   it('does not dispatch when loaded entries are empty', async () => {

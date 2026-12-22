@@ -94,8 +94,6 @@ const plugin: Plugin = {
   capabilities: { tools: true },
   defaultConfig: {
     debounceMs: 500,
-    watchOnStartup: [],
-    autoUnwatchOnExit: true,
     autoIndex: false,
     indexProjectRoot: '',
     depWatcher: {
@@ -121,8 +119,6 @@ const plugin: Plugin = {
     type: 'object',
     properties: {
       debounceMs: { type: 'number', default: 500 },
-      watchOnStartup: { type: 'array', items: { type: 'string' }, default: [] },
-      autoUnwatchOnExit: { type: 'boolean', default: true },
       autoIndex: {
         type: 'boolean',
         default: false,

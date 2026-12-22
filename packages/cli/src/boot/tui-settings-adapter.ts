@@ -177,8 +177,7 @@ export function createSettingsAdapter(ctx: SettingsAdapterContext): SettingsAdap
         // layer (the runtime probe would never read the change).
         s.wrongProxyEnabled !== undefined ||
         s.wrongProxyUrl !== undefined ||
-        s.promptCacheWarming !== undefined ||
-        s.notices !== undefined
+        s.promptCacheWarming !== undefined
       ) {
         const cfg = configStore.get();
         // Delegate path resolution to the canonical resolver. This keeps
@@ -212,10 +211,6 @@ export function createSettingsAdapter(ctx: SettingsAdapterContext): SettingsAdap
               enabled: s.promptCacheWarming,
             };
             ctx.onPromptCacheWarmingChange?.(s.promptCacheWarming);
-          }
-          if (s.notices !== undefined) {
-            const existingNotices = (autonomy.notices as Record<string, unknown> | undefined) ?? {};
-            autonomy.notices = { ...existingNotices, ...s.notices };
           }
           if (s.yolo !== undefined) autonomy.yolo = s.yolo;
           // YOLO+ never outlives YOLO.

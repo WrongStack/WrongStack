@@ -63,7 +63,7 @@
       "relativeImports": 2
     },
     "packages/contracts/src/types/index.ts": {
-      "lines": 738,
+      "lines": 734,
       "relativeImports": 79
     },
     "packages/coordination/src/agent-monitor.ts": {
@@ -179,7 +179,7 @@
       "relativeImports": 1
     },
     "packages/plugins/src/template-engine/index.ts": {
-      "lines": 735,
+      "lines": 731,
       "relativeImports": 1
     },
     "packages/project-surfaces/src/acp/AcpClientsPage.tsx": {

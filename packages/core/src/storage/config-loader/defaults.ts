@@ -33,7 +33,6 @@ export const CONFIG_BEHAVIOR_DEFAULTS: Omit<Config, 'provider' | 'model'> = {
     maxIterations: DEFAULT_TOOLS_CONFIG.maxIterations,
     iterationTimeoutMs: DEFAULT_TOOLS_CONFIG.iterationTimeoutMs,
     maxToolTimeoutMs: DEFAULT_TOOLS_CONFIG.maxToolTimeoutMs,
-    sessionTimeoutMs: DEFAULT_TOOLS_CONFIG.sessionTimeoutMs,
     perIterationOutputCapBytes: DEFAULT_TOOLS_CONFIG.perIterationOutputCapBytes,
     descriptionMode: DEFAULT_TOOLS_CONFIG.descriptionMode,
     disabledTools: DEFAULT_TOOLS_CONFIG.disabledTools as string[],
@@ -71,7 +70,6 @@ export const CONFIG_BEHAVIOR_DEFAULTS: Omit<Config, 'provider' | 'model'> = {
   Sage: {
     enabled: true,
     storage: {
-      projectLocal: true,
       directory: '.wrongstack/memories',
     },
     // Memory backend: `local` keeps the project SAGE server (no behavior change).
@@ -105,9 +103,6 @@ export const CONFIG_BEHAVIOR_DEFAULTS: Omit<Config, 'provider' | 'model'> = {
       retentionDays: 90,
       archiveLowConfidenceAfterDays: 30,
     },
-    embeddings: {
-      enabled: false,
-    },
   },
   skills: { readClaudeSkills: true, mode: 'progressive', localSuggest: true },
   mcpServers: {},
@@ -120,7 +115,6 @@ export const CONFIG_BEHAVIOR_DEFAULTS: Omit<Config, 'provider' | 'model'> = {
   // confirmation of shell/write operations.
   yolo: true,
   nextPrediction: true,
-  hints: true,
   debugStream: true,
   configScope: 'global',
   indexing: {

@@ -56,7 +56,6 @@ export const KNOWN_TOP_LEVEL_KEYS = [
   'nextPrediction',
   'cwd',
   'autonomy',
-  'hints',
   'startupAnnounce',
   'debugStream',
   'configScope',
@@ -80,6 +79,9 @@ export const KNOWN_TOP_LEVEL_KEYS = [
   'limits',
   'extensions',
 ] as const;
+
+/** Settings earlier versions wrote into every profile and nothing reads now; not a finding. */
+export const RETIRED_TOP_LEVEL_KEYS: readonly string[] = ['hints'];
 
 /** Compile-time `never` assertion: instantiating it with a non-empty union
  *  fails and the TS error text spells out the offending key names. */

@@ -14,7 +14,7 @@ warnings, which ones are auto-fixable) and touches nothing.
 | Check | Auto-fix |
 |---|---|
 | Invalid JSON (corrupt file) | Restore from `config.json.last` or the newest parsable `*.bak`; corrupt original kept as `*.broken.bak` |
-| Boolean fields (`hints`, `debugStream`, `yolo`, `nextPrediction`) | Coerce `"true"`/`"on"`/`1` etc.; otherwise remove so the built-in default applies |
+| Boolean fields (`debugStream`, `yolo`, `nextPrediction`) | Coerce `"true"`/`"on"`/`1` etc.; otherwise remove so the built-in default applies |
 | `configScope`, `autonomy.defaultMode`, `autonomy.enhanceLanguage` enums | Remove invalid values (defaults apply) |
 | `maxConcurrent`, autonomy delay fields | Coerce numeric strings, clamp negatives, floor non-integers |
 | `version` | Reset to `1` |

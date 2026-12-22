@@ -7,7 +7,6 @@ export interface ToolsConfig {
   iterationTimeoutMs: number;
   /** Hard upper bound for a single tool call timeout. Defaults to 5 minutes. */
   maxToolTimeoutMs?: number | undefined;
-  sessionTimeoutMs: number;
   perIterationOutputCapBytes: number;
   /**
    * Per-tool prose budget for the tool's top-level description and usage hint.

@@ -302,15 +302,11 @@ const plugin: Plugin = {
   capabilities: { tools: true },
   defaultConfig: {
     autoEscapeHtml: true,
-    templateDir: './templates',
-    strictVariables: false,
   },
   configSchema: {
     type: 'object',
     properties: {
       autoEscapeHtml: { type: 'boolean', default: true },
-      templateDir: { type: 'string', default: './templates' },
-      strictVariables: { type: 'boolean', default: false },
     },
   },
 

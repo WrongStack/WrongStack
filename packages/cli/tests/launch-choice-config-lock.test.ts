@@ -125,11 +125,11 @@ describe.each([
   ],
   [
     '/doctor fix',
-    'hints',
+    'debugStream',
     async () => {
       await fs.writeFile(
         configPath,
-        JSON.stringify({ hints: 'true', providers: { anthropic: { type: 'anthropic' } } }),
+        JSON.stringify({ debugStream: 'true', providers: { anthropic: { type: 'anthropic' } } }),
       );
       const ctx = {
         configStore: { get: () => ({}), update: () => undefined },

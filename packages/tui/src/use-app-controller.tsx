@@ -92,6 +92,7 @@ export function useAppController(props: AppProps) {
     projectRoot,
     inputHistory: state.inputHistory,
     dispatch,
+    settings: controllerProps.getSettings?.().inputHistory,
   });
   const panelHooks = useControllerPanelHooks({
     projectRoot,

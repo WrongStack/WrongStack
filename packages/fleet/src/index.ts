@@ -3,6 +3,9 @@
  * runtime, ACP and WrongForge workers, and the explore/memory/skill companions.
  * Extracted from the CLI (src/fleet) on 2026-10-31.
  */
+
+// The runtime package builds worker providers too, and reaches providers through here.
+export { streamTimeoutDefaults, withStreamTimeouts } from '@wrongstack/providers';
 export * from './acp-live-progress.js';
 export * from './acp-live-steer.js';
 export * from './acp-permission-bridge.js';

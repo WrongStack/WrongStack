@@ -21,8 +21,7 @@ const IN_PROJECT_ALLOWED_KEYS: ReadonlySet<string> = new Set([
   'log',
   'launch',
   'nextPrediction',
-  'hints',
-  // Same class as 'hints': display-only startup output toggle, no behaviour.
+  // Display-only startup output toggle, no behaviour.
   'startupAnnounce',
   'debugStream',
   'configScope',
@@ -66,6 +65,9 @@ const IN_PROJECT_ALLOWED_KEYS: ReadonlySet<string> = new Set([
   'adaptiveConcurrency',
   'modelRuntime',
 ]);
+
+/** Settings earlier versions wrote and nothing reads now. */
+const RETIRED_IN_PROJECT_KEYS: ReadonlySet<string> = new Set(['hints']);
 
 const KNOWN_DENIED_IN_PROJECT: ReadonlyArray<{ key: string; reason: string }> = [
   {
@@ -190,7 +192,6 @@ const KNOWN_CONFIG_TOP_LEVEL_KEY_LIST = [
   'nextPrediction',
   'cwd',
   'autonomy',
-  'hints',
   'startupAnnounce',
   'debugStream',
   'configScope',
@@ -611,6 +612,8 @@ export function stripUnsafeInProjectFields(
       (out as Record<string, unknown>)[k] = v;
       continue;
     }
+    // Harmless leftovers from earlier versions are not worth a security warning.
+    if (RETIRED_IN_PROJECT_KEYS.has(k)) continue;
     stripped.push(k);
   }
 

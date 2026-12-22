@@ -27,7 +27,6 @@ export const BEHAVIOR_SECTION_KEYS = [
   'maxConcurrent',
   'yolo',
   'nextPrediction',
-  'hints',
   'debugStream',
 ] as const;
 

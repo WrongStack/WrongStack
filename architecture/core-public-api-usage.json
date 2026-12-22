@@ -151,7 +151,7 @@
     "@wrongstack/core/storage": {
       "files": 249,
       "typeOnly": 73,
-      "runtimeOrMixed": 214
+      "runtimeOrMixed": 215
     },
     "@wrongstack/core/tasking": {
       "files": 50,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1095,
+      "files": 1096,
       "typeOnly": 80,
-      "runtimeOrMixed": 1052
+      "runtimeOrMixed": 1053
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -11965,7 +11965,7 @@
       "specifier": "@wrongstack/core/storage",
       "file": "packages/tui/tests/use-input-history-persistence.test.ts",
       "typeOnly": 0,
-      "runtimeOrMixed": 4
+      "runtimeOrMixed": 5
     },
     {
       "specifier": "@wrongstack/core/storage",
@@ -16536,6 +16536,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/plugins/tests/process-guard.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/plugins/tests/retired-options.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

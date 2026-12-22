@@ -12,6 +12,4 @@ export interface UpdateConfig {
    * `WRONGSTACK_NO_AUTO_UPDATE=1` also turns it off.
    */
   autoDownload?: boolean | undefined;
-  /** Release stream to follow. Only `stable` is published. */
-  channel?: 'stable' | undefined;
 }

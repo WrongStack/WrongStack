@@ -29,7 +29,6 @@ const mockConfig = {
     defaultExecutionStrategy: 'smart' as const,
     perIterationOutputCapBytes: 100000,
     autoExtendLimit: true,
-    sessionTimeoutMs: 1800000,
   },
   context: {
     warnThreshold: 0.6,

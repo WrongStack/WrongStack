@@ -52,11 +52,7 @@ export type {
 export {
   DEFAULT_CACHE_WARMING_INTERVAL_MS,
   DEFAULT_CACHE_WARMING_MAX_PINGS,
-  DEFAULT_TRANSCRIPT_NOTICES,
   type PromptCacheWarmingConfig,
-  type ResolvedTranscriptNotices,
-  resolveTranscriptNotices,
-  type TranscriptNoticesConfig,
 } from './config/notices.js';
 export type {
   AdaptiveConcurrencyConfig,

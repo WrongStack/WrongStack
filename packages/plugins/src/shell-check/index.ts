@@ -280,7 +280,6 @@ const plugin: Plugin = {
     severity: 'warning',
     severityThreshold: 'warning',
     ignoredCodes: [],
-    autoScanOnBash: false,
   },
   configSchema: {
     type: 'object',
@@ -292,7 +291,6 @@ const plugin: Plugin = {
         default: 'warning',
       },
       ignoredCodes: { type: 'array', items: { type: 'string' }, default: [] },
-      autoScanOnBash: { type: 'boolean', default: false },
     },
   },
 

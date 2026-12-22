@@ -756,7 +756,6 @@ Deleted tombstones are never eligible for automatic model context. Stale records
   "Sage": {
     "enabled": true,              // false = inject + session hygiene off; store remains
     "storage": {
-      "projectLocal": true,
       "directory": ".wrongstack/memories"
     },
     "inject": {
@@ -800,8 +799,7 @@ Deleted tombstones are never eligible for automatic model context. Stale records
     },
     "triage": {
       "dailyDryRun": false        // opt-in daily hygiene + triage proposals
-    },
-    "embeddings": { "enabled": false } // SAGE-local setting; separate vector-memory configuration is described in configuration.md
+    }
   }
 }
 ```

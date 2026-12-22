@@ -23,7 +23,6 @@ function fakeConfig(overrides: Partial<Config> = {}): Config {
       defaultExecutionStrategy: 'parallel',
       maxIterations: 10,
       iterationTimeoutMs: 30000,
-      sessionTimeoutMs: 60000,
       perIterationOutputCapBytes: 1_000_000,
     },
     log: { level: 'info' },

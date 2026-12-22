@@ -23,7 +23,7 @@ import {
 } from '@wrongstack/core/typesafe';
 import { validateAgainstSchema } from '@wrongstack/core/utils';
 import { isReservedProviderId } from '@wrongstack/providers';
-import { KNOWN_TOP_LEVEL_KEYS } from './config-doctor-known-keys.js';
+import { KNOWN_TOP_LEVEL_KEYS, RETIRED_TOP_LEVEL_KEYS } from './config-doctor-known-keys.js';
 import { nextCustomProviderId } from './provider-id.js';
 import { MAX_TUI_THINKING_WORD_LENGTH, normalizeTuiThinkingWord } from './tui-thinking-word.js';
 
@@ -52,7 +52,7 @@ export interface PluginSchemaInfo {
   configSchema?: JSONSchema | undefined;
 }
 
-const BOOLEAN_FIELDS = ['hints', 'debugStream', 'yolo', 'nextPrediction'] as const;
+const BOOLEAN_FIELDS = ['debugStream', 'yolo', 'nextPrediction'] as const;
 const AUTONOMY_ENUMS: Record<string, readonly string[]> = {
   // Parity with `AutonomyMode` (cli/src/services/autonomy-mode.ts) and the
   // TUI settings picker; the persist layer (`pref-helpers.ts`) now
@@ -110,6 +110,7 @@ export function diagnoseConfig(
   // the field checks below validate its value.
   for (const key of Object.keys(fixed)) {
     if ((KNOWN_TOP_LEVEL_KEYS as readonly string[]).includes(key)) continue;
+    if (RETIRED_TOP_LEVEL_KEYS.includes(key)) continue;
     const match = KNOWN_TOP_LEVEL_KEYS.find((k) => k.toLowerCase() === key.toLowerCase());
     if (match && !(match in fixed)) {
       fixed[match] = fixed[key];

@@ -61,7 +61,6 @@ export const pluginDetailsPart2: Record<string, PluginDetail> = {
         defaultValue: '"warning"',
       },
       { name: 'ignoredCodes', type: 'string[]', defaultValue: '[]' },
-      { name: 'autoScanOnBash', type: 'boolean', defaultValue: 'false' },
     ],
     hooks: [],
     apiVersion: '^0.1.10',
@@ -98,8 +97,6 @@ export const pluginDetailsPart2: Record<string, PluginDetail> = {
       },
     ],
     configOptions: [
-      { name: 'trackPerModel', type: 'boolean', defaultValue: 'true' },
-      { name: 'trackPerUser', type: 'boolean', defaultValue: 'false' },
       {
         name: 'budgetLimit',
         type: 'number',
@@ -162,8 +159,6 @@ export const pluginDetailsPart2: Record<string, PluginDetail> = {
     ],
     configOptions: [
       { name: 'debounceMs', type: 'number', defaultValue: '500' },
-      { name: 'watchOnStartup', type: 'string[]', defaultValue: '[]' },
-      { name: 'autoUnwatchOnExit', type: 'boolean', defaultValue: 'true' },
       {
         name: 'autoIndex',
         type: 'boolean',
@@ -311,11 +306,7 @@ export const pluginDetailsPart2: Record<string, PluginDetail> = {
         summary: "List all templates saved in the plugin's template store.",
       },
     ],
-    configOptions: [
-      { name: 'autoEscapeHtml', type: 'boolean', defaultValue: 'true' },
-      { name: 'templateDir', type: 'string', defaultValue: '"./templates"' },
-      { name: 'strictVariables', type: 'boolean', defaultValue: 'false' },
-    ],
+    configOptions: [{ name: 'autoEscapeHtml', type: 'boolean', defaultValue: 'true' }],
     hooks: [],
     apiVersion: '^0.1.10',
   },
@@ -373,7 +364,6 @@ export const pluginDetailsPart2: Record<string, PluginDetail> = {
     ],
     configOptions: [
       { name: 'tagPrefix', type: 'string', defaultValue: '"v"' },
-      { name: 'changelogFile', type: 'string', defaultValue: '"CHANGELOG.md"' },
       { name: 'autoTag', type: 'boolean', defaultValue: 'true' },
       { name: 'tagMessage', type: 'string', defaultValue: '"Release {{version}}"' },
       {

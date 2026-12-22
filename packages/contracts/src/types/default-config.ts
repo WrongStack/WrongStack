@@ -7,12 +7,11 @@
 export const DEFAULT_TOOLS_CONFIG = Object.freeze({
   defaultExecutionStrategy: 'smart',
   // 0 = unlimited: no hard cap on LLM turns per agent.run(). The agent loop
-  // treats 0 as "no hard limit" (hasHardLimit = limit > 0); the loop detector,
-  // iteration timeout, and session timeout remain the safety nets.
+  // treats 0 as "no hard limit" (hasHardLimit = limit > 0); the loop detector
+  // and iteration timeout remain the safety nets.
   maxIterations: 0,
   iterationTimeoutMs: 300_000,
   maxToolTimeoutMs: 300_000,
-  sessionTimeoutMs: 1_800_000,
   perIterationOutputCapBytes: 100_000,
   descriptionMode: Object.freeze({}) as Record<string, 'extend' | 'simple' | undefined>,
   disabledTools: Object.freeze([]) as readonly string[],

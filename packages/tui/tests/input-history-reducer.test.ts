@@ -28,6 +28,17 @@ describe('input history reducer — historyPush', () => {
     expect(s.inputHistory).toEqual(['hello']);
   });
 
+  it('keeps as many entries as autonomy.inputHistory.maxEntries allows', () => {
+    const many = Array.from({ length: 150 }, (_, i) => `p${i}`);
+    const wide = reducer(historyState(), { type: 'setInputHistory', entries: many, max: 200 });
+    expect(reducer(wide, { type: 'historyPush', text: 'new' }).inputHistory).toHaveLength(151);
+    const tight = reducer(historyState(), { type: 'setInputHistory', entries: many, max: 2 });
+    expect(reducer(tight, { type: 'historyPush', text: 'new' }).inputHistory).toEqual([
+      'new',
+      'p0',
+    ]);
+  });
+
   it('ignores an empty string (no-op, returns same ref)', () => {
     const before = historyState({ inputHistory: ['existing'] });
     const after = reducer(before, { type: 'historyPush', text: '' });

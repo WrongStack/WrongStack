@@ -126,7 +126,7 @@ describe('/settings reset', () => {
   it('reset all materializes factory defaults and keeps identity', async () => {
     const { ctx } = makeCtx(userConfig, true);
     const res = await run('all', ctx);
-    expect(stripAnsi(res.message)).toContain('Reset 17 section');
+    expect(stripAnsi(res.message)).toContain('Reset 16 section');
     const cfg = written();
     // Behavior defaults materialized.
     expect(cfg.tools.maxIterations).toBe(0);

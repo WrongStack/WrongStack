@@ -125,7 +125,6 @@ export interface MCPHealthThresholds {
 
 export interface LogConfig {
   level: 'error' | 'warn' | 'info' | 'debug' | 'trace';
-  file?: string | undefined;
 }
 
 export interface PluginConfig {
@@ -289,8 +288,6 @@ export interface SageConfig {
   enabled?: boolean | undefined;
   storage?:
     | {
-        /** Store memory inside the project under a gitignored directory. Default: true. */
-        projectLocal?: boolean | undefined;
         /** Project-relative directory. Default: ".wrongstack/memories". */
         directory?: string | undefined;
       }
@@ -454,16 +451,6 @@ export interface SageConfig {
          * - `git`: content checks plus git blob hash comparison when available.
          */
         verifyDepth?: 'existence' | 'content' | 'git' | undefined;
-      }
-    | undefined;
-  embeddings?:
-    | {
-        /**
-         * When true, retrieval re-ranks lexical candidates with the offline
-         * hashing embedding provider (hybrid). Default: false. Fail-open:
-         * lexical results are always available if embeddings fail.
-         */
-        enabled?: boolean | undefined;
       }
     | undefined;
   /**

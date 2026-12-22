@@ -141,6 +141,8 @@ export type State = PanelState & {
   nextQueueId: number;
   /** Previous input strings for up/down navigation. */
   inputHistory: string[];
+  /** `autonomy.inputHistory.maxEntries`; unset keeps 100. */
+  inputHistoryMax?: number | undefined;
   /** 0 = current buffer (not in history), 1 = most recent, n = nth most recent. */
   historyIndex: number;
   /**

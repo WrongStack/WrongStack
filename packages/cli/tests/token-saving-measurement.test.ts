@@ -67,7 +67,6 @@ function fakeConfig(tier: string, overrides: Partial<Config> = {}): Config {
       defaultExecutionStrategy: 'smart',
       maxIterations: 100,
       iterationTimeoutMs: 300_000,
-      sessionTimeoutMs: 1_800_000,
       perIterationOutputCapBytes: 100_000,
       descriptionMode: {},
     },

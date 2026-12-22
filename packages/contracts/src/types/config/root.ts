@@ -303,8 +303,6 @@ export interface Config {
   activeProfile?: string | undefined;
   /** Autonomy mode configuration (auto-proceed delay, etc.). */
   autonomy?: AutonomyConfig | undefined;
-  /** Show rotating launch hints on startup. Default: true. Set to false to suppress. */
-  hints?: boolean | undefined;
   /**
    * Print the Director/fleet startup announcement ("Director mode enabled",
    * roster, fleet root → manifest/scratchpad/subagents paths, resume budget).

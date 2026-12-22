@@ -1,3 +1,4 @@
+import type { InputHistoryConfig } from '@wrongstack/contracts/types';
 import { DefaultSecretScrubber } from '@wrongstack/core/security';
 import { INPUT_HISTORY_DEFAULT_MAX, InputHistoryStore } from '@wrongstack/core/storage';
 import { resolveWstackPaths } from '@wrongstack/core/utils';
@@ -8,6 +9,8 @@ interface UseInputHistoryPersistenceOptions {
   projectRoot: string;
   inputHistory: State['inputHistory'];
   dispatch: React.Dispatch<Action>;
+  /** `autonomy.inputHistory`. Off means prompts are neither read from nor written to disk. */
+  settings?: InputHistoryConfig | undefined;
 }
 
 /**
@@ -20,12 +23,17 @@ export function useInputHistoryPersistence({
   projectRoot,
   inputHistory,
   dispatch,
+  settings,
 }: UseInputHistoryPersistenceOptions): void {
+  const enabled = settings?.enabled !== false;
+  const max = settings?.maxEntries;
+  const configuredMax = max !== undefined && Number.isInteger(max) && max >= 0 ? max : undefined;
+  const maxEntries = configuredMax ?? INPUT_HISTORY_DEFAULT_MAX;
   const inputHistoryStore = useMemo(() => {
-    if (!projectRoot) return null;
+    if (!projectRoot || !enabled) return null;
     const file = resolveWstackPaths({ projectRoot }).projectInputHistory;
-    return new InputHistoryStore(file, new DefaultSecretScrubber(), INPUT_HISTORY_DEFAULT_MAX);
-  }, [projectRoot]);
+    return new InputHistoryStore(file, new DefaultSecretScrubber(), maxEntries);
+  }, [projectRoot, enabled, maxEntries]);
 
   const inputHistoryLoadedRef = useRef(false);
   const inputHistorySaveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -52,8 +60,12 @@ export function useInputHistoryPersistence({
         if (cancelled) return;
         inputHistoryLoadedRef.current = true;
         inputHistoryLastSavedRef.current = JSON.stringify(entries);
-        if (entries.length === 0) return;
-        dispatch({ type: 'setInputHistory', entries });
+        if (entries.length === 0 && configuredMax === undefined) return;
+        dispatch({
+          type: 'setInputHistory',
+          entries,
+          ...(configuredMax !== undefined ? { max: configuredMax } : {}),
+        });
       })
       .catch(() => {
         if (!cancelled) inputHistoryLoadedRef.current = true;
@@ -61,7 +73,7 @@ export function useInputHistoryPersistence({
     return () => {
       cancelled = true;
     };
-  }, [inputHistoryStore, dispatch]);
+  }, [inputHistoryStore, dispatch, configuredMax]);
 
   useEffect(() => {
     if (!inputHistoryStore || !inputHistoryLoadedRef.current) return;

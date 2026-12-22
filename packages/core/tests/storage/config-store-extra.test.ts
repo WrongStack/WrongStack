@@ -20,7 +20,6 @@ const baseConfig: Config = {
     defaultExecutionStrategy: 'smart',
     maxIterations: 100,
     iterationTimeoutMs: 60_000,
-    sessionTimeoutMs: 3_600_000,
     perIterationOutputCapBytes: 100_000,
   },
   log: { level: 'info' },

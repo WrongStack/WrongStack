@@ -12,6 +12,7 @@ import { AGENT_COORDINATION, FallbackProfileManager } from '@wrongstack/core/age
 import { ProviderRegistry, ToolRegistry } from '@wrongstack/core/registry';
 import { DefaultSecretScrubber } from '@wrongstack/core/security';
 import { DefaultConfigStore } from '@wrongstack/core/storage';
+import { streamTimeoutDefaults } from '@wrongstack/fleet';
 import { describe, expect, it, vi } from 'vitest';
 import {
   abortLightSubagent,
@@ -214,6 +215,23 @@ describe('makeLightSubagentFactory', () => {
       }),
     );
   });
+  it('builds the worker provider under its own stream timeouts', async () => {
+    const seen: number[] = [];
+    const deps = makeDeps(false, { provider: 'timed' });
+    deps.providerRegistry.register({
+      type: 'timed',
+      family: 'openai',
+      create: () => {
+        seen.push(streamTimeoutDefaults().hangTimeoutMs);
+        return providerFor('timed');
+      },
+    });
+    const factory = makeLightSubagentFactory(deps);
+    await factory({ id: 'timed', modelRuntime: { streaming: { hangTimeoutMs: 7_000 } } });
+    await factory({ id: 'plain' });
+    expect(seen).toEqual([7_000, 60_000]);
+  });
+
   it('builds a fresh isolated Agent with its own EventBus', async () => {
     const factory = makeLightSubagentFactory(makeDeps());
     const a = await factory({ id: 's1', role: 'executor' });

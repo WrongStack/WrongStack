@@ -163,7 +163,7 @@ export type AppActionRuntime =
   | { type: 'fKeyPickerSearch'; query: string }
   | { type: 'fKeyPickerClose' }
   | { type: 'fKeyPickerMove'; delta: number }
-  | { type: 'setInputHistory'; entries: string[] }
+  | { type: 'setInputHistory'; entries: string[]; max?: number | undefined }
   | { type: 'clearInputHistory' }
   | { type: 'confirmOpen'; info: State['confirmQueue'][0] }
   | { type: 'confirmClose' }

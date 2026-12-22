@@ -120,10 +120,6 @@ export function validateConfigBehavior(cfg: PartialConfig, logWarn: LogWarn): vo
       delete (cfg.hooks as Record<string, unknown>)[event];
     }
   }
-
-  // Sage.embeddings.enabled is reserved for a future durable vector index /
-  // external embed API. Soft hybrid re-rank (offline hashing) already runs on
-  // multi-token searches without this flag — no warning required.
 }
 
 export function validateConfigIdentity(cfg: PartialConfig): void {

@@ -58,6 +58,7 @@ import {
   rewriteBaseUrl,
   shouldRewriteFor,
 } from '@wrongstack/core/wiring/proxy-rewrite';
+import { withStreamTimeouts } from '@wrongstack/fleet';
 import {
   buildChimeraReviewerSystemPromptBlocks,
   isChimeraReviewerConfig,
@@ -167,17 +168,22 @@ export function makeLightSubagentFactory(deps: LightSubagentFactoryDeps): AgentF
     let effProvider = pinProvider ?? matrixTarget?.provider ?? config.provider;
     let effModel = pinModel ?? matrixTarget?.model ?? config.model;
     const fallbackProfile = subCfg.fallbackProfile ?? matrixTarget?.fallbackProfile;
+    const runtimeOverride = subCfg.modelRuntime ?? matrixTarget?.modelRuntime;
+    // The worker's own `modelRuntime.streaming`; the host's values fill the rest.
+    const buildWorkerProvider = (cfg: Config, id: string, model: string) =>
+      withStreamTimeouts(runtimeOverride?.streaming, () =>
+        buildProvider(deps.providerRegistry, cfg, id, model),
+      );
     let provider: ReturnType<ProviderRegistry['create']>;
     try {
-      provider = buildProvider(deps.providerRegistry, config, effProvider, effModel);
+      provider = buildWorkerProvider(config, effProvider, effModel);
     } catch (err) {
       if (effProvider === config.provider && effModel === config.model) throw err;
       effProvider = config.provider;
       effModel = config.model;
-      provider = buildProvider(deps.providerRegistry, config, effProvider, effModel);
+      provider = buildWorkerProvider(config, effProvider, effModel);
     }
     let subReasoningConfig = await resolveReasoningConfig(modelsRegistry, effProvider, effModel);
-    const runtimeOverride = subCfg.modelRuntime ?? matrixTarget?.modelRuntime;
 
     const subCwd = subCfg.cwd ?? deps.cwd ?? deps.projectRoot;
 
@@ -325,8 +331,7 @@ export function makeLightSubagentFactory(deps: LightSubagentFactoryDeps): AgentF
         getFallbackModels: () => subCfg.fallbackModels,
         getFallbackProfile: () => fallbackProfile,
         buildProvider: (id, model) =>
-          buildProvider(
-            deps.providerRegistry,
+          buildWorkerProvider(
             configStore.get(),
             id,
             /* v8 ignore next -- core fallback entries always carry a model; keep the interface fallback defensive */

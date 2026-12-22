@@ -19,7 +19,6 @@ const config: Config = {
     defaultExecutionStrategy: 'sequential',
     maxIterations: 0,
     iterationTimeoutMs: 1000,
-    sessionTimeoutMs: 1000,
     perIterationOutputCapBytes: 1024,
   },
   log: { level: 'error' },

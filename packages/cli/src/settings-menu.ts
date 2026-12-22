@@ -125,7 +125,6 @@ const PROJECT_SAFE_FIELDS = new Set([
   'modelTiers',
   'maxConcurrent',
   'autonomy',
-  'hints',
   // Display-only, allowed by the loader too: without them every project-scope
   // write deleted the user's `startupAnnounce` / `icons` from the file.
   'startupAnnounce',

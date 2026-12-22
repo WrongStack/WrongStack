@@ -91,7 +91,6 @@ const plugin: Plugin = {
   capabilities: { tools: true, slashCommands: true },
   defaultConfig: {
     tagPrefix: 'v',
-    changelogFile: 'CHANGELOG.md',
     autoTag: true,
     tagMessage: 'Release {{version}}',
     defaultPart: 'patch',
@@ -100,7 +99,6 @@ const plugin: Plugin = {
     type: 'object',
     properties: {
       tagPrefix: { type: 'string', default: 'v' },
-      changelogFile: { type: 'string', default: 'CHANGELOG.md' },
       autoTag: { type: 'boolean', default: true },
       tagMessage: { type: 'string', default: 'Release {{version}}' },
       defaultPart: { type: 'string', enum: ['major', 'minor', 'patch', 'auto'], default: 'patch' },

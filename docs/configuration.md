@@ -133,7 +133,7 @@ boundary while preserving encrypted credential material.
 | `fleet` | `FleetConfig` | — | Fleet budgets, supervision, worktrees, peer awareness, and subagent lifecycle. User config only; stripped from in-project config. |
 | `brain` | `BrainConfig` | — | Decision layer: autonomy ceiling, deterministic rules, heuristics, LLM quality gate + circuit breaker, council, decision cache, replay trace, ledger, monitor. See [`brain`](#brain--decision-layer-autonomy-rules-council-trace). User config only; stripped from in-project config. |
 | `hooks` | `object` | — | Lifecycle shell hooks keyed by event. See [`hooks`](#hooks--lifecycle-hooks) below and [hooks.md](./hooks.md). |
-| `cwd` | `string` | `process.cwd()` | Working directory. Overridden by `--cwd` CLI flag. Director Mode is permanently on — no `--director` flag or config field exists. |
+| `cwd` | `string` | `process.cwd()` | Directory plugins work in. It does not change the session's own directory, which is where you start `wstack`. Director Mode is permanently on — no `--director` flag or config field exists. |
 | `activeProfile` | `string` | `"default"` | Selects which profile directory supplies settings. **Only read from the bootstrap file** (`~/.wrongstack/config.json`) — a copy in a profile or project config is stripped, so a profile cannot select another profile. On the in-project deny list. |
 | `themePreset` | `string` | `"catppuccin"` | TUI colour theme, applied on boot and written by `/theme` in both the CLI REPL and the TUI. `"random"` changes to another dark palette every 15 minutes. `"github-light"` is for terminals with a light background: the TUI does not paint the background itself. Unconstrained at the config layer: the TUI owns the canonical preset list and falls back to `catppuccin` for an unknown value, so a forward-compat drift never breaks the round-trip. |
 | `icons` | `"auto" \| "nerd" \| "ascii"` | `"auto"` | TUI icon set. `nerd`: Nerd Font icons and Powerline separators. `ascii`: the same layout using only characters every monospace font has, at the same cell widths (the `❯` prompt and box drawing are unchanged). `auto`: `nerd` only on a terminal known to render it, else `ascii`. Overridden by `--icons` and `WSTACK_ICONS`; read once at startup. See [TUI glyphs](./tui-ink.md#61-the-icons-setting). |
@@ -154,10 +154,10 @@ hook, or a lowered permission gate. Every top-level field is therefore
 classified exactly once, and the merge is **allow-list by default** — an
 unclassified field is dropped, not merged.
 
-**Allowed from a repo config** (37) — preferences and model routing that name
+**Allowed from a repo config** (36) — preferences and model routing that name
 only things you already configured:
 
-`version`, `model`, `cwd`, `context`, `tools`, `features`, `Sage`, `skills`, `autonomy`, `indexing`, `session`, `chronicle`, `log`, `launch`, `nextPrediction`, `hints`, `debugStream`, `configScope`, `maxConcurrent`, `uiLocale`, `themePreset`, `icons`, `fallbackModels`, `fallbackBridge`, `fallbackProfiles`, `fallbackProfile`, `favoriteModels`, `favoriteModelsOnly`, `modelAvailabilitySchedule`, `fallbackAuto`, `fallbackStickiness`, `fallbackGateSeconds`, `models`, `modelMatrix`, `modelTiers`, `circuitBreaker`, `adaptiveConcurrency`, `modelRuntime`
+`version`, `model`, `cwd`, `context`, `tools`, `features`, `Sage`, `skills`, `autonomy`, `indexing`, `session`, `chronicle`, `log`, `launch`, `nextPrediction`, `debugStream`, `configScope`, `maxConcurrent`, `uiLocale`, `themePreset`, `icons`, `fallbackModels`, `fallbackBridge`, `fallbackProfiles`, `fallbackProfile`, `favoriteModels`, `favoriteModelsOnly`, `modelAvailabilitySchedule`, `fallbackAuto`, `fallbackStickiness`, `fallbackGateSeconds`, `models`, `modelMatrix`, `modelTiers`, `circuitBreaker`, `adaptiveConcurrency`, `modelRuntime`
 
 **Denied** (23) — each carries a credential, an exec surface, or a control the
 operator owns:
@@ -810,7 +810,6 @@ Controls compaction behavior, token thresholds, and context window modes.
     "defaultExecutionStrategy": "smart",
     "maxIterations": 100,
     "iterationTimeoutMs": 300000,
-    "sessionTimeoutMs": 1800000,
     "perIterationOutputCapBytes": 1048576,
     "autoExtendLimit": true,
     "loopDetection": {
@@ -829,7 +828,6 @@ Controls compaction behavior, token thresholds, and context window modes.
 | `defaultExecutionStrategy` | `string` | `"smart"` | `parallel` (all at once), `sequential` (one by one), `smart` (auto). |
 | `maxIterations` | `number` | `100` | Soft limit on agent loop iterations. Auto-extends when `autoExtendLimit` is true. |
 | `iterationTimeoutMs` | `number` | `300000` | Per-iteration timeout (5 minutes). |
-| `sessionTimeoutMs` | `number` | `1800000` | Total session timeout (30 minutes). |
 | `perIterationOutputCapBytes` | `number` | `1048576` | Max output bytes per iteration (1 MB). Excess is truncated. |
 | `autoExtendLimit` | `boolean` | `true` | Automatically extend iteration limit by 100 when hit. |
 | `loopDetection` | `object` | see below | Agent-loop repetition detector. All fields optional. |
@@ -1379,8 +1377,7 @@ mechanism with `features.pluginsTrust: false`. Plugins discovered under
 ```jsonc
 {
   "log": {
-    "level": "info",
-    "file": "~/.wrongstack/logs/wrongstack.log"
+    "level": "info"
   }
 }
 ```
@@ -1388,9 +1385,26 @@ mechanism with `features.pluginsTrust: false`. Plugins discovered under
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `level` | `string` | `"info"` | Log level: `error`, `warn`, `info`, `debug`, `trace`. |
-| `file` | `string` | auto | Log file path. Defaults to `~/.wrongstack/logs/wrongstack.log`. |
+
+The log is always written to `~/.wrongstack/logs/wrongstack.log`.
 
 Override with `--verbose` (`debug`), `--trace` (`trace`), or `--log-level <level>`.
+
+---
+
+## `autonomy.inputHistory` — TUI prompt history
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `boolean` | `true` | Keep the prompts you type in the TUI on disk, per project. `false` neither reads nor writes the file; one saved earlier stays until you delete it. The plain REPL keeps its own history file. |
+| `maxEntries` | `number` | `100` | Prompts kept in memory and on disk. |
+
+---
+
+## `autonomy.defaultMode` — starting mode
+
+`"eternal"` and `"eternal-parallel"` apply in the terminal only. The WebUI and
+Desktop read them as `"off"`.
 
 ---
 
@@ -1454,8 +1468,7 @@ global packages. It never updates through a package manager.
 ```jsonc
 {
   "update": {
-    "autoDownload": true,
-    "channel": "stable"
+    "autoDownload": true
   }
 }
 ```
@@ -1463,7 +1476,6 @@ global packages. It never updates through a package manager.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `autoDownload` | `boolean` | `true` | Download a newer release in the background and swap it in when the session exits. `false` switches it off; so does `WRONGSTACK_NO_AUTO_UPDATE=1`. |
-| `channel` | `"stable"` | `"stable"` | Release stream to follow. Only stable releases are published. |
 
 - **When it downloads.** An interactive session (the TUI, the REPL or `--webui`) whose
   startup check found a newer release downloads that release's build for its
@@ -2726,7 +2738,6 @@ SQLite is the only runtime backend and needs no engine configuration. On first o
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `Sage.storage.directory` | `string` | `.wrongstack/memories` | Project-relative directory for memory files. |
-| `Sage.storage.projectLocal` | `boolean` | `true` | Store memory inside the project (gitignored). |
 | `Sage.hygiene.verifyDepth` | `'existence' \| 'content' \| 'git'` | `existence` | How deep session-end hygiene verifies anchors. `content`/`git` run deep checks (slower). |
 | `Sage.capture.toolOutcomes` | `boolean` | `false` | Opt-in: auto-remember successful command tool outcomes. |
 | `Sage.capture.errorPatterns` | `boolean` | `false` | Opt-in: auto-remember error signatures from failed tools. |

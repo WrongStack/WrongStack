@@ -172,7 +172,10 @@ export function reduceComposer(state: State, action: ComposerAction): State {
     }
     case 'historyPush': {
       if (action.text === '' || action.text === state.inputHistory[0]) return state;
-      return { ...state, inputHistory: [action.text, ...state.inputHistory].slice(0, 100) };
+      return {
+        ...state,
+        inputHistory: [action.text, ...state.inputHistory].slice(0, state.inputHistoryMax ?? 100),
+      };
     }
     case 'historyUp': {
       // Bash mode walks ONLY past shell commands (stored with their `!`
@@ -223,7 +226,9 @@ export function reduceComposer(state: State, action: ComposerAction): State {
       // layer on mount to seed state.inputHistory from disk). We do NOT
       // touch buffer/cursor/historyIndex — this only refreshes the list
       // the Up/Down keys walk through.
-      return { ...state, inputHistory: action.entries.slice(0, 100) };
+      const inputHistoryMax = action.max ?? state.inputHistoryMax;
+      const inputHistory = action.entries.slice(0, inputHistoryMax ?? 100);
+      return { ...state, inputHistory, inputHistoryMax };
     }
     case 'clearInputHistory': {
       // /clear: drop every remembered prompt. In-memory only; the disk

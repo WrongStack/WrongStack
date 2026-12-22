@@ -42,6 +42,13 @@ describe('TUI settings reset targets match the core config defaults', () => {
     });
   });
 
+  it('hands autonomy.inputHistory to the TUI', () => {
+    const autonomy = { ...cfg.autonomy, inputHistory: { enabled: false } };
+    expect(
+      readTuiSettings({ get: () => ({ ...cfg, autonomy }) } as unknown as ConfigStore).inputHistory,
+    ).toEqual({ enabled: false });
+  });
+
   for (const [key, resetValue] of Object.entries(SETTINGS_DEFAULTS)) {
     if (PICKER_OWNED.has(key)) continue;
     it(key, () => {

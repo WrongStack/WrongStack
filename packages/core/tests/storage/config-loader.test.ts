@@ -2,6 +2,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel/events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stripUnsafeInProjectFields } from '../../src/storage/config-loader/in-project-policy.js';
 import { DefaultConfigLoader, repairConfigDefaults } from '../../src/storage/config-loader.js';
 import { resolveWstackPaths } from '../../src/utils/wstack-paths.js';
 
@@ -116,6 +117,33 @@ describe('DefaultConfigLoader', () => {
     expect(sage?.inject?.turnContext).toBe(true);
     expect(sage?.storage?.directory).toBe('.custom/memories');
     expect((cfg as unknown as Record<string, unknown>)['superMemory']).toBeUndefined();
+  });
+
+  it('loads a profile that still holds settings earlier versions wrote', async () => {
+    const { loader: l, profileCfgPath } = loader();
+    await fs.mkdir(path.dirname(profileCfgPath), { recursive: true });
+    await fs.writeFile(
+      profileCfgPath,
+      JSON.stringify({
+        version: 1,
+        hints: true,
+        tools: { sessionTimeoutMs: 1_800_000, maxIterations: 9 },
+        log: { level: 'warn', file: 'x.log' },
+        Sage: { storage: { projectLocal: true }, embeddings: { enabled: false } },
+        autonomy: { notices: { cacheMisses: false } },
+        update: { channel: 'stable', autoDownload: false },
+      }),
+    );
+    const cfg = await l.load();
+    expect(cfg.tools.maxIterations).toBe(9);
+    expect(cfg.log.level).toBe('warn');
+    expect(cfg.update?.autoDownload).toBe(false);
+  });
+
+  it('does not warn about a retired setting in a project config', () => {
+    const warn = vi.fn();
+    expect(stripUnsafeInProjectFields({ hints: true } as never, 'p', warn)).toEqual({});
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('prefers explicit `Sage` values over migrated legacy `superMemory` ones', async () => {

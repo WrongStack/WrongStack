@@ -122,9 +122,12 @@ export function buildCodebaseMapCommand(opts: SlashCommandContext): SlashCommand
             };
           }
           opts.renderer.write(color.dim('Summarising files for the concept layer…\n'));
+          const concepts = opts.configStore?.get().indexing?.concepts;
+          const maxFiles = maxFilesMatch ? Number(maxFilesMatch[1]) : concepts?.maxFiles;
           const result = await enrichProjectConcepts(projectRoot, port, {
-            ...(maxFilesMatch ? { maxFiles: Number(maxFilesMatch[1]) } : {}),
-            subsystems: true,
+            ...(maxFiles !== undefined ? { maxFiles } : {}),
+            ...(concepts?.concurrency !== undefined ? { concurrency: concepts.concurrency } : {}),
+            subsystems: concepts?.subsystems !== false,
             onProgress: (done, total) => {
               // One line per completed file would flood the transcript; a
               // coarse heartbeat is enough to show the pass is alive.

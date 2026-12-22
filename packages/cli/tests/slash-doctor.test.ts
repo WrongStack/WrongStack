@@ -83,6 +83,20 @@ describe('diagnoseConfig', () => {
     expect(report.changed).toBe(false);
   });
 
+  it('says nothing about settings earlier versions wrote and nothing reads now', () => {
+    const report = diagnoseConfig({
+      version: 1,
+      hints: true,
+      tools: { sessionTimeoutMs: 1_800_000 },
+      log: { level: 'info', file: 'x.log' },
+      Sage: { storage: { projectLocal: true }, embeddings: { enabled: false } },
+      autonomy: { notices: { cacheMisses: false } },
+      update: { channel: 'stable' },
+    });
+    expect(report.findings).toEqual([]);
+    expect(report.changed).toBe(false);
+  });
+
   it('still flags a genuinely unknown top-level key', () => {
     // The widened whitelist must not turn the check into a no-op.
     const report = diagnoseConfig({ version: 1, agents: {}, notAConfigField: 1 });
@@ -92,8 +106,8 @@ describe('diagnoseConfig', () => {
   });
 
   it('coerces stringified booleans and removes uncoercible ones', () => {
-    const report = diagnoseConfig({ hints: 'true', debugStream: 'banana' });
-    expect(report.fixed['hints']).toBe(true);
+    const report = diagnoseConfig({ yolo: 'true', debugStream: 'banana' });
+    expect(report.fixed['yolo']).toBe(true);
     expect('debugStream' in report.fixed).toBe(false);
     expect(report.changed).toBe(true);
     expect(report.findings).toHaveLength(2);
@@ -380,11 +394,11 @@ function makeCtx(
 
 describe('/doctor slash command', () => {
   it('reports findings without writing in report mode', async () => {
-    const content = JSON.stringify({ hints: 'true' });
+    const content = JSON.stringify({ yolo: 'true' });
     const { ctx, globalConfig } = makeCtx(content);
     const res = await buildDoctorCommand(ctx).run!('');
     const text = stripAnsi(res!.message!);
-    expect(text).toContain('hints');
+    expect(text).toContain('yolo');
     expect(text).toContain('auto-fixable');
     expect(readFileSync(globalConfig, 'utf8')).toBe(content); // untouched
   });
@@ -397,16 +411,16 @@ describe('/doctor slash command', () => {
 
   it('fix mode repairs the file, backs it up, and updates the config store', async () => {
     const { ctx, globalConfig, update } = makeCtx(
-      JSON.stringify({ hints: 'true', maxConcurrent: '6' }),
+      JSON.stringify({ yolo: 'true', maxConcurrent: '6' }),
     );
     const res = await buildDoctorCommand(ctx).run!('fix');
     expect(stripAnsi(res!.message!)).toContain('fixes written');
 
     const written = JSON.parse(readFileSync(globalConfig, 'utf8'));
-    expect(written.hints).toBe(true);
+    expect(written.yolo).toBe(true);
     expect(written.maxConcurrent).toBe(6);
     expect(existsSync(`${globalConfig}.last`)).toBe(true);
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ hints: true }));
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ yolo: true }));
   });
 
   it('fix mode restores corrupt JSON from the .last backup', async () => {

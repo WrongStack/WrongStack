@@ -1,31 +1,9 @@
-import { resolveTranscriptNotices } from '@wrongstack/contracts/types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPromptCacheWarmer, type PromptCacheWarmEvent } from '../src/prompt-cache-warmer.js';
 
-describe('Prompt cache warmer & transcript notice resolution', () => {
+describe('Prompt cache warmer', () => {
   afterEach(() => {
     vi.useRealTimers();
-  });
-
-  it('resolves per-category transcript notices with legacy boolean migration', () => {
-    expect(resolveTranscriptNotices()).toEqual({
-      cacheMisses: true,
-      cacheWarming: false,
-      compactionCosts: true,
-      reasoningDrops: true,
-    });
-    expect(resolveTranscriptNotices(undefined, false)).toEqual({
-      cacheMisses: false,
-      cacheWarming: false,
-      compactionCosts: false,
-      reasoningDrops: false,
-    });
-    expect(resolveTranscriptNotices({ cacheWarming: true }, false)).toEqual({
-      cacheMisses: false,
-      cacheWarming: true,
-      compactionCosts: false,
-      reasoningDrops: false,
-    });
   });
 
   it('fires bounded idle pings, pauses while busy, and resets on activity', async () => {

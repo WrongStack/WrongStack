@@ -1,7 +1,7 @@
 import type {
   FleetChatVerbosity,
+  InputHistoryConfig,
   TokenSavingTier,
-  TranscriptNoticesConfig,
 } from '@wrongstack/contracts/types';
 import type {
   AgentSwarmPanelMode,
@@ -44,8 +44,8 @@ export type Settings = {
   titleAnimation: boolean;
   /** Enable optional idle prompt-cache warming pings on eligible models. Default: false. */
   promptCacheWarming?: boolean | undefined;
-  /** Per-category transcript notice toggles (cacheMisses, cacheWarming, compactionCosts, reasoningDrops). */
-  notices?: TranscriptNoticesConfig | undefined;
+  /** `autonomy.inputHistory`, read from config; the picker has no row for it. */
+  inputHistory?: InputHistoryConfig | undefined;
   yolo: boolean;
   /** Fleet-chat verbosity; wire name matches the CLI LiveSettingsInput. */
   fleetChatVerbosity: FleetChatVerbosity;

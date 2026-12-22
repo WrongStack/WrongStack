@@ -27,7 +27,6 @@ function baseConfig(overrides: Partial<Config> = {}): Config {
       defaultExecutionStrategy: 'smart',
       maxIterations: 100,
       iterationTimeoutMs: 300_000,
-      sessionTimeoutMs: 1_800_000,
       perIterationOutputCapBytes: 100_000,
       descriptionMode: {},
       autoExtendLimit: true,
@@ -434,7 +433,6 @@ describe('TUI settings adapter', () => {
           restrictToProjectRoot: true,
           maxIterations: 100,
           iterationTimeoutMs: 300_000,
-          sessionTimeoutMs: 1_800_000,
           perIterationOutputCapBytes: 100_000,
           descriptionMode: {},
           autoExtendLimit: true,
@@ -601,7 +599,6 @@ describe('TUI settings adapter', () => {
           defaultExecutionStrategy: 'smart',
           maxIterations: 100,
           iterationTimeoutMs: 300_000,
-          sessionTimeoutMs: 1_800_000,
           perIterationOutputCapBytes: 100_000,
           descriptionMode: {},
           autoExtendLimit: true,
@@ -643,7 +640,6 @@ describe('TUI settings adapter', () => {
           defaultExecutionStrategy: 'smart',
           maxIterations: 100,
           iterationTimeoutMs: 300_000,
-          sessionTimeoutMs: 1_800_000,
           perIterationOutputCapBytes: 100_000,
           descriptionMode: {},
           autoExtendLimit: true,
@@ -668,7 +664,6 @@ describe('TUI settings adapter', () => {
           defaultExecutionStrategy: 'smart',
           maxIterations: 100,
           iterationTimeoutMs: 300_000,
-          sessionTimeoutMs: 1_800_000,
           perIterationOutputCapBytes: 100_000,
           descriptionMode: {},
           autoExtendLimit: true,
@@ -713,7 +708,6 @@ describe('TUI settings adapter', () => {
           defaultExecutionStrategy: 'smart',
           maxIterations: 100,
           iterationTimeoutMs: 300_000,
-          sessionTimeoutMs: 1_800_000,
           perIterationOutputCapBytes: 100_000,
           descriptionMode: {},
           autoExtendLimit: true,
@@ -743,7 +737,6 @@ describe('TUI settings adapter', () => {
           defaultExecutionStrategy: 'smart',
           maxIterations: 100,
           iterationTimeoutMs: 300_000,
-          sessionTimeoutMs: 1_800_000,
           perIterationOutputCapBytes: 100_000,
           descriptionMode: {},
           autoExtendLimit: true,
@@ -870,40 +863,22 @@ describe('toolResultViewMode persistence (SettingsPicker field 62)', () => {
   });
 });
 
-describe('promptCacheWarming and notices persistence', () => {
-  it('defaults promptCacheWarming to false and notices to canonical defaults, and round-trips updates', async () => {
+describe('promptCacheWarming persistence', () => {
+  it('defaults to false and round-trips updates', async () => {
     const { adapter, globalConfig } = makeAdapter();
     expect(adapter.getSettings().promptCacheWarming).toBe(false);
-    expect(adapter.getSettings().notices).toEqual({
-      cacheMisses: true,
-      cacheWarming: false,
-      compactionCosts: true,
-      reasoningDrops: true,
-    });
 
     const err = await adapter.saveSettings({
       promptCacheWarming: true,
-      notices: { cacheWarming: true, cacheMisses: false },
     });
     expect(err).toBeNull();
 
     const written = JSON.parse(readFileSync(globalConfig, 'utf8')) as {
       autonomy?: {
         promptCacheWarming?: { enabled?: boolean };
-        notices?: Record<string, boolean>;
       };
     };
     expect(written.autonomy?.promptCacheWarming?.enabled).toBe(true);
-    expect(written.autonomy?.notices).toMatchObject({
-      cacheWarming: true,
-      cacheMisses: false,
-    });
     expect(adapter.getSettings().promptCacheWarming).toBe(true);
-    expect(adapter.getSettings().notices).toEqual({
-      cacheMisses: false,
-      cacheWarming: true,
-      compactionCosts: true,
-      reasoningDrops: true,
-    });
   });
 });
