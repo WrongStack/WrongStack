@@ -5,7 +5,7 @@ import {
   type Tool,
 } from '@wrongstack/contracts/types';
 import { createSandboxMcpGate } from '@wrongstack/core/sandbox';
-import { ToolCapabilities } from '@wrongstack/core/security';
+import { scrubErrorText, ToolCapabilities } from '@wrongstack/core/security';
 import { mcpQualifiedToolName, toErrorMessage } from '@wrongstack/core/utils';
 import {
   defaultMcpBackgroundCalls,
@@ -131,7 +131,7 @@ export function wrapMCPTool(
           throw new Error(describeUrlOutcomes(serverName, qualifiedName, outcomes));
         }
         if (res.isError) {
-          const errText = stringify(res.content);
+          const errText = describeToolError(res);
           throw new Error(errText || `MCP tool "${qualifiedName}" failed`);
         }
         ok = true;
@@ -201,6 +201,48 @@ export function wrapMCPTool(
     },
   };
   return sandboxGate(tool);
+}
+
+const MAX_ERROR_PARAMS_CHARS = 300;
+
+const JSON_RPC_ERRORS: Readonly<Record<number, string>> = {
+  [-32700]: 'parse error',
+  [-32600]: 'invalid request',
+  [-32601]: 'method not found',
+  [-32602]: 'invalid params',
+  [-32603]: 'internal error',
+};
+
+/**
+ * The text of a failed call. A server may answer with a bare "error" and put
+ * the code in `structuredContent`, in the JSON-RPC error's `data`, or only in
+ * its number; without it the caller cannot tell what to do next.
+ */
+function describeToolError(result: ToolCallResult): string {
+  const text = stringify(result.content);
+  for (const source of [result.structuredContent, result.errorData]) {
+    const outer = asRecord(source);
+    const error = asRecord(outer?.['error']) ?? outer;
+    const code = error?.['code'];
+    if (typeof code !== 'string' || !code || text.includes(code)) continue;
+    const { code: _code, message: _message, params, ...rest } = error!;
+    const details = asRecord(params) ?? rest;
+    // Scrubbed before the cut: half a secret no longer matches its pattern.
+    const shown =
+      Object.keys(details).length > 0
+        ? ` ${scrubErrorText(JSON.stringify(details)).slice(0, MAX_ERROR_PARAMS_CHARS)}`
+        : '';
+    return `${text.trim() ? `${text}: ` : ''}${code}${shown}`;
+  }
+  if (result.errorCode === undefined) return text;
+  const meaning = JSON_RPC_ERRORS[result.errorCode];
+  return `${text} (JSON-RPC error ${result.errorCode}${meaning ? `: ${meaning}` : ''})`.trim();
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
 }
 
 export function renderMcpToolResult(tool: MCPTool, result: ToolCallResult): string {

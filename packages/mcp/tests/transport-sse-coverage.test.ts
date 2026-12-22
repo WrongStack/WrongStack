@@ -268,6 +268,7 @@ describe('SSETransport coverage', () => {
     });
     await expect(transport.callTool('failed', {})).resolves.toEqual({
       content: 'tool failed',
+      errorCode: 1,
       isError: true,
     });
   });

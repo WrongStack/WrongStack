@@ -222,6 +222,7 @@ describe('MCPClient coverage', () => {
       .mockResolvedValueOnce({ jsonrpc: '2.0', id: 2 });
     await expect(client.callTool('failed', {})).resolves.toEqual({
       content: 'failed',
+      errorCode: 1,
       isError: true,
     });
     await expect(client.callTool('empty', {})).resolves.toEqual({

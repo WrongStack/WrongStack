@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T23:18:13.950Z",
+  "generatedAt": "2026-12-22T23:20:58.404Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7097,
-    "sourceLines": 1454387,
+    "testFiles": 7099,
+    "sourceLines": 1454452,
     "workspaceEdges": 274,
     "moduleEdges": 20858,
     "nonCommandSlashImports": 0,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 674,
-      "testFiles": 898,
+      "testFiles": 899,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 898
+          "testFiles": 899
         }
       ]
     },
@@ -677,7 +677,7 @@
       "name": "@wrongstack/mcp",
       "dir": "packages/mcp",
       "sourceFiles": 79,
-      "testFiles": 145,
+      "testFiles": 146,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -691,7 +691,7 @@
         {
           "path": "packages/mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 145
+          "testFiles": 146
         }
       ]
     },
@@ -15166,6 +15166,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/execution/tool-output-omission.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/extension/registry.test.ts",
         "projects": [
           "root-node"
@@ -22781,6 +22787,12 @@
       },
       {
         "file": "packages/mcp/tests/transport.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/wrap-tool-error-detail.test.ts",
         "projects": [
           "root-node"
         ]

@@ -21,7 +21,16 @@ import type { ToolExecutorOptions } from './tool-executor-options.js';
 
 const TOOL_OUTPUT_ARTIFACT_THRESHOLD_BYTES = 24 * 1024;
 const TOOL_OUTPUT_ARTIFACT_PREVIEW_BYTES = 6 * 1024;
-const TOOL_OUTPUT_ARTIFACT_OMISSION = '\n…[artifact middle omitted]…\n';
+/** Stands where the middle was cut, with how much of the whole is missing. */
+function artifactOmission(bytes: number, total: number, lines: number, totalLines: number): string {
+  return `\n…[artifact middle omitted: ${bytes} of ${total} bytes, ${lines} of ${totalLines} lines]…\n`;
+}
+
+function countLines(text: string): number {
+  let lines = 1;
+  for (let at = text.indexOf('\n'); at !== -1; at = text.indexOf('\n', at + 1)) lines++;
+  return lines;
+}
 
 /** Canonical data is opt-in and prepared only after the tool body settled. */
 export function toolProgrammaticOutput(
@@ -266,18 +275,27 @@ export async function maybePersistLargeToolOutput(
     const marker =
       `[full tool output: ${bytes} bytes at ${filePath}; ` +
       'read/grep that file selectively instead of re-running or requesting more output]';
-    const fixedBytes = Buffer.byteLength(marker + TOOL_OUTPUT_ARTIFACT_OMISSION, 'utf8');
+    const totalLines = countLines(content);
+    // Reserved at its longest: the missing part is never larger than the whole.
+    const longestOmission = artifactOmission(bytes, bytes, totalLines, totalLines);
+    const fixedBytes = Buffer.byteLength(`${marker}\n${longestOmission}`, 'utf8');
     const previewBytes = Math.min(
       userPreview ?? TOOL_OUTPUT_ARTIFACT_PREVIEW_BYTES,
       Math.max(0, budget - fixedBytes),
     );
-    if (previewBytes < 256) return marker;
+    if (previewBytes < 256) return `${marker}\n[none of it is shown here]`;
 
     const headBudget = Math.ceil(previewBytes / 2);
     const tailBudget = previewBytes - headBudget;
     const head = sliceUtf8Prefix(content, headBudget);
     const tail = sliceUtf8Suffix(content, tailBudget);
-    return `${marker}\n${head}${TOOL_OUTPUT_ARTIFACT_OMISSION}${tail}`;
+    const omission = artifactOmission(
+      bytes - Buffer.byteLength(head, 'utf8') - Buffer.byteLength(tail, 'utf8'),
+      bytes,
+      countLines(content.slice(head.length, content.length - tail.length)),
+      totalLines,
+    );
+    return `${marker}\n${head}${omission}${tail}`;
   } catch {
     return content;
   }

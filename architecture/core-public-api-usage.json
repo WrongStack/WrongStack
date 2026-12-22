@@ -39,9 +39,9 @@
       "runtimeOrMixed": 17
     },
     "@wrongstack/core/execution": {
-      "files": 123,
+      "files": 124,
       "typeOnly": 26,
-      "runtimeOrMixed": 112
+      "runtimeOrMixed": 113
     },
     "@wrongstack/core/execution/refine-decisions": {
       "files": 2,
@@ -104,9 +104,9 @@
       "runtimeOrMixed": 62
     },
     "@wrongstack/core/registry": {
-      "files": 231,
+      "files": 232,
       "typeOnly": 87,
-      "runtimeOrMixed": 153
+      "runtimeOrMixed": 154
     },
     "@wrongstack/core/replay": {
       "files": 3,
@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 327,
+      "files": 328,
       "typeOnly": 32,
-      "runtimeOrMixed": 298
+      "runtimeOrMixed": 299
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -4493,6 +4493,12 @@
     },
     {
       "specifier": "@wrongstack/core/execution",
+      "file": "packages/mcp/tests/wrap-tool-error-detail.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
       "file": "packages/plug-lsp/tests/integration/plugin-entry.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -7511,6 +7517,12 @@
     },
     {
       "specifier": "@wrongstack/core/registry",
+      "file": "packages/mcp/tests/wrap-tool-error-detail.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/registry",
       "file": "packages/plugin-sdk/src/testing/index.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -9342,6 +9354,12 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/mcp/tests/token-store.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
+      "file": "packages/mcp/tests/wrap-tool-error-detail.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

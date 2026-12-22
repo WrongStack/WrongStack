@@ -86,6 +86,9 @@ export interface ToolCallResult {
   isError: boolean;
   /** The typed result object, when the tool returns one (spec 2025-06-18). */
   structuredContent?: Record<string, unknown> | undefined;
+  /** A JSON-RPC error's `code` and `data`: some servers send nothing else of use. */
+  errorCode?: number | undefined;
+  errorData?: unknown | undefined;
   /**
    * Pages the user must open before the call can succeed: the server answered
    * with a URL-elicitation-required error (`-32042`, spec 2025-11-25).

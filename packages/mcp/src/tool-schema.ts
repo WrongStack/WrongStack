@@ -63,6 +63,8 @@ export function toToolCallResult(
     return {
       content: response.error.message,
       isError: true,
+      ...(response.error.code !== undefined ? { errorCode: response.error.code } : {}),
+      ...(response.error.data !== undefined ? { errorData: response.error.data } : {}),
       ...(pages.length > 0 ? { urlElicitations: pages } : {}),
     };
   }
