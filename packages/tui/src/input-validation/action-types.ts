@@ -340,7 +340,6 @@ export const ALLOWED_ACTION_TYPES = defineActionTypes([
   'toggleConnectionsPanel',
   'toggleCoordinatorMonitor',
   'toggleCronMonitor',
-  'toggleGoalKanbanPanel',
   'toggleGoalPanel',
   'toggleHelp',
   'toggleKanbanPanel',

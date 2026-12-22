@@ -186,7 +186,6 @@ const workspacePanelActionTypes = [
   'sidebarScrollReset',
   'toggleKanbanPanel',
   'toggleGoalPanel',
-  'toggleGoalKanbanPanel',
   'toggleContextPanel',
   'toggleConnectionsPanel',
   'checkpointReceived',
@@ -375,12 +374,6 @@ export function reduceWorkspacePanels(state: State, action: WorkspacePanelAction
       return opening
         ? { ...state, ...closePanels(state), goalPanelOpen: true }
         : { ...state, goalPanelOpen: false };
-    }
-    case 'toggleGoalKanbanPanel': {
-      const opening = !state.goalKanbanPanelOpen;
-      return opening
-        ? { ...state, ...closePanels(state), goalKanbanPanelOpen: true }
-        : { ...state, goalKanbanPanelOpen: false };
     }
     case 'toggleContextPanel': {
       const opening = !state.contextPanelOpen;

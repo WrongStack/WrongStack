@@ -1,6 +1,6 @@
 /** Remaining coverage for input-validation.ts validateAction branches */
-import { describe, it, expect } from 'vitest';
-import { validateAction, normalizedEquals } from '../src/input-validation.js';
+import { describe, expect, it } from 'vitest';
+import { normalizedEquals, validateAction } from '../src/input-validation.js';
 
 describe('validateAction - remaining action validators', () => {
   // Simple toggle/no-payload actions
@@ -16,7 +16,6 @@ describe('validateAction - remaining action validators', () => {
     'closeAllPanels',
     'toggleKanbanPanel',
     'toggleGoalPanel',
-    'toggleGoalKanbanPanel',
     'toggleContextPanel',
     'toggleWorktreeMonitor',
     'toggleSessionsPanel',

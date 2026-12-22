@@ -648,8 +648,7 @@ card status rather than a lifecycle stage.
 ### TUI
 
 `/kanban open` (also `panel` or `tui`), **F12**, or **Ctrl+Y** opens the board
-panel in the terminal; `packages/tui/src/components/goal-kanban-panel.tsx` is
-the Goal-phase equivalent. Slash parsing lives in
+panel in the terminal. Slash parsing lives in
 `packages/tui/src/kanban-slash.ts`, and the Workbench has its own entry point in
 `packages/tui/src/workbench-slash.ts`.
 

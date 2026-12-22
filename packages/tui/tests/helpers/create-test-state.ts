@@ -314,7 +314,6 @@ export function createTestState(
     planPanelOpen: false,
     kanbanPanelOpen: false,
     goalPanelOpen: false,
-    goalKanbanPanelOpen: false,
     contextPanelOpen: false,
     connectionsPanelOpen: false,
     sessionsPanelOpen: false,

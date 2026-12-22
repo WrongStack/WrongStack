@@ -475,7 +475,6 @@ export function createInitialState(options: CreateInitialStateOptions): State {
     planPanelOpen: false,
     kanbanPanelOpen: false,
     goalPanelOpen: false,
-    goalKanbanPanelOpen: false,
     contextPanelOpen: false,
     connectionsPanelOpen: false,
     sessionsPanelOpen: false,

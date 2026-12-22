@@ -54,11 +54,6 @@ describe('reducer — final correct branches', () => {
     expect(reducer(s, { type: 'setViewportRows', rows: 30 }).viewportRows).toBe(30);
   });
 
-  // ── Goal Kanban ──────────────────────────────────────────────────
-  it('toggleGoalKanbanPanel flips', () => {
-    expect(reducer(initial(), { type: 'toggleGoalKanbanPanel' }).goalKanbanPanelOpen).toBe(true);
-  });
-
   // ── SDD Board monitor (needs sddBoard non-null) ──────────────────
   it('toggleSddBoardMonitor flips when sddBoard is set', () => {
     const s = initial({

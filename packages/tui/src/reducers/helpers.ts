@@ -24,7 +24,6 @@ type PanelResetState = Pick<
   | 'planPanelOpen'
   | 'kanbanPanelOpen'
   | 'goalPanelOpen'
-  | 'goalKanbanPanelOpen'
   | 'contextPanelOpen'
   | 'connectionsPanelOpen'
   | 'sessionsPanelOpen'
@@ -66,7 +65,6 @@ export function closePanels(state: State): PanelResetState {
     planPanelOpen: false,
     kanbanPanelOpen: false,
     goalPanelOpen: false,
-    goalKanbanPanelOpen: false,
     contextPanelOpen: false,
     connectionsPanelOpen: false,
     sessionsPanelOpen: false,

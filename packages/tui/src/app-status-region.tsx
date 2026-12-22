@@ -9,7 +9,6 @@ import { ContextPanel } from './components/context-panel.js';
 import { CronJobsMonitor } from './components/cron-jobs.js';
 import { FleetMonitor } from './components/fleet-monitor.js';
 import { FleetPanel } from './components/fleet-panel.js';
-import { GoalKanbanPanel } from './components/goal-kanban-panel.js';
 import { GoalPanel } from './components/goal-panel.js';
 import { HelpOverlay } from './components/help-overlay.js';
 import { KanbanPanel } from './components/kanban-panel.js';
@@ -212,7 +211,6 @@ export function AppStatusRegion({
   } = statusbar;
   const { mailboxStatus, mailboxPanelOpen, mailboxMessages, mailboxAgents } = mailbox;
   const { lowerFunctionPanelOpen } = viewState;
-  const projectRoot = agent.ctx.projectRoot;
 
   // AppView supplies the same resolved destinations to both regions so
   // a resize or a draft settings edit cannot render the panel twice.
@@ -448,12 +446,6 @@ export function AppStatusRegion({
               onCoordinatorStart={onCoordinatorStart ?? undefined}
               onCoordinatorStop={onCoordinatorStop ?? undefined}
               coordinatorRunning={coordinatorRunning}
-            />
-          ) : state.goalKanbanPanelOpen ? (
-            <GoalKanbanPanel
-              projectRoot={projectRoot}
-              goal={state.goalSummary}
-              onClose={() => dispatch({ type: 'toggleGoalKanbanPanel' })}
             />
           ) : state.contextPanelOpen ? (
             <ContextPanel

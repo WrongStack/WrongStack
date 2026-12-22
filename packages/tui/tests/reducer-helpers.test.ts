@@ -58,7 +58,6 @@ describe('closePanels', () => {
     expect(result.planPanelOpen).toBe(false);
     expect(result.kanbanPanelOpen).toBe(false);
     expect(result.goalPanelOpen).toBe(false);
-    expect(result.goalKanbanPanelOpen).toBe(false);
     expect(result.contextPanelOpen).toBe(false);
     expect(result.sessionsPanelOpen).toBe(false);
     expect(result.worktreeMonitorOpen).toBe(false);

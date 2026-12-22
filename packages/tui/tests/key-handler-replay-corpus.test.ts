@@ -359,21 +359,22 @@ describe('sidebar panel and pointer cancellation ownership', () => {
 });
 
 describe('operational panel composer ownership', () => {
-  it.each([
-    'cronMonitorOpen',
-    'connectionsPanelOpen',
-    'contextPanelOpen',
-    'goalKanbanPanelOpen',
-  ] as const)('%s cannot also edit or submit the composer', async (flag) => {
-    const fixture = makeHandler(createTestState({ [flag]: true, buffer: 'preserve', cursor: 8 }), {
-      buffer: 'preserve',
-      cursor: 8,
-    });
-    await fixture.handler('x', key());
-    await fixture.handler('', key({ return: true }));
-    expect(fixture.setDraft).not.toHaveBeenCalled();
-    expect(fixture.submit).not.toHaveBeenCalled();
-  });
+  it.each(['cronMonitorOpen', 'connectionsPanelOpen', 'contextPanelOpen'] as const)(
+    '%s cannot also edit or submit the composer',
+    async (flag) => {
+      const fixture = makeHandler(
+        createTestState({ [flag]: true, buffer: 'preserve', cursor: 8 }),
+        {
+          buffer: 'preserve',
+          cursor: 8,
+        },
+      );
+      await fixture.handler('x', key());
+      await fixture.handler('', key({ return: true }));
+      expect(fixture.setDraft).not.toHaveBeenCalled();
+      expect(fixture.submit).not.toHaveBeenCalled();
+    },
+  );
 });
 
 /**

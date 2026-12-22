@@ -270,7 +270,6 @@ export type AppActionRuntime =
     }
   | { type: 'toggleKanbanPanel' }
   | { type: 'toggleGoalPanel' }
-  | { type: 'toggleGoalKanbanPanel' }
   | { type: 'toggleContextPanel' }
   | { type: 'toggleConnectionsPanel' }
   | { type: 'toggleSessionsPanel' }

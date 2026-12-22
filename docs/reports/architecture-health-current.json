@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T22:21:55.325Z",
+  "generatedAt": "2026-12-22T22:27:39.296Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7041,
-    "testFiles": 7092,
-    "sourceLines": 1455684,
+    "sourceFiles": 7035,
+    "testFiles": 7089,
+    "sourceLines": 1454114,
     "workspaceEdges": 274,
-    "moduleEdges": 20888,
+    "moduleEdges": 20854,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 2,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1142
+    "testOnlyExports": 1139
   },
   "errors": [
     "1 unexcepted module cycle(s)"
@@ -1144,8 +1144,8 @@
     {
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
-      "sourceFiles": 531,
-      "testFiles": 531,
+      "sourceFiles": 525,
+      "testFiles": 528,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1174,7 +1174,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 531
+          "testFiles": 528
         }
       ]
     },
@@ -33033,12 +33033,6 @@
         ]
       },
       {
-        "file": "packages/tui/tests/app-composition-zero-coverage.test.tsx",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
         "file": "packages/tui/tests/app-error-boundary.test.tsx",
         "projects": [
           "root-node"
@@ -33801,12 +33795,6 @@
         ]
       },
       {
-        "file": "packages/tui/tests/goal-kanban-panel.test.tsx",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
         "file": "packages/tui/tests/goal-run-batch-count.test.tsx",
         "projects": [
           "root-node"
@@ -34329,19 +34317,7 @@
         ]
       },
       {
-        "file": "packages/tui/tests/memory-slash-renderers.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
         "file": "packages/tui/tests/memory-slash.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
-        "file": "packages/tui/tests/memory-split-modules.test.ts",
         "projects": [
           "root-node"
         ]
@@ -35368,6 +35344,12 @@
       },
       {
         "file": "packages/tui/tests/smoke.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/source-reachability.test.ts",
         "projects": [
           "root-node"
         ]
@@ -49839,14 +49821,6 @@
       "name": "shortenTaskPreview"
     },
     {
-      "file": "packages/tui/src/hooks/use-app-event-bridges.ts",
-      "name": "useAppEventBridges"
-    },
-    {
-      "file": "packages/tui/src/hooks/use-app-panels-state.ts",
-      "name": "useAppPanelsState"
-    },
-    {
       "file": "packages/tui/src/hooks/use-chip-staleness-guard.ts",
       "name": "formatDiagnosis"
     },
@@ -49981,10 +49955,6 @@
     {
       "file": "packages/tui/src/markdown-table.ts",
       "name": "strWidth"
-    },
-    {
-      "file": "packages/tui/src/memory-slash-gather.ts",
-      "name": "handleGatherSubcommand"
     },
     {
       "file": "packages/tui/src/motion.ts",

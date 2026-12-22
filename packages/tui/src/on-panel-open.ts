@@ -165,7 +165,6 @@ export function createPanelOpenDispatcher(deps: PanelOpenDeps): (action: string)
       case 'toggleContextPanel':
       case 'toggleConnectionsPanel':
       case 'toggleGoalPanel':
-      case 'toggleGoalKanbanPanel':
       case 'toggleSessionsPanel':
       case 'toggleCoordinatorMonitor':
       case 'memoryPanelOpen':

@@ -15,7 +15,6 @@
  * Excluded panels (own their own Esc):
  *  - worktreeMonitor  — `isWorktreeMonitorCloseKey` in WorktreeMonitor.tsx
  *  - kanbanPanel       — `key.escape || 'q' → onClose` in KanbanPanel.tsx
- *  - goalKanbanPanel   — `key.escape || 'q' → onClose` in GoalKanbanPanel.tsx
  *
  * Several entries below are also caught by earlier handlers (tryPickerKey for
  * settings/project, the helpOpen block, the F10 sessions block). They remain
@@ -125,5 +124,5 @@ export function escCloseAction(state: State): Action | null {
  * the run on the same keypress.
  */
 export function escSelfOwnedPanelOpen(state: State): boolean {
-  return state.worktreeMonitorOpen || state.kanbanPanelOpen || state.goalKanbanPanelOpen;
+  return state.worktreeMonitorOpen || state.kanbanPanelOpen;
 }

@@ -1953,12 +1953,6 @@
       "formatHistoryDuration",
       "shortenTaskPreview"
     ],
-    "packages/tui/src/hooks/use-app-event-bridges.ts": [
-      "useAppEventBridges"
-    ],
-    "packages/tui/src/hooks/use-app-panels-state.ts": [
-      "useAppPanelsState"
-    ],
     "packages/tui/src/hooks/use-chip-staleness-guard.ts": [
       "formatDiagnosis"
     ],
@@ -2032,9 +2026,6 @@
     "packages/tui/src/markdown-table.ts": [
       "renderMarkdownTables",
       "strWidth"
-    ],
-    "packages/tui/src/memory-slash-gather.ts": [
-      "handleGatherSubcommand"
     ],
     "packages/tui/src/motion.ts": [
       "isMotionStatic",

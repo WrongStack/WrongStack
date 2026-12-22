@@ -610,7 +610,6 @@ export type PanelState = {
   kanbanPanelOpen: boolean;
   /** When true, the goal panel is shown (F9). */
   goalPanelOpen: boolean;
-  goalKanbanPanelOpen: boolean;
   /** When true, the interactive context monitor is shown (`/context`). */
   contextPanelOpen: boolean;
   /** When true, the interactive service connections health panel is shown (`/connections`). */

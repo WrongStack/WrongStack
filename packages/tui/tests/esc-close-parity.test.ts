@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ESC_CLOSE_PANELS } from '../src/esc-close-panels.js';
 import { createInitialState } from '../src/app-initial-state.js';
+import { ESC_CLOSE_PANELS } from '../src/esc-close-panels.js';
 
 /**
  * Architecture test: every panel reset by closePanels() must either be in
@@ -25,7 +25,6 @@ const DOCUMENTED_EXCLUSIONS = new Set([
   'worktreeMonitorOpen', // isWorktreeMonitorCloseKey in WorktreeMonitor.tsx
   'goalRun.monitorOpen', // Own useInput in PhaseMonitor.tsx
   'kanbanPanelOpen', // key.escape || 'q' → onClose in KanbanPanel.tsx
-  'goalKanbanPanelOpen', // key.escape || 'q' → onClose in GoalKanbanPanel.tsx
 ]);
 
 // Panels managed by usePickerKeys — they have their own dedicated key dispatch
@@ -116,12 +115,6 @@ const TOGGLE_PANELS: Array<{ field: string; setState: (s: ReturnType<typeof base
       field: 'goalPanelOpen',
       setState: (s) => {
         s.goalPanelOpen = true;
-      },
-    },
-    {
-      field: 'goalKanbanPanelOpen',
-      setState: (s) => {
-        s.goalKanbanPanelOpen = true;
       },
     },
     {

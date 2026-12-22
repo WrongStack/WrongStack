@@ -173,8 +173,6 @@ export function initial(over: Partial<State> = {}): State {
     slashConfirm: null,
     escConfirm: null,
     clearConfirm: null,
-    goalKanbanPanelOpen: false,
-    goalKanbanBoard: null,
     sddBoardMonitorOpen: false,
     viewportRows: 24,
     historyScrolled: false,

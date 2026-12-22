@@ -199,9 +199,9 @@
       "runtimeOrMixed": 3
     },
     "@wrongstack/core/utils/sage-kinds": {
-      "files": 7,
+      "files": 5,
       "typeOnly": 0,
-      "runtimeOrMixed": 7
+      "runtimeOrMixed": 5
     },
     "@wrongstack/core/utils/sage-output-block": {
       "files": 3,
@@ -19733,19 +19733,7 @@
     },
     {
       "specifier": "@wrongstack/core/utils/sage-kinds",
-      "file": "packages/tui/src/memory-slash-types.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils/sage-kinds",
       "file": "packages/tui/src/memory-slash-write.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils/sage-kinds",
-      "file": "packages/tui/tests/memory-split-modules.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

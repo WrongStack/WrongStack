@@ -122,7 +122,6 @@ describe('escSelfOwnedPanelOpen', () => {
   it.each([
     ['worktreeMonitorOpen', { worktreeMonitorOpen: true }],
     ['kanbanPanelOpen', { kanbanPanelOpen: true }],
-    ['goalKanbanPanelOpen', { goalKanbanPanelOpen: true }],
   ] as const)('is true while %s', (_name, partial) => {
     expect(escSelfOwnedPanelOpen(patch(baseState, partial))).toBe(true);
   });
@@ -142,11 +141,7 @@ describe('escSelfOwnedPanelOpen', () => {
   it('never overlaps the central ESC_CLOSE_PANELS table', () => {
     // A panel must be EITHER centrally closed OR self-owned — both at once
     // would double-fire the toggle on a single Esc press.
-    for (const partial of [
-      { worktreeMonitorOpen: true },
-      { kanbanPanelOpen: true },
-      { goalKanbanPanelOpen: true },
-    ] as const) {
+    for (const partial of [{ worktreeMonitorOpen: true }, { kanbanPanelOpen: true }] as const) {
       expect(escCloseAction(patch(baseState, partial))).toBeNull();
     }
   });
