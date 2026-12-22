@@ -1,4 +1,4 @@
-import { type Dispatch, useCallback, useEffect } from 'react';
+import { type Dispatch, useCallback, useEffect, useRef } from 'react';
 import type { Action } from '../app-action-type.js';
 import type { AppProps } from '../app-props.js';
 import type { State } from '../app-state.js';
@@ -18,18 +18,27 @@ export function useSlashPicker({
   dispatch,
   setDraft,
 }: SlashPickerOptions): () => void {
+  // The draft the menu was last opened for. The menu closing while the draft
+  // is unchanged means someone dismissed it (Esc, Ctrl+C, another panel), so
+  // it stays closed until the draft changes.
+  const openedForRef = useRef<string | null>(null);
+
   useEffect(() => {
     // Bash mode owns the whole buffer as a raw shell command — `/etc/hosts`
     // or `/ping` must NOT pop the slash menu there.
     if (state.bashMode) {
+      openedForRef.current = null;
       if (state.slashPicker.open) dispatch({ type: 'slashPickerClose' });
       return;
     }
     const query = slashPickerQuery(state.buffer);
     if (query === undefined) {
+      openedForRef.current = null;
       if (state.slashPicker.open) dispatch({ type: 'slashPickerClose' });
       return;
     }
+    if (!state.slashPicker.open && openedForRef.current === state.buffer) return;
+    openedForRef.current = state.buffer;
     const matches = buildSlashCommandMatches(slashRegistry.listWithOwner(), query);
     if (!state.slashPicker.open || state.slashPicker.query !== query) {
       dispatch({ type: 'slashPickerOpen', query, matches });

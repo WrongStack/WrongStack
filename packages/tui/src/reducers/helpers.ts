@@ -48,6 +48,8 @@ type PanelResetState = Pick<
   | 'themePicker'
   | 'skillPicker'
   | 'resourceMenu'
+  | 'slashPicker'
+  | 'picker'
 >;
 
 export function closePanels(state: State): PanelResetState {
@@ -91,6 +93,8 @@ export function closePanels(state: State): PanelResetState {
     themePicker: { ...state.themePicker, open: false, preview: false },
     skillPicker: { ...state.skillPicker, open: false },
     resourceMenu: { ...state.resourceMenu, open: false, pendingAction: undefined },
+    slashPicker: { open: false, query: '', matches: [], selected: 0 },
+    picker: { open: false, query: '', matches: [], selected: 0 },
   };
 }
 

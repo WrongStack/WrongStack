@@ -87,3 +87,37 @@ describe('session creation owner-only hardening (F46)', () => {
     );
   });
 });
+
+describe('session creation catalog row', () => {
+  const meta = { id: 'sess2', title: 't', model: 'm', provider: 'p' } as never;
+  const file = () => path.join(dir, 'sess2.jsonl');
+
+  it('has a transcript on disk when the catalog row is written', async () => {
+    // The catalog marks a row whose transcript is missing as damaged.
+    let present: boolean | undefined;
+    host.catalogClient = {
+      call: async () => {
+        present = await fs.access(file()).then(
+          () => true,
+          () => false,
+        );
+      },
+    } as never;
+    const writer = await executeCreateSession(host, meta);
+    await writer.close();
+    expect(present).toBe(true);
+  });
+
+  it('leaves no placeholder behind when the catalog rejects', async () => {
+    host.catalogClient = { call: () => Promise.reject(new Error('catalog down')) } as never;
+    await expect(executeCreateSession(host, meta)).rejects.toThrow('catalog down');
+    await expect(fs.access(file())).rejects.toThrow();
+  });
+
+  it('keeps an existing transcript intact when the catalog rejects', async () => {
+    await fs.writeFile(file(), 'prior bytes');
+    host.catalogClient = { call: () => Promise.reject(new Error('catalog down')) } as never;
+    await expect(executeCreateSession(host, meta)).rejects.toThrow('catalog down');
+    expect(await fs.readFile(file(), 'utf8')).toBe('prior bytes');
+  });
+});

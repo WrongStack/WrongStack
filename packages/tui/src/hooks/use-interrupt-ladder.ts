@@ -153,6 +153,9 @@ export function useInterruptLadder({
     // restores the previous state cleanly with no side-effects.
     // Do this first so a single Ctrl+C from the model picker or
     // slash picker exits gracefully instead of doing nothing.
+    // With a run in flight the same press must also stop it: the next press
+    // exits the app, so returning here would leave no way to only interrupt.
+    const runActive = activeCtrlRef.current !== null;
     if (current.authPanel.open) {
       // Closing the panel flips state.authPanel.open, which the
       // useAuthPanel close-effect observes to abort any in-flight flow
@@ -162,7 +165,7 @@ export function useInterruptLadder({
         type: 'addEntry',
         entry: { kind: 'warn', text: 'Auth panel cancelled.' },
       });
-      return;
+      if (!runActive) return;
     }
     if (current.modelPicker.open) {
       dispatch({ type: 'modelPickerClose' });
@@ -170,7 +173,7 @@ export function useInterruptLadder({
         type: 'addEntry',
         entry: { kind: 'warn', text: 'Model picker cancelled.' },
       });
-      return;
+      if (!runActive) return;
     }
     if (current.settingsPicker.open) {
       dispatch({ type: 'settingsClose' });
@@ -178,7 +181,7 @@ export function useInterruptLadder({
         type: 'addEntry',
         entry: { kind: 'warn', text: 'Settings cancelled.' },
       });
-      return;
+      if (!runActive) return;
     }
     if (current.slashPicker.open) {
       dispatch({ type: 'slashPickerClose' });
@@ -186,7 +189,7 @@ export function useInterruptLadder({
         type: 'addEntry',
         entry: { kind: 'warn', text: 'Cancelled.' },
       });
-      return;
+      if (!runActive) return;
     }
 
     if (activeCtrlRef.current) {

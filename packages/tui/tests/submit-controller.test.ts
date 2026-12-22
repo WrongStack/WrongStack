@@ -37,6 +37,7 @@ function makeHost(
     suggestions?: string[];
     enhanceEnabled?: boolean;
     midRunPicker?: boolean;
+    runEnded?: boolean;
     autonomy?: 'off' | 'suggest' | 'auto' | 'eternal' | 'eternal-parallel';
     nextStepsTimer?: ReturnType<typeof setInterval> | undefined;
     settings?: Record<string, unknown>;
@@ -159,6 +160,7 @@ function makeHost(
       enhanceCancelled: cell(false),
       nextStepsTimer: cell(overrides.nextStepsTimer),
       midRunSendPicker: cell(overrides.midRunPicker ?? false),
+      activeController: cell(overrides.runEnded ? null : new AbortController()),
       historyScroll: cell({ scrollToBottom: vi.fn() }),
     },
     actions: {
@@ -858,6 +860,32 @@ describe('createSubmitController — busy agent', () => {
         (a) => a.entry?.kind === 'info' && a.entry?.text.includes('Noted (1 pending)'),
       ),
     ).toBe(true);
+    expect(h.actionFns['runBlocks']).not.toHaveBeenCalled();
+  });
+
+  it.each(['queue', 'btw'])(
+    'sends the message as a turn when the run ended before the user picked %s',
+    async (mode) => {
+      const h = makeHost({ statusRef: 'running', midRunPicker: true, runEnded: true });
+      const pending = h.submit('do this next');
+      await new Promise((r) => setTimeout(r, 0));
+      const open = findAction(h, 'sendModePickerOpen');
+      (open?.info?.resolve as ((v: string) => void) | undefined)?.(mode);
+      await pending;
+      // Queued here, nothing would ever drain it.
+      expect(findAction(h, 'enqueue')).toBeUndefined();
+      expect(h.actionFns['runBlocks']).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('queues while the run is still going', async () => {
+    const h = makeHost({ statusRef: 'running', midRunPicker: true });
+    const pending = h.submit('do this next');
+    await new Promise((r) => setTimeout(r, 0));
+    const open = findAction(h, 'sendModePickerOpen');
+    (open?.info?.resolve as ((v: string) => void) | undefined)?.('queue');
+    await pending;
+    expect(findAction(h, 'enqueue')?.item?.displayText).toBe('do this next');
     expect(h.actionFns['runBlocks']).not.toHaveBeenCalled();
   });
 

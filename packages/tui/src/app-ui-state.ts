@@ -11,9 +11,9 @@ import {
   DEFAULT_PANEL_POSITIONS,
   hasPanelRoutedToSidebar,
   PANEL_IDS,
-  SIDEBAR_PANEL_LIMIT,
   type PanelId,
   type PanelPositionMap,
+  SIDEBAR_PANEL_LIMIT,
 } from './ui-contracts.js';
 
 /** Interactive bottom panels own keys; sidebar twins leave the composer available. */
@@ -169,6 +169,19 @@ export function effectiveAgentSwarmPanelMode(
     state.settingsPicker.open,
     state.settingsPicker.showAgentSwarmPanel,
     liveSettings?.showAgentSwarmPanel,
+  );
+}
+
+/**
+ * Whether the swarm panel has something to show: a running subagent or a
+ * collab session. The composer and status bar already cover a lone leader,
+ * so the panel leaves those rows to the transcript.
+ */
+export function swarmPanelVisible(state: State, liveSettings: Settings | undefined): boolean {
+  if (effectiveAgentSwarmPanelMode(state, liveSettings) === 'off') return false;
+  return (
+    state.collabSession != null ||
+    Object.values(state.fleet).some((entry) => entry.status === 'running')
   );
 }
 

@@ -253,36 +253,62 @@ export function routeSddBoard(ctx: KeyRouteContext, input: string, key: KeyEvent
       // Prefer the live run control (it self-refuses while running and works
       // between stop and registry-clear); fall back to the host's disk-backed
       // applySddLifecycle so the keys keep working once the run has finished.
+      // The composer stays live under the board, so any of these letters can
+      // be the start of a prompt: ask first, and let Enter mean no.
       const op = input === 'c' ? 'cleanup_worktrees' : input === 'z' ? 'rollback' : 'destroy';
-      const run = ctx.getSddRun?.();
-      if (op !== 'destroy' && run) {
-        const fn = op === 'cleanup_worktrees' ? run.cleanupWorktrees() : run.rollback();
-        // A locked worktree or dirty index rejects here.
-        ctx.detach(
-          Promise.resolve(fn).then((r) => {
-            ctx.dispatch({ type: 'addEntry', entry: sddLifecycleEntry(op, r) });
-          }),
-          `SDD ${op}`,
-        );
-        return true;
-      }
-      if (ctx.onSddLifecycle) {
-        ctx.detach(
-          ctx.onSddLifecycle(op).then((r) => {
-            ctx.dispatch({ type: 'addEntry', entry: sddLifecycleEntry(op, r) });
-          }),
-          `SDD ${op}`,
-        );
-      } else {
-        ctx.dispatch({
-          type: 'addEntry',
-          entry: { kind: 'warn', text: 'SDD lifecycle is not available in this session.' },
-        });
-      }
+      ctx.dispatch({
+        type: 'slashConfirmOpen',
+        info: {
+          question: SDD_LIFECYCLE_QUESTIONS[op],
+          defaultYes: false,
+          resolve: (confirmed) => {
+            // Opening the prompt closed the board; bring it back either way.
+            ctx.dispatch({ type: 'toggleSddBoardMonitor' });
+            if (confirmed) runSddLifecycle(ctx, op);
+          },
+        },
+      });
       return true;
     }
   }
   return false;
+}
+
+type SddLifecycleOp = 'cleanup_worktrees' | 'rollback' | 'destroy';
+
+const SDD_LIFECYCLE_QUESTIONS: Record<SddLifecycleOp, string> = {
+  cleanup_worktrees: 'Remove all SDD worktrees and branches, including unmerged work?',
+  rollback: 'Revert the commits this SDD run merged?',
+  destroy:
+    'Destroy the SDD project? This stops the run and deletes its worktrees (including unmerged work), specs, task graphs and boards.',
+};
+
+function runSddLifecycle(ctx: KeyRouteContext, op: SddLifecycleOp): void {
+  const run = ctx.getSddRun?.();
+  if (op !== 'destroy' && run) {
+    const fn = op === 'cleanup_worktrees' ? run.cleanupWorktrees() : run.rollback();
+    // A locked worktree or dirty index rejects here.
+    ctx.detach(
+      Promise.resolve(fn).then((r) => {
+        ctx.dispatch({ type: 'addEntry', entry: sddLifecycleEntry(op, r) });
+      }),
+      `SDD ${op}`,
+    );
+    return;
+  }
+  if (ctx.onSddLifecycle) {
+    ctx.detach(
+      ctx.onSddLifecycle(op).then((r) => {
+        ctx.dispatch({ type: 'addEntry', entry: sddLifecycleEntry(op, r) });
+      }),
+      `SDD ${op}`,
+    );
+  } else {
+    ctx.dispatch({
+      type: 'addEntry',
+      entry: { kind: 'warn', text: 'SDD lifecycle is not available in this session.' },
+    });
+  }
 }
 
 /** The settings overlay owns keys while open (routed before panels). */

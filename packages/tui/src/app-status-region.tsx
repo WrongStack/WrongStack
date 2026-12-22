@@ -2,7 +2,7 @@ import { keepsOwnContext } from '@wrongstack/core/agent';
 import { getProcessRegistry } from '@wrongstack/tools';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { effectiveAgentSwarmPanelMode } from './app-ui-state.js';
+import { swarmPanelVisible } from './app-ui-state.js';
 import type { AppViewProps } from './app-view-contract.js';
 import { AgentsMonitor } from './components/agents-monitor.js';
 import { ContextPanel } from './components/context-panel.js';
@@ -78,7 +78,6 @@ export function AppStatusRegion({
     latestVersion,
     updateAvailable,
     subscribeUpdateReady,
-    director,
     events,
     fleetRoster,
     getModeLabel,
@@ -206,7 +205,6 @@ export function AppStatusRegion({
     todos,
     fleetCounts,
     visibleSubagentCount,
-    hasVisibleFleetPanel,
     entriesWithLeader,
     planCounts,
     taskCounts,
@@ -513,8 +511,7 @@ export function AppStatusRegion({
               currentSessionId={agent.ctx.session?.id}
             />
           ) : !lowerFunctionPanelOpen &&
-            (director || hasVisibleFleetPanel || state.collabSession) &&
-            effectiveAgentSwarmPanelMode(state, liveSettings) !== 'off' &&
+            swarmPanelVisible(state, liveSettings) &&
             routedToBottom('fleet') ? (
             <FleetPanel
               entries={entriesWithLeader}

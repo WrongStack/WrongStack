@@ -16,7 +16,7 @@ interface FleetPanelProps {
   roster?: Record<string, { name: string }> | undefined;
   /** Live leader todo board, rendered as a compact mission queue. */
   todos?: readonly TodoItem[] | undefined;
-  /** 1s clock tick so activity meters and elapsed labels stay live. */
+  /** 1s clock tick so elapsed labels stay live. */
   nowTick?: number | undefined;
   /** When set, LEADER remains visible with a collab-session badge. */
   collabSession?: {
@@ -35,7 +35,6 @@ interface SwarmCell {
   id: string;
   index: string;
   name: string;
-  meter: string;
   activity: string;
   metrics: string;
   statusIcon: string;
@@ -60,7 +59,6 @@ interface TodoPreviewRow {
   dim?: boolean | undefined;
 }
 
-const METER_WIDTH = 7;
 const CARD_GAP = 1;
 
 function isLeaderEntry(entry: FleetEntry): boolean {
@@ -170,20 +168,6 @@ function metricsText(entry: FleetEntry, tileWidth: number): string {
   return parts.join(' · ');
 }
 
-export function swarmMeter(entry: FleetEntry, now: number, width = METER_WIDTH): string {
-  if (width <= 0) return '';
-  if (entry.status === 'success') return '█'.repeat(width);
-  if (entry.status === 'failed' || entry.status === 'timeout' || entry.status === 'stopped') {
-    return '■'.repeat(width);
-  }
-  if (entry.status === 'idle') return '░'.repeat(width);
-
-  const elapsedBucket = Math.floor(Math.max(0, now - entry.startedAt) / 1000);
-  const phase = (elapsedBucket + entry.iterations + entry.toolCalls) % width;
-  const filled = Math.max(Math.min(width, 2), Math.min(width, phase + 1));
-  return '█'.repeat(filled) + '░'.repeat(width - filled);
-}
-
 export function swarmColumnCount(width: number): number {
   if (width < 54) return 1;
   return Math.max(1, Math.min(4, Math.floor(width / 38)));
@@ -229,7 +213,7 @@ export function buildSwarmGrid(
   const cells = shown.map<SwarmCell>((entry) => {
     const visual = statusVisual(entry);
     const metrics = metricsText(entry, tileWidth);
-    const activityWidth = Math.max(4, tileWidth - METER_WIDTH - metrics.length - 6);
+    const activityWidth = Math.max(4, tileWidth - metrics.length - 5);
     const rawName = isLeaderEntry(entry) ? 'LEADER' : displayName(entry, opts.roster);
     const nameWidth = Math.max(5, tileWidth - visual.label.length - 13);
     if (!isLeaderEntry(entry)) subagentIndex += 1;
@@ -237,7 +221,6 @@ export function buildSwarmGrid(
       id: entry.id,
       index: isLeaderEntry(entry) ? '00' : String(subagentIndex).padStart(2, '0'),
       name: truncToWidth(entry.provider === 'acp' ? `ACP · ${rawName}` : rawName, nameWidth),
-      meter: swarmMeter(entry, now),
       activity: truncToWidth(activityText(entry, now), activityWidth),
       metrics,
       statusIcon: visual.icon,
@@ -254,7 +237,6 @@ export function buildSwarmGrid(
       id: '__overflow',
       index: '++',
       name: `${overflow} MORE`,
-      meter: '░'.repeat(METER_WIDTH),
       activity: 'Open the Agents monitor',
       metrics: 'F3',
       statusIcon: glyphs.peers,
@@ -353,7 +335,6 @@ function SwarmCard({ cell, width }: { cell: SwarmCell; width: number }): React.R
       <Box height={1}>
         <Text color={cell.color}>▎</Text>
         <Text> </Text>
-        <Text color={cell.color}>{cell.meter}</Text>
         <Text color={theme.textMuted}> {cell.activity}</Text>
         <Box flexGrow={1} />
         <Text color={theme.textMuted}>{cell.metrics} </Text>

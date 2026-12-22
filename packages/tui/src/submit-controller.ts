@@ -102,6 +102,7 @@ export function createSubmitController(host: SubmitControllerHost) {
       enhanceCancelled: enhanceCancelledRef,
       nextStepsTimer: nextStepsAutoSubmitTimerRef,
       midRunSendPicker: midRunSendPickerRef,
+      activeController: activeControllerRef,
     },
     actions: {
       dispatch,
@@ -589,7 +590,12 @@ export function createSubmitController(host: SubmitControllerHost) {
         dispatch({ type: 'sendModePickerClose' });
       }
 
-      if (mode === 'btw') {
+      // The picker waits for a keypress, so the run may have ended meanwhile.
+      // Nothing is left to drain a queued message or fold in a note then:
+      // both would sit there until the next submit. Send it as a normal turn.
+      const runEnded = activeControllerRef.current === null && stateRef.current.status === 'idle';
+
+      if (mode === 'btw' && !runEnded) {
         const noteText = await resolveAttachmentTokens(effectiveText, attachments);
         const pending = setBtwNote(agent.ctx, noteText);
         dispatch({
@@ -640,19 +646,21 @@ export function createSubmitController(host: SubmitControllerHost) {
       // before that item runs. Enqueue-time stamping would let one queued
       // refined prompt's raw leak into the next item's entry (they share one
       // marker slot) and would orphan the marker if the queue is cleared.
-      dispatch({
-        type: 'addEntry',
-        entry: { kind: 'user', text: displayText, queued: true, pasteContent },
-      });
-      dispatch({
-        type: 'enqueue',
-        item: {
-          displayText,
-          blocks,
-          ...(refinedRaw ? { journalRaw: refinedRaw } : {}),
-        },
-      });
-      return;
+      if (!runEnded) {
+        dispatch({
+          type: 'addEntry',
+          entry: { kind: 'user', text: displayText, queued: true, pasteContent },
+        });
+        dispatch({
+          type: 'enqueue',
+          item: {
+            displayText,
+            blocks,
+            ...(refinedRaw ? { journalRaw: refinedRaw } : {}),
+          },
+        });
+        return;
+      }
     }
 
     if (!isAutomaticBugHuntReplay) {

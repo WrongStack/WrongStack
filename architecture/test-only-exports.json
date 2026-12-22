@@ -1834,7 +1834,6 @@
       "buildTodoPreviewRows",
       "selectSwarmEntries",
       "swarmColumnCount",
-      "swarmMeter",
       "truncToWidth"
     ],
     "packages/tui/src/components/help-overlay.tsx": [

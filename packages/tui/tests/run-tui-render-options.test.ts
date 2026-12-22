@@ -93,6 +93,8 @@ describe('TUI render pacing', () => {
     expect(options.stdout).toBe(stdout);
     expect(options.interactive).toBe(false);
     expect(options.exitOnCtrlC).toBe(false);
+    // Ink's console patch would undo silenceTerminal() and draw over the UI.
+    expect(options.patchConsole).toBe(false);
     expect(options.maxFps).toBe(30);
     expect(options.incrementalRendering).toBe(true);
   });

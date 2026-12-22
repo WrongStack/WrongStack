@@ -218,7 +218,6 @@ export function useControllerKeyPipeline({
     todos: { pending: number; inProgress: number; completed: number };
     fleetCounts: { running: number; idle: number; pending: number; completed: number } | undefined;
     visibleSubagentCount: number;
-    hasVisibleFleetPanel: boolean;
     entriesWithLeader: Record<string, import('./app-state-fleet.js').FleetEntry>;
     planCounts: import('./hooks/use-statusbar-view-model.js').PlanCounts | null;
     taskCounts: import('./hooks/use-statusbar-view-model.js').TaskCounts | null;

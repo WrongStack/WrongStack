@@ -15,6 +15,7 @@ import type {
   AutonomyStage,
   Config,
   ConfigStore,
+  Logger,
   MemoryPort,
   Message,
   ModelsRegistry,
@@ -125,6 +126,8 @@ interface CoreDeps {
   positional: string[];
   slashRegistry: SlashCommandRegistry;
   tokenCounter: TokenCounter;
+  /** File logger for background work that must not write to the terminal. */
+  logger?: Pick<Logger, 'debug'> | undefined;
   /**
    * Forward-declared session ref owned by the host (cli-main). When an
    * in-process `/resume` swaps the agent's active writer, the resume

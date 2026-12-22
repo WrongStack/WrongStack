@@ -100,4 +100,23 @@ describe('interrupt ladder stale-press window', () => {
     expect(exit).toHaveBeenCalled();
     unmount();
   });
+
+  it.each(['slashPicker', 'modelPicker', 'settingsPicker', 'authPanel'] as const)(
+    'stops the run on the first press even with %s open',
+    (panel) => {
+      const { options, exit } = makeOptions('aborting');
+      const state = createTestState({ status: 'running' });
+      state[panel].open = true;
+      const controller = new AbortController();
+      Object.assign(options, {
+        stateRef: { current: state },
+        activeCtrlRef: { current: controller },
+      });
+      const { result, unmount } = renderHook(() => useInterruptLadder(options));
+      act(() => result.current.runInterruptLadder());
+      expect(controller.signal.aborted).toBe(true);
+      expect(exit).not.toHaveBeenCalled();
+      unmount();
+    },
+  );
 });

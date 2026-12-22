@@ -55,6 +55,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
       positional,
       slashRegistry,
       tokenCounter,
+      logger,
       updateInfo: initialUpdateInfo,
     },
     session: { session, context, attachments, mcpRegistry, sessionStore, detachTodosCheckpoint },
@@ -220,7 +221,7 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
           skillLoader,
           sddSubagentFactory,
         }).onKanbanDispatch,
-        log: (message) => console.log(message),
+        log: (message) => logger?.debug(message),
       });
     }
     // Interactive sessions only: a one-shot run must not start a 100+ MB

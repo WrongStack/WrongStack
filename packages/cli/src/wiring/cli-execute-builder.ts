@@ -237,6 +237,7 @@ export async function runCliExecution(params: {
         events,
         slashRegistry,
         tokenCounter,
+        logger,
         sessionRef,
         activateSessionIdentity: activateSession,
         config,

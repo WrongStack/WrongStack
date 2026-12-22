@@ -30,6 +30,9 @@ export function tuiRenderOptions(deps: {
 }): RenderOptions {
   return {
     exitOnCtrlC: false,
+    // Ink's console patch would replace the no-ops silenceTerminal() installed
+    // and print every console.log over the live frame.
+    patchConsole: false,
     stdin: deps.inkStdin,
     stdout: deps.stdout,
     // Ink otherwise disables live frames under CI, even with a real TTY.

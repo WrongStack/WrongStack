@@ -152,19 +152,34 @@ export async function executeCreateSession(
   // remote IO must reject while prior bytes are still intact rather than
   // destroying a transcript and then failing.
   if (host.catalogClient) {
-    await host.catalogClient.call('upsert_summary', {
-      summary: {
-        id,
-        title: meta.title ?? '',
-        startedAt,
-        model: meta.model ?? '',
-        provider: meta.provider ?? '',
-        tokenTotal: 0,
-        lastActivityAt: startedAt,
+    // The catalog marks a row without a transcript as damaged, so a new id
+    // needs its (empty) file first. 'wx' never touches existing bytes. A
+    // failure here is left to the 'w' open below, which reports it.
+    const createdTranscript = await fsp.open(file, 'wx', 0o600).then(
+      async (placeholder) => {
+        await placeholder.close();
+        return true;
       },
-      transcriptRelativePath: `${id}.jsonl`,
-      summaryRelativePath: `${id}.summary.json`,
-    });
+      () => false,
+    );
+    try {
+      await host.catalogClient.call('upsert_summary', {
+        summary: {
+          id,
+          title: meta.title ?? '',
+          startedAt,
+          model: meta.model ?? '',
+          provider: meta.provider ?? '',
+          tokenTotal: 0,
+          lastActivityAt: startedAt,
+        },
+        transcriptRelativePath: `${id}.jsonl`,
+        summaryRelativePath: `${id}.summary.json`,
+      });
+    } catch (err) {
+      if (createdTranscript) await fsp.unlink(file).catch(() => undefined);
+      throw err;
+    }
   }
   // A deliberate new session with a reused id overrides any prior
   // tombstone — durably, and BEFORE the truncating open: the parser only

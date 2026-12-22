@@ -1,16 +1,15 @@
-import { describe, expect, it } from 'vitest';
 import type { TodoItem } from '@wrongstack/core/agent';
 import { render } from 'ink-testing-library';
 import React from 'react';
+import { describe, expect, it } from 'vitest';
 import type { FleetEntry } from '../src/app-reducer.js';
 import {
-  FleetPanel,
   activityText,
   buildSwarmGrid,
   buildTodoPreviewRows,
+  FleetPanel,
   selectSwarmEntries,
   swarmColumnCount,
-  swarmMeter,
   truncToWidth,
 } from '../src/components/fleet-panel.js';
 
@@ -98,14 +97,6 @@ describe('FleetPanel swarm helpers', () => {
     );
 
     expect(grid.rows.flat().map((cell) => cell.index)).toEqual(['00', '01']);
-  });
-
-  it('renders fixed-width meters per status', () => {
-    expect(swarmMeter(entry({ id: 'idle', status: 'idle' }), 0, 6)).toBe('░░░░░░');
-    expect(swarmMeter(entry({ id: 'ok', status: 'success' }), 0, 6)).toBe('██████');
-    expect(swarmMeter(entry({ id: 'bad', status: 'failed' }), 0, 6)).toBe('■■■■■■');
-    expect(swarmMeter(entry({ id: 'run', status: 'running' }), 3_000, 6)).toHaveLength(6);
-    expect(swarmMeter(entry({ id: 'narrow', status: 'running' }), 3_000, 1)).toHaveLength(1);
   });
 });
 

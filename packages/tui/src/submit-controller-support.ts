@@ -73,6 +73,8 @@ export interface SubmitControllerHost {
     readonly enhanceCancelled: MutableCell<boolean>;
     readonly nextStepsTimer: MutableCell<ReturnType<typeof setInterval> | undefined>;
     readonly midRunSendPicker: MutableCell<boolean>;
+    /** Set while an agent run is in flight; cleared synchronously when it ends. */
+    readonly activeController: MutableCell<AbortController | null>;
     /** Managed-history scroll surface; null until ScrollableHistory mounts. */
     readonly historyScroll: MutableCell<
       import('./components/scrollable-history.js').HistoryScrollController | null

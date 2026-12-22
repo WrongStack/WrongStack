@@ -385,6 +385,7 @@ export function buildAppPipelineArgs(params: {
         enhanceCancelled: enhanceCancelledRef,
         nextStepsTimer: nextStepsAutoSubmitTimerRef,
         midRunSendPicker: midRunSendPickerRef,
+        activeController: activeCtrlRef,
         historyScroll: historyScrollRef,
       },
       actions: {

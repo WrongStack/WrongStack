@@ -121,7 +121,6 @@ export function useStatusbarViewModel({
   todos: { pending: number; inProgress: number; completed: number };
   fleetCounts: { running: number; idle: number; pending: number; completed: number } | undefined;
   visibleSubagentCount: number;
-  hasVisibleFleetPanel: boolean;
   entriesWithLeader: Record<string, FleetEntry>;
   planCounts: PlanCounts | null;
   taskCounts: TaskCounts | null;
@@ -320,10 +319,6 @@ export function useStatusbarViewModel({
     return counts.running > 0 ? counts : undefined;
   }, [state.fleet]);
   const visibleSubagentCount = fleetCounts?.running ?? 0;
-  const hasVisibleFleetPanel = useMemo(
-    () => Object.values(state.fleet).some((entry) => entry.status === 'running'),
-    [state.fleet],
-  );
 
   const entriesWithLeader = useMemo<Record<string, FleetEntry>>(() => {
     const leaderEntry: FleetEntry = {
@@ -519,7 +514,6 @@ export function useStatusbarViewModel({
     todos,
     fleetCounts,
     visibleSubagentCount,
-    hasVisibleFleetPanel,
     entriesWithLeader,
     planCounts,
     taskCounts,

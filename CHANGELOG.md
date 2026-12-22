@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Agora: a connected `agora-mesh` server no longer blocks edit and shell tools until a card is claimed. The `agora_work` card workflow is now opt-in with `mesh.sharedWork: true` in your own config.
+- TUI: the agent swarm panel opens only while a subagent runs or a collab session is active. Its progress bar, which did not measure progress, is gone.
+- TUI: on the SDD board, `c`, `z` and `x` ask for confirmation before they clean up, roll back or destroy.
 
 ### Fixed
 
@@ -19,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Agora: the project leader is found in `team_status`, also on another machine.
 - Agora: a mesh connection that was given up on is tried again when a turn starts, and at growing intervals while idle.
 - Agora mail notices name the full inbox tool, and `tool_use` names the full MCP tool when it is called with a bare name.
+- TUI: a message sent with Queue or By the way after the run had already ended is sent as a turn. It used to wait until the next message.
+- TUI: Esc closes the slash menu and it stays closed until the draft changes. F-key panels no longer open beside it.
+- TUI: the first Ctrl+C stops a run even when a picker or the slash menu is open.
+- TUI: `console.log` output from background work no longer draws over the screen.
+- A new session is no longer reported as a damaged catalog row before its first message.
 
 ## [1.8.19] — 2026-12-21
 
