@@ -119,7 +119,7 @@ it('publishes the three leased paths after a context reset, never adopting the p
     // the test on cleanup.
     await rm(base, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
   }
-});
+}, 240_000);
 it('E4 publishes from an isolated export, drops idle leases and advances only clean main', async () => {
   const tmp = path.resolve('.temp_files');
   await mkdir(tmp, { recursive: true });
@@ -145,7 +145,9 @@ it('E4 publishes from an isolated export, drops idle leases and advances only cl
     );
     const work = new AgoraWork(shared, ledger, mesh);
     const tool = work.tool();
-    const signal = AbortSignal.timeout(30000);
+    // Not a deadline: an abort during `push` is swallowed and reads as
+    // `advanced: false`, so a busy machine looked like a wrong result.
+    const { signal } = new AbortController();
     const call = (input: unknown) =>
       tool.execute(input, {} as Parameters<typeof tool.execute>[1], { signal });
     await call({ action: 'claim', cardId: 'a' });
@@ -186,4 +188,4 @@ it('E4 publishes from an isolated export, drops idle leases and advances only cl
       await rm(path.dirname(root), { recursive: true, force: true });
     await rm(base, { recursive: true, force: true });
   }
-}, 40000);
+}, 120_000);

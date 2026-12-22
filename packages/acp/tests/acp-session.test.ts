@@ -90,6 +90,18 @@ afterEach(async () => {
   }
 });
 
+/** The answer to request `id`; file requests finish in their own time. */
+function answerTo(sent: readonly ACPMessage[], id: number): Promise<ACPMessage> {
+  return vi.waitFor(
+    () => {
+      const answer = sent.find((m) => m.id === id);
+      if (!answer) throw new Error(`no answer to request ${id} yet`);
+      return answer;
+    },
+    { timeout: 10_000 },
+  );
+}
+
 async function startSession(
   initResult: Record<string, unknown> = {
     protocolVersion: 1,
@@ -805,10 +817,7 @@ describe('ACPSession', () => {
       params: { sessionId: 'sess_abc', path: filePath },
     } as never as ACPMessage);
 
-    // Wait for the async handler to read the file and send the response.
-    // The handler awaits fileServer.readTextFile (which is a real fs
-    // call) then awaits transport.send. Give it a real timer tick.
-    await new Promise((r) => setTimeout(r, 50));
+    await answerTo(t.sent, id);
     // JSON-RPC responses are correlated by id alone and MUST NOT carry a
     // `method` field (the official ACP SDK drops responses that do).
     const response = t.sent.find((m) => m.id === id && m.result !== undefined);
@@ -861,8 +870,7 @@ describe('ACPSession', () => {
         method: 'fs/read_text_file',
         params: { sessionId: 'sess_abc', path: outsideFile },
       } as never as ACPMessage);
-      await new Promise((r) => setTimeout(r, 50));
-      const response = t.sent.find((m) => m.id === 44);
+      const response = await answerTo(t.sent, 44);
       expect(response?.error).toBeUndefined();
       expect((response?.result as { content: string } | undefined)?.content).toBe('{"ok":true}');
     } finally {
@@ -908,8 +916,7 @@ describe('ACPSession', () => {
         method: 'fs/read_text_file',
         params: { sessionId: 'sess_abc', path: p },
       } as never as ACPMessage);
-      await new Promise((r) => setTimeout(r, 50));
-      return t.sent.find((m) => m.id === id);
+      return answerTo(t.sent, id);
     };
     try {
       const denied = await read(45, secret);
@@ -965,8 +972,7 @@ describe('ACPSession', () => {
         method: 'fs/write_text_file',
         params: { sessionId: 'sess_abc', path: p, content: 'x' },
       } as never as ACPMessage);
-      await new Promise((r) => setTimeout(r, 50));
-      return t.sent.find((m) => m.id === id);
+      return answerTo(t.sent, id);
     };
     try {
       const realTarget = path.join(await fsp.realpath(outsideDir), 'config.json');
@@ -1518,7 +1524,7 @@ describe('ACPSession', () => {
     const t = lastTransport();
     const answered = new Set<string | number>();
     const answer = async (method: string, result: unknown = {}) => {
-      for (let i = 0; i < 50; i++) {
+      for (let i = 0; i < 1_000; i++) {
         const req = t.sent.find((m) => m.method === method && !answered.has(m.id!));
         if (req) {
           answered.add(req.id!);

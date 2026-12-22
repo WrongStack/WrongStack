@@ -1122,6 +1122,7 @@ describe('updateAgents write coalescing', () => {
     const { reg } = await registeredRegistry();
     const internal = reg as unknown as {
       atomicUpdate(mut: (r: Record<string, unknown>) => void): Promise<void>;
+      lastAgentsWriteAt: number;
     };
     const atomicSpy = vi.spyOn(internal, 'atomicUpdate');
 
@@ -1129,6 +1130,8 @@ describe('updateAgents write coalescing', () => {
     await reg.updateAgents([makeAgent({ id: 'leader', toolCalls: 1 })]);
     const afterLeading = atomicSpy.mock.calls.length;
     expect(afterLeading).toBe(1);
+    // The leading write can outlast the window on a busy machine; reopen it.
+    internal.lastAgentsWriteAt = Date.now();
 
     // Burst within the throttle window: none writes immediately, all settle
     // on one trailing write that carries the newest snapshot.
@@ -1150,6 +1153,8 @@ describe('updateAgents write coalescing', () => {
     const { reg } = await registeredRegistry();
     await reg.updateAgents([makeAgent({ id: 'leader', toolCalls: 1 })]);
     // Second call lands inside the throttle window → scheduled, not written.
+    // Hold the window open: on a busy machine the first write can outlast it.
+    (reg as unknown as { lastAgentsWriteAt: number }).lastAgentsWriteAt = Date.now() + 60_000;
     const pending = reg.updateAgents([makeAgent({ id: 'leader', toolCalls: 2 })]);
     await reg.unregister();
     await pending; // resolves via cancellation, not a write
@@ -1160,7 +1165,12 @@ describe('updateAgents write coalescing', () => {
   it('switching sessions cancels a pending agent write from the previous session', async () => {
     const { reg } = await registeredRegistry();
     await reg.updateAgents([makeAgent({ id: 'leader', toolCalls: 1 })]);
+    // Hold the throttle window open: register() takes longer than 300 ms on a
+    // busy machine, and the write would then fire before the switch cancels it.
+    const internal = reg as unknown as { lastAgentsWriteAt: number; agentsFlushTimer: unknown };
+    internal.lastAgentsWriteAt = Date.now() + 60_000;
     const pending = reg.updateAgents([makeAgent({ id: 'old-session-agent', toolCalls: 2 })]);
+    expect(internal.agentsFlushTimer).not.toBeNull();
 
     await reg.register({
       sessionId: 'sess-next',
@@ -1174,7 +1184,7 @@ describe('updateAgents write coalescing', () => {
     });
 
     await pending;
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(internal.agentsFlushTimer).toBeNull();
     const oldSession = await reg.get('sess-throttle');
     expect(oldSession?.agents.map((agent) => agent.id)).toEqual(['leader']);
     expect((await reg.get('sess-next'))?.agents.map((agent) => agent.id)).toEqual([

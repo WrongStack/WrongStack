@@ -487,7 +487,9 @@ describe('JsonlReportStore.compact', () => {
     });
     await store.transition('c1', 'completed', { id: 'op', kind: 'operator' });
 
-    // Compact with maxAge=0 → everything terminal is removed
+    // Compact with maxAge=0 → everything terminal is removed. "Older than" is
+    // strict, so let the clock leave the millisecond the report was written in.
+    await new Promise((resolve) => setTimeout(resolve, 5));
     const result = await store.compact({ maxAgeMs: 0 });
     expect(result.removed).toBe(1);
 
