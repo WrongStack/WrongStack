@@ -1,7 +1,10 @@
 import type { KeyEvent } from '../components/input.js';
 import { filterResourceMenuItems } from '../components/resource-menu.js';
 import { settingsPickerJumpField } from '../components/settings-picker.js';
-import { adjacentSettingsSectionField } from '../components/settings-picker-sections.js';
+import {
+  adjacentSettingsSectionField,
+  settingsPageKeyField,
+} from '../components/settings-picker-sections.js';
 import { pickerBackspace, pickerInputText } from '../picker-text-input.js';
 import { routeSettingsSearchKey } from '../settings-search-keys.js';
 import { tryBrainStatuslinePickerKeys } from './use-picker-keys-brain-statusline.js';
@@ -303,6 +306,11 @@ export function tryToolsSettingsPickerKeys(
         type: 'settingsFieldSet',
         field: adjacentSettingsSectionField(sp.field, key.shift ? -1 : 1),
       });
+      return true;
+    }
+    const pageField = settingsPageKeyField(sp.field, key);
+    if (pageField !== undefined) {
+      dispatch({ type: 'settingsFieldSet', field: pageField });
       return true;
     }
     if (key.upArrow) {

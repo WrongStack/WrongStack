@@ -22,7 +22,7 @@ describe('helpSections', () => {
     // Monitor chords are listed with terminal-safe alternatives first.
     expect(keys).toContain('F2 or Ctrl+F');
     expect(keys).toContain('F3 or Ctrl+G');
-    expect(keys).toContain('F4, Ctrl+T or /worktree');
+    expect(keys).toContain('F4 or Ctrl+T');
     // Chord-only monitors without an F-key slot are listed too.
     expect(keys).toContain('Ctrl+B');
     expect(keys).toContain('Ctrl+P');

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T20:14:08.152Z",
+  "generatedAt": "2026-12-22T22:19:59.696Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,18 +13,20 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7041,
-    "testFiles": 7090,
-    "sourceLines": 1455588,
+    "testFiles": 7092,
+    "sourceLines": 1455674,
     "workspaceEdges": 274,
-    "moduleEdges": 20885,
+    "moduleEdges": 20887,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 1,
+    "typeModuleCycles": 2,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1142
   },
-  "errors": [],
+  "errors": [
+    "1 unexcepted module cycle(s)"
+  ],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -232,7 +234,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 696,
-      "testFiles": 807,
+      "testFiles": 808,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +287,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 807
+          "testFiles": 808
         }
       ]
     },
@@ -1143,7 +1145,7 @@
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
       "sourceFiles": 531,
-      "testFiles": 530,
+      "testFiles": 531,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1172,7 +1174,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 530
+          "testFiles": 531
         }
       ]
     },
@@ -1422,12 +1424,57 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/tui/src/components/input-rows.tsx",
+          "packages/tui/src/components/input.tsx",
+          "packages/tui/src/components/settings-picker-rows.ts",
+          "packages/tui/src/components/settings-picker-sections.ts",
+          "packages/tui/src/components/settings-picker.tsx",
+          "packages/tui/src/components/status-bar-chips.tsx",
+          "packages/tui/src/components/status-bar-helpers.ts",
+          "packages/tui/src/components/status-bar-icons.ts",
+          "packages/tui/src/components/status-bar-rails-async.tsx",
+          "packages/tui/src/components/status-bar-rails-common.tsx",
+          "packages/tui/src/components/status-bar-rails-safety.tsx",
+          "packages/tui/src/components/status-bar-rails.tsx",
+          "packages/tui/src/components/status-bar-types.ts",
+          "packages/tui/src/components/status-bar.tsx",
+          "packages/tui/src/components/status-line-registry.tsx",
+          "packages/tui/src/components/statusline-picker.tsx",
+          "packages/tui/src/hooks/use-todos-auto-clear.ts"
+        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": []
+    "unexcepted": [
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/tui/src/components/input-rows.tsx",
+          "packages/tui/src/components/input.tsx",
+          "packages/tui/src/components/settings-picker-rows.ts",
+          "packages/tui/src/components/settings-picker-sections.ts",
+          "packages/tui/src/components/settings-picker.tsx",
+          "packages/tui/src/components/status-bar-chips.tsx",
+          "packages/tui/src/components/status-bar-helpers.ts",
+          "packages/tui/src/components/status-bar-icons.ts",
+          "packages/tui/src/components/status-bar-rails-async.tsx",
+          "packages/tui/src/components/status-bar-rails-common.tsx",
+          "packages/tui/src/components/status-bar-rails-safety.tsx",
+          "packages/tui/src/components/status-bar-rails.tsx",
+          "packages/tui/src/components/status-bar-types.ts",
+          "packages/tui/src/components/status-bar.tsx",
+          "packages/tui/src/components/status-line-registry.tsx",
+          "packages/tui/src/components/statusline-picker.tsx",
+          "packages/tui/src/hooks/use-todos-auto-clear.ts"
+        ]
+      }
+    ]
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -9647,6 +9694,12 @@
       },
       {
         "file": "packages/cli/tests/slash-autonomy.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/slash-bare-opens-panel.test.ts",
         "projects": [
           "root-node"
         ]
@@ -33143,6 +33196,12 @@
       },
       {
         "file": "packages/tui/tests/banner.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/bare-commands-and-narrow-layout.test.ts",
         "projects": [
           "root-node"
         ]

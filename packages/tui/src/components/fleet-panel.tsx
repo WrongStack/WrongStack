@@ -454,7 +454,7 @@ export function FleetPanel({
         <Box flexDirection="column" marginTop={1}>
           <Box height={1}>
             <Text color={theme.accent} bold>
-              {glyphs.goal} MISSION QUEUE
+              {glyphs.goal} TODOS
             </Text>
             {terminal.columns >= 56 ? (
               <Text color={theme.textMuted}>

@@ -280,7 +280,7 @@ export function buildGoalCommand(opts: SlashCommandContext): SlashCommand {
       'Autonomous phase-based workflow — plans a project into phases of todos and builds it with the LLM.',
     help: [
       'Usage:',
-      '  /goal                 Show current status',
+      '  /goal                 Open the goal panel (TUI) or show current status',
       '  /goal set <mission>   Set the persistent eternal/parallel mission',
       '  /goal start <goal>    Plan + start an autonomous phase build',
       '  /goal pause           Pause (in-flight tasks finish, no new ones start)',
@@ -314,6 +314,12 @@ export function buildGoalCommand(opts: SlashCommandContext): SlashCommand {
 
       const { cmd, rest } = parseSubcommand(args);
       const sub = cmd || 'status';
+
+      // Bare `/goal` opens the TUI goal panel (F9). A running phase build keeps
+      // the text status: the panel shows the mission, not the phases.
+      if (!first && !opts.getGoalRunner?.() && opts.onPanelOpen?.current?.('toggleGoalPanel')) {
+        return { message: '' };
+      }
       const store = getStore(opts);
 
       switch (sub) {

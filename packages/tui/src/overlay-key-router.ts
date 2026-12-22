@@ -5,7 +5,10 @@ import { clearConfirmationKeyResult } from './components/clear-confirm-panel.js'
 import { exitConfirmationDecision } from './components/exit-confirm-panel.js';
 import type { KeyEvent } from './components/input.js';
 import { DEFAULT_STATUSLINE_MODE } from './components/settings-picker.js';
-import { adjacentSettingsSectionField } from './components/settings-picker-sections.js';
+import {
+  adjacentSettingsSectionField,
+  settingsPageKeyField,
+} from './components/settings-picker-sections.js';
 import { continuesTyping, slashConfirmationDecision } from './components/slash-confirm-panel.js';
 import { escCloseAction } from './esc-close-panels.js';
 import { routeSettingsSearchKey } from './settings-search-keys.js';
@@ -322,7 +325,9 @@ export function routeSettingsOverlayKey(
     };
     if (routeSettingsSearchKey(state.settingsPicker, input, key, isEnter, dispatch, debouncedEnter))
       return true;
+    const pageField = settingsPageKeyField(state.settingsPicker.field, key);
     if (key.escape) dispatch({ type: 'settingsClose' });
+    else if (pageField !== undefined) dispatch({ type: 'settingsFieldSet', field: pageField });
     else if (
       key.tab &&
       !state.settingsPicker.thinkingWordEditing &&

@@ -16,6 +16,8 @@ import { SidebarScrollbar } from './sidebar-scrollbar.js';
 
 /** Terminal widths below this hide the sidebar entirely. */
 export const SIDEBAR_MIN_TERMINAL = 80;
+/** Below this width the sidebar only opens for panels placed in it. */
+export const SIDEBAR_OVERVIEW_MIN_TERMINAL = 100;
 /** Smallest sidebar width (in columns) when visible. */
 export const SIDEBAR_MIN_WIDTH = 20;
 /** Largest sidebar width (in columns). */

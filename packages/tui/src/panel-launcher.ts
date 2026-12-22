@@ -11,7 +11,7 @@ const launcherLabels: Partial<Record<number, readonly [name: string, category: C
   3: ['Agents', 'Agents'],
   4: ['Worktrees', 'Workspace'],
   5: ['Plan', 'Work'],
-  6: ['Tasks', 'Work'],
+  6: ['Todos', 'Work'],
   7: ['Queue', 'Work'],
   8: ['Processes', 'System'],
   9: ['Goal', 'Work'],

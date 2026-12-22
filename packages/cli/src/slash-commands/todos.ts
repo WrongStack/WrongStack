@@ -51,6 +51,9 @@ export function buildTodosCommand(opts: SlashCommandContext): SlashCommand {
       try {
         switch (cmd) {
           case '':
+            // The TUI has a live board (F6); `/todos show` keeps the text list.
+            if (opts.onPanelOpen?.current?.('toggleTodosMonitor')) return { message: '' };
+            return { message: formatTodosList(ctx.todos) };
           case 'show':
           case 'list': {
             return { message: formatTodosList(ctx.todos) };

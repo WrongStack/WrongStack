@@ -15,12 +15,14 @@ export interface QueueSlashDeps {
   getPickerEnabled?: (() => boolean) | undefined;
   /** Enable/disable the mid-run send-mode picker (persists). */
   setPickerEnabled?: ((enabled: boolean) => void) | undefined;
+  /** Opens the queue panel; false when there is none to open. */
+  onOpenPanel?: (() => boolean) | undefined;
 }
 
 const USAGE =
   'Usage:\n' +
-  '  /queue                  — list pending messages\n' +
-  '  /queue list             — same as /queue\n' +
+  '  /queue                  — open the queue panel\n' +
+  '  /queue list             — list pending messages\n' +
   '  /queue clear            — drop all pending messages\n' +
   '  /queue delete N M…      — drop messages at 1-based positions\n' +
   '  /queue picker on|off    — toggle the mid-run send-mode picker (queue/btw/steer)\n' +
@@ -31,6 +33,8 @@ export function createQueueSlashCommand(deps: QueueSlashDeps): SlashCommand {
     name: 'queue',
     description: 'List, clear, or delete pending messages typed while the agent was running.',
     async run(args) {
+      // Bare `/queue` opens the queue panel (F7); `/queue list` prints text.
+      if (!args.trim() && deps.onOpenPanel?.()) return { message: '' };
       const out = handleQueueCommand(args, deps);
       return { message: out };
     },

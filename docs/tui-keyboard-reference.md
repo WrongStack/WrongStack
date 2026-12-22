@@ -95,6 +95,7 @@ Two-step: Step 1 = select provider, Step 2 = select model.
 | ↑ | Move field selection up (crosses into the previous section) |
 | ↓ | Move field selection down (crosses into the next section) |
 | Tab / Shift+Tab | Jump to the first field of the next / previous section |
+| PgUp/PgDn, Home/End | Move ten settings; first or last setting |
 | / | Search all settings; matches list flat, the title names the focused match's section |
 | ← | Cycle field value backward / toggle boolean off |
 | → | Cycle field value forward / toggle boolean on |
@@ -223,7 +224,7 @@ All toggles close any other overlay before opening. Prefer slash commands or F-k
 | F1 | Project switcher | `/project` | F1 is commonly reserved for terminal/app help |
 | Ctrl+F, F2 | Fleet orchestration monitor | F2 or `/fleet` | Ctrl+F is commonly intercepted for Find/Search |
 | Ctrl+G, F3 | Agents live monitor | F3 or `/agents` | Ctrl+G is usually safe, but F3 is the safer terminal alias |
-| Ctrl+T, F4 | Worktree monitor | F4 or `/worktree` | Ctrl+T may be used by shells/terminal hosts |
+| Ctrl+T, F4 | Worktree monitor | `/f4` (`/worktree` lists as text) | Ctrl+T may be used by shells/terminal hosts |
 | F5 | Plan panel | `/plan` | F5 may be reserved for refresh/run/debug by host apps |
 | F6 | Todos monitor | `/todos` | Usually low risk |
 | F7 | Queue panel | `/queue` | Usually low risk |
@@ -236,6 +237,10 @@ All toggles close any other overlay before opening. Prefer slash commands or F-k
 | Ctrl+S | Settings picker | `/settings` | Ctrl+S may trigger terminal flow-control or host Save |
 | Ctrl+P | PhaseMonitor | `/goal status` | Ctrl+P may be used for history/command-palette navigation |
 
+Bare `/todos`, `/plan`, `/queue`, `/ps`, `/goal` and `/fleet` open the panel. For text use `/todos show`, `/plan show`, `/queue list`, `/ps list`, `/goal status` or `/fleet status`. While a phase build runs, `/goal` prints its phases.
+
+Below 100 columns the right sidebar opens only for a panel placed in it; the summary alone leaves the width to the chat.
+
 ### Esc close fallback
 
 When Esc is pressed and no earlier handler consumed it (no busy-interrupt, no picker, no help overlay), a data-driven table (`esc-close-panels.ts`) looks up the first open panel and dispatches its close action. The table is checked in priority order — fullscreen monitors first (F3 agents, F2 fleet), then non-modal overlays (F6 todos, F7 queue, F8 processList, F9 goal, context, F5 plan, cron, SDD board, coordinator, sessions), then modal pickers (settings, project, help) as a safety net.
@@ -247,7 +252,6 @@ Panels **excluded** from the table own their own Esc handler via a child `useInp
 | WorktreeMonitor (F4) | Double-toggle risk | `isWorktreeMonitorCloseKey` in WorktreeMonitor.tsx |
 | PhaseMonitor (Ctrl+P) | Double-toggle risk | Own `useInput` in PhaseMonitor.tsx |
 | KanbanPanel (`/kanban`) | Double-toggle risk | `key.escape \|\| 'q' → onClose` in KanbanPanel.tsx |
-| GoalKanbanPanel | Double-toggle risk | `key.escape \|\| 'q' → onClose` in GoalKanbanPanel.tsx |
 
 Adding a new panel to the Esc-close set requires one entry in `ESC_CLOSE_PANELS` — the table is the single source of truth, replacing a former 76-line hand-maintained `if` cascade.
 

@@ -91,7 +91,12 @@ export function useCoreTuiCommands({
   useEffect(() => {
     const cleanups: Array<() => void> = [];
     cleanups.push(registerSlashCommandLifecycle(slashRegistry, createKillSlashCommand()));
-    cleanups.push(registerSlashCommandLifecycle(slashRegistry, createPsSlashCommand()));
+    cleanups.push(
+      registerSlashCommandLifecycle(
+        slashRegistry,
+        createPsSlashCommand(() => onPanelOpen?.current?.('toggleProcessList') ?? false),
+      ),
+    );
     cleanups.push(
       registerSlashCommandLifecycle(slashRegistry, createCronSlashCommand({ getCronJobs })),
     );

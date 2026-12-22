@@ -1,7 +1,11 @@
 import type { State } from './app-reducer.js';
 import type { AgentSwarmPanelMode, Settings } from './app-settings-type.js';
 import { DEFAULT_STATUSLINE_MODE } from './components/settings-picker-constants.js';
-import { computeSidebarContentWidth, computeSidebarWidth } from './components/sidebar.js';
+import {
+  computeSidebarContentWidth,
+  computeSidebarWidth,
+  SIDEBAR_OVERVIEW_MIN_TERMINAL,
+} from './components/sidebar.js';
 import type { StatuslineItem } from './components/statusline-picker.js';
 import { activeBottomFKeyPanel } from './f-key-panels.js';
 import { sumSidebarTwinRowCount } from './sidebar-sizing.js';
@@ -22,7 +26,6 @@ export function bottomPanelOwnsInput(state: State, positions: PanelPositionMap):
     activeBottomFKeyPanel(state, positions) !== null ||
     state.cronMonitorOpen ||
     state.contextPanelOpen ||
-    state.goalKanbanPanelOpen ||
     (state.connectionsPanelOpen && positions.connections !== 'sidebar')
   );
 }
@@ -371,7 +374,6 @@ function resolveSidebarLayout(
     (state.goalPanelOpen && !routedToSidebar('goal')) ||
     (state.sessionsPanelOpen && !routedToSidebar('sessions')) ||
     (state.projectPicker.open && !routedToSidebar('projectPicker')) ||
-    state.goalKanbanPanelOpen ||
     state.cronMonitorOpen ||
     state.rewindOverlay != null ||
     state.fallbackOverlay != null ||
@@ -410,8 +412,12 @@ function resolveSidebarLayout(
   const sidebarPinned = hasPanelRoutedToSidebar(panelPositions, legacySwarmOnSidebar);
   const sidebarVisible = showSidebar !== false || sidebarPinned;
   const openSidebarPanels = PANEL_IDS.filter((id) => routedToSidebar(id) && sidebarOpenFlags?.[id]);
+  // On a narrow terminal the summary cards cost a quarter of the chat and
+  // mostly repeat the status line, so only a panel placed here opens it.
+  const summaryTooNarrow =
+    termCols < SIDEBAR_OVERVIEW_MIN_TERMINAL && !sidebarPinned && openSidebarPanels.length === 0;
   const sidebarWidth =
-    overlayOpen || !sidebarVisible
+    overlayOpen || !sidebarVisible || summaryTooNarrow
       ? 0
       : computeSidebarWidth(termCols, overview && openSidebarPanels.length === 0);
   // The swarm panel is on the sidebar iff EITHER:

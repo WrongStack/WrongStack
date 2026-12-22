@@ -185,6 +185,10 @@ export function useQueueManager({
   // ── Register /queue slash command ──────────────────────────────────
   useEffect(() => {
     const cmd = createQueueSlashCommand({
+      onOpenPanel: () => {
+        dispatch({ type: 'toggleQueuePanel' });
+        return true;
+      },
       getQueue: () => stateRef.current.queue,
       clear: () => dispatch({ type: 'queueClear' }),
       deleteAt: (positions) => dispatch({ type: 'queueDelete', positions }),

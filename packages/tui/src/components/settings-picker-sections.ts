@@ -1,3 +1,6 @@
+import type { KeyEvent } from './input.js';
+import { SETTINGS_FIELD_COUNT } from './settings-picker-constants.js';
+
 /** First field in each section, in the order of the settings reducer. */
 export const SETTINGS_SECTIONS: readonly { start: number; title: string }[] = [
   { start: 0, title: 'Autonomy' },
@@ -31,4 +34,20 @@ export function adjacentSettingsSectionField(field: number, delta: -1 | 1): numb
   const count = SETTINGS_SECTIONS.length;
   const index = (settingsSectionIndex(field) + delta + count) % count;
   return SETTINGS_SECTIONS[index]!.start;
+}
+
+/** Rows moved by one PgUp/PgDn. */
+const SETTINGS_PAGE = 10;
+
+/** Field reached by PgUp/PgDn/Home/End, or undefined for any other key. Stops at both ends. */
+export function settingsPageKeyField(
+  field: number,
+  key: Pick<KeyEvent, 'pageUp' | 'pageDown' | 'home' | 'end'>,
+): number | undefined {
+  const last = SETTINGS_FIELD_COUNT - 1;
+  if (key.pageUp) return Math.max(0, field - SETTINGS_PAGE);
+  if (key.pageDown) return Math.min(last, field + SETTINGS_PAGE);
+  if (key.home) return 0;
+  if (key.end) return last;
+  return undefined;
 }

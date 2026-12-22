@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import type { TodoItem } from '@wrongstack/core/agent';
 import { render } from 'ink-testing-library';
 import React from 'react';
+import { describe, expect, it } from 'vitest';
 import { SidebarContent } from '../src/components/sidebar-content.js';
-import type { TodoItem } from '@wrongstack/core/agent';
 
 const WIDTH = 40;
 
@@ -38,7 +38,7 @@ describe('SidebarContent mission queue', () => {
     ];
     const frame = renderSidebar(todos, true);
 
-    expect(frame).toContain('MISSIONS');
+    expect(frame).toContain('TODOS');
     expect(frame).toContain('1/3'); // done/total badge
 
     // in_progress uses its activeForm, not its content
@@ -75,12 +75,12 @@ describe('SidebarContent mission queue', () => {
     const todos = [makeTodo('t1', 'pending', 'Hidden task')];
     const frame = renderSidebar(todos, false);
 
-    expect(frame).not.toContain('MISSIONS');
+    expect(frame).not.toContain('TODOS');
     expect(frame).not.toContain('Hidden task');
   });
 
   it('does not render the mission queue when there are no todos', () => {
     const frame = renderSidebar([], true);
-    expect(frame).not.toContain('MISSIONS');
+    expect(frame).not.toContain('TODOS');
   });
 });

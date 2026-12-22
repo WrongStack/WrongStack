@@ -5,11 +5,13 @@ import { getProcessRegistry } from '@wrongstack/tools';
  * `/ps` — pure process list, no side effects.
  * `/kill` handles listing AND killing.
  */
-export function createPsSlashCommand(): SlashCommand {
+export function createPsSlashCommand(onOpenPanel?: () => boolean): SlashCommand {
   return {
     name: 'ps',
     description: 'List all active bash/exec processes tracked by the process registry.',
-    async run(_args) {
+    async run(args) {
+      // Bare `/ps` opens the live process panel (F8); `/ps list` prints text.
+      if (!args.trim() && onOpenPanel?.()) return { message: '' };
       return { message: renderList() };
     },
   };

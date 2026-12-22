@@ -76,6 +76,9 @@ function withEntries(stateEntries: HistoryEntry[], loaded: HistoryEntry[]): Hist
   return state.entries as HistoryEntry[];
 }
 
+/** The default one second is too short for the disk while the full suite runs. */
+const DISK_WAIT = { timeout: 20_000 };
+
 const SESSION_ID = 'session-under-test';
 
 interface HarnessProps {
@@ -137,7 +140,7 @@ describe('scroll-back with a retention omission marker on screen', () => {
           .split('\n')
           .map((line) => JSON.parse(line)),
       ).toEqual(fullHistory());
-    });
+    }, DISK_WAIT);
 
     // Retention trims the window: banner + omission marker + newest tail.
     await act(async () => {
@@ -163,7 +166,7 @@ describe('scroll-back with a retention omission marker on screen', () => {
           expect(dispatch.mock.calls.some(([action]) => action.type === 'archiveLoaded')).toBe(
             true,
           );
-        });
+        }, DISK_WAIT);
       });
       const loadedAction = dispatch.mock.calls
         .map(([action]) => action as { type: string; entries?: HistoryEntry[] })

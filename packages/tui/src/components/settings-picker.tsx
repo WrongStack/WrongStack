@@ -27,6 +27,7 @@ export * from './settings-picker-model.js';
 export type { SettingsPickerProps } from './settings-picker-props.js';
 
 const LEGENDS = [
+  'Tab section · ↑↓ field · PgUp/PgDn page · ←→ change · / find · Esc close',
   'Tab section · ↑↓ field · ←→ change · / find · Esc close',
   'Tab section · ↑↓ · ←→ · / · Esc',
   'Tab · ←→ · / · Esc',

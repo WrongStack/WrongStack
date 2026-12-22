@@ -92,7 +92,9 @@ export function buildPlanCommand(opts: SlashCommandContext): SlashCommand {
       // Read-only — no lock
       if (verb === '' || verb === 'show' || verb === 'list') {
         const plan = (await loadPlan(planPath)) ?? emptyPlan(sessionId);
-        return result(formatPlan(plan), { ok: true, plan }, json);
+        // Bare `/plan` opens the TUI panel (F5); `/plan show` keeps the text.
+        const opened = verb === '' && !json && opts.onPanelOpen?.current?.('togglePlanPanel');
+        return result(opened ? '' : formatPlan(plan), { ok: true, plan }, json);
       }
 
       if (verb === 'template' && (rest[0] === undefined || rest[0] === 'list')) {

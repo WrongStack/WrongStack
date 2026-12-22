@@ -259,7 +259,7 @@ describe('FleetPanel render', () => {
     expect(frame).toContain('Researcher');
     expect(frame).toContain('grep');
     expect(frame).toContain('Builder');
-    expect(frame).toContain('MISSION QUEUE');
+    expect(frame).toContain('TODOS');
     expect(frame).toContain('Redesigning Agent Swarm');
     expect(frame).toContain('1 active · 1 queued · 0 done');
 

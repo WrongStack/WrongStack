@@ -530,7 +530,7 @@ export function SidebarContent({
             <>
               <SidebarSectionHeader
                 glyph={glyphs.queue}
-                label="MISSIONS"
+                label="TODOS"
                 color={theme.warn}
                 badge={`${mission.done}/${mission.total}`}
                 badgeColor={mission.done === mission.total ? theme.success : theme.warn}

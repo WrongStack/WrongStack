@@ -47,8 +47,8 @@ export function buildFleetCommand(opts: SlashCommandContext): SlashCommand {
     description: 'Inspect and control the agent fleet (subagents, parallel slots).',
     help: [
       'Usage:',
-      '  /fleet              Show fleet status (default)',
-      '  /fleet status       Same as /fleet (verbose status)',
+      '  /fleet              Open the fleet monitor (TUI) or show fleet status',
+      '  /fleet status       Show fleet status as text',
       '  /fleet list         List the agent roster grouped by phase',
       '  /fleet dispatch <task>  Route a task to the best agent and spawn it',
       '  /fleet routing      How past spawns chose their role (roster coverage)',
@@ -71,6 +71,9 @@ export function buildFleetCommand(opts: SlashCommandContext): SlashCommand {
       switch (cmd) {
         // ── /fleet (default / status / manifest) ────────────────────────────
         case '':
+          // The TUI has a live fleet monitor (F2); `/fleet status` keeps the text.
+          if (opts.onPanelOpen?.current?.('toggleMonitor')) return { message: '' };
+          return await handleStatus(opts, cmd);
         case 'status':
         case 'info':
         case 'manifest':
@@ -522,7 +525,9 @@ function handleRouting(opts: SlashCommandContext, subargs: string[]): { message:
       color.dim('    Possible cause: keywords or dispatch.summary overlap with the winners. Check'),
     );
     lines.push(
-      color.dim('    .wrongstack/agents/<role>/config.json and capability.rationale.differentiatesFrom.'),
+      color.dim(
+        '    .wrongstack/agents/<role>/config.json and capability.rationale.differentiatesFrom.',
+      ),
     );
   }
 
@@ -555,7 +560,9 @@ function handleRouting(opts: SlashCommandContext, subargs: string[]): { message:
       );
     }
     lines.push(color.dim('    Session-scoped names delivering repeatedly — persist one with the'));
-    lines.push(color.dim('    confirm-gated `create_specialist` tool so it learns across sessions.'));
+    lines.push(
+      color.dim('    confirm-gated `create_specialist` tool so it learns across sessions.'),
+    );
   }
   return { message: lines.join('\n') };
 }

@@ -101,6 +101,8 @@ export function createRunBlocksController(
     });
     const controller = new AbortController();
     refs.activeController.current = controller;
+    let shownProviderError = '';
+    let stopWatchingErrors = () => {};
     let finishedStatus: 'done' | 'aborted' | 'failed' | 'max_iterations' | undefined;
     refs.interrupts.current = 0;
     if (origin === 'user') {
@@ -147,6 +149,14 @@ export function createRunBlocksController(
       if (capturedRaw !== undefined) {
         agent.ctx.meta[PROMPT_JOURNAL_RAW_MARKER] = capturedRaw;
       }
+      // `provider.error` already puts its own card in the chat. Remember the
+      // leader's last one so the end of the run does not repeat it.
+      stopWatchingErrors =
+        agent.events?.on('provider.error', (e) => {
+          const leader = agent.ctx.session?.id;
+          if (e.sessionId && leader && e.sessionId !== leader) return;
+          shownProviderError = e.description;
+        }) ?? stopWatchingErrors;
       const result = await agent.run(routed.blocks, {
         signal: controller.signal,
         inputOrigin:
@@ -184,10 +194,11 @@ export function createRunBlocksController(
         dispatch({ type: 'addEntry', entry: { kind: 'warn', text: reason } });
       } else if (result.status === 'failed') {
         const error = result.error;
-        const text = error
-          ? `Failed [${error.severity}${error.recoverable ? ', recoverable' : ''}]: ${error.describe()}`
-          : 'Failed.';
-        dispatch({ type: 'addEntry', entry: { kind: 'error', text } });
+        const reason = error?.describe() ?? '';
+        if (!shownProviderError || !reason.includes(shownProviderError)) {
+          const text = reason ? `Failed: ${reason}` : 'Failed.';
+          dispatch({ type: 'addEntry', entry: { kind: 'error', text } });
+        }
       } else if (result.status === 'max_iterations') {
         dispatch({
           type: 'addEntry',
@@ -273,6 +284,7 @@ export function createRunBlocksController(
         capabilities.onRunFinished?.('failed');
       }
     } finally {
+      stopWatchingErrors();
       refs.activeController.current = null;
       dispatch({ type: 'status', status: 'idle' });
       if (runGeneration === refs.sessionGeneration.current && refs.chime.current) {
