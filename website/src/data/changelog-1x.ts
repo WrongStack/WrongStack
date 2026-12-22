@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.20 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.21 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.21',
+    date: '2026-12-22',
+    tagline: 'Resume by id, YOLO off everywhere and a light terminal theme',
+    latest: true,
+    highlights: [
+      '/resume <session-id> works in the TUI, and the session left with /new can be resumed again',
+      'YOLO turned off in the terminal or config also holds in WebUI and Desktop tabs',
+      'A full disk no longer ends the running turn, and ACP clients are told when a conversation is not saved',
+      'A light terminal theme, colors that stay on the chosen palette, and a launch menu that remembers your choice',
+    ],
+  },
+  {
     version: '1.8.20',
     date: '2026-12-22',
     tagline: 'Agora mail wakes idle runs, a lighter launch and terminal fixes',
-    latest: true,
     highlights: [
       'Direct Agora mail starts a turn in an idle run, and a lost mesh connection comes back by itself',
       'Edit and shell tools work in an Agora workspace without a claimed card; the card workflow is opt-in',
