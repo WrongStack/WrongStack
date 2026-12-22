@@ -183,11 +183,15 @@ describe('persistLaunchChoices', () => {
   });
 
   it('updates an existing config, preserving other fields', async () => {
-    await fs.writeFile(configPath, JSON.stringify({ apiKey: 'keep', yolo: false }), 'utf8');
+    await fs.writeFile(
+      configPath,
+      JSON.stringify({ apiKey: 'keep', autonomy: { yoloPlus: true } }),
+      'utf8',
+    );
     await persistLaunchChoices(configPath, { mode: 'repl', yolo: false, autonomy: 'off' });
     expect(JSON.parse(await fs.readFile(configPath, 'utf8'))).toMatchObject({
       yolo: false,
-      autonomy: { yolo: false },
+      autonomy: { yolo: false, yoloPlus: false },
     });
     const raw = JSON.parse(await fs.readFile(configPath, 'utf8')) as Record<string, unknown>;
     expect(raw.apiKey).toBe('keep');

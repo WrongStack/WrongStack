@@ -107,6 +107,16 @@ describe('TUI settings adapter', () => {
     expect(configStore.get().autonomy?.nextSteps).toBe('required');
   });
 
+  it('ends a saved YOLO+ when YOLO is turned off', async () => {
+    const { adapter, globalConfig } = makeAdapter(
+      baseConfig({ yolo: true, autonomy: { yolo: true, yoloPlus: true } } as Partial<Config>),
+    );
+    expect(await adapter.saveSettings({ yolo: false })).toBeNull();
+    const written = JSON.parse(readFileSync(globalConfig, 'utf8'));
+    expect(written.yolo).toBe(false);
+    expect(written.autonomy).toMatchObject({ yolo: false, yoloPlus: false });
+  });
+
   it('saves the system prompt for the next session without touching the running one', async () => {
     const { adapter, configStore, globalConfig } = makeAdapter(
       baseConfig({ systemPrompt: { variant: 'pro' } } as never),

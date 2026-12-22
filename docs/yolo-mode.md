@@ -6,7 +6,7 @@ explicit deny rules.
 
 Current behavior:
 
-- YOLO is on by default (`CONFIG_BEHAVIOR_DEFAULTS.yolo` is `true`), and the first interactive launch says so once. To keep it off, set `"yolo": false` in the profile config. `autonomy.yolo` is an alias of the same switch: `false` in either one turns it off, in the terminal and in every WebUI tab.
+- YOLO is on by default (`CONFIG_BEHAVIOR_DEFAULTS.yolo` is `true`), and the first interactive launch says so once. To keep it off, set `"yolo": false` in the profile config. `autonomy.yolo` is an alias of the same switch: `false` in either one turns it off, in the terminal and in every WebUI tab, and ends a saved YOLO+ too.
 - `--yolo` forces broad auto-approval at startup. `--no-yolo` forces approval prompts and overrides both a saved YOLO preference and `--yolo`.
 - What the user forbade makes YOLO **ask**, not refuse: a session "no", a
   trust-file deny pattern, a `/permissions deny` rule, a directory rule, or a

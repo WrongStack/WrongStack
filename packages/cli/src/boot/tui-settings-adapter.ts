@@ -218,6 +218,8 @@ export function createSettingsAdapter(ctx: SettingsAdapterContext): SettingsAdap
             autonomy.notices = { ...existingNotices, ...s.notices };
           }
           if (s.yolo !== undefined) autonomy.yolo = s.yolo;
+          // YOLO+ never outlives YOLO.
+          if (s.yolo === false) autonomy.yoloPlus = false;
           if (s.fleetChatVerbosity !== undefined) {
             autonomy.fleetChatVerbosity = s.fleetChatVerbosity;
           }
@@ -452,6 +454,8 @@ export function createSettingsAdapter(ctx: SettingsAdapterContext): SettingsAdap
                 const autonomy = (profileConfig.autonomy as Record<string, unknown>) ?? {};
                 if (s.mode !== undefined) autonomy.defaultMode = s.mode;
                 if (s.yolo !== undefined) autonomy.yolo = s.yolo;
+                // YOLO+ never outlives YOLO.
+                if (s.yolo === false) autonomy.yoloPlus = false;
                 // User-owned: a project config cannot carry it (in-project policy).
                 if (s.nextStepsRequired !== undefined)
                   autonomy.nextSteps = s.nextStepsRequired ? 'required' : 'optional';

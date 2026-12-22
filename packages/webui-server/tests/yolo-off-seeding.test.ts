@@ -38,6 +38,12 @@ describe('YOLO turned off in config reaches a WebUI tab', () => {
     ['autonomy.yolo: false', { autonomy: { yolo: false } }, undefined, false],
     ['--no-yolo', {}, { yolo: false }, false],
     ['--no-yolo over a saved on', { yolo: true, autonomy: { yolo: true } }, { yolo: false }, false],
+    [
+      'yolo: false over a saved YOLO+',
+      { yolo: false, autonomy: { yoloPlus: true } },
+      undefined,
+      false,
+    ],
     ['--yolo over a saved off', { yolo: false, autonomy: { yolo: false } }, { yolo: true }, true],
   ])('%s', async (_name, profile, flags, expected) => {
     expect(await tabYolo(profile, flags)).toBe(expected);

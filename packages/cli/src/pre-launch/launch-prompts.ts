@@ -279,10 +279,15 @@ export async function persistLaunchChoices(
     }
 
     existing.yolo = choices.yolo;
-    // The alias too: the loader reads "off" in either place as off.
+    // The alias too: the loader reads "off" in either place as off. Off also
+    // clears YOLO+, or turning YOLO on later would bring it back.
     const autonomy =
       existing.autonomy && typeof existing.autonomy === 'object' ? existing.autonomy : {};
-    existing.autonomy = { ...autonomy, yolo: choices.yolo };
+    existing.autonomy = {
+      ...autonomy,
+      yolo: choices.yolo,
+      ...(choices.yolo ? {} : { yoloPlus: false }),
+    };
     // Spread the existing block: `launch` also carries `menuChoice` and
     // `rememberStartupChoices`, which a whole-object replace would erase.
     const launch =
