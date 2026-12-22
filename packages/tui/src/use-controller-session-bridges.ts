@@ -5,6 +5,7 @@ import type { useAppRefSpine } from './hooks/use-app-ref-spine.js';
 import type { useAppState } from './hooks/use-app-state.js';
 import { useDirectorFleetBridge } from './hooks/use-director-fleet-bridge.js';
 import { useExitCommand } from './hooks/use-exit-command.js';
+import { useMcpStatusBridge } from './hooks/use-mcp-status-bridge.js';
 import { useSessionInterruptController } from './hooks/use-session-interrupt-controller.js';
 import { useTuiControllers } from './hooks/use-tui-controllers.js';
 import { useTuiEventBridge } from './hooks/use-tui-event-bridge.js';
@@ -56,6 +57,8 @@ export function useControllerSessionBridges({
     onClearHistory: controllerProps.onClearHistory,
     sessionGenerationRef,
   });
+
+  useMcpStatusBridge({ events: controllerProps.events, dispatch });
 
   useTuiControllers({
     dispatch,

@@ -48,14 +48,14 @@ it('shows a terminal MCP failure once, stays quiet about routine drops, and repo
     expect(lines()).toHaveLength(2);
     events.emit('mcp.activity', { name: 'lazy', text: '#progress-3 2/5' });
     events.emit('mcp.activity', { name: 'lazy', text: 'info worker: ready' });
+    events.emit('mcp.activity', { name: 'lazy', text: 'error worker: disk full' });
     for (const kind of ['tools', 'resources', 'prompts', 'visibility'] as const) {
       events.emit('mcp.catalog.changed', { name: 'lazy', kind });
     }
     events.emit('mcp.server.connected', { name: 'flaky', toolCount: 2 });
     await settle();
     expect(lines().slice(2)).toEqual([
-      'info: MCP lazy: #progress-3 2/5',
-      'info: MCP lazy: info worker: ready',
+      'warn: MCP lazy: error worker: disk full',
       'info: MCP lazy: tools changed',
       'info: MCP lazy: resources changed',
       'info: MCP lazy: prompts changed',

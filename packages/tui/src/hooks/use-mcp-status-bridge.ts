@@ -3,6 +3,9 @@ import type { Action } from '../app-action-type.js';
 import type { AppProps } from '../app-props.js';
 import { sanitizeTerminalText } from '../terminal-width.js';
 
+/** `mcp.activity` text of a server log line at `warning` or above. */
+const SERVER_PROBLEM = /^(?:warning|error|critical|alert|emergency) /;
+
 /**
  * Tells the person when an MCP server is down for good, and when it is back.
  *
@@ -12,6 +15,9 @@ import { sanitizeTerminalText } from '../terminal-width.js';
  * retries by itself. A stop, an idle sleep or a drop that an automatic
  * reconnect follows stays quiet. Each failure is shown once; the recovery line
  * appears only for a server this bridge reported down.
+ *
+ * A server's own log lines are shown from `warning` up. Progress ticks and
+ * routine logs stay out: one call can send hundreds, one chat line each.
  */
 export function useMcpStatusBridge({
   events,
@@ -22,12 +28,13 @@ export function useMcpStatusBridge({
 }): void {
   useEffect(() => {
     const reportedDown = new Set<string>();
-    const offActivity = events.on('mcp.activity', ({ name, text }) =>
+    const offActivity = events.on('mcp.activity', ({ name, text }) => {
+      if (!SERVER_PROBLEM.test(text)) return;
       dispatch({
         type: 'addEntry',
-        entry: { kind: 'info', text: sanitizeTerminalText(`MCP ${name}: ${text}`) },
-      }),
-    );
+        entry: { kind: 'warn', text: sanitizeTerminalText(`MCP ${name}: ${text}`) },
+      });
+    });
     const offCatalog = events.on('mcp.catalog.changed', ({ name, kind }) => {
       if (kind !== 'visibility')
         dispatch({
