@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-22T09:44:30.222Z
+**Generated:** 2026-12-22T09:51:29.403Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7039 |
-| Production source lines | 1455154 |
-| Test files | 7086 |
+| Production source lines | 1455168 |
+| Test files | 7087 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 20878 |
 | Non-command slash imports | 0 |
@@ -69,7 +69,7 @@
 | @wrongstack/telegram | 28 | 57 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/toolflow | 6 | 6 | @wrongstack/contracts |
 | @wrongstack/tools | 336 | 425 | @wrongstack/agent-catalog, @wrongstack/browser-tools, @wrongstack/codebase, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/toolflow |
-| @wrongstack/tui | 531 | 529 | @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/tools |
+| @wrongstack/tui | 531 | 530 | @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/tools |
 | @wrongstack/vector-memory | 18 | 32 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/sage |
 | @wrongstack/vibeui | 109 | 70 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
 | @wrongstack/webui | 830 | 635 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |

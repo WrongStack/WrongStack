@@ -122,7 +122,7 @@ export function routeSidebarFocusScroll(
  * history viewport), sidebar rail press/drag scrub, history scrollbar
  * click/drag with inspect/copy/tool-control icons, drag-to-select,
  * release-commits-copy, clickable status-bar chips (mouseMode-gated), and
- * PageUp/PageDown/Ctrl+U/D history paging. Returns true when the event was
+ * PageUp/PageDown/Ctrl+U/D history paging and End to the latest message. Returns true when the event was
  * consumed.
  */
 export async function routePointerEvents(
@@ -456,6 +456,16 @@ export async function routePointerEvents(
     }
     if (key.pageDown) {
       historyScrollRef.current?.scrollPage('down');
+      return true;
+    }
+    // End belongs to the cursor while a draft is being edited; Ctrl+End always
+    // returns to the latest message.
+    if (
+      key.end &&
+      (key.ctrl || draftRef.current.buffer === '') &&
+      historyScrollRef.current?.isScrolled()
+    ) {
+      historyScrollRef.current.scrollToBottom();
       return true;
     }
     // Terminal-safe paging fallback for compact keyboards (notably MacBooks).

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The launch menu highlights the surface you used last and offers its last port, so Enter starts it again. It now waits for you: the 8-second countdown is gone.
 - TUI: in the approval prompt YOLO mode is now `o`, then `y`. Capital `Y` used to turn it on, so Caps Lock could do that by accident; it now only shows a hint. The buttons say that `n` lasts for the session and `d` saves a rule.
 - TUI: chat cards say things in words. Memory lines show the kind and a short id instead of the full id and scores (copying still gives the full id), and a repeated or empty read no longer prints `total_lines=… encoding=…`.
+- TUI: while the chat is scrolled up, the composer's frame says so and names the key that returns to the latest message: `End` with an empty draft, `Ctrl+End` with text.
 
 ### Fixed
 

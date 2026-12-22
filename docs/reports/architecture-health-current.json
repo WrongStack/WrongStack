@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T09:44:30.222Z",
+  "generatedAt": "2026-12-22T09:51:29.403Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7039,
-    "testFiles": 7086,
-    "sourceLines": 1455154,
+    "testFiles": 7087,
+    "sourceLines": 1455168,
     "workspaceEdges": 274,
     "moduleEdges": 20878,
     "nonCommandSlashImports": 0,
@@ -1145,7 +1145,7 @@
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
       "sourceFiles": 531,
-      "testFiles": 529,
+      "testFiles": 530,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1174,7 +1174,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 529
+          "testFiles": 530
         }
       ]
     },
@@ -34882,6 +34882,12 @@
       },
       {
         "file": "packages/tui/tests/scroll-reducer.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/scroll-to-latest.test.tsx",
         "projects": [
           "root-node"
         ]

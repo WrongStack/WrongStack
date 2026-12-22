@@ -405,6 +405,10 @@ All clicks require `press` (not release/drag) with the left button.
 | Shift+wheel (no overlay) | Scroll chat by one page |
 | PageUp (no overlay) | Scroll chat up one page |
 | PageDown (no overlay) | Scroll chat down one page |
+| End (scrolled up, empty draft) | Return to the latest message |
+| Ctrl+End (scrolled up) | Return to the latest message, also with a draft |
+
+While the chat is scrolled up, the composer's bottom rail names the key that returns.
 
 All wheel/page scroll is skipped when any overlay is open (overlays own their scroll).
 

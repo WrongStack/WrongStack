@@ -111,6 +111,10 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
     if (messageJumpEntryId !== null) historyScrollRef.current?.scrollToEntry(messageJumpEntryId);
   }, [state.messageJump.seq]);
   const blockingPrompt = isBlockingPromptOpen(state);
+  // Reuses the composer's rail, so showing it does not move the chat.
+  const scrollHint = state.historyScrolled
+    ? `↓ scrolled up · ${state.buffer.length === 0 ? 'End' : 'Ctrl+End'} latest message`
+    : '';
   const foregroundPrompt = blockingPrompt || isPickerOverlayOpen(state);
   // Bash mode relabels the whole composer (`$` prompt, warn-colored rail,
   // BASH MODE title) so the shell-command state is unmistakable at a glance.
@@ -385,7 +389,7 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
                     (state.status === 'aborting' && !state.steeringPending) ||
                     state.confirmQueue.length > 0
                   }
-                  hint={selectionModeError || (bashMode ? BASH_HINT : inputHint)}
+                  hint={selectionModeError || (bashMode ? BASH_HINT : inputHint || scrollHint)}
                   onKey={stableOnKey}
                   workingClock={workingClock}
                 />
