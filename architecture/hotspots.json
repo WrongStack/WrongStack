@@ -3,7 +3,7 @@
   "thresholdLines": 701,
   "files": {
     "packages/acp/src/agent/protocol-session-management.ts": {
-      "lines": 877,
+      "lines": 893,
       "relativeImports": 3
     },
     "packages/acp/src/agent/server-agent-turn.ts": {
@@ -95,11 +95,11 @@
       "relativeImports": 8
     },
     "packages/core/src/core/agent-loop.ts": {
-      "lines": 767,
+      "lines": 763,
       "relativeImports": 35
     },
     "packages/core/src/core/agent-tools.ts": {
-      "lines": 736,
+      "lines": 734,
       "relativeImports": 12
     },
     "packages/core/src/execution/auto-compaction-middleware.ts": {

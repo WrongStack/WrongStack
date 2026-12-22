@@ -7,7 +7,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { isAbsolute, resolve } from 'node:path';
-import { toErrorMessage } from '@wrongstack/core/utils';
+import { toErrorMessage, writeErr } from '@wrongstack/core/utils';
 import {
   ACP_ERROR,
   type ACPMessage,
@@ -637,20 +637,25 @@ export class ACPProtocolHandler {
   private async persist(
     state: SessionState,
     history: Array<{ sessionUpdate: string; content: unknown }> | undefined = undefined,
-  ): Promise<void> {
-    if (!this.store) return;
+  ): Promise<boolean> {
+    if (!this.store) return true;
     const store = this.store;
     const replay = history ?? this.replayFor?.(state.id);
     const previous = this.persistenceWrites.get(state.id) ?? Promise.resolve();
+    let saved = true;
     const write = previous
       .then(() => store.save(state, replay))
       .then(
         () => {},
-        () => {},
+        (err: unknown) => {
+          saved = false;
+          writeErr(`[wstack-acp] session ${state.id} was not saved: ${toErrorMessage(err)}\n`);
+        },
       );
     this.persistenceWrites.set(state.id, write);
     await write;
     if (this.persistenceWrites.get(state.id) === write) this.persistenceWrites.delete(state.id);
+    return saved;
   }
 
   private async sendError(

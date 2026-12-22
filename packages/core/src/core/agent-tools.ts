@@ -676,9 +676,7 @@ export function createAgentToolHandler(a: AgentInternals): AgentToolHandler {
       await a.ctx.flushConversationJournal();
       await (a.ctx.activeRunSessionWriter ?? a.ctx.session).flush();
     } catch (err) {
-      (a.logger.debug ?? a.logger.warn)?.(
-        `tool result boundary flush failed: ${toErrorMessage(err)}`,
-      );
+      a.logger.warn(`tool result boundary flush failed: ${toErrorMessage(err)}`);
     }
     await a.extensions.runAfterToolExecution(a.ctx, outputs);
     return { results: resultsForMessage, settlements };

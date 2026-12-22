@@ -40,10 +40,11 @@ export interface ProtocolSessionContext {
   disposeFor?: ((sessionId: string) => void) | undefined;
   onSessionNew: (state: SessionState) => void;
   allocId: () => string;
+  /** Resolves false when the store could not write the session. Never rejects. */
   persist: (
     state: SessionState,
     history?: Array<{ sessionUpdate: string; content: unknown }>,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   sendNotification: (params: unknown) => Promise<void>;
   sendError: (id: string | number, code: number, message: string, data?: unknown) => Promise<void>;
   sendResult: (id: string | number, result: unknown) => Promise<void>;
@@ -59,6 +60,10 @@ export interface ProtocolSessionContext {
 
 const replayingChildren = new WeakMap<SessionState, Promise<void>>();
 const announcedCommands = new WeakMap<SessionState, string>();
+/** Sessions whose client was told that saving fails; cleared by the next good save. */
+const warnedUnsaved = new WeakSet<SessionState>();
+const UNSAVED_WARNING =
+  '\n\n[WrongStack] This conversation could not be saved to disk. Free some space or check the permissions of the WrongStack home folder: messages since the last save are lost if the agent stops now. They are saved with the next message once writing works again.';
 
 function declaredModeOption(ctx: ProtocolSessionContext): SessionConfigOption | undefined {
   return ctx.configOptions.find(
@@ -631,7 +636,18 @@ export async function handleSessionPromptOp(
   session.prompting = false;
   session.abort.signal.removeEventListener('abort', onCancel);
   session.updatedAt = new Date().toISOString();
-  if (ctx.sessions.get(sessionId) === session) await ctx.persist(session);
+  if (ctx.sessions.get(sessionId) === session) {
+    if (await ctx.persist(session)) warnedUnsaved.delete(session);
+    else if (!turnSignal.signal.aborted && !warnedUnsaved.has(session)) {
+      // Sent straight to the client, not recorded: it is no part of the conversation.
+      warnedUnsaved.add(session);
+      emit({
+        sessionUpdate: 'agent_message_chunk',
+        content: { type: 'text', text: UNSAVED_WARNING },
+      });
+      await Promise.all(pendingNotifications);
+    }
+  }
 
   await ctx.sendResult(id, {
     stopReason: turnSignal.signal.aborted ? 'cancelled' : result.stopReason,

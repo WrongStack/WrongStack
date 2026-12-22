@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-22T09:51:29.403Z
+**Generated:** 2026-12-22T14:48:49.697Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7039 |
-| Production source lines | 1455168 |
-| Test files | 7087 |
+| Production source lines | 1455181 |
+| Test files | 7088 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 20878 |
 | Non-command slash imports | 0 |
@@ -27,7 +27,7 @@
 
 | Package | Sources | Tests | Workspace dependencies |
 |---|---:|---:|---|
-| @wrongstack/acp | 75 | 108 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/primitives |
+| @wrongstack/acp | 75 | 109 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/agent-catalog | 46 | 26 | @wrongstack/contracts, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/bench | 34 | 73 | @wrongstack/core |
 | @wrongstack/browser-tools | 14 | 31 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
@@ -107,9 +107,9 @@ None.
 | 961 | `apps/desktop-v2/src/ProjectRequirements.tsx` |
 | 955 | `apps/desktop-v2/src/ModelCatalogSettings.tsx` |
 | 904 | `packages/codebase/src/infra-parser.ts` |
+| 893 | `packages/acp/src/agent/protocol-session-management.ts` |
 | 883 | `packages/builtin-plugins/src/review-followup-briefing.ts` |
 | 878 | `apps/desktop-v2/src/ProjectDesignStudio.tsx` |
-| 877 | `packages/acp/src/agent/protocol-session-management.ts` |
 | 872 | `packages/builtin-plugins/src/review-claim-registry.ts` |
 | 870 | `packages/acp/src/agent/server-agent-turn.ts` |
 | 859 | `packages/plugins/src/adversary-mode/evaluator.ts` |
@@ -138,8 +138,8 @@ None.
 | 772 | `packages/coordination/src/sqlite-mailbox.ts` |
 | 770 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |
-| 767 | `packages/core/src/core/agent-loop.ts` |
 | 764 | `packages/project-surfaces/src/loom/LoomChat.tsx` |
+| 763 | `packages/core/src/core/agent-loop.ts` |
 | 763 | `packages/plugins/src/adversary-mode/index.ts` |
 | 763 | `packages/plugins/src/adversary-mode/policy.ts` |
 | 763 | `packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx` |

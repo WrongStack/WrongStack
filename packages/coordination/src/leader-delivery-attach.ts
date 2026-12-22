@@ -83,9 +83,7 @@ export async function drainLeaderDeliveries(
           via: 'loop',
         });
       } catch (err) {
-        (a.logger.debug ?? a.logger.warn)?.(
-          `delegation_delivered journal write failed: ${toErrorMessage(err)}`,
-        );
+        a.logger.warn(`delegation_delivered journal write failed: ${toErrorMessage(err)}`);
       }
     }
   }

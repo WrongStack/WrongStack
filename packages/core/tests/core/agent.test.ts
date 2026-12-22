@@ -433,6 +433,47 @@ describe('Agent', () => {
     expect(ctx.activeRunSessionWriter).toBeUndefined();
   });
 
+  it('finishes the turn when every session flush fails, with the real logger', async () => {
+    const tool: Tool = {
+      name: 'noop',
+      description: 'noop',
+      inputSchema: { type: 'object', properties: {} },
+      permission: 'auto',
+      mutating: false,
+      execute: async () => 'ok',
+    };
+    const provider = new MockProvider([
+      {
+        content: [{ type: 'tool_use', id: 't1', name: 'noop', input: {} }],
+        stopReason: 'tool_use',
+      },
+      { content: [{ type: 'text', text: 'all done' }], stopReason: 'end_turn' },
+    ]);
+    const { agent, ctx, tmp } = await buildAgent(provider, [tool]);
+    cleanupDirs.push(tmp);
+    const full = new Error('ENOSPC: no space left on device, write');
+    vi.spyOn(ctx.session, 'flush').mockRejectedValue(full);
+    vi.spyOn(ctx.session, 'writeInFlightMarker').mockRejectedValue(full);
+    const warn = vi.spyOn(DefaultLogger.prototype, 'warn');
+    try {
+      const result = await agent.run('hello');
+      expect(result.error).toBeUndefined();
+      expect(result.status).toBe('done');
+      expect(result.finalText).toBe('all done');
+      const logged = warn.mock.calls.map(([message]) => message).join('\n');
+      for (const place of [
+        'session boundary flush failed',
+        'in-flight marker write failed',
+        'LLM response flush failed',
+        'tool result boundary flush failed',
+        'in-flight marker clear failed',
+      ])
+        expect(logged).toContain(`${place}: ENOSPC`);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it.each(['before-run', 'response', 'abort'] as const)(
     'keeps journal writes and recovery markers on the starting session after a %s switch',
     async (phase) => {

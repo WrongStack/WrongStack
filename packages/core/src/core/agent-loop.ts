@@ -147,7 +147,7 @@ export function createAgentLoopHandler(
       await a.ctx.flushConversationJournal();
       await sessionWriter.flush();
     } catch (err) {
-      (a.logger.debug ?? a.logger.warn)?.(`session boundary flush failed: ${toErrorMessage(err)}`);
+      a.logger.warn(`session boundary flush failed: ${toErrorMessage(err)}`);
     }
 
     clearPendingNextSteps(a.ctx);
@@ -297,9 +297,7 @@ export function createAgentLoopHandler(
         try {
           await sessionWriter.writeInFlightMarker(`iteration ${i} / max ${a.maxIterations}`);
         } catch (err) {
-          (a.logger.debug ?? a.logger.warn)?.(
-            `in-flight marker write failed: ${toErrorMessage(err)}`,
-          );
+          a.logger.warn(`in-flight marker write failed: ${toErrorMessage(err)}`);
         }
 
         if (autonomousContinue) {
@@ -755,9 +753,7 @@ export function createAgentLoopHandler(
         await sessionWriter.clearInFlightMarker(reason);
         await sessionWriter.flush();
       } catch (err) {
-        (a.logger.debug ?? a.logger.warn)?.(
-          `in-flight marker clear failed: ${toErrorMessage(err)}`,
-        );
+        a.logger.warn(`in-flight marker clear failed: ${toErrorMessage(err)}`);
       }
     }
   }

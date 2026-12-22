@@ -631,7 +631,7 @@ export function createAgentResponseHandler(
         await a.ctx.flushConversationJournal();
         await sessionWriter.flush();
       } catch (err) {
-        (a.logger.debug ?? a.logger.warn)?.(`LLM response flush failed: ${toErrorMessage(err)}`);
+        a.logger.warn(`LLM response flush failed: ${toErrorMessage(err)}`);
       }
     } else {
       a.logger.warn('Empty assistant response — not appended to context or session', {

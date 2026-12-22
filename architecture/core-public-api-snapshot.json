@@ -1096,7 +1096,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core",
       "sourceFiles": 83,
-      "sourceLines": 18025
+      "sourceLines": 18019
     },
     {
       "directory": "design",

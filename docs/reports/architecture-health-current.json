@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T09:51:29.403Z",
+  "generatedAt": "2026-12-22T14:48:49.697Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7039,
-    "testFiles": 7087,
-    "sourceLines": 1455168,
+    "testFiles": 7088,
+    "sourceLines": 1455181,
     "workspaceEdges": 274,
     "moduleEdges": 20878,
     "nonCommandSlashImports": 0,
@@ -95,7 +95,7 @@
       "name": "@wrongstack/acp",
       "dir": "packages/acp",
       "sourceFiles": 75,
-      "testFiles": 108,
+      "testFiles": 109,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -111,7 +111,7 @@
         {
           "path": "packages/acp/tsconfig.test.json",
           "error": null,
-          "testFiles": 108
+          "testFiles": 109
         }
       ]
     },
@@ -4612,6 +4612,12 @@
       },
       {
         "file": "packages/acp/tests/session-load-system-prompt.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/acp/tests/session-save-failure.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45385,7 +45391,7 @@
   "hotspotCandidates": [
     {
       "file": "packages/acp/src/agent/protocol-session-management.ts",
-      "lines": 877,
+      "lines": 893,
       "relativeImports": 3
     },
     {
@@ -45500,12 +45506,12 @@
     },
     {
       "file": "packages/core/src/core/agent-loop.ts",
-      "lines": 767,
+      "lines": 763,
       "relativeImports": 35
     },
     {
       "file": "packages/core/src/core/agent-tools.ts",
-      "lines": 736,
+      "lines": 734,
       "relativeImports": 12
     },
     {
@@ -46051,6 +46057,11 @@
       "relativeImports": 2
     },
     {
+      "file": "packages/acp/src/agent/protocol-session-management.ts",
+      "lines": 893,
+      "relativeImports": 3
+    },
+    {
       "file": "packages/builtin-plugins/src/review-followup-briefing.ts",
       "lines": 883,
       "relativeImports": 5
@@ -46059,11 +46070,6 @@
       "file": "apps/desktop-v2/src/ProjectDesignStudio.tsx",
       "lines": 878,
       "relativeImports": 12
-    },
-    {
-      "file": "packages/acp/src/agent/protocol-session-management.ts",
-      "lines": 877,
-      "relativeImports": 3
     },
     {
       "file": "packages/builtin-plugins/src/review-claim-registry.ts",
@@ -46206,14 +46212,14 @@
       "relativeImports": 19
     },
     {
-      "file": "packages/core/src/core/agent-loop.ts",
-      "lines": 767,
-      "relativeImports": 35
-    },
-    {
       "file": "packages/project-surfaces/src/loom/LoomChat.tsx",
       "lines": 764,
       "relativeImports": 8
+    },
+    {
+      "file": "packages/core/src/core/agent-loop.ts",
+      "lines": 763,
+      "relativeImports": 35
     },
     {
       "file": "packages/plugins/src/adversary-mode/index.ts",
