@@ -125,6 +125,22 @@ const fakeTokenCounter = {
 } as never;
 
 describe('setupSession', () => {
+  it.each([true, false])('seeds the read tool from autonomy.readAdvancedMode: %s', async (on) => {
+    const result = await boot({
+      config: { model: 'm', provider: 'p', autonomy: { readAdvancedMode: on } },
+      wpaths: makeWpaths(),
+      projectRoot: tmp,
+      cwd: tmp,
+      sessionStore: makeSessionStore(),
+      systemPrompt: [],
+      provider: fakeProvider,
+      tokenCounter: fakeTokenCounter,
+      renderer: makeRenderer(),
+      flags: {},
+    });
+    expect(result.context.meta['tools.read.advancedMode']).toBe(on);
+  });
+
   it('always creates a fresh session by default, even with a legacy active.json', async () => {
     const sessionStore = makeSessionStore();
     await fs.writeFile(

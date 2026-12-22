@@ -1110,7 +1110,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime pilot candidate after R2/R3",
       "sourceFiles": 112,
-      "sourceLines": 31694
+      "sourceLines": 31699
     },
     {
       "directory": "extension",
@@ -1187,7 +1187,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime composition",
       "sourceFiles": 14,
-      "sourceLines": 2710
+      "sourceLines": 2723
     },
     {
       "directory": "replay",

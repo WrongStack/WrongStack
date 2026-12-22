@@ -395,7 +395,7 @@
       "relativeImports": 13
     },
     "packages/webui-server/src/server/pref-helpers.ts": {
-      "lines": 713,
+      "lines": 714,
       "relativeImports": 3
     },
     "packages/webui-server/src/server/prefs-handlers.ts": {

@@ -180,6 +180,7 @@ export function createHostSubagentFactory(
           mergedConfig,
           target.provider,
           target.model,
+          modelSelection.runtimeOverride?.streaming,
         );
         effProvider = target.provider;
         effModel = target.model;
@@ -590,7 +591,13 @@ export function createHostSubagentFactory(
         getPrimaryTarget: () => ({ providerId: effProvider, model: effModel }),
         isClosedWorld: () => modelSelection.closedModelPolicy,
         buildProvider: (id, model) =>
-          buildHostSubagentProvider(host.deps, mergedConfig, id, model ?? effModel),
+          buildHostSubagentProvider(
+            host.deps,
+            mergedConfig,
+            id,
+            model ?? effModel,
+            modelSelection.runtimeOverride?.streaming,
+          ),
         onModelSwitch: async (id, model) => {
           subReasoningConfig = await resolveHostSubagentReasoningConfig(host.deps, id, model);
         },

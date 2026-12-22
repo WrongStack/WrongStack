@@ -170,14 +170,13 @@ export function readTuiSettings(configStore: ConfigStore): Omit<
     auditLevel: cfg.session?.auditLevel ?? 'full',
     indexOnStart: cfg.indexing?.onSessionStart !== false,
     maxIterations: cfg.tools?.maxIterations ?? 0,
-    // Multi-diff summary threshold — mirrors the WebUI parity path
-    // (pref-helpers.ts reads/writes `decrypted.autonomy.multiDiffSummaryThreshold`;
-    // here we read from `decrypted.tools.multiDiffSummaryThreshold` to
-    // match the Tools-section write gate added in saveSettings).
+    // Older WebUI builds saved this under `autonomy`; `tools` is its place.
     multiDiffSummaryThreshold:
       ((cfg.tools as unknown as Record<string, unknown> | undefined)?.multiDiffSummaryThreshold as
         | number
-        | undefined) ?? 5,
+        | undefined) ??
+      (autonomy?.multiDiffSummaryThreshold as number | undefined) ??
+      5,
     nextStepsTool: cfg.tools?.nextsteps?.enabled === true,
     nextStepsRequired: resolveNextStepsMode(autonomy?.nextSteps) === 'required',
     rememberStartupChoices: cfg.launch?.rememberStartupChoices !== false,

@@ -1,11 +1,14 @@
+import type { ToolResultRenderMode } from '@wrongstack/contracts/types/config';
 import type { Tool } from '@wrongstack/contracts/types/tool';
 import { applyToolDescriptionModeToTool } from '../utils/tool-description-mode.js';
+import { DEFAULT_TOOL_RESULT_RENDER_MODE } from '../utils/tool-result-render-mode.js';
 import type { ToolRegistration } from './tool-registry-types.js';
 
 /** Indexed identity and scoped registration lifetimes shared by registry mutations. */
 export abstract class ToolRegistryStorage {
   protected readonly tools = new Map<string, ToolRegistration>();
   private readonly aliases = new Map<string, string>();
+  private readonly resultRenderModes = new Map<string, ToolResultRenderMode>();
   protected _version = 0;
   protected abstract _prepareForStorage(tool: Tool): Tool;
   protected abstract _stampDefTokens(tool: Tool): void;
@@ -47,6 +50,16 @@ export abstract class ToolRegistryStorage {
   /** Aliases retain the canonical contract for policy checks and execution. */
   resolveName(name: string): string {
     return this.aliases.get(name) ?? name;
+  }
+
+  /** On-screen result mode; kept by name, so a tool registered later still gets it. */
+  setResultRenderMode(name: string, mode: ToolResultRenderMode): boolean {
+    this.resultRenderModes.set(this.resolveName(name), mode);
+    return true;
+  }
+
+  getResultRenderMode(name: string): ToolResultRenderMode {
+    return this.resultRenderModes.get(this.resolveName(name)) ?? DEFAULT_TOOL_RESULT_RENDER_MODE;
   }
 
   protected removeRegistration(name: string, registration: ToolRegistration): () => void {

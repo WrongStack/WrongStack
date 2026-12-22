@@ -412,7 +412,7 @@ export async function capabilitiesFor(
     vision:
       customCaps?.vision ??
       gateVision(modelVision, base.vision, family, Boolean(options?.baseCapabilities)),
-    pdf: modelPdf,
+    pdf: customCaps?.pdf ?? modelPdf,
     reasoning: customCaps?.reasoning ?? modelReasoning ?? base.reasoning,
     // Scalar fields: custom override wins, then catalog, then base
     maxContext: customCaps?.maxContext ?? catalogMaxContext,

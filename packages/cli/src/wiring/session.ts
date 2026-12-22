@@ -98,6 +98,7 @@ export async function setupSession(params: {
     features?: { allowOutsideProjectRoot?: boolean | undefined };
     tools?: { restrictToProjectRoot?: boolean | undefined } | undefined;
     systemPrompt?: { variant?: string | undefined } | undefined;
+    autonomy?: object | undefined;
   };
   wpaths: WstackPaths;
   projectRoot: string;
@@ -342,6 +343,9 @@ export async function setupSession(params: {
   if (config.systemPrompt?.variant) {
     context.meta['systemPromptVariant'] = config.systemPrompt.variant;
   }
+  // Saved `/settings read-symbols`; the read tool only looks at this key.
+  context.meta['tools.read.advancedMode'] =
+    (config.autonomy as Record<string, unknown> | undefined)?.['readAdvancedMode'] === true;
   // Inject package-author-tracker options so the install tool can record authorship.
   context.meta['packageTrackerOpts'] = {
     storageDir: wpaths.projectDir,

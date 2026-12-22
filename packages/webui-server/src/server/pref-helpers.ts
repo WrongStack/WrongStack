@@ -264,7 +264,7 @@ export async function persistPrefsToConfig(
       if (typeof payload['preRefineSeconds'] === 'number')
         setAutonomy('preRefineSeconds', payload['preRefineSeconds']);
       if (typeof payload['multiDiffSummaryThreshold'] === 'number')
-        setAutonomy('multiDiffSummaryThreshold', payload['multiDiffSummaryThreshold']);
+        setAutonomy('multiDiffSummaryThreshold', undefined); // saved under `tools` below
       if (autonomyTouched) decrypted.autonomy = autonomyCfg;
 
       if (typeof payload['nextPrediction'] === 'boolean')
@@ -409,9 +409,10 @@ export async function persistPrefsToConfig(
         indexingCfg.onSessionStart = payload['indexOnStart'];
         decrypted.indexing = indexingCfg;
       }
-      if (typeof payload['maxIterations'] === 'number') {
+      for (const key of ['maxIterations', 'multiDiffSummaryThreshold']) {
+        if (typeof payload[key] !== 'number') continue;
         const toolsCfg = (decrypted.tools as Record<string, unknown>) ?? {};
-        toolsCfg.maxIterations = payload['maxIterations'];
+        toolsCfg[key] = payload[key];
         decrypted.tools = toolsCfg;
       }
       if (typeof payload['nextStepsTool'] === 'boolean') {

@@ -338,6 +338,7 @@ export function createSettingsAdapter(ctx: SettingsAdapterContext): SettingsAdap
           }
           if (
             s.maxIterations !== undefined ||
+            s.multiDiffSummaryThreshold !== undefined ||
             s.nextStepsTool !== undefined ||
             fsAccess !== undefined ||
             // WrongProxy / WrongTrace: include either key in the tools-section

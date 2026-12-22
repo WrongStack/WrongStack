@@ -777,7 +777,7 @@ Controls compaction behavior, token thresholds, and context window modes.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | `string` | `"balanced"` | Context window policy. One of: `balanced`, `frugal`, `deep`, `archival`. Switch at runtime with `/context mode`. |
+| `mode` | `string` | `"balanced"` | Context window policy. One of: `balanced`, `frugal`, `deep`, `archival`. Under `frugal` and `deep`, the threshold, `preserveK`, `eliseThreshold` and `targetLoad` values below apply only when they differ from their defaults; otherwise the mode's own values are used. Switch at runtime with `/context mode`. |
 | `warnThreshold` | `number` | `0.6` | Fraction of context window that triggers a warning. Runtime override: `/context thresholds`. |
 | `softThreshold` | `number` | `0.75` | Fraction that triggers soft compaction. Runtime override: `/context thresholds`. |
 | `hardThreshold` | `number` | `0.9` | Fraction that triggers aggressive compaction and hard-overflow protection. Runtime override: `/context thresholds`. |

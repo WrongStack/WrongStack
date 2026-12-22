@@ -8,6 +8,7 @@ import {
   normalizeContextWindowModeId,
   resolveContextWindowPolicy,
 } from '@wrongstack/contracts/types/context-window';
+import { DEFAULT_CONTEXT_CONFIG } from '@wrongstack/contracts/types/default-config';
 import { describe, expect, it } from 'vitest';
 
 describe('big-window default: balanced swaps to deep on ≥1M windows', () => {
@@ -151,5 +152,36 @@ describe('normalizeContextWindowModeId rejects inherited Object.prototype keys',
   it('still normalizes an own deprecated alias and rejects an unknown id', () => {
     expect(normalizeContextWindowModeId('archival')).toBe('balanced');
     expect(normalizeContextWindowModeId('bogus')).toBeNull();
+  });
+});
+
+describe('a mode wins over the behavior defaults the loader writes into every profile', () => {
+  // The loader materializes these six values on first boot, so a profile that
+  // only ever chose a mode still carries them. They are not user overrides.
+  const written = { ...DEFAULT_CONTEXT_CONFIG };
+
+  it('frugal and deep keep their own numbers', () => {
+    expect(resolveContextWindowPolicy({ ...written, mode: 'frugal' })).toEqual(
+      resolveContextWindowPolicy({ mode: 'frugal' }),
+    );
+    expect(resolveContextWindowPolicy({ ...written, mode: 'deep' })).toEqual(
+      resolveContextWindowPolicy({ mode: 'deep' }),
+    );
+  });
+
+  it('the automatic deep mode on a 1M window keeps its numbers too', () => {
+    const policy = resolveContextWindowPolicy({ ...written, mode: 'balanced' }, undefined, 1e6);
+    expect(policy.thresholds).toEqual({ warn: 0.72, soft: 0.86, hard: 0.96 });
+  });
+
+  it('leaves balanced on the profile values and respects a customised ladder as a whole', () => {
+    expect(resolveContextWindowPolicy({ ...written, mode: 'balanced' }).thresholds).toEqual({
+      warn: 0.6,
+      soft: 0.75,
+      hard: 0.9,
+    });
+    const custom = resolveContextWindowPolicy({ ...written, mode: 'frugal', warnThreshold: 0.5 });
+    expect(custom.thresholds).toEqual({ warn: 0.5, soft: 0.75, hard: 0.9 });
+    expect(custom.preserveK).toBe(4);
   });
 });

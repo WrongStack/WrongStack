@@ -46,14 +46,13 @@ export function ToolEntry({
   showSageMemoryInject?: boolean | undefined;
   viewMode?: ToolResultViewMode | undefined;
 }): React.ReactElement {
-  // Preserve the older per-tool simple/extend renderer contract when this
-  // component is used without the new TUI view prop (standalone renderers and
-  // old integrations). AppView always supplies the new global/local mode.
-  const legacySimple = viewMode === undefined && entry.resultRenderMode === 'simple';
+  // `/tool <name> result simple` hides this tool's body; the full view, chosen
+  // for one card or for all, still shows it.
+  const simple = entry.resultRenderMode === 'simple' && viewMode !== 'full';
   const effectiveViewMode = viewMode ?? 'normal';
   const minimal = effectiveViewMode === 'minimal';
   const full = effectiveViewMode === 'full';
-  const expandedBody = !minimal && !legacySimple;
+  const expandedBody = !minimal && !simple;
   const { glyph, color } = getToolVisual(entry.name);
   // Memoize all expensive tool-output formatting on the entry's
   // immutable properties. Without this, the formatToolOutput /

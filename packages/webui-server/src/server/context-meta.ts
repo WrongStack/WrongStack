@@ -128,13 +128,17 @@ export function seedContextMeta(config: Config, context: { meta: Record<string, 
   meta['showModelReasoning'] = autonomyCfg['showModelReasoning'] !== false;
   meta['showAgentSwarmPanel'] = (autonomyCfg['showAgentSwarmPanel'] as string) ?? 'bottom';
   meta['readSymbols'] = autonomyCfg['readAdvancedMode'] === true;
+  // The key the read tool itself checks.
+  meta['tools.read.advancedMode'] = meta['readSymbols'];
   meta['showSageMemoryInject'] = autonomyCfg['showSageMemoryInject'] === true;
   meta['preRefineSeconds'] =
     typeof autonomyCfg['preRefineSeconds'] === 'number' ? autonomyCfg['preRefineSeconds'] : 3;
-  meta['multiDiffSummaryThreshold'] =
-    typeof autonomyCfg['multiDiffSummaryThreshold'] === 'number'
-      ? autonomyCfg['multiDiffSummaryThreshold']
-      : 5;
+  // `tools` is where the TUI keeps it; older WebUI builds saved it under `autonomy`.
+  const multiDiff =
+    (config.tools as unknown as Record<string, unknown> | undefined)?.[
+      'multiDiffSummaryThreshold'
+    ] ?? autonomyCfg['multiDiffSummaryThreshold'];
+  meta['multiDiffSummaryThreshold'] = typeof multiDiff === 'number' ? multiDiff : 5;
   meta['sageMemoryInjectThreshold'] =
     (
       ((config as unknown as Record<string, unknown>).Sage as Record<string, unknown> | undefined)

@@ -275,6 +275,7 @@ export {
   type StreamTimeoutDefaults,
   setStreamTimeoutDefaults,
   streamTimeoutDefaults,
+  withStreamTimeouts,
 } from './stream-timeouts.js';
 export {
   createSubscriptionRefreshTransaction,

@@ -314,6 +314,7 @@ export function useProviderEventBridge({
               outputBytes: e.outputBytes,
               outputTokens: e.outputTokens,
               outputLines: e.outputLines,
+              resultRenderMode: agent.tools?.getResultRenderMode(shown?.name ?? e.name),
             },
           });
           dispatch({

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T22:58:38.958Z",
+  "generatedAt": "2026-12-22T23:03:59.016Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7089,
-    "sourceLines": 1454213,
+    "testFiles": 7095,
+    "sourceLines": 1454303,
     "workspaceEdges": 274,
-    "moduleEdges": 20856,
+    "moduleEdges": 20858,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 674,
-      "testFiles": 896,
+      "testFiles": 897,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 896
+          "testFiles": 897
         }
       ]
     },
@@ -456,7 +456,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 55,
+      "testFiles": 56,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 55
+          "testFiles": 56
         }
       ]
     },
@@ -836,7 +836,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 164,
-      "testFiles": 175,
+      "testFiles": 177,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -850,7 +850,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 175
+          "testFiles": 177
         }
       ]
     },
@@ -1143,7 +1143,7 @@
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
       "sourceFiles": 525,
-      "testFiles": 528,
+      "testFiles": 529,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1172,7 +1172,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 528
+          "testFiles": 529
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 392,
-      "testFiles": 495,
+      "testFiles": 496,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 495
+          "testFiles": 496
         }
       ]
     },
@@ -15118,6 +15118,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/execution/tool-executor-result-render-mode.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/execution/tool-executor-runner-preabort.test.ts",
         "projects": [
           "root-node"
@@ -18851,6 +18857,12 @@
       },
       {
         "file": "packages/fleet/tests/subagent-isolation-and-provider-alias.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/fleet/tests/subagent-stream-timeouts.test.ts",
         "projects": [
           "root-node"
         ]
@@ -25786,6 +25798,12 @@
         ]
       },
       {
+        "file": "packages/providers/tests/custom-model-pdf-override.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/providers/tests/custom-quota-timeout-neg.test.ts",
         "projects": [
           "root-node"
@@ -26435,6 +26453,12 @@
       },
       {
         "file": "packages/providers/tests/stream-timeout-overflow.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/stream-timeout-scope.test.ts",
         "projects": [
           "root-node"
         ]
@@ -35656,6 +35680,12 @@
         ]
       },
       {
+        "file": "packages/tui/tests/tool-result-mode-setting.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tui/tests/tool-result-view-mode.test.tsx",
         "projects": [
           "root-node"
@@ -38903,6 +38933,12 @@
       },
       {
         "file": "packages/webui-server/tests/sage-validity-review.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/saved-display-prefs-reach-readers.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45870,7 +45906,7 @@
     },
     {
       "file": "packages/webui-server/src/server/pref-helpers.ts",
-      "lines": 713,
+      "lines": 714,
       "relativeImports": 3
     },
     {

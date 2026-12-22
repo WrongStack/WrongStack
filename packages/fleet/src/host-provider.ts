@@ -9,7 +9,11 @@ import {
   rewriteBaseUrl,
   shouldRewriteFor,
 } from '@wrongstack/core/wiring/proxy-rewrite';
-import { makeProviderFromConfig, withCatalogCapabilities } from '@wrongstack/providers';
+import {
+  makeProviderFromConfig,
+  withCatalogCapabilities,
+  withStreamTimeouts,
+} from '@wrongstack/providers';
 import { refreshRuntimeModelCatalog, resolveRuntimeMaxContext } from './context-limit.js';
 import type { MultiAgentDeps } from './host-types.js';
 
@@ -18,6 +22,8 @@ export async function buildHostSubagentProvider(
   config: Config,
   overrideId?: string | undefined,
   model?: string | undefined,
+  /** The role's or tier's `modelRuntime.streaming`; the host's values fill the rest. */
+  streaming?: NonNullable<Config['modelRuntime']>['streaming'],
 ): Promise<Provider> {
   const hasOwnProvider = (id: string) =>
     config.providers !== undefined &&
@@ -58,9 +64,11 @@ export async function buildHostSubagentProvider(
     ...(baseUrl !== newCfg.baseUrl ? { baseUrl } : {}),
     ...(model ? { model } : {}),
   };
-  let provider = deps.providerRegistry.has(factoryType)
-    ? deps.providerRegistry.create(cfgWithType, factoryType)
-    : makeProviderFromConfig(providerId, { ...cfgWithType, type: factoryType });
+  let provider = withStreamTimeouts(streaming, () =>
+    deps.providerRegistry.has(factoryType)
+      ? deps.providerRegistry.create(cfgWithType, factoryType)
+      : makeProviderFromConfig(providerId, { ...cfgWithType, type: factoryType }),
+  );
   if (deps.modelsRegistry) {
     const resolvedModel = model ?? config.model;
     // Subagents routinely run a different model than the leader (model

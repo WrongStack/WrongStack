@@ -502,6 +502,8 @@ export function buildAcpServerAgentFactory(
       agentName: 'wrongstack-acp',
     });
     leader = context;
+    context.meta['tools.read.advancedMode'] =
+      (config.autonomy as Record<string, unknown> | undefined)?.['readAdvancedMode'] === true;
     context.state.setMeta('plan.path', sessionScopedPath(sessionDir, sessionId, '.plan.json'));
     context.state.setMeta('task.path', sessionScopedPath(sessionDir, sessionId, '.tasks.json'));
 

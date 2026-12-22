@@ -1,4 +1,5 @@
 import { expectDefined } from '@wrongstack/primitives/expect-defined';
+import { DEFAULT_CONTEXT_CONFIG } from './default-config.js';
 
 export type ContextWindowModeId = 'balanced' | 'frugal' | 'deep';
 export type DeprecatedContextWindowModeId = 'archival';
@@ -154,12 +155,36 @@ export function isContextWindowModeId(id: string): id is ContextWindowModeId {
   return CONTEXT_WINDOW_MODES.some((m) => m.id === id);
 }
 
+/**
+ * Drop the behavior defaults the config loader writes into every profile. They
+ * are the balanced ladder, not user overrides: kept, they made `frugal`, `deep`
+ * and the automatic deep mode on 1M windows run on balanced's numbers. The
+ * three thresholds count as one choice, so a partly customised ladder stays whole.
+ */
+function withoutWrittenDefaults(config: ContextWindowConfigLike): ContextWindowConfigLike {
+  const out = { ...config };
+  const defaults = DEFAULT_CONTEXT_CONFIG;
+  if (
+    out.warnThreshold === defaults.warnThreshold &&
+    out.softThreshold === defaults.softThreshold &&
+    out.hardThreshold === defaults.hardThreshold
+  ) {
+    delete out.warnThreshold;
+    delete out.softThreshold;
+    delete out.hardThreshold;
+  }
+  for (const key of ['preserveK', 'eliseThreshold', 'targetLoad'] as const) {
+    if (out[key] === defaults[key]) delete out[key];
+  }
+  return out;
+}
+
 export function resolveContextWindowPolicy(
-  config: ContextWindowConfigLike = {},
+  settings: ContextWindowConfigLike = {},
   overrideMode?: string | null | undefined,
   maxContext?: number | undefined,
 ): ContextWindowPolicy {
-  const requested = overrideMode ?? config.mode ?? DEFAULT_CONTEXT_WINDOW_MODE_ID;
+  const requested = overrideMode ?? settings.mode ?? DEFAULT_CONTEXT_WINDOW_MODE_ID;
   const normalized = normalizeContextWindowModeId(requested) ?? DEFAULT_CONTEXT_WINDOW_MODE_ID;
   // Big-window default: see {@link LARGE_WINDOW_DEEP_MODE_THRESHOLD}. The swap
   // applies only when the mode resolved to the balanced default; a deliberate
@@ -172,6 +197,8 @@ export function resolveContextWindowPolicy(
       ? 'deep'
       : normalized;
   const mode = expectDefined(getContextWindowMode(baseId));
+  const config =
+    baseId === DEFAULT_CONTEXT_WINDOW_MODE_ID ? settings : withoutWrittenDefaults(settings);
 
   return {
     ...mode,

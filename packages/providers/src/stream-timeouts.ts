@@ -55,6 +55,24 @@ export function setStreamTimeoutDefaults(
   };
 }
 
+/**
+ * Run a provider construction under a role's or tier's own `streaming` values.
+ * Providers read the defaults when constructed, composite ones for their
+ * delegates too, so `build` must construct synchronously.
+ */
+export function withStreamTimeouts<T>(
+  streaming: Parameters<typeof setStreamTimeoutDefaults>[0],
+  build: () => T,
+): T {
+  const host = defaults;
+  setStreamTimeoutDefaults(streaming);
+  try {
+    return build();
+  } finally {
+    defaults = host;
+  }
+}
+
 /** Restore the built-in 60s/60s pair (tests, host teardown). */
 export function resetStreamTimeoutDefaults(): void {
   defaults = {

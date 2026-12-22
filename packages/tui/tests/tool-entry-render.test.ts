@@ -3,11 +3,15 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { Entry, type HistoryEntry } from '../src/components/history.js';
 
-function renderEntry(entry: HistoryEntry): string {
+function renderEntry(
+  entry: HistoryEntry,
+  toolResultViewMode?: 'minimal' | 'normal' | 'full',
+): string {
   const { lastFrame, unmount } = render(
     React.createElement(Entry, {
       entry,
       termWidth: 100,
+      ...(toolResultViewMode ? { toolResultViewMode } : {}),
     }),
   );
   const frame = lastFrame() ?? '';
@@ -290,5 +294,29 @@ describe('<Entry /> tool rendering', () => {
     // simple render.
     expect(frame).not.toMatch(/1 - a/);
     expect(frame).not.toMatch(/1 \+ b/);
+  });
+
+  it.each([
+    ['normal', false],
+    ['full', true],
+  ] as const)('a simple tool in the %s view shows its body: %s', (view, shown) => {
+    const frame = renderEntry(
+      {
+        id: 8,
+        kind: 'tool',
+        name: 'edit',
+        durationMs: 1,
+        ok: true,
+        resultRenderMode: 'simple',
+        input: { path: 'a.ts', old_string: 'a', new_string: 'b' },
+        output: JSON.stringify({
+          path: 'a.ts',
+          replacements: 1,
+          diff: '--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-oldbody\n+newbody',
+        }),
+      },
+      view,
+    );
+    expect(frame.includes('newbody')).toBe(shown);
   });
 });

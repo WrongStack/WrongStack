@@ -24,7 +24,10 @@ import {
   userRuleAnswer,
 } from '../security/scoped-approval.js';
 import { createToolOutputSerializer } from '../utils/tool-output-serializer.js';
-import { resolveToolResultRenderMode } from '../utils/tool-result-render-mode.js';
+import {
+  getToolResultRenderMode,
+  resolveToolResultRenderMode,
+} from '../utils/tool-result-render-mode.js';
 import { subjectForToolInput } from '../utils/tool-subject.js';
 import type { KanbanBoundaryResult, PreExecutionValidationResult } from './tool-executor-guard.js';
 import {
@@ -84,7 +87,9 @@ export abstract class ToolExecutorCore {
     const renderer = this.opts.renderer;
     if (!renderer || typeof renderer.setResultRenderMode !== 'function') return;
     const modes: ToolResultRenderModeConfig | undefined = this.opts.resultRenderModes;
-    const mode: ToolResultRenderMode = resolveToolResultRenderMode(modes, toolName);
+    const mode: ToolResultRenderMode = modes?.[toolName]
+      ? resolveToolResultRenderMode(modes, toolName)
+      : getToolResultRenderMode(this.registry, toolName);
     renderer.setResultRenderMode(toolName, mode);
   }
 
