@@ -68,5 +68,7 @@ it.each(['--fail-list', '--empty-list'] as const)(
       }
     }
   },
-  20000,
+  // The failing case starts three Node processes with a pause between them:
+  // four seconds alone, over twenty beside the full suite.
+  60_000,
 );

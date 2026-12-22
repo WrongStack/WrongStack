@@ -6,6 +6,7 @@ import { EventBus } from '@wrongstack/contracts/kernel/events';
 import { TOKENS } from '@wrongstack/contracts/kernel/tokens';
 import type { Tool } from '@wrongstack/contracts/types/tool';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApprovalRegistry } from '../../../hq/src/approval-bridge.js';
 import type { BrainArbiter } from '../../src/brain/brain.js';
 import { Agent, createDefaultPipelines } from '../../src/core/agent.js';
 import { HUMAN_APPROVAL_TIMEOUT_MS } from '../../src/core/agent-tools.js';
@@ -13,7 +14,6 @@ import { Context } from '../../src/core/context.js';
 import { DefaultErrorHandler } from '../../src/execution/error-handler.js';
 import { DefaultRetryPolicy } from '../../src/execution/retry-policy.js';
 import { ToolExecutor } from '../../src/execution/tool-executor.js';
-import { createApprovalRegistry } from '../../../hq/src/approval-bridge.js';
 import { DefaultLogger } from '../../src/infrastructure/logger.js';
 import { DefaultTokenCounter } from '../../src/infrastructure/token-counter.js';
 import { ProviderRegistry } from '../../src/registry/provider-registry.js';
@@ -37,6 +37,9 @@ import { MockProvider } from '../helpers/mock-provider.js';
  * NO tool.confirm_needed listener — the exact headless/CI/test shape — and
  * asserts the run resolves (does not hang) with the denied tool result.
  */
+
+/** Closed after each test: a dropped transcript handle fails the worker when it is collected. */
+const openSessions: Array<{ close(): Promise<void> }> = [];
 
 async function buildHeadlessAgent(
   provider: MockProvider,
@@ -70,6 +73,7 @@ async function buildHeadlessAgent(
 
   const sessionStore = new DefaultSessionStore({ dir: sessionDir });
   const session = await sessionStore.create({ id: '', model: 'test', provider: 'mock' });
+  openSessions.push(session);
 
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'You are a test agent.' }],
@@ -113,6 +117,7 @@ describe('Headless confirm fallback (P1 #4)', () => {
     cleanupDirs = [];
   });
   afterEach(async () => {
+    for (const session of openSessions.splice(0)) await session.close();
     for (const d of cleanupDirs) await fs.rm(d, { recursive: true, force: true });
   });
 
