@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TUI: in the approval prompt YOLO mode is now `o`, then `y`. Capital `Y` used to turn it on, so Caps Lock could do that by accident; it now only shows a hint. The buttons say that `n` lasts for the session and `d` saves a rule.
 - TUI: chat cards say things in words. Memory lines show the kind and a short id instead of the full id and scores (copying still gives the full id), and a repeated or empty read no longer prints `total_lines=… encoding=…`.
 
+### Fixed
+
+- Desktop: the background session host ends itself a minute after the last window, terminal and engine are gone. Each Desktop update used to leave one running until the machine restarted.
+
 ## [1.8.20] — 2026-12-22
 
 ### Changed

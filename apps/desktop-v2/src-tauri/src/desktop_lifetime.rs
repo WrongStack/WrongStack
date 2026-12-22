@@ -11,6 +11,22 @@ use std::{
 
 const POLL: Duration = Duration::from_millis(500);
 const REOPEN_GRACE: Duration = Duration::from_secs(2);
+/// A host nobody can need any more ends itself after this long. Every Desktop build has its own
+/// services host, so without this each update left one running until the machine restarted.
+const UNUSED_EXIT: Duration = Duration::from_secs(60);
+
+/// How long the host has been without a Desktop, a terminal and an engine, without a break.
+#[derive(Default)]
+struct Unused(Option<Instant>);
+impl Unused {
+    fn due(&mut self, unused: bool, now: Instant) -> bool {
+        if !unused {
+            self.0 = None;
+            return false;
+        }
+        now.saturating_duration_since(*self.0.get_or_insert(now)) >= UNUSED_EXIT
+    }
+}
 
 #[cfg(any(feature = "desktop", test))]
 pub(crate) fn attach(dir: &Path) -> std::io::Result<std::fs::File> {
@@ -83,6 +99,7 @@ pub(crate) fn watch(state: &Arc<HostState>) {
     thread::spawn(move || {
         let mut absent_since = None;
         let mut cleaned = false;
+        let mut unused = Unused::default();
         loop {
             thread::sleep(POLL);
             let Some(state) = host.upgrade() else { return };
@@ -94,20 +111,26 @@ pub(crate) fn watch(state: &Arc<HostState>) {
                 Ok(None) => {
                     absent_since = None;
                     cleaned = false;
+                    unused = Unused::default();
                     continue;
                 }
-                Err(_) => continue,
+                Err(_) => {
+                    unused = Unused::default();
+                    continue;
+                }
             };
             if absent_since.get_or_insert_with(Instant::now).elapsed() < REOPEN_GRACE {
                 continue;
             }
             // Recheck even after a drain: an in-flight engine launch can
             // register after the last window exits. Never hold the live lock during stop.
-            let Ok(engines) = state.live.lock().map(|live| {
-                live.iter()
+            let Ok((engines, nothing_live)) = state.live.lock().map(|live| {
+                let engines = live
+                    .iter()
                     .filter(|(_, s)| s.master.is_none() && s.agent_pid.is_some())
                     .map(|(id, s)| (id.clone(), s.stop_requested))
-                    .collect::<Vec<_>>()
+                    .collect::<Vec<_>>();
+                (engines, live.is_empty())
             }) else {
                 continue;
             };
@@ -115,9 +138,16 @@ pub(crate) fn watch(state: &Arc<HostState>) {
                 if !cleaned {
                     cleaned = cleanup_helpers(&state.dir);
                 }
+                if unused.due(cleaned && nothing_live, Instant::now()) {
+                    // Exit while holding the exclusive lease: a Desktop opening right now waits
+                    // for it, then finds no owner and starts its own host.
+                    eprintln!("Session host ended: no window, terminal or engine left");
+                    std::process::exit(0);
+                }
                 continue;
             }
             cleaned = false;
+            unused = Unused::default();
             for (id, stopping) in engines {
                 state.retire_project_engine(&id);
                 if !stopping {
@@ -164,6 +194,20 @@ fn cleanup_helpers(_dir: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unused_host_ends_only_after_an_unbroken_grace_time() {
+        let start = Instant::now();
+        let mut unused = Unused::default();
+        assert!(!unused.due(true, start));
+        assert!(!unused.due(true, start + UNUSED_EXIT - POLL));
+        assert!(
+            !unused.due(false, start + UNUSED_EXIT),
+            "a terminal is live"
+        );
+        assert!(!unused.due(true, start + UNUSED_EXIT + POLL), "starts over");
+        assert!(unused.due(true, start + UNUSED_EXIT * 2 + POLL));
+    }
 
     #[test]
     fn startup_waits_for_exclusive_shutdown_then_holds_a_shared_lease() {
