@@ -193,6 +193,73 @@ describe('Kanban record sync (ADR-61e8d248 acceptance)', () => {
     ).toEqual(['n1', 'n2']);
   });
 
+  it('keeps local-only board policy when a peer edits the board scaffolding', async () => {
+    await replicate();
+    const boundary: KanbanBoard['boundary'] = {
+      enabled: true,
+      enforcement: 'block',
+      shellAccess: 'block',
+      allow: [],
+      deny: [{ kind: 'directory', path: 'secrets', access: 'read_write' }],
+    };
+    await b.mutateBoard('board-1', (board) => {
+      board.boundary = boundary;
+      board.completionGate = { enforcement: 'strict' };
+      board.retention = { mode: 'keep' };
+      board.tags = ['local'];
+      board.columns[0]!.wipLimit = 5;
+      board.columns[0]!.color = '#2563eb';
+    });
+    await a.mutateBoard('board-1', (board) => {
+      board.title = 'Renamed on a';
+      board.columns[0]!.title = 'Backlog';
+      board.columns.push({ id: 'c4', title: 'Review', order: 3 });
+    });
+    const outA = await a.syncRecords({ ...own(), incoming: [] });
+    const resB = await b.syncRecords({ ...peer(), incoming: outA.outgoing });
+
+    const board = (await b.readBoard('board-1'))!;
+    expect(board.title).toBe('Renamed on a');
+    expect(board.columns.map((column) => column.title)).toEqual([
+      'Backlog',
+      'Done',
+      'Blocked',
+      'Review',
+    ]);
+    expect(board.boundary).toEqual(boundary);
+    expect(board.completionGate).toEqual({ enforcement: 'strict' });
+    expect(board.retention).toEqual({ mode: 'keep' });
+    expect(board.tags).toEqual(['local']);
+    expect(board.columns[0]).toMatchObject({ wipLimit: 5, color: '#2563eb' });
+    expect(board.columns[3]).toEqual({ id: 'c4', title: 'Review', order: 3 });
+    expect(board.tasks.map((task) => task.id)).toEqual(['task-1']);
+    // Local policy stays local: nothing about it is published back.
+    expect(resB.outgoing).toEqual([]);
+  });
+
+  it('clears board and column descriptions a peer removed', async () => {
+    await replicate();
+    await a.mutateBoard('board-1', (board) => {
+      board.description = 'Temporary';
+      board.columns[0]!.description = 'Temporary column';
+    });
+    const added = await a.syncRecords({ ...own(), incoming: [] });
+    await b.syncRecords({ ...peer(), incoming: added.outgoing });
+    expect((await b.readBoard('board-1'))?.description).toBe('Temporary');
+    expect((await b.readBoard('board-1'))?.columns[0]?.description).toBe('Temporary column');
+
+    await a.syncRecords({ ...own(), incoming: added.outgoing });
+    await a.mutateBoard('board-1', (board) => {
+      delete board.description;
+      delete board.columns[0]!.description;
+    });
+    const removed = await a.syncRecords({ ...own(), incoming: [] });
+    await b.syncRecords({ ...peer(), incoming: removed.outgoing });
+    const board = (await b.readBoard('board-1'))!;
+    expect(board).not.toHaveProperty('description');
+    expect(board.columns[0]).not.toHaveProperty('description');
+  });
+
   it('propagates a board deletion as tombstones', async () => {
     await replicate();
     await a.deleteBoard('board-1');
@@ -200,6 +267,41 @@ describe('Kanban record sync (ADR-61e8d248 acceptance)', () => {
     await b.syncRecords({ ...peer(), incoming: outA.outgoing });
     expect(await b.listBoardIds()).toEqual([]);
     expect(await a.listBoardIds()).toEqual([]);
+  });
+
+  it('holds a card for review when its board was deleted here, without blocking other records', async () => {
+    await replicate();
+    await a.deleteBoard('board-1');
+    await a.syncRecords({ ...own(), incoming: [] });
+    await b.mutateBoard('board-1', (board) => {
+      board.tasks.push({ ...board.tasks[0]!, id: 'task-2', title: 'Added on b' });
+    });
+    await b.writeBoard({ ...deliveryBoard(), id: 'board-2' });
+    const outB = await b.syncRecords({ ...peer(), incoming: [] });
+
+    const held = await a.syncRecords({ ...own(), incoming: outB.outgoing });
+    expect(held.reviews).toBe(1);
+    expect(held.resolutions.map((entry) => entry.entityId)).toEqual(['board-1::task-2']);
+    // The deleted board stays deleted; the unrelated board still arrives.
+    expect(await a.listBoardIds()).toEqual(['board-2']);
+
+    // Redelivery is idempotent, and a later edit of the held card stays held.
+    expect((await a.syncRecords({ ...own(), incoming: outB.outgoing })).reviews).toBe(1);
+    await b.syncRecords({ ...peer(), incoming: outB.outgoing });
+    await b.mutateBoard('board-1', (board) => {
+      board.tasks.find((task) => task.id === 'task-2')!.title = 'Edited on b';
+    });
+    const later = await b.syncRecords({ ...peer(), incoming: [] });
+    const stillHeld = await a.syncRecords({ ...own(), incoming: later.outgoing });
+    expect(stillHeld.reviews).toBe(1);
+
+    const settled = await a.syncRecords({
+      ...own(),
+      incoming: [],
+      resolution: { ...stillHeld.resolutions[0]!, value: null },
+    });
+    expect(settled.reviews).toBe(0);
+    expect(await a.listBoardIds()).toEqual(['board-2']);
   });
 
   it('rejects a request whose root does not match the owning store', async () => {

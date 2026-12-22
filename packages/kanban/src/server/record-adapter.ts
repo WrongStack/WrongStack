@@ -81,13 +81,15 @@ function boardPortable(board: KanbanBoard): Portable {
   return value;
 }
 
-function columnMemory(value: unknown): KanbanColumn {
+function columnMemory(value: unknown, existing?: KanbanColumn): KanbanColumn {
   const source = (value ?? {}) as Portable;
   return {
+    // Color and WIP limit are not transported; keep this device's values.
+    ...existing,
     id: String(source['id']),
     title: String(source['title']),
     order: Number(source['order'] ?? 0),
-    ...(typeof source['description'] === 'string' ? { description: source['description'] } : {}),
+    description: typeof source['description'] === 'string' ? source['description'] : undefined,
   };
 }
 
@@ -127,18 +129,25 @@ function taskMemory(entityId: string, board: KanbanBoard, value: Portable, exist
 
 function scaffold(boardId: string, value: Portable, existing?: KanbanBoard): KanbanBoard {
   const now = new Date().toISOString();
+  const localColumns = new Map(existing?.columns.map((column) => [column.id, column]));
   return normalizeBoard({
+    // Everything the record does not carry is local: boundary, completion gate,
+    // lifecycle, supervisor and retention must survive a peer's board edit.
+    ...existing,
     id: boardId,
     kind: 'project',
     title: String(value['title'] ?? existing?.title ?? ''),
-    ...(typeof value['description'] === 'string' ? { description: value['description'] } : {}),
-    columns: Array.isArray(value['columns']) ? (value['columns'] as unknown[]).map(columnMemory) : (existing?.columns ?? []),
+    description: typeof value['description'] === 'string' ? value['description'] : undefined,
+    columns: Array.isArray(value['columns'])
+      ? (value['columns'] as unknown[]).map((column) =>
+          columnMemory(column, localColumns.get(String((column as Portable | null)?.['id']))),
+        )
+      : (existing?.columns ?? []),
     // Task rows arrive as separate entities; a scaffold replacement keeps them.
     tasks: existing?.tasks ?? [],
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
     version: existing?.version ?? 1,
-    ...(existing?.tags ? { tags: existing.tags } : {}),
     ...(existing ? { revision: (existing.revision ?? 0) + 1 } : {}),
   });
 }
@@ -213,7 +222,10 @@ WHERE json_valid(payload) AND json_extract(payload,'$.kind')='project';`,
         host.writeBoardRow(scaffold(boardId, merged.value, existingBoard));
         return 'applied';
       }
-      if (!existingBoard) throw new Error(`Unknown board ${boardId} for record ${entityId}`);
+      // The board was deleted here while a peer still edited its card. ADR-61e8d248
+      // §4 sends delete versus edit to review; throwing would roll back the whole
+      // cycle and block every later packet from that peer.
+      if (!existingBoard) return 'review';
       // A const capture carries the non-null narrowing into the map callback.
       const value = merged.value;
       const existing = existingBoard.tasks.find((task) => task.id === taskId);
