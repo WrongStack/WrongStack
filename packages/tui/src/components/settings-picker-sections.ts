@@ -1,4 +1,3 @@
-import type { KeyEvent } from './input.js';
 import { SETTINGS_FIELD_COUNT } from './settings-picker-constants.js';
 
 /** First field in each section, in the order of the settings reducer. */
@@ -42,7 +41,7 @@ const SETTINGS_PAGE = 10;
 /** Field reached by PgUp/PgDn/Home/End, or undefined for any other key. Stops at both ends. */
 export function settingsPageKeyField(
   field: number,
-  key: Pick<KeyEvent, 'pageUp' | 'pageDown' | 'home' | 'end'>,
+  key: { pageUp: boolean; pageDown: boolean; home: boolean; end: boolean },
 ): number | undefined {
   const last = SETTINGS_FIELD_COUNT - 1;
   if (key.pageUp) return Math.max(0, field - SETTINGS_PAGE);

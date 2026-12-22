@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-22T22:27:39.296Z
+**Generated:** 2026-12-22T22:31:01.885Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,19 +9,19 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7035 |
-| Production source lines | 1454114 |
+| Production source lines | 1454113 |
 | Test files | 7089 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 20854 |
+| Relative module edges | 20853 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
-| Type-inclusive module cycles | 2 |
+| Type-inclusive module cycles | 1 |
 | Tests without TypeScript test-project coverage | 36 |
 | Tests in multiple TypeScript projects | 0 |
 
 ## Verification result
 
-- 1 unexcepted module cycle(s)
+PASS — no blocking architecture-health errors.
 
 ## Workspace packages
 
@@ -89,7 +89,6 @@ None.
 ### Type-inclusive
 
 - packages/contracts/src/types/context.ts ↔ packages/contracts/src/types/conversation-state.ts ↔ packages/contracts/src/types/provider.ts ↔ packages/contracts/src/types/run-env.ts ↔ packages/contracts/src/types/tool.ts
-- packages/tui/src/components/input-rows.tsx ↔ packages/tui/src/components/input.tsx ↔ packages/tui/src/components/settings-picker-rows.ts ↔ packages/tui/src/components/settings-picker-sections.ts ↔ packages/tui/src/components/settings-picker.tsx ↔ packages/tui/src/components/status-bar-chips.tsx ↔ packages/tui/src/components/status-bar-helpers.ts ↔ packages/tui/src/components/status-bar-icons.ts ↔ packages/tui/src/components/status-bar-rails-async.tsx ↔ packages/tui/src/components/status-bar-rails-common.tsx ↔ packages/tui/src/components/status-bar-rails-safety.tsx ↔ packages/tui/src/components/status-bar-rails.tsx ↔ packages/tui/src/components/status-bar-types.ts ↔ packages/tui/src/components/status-bar.tsx ↔ packages/tui/src/components/status-line-registry.tsx ↔ packages/tui/src/components/statusline-picker.tsx ↔ packages/tui/src/hooks/use-todos-auto-clear.ts
 
 ## Largest production files
 
