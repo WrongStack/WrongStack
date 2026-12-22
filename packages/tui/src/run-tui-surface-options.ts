@@ -4,7 +4,7 @@ import type {
   FleetChatVerbosity,
   Message,
   SessionLoadProgress,
-  ThemePresetId,
+  ThemeName,
 } from '@wrongstack/contracts/types';
 import type { AutonomousCoordinator, CoordinatorEvent, Director } from '@wrongstack/coordination';
 import type {
@@ -231,7 +231,7 @@ export interface RunTuiSurfaceOptions {
     | ((s: import('./app-state.js').Settings) => string | null | Promise<string | null>)
     | undefined;
   /** Persist the active theme preset to disk so the next boot starts with it. */
-  saveThemePreset?: ((preset: ThemePresetId) => Promise<void>) | undefined;
+  saveThemePreset?: ((preset: ThemeName) => Promise<void>) | undefined;
   /**
    * Live ConfigStore — passed through to the TUI so the `/theme` slash
    * command can read the current `themePreset`, apply it via

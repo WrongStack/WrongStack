@@ -2,6 +2,7 @@ import type { ConfigStore } from '@wrongstack/contracts/types';
 import { THEME_RANDOM_ID } from '@wrongstack/contracts/types';
 import { useEffect } from 'react';
 import {
+  DEFAULT_THEME_NAME,
   getActiveThemeName,
   RANDOM_THEME_ROTATION_MS,
   setActiveTheme,
@@ -9,9 +10,10 @@ import {
 } from '../theme.js';
 
 /**
- * Boot-time theme wiring: applies a configured `themePreset`, or enters random
- * mode when none is configured. Random mode chooses a palette at startup and
- * rotates it every 15 minutes; a later explicit config update stops rotation.
+ * Boot-time theme wiring: applies the configured `themePreset`, or the default
+ * palette when none is configured. Only an explicit `random` rotates: it picks
+ * a palette at startup and a new one every 15 minutes, until another setting
+ * replaces it.
  */
 export function useThemeState({ configStore }: { configStore: ConfigStore | undefined }): void {
   useEffect(() => {
@@ -35,25 +37,21 @@ export function useThemeState({ configStore }: { configStore: ConfigStore | unde
     };
 
     const syncTheme = (preset: string | undefined) => {
-      // The `random` sentinel and an ABSENT value both mean rotation, but they
-      // are different states: absent is "nothing was ever configured", while
-      // `random` is "the user explicitly asked to rotate". Treating them alike
-      // meant pressing Enter on any palette silently pinned it — there was no
-      // way back to rotation. The sentinel is what makes the choice explicit.
-      if (!preset || preset === THEME_RANDOM_ID) {
+      if (preset === THEME_RANDOM_ID) {
         startRandomMode();
         return;
       }
 
       randomMode = false;
       stopRotation();
-      if (preset !== getActiveThemeName()) {
-        setActiveTheme(preset);
+      const next = preset || DEFAULT_THEME_NAME;
+      if (next !== getActiveThemeName()) {
+        setActiveTheme(next);
       }
     };
 
     // The store is populated before App mounts. An absent store has the same
-    // semantics as an unset preset: the TUI owns a temporary random palette.
+    // semantics as an unset preset.
     syncTheme(configStore?.get().themePreset);
     const unsubscribe = configStore?.watch((next) => {
       syncTheme(next.themePreset);

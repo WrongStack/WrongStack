@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, Text } from '../ink.js';
-import { catppuccin } from '../theme.js';
+import { catppuccin, readable } from '../theme.js';
 import {
   type AuthKeyRow,
   type AuthPanelRow,
@@ -12,8 +12,8 @@ import {
 import {
   badgeForKind,
   colorForFamily,
+  colorForOauthKind,
   dimColorForFamily,
-  OAUTH_KIND_COLORS,
   UI_COLORS,
 } from './provider-colors.js';
 
@@ -185,7 +185,7 @@ function renderRow(row: AuthPanelRow, focused: boolean, i: number): React.ReactE
       return (
         <Text key={`l-${p.id}`} color={rowColor} wrap="truncate-end">
           {marker}{' '}
-          <Text bold color={focused ? undefined : catppuccin.peach}>
+          <Text bold color={focused ? undefined : readable(catppuccin.peach)}>
             {p.label.padEnd(12)}
           </Text>{' '}
           <Text dimColor>{p.defaultBaseUrl.padEnd(28)}</Text>{' '}
@@ -197,7 +197,7 @@ function renderRow(row: AuthPanelRow, focused: boolean, i: number): React.ReactE
     }
     case 'oauth-option': {
       const o = row.oauth;
-      const kindColor = OAUTH_KIND_COLORS[o.id] ?? UI_COLORS.focused;
+      const kindColor = colorForOauthKind(o.id);
       return (
         <Text key={`o-${o.id}`} color={rowColor} wrap="truncate-end">
           {marker}{' '}

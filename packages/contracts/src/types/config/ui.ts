@@ -80,6 +80,8 @@ export const THEME_PRESET_IDS = [
   'colorblind-safe',
   'sandstone',
   'everforest-hard',
+  // For terminals with a light background; the TUI does not paint the canvas.
+  'github-light',
 ] as const;
 
 export type ThemePresetId = (typeof THEME_PRESET_IDS)[number];
@@ -88,11 +90,8 @@ export type ThemePresetId = (typeof THEME_PRESET_IDS)[number];
  * Sentinel stored in `Config.themePreset` to mean "rotate the palette every
  * `RANDOM_THEME_ROTATION_MS` instead of pinning one".
  *
- * This exists so rotation is EXPLICIT rather than inferred from an absent
- * value. `useThemeState` historically treated any falsy `themePreset` (and an
- * absent ConfigStore) as random mode, which made "the user chose random" and
- * "nothing was ever configured" indistinguishable — so picking a palette in
- * `/theme` silently pinned it with no way back to rotation.
+ * Rotation happens only with this value: an absent `themePreset` is the fixed
+ * default palette. Set it with `/theme random`.
  */
 export const THEME_RANDOM_ID = 'random';
 
@@ -473,5 +472,10 @@ export const THEME_PRESET_META: Record<ThemePresetId, ThemePresetMeta> = {
     name: 'Everforest Hard',
     description: 'Everforest on its deepest base — more depth, same greens',
     family: 'Everforest',
+  },
+  'github-light': {
+    name: 'GitHub Light',
+    description: 'For terminals with a light background',
+    family: 'GitHub',
   },
 };

@@ -35,7 +35,7 @@ export interface TuiSettingsProps {
   saveSettings?: ((s: Settings) => string | null | Promise<string | null>) | undefined;
   /** Persist the active theme preset to disk so the next boot starts with it. */
   saveThemePreset?:
-    | ((preset: import('@wrongstack/contracts/types').ThemePresetId) => Promise<void>)
+    | ((preset: import('@wrongstack/contracts/types').ThemeName) => Promise<void>)
     | undefined;
   /** Load toggleable plugin rows for the interactive plugin picker. */
   getPluginItems?: (() => PluginPickerItem[]) | undefined;

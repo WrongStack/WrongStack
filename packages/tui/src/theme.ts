@@ -1,7 +1,9 @@
 import { themePresets } from './theme-presets.js';
 import type { SyntaxPalette, SyntaxRole, Theme, ThemeListener, ThemeName } from './theme-types.js';
 import {
+  isLightTheme,
   mixHexColors,
+  readableOnTheme,
   resolveSyntaxColor as resolveSyntaxColorFn,
   resolveSyntaxPalette as resolveSyntaxPaletteFn,
   softColorWithTheme,
@@ -30,9 +32,12 @@ export const sidebarCardEdge = (current: Theme = theme): string => current.accen
 export const sidebarCardHairline = (current: Theme = theme): string =>
   mixHexColors(current.borderActive, current.surface, 0.55);
 
-let currentPresetName: ThemeName = 'catppuccin';
+/** Palette used until the user picks one. */
+export const DEFAULT_THEME_NAME: ThemeName = 'catppuccin';
 
-/** Time between automatic palette changes while no preset is configured. */
+let currentPresetName: ThemeName = DEFAULT_THEME_NAME;
+
+/** Time between automatic palette changes while `themePreset` is `random`. */
 export const RANDOM_THEME_ROTATION_MS = 15 * 60 * 1_000;
 
 export function resolveSyntaxColor(role: SyntaxRole, palette: Theme = theme): string {
@@ -47,6 +52,11 @@ export function softColor(color?: string): string | undefined {
   return softColorWithTheme(color, theme);
 }
 
+/** {@link readableOnTheme} against the active palette. */
+export function readable(color: string): string {
+  return readableOnTheme(color, theme);
+}
+
 export function getActiveTheme(): Theme {
   return theme;
 }
@@ -57,11 +67,13 @@ function isThemeName(name: string): name is ThemeName {
 
 /**
  * Choose a preset at random, optionally excluding the current preset so
- * automatic rotation always results in a visible palette change.
+ * automatic rotation always results in a visible palette change. Light presets
+ * are never drawn: on a dark terminal their text would be unreadable.
  */
 export function setRandomTheme(exclude: ThemeName | undefined = currentPresetName): ThemeName {
-  const candidates = (Object.keys(themePresets) as ThemeName[]).filter((name) => name !== exclude);
-  const available = candidates.length > 0 ? candidates : (Object.keys(themePresets) as ThemeName[]);
+  const available = (Object.keys(themePresets) as ThemeName[]).filter(
+    (name) => name !== exclude && !isLightTheme(themePresets[name]),
+  );
   const index = Math.min(available.length - 1, Math.floor(Math.random() * available.length));
   return setActiveTheme(available[index]);
 }

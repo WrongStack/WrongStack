@@ -49,9 +49,9 @@ describe('every canonical preset is selectable', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it('exposes 64 presets — the count is pinned so a silent drop is visible', () => {
-    expect(THEME_PRESET_IDS).toHaveLength(64);
-    expect(new Set(THEME_PRESET_IDS).size).toBe(64);
+  it('exposes 65 presets — the count is pinned so a silent drop is visible', () => {
+    expect(THEME_PRESET_IDS).toHaveLength(65);
+    expect(new Set(THEME_PRESET_IDS).size).toBe(65);
   });
 
   it.each(THEME_PRESET_IDS)('/theme %s switches and persists to the config store', async (id) => {
@@ -110,6 +110,23 @@ describe('every canonical preset is selectable', () => {
     const res = await reg.dispatch('/theme', {} as never);
     expect(res?.metadata?.themePreset).toBe(target);
     expect(current().themePreset).toBe(target);
+  });
+
+  it('accepts random, the only way to turn palette rotation on', async () => {
+    const { store, current } = makeConfigStore({});
+    const reg = new SlashCommandRegistry();
+    reg.register(buildThemeCommand({ configStore: store } as never));
+    const res = await reg.dispatch('/theme random', {} as never);
+    expect(res?.message).toContain('every 15 minutes');
+    expect(current().themePreset).toBe('random');
+
+    const configPath = path.join(dir, 'random.json');
+    const adapter = createThemeAdapter({
+      configStore: store as never,
+      wpaths: { profileConfig: () => configPath } as never,
+    });
+    await adapter.saveThemePreset('random');
+    expect(JSON.parse(await readFile(configPath, 'utf8'))).toMatchObject({ themePreset: 'random' });
   });
 
   it('still rejects an id that is not in the canonical list', async () => {

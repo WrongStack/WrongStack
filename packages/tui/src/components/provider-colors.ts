@@ -1,4 +1,5 @@
-import { type Theme, theme } from '../theme.js';
+import { readable, type Theme, theme } from '../theme.js';
+import { isLightTheme } from '../theme-utils.js';
 
 /**
  * Shared provider-family → Ink color mapping for the TUI model picker,
@@ -12,11 +13,15 @@ import { type Theme, theme } from '../theme.js';
 /** Return a hex color for a known provider family, or a neutral fallback. */
 export function colorForFamily(family: string | undefined): string {
   const key = family?.toLowerCase() ?? '';
-  return (Object.hasOwn(FAMILY_COLORS, key) ? FAMILY_COLORS[key] : undefined) ?? '#89dceb';
+  return readable(
+    (Object.hasOwn(FAMILY_COLORS, key) ? FAMILY_COLORS[key] : undefined) ?? '#89dceb',
+  );
 }
 
 /** Return a dimmer variant (used for unselected / secondary text). */
 export function dimColorForFamily(family: string | undefined): string {
+  // The dim set is dark, which on a light palette would stand out instead.
+  if (isLightTheme(theme)) return theme.textMuted;
   const key = family?.toLowerCase() ?? '';
   return (
     (Object.hasOwn(DIMMED_FAMILY_COLORS, key) ? DIMMED_FAMILY_COLORS[key] : undefined) ?? '#585b70'
@@ -71,20 +76,25 @@ export function badgeForKind(
 ): { label: string; color: string } | undefined {
   switch (kind) {
     case 'oauth':
-      return { label: 'oauth', color: '#cba6f7' };
+      return { label: 'oauth', color: readable('#cba6f7') };
     case 'session_token':
-      return { label: 'session', color: '#89dceb' };
+      return { label: 'session', color: readable('#89dceb') };
     default:
       return undefined;
   }
 }
 
 /** Brand colors for known OAuth strategies; unknown plugin strategies use the fallback. */
-export const OAUTH_KIND_COLORS: Record<string, string> = {
+const OAUTH_KIND_COLORS: Record<string, string> = {
   chatgpt: '#a6e3a1',
   claude: '#f38ba8',
   copilot: '#cba6f7',
 };
+
+export function colorForOauthKind(id: string): string {
+  const color = Object.hasOwn(OAUTH_KIND_COLORS, id) ? OAUTH_KIND_COLORS[id] : undefined;
+  return color ? readable(color) : theme.accent;
+}
 
 /** Semantic UI colors used across auth / model panels. */
 function themeColors<K extends string>(tokens: Record<K, keyof Theme>): Record<K, string> {

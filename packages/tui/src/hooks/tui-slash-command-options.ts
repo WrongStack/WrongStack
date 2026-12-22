@@ -36,6 +36,6 @@ export interface TuiSlashCommandOptions {
   configStore?: import('@wrongstack/contracts/types').ConfigStore | undefined;
   saveThemePreset?: AppProps['saveThemePreset'];
   applyThemePreset?:
-    | ((preset: import('@wrongstack/contracts/types').ThemePresetId) => void)
+    | ((preset: import('@wrongstack/contracts/types').ThemeName) => void)
     | undefined;
 }

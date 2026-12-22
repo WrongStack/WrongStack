@@ -1,3 +1,6 @@
+import { readable, theme } from '../theme.js';
+import { isLightTheme } from '../theme-utils.js';
+
 // Animation styles for the TUI's working/thinking state chip.
 //
 // The status bar paints a small text label (e.g. "● thinking…") whenever the
@@ -149,6 +152,12 @@ function toHex(n: number): string {
   return n.toString(16).padStart(2, '0');
 }
 
+/** Blend from receding to bright; on a light palette receding is the light end. */
+function sweepColor(k: number): string {
+  if (isLightTheme(theme)) return mixHex(theme.borderDefault, readable(ACCENT), k);
+  return mixHex(DIM, ACCENT, k);
+}
+
 /**
  * Pick a colour for the given glyph index + phase under the `wave` style —
  * interpolates from `DIM` to `ACCENT` along a sinusoidal band so the bright
@@ -157,7 +166,7 @@ function toHex(n: number): string {
 export function waveColor(charIndex: number, phase: number, length: number): string {
   const t = length > 0 ? charIndex / length : 0;
   const sweep = Math.sin(t * Math.PI * 2 + phase / 10);
-  return mixHex(DIM, ACCENT, (sweep + 1) / 2);
+  return sweepColor((sweep + 1) / 2);
 }
 
 /**
@@ -168,7 +177,7 @@ export function waveColor(charIndex: number, phase: number, length: number): str
 export function pulseColor(phase: number): string {
   const t = (phase % 16) / 16;
   const k = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
-  return mixHex(DIM, ACCENT, k);
+  return sweepColor(k);
 }
 
 // ─── Traveling Catppuccin rainbow ─────────────────────────────────────────
@@ -198,7 +207,7 @@ export function rainbowColor(charIndex: number, phase: number): string {
   const palettePosition = wrap(charIndex - phase / RAINBOW_FRAMES_PER_GLYPH, HUE_WHEEL.length);
   const fromIndex = Math.floor(palettePosition);
   const toIndex = (fromIndex + 1) % HUE_WHEEL.length;
-  return mixHex(HUE_WHEEL[fromIndex]!, HUE_WHEEL[toIndex]!, palettePosition - fromIndex);
+  return readable(mixHex(HUE_WHEEL[fromIndex]!, HUE_WHEEL[toIndex]!, palettePosition - fromIndex));
 }
 
 /** Strip trailing `.`, `…`, etc. so the `dots` style doesn't double up on

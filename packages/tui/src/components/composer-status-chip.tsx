@@ -18,7 +18,7 @@ import type React from 'react';
 import { Text, useAnimation } from '../ink.js';
 import { animatesColor, useMotionStatic } from '../motion.js';
 import { displayWidth, truncateDisplay } from '../terminal-width.js';
-import { theme } from '../theme.js';
+import { readable, theme } from '../theme.js';
 import { resolveIconStyle } from '../ui-glyphs.js';
 import {
   type AnimationStyle,
@@ -69,7 +69,7 @@ function activityFrames(): readonly string[] {
 function activityColor(kind: ComposerStatus['kind'], frame: number, energy: number): string {
   switch (kind) {
     case 'working':
-      return HUE_WHEEL[frame % HUE_WHEEL.length] ?? theme.brand;
+      return readable(HUE_WHEEL[frame % HUE_WHEEL.length] ?? theme.brand);
     case 'aborting':
     case 'confirm':
       return mixHex(theme.surfaceRaised, theme.error, energy);

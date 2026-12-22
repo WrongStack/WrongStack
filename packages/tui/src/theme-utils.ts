@@ -165,6 +165,24 @@ export function contrastRatio(foreground: string, background: string): number {
   return Math.round(((lighter + 0.05) / (darker + 0.05)) * 10) / 10;
 }
 
+/** True for palettes meant for a terminal with a light background. */
+export function isLightTheme(palette: Pick<Theme, 'surface'>): boolean {
+  return (relativeLuminance(palette.surface) ?? 0) > 0.5;
+}
+
+/**
+ * Keep a fixed pastel readable on a light palette: darken it toward the text
+ * colour until it reaches 3:1 on `surface`. Dark palettes get it unchanged.
+ */
+export function readableOnTheme(color: string, palette: Theme): string {
+  if (!isLightTheme(palette)) return color;
+  for (let step = 0; step < 20; step++) {
+    const mixed = mixHexColors(palette.textPrimary, color, step / 20);
+    if (contrastRatio(mixed, palette.surface) >= 3) return mixed;
+  }
+  return palette.textPrimary;
+}
+
 export function detectSupportsBackground(
   env: NodeJS.ProcessEnv = process.env,
   isTTY: boolean = process.stdout.isTTY ?? false,

@@ -1,4 +1,4 @@
-import type { ThemePresetId } from '@wrongstack/contracts/types';
+import type { ThemeName } from '@wrongstack/contracts/types';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import { useCallback } from 'react';
 import type { AppProps } from './app-props.js';
@@ -65,7 +65,8 @@ export function useControllerThemeEvents({
    * and both report persistence failure the same way.
    */
   const applyThemePreset = useCallback(
-    (preset: ThemePresetId) => {
+    (preset: ThemeName) => {
+      // `random` is not a palette: the config watcher in `useThemeState` starts it.
       setActiveTheme(preset);
       const warnPersist = (err: unknown) =>
         dispatch({

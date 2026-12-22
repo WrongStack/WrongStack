@@ -1,5 +1,5 @@
 import type { InputReader, SlashCommand, ThemePresetId } from '@wrongstack/contracts/types';
-import { THEME_PRESET_IDS, THEME_PRESET_META } from '@wrongstack/contracts/types';
+import { THEME_PRESET_IDS, THEME_PRESET_META, THEME_RANDOM_ID } from '@wrongstack/contracts/types';
 import { color, writeOut } from '@wrongstack/core/utils';
 import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type { SlashCommandContext } from './command-context.js';
@@ -178,6 +178,7 @@ export function buildThemeCommand(
       'Usage:',
       '  /theme                  Interactive menu selection or view available theme presets',
       '  /theme <preset>         Switch directly to a theme preset',
+      '  /theme random           Change to another dark palette every 15 minutes',
       '',
       `Available presets (${THEME_PRESET_IDS.length}):`,
       ...presetHelpLines(),
@@ -222,7 +223,7 @@ export function buildThemeCommand(
       }
 
       const preset = args.trim().toLowerCase();
-      if (!validPresets.includes(preset as ThemePresetId)) {
+      if (preset !== THEME_RANDOM_ID && !validPresets.includes(preset as ThemePresetId)) {
         return {
           message: `Unknown theme preset "${preset}". Available options: ${validPresets.join(', ')}`,
         };
@@ -230,10 +231,21 @@ export function buildThemeCommand(
 
       if (opts.configStore) {
         try {
-          opts.configStore.update({ themePreset: preset as ThemePresetId });
+          opts.configStore.update({
+            themePreset: preset as ThemePresetId | typeof THEME_RANDOM_ID,
+          });
         } catch {
           /* best-effort persistence */
         }
+      }
+
+      if (preset === THEME_RANDOM_ID) {
+        return {
+          message: color.green(
+            'The TUI theme now changes every 15 minutes. /theme <preset> keeps one.',
+          ),
+          metadata: { themePreset: preset },
+        };
       }
 
       return {

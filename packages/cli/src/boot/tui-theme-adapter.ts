@@ -15,8 +15,8 @@
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type { Config, ConfigStore, ThemePresetId } from '@wrongstack/contracts/types';
-import { THEME_PRESET_IDS } from '@wrongstack/contracts/types';
+import type { Config, ConfigStore, ThemeName, ThemePresetId } from '@wrongstack/contracts/types';
+import { THEME_PRESET_IDS, THEME_RANDOM_ID } from '@wrongstack/contracts/types';
 import { updateJsonObjectFile, type WstackPaths } from '@wrongstack/core/utils';
 import { backupCurrent } from '../config-history.js';
 import { activeProfileConfigPath } from '../profile-config-path.js';
@@ -48,7 +48,7 @@ interface ThemeAdapter {
    * disk (so the next boot starts with this preset applied). Unknown ids
    * are rejected without writing.
    */
-  saveThemePreset: (preset: ThemePresetId) => Promise<void>;
+  saveThemePreset: (preset: ThemeName) => Promise<void>;
 }
 
 export function createThemeAdapter({ configStore, wpaths }: ThemeAdapterDeps): ThemeAdapter {
@@ -58,8 +58,8 @@ export function createThemeAdapter({ configStore, wpaths }: ThemeAdapterDeps): T
       const candidate = live.themePreset;
       return candidate && isThemePresetId(candidate) ? candidate : undefined;
     },
-    saveThemePreset: async (preset: ThemePresetId) => {
-      if (!isThemePresetId(preset)) {
+    saveThemePreset: async (preset: ThemeName) => {
+      if (preset !== THEME_RANDOM_ID && !isThemePresetId(preset)) {
         throw new Error(`Unknown theme preset: ${preset}`);
       }
       // Persist to disk first. A failed write must not leave the running UI

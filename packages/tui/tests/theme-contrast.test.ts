@@ -1,7 +1,21 @@
 import { THEME_PRESET_IDS } from '@wrongstack/contracts/types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { HUE_WHEEL, rainbowColor } from '../src/components/animation-style.js';
+import {
+  badgeForKind,
+  colorForFamily,
+  colorForOauthKind,
+  dimColorForFamily,
+} from '../src/components/provider-colors.js';
+import { setActiveTheme, setRandomTheme } from '../src/theme.js';
 import { themePresets } from '../src/theme-presets.js';
-import { contrastRatio, relativeLuminance } from '../src/theme-utils.js';
+import {
+  contrastRatio,
+  isLightTheme,
+  readableOnTheme,
+  relativeLuminance,
+} from '../src/theme-utils.js';
+import { getToolVisual } from '../src/tool-glyph.js';
 
 /**
  * Contrast floors for the shipped palette set.
@@ -73,14 +87,67 @@ describe('theme preset contrast', () => {
    * cannot quietly trade one for the other.
    */
   it.each(presets)('%s orders text tokens primary > secondary > muted', (_id, preset) => {
-    const p = relativeLuminance(preset.textPrimary);
-    const s = relativeLuminance(preset.textSecondary);
-    const m = relativeLuminance(preset.textMuted);
+    // On a light palette emphasis runs the other way: primary is the darkest.
+    const sign = isLightTheme(preset) ? -1 : 1;
+    const emphasis = (hex: string) => {
+      const value = relativeLuminance(hex);
+      return value === null ? null : value * sign;
+    };
+    const p = emphasis(preset.textPrimary);
+    const s = emphasis(preset.textSecondary);
+    const m = emphasis(preset.textMuted);
     expect(p, 'textPrimary luminance').not.toBeNull();
     expect(s, 'textSecondary luminance').not.toBeNull();
     expect(m, 'textMuted luminance').not.toBeNull();
     expect(p!).toBeGreaterThan(s!);
     expect(s!).toBeGreaterThan(m!);
+  });
+
+  it('uses pastels unchanged on dark palettes and darkens them on light ones', () => {
+    for (const [id, preset] of presets) {
+      for (const color of [...HUE_WHEEL, '#f9e2af', '#fab387']) {
+        const shown = readableOnTheme(color, preset);
+        if (isLightTheme(preset)) {
+          expect(contrastRatio(shown, preset.surface), `${id}/${color}`).toBeGreaterThanOrEqual(3);
+        } else {
+          expect(shown, id).toBe(color);
+        }
+      }
+    }
+  });
+
+  it('keeps provider, badge, tool and animation colours readable on a light palette', () => {
+    setActiveTheme('github-light');
+    try {
+      const shown = [
+        ...['anthropic', 'local', 'deepseek', 'unknown'].flatMap((family) => [
+          colorForFamily(family),
+          dimColorForFamily(family),
+        ]),
+        ...['chatgpt', 'claude', 'other'].map(colorForOauthKind),
+        badgeForKind('oauth')?.color ?? '',
+        ...['read', 'todo', 'edit', 'bash', 'unknown'].map((name) => getToolVisual(name).color),
+        ...Array.from({ length: 24 }, (_, i) => rainbowColor(i, i * 3)),
+      ];
+      for (const color of shown) {
+        expect(contrastRatio(color, '#ffffff'), color).toBeGreaterThanOrEqual(3);
+      }
+    } finally {
+      setActiveTheme('catppuccin');
+    }
+  });
+
+  it('never rotates to a light palette', () => {
+    const random = vi.spyOn(Math, 'random');
+    try {
+      for (let i = 0; i < 100; i++) {
+        random.mockReturnValue(i / 100);
+        expect(isLightTheme(themePresets[setRandomTheme()])).toBe(false);
+      }
+    } finally {
+      random.mockRestore();
+      setActiveTheme('catppuccin');
+    }
   });
 
   it('reports 1:1 for unparseable colours rather than a passing score', () => {

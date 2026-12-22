@@ -1,4 +1,4 @@
-import type { Config, ConfigStore } from '@wrongstack/contracts/types';
+import type { Config, ConfigStore, ThemeName } from '@wrongstack/contracts/types';
 import { render } from 'ink-testing-library';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,6 @@ import {
   getActiveThemeName,
   RANDOM_THEME_ROTATION_MS,
   setActiveTheme,
-  type ThemeName,
   themePresets,
 } from '../src/theme.js';
 
@@ -65,11 +64,37 @@ afterEach(() => {
 });
 
 describe('useThemeState', () => {
-  it('chooses a random preset at startup and rotates to a different one every 15 minutes without a saved theme', () => {
+  it.each([
+    ['no saved theme', createConfigStore().store],
+    ['no config store', undefined],
+  ])('keeps the default palette with %s', (_label, configStore) => {
+    vi.useFakeTimers();
+    setActiveTheme('nord');
+    const view = render(React.createElement(ThemeStateHarness, configStore ? { configStore } : {}));
+
+    expect(getActiveThemeName()).toBe('catppuccin');
+    vi.advanceTimersByTime(RANDOM_THEME_ROTATION_MS * 2);
+    expect(getActiveThemeName()).toBe('catppuccin');
+    view.unmount();
+  });
+
+  it('returns to the default palette and stops rotating when the setting is removed', () => {
+    vi.useFakeTimers();
+    const config = createConfigStore('random');
+    const view = render(React.createElement(ThemeStateHarness, { configStore: config.store }));
+    expect(getActiveThemeName()).not.toBe('catppuccin');
+
+    config.setThemePreset(undefined);
+    vi.advanceTimersByTime(RANDOM_THEME_ROTATION_MS * 2);
+    expect(getActiveThemeName()).toBe('catppuccin');
+    view.unmount();
+  });
+
+  it('rotates to a different preset every 15 minutes when random is chosen', () => {
     vi.useFakeTimers();
     vi.spyOn(Math, 'random').mockReturnValue(0);
     setActiveTheme('catppuccin');
-    const config = createConfigStore();
+    const config = createConfigStore('random');
     const view = render(React.createElement(ThemeStateHarness, { configStore: config.store }));
 
     const initial = getActiveThemeName();
@@ -84,7 +109,7 @@ describe('useThemeState', () => {
   it('keeps an explicitly configured theme and stops random rotation after a live selection', () => {
     vi.useFakeTimers();
     vi.spyOn(Math, 'random').mockReturnValue(0);
-    const config = createConfigStore();
+    const config = createConfigStore('random');
     const view = render(React.createElement(ThemeStateHarness, { configStore: config.store }));
 
     config.setThemePreset('tokyo-night');

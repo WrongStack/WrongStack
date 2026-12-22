@@ -1,3 +1,4 @@
+import { THEME_RANDOM_ID } from '@wrongstack/contracts/types';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import { useEffect } from 'react';
 import type { Settings } from '../app-state.js';
@@ -512,12 +513,18 @@ export function useSettingsSlashCommands(
       help:
         'Usage:\n' +
         '  /theme                Open the interactive theme picker\n' +
-        '  /theme <preset>       Apply a preset directly (e.g. catppuccin, tokyo-night)\n\n' +
-        'Available presets: catppuccin, tokyo-night, nord, cyberpunk, dracula',
+        '  /theme <preset>       Apply a preset directly (e.g. catppuccin, tokyo-night)\n' +
+        '  /theme random         Change to another dark palette every 15 minutes',
       async run(args: string) {
         const arg = (args ?? '').trim();
         if (arg) {
           const preset = arg.toLowerCase();
+          if (preset === THEME_RANDOM_ID && applyThemePreset) {
+            applyThemePreset(THEME_RANDOM_ID);
+            return {
+              message: 'The theme now changes every 15 minutes. /theme <preset> keeps one.',
+            };
+          }
           const presetIdx = THEME_OPTIONS.findIndex((o) => o.id === preset);
           if (presetIdx < 0) {
             const names = THEME_OPTIONS.map((o) => o.id).join(', ');

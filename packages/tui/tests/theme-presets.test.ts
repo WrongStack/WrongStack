@@ -36,6 +36,7 @@ import {
   theme,
   themePresets,
 } from '../src/theme.js';
+import { isLightTheme } from '../src/theme-utils.js';
 
 const HEX = /^#[0-9a-f]{6}$/;
 const startupTheme = { ...theme };
@@ -206,11 +207,13 @@ describe.each(THEME_PRESET_IDS)('preset %s', (id) => {
     }
   });
 
-  it('keeps diff washes dark enough for foreground text to stay readable', () => {
+  it('keeps diff washes on the same side as the surface', () => {
     // The wash sits UNDER syntax-highlighted code at full brightness. A light
-    // wash inverts the intended contrast and makes the row unreadable.
+    // wash on a dark palette (or the reverse) makes the row unreadable.
     for (const key of ['diffAddBg', 'diffDelBg'] as const) {
-      expect(luminance(preset[key]), `${id}.${key} luminance`).toBeLessThan(0.25);
+      const value = luminance(preset[key]);
+      if (isLightTheme(preset)) expect(value, `${id}.${key} luminance`).toBeGreaterThan(0.75);
+      else expect(value, `${id}.${key} luminance`).toBeLessThan(0.25);
     }
   });
 
@@ -300,14 +303,16 @@ describe.each(THEME_PRESET_IDS)('preset %s', (id) => {
     // Emphasis hierarchy. Two new ports shipped `textSecondary` BRIGHTER than
     // `textPrimary` while chasing a wash rule, which inverts what the reader
     // is told to prioritise.
+    // On a light palette the stronger token is the darker one.
+    const sign = isLightTheme(preset) ? -1 : 1;
     expect(
-      luminance(preset.textPrimary),
-      `${id} primary not brighter than secondary`,
-    ).toBeGreaterThan(luminance(preset.textSecondary));
+      sign * luminance(preset.textPrimary),
+      `${id} primary not stronger than secondary`,
+    ).toBeGreaterThan(sign * luminance(preset.textSecondary));
     expect(
-      luminance(preset.textSecondary),
-      `${id} secondary not brighter than muted`,
-    ).toBeGreaterThan(luminance(preset.textMuted));
+      sign * luminance(preset.textSecondary),
+      `${id} secondary not stronger than muted`,
+    ).toBeGreaterThan(sign * luminance(preset.textMuted));
     // A panel edge has to be findable, and a raised panel has to be raised.
     expect(contrast(preset.borderDefault, preset.surface), `${id} border`).toBeGreaterThanOrEqual(
       1.3,

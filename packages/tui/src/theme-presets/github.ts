@@ -1,7 +1,7 @@
 import type { Theme } from '../theme-types.js';
 import { baseTheme } from './base.js';
 
-/** 3 palettes: github-dark, github-dark-dimmed, github-dark-high-contrast. */
+/** 4 palettes: github-dark, github-dark-dimmed, github-dark-high-contrast, github-light. */
 export const githubPresets = {
   'github-dark': Object.freeze({
     ...baseTheme,
@@ -75,5 +75,30 @@ export const githubPresets = {
     diffAddBg: '#316e45',
     diffDelBg: '#834a44',
     monitor: { fleet: '#80ccff', agents: '#d4a7ff', worktree: '#57d07a', phase: '#80ccff' },
+  }),
+  // Needs a light terminal: `surface` is the assumed canvas, never painted.
+  'github-light': Object.freeze({
+    ...baseTheme,
+    textPrimary: '#1f2328',
+    textSecondary: '#4d5560',
+    textMuted: '#6e7781',
+    brandPrimary: '#bc4c00',
+    brandAccent: '#8250df',
+    surface: '#ffffff',
+    surfaceRaised: '#eaeef2',
+    accent: '#0969da',
+    user: '#9a6700',
+    assistant: '#0969da',
+    tool: '#1b7c83',
+    success: '#1a7f37',
+    warn: '#9a6700',
+    error: '#cf222e',
+    borderDefault: '#afb8c1',
+    borderSubtle: '#d0d7de',
+    borderActive: '#0969da',
+    brand: '#8250df',
+    diffAddBg: '#dafbe1',
+    diffDelBg: '#ffebe9',
+    monitor: { fleet: '#0969da', agents: '#8250df', worktree: '#1a7f37', phase: '#1b7c83' },
   }),
 } satisfies Record<string, Theme>;

@@ -11,6 +11,7 @@
 
 import { getToolIcon, TOOL_ICON_CONFIG, type ToolIconId } from '@wrongstack/tools/tool-icons';
 import { displayWidth } from './terminal-width.js';
+import { readable } from './theme.js';
 import { type IconStyle, isBrowserSafeGlyph, resolveIconStyle } from './ui-glyphs.js';
 
 /**
@@ -143,7 +144,7 @@ export const TOOL_GLYPHS: Record<ToolIconId, string> = toolGlyphSet(resolveIconS
 export interface ToolVisual {
   /** Single-width terminal glyph for the tool. */
   glyph: string;
-  /** Canonical hex color (same value the WebUI uses). */
+  /** Canonical hex color (same value the WebUI uses), darkened on a light theme. */
   color: string;
 }
 
@@ -153,5 +154,5 @@ export interface ToolVisual {
  */
 export function getToolVisual(name: string): ToolVisual {
   const id = getToolIcon(name);
-  return { glyph: TOOL_GLYPHS[id], color: TOOL_ICON_CONFIG[id].color };
+  return { glyph: TOOL_GLYPHS[id], color: readable(TOOL_ICON_CONFIG[id].color) };
 }
