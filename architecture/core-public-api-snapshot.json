@@ -1208,7 +1208,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime security subsystem",
       "sourceFiles": 41,
-      "sourceLines": 10530
+      "sourceLines": 10557
     },
     {
       "directory": "session-catalog",

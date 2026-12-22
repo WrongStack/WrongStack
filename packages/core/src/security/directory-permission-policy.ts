@@ -87,6 +87,17 @@ export class DirectoryPermissionPolicy implements PermissionPolicy {
     this.policy = clonePolicy(policy);
   }
 
+  /**
+   * Move both layers to another project. Every holder of this instance (tool
+   * executor, slash commands, YOLO switch) follows, since none re-resolves it.
+   */
+  retarget(policy: DirectoryPolicy, trustFile: string): void {
+    const inner = this.inner as PermissionPolicy & { retarget?: (trustFile: string) => void };
+    if (!inner.retarget) throw new Error('The permission policy cannot follow a project switch.');
+    inner.retarget(trustFile);
+    this.setPolicy(policy);
+  }
+
   /** Read-only access to the current directory policy for diagnostics. */
   getPolicy(): DirectoryPolicy {
     return clonePolicy(this.policy);

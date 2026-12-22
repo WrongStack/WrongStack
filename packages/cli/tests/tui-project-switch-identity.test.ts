@@ -2,6 +2,8 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel';
+import type { Config } from '@wrongstack/contracts/types';
+import { createProjectPermissionPolicy } from '@wrongstack/runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -37,7 +39,7 @@ vi.mock('@wrongstack/core/agent', async (original) => {
   };
 });
 
-import { switchProjectInPlace } from '../src/boot/tui-project-switch.js';
+import { runningProjectWork, switchProjectInPlace } from '../src/boot/tui-project-switch.js';
 
 function writer(id: string) {
   return {
@@ -117,11 +119,20 @@ describe('TUI project switch identity', () => {
     const tokenCounter = {
       total: vi.fn(() => ({ input: 1, output: 1, cacheRead: 0, cacheWrite: 0 })),
     };
+    const permissions = createProjectPermissionPolicy({
+      projectRoot: state.projectRoot,
+      trustFile: path.join(root, 'old-trust.json'),
+      config: {} as Config,
+    })();
     const switchContext = {
       state,
       context,
       events,
-      agent: { tools: { list: vi.fn(() => []) } },
+      agent: {
+        tools: { list: vi.fn(() => []) },
+        container: { resolve: () => permissions, has: () => false },
+      },
+      runningWork: vi.fn((): string | null => null),
       config: { provider: 'test-provider', systemPrompt: {} },
       tokenCounter,
       modeId: undefined,
@@ -132,6 +143,7 @@ describe('TUI project switch identity', () => {
     };
     return {
       switchContext,
+      permissions,
       state,
       context,
       oldWriter,
@@ -173,6 +185,82 @@ describe('TUI project switch identity', () => {
       sessionId: h.nextWriter.id,
     });
     expect(h.oldWriter.close).toHaveBeenCalledOnce();
+  });
+
+  it('puts the permission rules of the new project in force', async () => {
+    const rules = { schemaVersion: 1, rules: [{ directory: 'src/**', denyTools: ['write'] }] };
+    await fs.mkdir(path.join(targetRoot, '.wrongstack'));
+    await fs.writeFile(
+      path.join(targetRoot, '.wrongstack', 'directory-rules.json'),
+      JSON.stringify(rules),
+    );
+    const h = makeHarness();
+    expect(h.permissions.getPolicy().rules).toHaveLength(0);
+
+    await expect(
+      switchProjectInPlace(h.switchContext as never, targetRoot, 'Target Project'),
+    ).resolves.toBeNull();
+    expect(h.permissions.getPolicy().rules).toHaveLength(1);
+  });
+
+  it('stays in the old project when the new one has a broken rule file', async () => {
+    await fs.mkdir(path.join(targetRoot, '.wrongstack'));
+    await fs.writeFile(path.join(targetRoot, '.wrongstack', 'directory-rules.json'), '{');
+    const h = makeHarness();
+    await expect(
+      switchProjectInPlace(h.switchContext as never, targetRoot, 'Target Project'),
+    ).resolves.toContain('Invalid directory permission policy');
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(h.context.projectRoot).toBe(h.state.projectRoot);
+    expect(h.state.projectRoot).not.toBe(targetRoot);
+  });
+
+  it('refuses while the agent or background work of the project runs', async () => {
+    const h = makeHarness();
+    Object.assign(h.context, { activeRunSessionId: 'sess_old' });
+    await expect(
+      switchProjectInPlace(h.switchContext as never, targetRoot, 'Target Project'),
+    ).resolves.toContain('the agent is working');
+
+    Object.assign(h.context, { activeRunSessionId: undefined });
+    h.switchContext.runningWork.mockReturnValue('2 subagent(s)');
+    await expect(
+      switchProjectInPlace(h.switchContext as never, targetRoot, 'Target Project'),
+    ).resolves.toContain('2 subagent(s)');
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(h.context.session).toBe(h.oldWriter);
+  });
+
+  it('undoes the switch when a run starts while it is being prepared', async () => {
+    const h = makeHarness();
+    h.activateSessionIdentity.mockImplementationOnce(async () => {
+      Object.assign(h.context, { activeRunSessionId: 'sess_old' });
+      return undefined;
+    });
+    await expect(
+      switchProjectInPlace(h.switchContext as never, targetRoot, 'Target Project'),
+    ).resolves.toContain('started working');
+    expect(h.context.session).toBe(h.oldWriter);
+    expect(h.activateSessionIdentity).toHaveBeenLastCalledWith(h.oldWriter.id, expect.anything());
+    expect(mocks.delete).toHaveBeenCalledWith(h.nextWriter.id);
+  });
+
+  it('names the work that still runs', () => {
+    const engine = (currentState: string) => () => ({ currentState });
+    expect(
+      runningProjectWork({
+        director: { status: () => ({ subagents: [{ status: 'running' }, { status: 'idle' }] }) },
+        getEternalEngine: engine('running'),
+        getParallelEngine: engine('running'),
+      }),
+    ).toBe('1 subagent(s), the eternal engine, the parallel engine');
+    expect(
+      runningProjectWork({
+        director: { status: () => ({ subagents: [{ status: 'idle' }] }) },
+        getEternalEngine: engine('stopped'),
+        getParallelEngine: undefined,
+      }),
+    ).toBeNull();
   });
 
   it('keeps the old project active and deletes the fresh writer when claim fails', async () => {

@@ -37,6 +37,7 @@ import {
 import { handleProjectSwitchSpawn } from './boot/tui-project-spawn.js';
 import {
   type ProjectSwitchContext,
+  runningProjectWork,
   switchProjectInPlace as switchProjectInPlaceExtracted,
 } from './boot/tui-project-switch.js';
 import type { TuiRuntimeState } from './boot/tui-runtime-state.js';
@@ -310,6 +311,7 @@ export async function runExecutionTui(
     memoryStore,
     skillLoader,
     attachTodosCheckpoint,
+    runningWork: () => runningProjectWork({ director, getEternalEngine, getParallelEngine }),
   };
   const switchProjectInPlace = async (targetRoot: string, displayName: string) => {
     return switchProjectInPlaceExtracted(switchCtx, targetRoot, displayName);
@@ -321,9 +323,6 @@ export async function runExecutionTui(
   const pickerCtx: ProjectPickerContext = {
     state,
     renderer,
-    director,
-    getEternalEngine,
-    getParallelEngine,
     switchCtx,
     switchProjectInPlace,
   };

@@ -29,6 +29,7 @@ import {
   resolveWstackPaths,
   sessionScopedPath,
 } from '@wrongstack/core/utils';
+import { prepareProjectPermissionSwitch } from '@wrongstack/runtime';
 import type { TuiRuntimeState } from './tui-runtime-state.js';
 
 export interface ProjectSwitchContext {
@@ -50,6 +51,23 @@ export interface ProjectSwitchContext {
     events: EventBus,
     traceId: string | undefined,
   ) => () => void;
+  /** Background work of the current project that a switch would strand. */
+  runningWork?: (() => string | null) | undefined;
+}
+
+/** Subagents and autonomy engines that still run; null when there are none. */
+export function runningProjectWork(source: {
+  director: { status(): { subagents: ReadonlyArray<{ status: string }> } } | null | undefined;
+  getEternalEngine: (() => { currentState: string } | null) | undefined;
+  getParallelEngine: (() => { currentState: string } | null) | undefined;
+}): string | null {
+  const running =
+    source.director?.status().subagents.filter((agent) => agent.status === 'running').length ?? 0;
+  const parts: string[] = [];
+  if (running > 0) parts.push(`${running} subagent(s)`);
+  if (source.getEternalEngine?.()?.currentState === 'running') parts.push('the eternal engine');
+  if (source.getParallelEngine?.()?.currentState === 'running') parts.push('the parallel engine');
+  return parts.length > 0 ? parts.join(', ') : null;
 }
 
 /**
@@ -82,6 +100,15 @@ export async function switchProjectInPlace(
   const stat = await fs.stat(resolved).catch(() => null);
   if (!stat?.isDirectory()) return `Cannot switch: not a directory: ${resolved}`;
 
+  const agentBusy = 'Cannot switch: the agent is working. Stop it first.';
+  // The tools of a live run read root, session and permissions from this
+  // context, so moving it mid-run would let them act on the new project.
+  if (context.activeRunSessionId) return agentBusy;
+  if (path.resolve(state.projectRoot) !== resolved) {
+    const work = ctx.runningWork?.();
+    if (work) return `Cannot switch: still running for this project: ${work}. Stop it first.`;
+  }
+
   const oldWriter = context.session;
   const oldSessionStore = state.activeSessionStore;
   const oldUsage = tokenCounter.total();
@@ -90,6 +117,15 @@ export async function switchProjectInPlace(
     projectRoot: resolved,
     globalRoot: state.wpaths.globalRoot,
   });
+  let applyPermissions: () => void;
+  try {
+    applyPermissions = prepareProjectPermissionSwitch(
+      agent.container.resolve(TOKENS.PermissionPolicy),
+      { projectRoot: resolved, trustFile: nextWpaths.projectTrust },
+    );
+  } catch (err) {
+    return `Cannot switch: ${err instanceof Error ? err.message : String(err)}`;
+  }
   await fs.mkdir(nextWpaths.projectSessions, { recursive: true });
   const nextSessionStore = new DefaultSessionStore({
     dir: nextWpaths.projectSessions,
@@ -143,6 +179,7 @@ export async function switchProjectInPlace(
     });
     targetActivated = true;
     await state.activateSessionIdentity(nextWriter.id, target);
+    if (context.activeRunSessionId) throw new Error('the agent started working; try again.');
     await activateProjectStateGuard(resolved);
   } catch (err) {
     if (!targetActivated) await targetClaim?.cancel().catch(() => undefined);
@@ -164,6 +201,8 @@ export async function switchProjectInPlace(
 
   await Promise.resolve(state.detachActiveTodosCheckpoint?.()).catch(() => undefined);
   process.chdir(resolved);
+  applyPermissions();
+  delete context.meta['directoryRules'];
   state.projectRoot = resolved;
   state.wpaths = nextWpaths;
   state.activeSessionStore = nextSessionStore;

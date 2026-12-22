@@ -3,13 +3,11 @@
  *
  * Phase C step 3. getProjectPickerItems loads project items from the
  * global manifest; onProjectSelect re-roots the live TUI process to the
- * selected project via switchProjectInPlace, with warnings for active
- * background work.
+ * selected project via switchProjectInPlace, which refuses while work runs.
  *
  * Reads mutable state (projectRoot, wpaths) from TuiRuntimeState.
  */
 import * as path from 'node:path';
-import type { Director } from '@wrongstack/coordination';
 import { color } from '@wrongstack/core/utils';
 import type { TerminalRenderer } from '../renderer.js';
 import type { ProjectSwitchContext } from './tui-project-switch.js';
@@ -18,9 +16,6 @@ import type { TuiRuntimeState } from './tui-runtime-state.js';
 export interface ProjectPickerContext {
   state: TuiRuntimeState;
   renderer: TerminalRenderer;
-  director: Director | null | undefined;
-  getEternalEngine: (() => { currentState: string } | null) | undefined;
-  getParallelEngine: (() => { currentState: string } | null) | undefined;
   switchCtx: ProjectSwitchContext;
   switchProjectInPlace: (targetRoot: string, displayName: string) => Promise<string | null>;
 }
@@ -48,8 +43,7 @@ export async function onProjectSelect(
   slug: string,
   kind: 'project' | 'action',
 ): Promise<string | null> {
-  const { state, renderer, director, getEternalEngine, getParallelEngine, switchProjectInPlace } =
-    ctx;
+  const { state, renderer, switchProjectInPlace } = ctx;
 
   try {
     if (kind === 'action') {
@@ -70,27 +64,6 @@ export async function onProjectSelect(
 
     const targetRoot = path.resolve(project.root);
     if (path.resolve(state.projectRoot) === targetRoot) return null;
-
-    const fleetStatus = director?.status();
-    const fleetRunning = fleetStatus?.subagents.filter((a) => a.status === 'running').length ?? 0;
-    const eternalActive = getEternalEngine?.()?.currentState === 'running';
-    const parallelActive = getParallelEngine?.()?.currentState === 'running';
-    const hasActiveAgents = fleetRunning > 0 || eternalActive || parallelActive;
-
-    if (hasActiveAgents) {
-      const parts: string[] = [
-        color.yellow(
-          '⚠  Switching project in place; active background work is still tied to the previous project:',
-        ),
-      ];
-      if (fleetRunning > 0)
-        parts.push(color.dim(`  • ${fleetRunning} subagent(s) currently running`));
-      if (eternalActive) parts.push(color.dim('  • Eternal engine is active'));
-      if (parallelActive) parts.push(color.dim('  • Parallel engine is active'));
-      parts.push('');
-      parts.push(color.dim(`  New project: ${project.name}`));
-      renderer.write(`\n${parts.join('\n')}\n`);
-    }
 
     await updateManifest(state.wpaths.globalConfig, (current) => {
       const entry = current.projects.find((p) => p.slug === slug);

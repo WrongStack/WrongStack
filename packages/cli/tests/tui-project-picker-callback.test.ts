@@ -36,9 +36,6 @@ function context(overrides: Record<string, unknown> = {}) {
       wpaths: { globalConfig: 'D:/home/config.json' },
     },
     renderer: { write: vi.fn() },
-    director: null,
-    getEternalEngine: undefined,
-    getParallelEngine: undefined,
     switchCtx: {},
     switchProjectInPlace: vi.fn().mockResolvedValue(null),
     ...overrides,
@@ -83,7 +80,7 @@ describe('TUI project picker callbacks', () => {
     expect(mocks.saveManifest).not.toHaveBeenCalled();
   });
 
-  it('warns about active work, updates lastSeen, saves, and switches projects', async () => {
+  it('updates lastSeen, saves, and switches projects', async () => {
     const project: ProjectEntry = {
       slug: 'next',
       root: path.join(process.cwd(), 'next'),
@@ -93,22 +90,10 @@ describe('TUI project picker callbacks', () => {
     mocks.loadManifest
       .mockResolvedValueOnce({ projects: [project] })
       .mockResolvedValueOnce({ projects: [project] });
-    const ctx = context({
-      director: {
-        status: () => ({
-          subagents: [{ status: 'running' }, { status: 'idle' }],
-        }),
-      },
-      getEternalEngine: () => ({ currentState: 'running' }),
-      getParallelEngine: () => ({ currentState: 'running' }),
-    });
+    const ctx = context();
 
     await onProjectSelect(ctx as never, 'next', 'project');
 
-    expect(ctx.renderer.write).toHaveBeenCalledWith(
-      expect.stringContaining('active background work'),
-    );
-    expect(ctx.renderer.write.mock.calls.flat().join(' ')).toContain('1 subagent');
     expect(project.lastSeen).toMatch(/T/);
     expect(mocks.saveManifest).toHaveBeenCalledWith({ projects: [project] }, 'D:/home/config.json');
     expect(ctx.switchProjectInPlace).toHaveBeenCalledWith(path.join(process.cwd(), 'next'), 'Next');

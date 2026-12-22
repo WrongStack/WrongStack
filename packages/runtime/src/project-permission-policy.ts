@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { Config, DirectoryPolicy, Tool } from '@wrongstack/contracts/types';
+import type { Config, DirectoryPolicy, PermissionPolicy, Tool } from '@wrongstack/contracts/types';
 import {
   DefaultPermissionPolicy,
   DirectoryPermissionPolicy,
@@ -92,4 +92,20 @@ export function createProjectPermissionPolicy(opts: {
       policy: directoryPolicy,
     });
   };
+}
+
+/**
+ * Load another project's permission rules for a process that is about to move
+ * there. Throws on an invalid rule file while the old rules still apply; the
+ * returned function puts the new ones in force.
+ */
+export function prepareProjectPermissionSwitch(
+  policy: PermissionPolicy,
+  target: { projectRoot: string; trustFile: string },
+): () => void {
+  if (!(policy instanceof DirectoryPermissionPolicy)) {
+    throw new Error('The permission policy cannot follow a project switch.');
+  }
+  const directoryPolicy = loadDirectoryPolicy(target.projectRoot);
+  return () => policy.retarget(directoryPolicy, target.trustFile);
 }

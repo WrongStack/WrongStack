@@ -78,7 +78,7 @@ export abstract class PermissionPolicyState {
   protected policy: TrustPolicy = {};
   protected loaded = false;
   protected policyChanges: Promise<void> = Promise.resolve();
-  protected readonly trustFile: string;
+  protected trustFile: string;
   protected yolo: boolean;
   protected yoloPlus: boolean;
   protected sessionDenied = new Map<string, boolean>();
@@ -100,6 +100,22 @@ export abstract class PermissionPolicyState {
       opts.yoloConfirmKinds ?? (opts.yoloDestructive === true ? [] : undefined),
     );
     this.promptDelegate = opts.promptDelegate;
+  }
+
+  /**
+   * Follow the process into another project: the next evaluation reads that
+   * project's trust file, and one-off answers given in the old one are gone.
+   */
+  retarget(trustFile: string): void {
+    this.trustFile = trustFile;
+    this.loaded = false;
+    this.policy = {};
+    this.policyDiagnostics = [];
+    this.policyInvalid = false;
+    this.sessionDenied.clear();
+    this.sessionAllowed.clear();
+    this.refreshPolicyIndex();
+    this._evalCache.clear();
   }
 
   protected isLaunchAllowed(name: string): boolean {
