@@ -3,7 +3,10 @@ import { renderHook } from '@testing-library/react';
 import type { SlashCommand } from '@wrongstack/contracts/types';
 import { SlashCommandRegistry } from '@wrongstack/core/registry';
 import { describe, expect, it, vi } from 'vitest';
+import { reducer } from '../src/app-reducer.js';
+import type { State } from '../src/app-state.js';
 import { useSessionSlashCommands } from '../src/hooks/use-session-slash-commands.js';
+import { validateAction } from '../src/input-validation.js';
 
 /**
  * `/resume` must open the interactive picker, not print the host's text list.
@@ -104,6 +107,46 @@ describe('/resume routing against the real registry', () => {
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'resumePickerOpen' }));
   });
 
+  it('resumes a session by id, with or without its date folder (#491)', async () => {
+    const registry = new SlashCommandRegistry();
+    const host = makeHostSessionsCommand();
+    registry.register(host, 'core');
+    const { dispatch, listSessions } = renderTail(registry);
+    const row = (id: string, extra = {}) => ({
+      id,
+      title: `title ${id}`,
+      startedAt: '2026-12-10T00:00:00.000Z',
+      ...extra,
+    });
+    listSessions.mockResolvedValue([
+      row('2026-12-10/sess_01AAA'),
+      row('2026-12-10/sess_01BBB', { live: { pid: 42, clientType: 'tui' } }),
+      row('2026-12-11/sess_01BCC', { isCurrent: true }),
+    ]);
+    const run = async (args: string) => (await registry.get('resume')?.run(args))?.message;
+
+    for (const id of ['2026-12-10/sess_01AAA', 'sess_01AAA', 'sess_01A']) {
+      dispatch.mockClear();
+      expect(await run(id)).toBeUndefined();
+      expect(dispatch.mock.calls).toEqual([
+        [
+          {
+            type: 'resumeRequest',
+            sessionId: '2026-12-10/sess_01AAA',
+            label: 'title 2026-12-10/sess_01AAA',
+          },
+        ],
+      ]);
+    }
+    dispatch.mockClear();
+    expect(await run('sess_nope')).toContain('Session not found: sess_nope');
+    expect(await run('sess_01B')).toContain('Ambiguous session id');
+    expect(await run('sess_01BBB')).toContain('pid 42');
+    expect(await run('sess_01BCC')).toContain('That is this session');
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(host.calls).toEqual([]);
+  });
+
   it('delegates text subcommands back to the host command', async () => {
     const registry = new SlashCommandRegistry();
     const host = makeHostSessionsCommand();
@@ -129,5 +172,16 @@ describe('/resume routing against the real registry', () => {
 
     expect(registry.get('sessions')).toBe(host);
     expect(registry.get('resume')).toBe(host);
+  });
+});
+
+describe('resumeRequest action', () => {
+  it('passes validation, is held in state and cleared', () => {
+    const action = { type: 'resumeRequest', sessionId: 's1', label: 'one' } as const;
+    expect(validateAction(action).valid).toBe(true);
+    expect(validateAction({ type: 'resumeRequest', sessionId: '' } as never).valid).toBe(false);
+    const held = reducer({} as State, action);
+    expect(held.resumeRequest).toEqual({ sessionId: 's1', label: 'one' });
+    expect(reducer(held, { type: 'resumeRequestDone' }).resumeRequest).toBeNull();
   });
 });

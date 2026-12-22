@@ -4,9 +4,11 @@ import {
   setSessionSubagentPolicy,
   subagentPolicyMode,
 } from '@wrongstack/coordination';
+import { resolveSessionId, sessionIdResolutionError } from '@wrongstack/core/storage';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import { useEffect } from 'react';
 import { AUTONOMY_OPTIONS } from '../components/autonomy-picker.js';
+import { resumeBlockedReason } from '../resume-load.js';
 import { registerSlashCommandLifecycle } from '../slash-command-lifecycle.js';
 import type { TuiSlashCommandOptions } from './tui-slash-command-options.js';
 
@@ -29,6 +31,9 @@ export type SessionSlashPart = 'head' | 'mid' | 'tail';
  * 2 ms.
  */
 const RESUME_PICKER_SESSIONS = 500;
+
+/** `sess_…` or `2026-12-10/sess_…`: a session to resume, not a subcommand. */
+const SESSION_ID_ARG = /^(?:\d{4}-\d{2}-\d{2}[\\/]\S+|sess_\S+)$/i;
 
 /**
  * Session-domain slash commands (/solo, /mailbox, /autonomy, /resume),
@@ -168,7 +173,8 @@ export function useSessionSlashCommands(
       description: 'Resume a previous session — pick from your session history.',
       async run(args: string, ctx) {
         const rest = (args ?? '').trim();
-        if (rest.length > 0 && hostSessions !== undefined && hostSessions !== cmd) {
+        const byId = SESSION_ID_ARG.test(rest);
+        if (!byId && rest.length > 0 && hostSessions !== undefined && hostSessions !== cmd) {
           return hostSessions.run(rest, ctx);
         }
         if (!listSessions) {
@@ -178,6 +184,30 @@ export function useSessionSlashCommands(
           const sessions = await listSessions(RESUME_PICKER_SESSIONS);
           if (sessions.length === 0) {
             return { message: 'No saved sessions.' };
+          }
+          if (byId) {
+            const found = resolveSessionId(
+              rest,
+              sessions.map((s) => s.id),
+            );
+            if (found.status === 'missing') {
+              return {
+                message: `Session not found: ${rest}. /resume lists the sessions of this project.`,
+              };
+            }
+            if (found.status === 'ambiguous') {
+              return { message: sessionIdResolutionError(found).message };
+            }
+            const session = sessions.find((s) => s.id.replace(/\\/g, '/') === found.id);
+            if (!session) return { message: `Session not found: ${rest}` };
+            const blocked = resumeBlockedReason(session);
+            if (blocked !== undefined) return { message: blocked };
+            dispatch({
+              type: 'resumeRequest',
+              sessionId: session.id,
+              label: session.name?.trim() || session.title || session.id,
+            });
+            return { message: undefined };
           }
           dispatch({ type: 'resumePickerOpen', sessions });
         } catch (err) {

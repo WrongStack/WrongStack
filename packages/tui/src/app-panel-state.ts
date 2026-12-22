@@ -633,6 +633,8 @@ export type PanelState = {
    * (use-app-picker-keys) to branch the session there and switch to it.
    */
   forkRequest?: { promptIndex: number } | null | undefined;
+  /** `/resume <id>`, waiting for the same resume machinery. */
+  resumeRequest?: { sessionId: string; label: string } | null | undefined;
   /** Checkpoint timeline overlay — null when closed. */
   rewindOverlay: {
     checkpoints: Array<{

@@ -505,6 +505,20 @@ export function buildLoadCommand(opts: SlashCommandContext): SlashCommand {
         return { message: lines.join('\n') };
       }
 
+      // Never answer an argument nobody understood with the plain list.
+      if (first !== undefined && first !== 'list') {
+        const unknown = parts.join(' ');
+        return {
+          message: /^(?:\d{4}-\d{2}-\d{2}[\\/]|sess_)/i.test(unknown)
+            ? color.yellow(
+                `/sessions cannot resume a session here. Run \`wstack resume ${unknown}\`, or use /resume in the TUI.`,
+              )
+            : color.yellow(
+                `Unknown /sessions argument: ${unknown}. /help sessions shows its usage.`,
+              ),
+        };
+      }
+
       if (!opts.sessionStore) return { message: 'No session store configured.' };
       const list = await opts.sessionStore.list(10);
       if (list.length === 0) return { message: 'No saved sessions.' };

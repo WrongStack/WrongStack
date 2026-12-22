@@ -219,6 +219,8 @@ export type AppActionRuntime =
   | { type: 'rewindOverlayClose' }
   | { type: 'checkpointFork'; promptIndex: number }
   | { type: 'forkRequestDone' }
+  | { type: 'resumeRequest'; sessionId: string; label: string }
+  | { type: 'resumeRequestDone' }
   | { type: 'rewindOverlayMove'; delta: number }
   | { type: 'toggleSddBoardMonitor' }
   | { type: 'toggleWorktreeMonitor' }

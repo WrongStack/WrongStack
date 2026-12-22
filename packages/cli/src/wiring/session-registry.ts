@@ -124,6 +124,15 @@ export async function setupSessionRegistry(
       fleetNotifier?.notify();
     };
 
+    // `/new` swaps the session without a resume. Left alone, the claim stayed
+    // on the old session: it could not be resumed ("open in tui") while another
+    // process was free to open the new one.
+    events.on('session.started', (e) => {
+      const id = context.session.id;
+      if ((e.sessionId ?? e.id) !== id) return;
+      void activateSession(id).catch(() => undefined);
+    });
+
     // Graceful shutdown. `registry.markClosing()` is an awaited atomic disk
     // write; calling `process.exit(0)` immediately after `void cleanup()` cut
     // the write off and left the cross-process registry thinking the host was

@@ -45,7 +45,9 @@ wstack resume <session-id>
 
 **Note:** The command was renamed from `/resume` to `/sessions` to match its behavior (it lists sessions, it doesn't actually resume them). The old aliases `/resume` and `/load` still work for backward compatibility.
 
-**TUI note:** Inside the TUI, `/sessions` — together with its `/resume` and `/load` aliases — is overridden by the TUI's official ResumePicker plugin: instead of printing the text list, it opens the interactive session picker (fed by the same `DefaultSessionStore`, up to the 500 most-recent entries). The text subcommands below (`rename`, `delete`, `kill`, `archive`, `recover`, `status`) are REPL/headless-only while the TUI is mounted; the live-sessions view stays on the F10 panel. The override is ownership-safe — exiting the TUI restores the text command.
+**TUI note:** Inside the TUI, `/sessions`, `/resume` and `/load` open the interactive session picker (up to the 500 most recent sessions). With a session id they resume that session directly: `/resume 2026-12-10/sess_01JX…`, or only `sess_01JX…`; a unique beginning of the id is enough. Any other argument goes to the text subcommands below. Exiting the TUI restores the text command.
+
+Outside the TUI an id is not resumed in place; the command answers with the `wstack resume <id>` line to run.
 
 ### /sessions rename \<id\> [name...]
 

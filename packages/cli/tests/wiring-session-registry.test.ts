@@ -10,6 +10,7 @@
  *   - AgentStatusTracker/FleetNotifier construction args
  *   - Graceful shutdown handler is installed with correct cleanup wiring
  */
+import { EventBus } from '@wrongstack/contracts/kernel/events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // All mocks in one hoisted block. vi.mock factories run during hoisting
@@ -349,6 +350,24 @@ describe('setupSessionRegistry', () => {
     };
     await expect(shutdownArg.run()).resolves.toBeUndefined();
     expect(t.unregisterMock).toHaveBeenCalled();
+  });
+
+  it('moves the claim to the session /new started, and to no other', async () => {
+    const events = new EventBus();
+    const deps = makeDeps({ events });
+    await setupSessionRegistry(deps);
+    t.registerMock.mockClear();
+
+    events.emit('session.started', { id: 'sess_other', sessionId: 'sess_other' });
+    expect(t.registerMock).not.toHaveBeenCalled();
+
+    deps.context.session = { id: 'sess_new' };
+    events.emit('session.started', { id: 'sess_new', sessionId: 'sess_new' });
+    await vi.waitFor(() =>
+      expect(t.registerMock).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: 'sess_new', pid: process.pid }),
+      ),
+    );
   });
 
   it('updates project identity and notifier scope on an in-process project switch', async () => {

@@ -195,6 +195,8 @@ const workspacePanelActionTypes = [
   'rewindOverlayMove',
   'checkpointFork',
   'forkRequestDone',
+  'resumeRequest',
+  'resumeRequestDone',
   'sessionRewound',
   'eternalStage',
   'goalSummary',
@@ -421,6 +423,13 @@ export function reduceWorkspacePanels(state: State, action: WorkspacePanelAction
       return { ...state, rewindOverlay: null, forkRequest: { promptIndex: action.promptIndex } };
     case 'forkRequestDone':
       return { ...state, forkRequest: null };
+    case 'resumeRequest':
+      return {
+        ...state,
+        resumeRequest: { sessionId: action.sessionId, label: action.label },
+      };
+    case 'resumeRequestDone':
+      return { ...state, resumeRequest: null };
     case 'rewindOverlayClose':
       return { ...state, rewindOverlay: null };
     case 'rewindOverlayMove': {

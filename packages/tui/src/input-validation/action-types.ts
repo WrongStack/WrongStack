@@ -252,6 +252,8 @@ export const ALLOWED_ACTION_TYPES = defineActionTypes([
   'rewindOverlayOpen',
   'checkpointFork',
   'forkRequestDone',
+  'resumeRequest',
+  'resumeRequestDone',
   'sddBoardSnapshot',
   'sddBoardFocusNext',
   'sddBoardFocusPrev',

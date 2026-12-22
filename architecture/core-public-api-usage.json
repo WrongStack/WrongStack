@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 248,
+      "files": 249,
       "typeOnly": 73,
-      "runtimeOrMixed": 213
+      "runtimeOrMixed": 214
     },
     "@wrongstack/core/tasking": {
       "files": 50,
@@ -11868,6 +11868,12 @@
     {
       "specifier": "@wrongstack/core/storage",
       "file": "packages/tui/src/hooks/use-session-rewind.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/tui/src/hooks/use-session-slash-commands.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

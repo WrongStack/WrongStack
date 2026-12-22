@@ -1,5 +1,5 @@
-import { PANEL_IDS } from './ui-contracts.js';
 import { validateDisplayAction } from './input-validation-display.js';
+import { PANEL_IDS } from './ui-contracts.js';
 /**
  * Central input validation for the TUI.
  *
@@ -283,6 +283,13 @@ export function validateAction(action: {
       const promptIndex = Number(action.promptIndex);
       if (!Number.isInteger(promptIndex) || promptIndex < 0) {
         return { valid: false, error: `${type}.promptIndex: not a checkpoint index.` };
+      }
+      return { valid: true, value: payload };
+    }
+
+    case 'resumeRequest': {
+      if (typeof action.sessionId !== 'string' || !action.sessionId) {
+        return { valid: false, error: `${type}.sessionId: not a session id.` };
       }
       return { valid: true, value: payload };
     }

@@ -200,6 +200,25 @@ export function useAppPickerKeys({
     });
   }, [forkRequest]);
 
+  // `/resume <id>`: the command found the session; the work is the picker's.
+  const resumeRequest = state.resumeRequest;
+  useEffect(() => {
+    if (!resumeRequest) return;
+    dispatch({ type: 'resumeRequestDone' });
+    if (!onResumeSession) {
+      dispatch({
+        type: 'addEntry',
+        entry: { kind: 'warn', text: 'Session resume is not available in this host.' },
+      });
+      return;
+    }
+    if (resumeInFlightRef.current || projectSwitchInFlightRef.current) return;
+    resumeInFlightRef.current = true;
+    void runResume(resumeRequest.sessionId, resumeRequest.label).finally(() => {
+      resumeInFlightRef.current = false;
+    });
+  }, [resumeRequest]);
+
   return usePickerKeys({
     onSkillMentionPick: (name) => {
       const mention = state.skillPicker.mention;

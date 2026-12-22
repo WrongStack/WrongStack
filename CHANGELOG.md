@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ACP: when a conversation cannot be saved, the agent says so once in the chat and on stderr. It used to answer normally, and the last turn was missing after a restart.
 - YOLO turned off with `--no-yolo`, `"yolo": false` or the terminal's launch question now also holds in WebUI and Desktop tabs. They ignored it and ran tools without asking. `autonomy.yolo` and `yolo` now always agree, in the terminal too: if only one of them is off, YOLO is off, and a saved YOLO+ ends with it.
 - TUI in Agora: while a submitted prompt is being rewritten, the agent is reported as working, and as blocked when the rewrite failed and waits for your choice. It used to look idle.
+- TUI: `/resume <session-id>` resumes that session, with or without the date folder. It used to print the session list and say nothing about the id. An unknown `/sessions` argument is now named instead of answered with the list. (#491)
+- TUI: after `/new`, the session you left can be resumed again. It stayed marked as open in this TUI, and the new session was not marked as open at all.
 
 ## [1.8.20] — 2026-12-22
 

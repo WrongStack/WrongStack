@@ -2865,6 +2865,50 @@ describe('useAppPickerKeys — resume in-flight guards (/resume picker + F10 ses
     };
   }
 
+  it('resumes the session a `/resume <id>` asked for (#491)', async () => {
+    const onResumeSession = vi.fn(async () => undefined);
+    const { dispatch, unmount } = mountRealPickerKeys(
+      baseState({ status: 'idle', resumeRequest: { sessionId: 'sess_target', label: 'target' } }),
+      onResumeSession,
+    );
+    try {
+      await vi.waitFor(() => expect(onResumeSession).toHaveBeenCalledTimes(1));
+      expect(onResumeSession.mock.calls[0]?.at(0)).toBe('sess_target');
+      expect(dispatch).toHaveBeenCalledWith({ type: 'resumeRequestDone' });
+      expect(dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'resumeLoadStart', sessionId: 'sess_target' }),
+      );
+    } finally {
+      unmount();
+    }
+  });
+
+  it('refuses `/resume <id>` during a run', async () => {
+    const onResumeSession = vi.fn(async () => undefined);
+    const { dispatch, unmount } = mountRealPickerKeys(
+      baseState({
+        status: 'running',
+        resumeRequest: { sessionId: 'sess_target', label: 'target' },
+      }),
+      onResumeSession,
+    );
+    try {
+      await vi.waitFor(() =>
+        expect(dispatch).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: 'addEntry',
+            entry: expect.objectContaining({
+              text: expect.stringContaining('Stop the active run'),
+            }),
+          }),
+        ),
+      );
+      expect(onResumeSession).not.toHaveBeenCalled();
+    } finally {
+      unmount();
+    }
+  });
+
   it('double-Enter fires onResumeSession exactly once while the first resume is in flight', async () => {
     let resolveResume!: (value: unknown) => void;
     const onResumeSession = vi.fn(

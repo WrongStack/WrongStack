@@ -337,6 +337,18 @@ describe('buildExitCommand', () => {
   });
 });
 
+describe('/sessions with an argument it does not know (#491)', () => {
+  it('says so instead of printing the list', async () => {
+    const list = vi.fn(async () => []);
+    const cmd = buildLoadCommand({ sessionStore: { list } } as never);
+    const byId = await cmd.run('2026-12-10/sess_01AAA', fakeCtx());
+    expect(byId?.message).toContain('wstack resume 2026-12-10/sess_01AAA');
+    const other = await cmd.run('nonsense', fakeCtx());
+    expect(other?.message).toContain('Unknown /sessions argument: nonsense');
+    expect(list).not.toHaveBeenCalled();
+  });
+});
+
 // ── /sessions rename ───────────────────────────────────────────────────────
 
 describe('/sessions rename', () => {
