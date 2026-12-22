@@ -70,6 +70,9 @@ const PORT_TIMEOUT_MS = 8_000;
  *   - `--no-menu` flag is set
  *   - `--webui`, `--vibeui`, or `--hq` flag is set
  *     (the user already chose a surface)
+ *   - `--tui` or `--no-tui` is set (the terminal surface is chosen)
+ *   - the flags name work that runs in the terminal: `--resume`, `--continue`,
+ *     `--recover`, `--goal`, `--ask`
  *   - stdin is not a TTY (CI, pipes, redirects)
  *   - `--no-interactive` or `--skip` (existing "skip all prompts"
  *     contract from boot.ts)
@@ -86,6 +89,10 @@ export function shouldSkipMenu(
   if (flags['webui'] === true) return true;
   if (flags['vibeui'] === true) return true;
   if (flags['hq'] === true) return true;
+  for (const name of ['tui', 'no-tui', 'resume', 'continue', 'recover', 'goal', 'ask']) {
+    // `--resume` alone parses as `true`, `--resume <id>` as a string.
+    if (flags[name] !== undefined && flags[name] !== false) return true;
+  }
   if (flags['no-interactive'] === true) return true;
   if (flags['skip'] === true) return true;
   if (typeof flags['prompt'] === 'string') return true;

@@ -4,7 +4,7 @@ import {
   cachedAcpModeSelectors,
   clearAcpRuntimeInspectCache,
   inspectAcpRuntime,
-  warmInstalledAcpRuntimes,
+  warmLeaderAcpRuntime,
 } from '../src/acp-runtime-config.js';
 import * as bridge from '../src/acp-wrongstack-bridge.js';
 
@@ -105,19 +105,38 @@ describe('inspectAcpRuntime negative cache & backoff', () => {
     vi.restoreAllMocks();
   });
 
-  it('scans once per warmup, but rechecks installation for direct requests', async () => {
-    const inventory = vi.spyOn(bridge, 'installedAcpAgents').mockReturnValue(['first', 'second']);
+  it('starts no agent at launch unless an ACP agent leads', async () => {
+    vi.spyOn(bridge, 'installedAcpAgents').mockReturnValue(['first', 'second']);
     const start = vi.spyOn(ACPSession, 'start').mockRejectedValue(new Error('offline'));
     const live = { first: { command: 'first' }, second: { command: 'second' } };
-    const config = {} as Parameters<typeof inspectAcpRuntime>[0];
-    await warmInstalledAcpRuntimes(config, process.cwd(), live);
-    expect(start).toHaveBeenCalledTimes(2);
-    expect(inventory).toHaveBeenCalledTimes(1);
-    inventory.mockReturnValue([]);
-    await expect(inspectAcpRuntime(config, process.cwd(), 'first', {}, live)).rejects.toThrow(
-      'not enabled',
+    type Config = Parameters<typeof warmLeaderAcpRuntime>[0];
+
+    await warmLeaderAcpRuntime(
+      { provider: 'openai', model: 'first' } as Config,
+      process.cwd(),
+      live,
     );
-    expect(start).toHaveBeenCalledTimes(2);
+    expect(start).not.toHaveBeenCalled();
+
+    await warmLeaderAcpRuntime({ provider: 'acp', model: 'second' } as Config, process.cwd(), live);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledWith(expect.objectContaining({ role: 'second' }));
+  });
+
+  it('rechecks installation for direct requests', async () => {
+    const start = vi.spyOn(ACPSession, 'start').mockRejectedValue(new Error('offline'));
+    vi.spyOn(bridge, 'installedAcpAgents').mockReturnValue([]);
+    const live = { first: { command: 'first' } };
+    await expect(
+      inspectAcpRuntime(
+        {} as Parameters<typeof inspectAcpRuntime>[0],
+        process.cwd(),
+        'first',
+        {},
+        live,
+      ),
+    ).rejects.toThrow('not enabled');
+    expect(start).not.toHaveBeenCalled();
   });
 
   it('negative-caches failing ACP discovery and retries immediately on bypassCache', async () => {

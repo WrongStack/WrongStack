@@ -268,6 +268,30 @@ describe('createChimeraPlugin lifecycle + command', () => {
   });
 });
 
+describe('/review', () => {
+  it('starts a review by default and answers finding queries', async () => {
+    gitInit(tmp);
+    await fs.writeFile(path.join(tmp, 'a.ts'), 'export const a = 1;');
+    const { api, registered, emitCustom } = makeApi();
+    createChimeraPlugin().setup!(api);
+    const cmd = registered.find((c) => c.name === 'review')!;
+    const ctx = { cwd: tmp, provider: { id: 'p' }, model: 'm', messages: [], todos: [] } as never;
+
+    expect((await cmd.run!('help', ctx))?.message).toContain('/review findings');
+    expect((await cmd.run!('findings', ctx))?.message).not.toContain('review triggered');
+    expect(emitCustom).not.toHaveBeenCalled();
+
+    expect((await cmd.run!('', ctx))?.message).toContain('review triggered for 1 file(s)');
+    expect(emitCustom).toHaveBeenCalledWith(
+      'chimera.review_needed',
+      expect.objectContaining({
+        manualTrigger: true,
+        files: [expect.objectContaining({ path: 'a.ts' })],
+      }),
+    );
+  });
+});
+
 describe('session.ended review handler', () => {
   it('skips when the directory is not a git repo', async () => {
     const { api, events, emitCustom, log } = makeApi();

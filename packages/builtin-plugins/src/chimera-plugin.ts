@@ -16,6 +16,7 @@ import {
   recordCompletedReview,
   recordStartedReview,
 } from './review-claim-registry.js';
+import { runReviewCommand } from './review-command.js';
 import {
   buildReviewContext,
   extractSessionIntentSnippets,
@@ -23,7 +24,6 @@ import {
   prioritizeReviewCandidates,
   statusUnderPrefix,
 } from './review-context-builder.js';
-import { executeFindingCommand } from './review-finding-commands.js';
 import { createChimeraFollowupExtension } from './review-followup-briefing.js';
 import type {
   ResolvedChimeraConfig,
@@ -312,31 +312,23 @@ function buildChimeraCommand(getConfig: () => ResolvedChimeraConfig): SlashComma
   };
 }
 
-// ── /review finding-store command ─────────────────────────────
-function buildReviewCommand(_getConfig: () => ResolvedChimeraConfig): SlashCommand {
+// ── /review command ───────────────────────────────────────────
+function buildReviewCommand(deps: Parameters<typeof runReviewCommand>[2]): SlashCommand {
   return {
     name: 'review',
     category: 'Session',
-    description: 'Query the Chimera Finding Store.',
+    description: 'Review changed files with Chimera, or query its stored findings.',
     help: [
-      'Usage: /review findings [--severity <s>] [--status <s>] [--limit <n>]',
+      'Usage: /review [--limit <n>] [--files <substr>]   Review changed files now',
+      '       /review findings [--severity <s>] [--status <s>] [--limit <n>]',
       '       /review finding <id>',
       '       /review status',
+      '       /review help',
       '',
-      'The finding store persists structured findings from every Chimera review.',
-      'Use this to track what issues were found, their lifecycle, and outcomes.',
+      'Findings from every Chimera review are stored; the queries show what was',
+      'found and what became of it.',
     ].join('\n'),
-    async run(args) {
-      const cwd = process.cwd();
-      const slug = projectSlug(cwd);
-      const globalRoot = path.join(os.homedir(), '.wrongstack');
-      const projectDir = path.join(globalRoot, 'projects', slug);
-      const trimmed = (args ?? '').trim();
-      const parts = trimmed.split(/\s+/).filter(Boolean);
-      return {
-        message: await executeFindingCommand(parts, { projectDir, cwd }),
-      };
-    },
+    run: (args, ctx) => runReviewCommand(args, ctx, deps),
   };
 }
 
@@ -406,8 +398,8 @@ export function createChimeraPlugin(): Plugin {
       // ── /chimera command ──────────────────────────────────────────
       api.slashCommands.register(buildChimeraCommand(recompute));
 
-      // ── /review command (finding store) ───────────────────────────
-      api.slashCommands.register(buildReviewCommand(() => resolved));
+      // ── /review command ──────────────────────────────────────────
+      api.slashCommands.register(buildReviewCommand(api));
 
       const recentUserInputs: string[] = [];
       let latestMessages:

@@ -11,7 +11,7 @@ import {
   SessionTreeCoordinator,
 } from '@wrongstack/core/storage';
 import { sessionScopedPath } from '@wrongstack/core/utils';
-import { warmInstalledAcpRuntimes } from '@wrongstack/fleet';
+import { warmLeaderAcpRuntime } from '@wrongstack/fleet';
 import { createPromptCacheWarmer } from '@wrongstack/providers';
 import { createHostTreeFoldHooks } from '@wrongstack/runtime/commands';
 import type { createToolVisionAdapters } from '@wrongstack/runtime/vision';
@@ -226,7 +226,7 @@ export async function runExecutionTui(
   agent.disableInteractiveConfirmation();
   confirmAcpLeaderThroughEvents();
   if (!process.env['VITEST']) {
-    void warmInstalledAcpRuntimes(config, projectRoot).catch(() => undefined);
+    void warmLeaderAcpRuntime(config, projectRoot).catch(() => undefined);
   }
 
   const state: TuiRuntimeState = {

@@ -540,7 +540,17 @@ export const ScrollableHistory = memo(function ScrollableHistory({
   });
 
   return (
-    <Box flexDirection="row" width={viewportWidth}>
+    // `vp` is measured after layout, so it is one frame late when the region
+    // below grows (a panel opens). Shrink and clip here, on the side the reader
+    // is not looking at; otherwise the overflow shows through the panel's blanks.
+    <Box
+      flexDirection="row"
+      width={viewportWidth}
+      height={vp}
+      flexShrink={1}
+      overflowY="hidden"
+      alignItems={scrolled ? 'flex-start' : 'flex-end'}
+    >
       <Box
         flexDirection="column"
         ref={textViewportRef}

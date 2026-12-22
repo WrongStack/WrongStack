@@ -191,6 +191,30 @@ describe('shouldSkipMenu', () => {
     }
   });
 
+  it('skips when a flag already chose the terminal or the work', () => {
+    const originalIsTTY = process.stdin.isTTY;
+    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true });
+    try {
+      for (const flags of [
+        { tui: true },
+        { 'no-tui': true },
+        { resume: true },
+        { resume: 'session-id' },
+        { continue: true },
+        { recover: true },
+        { goal: 'ship it' },
+        { ask: 'what is this' },
+      ]) {
+        expect(shouldSkipMenu([], flags as never, []), JSON.stringify(flags)).toBe(true);
+      }
+    } finally {
+      Object.defineProperty(process.stdin, 'isTTY', {
+        value: originalIsTTY,
+        configurable: true,
+      });
+    }
+  });
+
   it('skips when stdin is not a TTY (no flags needed)', () => {
     const originalIsTTY = process.stdin.isTTY;
     Object.defineProperty(process.stdin, 'isTTY', {

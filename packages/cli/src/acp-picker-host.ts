@@ -17,7 +17,7 @@ export interface CreateAcpPickerHostInput {
 
 /**
  * CLI-side service backing the interactive TUI `AcpSettingsPicker`.
- * Reads instantaneously from live ACP sessions + background-warmed cache,
+ * Reads instantaneously from live ACP sessions + the runtime cache,
  * and applies model/effort/mode changes directly to the active conversation.
  */
 export function createAcpPickerHost(input: CreateAcpPickerHostInput): AcpPickerHost {

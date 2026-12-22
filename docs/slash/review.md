@@ -13,6 +13,8 @@ Alias: `/cr`.
 | `/review` | Review all changed files (added + modified, up to 30). |
 | `/review --limit <n>` | Raise/lower the file cap (1–200; also `-n`). |
 | `/review --files <substr>` | Only review changed files whose path contains `<substr>` (also `--file`). |
+| `/review findings` | List stored findings; also `finding <id>`, `reports`, `report <id>`, `status`. |
+| `/review help` | List every findings and reports query. |
 
 ## What counts as "changed"
 

@@ -347,6 +347,12 @@
     },
     {
       "specifier": "@wrongstack/core/agent",
+      "file": "packages/builtin-plugins/src/review-command.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
       "file": "packages/builtin-plugins/src/skills-plugin-authoring.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -696,12 +702,6 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/cli/src/slash-commands/project.ts",
-      "typeOnly": 1,
-      "runtimeOrMixed": 0
-    },
-    {
-      "specifier": "@wrongstack/core/agent",
-      "file": "packages/cli/src/slash-commands/review.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },
@@ -13079,6 +13079,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/builtin-plugins/src/review-command.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/builtin-plugins/src/review-finding-commands.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -14274,12 +14280,6 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/slash-commands/refiner.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
-      "file": "packages/cli/src/slash-commands/review.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

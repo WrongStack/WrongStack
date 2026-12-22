@@ -6,7 +6,6 @@ import {
   type AcpLiveCatalog,
   applyAcpRuntimeValues,
   canonicalAcpAgentId,
-  findAgentDescriptor,
   readCachedAcpRegistry,
   readOnlyPermissionPolicy,
   resolveAcpAgentCommand,
@@ -37,7 +36,6 @@ const resultCache = new Map<string, CachedRuntimeEntry>();
 const negativeCache = new Map<string, { message: string; expiresAt: number }>();
 let diskLoaded = false;
 let active = 0;
-const activeWarmups = new Set<string>();
 
 function diskCachePath(): string {
   return join(wstackGlobalRoot(), 'cache', 'acp-runtime-options.json');
@@ -373,63 +371,24 @@ function inspectInstalledRuntime(
 }
 
 /**
- * Quietly warm the runtime options cache (models, effort levels, modes, capabilities)
- * for all installed ACP agents in the background so switching to any ACP client
- * in WebUI or Desktop is instant — even before the user selects it.
+ * Quietly read the model, effort and mode options of the ACP agent that leads
+ * this session, so its settings are ready when the user opens them.
  *
- * Warms fast native binaries first, then installed adapter-backed CLIs (e.g.
- * `claude-code`, `codex-cli` whose underlying CLI probe already passed) with
- * bounded concurrency (2) so startup stays light while eliminating 15-25s cold
- * stalls on first selection.
+ * Every other agent is read when the user picks it. Reading them all at launch
+ * started each installed agent CLI, and `npx` adapters downloaded their
+ * packages, for people who never select an ACP agent.
  */
-export async function warmInstalledAcpRuntimes(
+export async function warmLeaderAcpRuntime(
   config: Config,
   projectRoot: string,
   live: AcpLiveCatalog = readCachedAcpRegistry()?.byId ?? {},
 ): Promise<void> {
-  if (config.disabledProviders?.includes('acp')) return;
-  if (activeWarmups.has(projectRoot)) return;
-  activeWarmups.add(projectRoot);
+  if (config.provider !== 'acp' || !config.model) return;
   try {
-    const ids = installedAcpAgents(config.acp, undefined, live);
-    const nativeIds: string[] = [];
-    const adapterIds: string[] = [];
-    for (const agentId of ids) {
-      const cmd = resolveAcpAgentCommand(agentId, config.acp?.agents, live);
-      if (!cmd) continue;
-      if (cmd.command === 'npx' || cmd.command === 'uvx') {
-        // Only warm `npx`/`uvx` adapters whose dedicated CLI binary was verified on PATH
-        // (e.g. `claude-code` → `claude`, `codex-cli` → `codex`) or explicitly configured
-        // by the user. Never download arbitrary live-registry `npx` packages on boot.
-        const descriptor = findAgentDescriptor(agentId);
-        const hasDedicatedProbe =
-          Boolean(descriptor?.probe.command) &&
-          descriptor?.probe.command !== 'npx' &&
-          descriptor?.probe.command !== 'uvx';
-        const explicitlyConfigured = Boolean(config.acp?.agents?.[agentId]);
-        if (hasDedicatedProbe || explicitlyConfigured) adapterIds.push(agentId);
-      } else {
-        nativeIds.push(agentId);
-      }
-    }
-    const ordered = [...nativeIds, ...adapterIds];
-    let cursor = 0;
-    const worker = async () => {
-      while (cursor < ordered.length) {
-        const agentId = ordered[cursor++];
-        if (!agentId) continue;
-        try {
-          await inspectInstalledRuntime(config, projectRoot, agentId, {}, live, {
-            skipUnavailable: true,
-            timeoutMs: 45_000,
-          });
-        } catch {
-          // Best-effort background warmup: ignore unavailable or unauthenticated agents.
-        }
-      }
-    };
-    await Promise.all([worker(), worker()]);
-  } finally {
-    activeWarmups.delete(projectRoot);
+    await inspectAcpRuntime(config, projectRoot, canonicalAcpAgentId(config.model), {}, live, {
+      skipUnavailable: true,
+    });
+  } catch {
+    // Best-effort: an unavailable or signed-out agent reports itself when used.
   }
 }

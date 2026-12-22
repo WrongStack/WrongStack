@@ -12,6 +12,8 @@ of these hold:
 - `process.stdin.isTTY` is `true`
 - No surface flag is set (`--webui`, `--vibeui`, `--hq`;
   the retired `--simpleui` counts as `--vibeui`)
+- No terminal flag is set (`--tui`, `--no-tui`, `--resume`, `--continue`,
+  `--recover`, `--goal`, `--ask`)
 - No positional subcommand is given (`auth`, `init`, `mcp`, `plugin`,
   `doctor`, …)
 - No `--no-menu`, `--no-interactive`, or `--skip` flag is set

@@ -14,10 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Agora: a connected `agora-mesh` server no longer blocks edit and shell tools until a card is claimed. The `agora_work` card workflow is now opt-in with `mesh.sharedWork: true` in your own config.
 - TUI: the agent swarm panel opens only while a subagent runs or a collab session is active. Its progress bar, which did not measure progress, is gone.
 - Opening the TUI, WebUI or Desktop no longer starts every installed ACP agent, or downloads `npx` adapters for them. An agent's models and modes are read when you select it, so the first selection takes longer. The agent that leads the session is still read at launch.
+- The launch menu no longer appears when a flag already says what to run: `--tui`, `--no-tui`, `--resume`, `--continue`, `--recover`, `--goal` or `--ask`.
 - TUI: on the SDD board, `c`, `z` and `x` ask for confirmation before they clean up, roll back or destroy.
 
 ### Fixed
 
+- `/review` starts a review again. With the Chimera plugin enabled it only printed the findings help, which is now `/review help`.
+- TUI: opening a panel no longer draws one broken frame with the chat showing through it.
 - Agora: unread direct mail starts a turn in an idle host run. The count Agora sends was read as "not direct".
 - Agora: the project leader is found in `team_status`, also on another machine.
 - Agora: a mesh connection that was given up on is tried again when a turn starts, and at growing intervals while idle.

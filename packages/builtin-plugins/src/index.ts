@@ -45,6 +45,7 @@ export {
   recordCompletedReview,
   recordStartedReview,
 } from './review-claim-registry.js';
+export { runReviewCommand } from './review-command.js';
 export {
   type AnnotatedDiffResult,
   annotateUnifiedDiffWithLineNumbers,
