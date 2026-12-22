@@ -232,7 +232,7 @@ All toggles close any other overlay before opening. Prefer slash commands or F-k
 | F10 | Sessions panel | `/resume` | F10 may activate terminal/app menus |
 | F11 | Coordinator monitor | `/coordinator` | F11 is commonly reserved for fullscreen |
 | F12, Ctrl+Y | Kanban board | `/kanban` | F12 may be reserved by host tools/devtools; `?` shows board keys |
-| Ctrl+B | SDD board overlay | — | Multi-agent SDD board (chord-only, no F-key alias). With an empty draft `c` cleans worktrees, `z` rolls back and `x` destroys; each asks first |
+| Ctrl+B | SDD board overlay | — | Multi-agent SDD board (chord-only, no F-key alias). With an empty draft `c` cleans worktrees, `z` rolls back and `x` destroys; each asks first, and typing on (`copy …`) goes to the composer instead |
 | Ctrl+S | Settings picker | `/settings` | Ctrl+S may trigger terminal flow-control or host Save |
 | Ctrl+P | PhaseMonitor | `/goal status` | Ctrl+P may be used for history/command-palette navigation |
 

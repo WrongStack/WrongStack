@@ -553,6 +553,12 @@ export type PanelState = {
     question: string;
     defaultYes: boolean;
     resolve: (decision: boolean | null) => void;
+    /**
+     * Set when a plain letter opened the question, so what follows may be the
+     * rest of a prompt. Any other text, or an answer right after opening, then
+     * closes the question and goes to `resume` instead of deciding it.
+     */
+    typing?: { openedAt: number; resume: (text: string) => void } | undefined;
   } | null;
   /**
    * Pending ESC-interrupt confirmation. Null when none is pending.

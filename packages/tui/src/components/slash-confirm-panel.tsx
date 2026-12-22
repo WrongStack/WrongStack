@@ -30,6 +30,20 @@ export function slashConfirmationDecision(
   return null;
 }
 
+/** An answer this soon after a letter opened the question is still typing. */
+const TYPING_MS = 600;
+
+/** True when the key continues a prompt rather than answering the question. */
+export function continuesTyping(
+  input: string,
+  key: SlashConfirmationKey,
+  openedAt: number,
+  now = Date.now(),
+): boolean {
+  if (input === '' || key.escape || key.return || key.ctrl || key.meta) return false;
+  return now - openedAt < TYPING_MS || slashConfirmationDecision(input, key, false) === null;
+}
+
 /** Visible modal used by slash commands that previously prompted via readline. */
 export function SlashConfirmPanel({
   question,

@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TUI in Agora: while a submitted prompt is being rewritten, the agent is reported as working, and as blocked when the rewrite failed and waits for your choice. It used to look idle.
 - TUI: `/resume <session-id>` resumes that session, with or without the date folder. It used to print the session list and say nothing about the id. An unknown `/sessions` argument is now named instead of answered with the list. (#491)
 - TUI: after `/new`, the session you left can be resumed again. It stayed marked as open in this TUI, and the new session was not marked as open at all.
+- TUI: with the SDD board open, typing a prompt that starts with `c`, `z` or `x` no longer answers its own confirmation. In `copy`, the `c` opened the question and the `y` accepted it.
 
 ## [1.8.20] — 2026-12-22
 

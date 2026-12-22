@@ -6,7 +6,7 @@ import { exitConfirmationDecision } from './components/exit-confirm-panel.js';
 import type { KeyEvent } from './components/input.js';
 import { DEFAULT_STATUSLINE_MODE } from './components/settings-picker.js';
 import { adjacentSettingsSectionField } from './components/settings-picker-sections.js';
-import { slashConfirmationDecision } from './components/slash-confirm-panel.js';
+import { continuesTyping, slashConfirmationDecision } from './components/slash-confirm-panel.js';
 import { escCloseAction } from './esc-close-panels.js';
 import { routeSettingsSearchKey } from './settings-search-keys.js';
 import type { MutableCell } from './shared-types.js';
@@ -213,6 +213,11 @@ export function routeModalOverlayKey(
   if (state.resumeLoad) return true;
   if (state.slashConfirm) {
     const info = state.slashConfirm;
+    if (info.typing && continuesTyping(input, key, info.typing.openedAt)) {
+      dispatch({ type: 'slashConfirmClose' });
+      info.typing.resume(input);
+      return true;
+    }
     const decision = slashConfirmationDecision(input, key, info.defaultYes);
     if (decision !== null) {
       dispatch({ type: 'slashConfirmClose' });

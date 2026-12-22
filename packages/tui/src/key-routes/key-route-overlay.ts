@@ -254,17 +254,31 @@ export function routeSddBoard(ctx: KeyRouteContext, input: string, key: KeyEvent
       // between stop and registry-clear); fall back to the host's disk-backed
       // applySddLifecycle so the keys keep working once the run has finished.
       // The composer stays live under the board, so any of these letters can
-      // be the start of a prompt: ask first, and let Enter mean no.
+      // be the start of a prompt: ask first, let Enter mean no, and hand the
+      // letters back when the user goes on typing ("copy" ends in a `y`).
       const op = input === 'c' ? 'cleanup_worktrees' : input === 'z' ? 'rollback' : 'destroy';
+      // Opening the prompt closes the board; bring it back once, either way.
+      let boardBack = false;
+      const reopenBoard = () => {
+        if (!boardBack) ctx.dispatch({ type: 'toggleSddBoardMonitor' });
+        boardBack = true;
+      };
       ctx.dispatch({
         type: 'slashConfirmOpen',
         info: {
           question: SDD_LIFECYCLE_QUESTIONS[op],
           defaultYes: false,
           resolve: (confirmed) => {
-            // Opening the prompt closed the board; bring it back either way.
-            ctx.dispatch({ type: 'toggleSddBoardMonitor' });
+            reopenBoard();
             if (confirmed) runSddLifecycle(ctx, op);
+          },
+          typing: {
+            openedAt: Date.now(),
+            resume: (text) => {
+              reopenBoard();
+              const draft = (ctx.draftRef.current.buffer || input) + text;
+              ctx.setDraft(draft, draft.length);
+            },
           },
         },
       });
