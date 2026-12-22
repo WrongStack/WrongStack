@@ -414,6 +414,7 @@ describe('/tuneup slash command', () => {
     const written = JSON.parse(readFileSync(globalConfig, 'utf8'));
     expect(written.autonomy.defaultMode).toBe('auto');
     expect(written.yolo).toBe(true);
+    expect(written.autonomy.yolo).toBe(true);
     // Live-applied through the runtime controllers.
     expect(onYolo).toHaveBeenCalledWith(true);
     expect(onAutonomy).toHaveBeenCalledWith('auto');

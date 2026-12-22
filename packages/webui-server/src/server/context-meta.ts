@@ -35,7 +35,7 @@ export function seedContextMeta(config: Config, context: { meta: Record<string, 
   meta['autonomy'] = rawMode === 'suggest' || rawMode === 'auto' ? rawMode : 'off';
   meta['autonomyDelayMs'] = (autonomyCfg['autoProceedDelayMs'] as number) ?? 15_000;
   meta['autoProceedMaxIterations'] = (autonomyCfg['autoProceedMaxIterations'] as number) ?? 0;
-  meta['yolo'] = (autonomyCfg['yolo'] as boolean) ?? config.yolo ?? true;
+  meta['yolo'] = config.yolo ?? (autonomyCfg['yolo'] as boolean | undefined) ?? true;
   meta['yoloPlus'] = autonomyCfg['yoloPlus'] === true;
   if (meta['yoloPlus'] === true) meta['yolo'] = true;
   // Published as the RESOLVED set, not the raw map: the browser must render

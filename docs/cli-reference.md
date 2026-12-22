@@ -20,7 +20,7 @@ session) see [`docs/slash/`](slash/). For every `wstack <subcommand>` see also
 | `--simpleui` | Retired. SimpleUI was replaced by VibeUI; `--simpleui` and `wstack simpleui` open VibeUI and print a notice. |
 | `--full-auto` | Retired with SimpleUI. Accepted but ignored with a warning; use `--yolo` instead. |
 | `--hq` | Launch the cross-machine HQ Command Center. |
-| `--no-menu` | Skip the launch menu on a TTY and go straight to the REPL. |
+| `--no-menu` | Skip the launch menu on a TTY and open the terminal surface you used last (the TUI the first time). |
 | `--yolo` | Auto-approve tool calls within the active permission policy (never overrides trust-denies). |
 | `--provider <id>` / `--model <id>` | Skip the startup picker and pin a provider/model. |
 | `-p, --print <query>` | Single-shot: run one query non-interactively and exit. |

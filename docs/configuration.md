@@ -82,7 +82,7 @@ boundary while preserving encrypted credential material.
   "plugins": [],
   "log": { /* ... */ },
   "features": { /* ... */ },
-  "yolo": false,
+  "yolo": true,
   "modelRuntime": { /* ... */ },
   "systemPrompt": { "variant": "default" },
   "themePreset": "catppuccin",
@@ -116,7 +116,7 @@ boundary while preserving encrypted credential material.
 | `model` | `string` | *(required)* | Active model id (e.g. `claude-opus-4-7`, `gpt-4.1`). |
 | `apiKey` | `string` | — | API key for the active provider. Auto-encrypted on first contact. |
 | `baseUrl` | `string` | — | Custom API base URL. Overrides the provider's default endpoint. |
-| `yolo` | `boolean` | `false` | Auto-approve non-denied tool calls. Interactive first launch currently selects and persists `true`. Override at startup with `--yolo` or `--no-yolo`. |
+| `yolo` | `boolean` | `true` | Run tool calls without asking, except damaging ones and those your rules forbid ([YOLO mode](./yolo-mode.md)). `autonomy.yolo` is an alias: `false` in either one turns YOLO off. Override at startup with `--yolo` or `--no-yolo`. |
 | `fallbackModels` | `string[]` | — | Ordered fallback chain tried when the primary model is overloaded (429/529/5xx) and its own retries are exhausted. Each entry is `model`, `provider/model`, or `provider model`. Cross-provider. After a fallback hop, the primary is retried only after its cooldown expires. Overridden by `--fallback-model a,b,c`. |
 | `fallbackBridge` | `string` | — | Optional fully-qualified `provider/model` emergency route tried before the ordinary chain. It remains active when `fallbackAuto` is off and shares health/calendar filtering with other fallbacks. Configure with `/fallback bridge set ...`. |
 | `fallbackProfiles` | `Record<string, string[]>` | — | Named fallback chains. `/setmodel` and WebUI Model Routing can point a role/phase/default entry at a profile. |

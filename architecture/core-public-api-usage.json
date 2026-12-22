@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 247,
+      "files": 248,
       "typeOnly": 73,
-      "runtimeOrMixed": 212
+      "runtimeOrMixed": 213
     },
     "@wrongstack/core/tasking": {
       "files": 50,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1092,
+      "files": 1093,
       "typeOnly": 80,
-      "runtimeOrMixed": 1049
+      "runtimeOrMixed": 1050
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -12257,6 +12257,12 @@
     },
     {
       "specifier": "@wrongstack/core/storage",
+      "file": "packages/webui-server/tests/yolo-off-seeding.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
       "file": "packages/webui/src/components/ArchitectureDecisionHistory.tsx",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -19302,6 +19308,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/webui-server/tests/worklist-session-context.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/tests/yolo-off-seeding.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

@@ -28,6 +28,7 @@ import type {
   MemoizedConfigSource,
 } from './config-loader/types.js';
 import { validateConfigBehavior, validateConfigIdentity } from './config-loader/validation.js';
+import { alignYoloAlias } from './config-loader/yolo-alias.js';
 import type { EventBus } from './event-bus-port.js';
 
 export type {
@@ -35,6 +36,7 @@ export type {
   ConfigDefaultRepairReport,
 } from './config-loader/default-repair.js';
 export { repairConfigDefaults } from './config-loader/default-repair.js';
+
 export { CONFIG_BEHAVIOR_DEFAULTS } from './config-loader/defaults.js';
 export {
   assertInProjectAllowListComplete,
@@ -229,6 +231,7 @@ export class DefaultConfigLoader implements ConfigLoader {
     if (opts.cliFlags) {
       cfg = deepMerge(cfg, opts.cliFlags);
     }
+    cfg = alignYoloAlias(cfg, opts.cliFlags?.yolo);
 
     // Normalize model.dev-style inline provider model objects only after all
     // config layers and CLI flags have merged. Downstream routing keeps its

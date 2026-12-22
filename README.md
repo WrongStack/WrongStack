@@ -329,8 +329,8 @@ wstack auth
 # Skip the picker and pin a provider/model
 wstack --provider anthropic --model claude-sonnet-5-5
 
-# TUI with an explicit YOLO override
-wstack --tui --yolo
+# Ask before every command and file write (YOLO is on by default)
+wstack --no-yolo
 
 # Single-shot query (non-interactive)
 wstack "explain packages/contracts/src/kernel"
@@ -342,6 +342,15 @@ wstack --resume
 First run walks you through authentication and model selection. No config? The
 interactive provider/model picker launches automatically. Switch providers any
 time at runtime with `/model`.
+
+**WrongStack acts without asking by default.** YOLO mode is on, so commands and
+file writes run without confirmation; only damaging calls and calls your own
+rules forbid stop to ask. Autonomy is `auto` as well: the agent goes on to its
+next step by itself, with no turn limit. To be asked first, start with
+`wstack --no-yolo` or type `/yolo off`; to keep it off, set `"yolo": false` in
+your profile config. `/autonomy off` stops the agent after each turn. For code
+you do not trust, use `wstack --restricted`. See
+[YOLO mode](docs/yolo-mode.md).
 
 Full flag and subcommand reference: [`docs/cli-reference.md`](docs/cli-reference.md).
 
@@ -358,7 +367,7 @@ Full flag and subcommand reference: [`docs/cli-reference.md`](docs/cli-reference
 | **HQ** | `wstack --hq` | Cross-machine command center for a whole team |
 
 Plain `wstack` on a TTY opens a launch menu; add `--no-menu` to go straight to the
-REPL. See [WebUI](docs/webui.md) for the browser surface details.
+terminal surface you used last (the TUI the first time). See [WebUI](docs/webui.md) for the browser surface details.
 
 **WrongStack Desktop** (Desktop v2) is a native Tauri app for multiple projects
 and persistent sessions. Each GitHub release carries one installer per platform

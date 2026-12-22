@@ -241,7 +241,7 @@ export async function promptStopAskingStartupQuestions(opts: {
  * back to the global config file so the next boot can offer a one-line
  * "Continue with these?" summary instead of re-asking every question.
  *
- * Reads the existing config, updates only the `yolo` and `launch` keys,
+ * Reads the existing config, updates only `yolo`, `autonomy.yolo` and `launch`,
  * and writes back atomically. Other fields (including encrypted secrets)
  * pass through round-trip unchanged. `extra.rememberStartupChoices`, when
  * given, is written to `launch.rememberStartupChoices` in the same write.
@@ -279,6 +279,10 @@ export async function persistLaunchChoices(
     }
 
     existing.yolo = choices.yolo;
+    // The alias too: the loader reads "off" in either place as off.
+    const autonomy =
+      existing.autonomy && typeof existing.autonomy === 'object' ? existing.autonomy : {};
+    existing.autonomy = { ...autonomy, yolo: choices.yolo };
     // Spread the existing block: `launch` also carries `menuChoice` and
     // `rememberStartupChoices`, which a whole-object replace would erase.
     const launch =

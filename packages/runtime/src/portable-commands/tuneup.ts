@@ -366,6 +366,8 @@ async function applyActionsToFile(
       setDeep(parsed, action.path, action.value);
       messages.push(action.label);
       if (action.path.length === 1 && action.path[0] === 'yolo' && action.value === true) {
+        // The alias too: the loader reads "off" in either place as off.
+        setDeep(parsed, ['autonomy', 'yolo'], true);
         liveYolo = true;
       }
       if (
