@@ -3,7 +3,6 @@ import type { DesktopLocation } from '../desktop/desktop-locate.js';
 import { DEFAULT_PORT as HQ_DEFAULT_PORT } from '../hq-server.js';
 import type { ReadlineInputReader } from '../input-reader.js';
 import type { TerminalRenderer } from '../renderer.js';
-import type { LastLaunch } from './launch-menu-last.js';
 import type { LaunchTailscale } from './launch-tailscale.js';
 
 /** Top-level surfaces the user can launch from the menu. */
@@ -66,6 +65,13 @@ export const MODE_OPTIONS: ReadonlyArray<{
   },
   { key: 6, mode: 'desktop', label: 'Desktop', hint: 'open or install the native app', icon: '▣' },
 ];
+
+/** What the launch menu offers first next time. */
+export interface LastLaunch {
+  mode: LaunchMenuMode;
+  /** Ports that differ from a surface's default. */
+  ports: Partial<Record<NetworkLaunchMode, number>>;
+}
 
 export interface RunLaunchMenuDeps {
   argv: string[];

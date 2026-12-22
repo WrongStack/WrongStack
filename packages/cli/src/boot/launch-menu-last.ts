@@ -1,15 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { atomicWrite, wstackGlobalRoot } from '@wrongstack/core/utils';
-import type { LaunchMenuMode, NetworkLaunchMode } from './launch-menu-types.js';
+import type { LastLaunch, NetworkLaunchMode } from './launch-menu-types.js';
 import { DEFAULT_PORTS, MODE_OPTIONS } from './launch-menu-types.js';
-
-/** What the launch menu offers first next time. */
-export interface LastLaunch {
-  mode: LaunchMenuMode;
-  /** Ports that differ from a surface's default. */
-  ports: Partial<Record<NetworkLaunchMode, number>>;
-}
 
 /**
  * Kept in the cache, not in the profile config: the menu runs before a profile

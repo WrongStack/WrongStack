@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T15:41:32.954Z",
+  "generatedAt": "2026-12-22T15:44:03.435Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,19 +14,17 @@
     "packages": 52,
     "sourceFiles": 7041,
     "testFiles": 7090,
-    "sourceLines": 1455456,
+    "sourceLines": 1455455,
     "workspaceEdges": 274,
-    "moduleEdges": 20885,
+    "moduleEdges": 20884,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 2,
+    "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1142
   },
-  "errors": [
-    "1 unexcepted module cycle(s)"
-  ],
+  "errors": [],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -1418,13 +1416,6 @@
       {
         "kind": "type-module-cycle",
         "members": [
-          "packages/cli/src/boot/launch-menu-last.ts",
-          "packages/cli/src/boot/launch-menu-types.ts"
-        ]
-      },
-      {
-        "kind": "type-module-cycle",
-        "members": [
           "packages/contracts/src/types/context.ts",
           "packages/contracts/src/types/conversation-state.ts",
           "packages/contracts/src/types/provider.ts",
@@ -1436,15 +1427,7 @@
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": [
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/cli/src/boot/launch-menu-last.ts",
-          "packages/cli/src/boot/launch-menu-types.ts"
-        ]
-      }
-    ]
+    "unexcepted": []
   },
   "testOwnership": {
     "runtimeAssignments": [
