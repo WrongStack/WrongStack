@@ -24,6 +24,7 @@ vi.mock('@wrongstack/providers', () => ({
     })),
   })),
   capabilitiesFor: vi.fn(async () => ({ maxContext: 128_000 })),
+  withStreamTimeouts: (_streaming: unknown, build: () => unknown) => build(),
   withCatalogCapabilities: vi.fn(async (_registry, _providerId, provider) => provider),
 }));
 

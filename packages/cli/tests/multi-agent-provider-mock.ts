@@ -13,6 +13,7 @@ vi.mock('@wrongstack/providers', () => ({
     })),
   })),
   capabilitiesFor: vi.fn(async () => ({ maxContext: 128_000 })),
+  withStreamTimeouts: (_streaming: unknown, build: () => unknown) => build(),
   // Subagents overlay their own model's catalog facts onto the freshly built
   // provider. Mirror the real helper: mutate `capabilities` in place with a
   // COPY so each provider keeps its own object, and let the maxContext
