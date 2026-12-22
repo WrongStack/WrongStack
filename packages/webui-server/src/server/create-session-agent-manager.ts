@@ -111,6 +111,9 @@ export function createSessionAgentManager({
         perIterationOutputCapBytes:
           config.tools?.perIterationOutputCapBytes ??
           DEFAULT_TOOLS_CONFIG.perIterationOutputCapBytes,
+        autoExtendLimit: config.tools?.autoExtendLimit ?? DEFAULT_TOOLS_CONFIG.autoExtendLimit,
+        maxAutoExtensions:
+          config.tools?.maxAutoExtensions ?? DEFAULT_TOOLS_CONFIG.maxAutoExtensions,
         loopDetection: config.tools?.loopDetection ?? DEFAULT_TOOLS_CONFIG.loopDetection,
         confirmAwaiter: undefined,
         toolExecutor,

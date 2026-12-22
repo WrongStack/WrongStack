@@ -358,6 +358,10 @@ export function applyModelRuntime(req: Request, opts: ModelRuntimeMiddlewareOpti
   if (resolved.reasoning !== undefined) {
     next.reasoning = resolved.reasoning;
   }
+  const summary = settings.reasoning?.summary;
+  if (summary && next.reasoning?.summary === undefined) {
+    next.reasoning = { ...next.reasoning, summary };
+  }
   if (resolved.cache !== undefined) {
     // Merge, not replace: a provider-agnostic cache `key` derived at
     // request-build time (agent-response.ts) must survive the config-driven

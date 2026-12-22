@@ -27,7 +27,7 @@ import type { WstackPaths } from '@wrongstack/core/utils';
 import { configureChildEnvGitIdentity } from '@wrongstack/core/utils';
 import { registerCanonicalHostTools } from '@wrongstack/runtime/tool-registration';
 import { getSageService } from '@wrongstack/sage';
-import { configureDangerBypass, configureExecPolicy } from '@wrongstack/tools';
+import { configureDangerBypass, configureExecPolicy, getProcessRegistry } from '@wrongstack/tools';
 import type { VectorMemoryStore } from '@wrongstack/vector-memory';
 import { createLoomAgentTools } from '@wrongstack/webui-server';
 import { configureGoalPolicy } from '../goal-host.js';
@@ -37,6 +37,9 @@ interface RegisterBuiltinToolsDeps {
   compactor: unknown;
   config: {
     features: { memory: boolean; tokenSavingMode?: TokenSavingTier | boolean | undefined };
+    circuitBreaker?:
+      | { enabled?: boolean | undefined; autoKillResetMs?: number | undefined }
+      | undefined;
     tools?:
       | {
           descriptionMode?: ToolDescriptionModeConfig | undefined;
@@ -132,6 +135,11 @@ export function registerBuiltinTools(deps: RegisterBuiltinToolsDeps): void {
   // any in-project repo config before this point.
   configureExecPolicy(deps.config.tools?.exec ?? {});
   configureDangerBypass(deps.config.tools?.exec?.danger ?? {});
+  // Off unless the user opted in; the registry itself starts with it disabled.
+  getProcessRegistry().setBreakerConfig({
+    enabled: deps.config.circuitBreaker?.enabled === true,
+    autoKillResetMs: deps.config.circuitBreaker?.autoKillResetMs ?? 60_000,
+  });
   // The exec-family sandbox reads its policy from this injection point at call
   // time; without it `tools.sandbox` (mode/tier/backend/writableRoots) was
   // documented but never enforced, and every host stayed at mode `off`.

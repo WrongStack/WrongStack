@@ -88,7 +88,7 @@ import {
 import { followCatalogCodexClientVersion } from '@wrongstack/providers/oauth';
 import { createDefaultContainer } from '@wrongstack/runtime';
 import { registerCanonicalHostTools } from '@wrongstack/runtime/tool-registration';
-import { configureDangerBypass, configureExecPolicy } from '@wrongstack/tools';
+import { configureDangerBypass, configureExecPolicy, getProcessRegistry } from '@wrongstack/tools';
 import {
   createMcpControlTool,
   createMcpUseTool,
@@ -382,6 +382,11 @@ export async function createPreContextServices(
   }
   configureExecPolicy(config.tools?.exec ?? {});
   configureDangerBypass(config.tools?.exec?.danger ?? {});
+  // Off unless the user opted in; the registry itself starts with it disabled.
+  getProcessRegistry().setBreakerConfig({
+    enabled: config.circuitBreaker?.enabled === true,
+    autoKillResetMs: config.circuitBreaker?.autoKillResetMs ?? 60_000,
+  });
   // The exec-family sandbox reads its policy from this injection point at call
   // time; without it `tools.sandbox` (mode/tier/backend/writableRoots) was
   // documented but never enforced, and every host stayed at mode `off`.

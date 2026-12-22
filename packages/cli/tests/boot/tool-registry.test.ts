@@ -116,6 +116,28 @@ describe('registerBuiltinTools', () => {
     expect(calls.some((c) => c.kind === 'default')).toBe(true);
   });
 
+  // Only the TUI applied it on start, so the REPL, `-p` and `--webui` ran unprotected.
+  it('applies the saved circuit breaker settings', async () => {
+    const { getProcessRegistry } = await import('@wrongstack/tools');
+    const apply = vi.spyOn(getProcessRegistry(), 'setBreakerConfig').mockReturnValue();
+    try {
+      registerBuiltinTools({
+        toolRegistry: makeFakeToolRegistry().registry as never,
+        compactor: {},
+        config: {
+          features: { memory: false },
+          circuitBreaker: { enabled: true, autoKillResetMs: 5_000 },
+        },
+        memoryStore: null,
+        events: makeEvents() as never,
+        wpaths: makeWpaths() as never,
+      });
+      expect(apply).toHaveBeenCalledWith({ enabled: true, autoKillResetMs: 5_000 });
+    } finally {
+      apply.mockRestore();
+    }
+  });
+
   it('hands the configured exec sandbox policy to the sandbox choke point', async () => {
     const { getResolvedSandboxConfig, resetSandboxPolicy } = await import(
       '@wrongstack/core/sandbox'

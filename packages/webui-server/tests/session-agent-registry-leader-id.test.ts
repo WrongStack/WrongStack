@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
  * leaders and results would pile up in the hub — the bug the ACP agent had.
  */
 
+const agentOptions: Array<Record<string, unknown>> = [];
 const contextOptions: Array<Record<string, unknown>> = [];
 const counterOptions: Array<Record<string, unknown>> = [];
 const counterAccountCalls: Array<{ usage: unknown; model: unknown; providerId: unknown }> = [];
@@ -30,6 +31,7 @@ vi.mock('@wrongstack/core/agent', () => {
   class Agent {
     ctx: unknown;
     constructor(opts: Record<string, unknown>) {
+      agentOptions.push(opts);
       this.ctx = opts['context'];
     }
   }
@@ -150,10 +152,11 @@ describe('WebUI per-tab agents are leaders', () => {
       providerRegistry: {} as never,
       events: {} as never,
       pipelines: {} as never,
-      config: {} as never,
+      config: { tools: { autoExtendLimit: true, maxAutoExtensions: 7 } } as never,
       toolExecutor: {} as never,
     });
     const managerTab = sessionAgents.get('sess_tab_3');
+    expect(agentOptions.at(-1)).toMatchObject({ autoExtendLimit: true, maxAutoExtensions: 7 });
     expect(managerTab.ctx.meta['mode']).toBe('code');
     expect(managerTab.ctx.meta['yolo']).toBeUndefined();
     expect(managerTab.ctx.meta['yoloPlus']).toBeUndefined();

@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => {
     configureChildEnvGitIdentity: vi.fn(),
     configureDangerBypass: vi.fn(),
     configureExecPolicy: vi.fn(),
+    setBreakerConfig: vi.fn(),
     createCustomModeStore: vi.fn(),
     createDefaultContainer: vi.fn(() => container),
     createStandaloneSessionIdentityLifecycle: vi.fn(),
@@ -170,6 +171,7 @@ vi.mock('@wrongstack/runtime/tool-registration', () => ({
 vi.mock('@wrongstack/tools', () => ({
   configureDangerBypass: mocks.configureDangerBypass,
   configureExecPolicy: mocks.configureExecPolicy,
+  getProcessRegistry: () => ({ setBreakerConfig: mocks.setBreakerConfig }),
 }));
 vi.mock('@wrongstack/tools/session-kanban', () => ({
   attachSessionKanbanMirror: mocks.attachSessionKanbanMirror,
@@ -317,6 +319,7 @@ describe('createPreContextServices', () => {
     expect(mocks.elicitViaUserInput).toHaveBeenCalledWith(request);
     expect(mocks.registerCanonicalHostTools).not.toHaveBeenCalled();
     expect(mocks.configureExecPolicy).toHaveBeenCalledWith(config.tools.exec);
+    expect(mocks.setBreakerConfig).toHaveBeenCalledTimes(1);
     expect(mocks.configureDangerBypass).toHaveBeenCalledWith(config.tools.exec.danger);
     // The configured sandbox policy reaches the exec choke point.
     expect(getResolvedSandboxConfig()).toMatchObject({ mode: 'enforced', tier: 'read-only' });

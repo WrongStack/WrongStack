@@ -40,21 +40,7 @@ export function setupPipelines(params: {
   // Installed first so all hosts (REPL/TUI/WebUI) share one behavior — UIs only
   // need to mutate Config.modelRuntime for the change to take effect.
   if (params.modelRuntime) {
-    const modelRuntimeOpts = params.modelRuntime;
-    pipelines.request.use(createModelRuntimeMiddleware(modelRuntimeOpts));
-    pipelines.request.use({
-      name: 'ModelReasoningSummary',
-      handler: async (req, next) => {
-        const summary = modelRuntimeOpts.getSettings()?.reasoning?.summary;
-        if (summary && req.reasoning?.summary === undefined) {
-          return next({
-            ...req,
-            reasoning: { ...(req.reasoning ?? {}), summary },
-          });
-        }
-        return next(req);
-      },
-    } satisfies ReturnType<typeof createModelRuntimeMiddleware>);
+    pipelines.request.use(createModelRuntimeMiddleware(params.modelRuntime));
   }
 
   installPipelineErrorBoundaries(pipelines, { events, logger });
@@ -317,9 +303,7 @@ export function createAgent(params: {
     perIterationOutputCapBytes: params.config.tools.perIterationOutputCapBytes,
     loopDetection: params.config.tools.loopDetection,
     // Previously unwired: the Agent fell back to `autoExtendLimit: false`, so
-    // `tools.autoExtendLimit` did nothing on the CLI/TUI host while the WebUI
-    // host honoured it — the same config produced two different budget
-    // behaviours depending on the surface.
+    // `tools.autoExtendLimit` did nothing. The WebUI host passes both as well.
     ...(params.config.tools.autoExtendLimit !== undefined
       ? { autoExtendLimit: params.config.tools.autoExtendLimit }
       : {}),
