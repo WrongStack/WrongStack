@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T03:06:15.519Z",
+  "generatedAt": "2026-12-22T09:06:43.554Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,19 +12,21 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7038,
+    "sourceFiles": 7039,
     "testFiles": 7086,
-    "sourceLines": 1455278,
+    "sourceLines": 1455093,
     "workspaceEdges": 274,
-    "moduleEdges": 20875,
+    "moduleEdges": 20878,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 1,
+    "typeModuleCycles": 2,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1142
   },
-  "errors": [],
+  "errors": [
+    "1 unexcepted module cycle(s)"
+  ],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -231,7 +233,7 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 695,
+      "sourceFiles": 696,
       "testFiles": 807,
       "workspaceDependencies": [
         "@wrongstack/acp",
@@ -1416,6 +1418,13 @@
       {
         "kind": "type-module-cycle",
         "members": [
+          "packages/cli/src/boot/launch-menu-last.ts",
+          "packages/cli/src/boot/launch-menu-types.ts"
+        ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
           "packages/contracts/src/types/context.ts",
           "packages/contracts/src/types/conversation-state.ts",
           "packages/contracts/src/types/provider.ts",
@@ -1427,7 +1436,15 @@
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": []
+    "unexcepted": [
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/cli/src/boot/launch-menu-last.ts",
+          "packages/cli/src/boot/launch-menu-types.ts"
+        ]
+      }
+    ]
   },
   "testOwnership": {
     "runtimeAssignments": [

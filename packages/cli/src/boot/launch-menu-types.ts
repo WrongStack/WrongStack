@@ -3,6 +3,7 @@ import type { DesktopLocation } from '../desktop/desktop-locate.js';
 import { DEFAULT_PORT as HQ_DEFAULT_PORT } from '../hq-server.js';
 import type { ReadlineInputReader } from '../input-reader.js';
 import type { TerminalRenderer } from '../renderer.js';
+import type { LastLaunch } from './launch-menu-last.js';
 import type { LaunchTailscale } from './launch-tailscale.js';
 
 /** Top-level surfaces the user can launch from the menu. */
@@ -66,20 +67,14 @@ export const MODE_OPTIONS: ReadonlyArray<{
   { key: 6, mode: 'desktop', label: 'Desktop', hint: 'open or install the native app', icon: '▣' },
 ];
 
-export const MENU_TIMEOUT_MS = 8_000;
-
 export interface RunLaunchMenuDeps {
   argv: string[];
   flags: Record<string, string | boolean>;
   positional: string[];
   renderer: TerminalRenderer;
   reader: ReadlineInputReader;
-  /**
-   * Last saved menu choice, if any. When provided the menu shows a
-   * one-line summary + "Continue? [Y/n/q]" gate before re-asking,
-   * matching the `runLaunchPrompts` pattern.
-   */
-  lastChoice?: LaunchMenuChoice | undefined;
+  /** The previous menu choice: preselected, with its port as the default. */
+  readLast?: (() => LastLaunch | undefined) | undefined;
   /**
    * Override the default ports (used by tests). Production callers
    * should leave this unset.

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The launch menu highlights the surface you used last and offers its last port, so Enter starts it again. It now waits for you: the 8-second countdown is gone.
+
 ## [1.8.20] — 2026-12-22
 
 ### Changed

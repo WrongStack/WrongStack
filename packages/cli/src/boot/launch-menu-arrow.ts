@@ -1,6 +1,6 @@
 import { color, isStdinTTY, setRawMode } from '@wrongstack/core/utils';
 import type { LaunchMenuMode, RunLaunchMenuDeps } from './launch-menu-types.js';
-import { MENU_TIMEOUT_MS, MODE_OPTIONS } from './launch-menu-types.js';
+import { MODE_OPTIONS } from './launch-menu-types.js';
 
 /**
  * True when we can take stdin into raw mode for the arrow-key selector.
@@ -22,10 +22,8 @@ interface ArrowPickResult {
  * Raw-mode arrow-key selector over {@link MODE_OPTIONS}.
  *
  * Keys: ↑/↓ (or k/j) move, Enter launches, digits jump-launch, q/Esc/Ctrl+C
- * cancel. A live countdown auto-launches the highlighted option after
- * {@link MENU_TIMEOUT_MS}; any keypress stops the countdown. On settle the
- * whole block collapses to a single confirmation line so scrollback stays
- * tidy.
+ * cancel. The menu waits: nothing launches until a key is pressed. On settle the
+ * whole block collapses to a single confirmation line so scrollback stays tidy.
  *
  * Returns `null` when raw mode is unavailable or fails to engage —
  * the caller then runs the numbered readline prompt instead.
@@ -33,6 +31,7 @@ interface ArrowPickResult {
 export async function promptModeArrow(
   deps: RunLaunchMenuDeps,
   options = MODE_OPTIONS,
+  initial = 0,
 ): Promise<ArrowPickResult | null> {
   if (!canUseArrowMenu()) return null;
   const { renderer } = deps;
@@ -40,12 +39,9 @@ export async function promptModeArrow(
   const out = (s: string): void => renderer.write(s);
 
   return await new Promise<ArrowPickResult | null>((resolve) => {
-    let index = 0;
+    let index = initial;
     let drawn = 0;
-    let remaining = Math.round(MENU_TIMEOUT_MS / 1000);
-    let countdown = true;
     let settled = false;
-    let interval: ReturnType<typeof setInterval> | undefined;
     const wasRaw = stdin.isRaw === true;
     const wasPaused = stdin.isPaused();
 
@@ -61,12 +57,7 @@ export async function promptModeArrow(
         );
       }
       lines.push('');
-      const auto = countdown
-        ? color.dim(` · auto-launches ${options[index]!.label} in ${remaining}s`)
-        : '';
-      lines.push(
-        `  ${color.dim(`↑↓ move · Enter launch · 1-${options.length} jump · q quit`)}${auto}`,
-      );
+      lines.push(`  ${color.dim(`↑↓ move · Enter launch · 1-${options.length} jump · q quit`)}`);
       return lines;
     };
 
@@ -79,10 +70,6 @@ export async function promptModeArrow(
     };
 
     const stopInput = (): void => {
-      if (interval) {
-        clearInterval(interval);
-        interval = undefined;
-      }
       stdin.off('data', onData);
       stdin.off('close', onClose);
       try {
@@ -96,7 +83,6 @@ export async function promptModeArrow(
     const settle = (result: ArrowPickResult, finalLine: string): void => {
       if (settled) return;
       settled = true;
-      stopCountdown();
       stopInput();
       // Collapse the menu block to a single line: jump to the block's
       // first row, wipe to end of screen, print the confirmation.
@@ -119,18 +105,8 @@ export async function promptModeArrow(
       settle({ cancelled: true, mode: 'tui' }, color.dim('  Goodbye!\n'));
     };
 
-    const stopCountdown = (): void => {
-      if (!countdown) return;
-      countdown = false;
-      if (interval) {
-        clearInterval(interval);
-        interval = undefined;
-      }
-    };
-
     const onData = (buf: Buffer): void => {
       const key = buf.toString('utf8');
-      stopCountdown();
       if (key === '\x03' || key === 'q' || key === 'Q' || key === '\x1b') {
         cancel();
         return;
@@ -157,8 +133,6 @@ export async function promptModeArrow(
           return;
         }
       }
-      // Unrecognized key — repaint to drop the countdown suffix.
-      paint();
     };
 
     const onClose = (): void => {
@@ -178,13 +152,5 @@ export async function promptModeArrow(
     paint();
     stdin.on('data', onData);
     stdin.once('close', onClose);
-    interval = setInterval(() => {
-      remaining -= 1;
-      if (remaining <= 0) {
-        pick();
-        return;
-      }
-      paint();
-    }, 1000);
   });
 }

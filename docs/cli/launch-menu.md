@@ -27,7 +27,6 @@ In every other case the menu is silently skipped and the historical
 ## Menu flow
 
 ```
-  ✱ WrongStack launch mode
   ? Choose how to run WrongStack:
     1) TUI     (interactive terminal; default)
     2) REPL    (line-by-line terminal prompt)
@@ -35,17 +34,20 @@ In every other case the menu is silently skipped and the historical
     4) VibeUI  (focused coding workspace; port 3476)
     5) HQ      (project-independent HQ dashboard; port 3499)
     6) Desktop (installed · open the app)
-  [1-6, q to quit] (auto 1 in 8s)
+  ↑↓ move · Enter launch · 1-6 jump · q quit
 ```
 
-- A numeric answer (`1`–`6`) picks the surface.
+- The surface you used last is highlighted; `Enter` launches it. The first time
+  that is the TUI.
+- The menu waits. Nothing launches on its own.
+- A number (`1`–`6`) picks a surface directly.
 
 SimpleUI was retired and replaced by VibeUI; `wstack simpleui` / `--simpleui` now open VibeUI.
 The menu no longer lists SimpleUI; VibeUI moved to option 4.
 
 - `q` (or `quit`) cancels — the CLI exits with code 0.
-- Any other input (or a timeout) falls back to the first option
-  (TUI).
+- Without raw-key support the menu is a numbered prompt: `Enter` launches the
+  last surface, and an unknown answer launches the TUI.
 - For modes 3/4/5 the menu then prompts for an optional port (Enter
   uses the surface's documented default) and host.
 - Option 6 opens the installed Desktop app. If Desktop is missing or its
@@ -79,31 +81,17 @@ requires the server's access token. To resolve the Tailscale address when
 launching directly, use `wstack --webui --host tailscale` or
 `wstack --vibeui --host tailscale`.
 
-## Summary gate
+## Remembered choice
 
-After a successful run, the chosen mode + port are persisted to
-the active `~/.wrongstack/profiles/<name>/config.json`:
+The menu saves your choice to `~/.wrongstack/cache/launch-menu.json`:
 
 ```json
-{
-  "launch": {
-    "menuChoice": { "mode": "webui", "port": 3456, "host": "127.0.0.1" }
-  }
-}
+{ "mode": "webui", "ports": { "webui": 8080 } }
 ```
 
-On the next invocation, the menu shows a one-line summary and a single
-`Continue with these? [Y/n/q]` confirmation instead of re-asking the
-same question — the same pattern used by `runLaunchPrompts` for the
-inner TUI/REPL picker.
-
-`y` (or a 5-second timeout) reuses the saved choice.
-`n` re-prompts the full menu.
-`q` exits gracefully with code 0.
-
-The persisted record only contains overrides — the port is dropped when
-it equals the surface default, so the source of truth stays in
-`SURFACE_DEFAULT_PORTS` and `DEFAULT_PORT`.
+Only ports that differ from the surface's default are saved. The host is never
+saved, so listening on every interface is chosen each time. A cancelled menu
+saves nothing. Deleting the file resets the menu.
 
 ## Reuse startup choices
 
@@ -111,7 +99,7 @@ The later startup gates — provider/model, system prompt (Lite / Standard /
 Pro / Scout) and TUI-REPL · YOLO · Autonomy — follow
 `launch.rememberStartupChoices` (TUI **Settings → Startup → Reuse startup
 choices**, or `/settings reuse-startup-choices on|off`). The surface menu
-above is not covered: it keeps no saved choice yet.
+above is not covered: it always asks, with your last choice highlighted.
 
 - **on** (default; unset = on): once a choice has been saved, boot reuses it
   without asking `Continue with these?`. First run still asks, a saved
@@ -155,8 +143,7 @@ in the help text.
 - `packages/cli/src/cli-context.ts` — wires the menu between the
   help/HQ short-circuits and `boot()`.
 - `packages/cli/src/arg-parser.ts` — adds `'no-menu'` to `BOOLEAN_FLAGS`.
-- `packages/contracts/src/types/config.ts` — adds `LaunchMenuChoice` and
-  `LaunchConfig.menuChoice`.
+- `packages/cli/src/boot/launch-menu-last.ts` — the remembered choice.
 - `packages/cli/tests/launch-menu.test.ts` — tests covering
   the skip predicate, argv transformation, persistence shape, and the
   prompt flow.

@@ -6,7 +6,7 @@
  *   2. runLaunchMenu   — readLine mock, summary gate, port/host prompts,
  *                        cancellation, and the default-port fallback.
  *   3. applyLaunchMenuToArgv — pure argv transformation.
- *   4. toPersistedMenuChoice / persistMenuChoice — persistence shape
+ *   4. readLastLaunch / saveLastLaunch — the remembered choice
  *      and port-range validation.
  *
  * The TTY predicate (`isStdinTTY()`) is satisfied by default because
@@ -27,8 +27,8 @@ import {
   applyLaunchMenuToArgv,
   runLaunchMenu as launchMenu,
   shouldSkipMenu,
-  toPersistedMenuChoice,
 } from '../src/boot/launch-menu.js';
+import { readLastLaunch, saveLastLaunch } from '../src/boot/launch-menu-last.js';
 import { detectLaunchTailscale } from '../src/boot/launch-tailscale.js';
 import type { ReadlineInputReader } from '../src/input-reader.js';
 import type { TerminalRenderer } from '../src/renderer.js';
@@ -332,62 +332,6 @@ describe('applyLaunchMenuToArgv', () => {
   });
 });
 
-// ── toPersistedMenuChoice ───────────────────────────────────────────────
-
-describe('toPersistedMenuChoice', () => {
-  it('returns undefined for cancelled results', () => {
-    expect(toPersistedMenuChoice({ mode: 'webui', cancelled: true })).toBeUndefined();
-  });
-
-  it('returns undefined for tui / repl / tui-repl results (owned by inner prompts)', () => {
-    expect(toPersistedMenuChoice({ mode: 'tui', cancelled: false })).toBeUndefined();
-    expect(toPersistedMenuChoice({ mode: 'repl', cancelled: false })).toBeUndefined();
-    expect(toPersistedMenuChoice({ mode: 'tui-repl', cancelled: false })).toBeUndefined();
-  });
-
-  it('persists a valid webui choice with port and host', () => {
-    expect(
-      toPersistedMenuChoice({
-        mode: 'webui',
-        port: 3500,
-        host: '127.0.0.1',
-        cancelled: false,
-      }),
-    ).toEqual({ mode: 'webui', port: 3500, host: '127.0.0.1' });
-  });
-
-  it('drops out-of-range port (>65535)', () => {
-    expect(
-      toPersistedMenuChoice({
-        mode: 'webui',
-        port: 70000,
-        cancelled: false,
-      }),
-    ).toEqual({ mode: 'webui' });
-  });
-
-  it('drops out-of-range port (0 or negative)', () => {
-    expect(
-      toPersistedMenuChoice({
-        mode: 'hq',
-        port: 0,
-        cancelled: false,
-      }),
-    ).toEqual({ mode: 'hq' });
-  });
-
-  it('drops empty host string', () => {
-    expect(
-      toPersistedMenuChoice({
-        mode: 'vibeui',
-        port: 3476,
-        host: '',
-        cancelled: false,
-      }),
-    ).toEqual({ mode: 'vibeui', port: 3476 });
-  });
-});
-
 // ── runLaunchMenu — TTY-gated branches ──────────────────────────────────
 
 describe('runLaunchMenu', () => {
@@ -521,7 +465,6 @@ describe('runLaunchMenu', () => {
       expect.stringContaining('Install and open'),
       expect.objectContaining({ defaultAnswer: 'n' }),
     );
-    expect(toPersistedMenuChoice(result!)).toBeUndefined();
   });
 
   it.each([
@@ -593,55 +536,38 @@ describe('runLaunchMenu', () => {
     expect((replReader.readLine as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(1);
   });
 
-  it('summary gate "Y" reuses lastChoice without re-asking the mode prompt', async () => {
-    const renderer = makeRenderer();
-    const reader = makeReader(['y']);
+  it('Enter launches the last choice and offers its port, without a countdown', async () => {
+    const reader = makeReader(['', '', '']);
     const result = await runLaunchMenu({
       argv: [],
       flags: {},
       positional: [],
-      renderer,
+      renderer: makeRenderer(),
       reader,
-      lastChoice: { mode: 'webui', port: 8080, host: '127.0.0.1' },
+      readLast: () => ({ mode: 'webui', ports: { webui: 8080 } }),
     });
-    expect(result).not.toBeNull();
-    expect(result!.mode).toBe('webui');
-    expect(result!.port).toBe(8080);
-    expect(result!.host).toBe('127.0.0.1');
-    // Only ONE readLine call — the summary gate. No mode / port / host prompts.
-    expect((reader.readLine as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(1);
+    expect(result).toEqual({
+      mode: 'webui',
+      port: 8080,
+      host: '127.0.0.1',
+      cancelled: false,
+    });
+    const modePrompt = (reader.readLine as ReturnType<typeof vi.fn>).mock.calls[0]!;
+    expect(modePrompt[0]).toContain('Enter = 3');
+    // No timeout options: the menu waits for the user.
+    expect(modePrompt[1]).toBeUndefined();
   });
 
-  it('summary gate "n" falls through to the numbered menu', async () => {
-    const renderer = makeRenderer();
-    // 'n' → re-prompt mode (4) → port (Enter) → host (Enter)
-    const reader = makeReader(['n', '4', '', '']);
+  it('Enter launches the TUI when nothing was remembered', async () => {
     const result = await runLaunchMenu({
       argv: [],
       flags: {},
       positional: [],
-      renderer,
-      reader,
-      lastChoice: { mode: 'webui', port: 8080 },
+      renderer: makeRenderer(),
+      reader: makeReader(['']),
+      readLast: () => undefined,
     });
-    expect(result).not.toBeNull();
-    expect(result!.mode).toBe('vibeui');
-    expect(result!.port).toBe(3476); // default VibeUI port, now menu entry 4
-  });
-
-  it('summary gate "q" cancels', async () => {
-    const renderer = makeRenderer();
-    const reader = makeReader(['q']);
-    const result = await runLaunchMenu({
-      argv: [],
-      flags: {},
-      positional: [],
-      renderer,
-      reader,
-      lastChoice: { mode: 'hq', port: 3499 },
-    });
-    expect(result).not.toBeNull();
-    expect(result!.cancelled).toBe(true);
+    expect(result).toEqual({ mode: 'tui', cancelled: false });
   });
 
   it('re-prompts on invalid port then accepts a valid one', async () => {
@@ -663,56 +589,42 @@ describe('runLaunchMenu', () => {
   });
 });
 
-// ── persistMenuChoice ───────────────────────────────────────────────────
+// ── Remembered choice ───────────────────────────────────────────────────
 
-describe('persistMenuChoice', () => {
-  let tmpDir: string;
+describe('remembered launch choice', () => {
+  let dir: string;
+  let file: string;
 
   beforeEach(async () => {
-    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-menu-'));
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-menu-'));
+    file = path.join(dir, 'cache', 'launch-menu.json');
   });
-
   afterEach(async () => {
-    await fs.rm(tmpDir, { recursive: true, force: true });
+    await fs.rm(dir, { recursive: true, force: true });
   });
 
-  it('writes a fresh config file when none exists', async () => {
-    const { persistMenuChoice } = await import('../src/boot/launch-menu.js');
-    const cfgPath = path.join(tmpDir, 'config.json');
-    await persistMenuChoice(cfgPath, {
-      mode: 'webui',
-      port: 3500,
-      host: '127.0.0.1',
-    });
-    const written = JSON.parse(await fs.readFile(cfgPath, 'utf8'));
-    expect(written.launch.menuChoice).toEqual({
-      mode: 'webui',
-      port: 3500,
-      host: '127.0.0.1',
-    });
+  it('keeps the mode and only ports that differ from the default', async () => {
+    await saveLastLaunch({ mode: 'webui', port: 8080 }, file);
+    await saveLastLaunch({ mode: 'desktop' }, file);
+    expect(readLastLaunch(file)).toEqual({ mode: 'desktop', ports: { webui: 8080 } });
+    await saveLastLaunch({ mode: 'webui', port: 3456 }, file);
+    expect(readLastLaunch(file)).toEqual({ mode: 'webui', ports: {} });
   });
 
-  it('preserves existing launch keys when merging menuChoice', async () => {
-    const { persistMenuChoice } = await import('../src/boot/launch-menu.js');
-    const cfgPath = path.join(tmpDir, 'config.json');
-    await fs.writeFile(
-      cfgPath,
-      JSON.stringify({ launch: { mode: 'tui', autonomy: 'auto' }, yolo: true }),
-    );
-    await persistMenuChoice(cfgPath, { mode: 'hq', port: 3499 });
-    const written = JSON.parse(await fs.readFile(cfgPath, 'utf8'));
-    expect(written.launch.mode).toBe('tui');
-    expect(written.launch.autonomy).toBe('auto');
-    expect(written.launch.menuChoice).toEqual({ mode: 'hq', port: 3499 });
-    expect(written.yolo).toBe(true);
+  it('never remembers the host', async () => {
+    const choice = { mode: 'webui', port: 8080, host: '0.0.0.0' };
+    await saveLastLaunch(choice, file);
+    expect(await fs.readFile(file, 'utf8')).not.toContain('0.0.0.0');
   });
 
-  it('refuses to overwrite a corrupt config file', async () => {
-    const { persistMenuChoice } = await import('../src/boot/launch-menu.js');
-    const cfgPath = path.join(tmpDir, 'config.json');
-    await fs.writeFile(cfgPath, '{not valid json');
-    await expect(persistMenuChoice(cfgPath, { mode: 'webui', port: 3456 })).rejects.toThrow(
-      /corrupt config/,
-    );
+  it('ignores a missing, broken or invalid file', async () => {
+    expect(readLastLaunch(file)).toBeUndefined();
+    await fs.mkdir(path.dirname(file));
+    for (const text of ['{', 'null', '{"mode":"nope"}']) {
+      await fs.writeFile(file, text);
+      expect(readLastLaunch(file), text).toBeUndefined();
+    }
+    await fs.writeFile(file, '{"mode":"hq","ports":{"hq":99999,"webui":"1"}}');
+    expect(readLastLaunch(file)).toEqual({ mode: 'hq', ports: {} });
   });
 });

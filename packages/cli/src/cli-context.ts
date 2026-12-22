@@ -20,12 +20,8 @@ import type { ConfigStore } from '@wrongstack/contracts/types';
 import { parseArgs } from './arg-parser.js';
 import { applyAsciiMode } from './boot/ascii-mode.js';
 import { wireContainer } from './boot/container-wiring.js';
-import {
-  applyLaunchMenuToArgv,
-  persistMenuChoice,
-  runLaunchMenu,
-  toPersistedMenuChoice,
-} from './boot/launch-menu.js';
+import { applyLaunchMenuToArgv, runLaunchMenu } from './boot/launch-menu.js';
+import { readLastLaunch, saveLastLaunch } from './boot/launch-menu-last.js';
 import { handleHelpVersionShortCircuit } from './boot/short-circuit-flags.js';
 import { handleHqShortCircuit } from './boot/short-circuit-hq.js';
 import { resolveLaunchAllowedTools } from './boot/tool-restriction-flags.js';
@@ -33,7 +29,6 @@ import type { BootContext } from './boot.js';
 import { boot } from './boot.js';
 import { ReadlineInputReader } from './input-reader.js';
 import { applyNodeEnvDefault, applySessionShellDefault, runPreflight } from './preflight.js';
-import { activeProfileConfigPath } from './profile-config-path.js';
 import { TerminalRenderer } from './renderer.js';
 import { installProviderPersisters } from './wiring/provider-persisters.js';
 
@@ -98,14 +93,7 @@ export async function initializeCli(
       positional: _positionalForMenu,
       renderer: new TerminalRenderer(),
       reader: launchMenuReader,
-      // Last-saved menu choice wiring is intentionally minimal here:
-      // we only honor it when the user has *also* chosen no other
-      // surface flag. The persisted record is updated lazily inside
-      // boot() via a follow-up patch in the wiring layer, but the
-      // menu itself stays stateless so unit tests don't need to mock
-      // a ConfigStore. Users who want the saved-port shortcut without
-      // the menu can pass `--no-menu --webui --port=<saved>`.
-      lastChoice: undefined,
+      readLast: readLastLaunch,
     });
   } finally {
     // The launch menu owns a short-lived readline instance. Fully release it
@@ -119,6 +107,8 @@ export async function initializeCli(
       // User typed `q` — exit gracefully, no error.
       return 0;
     }
+    // Saved before dispatch: HQ and Desktop return from here.
+    await saveLastLaunch(menuResult).catch(() => undefined);
     if (menuResult.mode === 'desktop') {
       options.onNonTuiLaunch?.();
       const { runDesktopMenuAction } = await import('./subcommands/handlers/desktop.js');
@@ -158,26 +148,6 @@ export async function initializeCli(
   // Full boot.
   const ctx = await boot(effectiveArgv);
   if (typeof ctx === 'number') return ctx;
-
-  // Persist the user's last menu choice so the next boot can show
-  // a one-line "Continue with these?" summary gate. Best-effort —
-  // we swallow errors so a corrupt config file can't break the
-  // actual launch. Only surfaces that continue into boot() persist
-  // here (webui/vibeui). tui-repl is owned by the inner
-  // pre-launch prompts; hq returns from its short-circuit
-  // before this point.
-  if (menuResult !== null) {
-    const persisted = toPersistedMenuChoice(menuResult);
-    if (persisted) {
-      try {
-        await persistMenuChoice(activeProfileConfigPath(ctx.wpaths, ctx.config), persisted);
-      } catch (err) {
-        ctx.logger.debug(
-          `launch-menu: failed to persist menu choice (${err instanceof Error ? err.message : String(err)})`,
-        );
-      }
-    }
-  }
 
   const { config, vault, wpaths, cwd, modelsRegistry, renderer, reader, logger } = ctx;
 

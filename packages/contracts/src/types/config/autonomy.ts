@@ -303,28 +303,13 @@ export interface LaunchConfig {
    */
   rememberStartupChoices?: boolean | undefined;
   /**
-   * Last mode chosen from the interactive launch menu
-   * (`packages/cli/src/boot/launch-menu.ts`).
-   *
-   * Stored so the menu can offer a one-line "Continue with last
-   * settings? [Y/n/q]" summary on the next boot instead of re-asking
-   * the same 1-of-5 question. Distinct from `mode` (tui/repl) — that
-   * field is set by the inner pre-launch prompts that run AFTER the
-   * user has chosen "TUI/REPL" here.
-   *
-   * Default port per mode is owned by the launcher (HQ=3499, WebUI=3456,
-   * VibeUI=3476). Storing an explicit override here makes
-   * `wstack --no-menu` keep the user's last port too.
+   * @deprecated No longer read or written. The launch menu keeps its last
+   * choice in `cache/launch-menu.json`, because it runs before a profile loads.
    */
   menuChoice?: LaunchMenuChoice | undefined;
 }
 
-/**
- * Persisted record of the user's last interactive launch-menu choice.
- * Distinct from {@link LaunchConfig} above because it survives a
- * `wstack --webui` → `wstack` round-trip without overwriting the
- * inner pre-launch `mode` (tui/repl) preference.
- */
+/** A terminal, web or HQ surface picked in the interactive launch menu. */
 export interface LaunchMenuChoice {
   /** Which top-level surface the user picked from the menu. */
   mode: 'tui' | 'repl' | 'tui-repl' | 'webui' | 'vibeui' | 'hq';

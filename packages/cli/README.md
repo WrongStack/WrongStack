@@ -37,28 +37,26 @@ SimpleUI was retired and replaced by VibeUI; `wstack simpleui` / `--simpleui` no
 `--full-auto` is retired and ignored with a warning; use `--yolo`.
 
 When `wstack` is invoked on an interactive TTY with no surface flag, the CLI
-prints a four-option launch menu and waits for a numeric choice:
+opens a launch menu and waits for your choice:
 
 ```
-  ✱ WrongStack launch mode
   ? Choose how to run WrongStack:
-    1) TUI / REPL  (interactive terminal; TUI is the default)
-    2) WebUI       (browser-based project UI; port 3456)
-    3) VibeUI      (focused coding workspace; port 3476)
-    4) HQ          (project-independent HQ dashboard; port 3499)
-  [1-4, q to quit] (auto 1 in 8s)
+  ❯ 1 ⌨  TUI  interactive terminal (default)
+    2 ❯  REPL  line-by-line terminal prompt
+    3 🌐  WebUI  browser-based project UI (port 3456)
+    4 ✦  VibeUI  focused coding workspace (port 3476)
+    5 📊  HQ  project-independent dashboard (port 3499)
+    6 ▣  Desktop  open or install the native app
 ```
 
-If you previously picked a mode, the menu shows a one-line summary and a
-single `Continue with these? [Y/n/q]` confirmation instead of re-asking
-the same question. The chosen mode + port are persisted to the active
-profile config (`launch.menuChoice`) so the next launch can
-offer the summary gate.
+The option you used last is highlighted, so Enter starts it again. Its port is
+offered as the default; the host is asked each time.
 
 The menu is automatically skipped when:
 
 - stdin is not a TTY (CI, pipes, redirects) — exit code mirrors a flag-based launch
-- any surface flag is present (`--webui`, `--vibeui`, `--hq`)
+- any surface flag is present (`--tui`, `--no-tui`, `--webui`, `--vibeui`, `--hq`)
+- `--resume`, `--continue`, `--recover`, `--goal` or `--ask` is given
 - a positional subcommand is given (`auth`, `init`, `mcp`, `plugin`, `doctor`, …)
 - `--no-menu`, `--no-interactive`, or `--skip` is set
 - a positional query or `--prompt <text>` is supplied (one-shot mode)

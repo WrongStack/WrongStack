@@ -30,17 +30,16 @@
  * `boot()`. It deliberately does NOT take any DI container, agent,
  * or session — those are owned by the post-boot phase.
  */
-import * as fs from 'node:fs/promises';
 import { isIPv6 } from 'node:net';
 import type { LaunchMenuChoice } from '@wrongstack/contracts/types';
-import { atomicWrite, color, isStdinTTY, withFileLock } from '@wrongstack/core/utils';
+import { color, isStdinTTY } from '@wrongstack/core/utils';
 import { HQ_CLI_DEFAULT_HOST } from '@wrongstack/hq';
 import type { TerminalRenderer } from '../renderer.js';
 import { CLI_VERSION } from '../version.js';
 import { launchBannerLines } from './launch-banner.js';
 import { promptModeArrow } from './launch-menu-arrow.js';
 import type { LaunchMenuMode, NetworkLaunchMode, RunLaunchMenuDeps } from './launch-menu-types.js';
-import { DEFAULT_PORTS, MENU_TIMEOUT_MS, MODE_OPTIONS } from './launch-menu-types.js';
+import { DEFAULT_PORTS, MODE_OPTIONS } from './launch-menu-types.js';
 import { detectLaunchTailscale, type LaunchTailscale } from './launch-tailscale.js';
 
 /** Resolved menu result — the caller must act on this, not re-derive. */
@@ -59,7 +58,6 @@ function bindsPort(mode: LaunchMenuMode): mode is NetworkLaunchMode {
 function defaultHostFor(mode: NetworkLaunchMode): string {
   return mode === 'hq' ? HQ_DEFAULT_HOST : DEFAULT_HOST;
 }
-const SUMMARY_TIMEOUT_MS = 5_000;
 const PORT_TIMEOUT_MS = 8_000;
 
 /**
@@ -127,22 +125,11 @@ export async function runLaunchMenu(deps: RunLaunchMenuDeps): Promise<LaunchMenu
     return null;
   }
 
-  const { renderer, reader, lastChoice } = deps;
-  const ports = { ...DEFAULT_PORTS, ...(deps.defaultPorts ?? {}) };
+  const { renderer, reader } = deps;
+  const last = deps.readLast?.();
+  const ports = { ...DEFAULT_PORTS, ...deps.defaultPorts, ...last?.ports };
 
   writeBanner(renderer);
-
-  // Summary gate — same pattern as runLaunchPrompts.
-  if (lastChoice) {
-    const accept = await promptSummaryGate(deps);
-    if (accept === 'use-last') {
-      return finalize(lastChoice, ports);
-    }
-    if (accept === 'cancel') {
-      return { ...lastChoice, cancelled: true };
-    }
-    // accept === 're-prompt' → fall through to the numbered menu.
-  }
 
   renderer.write(`\n  ${color.amber('?')} Choose how to run WrongStack:\n\n`);
   const locateDesktop =
@@ -163,8 +150,12 @@ export async function runLaunchMenu(deps: RunLaunchMenuDeps): Promise<LaunchMenu
   // Preferred path: raw-mode arrow-key selector. Falls back to the
   // numbered readline prompt when raw mode is unavailable (piped stdin,
   // tests, exotic terminals) — the two paths MUST stay behaviorally
-  // equivalent: same options, same timeout default, same cancel keys.
-  const arrowPick = await promptModeArrow(deps, options);
+  // equivalent: same options, same Enter default, same cancel keys.
+  const initial = Math.max(
+    0,
+    options.findIndex((option) => option.mode === last?.mode),
+  );
+  const arrowPick = await promptModeArrow(deps, options, initial);
 
   let mode: LaunchMenuMode;
   if (arrowPick) {
@@ -179,14 +170,11 @@ export async function runLaunchMenu(deps: RunLaunchMenuDeps): Promise<LaunchMenu
       );
     }
     renderer.write(`\n  ${color.dim('─'.repeat(48))}\n`);
-    const answer = (
-      await reader.readLine(
-        `  ${color.amber('?')} Mode ${color.dim(`[1-${MODE_OPTIONS.length}, q to quit]`)} ${color.dim(`(auto 1 in ${MENU_TIMEOUT_MS / 1000}s)`)} `,
-        { timeoutMs: MENU_TIMEOUT_MS, defaultAnswer: '1' },
-      )
-    )
-      .trim()
-      .toLowerCase();
+    const enterKey = String(options[initial]?.key ?? 1);
+    const typed = await reader.readLine(
+      `  ${color.amber('?')} Mode ${color.dim(`[1-${MODE_OPTIONS.length}, Enter = ${enterKey}, q to quit]`)} `,
+    );
+    const answer = typed.trim().toLowerCase() || enterKey;
 
     if (answer === 'q' || answer === 'quit') {
       renderer.write(color.dim('  Goodbye!\n'));
@@ -195,7 +183,7 @@ export async function runLaunchMenu(deps: RunLaunchMenuDeps): Promise<LaunchMenu
 
     const picked = MODE_OPTIONS.find((o) => String(o.key) === answer || o.mode === answer);
     // Anything unrecognized falls back to the first option (TUI),
-    // matching the timeout default — the menu is best-effort.
+    // the menu is best-effort.
     mode = picked?.mode ?? 'tui';
   }
 
@@ -204,7 +192,7 @@ export async function runLaunchMenu(deps: RunLaunchMenuDeps): Promise<LaunchMenu
     const answer = (
       await reader.readLine(
         `  ${color.amber('?')} ${desktop.status === 'engine-missing' ? 'Repair' : 'Install'} and open WrongStack Desktop? ${color.dim('[y/N]')} `,
-        { timeoutMs: MENU_TIMEOUT_MS, defaultAnswer: 'n' },
+        { timeoutMs: PORT_TIMEOUT_MS, defaultAnswer: 'n' },
       )
     ).trim();
     return { mode, action: 'install', cancelled: !/^y(?:es)?$/i.test(answer) };
@@ -237,49 +225,6 @@ function writeBanner(renderer: TerminalRenderer): void {
   for (const line of launchBannerLines(columns, CLI_VERSION)) {
     renderer.write(`  ${line}\n`);
   }
-}
-
-/**
- * One-line "continue with last settings?" gate.
- *
- * Returns:
- *   - 'use-last' → caller should reuse `lastChoice` as-is.
- *   - 'cancel'   → user typed `q`; caller exits gracefully.
- *   - 're-prompt' → user typed `n` (or anything else); fall through
- *                    to the numbered menu below.
- */
-async function promptSummaryGate(
-  deps: RunLaunchMenuDeps,
-): Promise<'use-last' | 'cancel' | 're-prompt'> {
-  const { renderer, reader, lastChoice } = deps;
-  if (!lastChoice) return 're-prompt';
-
-  const modeLabel = describeMode(lastChoice.mode);
-  const portStr =
-    typeof lastChoice.port === 'number' ? ` · port ${color.bold(String(lastChoice.port))}` : '';
-  const hostStr =
-    typeof lastChoice.host === 'string' ? ` · host ${color.dim(lastChoice.host)}` : '';
-  renderer.write(`\n  ${color.dim('─'.repeat(48))}\n`);
-  renderer.write(
-    `  ${color.cyan('⏎')}  ${color.dim('Last settings:')} ${color.bold(modeLabel)}${portStr}${hostStr}\n`,
-  );
-  renderer.write(`  ${color.dim('─'.repeat(48))}\n`);
-
-  const answer = (
-    await reader.readLine(
-      `  ${color.amber('?')} Continue with these? ${color.dim('[Y/n/q]')} ${color.dim('(auto Y in 5s)')} `,
-      { timeoutMs: SUMMARY_TIMEOUT_MS, defaultAnswer: 'y' },
-    )
-  )
-    .trim()
-    .toLowerCase();
-
-  if (answer === 'q' || answer === 'quit') {
-    renderer.write(color.dim('  Goodbye!\n'));
-    return 'cancel';
-  }
-  if (answer === 'n' || answer === 'no') return 're-prompt';
-  return 'use-last';
 }
 
 /**
@@ -377,12 +322,7 @@ async function promptHost(
   return null;
 }
 
-/**
- * Apply default-port fallback for any mode that binds a port. Keeps
- * the saved `lastChoice` minimal — we never persist the literal
- * default port (it would just shadow the source-of-truth in
- * port-utils.ts).
- */
+/** Apply the port and host defaults for a mode that listens. */
 function finalize(choice: LaunchMenuChoice, ports: typeof DEFAULT_PORTS): LaunchMenuResult {
   if (!bindsPort(choice.mode)) return { ...choice, cancelled: false };
   const fallback = ports[choice.mode];
@@ -392,30 +332,6 @@ function finalize(choice: LaunchMenuChoice, ports: typeof DEFAULT_PORTS): Launch
     host: choice.host ?? defaultHostFor(choice.mode),
     cancelled: false,
   };
-}
-
-function describeMode(mode: LaunchMenuChoice['mode']): string {
-  switch (mode) {
-    case 'tui':
-      return 'TUI';
-    case 'repl':
-      return 'REPL';
-    case 'tui-repl':
-      return 'TUI / REPL';
-    case 'webui':
-      return 'WebUI';
-    case 'vibeui':
-      return 'VibeUI';
-    case 'hq':
-      return 'HQ';
-    default: {
-      // Exhaustiveness guard — `mode` is a finite union, so this is
-      // unreachable. The runtime check keeps TS's `noUnusedParameters`
-      // happy and documents the fallback.
-      const exhaustive: never = mode;
-      return String(exhaustive);
-    }
-  }
 }
 
 /**
@@ -472,82 +388,4 @@ export function applyLaunchMenuToArgv(
       return out;
     }
   }
-}
-
-/**
- * Convert a {@link LaunchMenuResult} into the shape we persist to
- * `config.launch.menuChoice`. Returns `undefined` for cancellations
- * (we don't want to overwrite a saved choice with nothing) and for
- * `tui` / `repl` / `tui-repl` (the inner pre-launch prompts already persist
- * `config.launch.mode` for the TUI/REPL decision).
- *
- * Port validation mirrors `promptPort`'s 1–65535 range — if a
- * caller hands us a result with an out-of-range port we coerce it
- * to `undefined` so the next boot uses the surface default rather
- * than a value that would crash the server.
- */
-export function toPersistedMenuChoice(result: LaunchMenuResult): LaunchMenuChoice | undefined {
-  if (result.cancelled || result.mode === 'desktop') return undefined;
-  if (result.mode === 'tui' || result.mode === 'repl' || result.mode === 'tui-repl')
-    return undefined;
-  const port =
-    typeof result.port === 'number' &&
-    Number.isInteger(result.port) &&
-    result.port > 0 &&
-    result.port < 65536
-      ? result.port
-      : undefined;
-  return {
-    mode: result.mode,
-    ...(port !== undefined ? { port } : {}),
-    ...(typeof result.host === 'string' && result.host.length > 0 ? { host: result.host } : {}),
-  };
-}
-
-/**
- * Persist a resolved menu choice to the global config so the next
- * boot can offer a one-line "Continue with last settings?" gate.
- *
- * Mirrors `persistLaunchChoices` from `pre-launch/launch-prompts.ts`:
- * reads the existing JSON, mutates only `launch.menuChoice`, writes
- * back atomically with mode 0600. Best-effort — never throws to
- * the caller, so a corrupt config file can't block the actual launch.
- */
-export async function persistMenuChoice(
-  globalConfigPath: string,
-  choice: LaunchMenuChoice,
-): Promise<void> {
-  // Under the shared config lock: see persistLaunchChoices.
-  await withFileLock(globalConfigPath, async () => {
-    let fileExists = false;
-    try {
-      await fs.access(globalConfigPath);
-      fileExists = true;
-    } catch {}
-
-    let existing: Record<string, unknown> = {};
-    try {
-      const raw = await fs.readFile(globalConfigPath, 'utf8');
-      // A leading UTF-8 BOM is valid (RFC 8259); the config loader accepts it.
-      existing = JSON.parse(raw.replace(/^\uFEFF/, '')) as Record<string, unknown>;
-    } catch (err) {
-      if (fileExists) {
-        // Same policy as persistLaunchChoices: refuse to overwrite a
-        // corrupt file silently.
-        throw new Error(
-          `Refusing to overwrite corrupt config at ${globalConfigPath} ` +
-            `(${(err as Error).message}). Fix or move the file aside before retrying.`,
-          { cause: err },
-        );
-      }
-      existing = {};
-    }
-
-    const launch = (existing.launch ?? {}) as Record<string, unknown>;
-    existing.launch = { ...launch, menuChoice: choice };
-
-    await atomicWrite(globalConfigPath, JSON.stringify(existing, null, 2), {
-      mode: 0o600,
-    });
-  });
 }

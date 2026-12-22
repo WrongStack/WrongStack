@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1091,
+      "files": 1092,
       "typeOnly": 80,
-      "runtimeOrMixed": 1048
+      "runtimeOrMixed": 1049
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -13446,6 +13446,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/boot/launch-menu-arrow.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/boot/launch-menu-last.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

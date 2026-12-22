@@ -1,5 +1,5 @@
 /**
- * persistLaunchChoices / persistMenuChoice / persistSystemPromptVariant and the boot
+ * persistLaunchChoices / persistSystemPromptVariant and the boot
  * migratePlaintextSecrets and `/doctor fix` must hold the config lock that every
  * other profile-config writer holds. Unlocked, a locked update landing between
  * their read and write (another window, the WebUI adding a provider key) was
@@ -71,7 +71,6 @@ import {
   DefaultSecretVault,
   migratePlaintextSecrets,
 } from '../../core/src/security/secret-vault.js';
-import { persistMenuChoice } from '../src/boot/launch-menu.js';
 import { persistLaunchChoices } from '../src/pre-launch/launch-prompts.js';
 import { buildDoctorCommand } from '../src/slash-commands/doctor.js';
 
@@ -105,7 +104,6 @@ describe.each([
     'launch',
     () => persistLaunchChoices(configPath, { mode: 'tui', yolo: true, autonomy: 'auto' }),
   ],
-  ['persistMenuChoice', 'launch', () => persistMenuChoice(configPath, 'webui' as never)],
   [
     'persistSystemPromptVariant',
     'systemPrompt',
