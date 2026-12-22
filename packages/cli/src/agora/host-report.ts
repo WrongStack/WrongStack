@@ -377,10 +377,14 @@ interface InstallOptions {
  */
 const TOOL_REPORT_SPACING_MS = 1_000;
 
+/** How long a refined prompt that was sent may take to start its turn. */
+const REFINED_TURN_START_MS = 1_500;
+
 /**
  * Map the run's own events to Agora states: a session starts idle, a turn is
  * working, a pending approval or form is blocked, the end of a turn is idle
- * (or blocked while an approval is still open), exit is done.
+ * (or blocked while an approval is still open), exit is done. Rewriting a
+ * submitted prompt is working, a failed rewrite that waits for the user blocked.
  */
 export function installHostStateReports(options: InstallOptions) {
   const { events, reporter } = options;
@@ -390,11 +394,17 @@ export function installHostStateReports(options: InstallOptions) {
   let lastToolReport = Number.NEGATIVE_INFINITY;
   let running = false;
   const pending = new Set<string>();
+  let refining: 'working' | 'waiting' | 'sent' | undefined;
+  let refinedTimer: ReturnType<typeof setTimeout> | undefined;
+  const setRefining = (phase: typeof refining) => {
+    clearTimeout(refinedTimer);
+    refining = phase;
+  };
   const leader = (sessionId: string | undefined) =>
     sessionId === undefined || sessionId === options.sessionId();
   const current = (): AgoraRunState => {
-    if (pending.size > 0) return 'blocked';
-    return running ? 'working' : 'idle';
+    if (pending.size > 0 || refining === 'waiting') return 'blocked';
+    return running || refining ? 'working' : 'idle';
   };
   // The route goes out at session start and again whenever it changes.
   let lastRoute: string | undefined;
@@ -449,6 +459,7 @@ export function installHostStateReports(options: InstallOptions) {
     events.on('session.started', (e) => {
       if (e.sessionId !== undefined && e.sessionId !== options.sessionId()) return;
       running = false;
+      setRefining(undefined);
       pending.clear();
       prompts?.clear();
       send('session_start');
@@ -456,7 +467,24 @@ export function installHostStateReports(options: InstallOptions) {
     events.on('agent.run.started', (e) => {
       if (!leader(e.sessionId) || !isLeaderRun(e.ctx)) return;
       running = true;
+      if (refining === 'sent') setRefining(undefined);
       send('turn_start');
+    }),
+    events.on('enhance.state', (e) => {
+      if (!leader(e.sessionId)) return;
+      setRefining(e.phase === 'cancelled' ? undefined : e.phase);
+      if (e.phase === 'sent') {
+        // The turn reports itself; only a prompt that starts none needs a report.
+        refinedTimer = setTimeout(() => {
+          refining = undefined;
+          if (!running) send('refine_end');
+        }, REFINED_TURN_START_MS);
+        refinedTimer.unref?.();
+      } else {
+        send(
+          { working: 'refine_start', waiting: 'refine_failed', cancelled: 'refine_end' }[e.phase],
+        );
+      }
     }),
     events.on('tool.completed', (e) => {
       if (!running || !leader(e.sessionId) || !isLeaderAgent(e.agentId)) return;
@@ -498,6 +526,7 @@ export function installHostStateReports(options: InstallOptions) {
   const close = async (reason: 'exit' | 'exit_error' | 'session_ended' = 'exit'): Promise<void> => {
     if (activeClose === close) activeClose = undefined;
     prompts?.clear();
+    setRefining(undefined);
     for (const off of offs.splice(0)) off();
     await reporter.close({
       state: 'done',

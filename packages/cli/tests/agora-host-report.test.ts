@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type AgoraReport,
   type AgoraReportTransport,
@@ -255,6 +255,60 @@ describe('installHostStateReports', () => {
     const seqs = sent.map((r) => r.seq);
     expect([...seqs].sort((a, b) => a - b)).toEqual(seqs);
     expect(new Set(seqs).size).toBe(seqs.length);
+  });
+
+  it('reports prompt refinement as working and a failed one as blocked', async () => {
+    const { events, sent, reports } = setup();
+    const phase = (value: 'working' | 'waiting' | 'sent' | 'cancelled', sessionId = 'sess_A') =>
+      events.emit('enhance.state', { sessionId, phase: value });
+    phase('working', 'sess_other');
+    phase('working');
+    phase('waiting');
+    phase('working');
+    phase('sent');
+    events.emit('agent.run.started', { sessionId: 'sess_A', ctx: {} as never, model: 'm', at: '' });
+    events.emit('agent.run.completed', {
+      sessionId: 'sess_A',
+      ctx: {} as never,
+      status: 'done',
+      iterations: 1,
+      at: '',
+      durationMs: 1,
+    });
+    phase('working');
+    phase('cancelled');
+    await reports.close();
+    expect(sent.map((r) => [r.state, r.event])).toEqual([
+      ['idle', 'session_start'],
+      ['working', 'refine_start'],
+      ['blocked', 'refine_failed'],
+      ['working', 'refine_start'],
+      ['working', 'turn_start'],
+      ['idle', 'turn_end'],
+      ['working', 'refine_start'],
+      ['idle', 'refine_end'],
+      ['done', 'exit'],
+    ]);
+  });
+
+  it('returns to idle when a refined prompt starts no turn', async () => {
+    vi.useFakeTimers();
+    try {
+      const { events, sent, reports } = setup();
+      events.emit('enhance.state', { sessionId: 'sess_A', phase: 'working' });
+      events.emit('enhance.state', { sessionId: 'sess_A', phase: 'sent' });
+      await vi.advanceTimersByTimeAsync(2_000);
+      await reports.close();
+      expect(sent.map((r) => r.event)).toEqual([
+        'session_start',
+        'refine_start',
+        'refine_end',
+        'exit',
+      ]);
+      expect(sent[2]?.state).toBe('idle');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('sends done once from a stop signal, which never returns through execute', async () => {

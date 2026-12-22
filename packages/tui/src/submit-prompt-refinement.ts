@@ -42,11 +42,36 @@ interface PromptRefinementHost {
 
 type PromptRefinementResult = { kind: 'send'; effectiveText: string } | { kind: 'cancel' };
 
+type RefinePhase = 'working' | 'waiting' | 'sent' | 'cancelled';
+
 /** Refine one submitted prompt and resolve every recovery/preview decision. */
 export async function refineSubmittedPrompt(
   host: PromptRefinementHost,
   trimmed: string,
   options: { steering: boolean; continuationResolved: boolean },
+): Promise<PromptRefinementResult> {
+  const { agent } = host.capabilities;
+  let started = false;
+  // No agent run exists yet, so hosts that show the run state learn it here.
+  const report = (phase: RefinePhase): void => {
+    started = true;
+    agent.events.emit('enhance.state', { sessionId: agent.ctx.session.id, phase });
+  };
+  let end: RefinePhase = 'cancelled';
+  try {
+    const result = await runPromptRefinement(host, trimmed, options, report);
+    if (result.kind === 'send') end = 'sent';
+    return result;
+  } finally {
+    if (started) report(end);
+  }
+}
+
+async function runPromptRefinement(
+  host: PromptRefinementHost,
+  trimmed: string,
+  options: { steering: boolean; continuationResolved: boolean },
+  report: (phase: RefinePhase) => void,
 ): Promise<PromptRefinementResult> {
   let effectiveText = trimmed;
   const chips: string[] = [];
@@ -73,6 +98,7 @@ export async function refineSubmittedPrompt(
   ) {
     return { kind: 'send', effectiveText };
   }
+  report('working');
 
   // ── Pre-refine grace countdown ───────────────────────────────────
   // Give the user a few seconds to bail before the refiner LLM call
@@ -291,6 +317,7 @@ export async function refineSubmittedPrompt(
             }
           })()
         : [];
+      report('waiting');
       const decision = await new Promise<RefineFailureDecision>((resolve) => {
         host.dispatch({
           type: 'refineFailureOpen',
@@ -305,6 +332,7 @@ export async function refineSubmittedPrompt(
         });
       });
       host.dispatch({ type: 'refineFailureClose' });
+      report('working');
       const step = resolveFailureNextStep(decision, fallbackRef, agent.ctx.provider.id);
       if (step.action === 'send-original') {
         sendOriginal = true;

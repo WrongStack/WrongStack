@@ -30,6 +30,16 @@ export interface EnhanceOutcomeEvent {
 }
 
 /**
+ * Where the refinement of one submitted prompt stands. `waiting`: it failed
+ * and the user must decide. `sent` and `cancelled` end it; after `sent` the
+ * turn normally starts at once.
+ */
+export interface EnhanceStateEvent {
+  sessionId?: string | undefined;
+  phase: 'working' | 'waiting' | 'sent' | 'cancelled';
+}
+
+/**
  * Events for prompt refinement ("enhance"). The refiner runs OUTSIDE the
  * agent loop, so its token spend never flows through the normal response
  * pipeline — `enhance.usage` is the hook every cost consumer uses, and
@@ -39,4 +49,5 @@ export interface EnhanceOutcomeEvent {
 export interface EnhanceEventMap {
   'enhance.usage': EnhanceUsageEvent;
   'enhance.outcome': EnhanceOutcomeEvent;
+  'enhance.state': EnhanceStateEvent;
 }

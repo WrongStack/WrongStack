@@ -20,6 +20,9 @@ A host run reports its own state to `AGORA_AGENT_SOCKET` with one `agora/report_
 |---|---|---|
 | `session_start` | at startup, and when the session changes | `idle` |
 | `turn_start` | a turn starts | `working` |
+| `refine_start` | the TUI rewrites the submitted prompt before the turn (`/enhance`) | `working` |
+| `refine_failed` | the rewrite failed and the user must choose how to go on | `blocked` |
+| `refine_end` | the rewrite ended without starting a turn | `idle` |
 | `tool_end` | after a tool call in a turn, at most once a second | `working` |
 | `approval_request`, `input_request` | a permission or form is pending | `blocked` |
 | `approval_resolved`, `input_resolved` | it was answered | `working` or `idle` |

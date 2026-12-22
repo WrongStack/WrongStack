@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Desktop: the background session host ends itself a minute after the last window, terminal and engine are gone. Each Desktop update used to leave one running until the machine restarted.
 - A full disk or another failed session write no longer breaks the running turn with `undefined is not an object (evaluating 'this.log')`; the failure is logged as a warning and the turn goes on.
 - ACP: when a conversation cannot be saved, the agent says so once in the chat and on stderr. It used to answer normally, and the last turn was missing after a restart.
+- TUI in Agora: while a submitted prompt is being rewritten, the agent is reported as working, and as blocked when the rewrite failed and waits for your choice. It used to look idle.
 
 ## [1.8.20] — 2026-12-22
 

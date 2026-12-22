@@ -211,6 +211,7 @@ describe('refineSubmittedPrompt model-specific reasoning', () => {
     const live = provider('openai-codex', complete);
     const dedicated = provider('zai-coding-plan', complete);
     const buildEnhancerProvider = vi.fn(async () => dedicated);
+    const emit = vi.fn();
 
     const result = await refineSubmittedPrompt(
       {
@@ -222,7 +223,7 @@ describe('refineSubmittedPrompt model-specific reasoning', () => {
               messages: [],
               session: { append: vi.fn(async () => undefined) },
             },
-            events: { emit: vi.fn() },
+            events: { emit },
           } as never,
           getEnhanceFallbackRef: () => 'zai-coding-plan/glm-5.2',
           buildEnhancerProvider,
@@ -255,6 +256,13 @@ describe('refineSubmittedPrompt model-specific reasoning', () => {
     expect(result).toEqual({ kind: 'send', effectiveText: text });
     expect(buildEnhancerProvider).toHaveBeenCalledWith('zai-coding-plan', 'glm-5.2');
     expect(complete).toHaveBeenCalledTimes(2);
+    const phases = emit.mock.calls.filter(([name]) => name === 'enhance.state');
+    expect(phases.map(([, event]) => event.phase)).toEqual([
+      'working',
+      'waiting',
+      'working',
+      'sent',
+    ]);
     // The fallback retry escalates through the configured override too.
     expect(nextEnhanceTimeout).toHaveBeenCalledWith(90_000, {
       enhanceRetryTimeoutMs: 300_000,
