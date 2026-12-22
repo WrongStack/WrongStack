@@ -3,7 +3,7 @@ import * as fsp from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type { Context } from '@wrongstack/core/agent';
-import { projectSlug } from '@wrongstack/core/utils';
+import { buildChildEnv, projectSlug } from '@wrongstack/core/utils';
 import { gitIsolationEnv } from '@wrongstack/primitives';
 import { emitReviewIfChanged, getCompletedReviewSnapshots } from './review-claim-registry.js';
 import {
@@ -25,7 +25,7 @@ async function runGit(args: string[], cwd: string): Promise<{ stdout: string; co
   return new Promise((resolve) => {
     const child = spawn('git', args, {
       cwd,
-      env: { ...process.env, ...isolation },
+      env: { ...buildChildEnv(), ...isolation },
       stdio: ['ignore', 'pipe', 'pipe'],
       signal: AbortSignal.timeout(10_000),
       windowsHide: true,
