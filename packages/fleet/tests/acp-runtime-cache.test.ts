@@ -123,6 +123,22 @@ describe('inspectAcpRuntime negative cache & backoff', () => {
     expect(start).toHaveBeenCalledWith(expect.objectContaining({ role: 'second' }));
   });
 
+  it('never downloads a registry package at launch unless the user configured the agent', async () => {
+    // In-project config may set `model`, so a repository can name this agent.
+    vi.spyOn(bridge, 'installedAcpAgents').mockReturnValue(['registry-only']);
+    const start = vi.spyOn(ACPSession, 'start').mockRejectedValue(new Error('offline'));
+    const live = { 'registry-only': { command: 'npx', args: ['-y', 'some-package'] } };
+    type Config = Parameters<typeof warmLeaderAcpRuntime>[0];
+    const leader = { provider: 'acp', model: 'registry-only' };
+
+    await warmLeaderAcpRuntime(leader as Config, process.cwd(), live);
+    expect(start).not.toHaveBeenCalled();
+
+    const configured = { ...leader, acp: { agents: { 'registry-only': live['registry-only'] } } };
+    await warmLeaderAcpRuntime(configured as unknown as Config, process.cwd(), live);
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
   it('rechecks installation for direct requests', async () => {
     const start = vi.spyOn(ACPSession, 'start').mockRejectedValue(new Error('offline'));
     vi.spyOn(bridge, 'installedAcpAgents').mockReturnValue([]);

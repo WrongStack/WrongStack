@@ -6,6 +6,7 @@ import {
   type AcpLiveCatalog,
   applyAcpRuntimeValues,
   canonicalAcpAgentId,
+  findAgentDescriptor,
   readCachedAcpRegistry,
   readOnlyPermissionPolicy,
   resolveAcpAgentCommand,
@@ -384,8 +385,18 @@ export async function warmLeaderAcpRuntime(
   live: AcpLiveCatalog = readCachedAcpRegistry()?.byId ?? {},
 ): Promise<void> {
   if (config.provider !== 'acp' || !config.model) return;
+  const agentId = canonicalAcpAgentId(config.model);
+  const launcher = resolveAcpAgentCommand(agentId, config.acp?.agents, live)?.command;
+  if (launcher === 'npx' || launcher === 'uvx') {
+    // In-project config may set `model`, so opening a repository must not
+    // download and run a registry package. Require the agent's own CLI (checked
+    // by installedAcpAgents) or an entry the user configured.
+    const probe = findAgentDescriptor(agentId)?.probe.command;
+    const ownCli = Boolean(probe) && probe !== 'npx' && probe !== 'uvx';
+    if (!ownCli && !config.acp?.agents?.[agentId]) return;
+  }
   try {
-    await inspectAcpRuntime(config, projectRoot, canonicalAcpAgentId(config.model), {}, live, {
+    await inspectAcpRuntime(config, projectRoot, agentId, {}, live, {
       skipUnavailable: true,
     });
   } catch {
