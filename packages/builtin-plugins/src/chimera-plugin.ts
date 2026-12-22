@@ -24,6 +24,7 @@ import {
   prioritizeReviewCandidates,
   statusUnderPrefix,
 } from './review-context-builder.js';
+import { readReviewFile } from './review-file-read.js';
 import { createChimeraFollowupExtension } from './review-followup-briefing.js';
 import type {
   ResolvedChimeraConfig,
@@ -476,8 +477,7 @@ export function createChimeraPlugin(): Plugin {
             let alreadyReviewedCount = 0;
             for (const f of toReview) {
               try {
-                const absPath = path.join(cwd, f.path);
-                const content = await fsp.readFile(absPath, 'utf8');
+                const content = await readReviewFile(cwd, f.path);
                 if (isFileContentAlreadyReviewed(api.events, cwd, f.path, content)) {
                   alreadyReviewedCount++;
                   skippedFiles.push({ path: f.path, reason: 'already_reviewed' });

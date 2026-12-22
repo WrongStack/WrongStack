@@ -1,6 +1,4 @@
 import { createHash } from 'node:crypto';
-import * as fsp from 'node:fs/promises';
-import * as path from 'node:path';
 import type {
   CascadeAgentKind,
   CascadeEvidenceCheckResult,
@@ -10,7 +8,11 @@ import type {
   ReviewPriorFindingSummary,
   ReviewSkippedFile,
 } from '@wrongstack/builtin-plugins';
-import { buildReviewContext, emitReviewIfChanged } from '@wrongstack/builtin-plugins';
+import {
+  buildReviewContext,
+  emitReviewIfChanged,
+  readReviewFile,
+} from '@wrongstack/builtin-plugins';
 import type { StopReason } from '@wrongstack/contracts/types';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import {
@@ -348,8 +350,7 @@ async function maybeReReviewCascade({
 
       for (const f of evidenceBundle.files) {
         try {
-          const absPath = path.join(evidenceBundle.cwd, f.path);
-          const content = await fsp.readFile(absPath, 'utf8');
+          const content = await readReviewFile(evidenceBundle.cwd, f.path);
           const hasBaseline = typeof f.content === 'string';
           if (!hasBaseline) allHadBaselineContent = false;
           const prevSha = hasBaseline

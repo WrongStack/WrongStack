@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Security: Chimera and Tribunal reviews no longer read changed files through symbolic links. A repository could use one to send a private file to the review model.
 - `/review` starts a review again. With the Chimera plugin enabled it only printed the findings help, which is now `/review help`.
 - TUI: opening a panel no longer draws one broken frame with the chat showing through it.
 - Agora: unread direct mail starts a turn in an idle host run. The count Agora sends was read as "not direct".

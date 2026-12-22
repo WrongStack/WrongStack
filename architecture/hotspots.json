@@ -24,7 +24,7 @@
     },
     "packages/builtin-plugins/src/auto-review-plugin.ts": {
       "lines": 781,
-      "relativeImports": 8
+      "relativeImports": 9
     },
     "packages/builtin-plugins/src/review-claim-registry.ts": {
       "lines": 872,

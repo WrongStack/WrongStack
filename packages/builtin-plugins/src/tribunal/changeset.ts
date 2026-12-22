@@ -1,6 +1,6 @@
 import * as fsp from 'node:fs/promises';
-import * as path from 'node:path';
 import { isIgnoredReviewNoisePath } from '../review-candidates.js';
+import { resolveReviewFile } from '../review-file-read.js';
 import { gitOrThrow, type TribunalGit } from './git.js';
 import { diffRevisionArgs, EMPTY_TREE_SHA, type ResolvedTribunalTarget } from './target.js';
 
@@ -170,9 +170,9 @@ async function linguistGenerated(
 }
 
 async function untrackedAsAdded(cwd: string, rel: string): Promise<TribunalChangedFile | null> {
-  const abs = path.join(cwd, rel);
   let text: string;
   try {
+    const abs = await resolveReviewFile(cwd, rel);
     const stat = await fsp.stat(abs);
     if (!stat.isFile() || stat.size > UNTRACKED_MAX_BYTES) return null;
     const buf = await fsp.readFile(abs);

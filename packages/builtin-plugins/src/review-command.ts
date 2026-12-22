@@ -12,6 +12,7 @@ import {
   isIgnoredReviewNoisePath,
   prioritizeReviewCandidates,
 } from './review-context-builder.js';
+import { readReviewFile } from './review-file-read.js';
 import { executeFindingCommand } from './review-finding-commands.js';
 import type { ReviewContextBundle, ReviewSkippedFile } from './review-types.js';
 
@@ -169,11 +170,17 @@ export async function runReviewCommand(
   }> = [];
   for (const f of prioritized.selected) {
     try {
-      const content = await fsp.readFile(path.join(cwd, f.path), 'utf8');
+      const content = await readReviewFile(cwd, f.path);
       filesWithContent.push({ ...f, content });
     } catch {
       skippedFiles.push({ path: f.path, reason: 'unreadable' });
     }
+  }
+
+  if (filesWithContent.length === 0) {
+    return {
+      message: `None of the ${prioritized.selected.length} changed file(s) could be read for a review. Symbolic links are skipped.`,
+    };
   }
 
   // Emit custom event — execution.ts picks this up. Claims are installed

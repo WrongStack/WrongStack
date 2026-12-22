@@ -4,6 +4,7 @@ import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import { gitIsolationEnv } from '@wrongstack/primitives';
 import { statusUnderPrefix } from './git-porcelain.js';
+import { resolveReviewFile } from './review-file-read.js';
 
 export interface ChangedFile {
   path: string;
@@ -244,9 +245,10 @@ export async function snapshotChangedFilesWithMetaIfRepo(
     if (file.path.startsWith('.wrongstack/')) continue;
     if (budget <= 0) break;
     try {
-      const stat = await fsp.stat(path.join(cwd, file.path));
+      const real = await resolveReviewFile(cwd, file.path);
+      const stat = await fsp.stat(real);
       if (!stat.isFile() || stat.size > MAX_SNAPSHOT_FILE_BYTES) continue;
-      const content = await fsp.readFile(path.join(cwd, file.path), 'utf8');
+      const content = await fsp.readFile(real, 'utf8');
       budget -= content.length;
       snapshots.push({
         ...file,

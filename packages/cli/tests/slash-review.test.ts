@@ -32,6 +32,9 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     ...actual,
     access: mockAccess,
     readFile: mockReadFile,
+    // The reviewed files exist only in the mocks above.
+    lstat: async () => ({ isSymbolicLink: () => false }),
+    realpath: async (file: string) => file,
   };
 });
 

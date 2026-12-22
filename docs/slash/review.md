@@ -19,8 +19,8 @@ Alias: `/cr`.
 ## What counts as "changed"
 
 The command runs `git status --porcelain` in the current working directory:
-added (`A`, `??`) and modified (`M`) files are candidates; deleted files and
-anything under `.wrongstack/` are skipped. When more files changed than the
+added (`A`, `??`) and modified (`M`) files are candidates; deleted files,
+symbolic links and anything under `.wrongstack/` are skipped. When more files changed than the
 cap allows, the message tells you how many were left out and the exact
 `--limit` to include them.
 

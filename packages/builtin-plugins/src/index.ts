@@ -60,6 +60,7 @@ export {
   statusUnderPrefix,
   type ZeroTokenReviewFastPathVerdict,
 } from './review-context-builder.js';
+export { readReviewFile } from './review-file-read.js';
 export {
   executeFindingCommand,
   type FindingCommandContext,

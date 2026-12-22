@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T00:52:51.119Z",
+  "generatedAt": "2026-12-22T01:00:58.235Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7037,
-    "testFiles": 7085,
-    "sourceLines": 1455238,
+    "sourceFiles": 7038,
+    "testFiles": 7086,
+    "sourceLines": 1455278,
     "workspaceEdges": 274,
-    "moduleEdges": 20869,
+    "moduleEdges": 20875,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -183,8 +183,8 @@
     {
       "name": "@wrongstack/builtin-plugins",
       "dir": "packages/builtin-plugins",
-      "sourceFiles": 50,
-      "testFiles": 58,
+      "sourceFiles": 51,
+      "testFiles": 59,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -200,7 +200,7 @@
         {
           "path": "packages/builtin-plugins/tsconfig.test.json",
           "error": null,
-          "testFiles": 58
+          "testFiles": 59
         }
       ]
     },
@@ -5705,6 +5705,12 @@
       },
       {
         "file": "packages/builtin-plugins/tests/review-fast-path-header-content.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/builtin-plugins/tests/review-file-read.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45382,7 +45388,7 @@
     {
       "file": "packages/builtin-plugins/src/auto-review-plugin.ts",
       "lines": 781,
-      "relativeImports": 8
+      "relativeImports": 9
     },
     {
       "file": "packages/builtin-plugins/src/review-claim-registry.ts",
@@ -46159,7 +46165,7 @@
     {
       "file": "packages/builtin-plugins/src/auto-review-plugin.ts",
       "lines": 781,
-      "relativeImports": 8
+      "relativeImports": 9
     },
     {
       "file": "packages/coordination/src/sqlite-mailbox.ts",
