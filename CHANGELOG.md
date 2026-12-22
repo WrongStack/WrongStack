@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TUI: below 100 columns the right sidebar opens only for a panel placed in it, so the chat keeps the full width.
 - TUI: the todo list is called Todos everywhere; it was also shown as Tasks, Missions and Mission queue.
 - TUI: `/project switch` moves the running session to the other project instead of starting a second WrongStack, and bare `/project` opens the project picker.
+- Settings that nothing read are gone: `hints`, `tools.sessionTimeoutMs`, `log.file`, `Sage.storage.projectLocal`, `Sage.embeddings`, `autonomy.notices`, `update.channel`, and options of the cost-tracker, file-watcher, semver-bump, shell-check and template-engine plugins. Configs that still hold them keep loading.
 
 ### Fixed
 
@@ -26,6 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TUI: a notice appears when an MCP server is down for good and when it is back, and for a server's own warnings and errors; none of these were shown before. Progress ticks and routine logs stay out of the chat.
 - Agora: a report the host refuses is written once per reason to the log file; it was dropped without a trace.
 - TUI: switching projects loads the new project's permission rules and trust file; the old project's stayed in force. A project with a broken rule file is refused, and so is a switch while the agent, a subagent or an autonomy engine works.
+- MCP: a failed call shows the error code and details of the server; it could read only "Error: error".
+- A shortened tool result says how many bytes and lines are missing.
+- The `skill` tool gives the registered name of the MCP tools a skill mentions instead of calling them unregistered.
+- Context thresholds that are only the shipped defaults no longer override the frugal and deep context modes.
+- Tool result mode, the `pdf` capability of a custom model, per-role stream timeouts and the saved read and multi-diff display preferences take effect after a restart.
+- Saved circuit breaker settings apply at startup on every surface, WebUI and Desktop honour `tools.autoExtendLimit`, and the reasoning summary setting reaches WebUI, ACP and subagent requests.
+- `autonomy.inputHistory.enabled: false` keeps TUI prompts off disk, and `maxEntries` applies; both were ignored.
+- `indexing.concepts` `concurrency`, `maxFiles` and `subsystems` apply to `/codebase-map --enrich`, and the stream timeouts of a role apply in WebUI SDD and Kanban workers.
 
 ## [1.8.21] — 2026-12-22
 
