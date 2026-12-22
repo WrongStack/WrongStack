@@ -1,6 +1,7 @@
 import { render } from 'ink-testing-library';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
+import { copyableTextForEntry } from '../src/components/history/copy-icon.js';
 import { Entry, type HistoryEntry } from '../src/components/history.js';
 import { memoryLifecycleEntry } from '../src/memory-lifecycle-entry.js';
 
@@ -28,13 +29,30 @@ describe('memory lifecycle timeline', () => {
     });
 
     expect(lifecycle.action).toBe('entered');
-    expect(lifecycle.label).toBe('01M23BD8XFJJPFFVAQB98JY74Y');
+    expect(lifecycle.memoryId).toBe('01M23BD8XFJJPFFVAQB98JY74Y');
     const flat = frame.replace(/\s+/g, ' ');
     expect(flat).toContain('🧠 ENTERED');
-    expect(flat).toContain('01M23BD8XFJJPFFVAQB98JY74Y');
-    expect(flat).toContain('bug_root_cause · long_lived · confidence 1.00 · freshness 1.00');
+    expect(flat).toContain('bug root cause · long lived · …8JY74Y');
+    expect(flat).not.toContain('01M23BD8XFJJPFFVAQB98JY74Y');
+    expect(flat).not.toMatch(/confidence|freshness/);
+    // Copying the card still gives the id the /memory commands need.
+    expect(copyableTextForEntry({ id: 1, kind: 'memory-lifecycle', ...lifecycle })).toContain(
+      '01M23BD8XFJJPFFVAQB98JY74Y',
+    );
     expect(flat).not.toContain('MEMORY');
     expect(frame).not.toContain('↳');
+  });
+
+  it('names weak confidence and freshness in words', () => {
+    const { frame } = renderLifecycle('memory.accepted', {
+      memoryId: 'mem-1',
+      kind: 'fact',
+      confidence: 0.3,
+      freshness: 0.2,
+    });
+    expect(frame.replace(/\s+/g, ' ')).toContain(
+      'fact · low confidence · possibly outdated · mem-1',
+    );
   });
 
   it('formats and renders a grounded relationship event compactly', () => {

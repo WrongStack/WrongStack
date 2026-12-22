@@ -46,7 +46,10 @@ export function copyableTextForEntry(entry: HistoryEntry): string {
     case 'tool':
       return textOrRaw(entry.copyOutput ?? entry.output ?? '', entry);
     case 'memory-lifecycle':
-      return textOrRaw([entry.label, entry.detail].filter(Boolean).join('\n'), entry);
+      return textOrRaw(
+        [entry.label, entry.detail, entry.memoryId].filter(Boolean).join('\n'),
+        entry,
+      );
     case 'brain':
       return textOrRaw(
         [entry.question, entry.decision, entry.rationale, entry.outcome]

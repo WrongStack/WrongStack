@@ -228,8 +228,20 @@ function visualRead(text: string): ToolVisualLine[] | undefined {
     .map((line) => line.match(/^\s*(\d+)→(.*)$/))
     .filter((match): match is RegExpMatchArray => Boolean(match?.[1]));
   if (numbered.length === 0) {
-    const first = firstNonEmpty(lines.join('\n'));
-    return first ? [{ kind: 'meta', text: first }] : undefined;
+    if (!/^read: .+ \(.*total_lines=\d+.*\)$/.test(lines[0] ?? '')) {
+      const first = firstNonEmpty(lines.join('\n'));
+      return first ? [{ kind: 'meta', text: first }] : undefined;
+    }
+    // A repeated, empty or summarized read has no numbered lines. Say that,
+    // instead of printing the header's raw `key=value` fields.
+    const total = numberFromParsedField(header.fields, 'total_lines');
+    const size = total ? `${total} line${total === 1 ? '' : 's'}` : undefined;
+    const body = firstNonEmpty(lines.slice(1).join('\n'));
+    const text = body?.startsWith('[unchanged since previous read')
+      ? 'unchanged since the previous read'
+      : (body ?? (total === 0 ? 'empty file' : undefined));
+    const parts = [text, size].filter((part): part is string => part !== undefined);
+    return parts.length > 0 ? [{ kind: 'meta', text: parts.join(' · ') }] : undefined;
   }
 
   const first = Number.parseInt(numbered[0]?.[1] ?? '', 10);

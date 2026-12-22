@@ -14,16 +14,33 @@ interface MemoryLifecycleEntryData {
   action: MemoryLifecycleAction;
   label: string;
   detail?: string | undefined;
+  /** Full id for copying; the timeline shows only its end. */
+  memoryId?: string | undefined;
 }
 
 export function memoryLifecycleEntry(
   event: string,
   payload: Record<string, unknown>,
 ): MemoryLifecycleEntryData | null {
-  const memoryId = stringValue(payload.memoryId);
+  const fullId = stringValue(payload.memoryId);
+  const entry = lifecycleEntry(event, payload, fullId && shortId(fullId));
+  // A shortened id cannot be looked up, so keep the full one for copying.
+  return entry && fullId ? { ...entry, memoryId: fullId } : entry;
+}
+
+function lifecycleEntry(
+  event: string,
+  payload: Record<string, unknown>,
+  memoryId: string | undefined,
+): MemoryLifecycleEntryData | null {
   if (event === 'memory.accepted' && memoryId) {
-    // Title already reads ENTERED — keep the body as the id + health chips.
-    return { action: 'entered', label: memoryId, detail: health(payload) };
+    const kind = stringValue(payload.kind);
+    return {
+      action: 'entered',
+      label: kind ? words(kind) : memoryId,
+      detail:
+        [health(payload), kind ? memoryId : undefined].filter(Boolean).join(' · ') || undefined,
+    };
   }
   if (event === 'memory.merged' && memoryId) {
     return { action: 'merged', label: memoryId };
@@ -66,7 +83,7 @@ export function memoryLifecycleEntry(
       : [];
     return {
       action: 'related',
-      label: `${shortId(from)} ↔ ${shortId(to)}`,
+      label: `${shortId(from.slice(4))} ↔ ${shortId(to.slice(4))}`,
       detail: [
         stringValue(payload.relation) ?? 'related_to',
         evidence.length > 0 ? `why: ${evidence.join(', ')}` : undefined,
@@ -113,17 +130,20 @@ export function memoryLifecycleEntry(
   return null;
 }
 
+/** Only what a reader would act on; full scores are in the memory panel. */
 function health(payload: Record<string, unknown>): string | undefined {
   const parts: string[] = [];
-  const kind = stringValue(payload.kind);
   const persistence = stringValue(payload.persistence);
   const confidence = numberValue(payload.confidence);
   const freshness = numberValue(payload.freshness);
-  if (kind) parts.push(kind);
-  if (persistence) parts.push(persistence);
-  if (confidence !== undefined) parts.push(`confidence ${confidence.toFixed(2)}`);
-  if (freshness !== undefined) parts.push(`freshness ${freshness.toFixed(2)}`);
+  if (persistence) parts.push(words(persistence));
+  if (confidence !== undefined && confidence < 0.5) parts.push('low confidence');
+  if (freshness !== undefined && freshness < 0.5) parts.push('possibly outdated');
   return parts.join(' · ') || undefined;
+}
+
+function words(value: string): string {
+  return value.replaceAll('_', ' ');
 }
 
 function stringValue(value: unknown): string | undefined {
@@ -134,7 +154,8 @@ function numberValue(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
-function shortId(node: string): string {
-  const value = node.slice(4);
-  return value.length > 22 ? `${value.slice(0, 19)}…` : value;
+/** The end of a ULID: its start is a timestamp that recent memories share. */
+function shortId(id: string): string {
+  if (/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(id)) return `…${id.slice(-6)}`;
+  return id.length > 22 ? `${id.slice(0, 19)}…` : id;
 }

@@ -215,6 +215,32 @@ describe('<Entry /> tool rendering', () => {
     expect(frame).toContain('11 bytes');
   });
 
+  it.each([
+    [
+      'total_lines=61 encoding=utf8 truncated=false cached=true note=Repeated read suppressed',
+      '[unchanged since previous read: "src/a.ts" mtime=1; requested lines 1-61 were already shown.]',
+      'unchanged since the previous read · 61 lines',
+    ],
+    ['total_lines=0 encoding=utf8 truncated=false', '', 'empty file'],
+    [
+      'total_lines=9 encoding=utf8 truncated=false',
+      'summary: src/a.ts\nbytes=80',
+      'summary: src/a.ts · 9 lines',
+    ],
+  ])('describes a read without numbered lines in words (%s)', (fields, body, expected) => {
+    const frame = renderEntry({
+      id: 6,
+      kind: 'tool',
+      name: 'read',
+      durationMs: 9,
+      ok: true,
+      input: { path: 'src/a.ts' },
+      output: `read: src/a.ts (${fields})\n${body}`,
+    });
+    expect(frame).toContain(expected);
+    expect(frame).not.toMatch(/encoding=|total_lines=|cached=/);
+  });
+
   it('renders read output as one compact line without numbered file preview', () => {
     const frame = renderEntry({
       id: 6,

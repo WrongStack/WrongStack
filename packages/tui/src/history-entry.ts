@@ -248,6 +248,7 @@ export type HistoryEntry =
         | 'contradicted';
       label: string;
       detail?: string | undefined;
+      memoryId?: string | undefined;
     }
   | {
       id: number;
