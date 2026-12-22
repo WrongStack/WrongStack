@@ -23,7 +23,7 @@ interface ConfirmPromptProps {
   input: unknown;
   suggestedPattern: string;
   onDecision: (decision: ConfirmDecision) => void;
-  /** Enable YOLO mode (capital Y). Destructive current calls remain pending. */
+  /** Enable YOLO mode (`o`, then `y`). Destructive current calls remain pending. */
   onEnableYolo: () => void;
   maxRows?: number | undefined;
   /** Whether this call was classified destructive. */
@@ -64,13 +64,13 @@ function buttonLabels(
 }> {
   return [
     { decision: 'yes', bracket: '[y]', rest: 'es ' },
-    { decision: 'no', bracket: '[n]', rest: 'o ' },
+    { decision: 'no', bracket: '[n]', rest: 'o, this session ' },
     { decision: 'always-exact', bracket: '[a]', rest: ' same args ' },
     ...(toolName === 'exec'
       ? [{ decision: 'always-command' as const, bracket: '[c]', rest: ' command ' }]
       : []),
     { decision: 'always-tool', bracket: '[t]', rest: ' tool ' },
-    { decision: 'deny', bracket: '[d]', rest: 'eny' },
+    { decision: 'deny', bracket: '[d]', rest: 'eny always' },
   ];
 }
 
@@ -219,6 +219,13 @@ export function ConfirmPrompt({
   const rowBudget = maxRows ?? size.rows;
   const buttons = React.useRef(new Map<ConfirmDecision, DOMElement>());
   const decided = React.useRef(false);
+  // `yolo`: `o` was pressed and waits for `y`. `capital`: explain a capital Y.
+  const [notice, setNotice] = React.useState<'yolo' | 'capital' | null>(null);
+  const noticeRef = React.useRef(notice);
+  const showNotice = (next: typeof notice) => {
+    noticeRef.current = next;
+    setNotice(next);
+  };
   const decide = (decision: ConfirmDecision) => {
     if (decided.current) return;
     decided.current = true;
@@ -252,14 +259,21 @@ export function ConfirmPrompt({
       if (key.paste || key.ctrl || key.meta || decided.current) return;
       // Ignore empty input and CRLF/LF artifacts (Enter produces \r on Windows, \n on Unix)
       if (!input || input === '\r' || input === '\n') return;
-      // Capital 'Y' (Shift+y) enables YOLO mode — distinct from lowercase '[y]es'.
-      // Checked before toLowerCase() so the two can never collide. With a
-      // boundary reason YOLO is unavailable; the capital key must not fall
-      // through and approve the protected call as lowercase 'y' would.
-      if (input === 'Y') {
-        if (!boundaryReason) onEnableYolo();
+      if (noticeRef.current === 'yolo') {
+        // Only a plain `y` turns YOLO on; every other key backs out and decides
+        // nothing, so a stray letter cannot answer the call underneath.
+        showNotice(null);
+        if (input === 'y') onEnableYolo();
         return;
       }
+      // Capital Y used to enable YOLO, one Caps Lock away from "yes". It now
+      // does nothing: treating it as "yes" would approve the call for anyone
+      // still used to the old key.
+      if (input === 'Y') {
+        showNotice('capital');
+        return;
+      }
+      showNotice(null);
       const ch = input.toLowerCase();
       if (ch === 'y') {
         decide('yes');
@@ -273,6 +287,8 @@ export function ConfirmPrompt({
         decide('always-tool');
       } else if (ch === 'd') {
         decide('deny');
+      } else if (ch === 'o' && !boundaryReason) {
+        showNotice('yolo');
       }
     },
     { paste: true },
@@ -349,22 +365,30 @@ export function ConfirmPrompt({
             Remember: [a] this input; {toolName === 'exec' ? '[c] executable, any args; ' : ''}[t]
             tool, any input. Destructive calls still prompt.
           </Text>
-          {!boundaryReason ? (
-            <Box marginTop={1}>
+          <Box marginTop={1}>
+            {notice === 'yolo' ? (
+              <Text bold color="yellow">
+                Turn on YOLO mode and save it? Press y to confirm, any other key to go back.
+              </Text>
+            ) : notice === 'capital' ? (
+              <Text color="yellow">
+                Capital Y does nothing here. Press y to approve
+                {boundaryReason ? '' : ', o for YOLO mode'}.
+              </Text>
+            ) : !boundaryReason ? (
               <Text dimColor>
-                {' '}
                 Tip: press{' '}
                 <Text bold color="yellow">
-                  Y
+                  o
                 </Text>{' '}
-                to enable YOLO mode
+                to turn on YOLO mode
                 {destructive
                   ? ' (this destructive approval remains)'
                   : ' (skips future routine approvals)'}
                 .
               </Text>
-            </Box>
-          ) : null}
+            ) : null}
+          </Box>
         </MonitorShell>
       </MonitorViewportProvider>
     </PanelInputProvider>

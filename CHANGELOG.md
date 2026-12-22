@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The launch menu highlights the surface you used last and offers its last port, so Enter starts it again. It now waits for you: the 8-second countdown is gone.
+- TUI: in the approval prompt YOLO mode is now `o`, then `y`. Capital `Y` used to turn it on, so Caps Lock could do that by accident; it now only shows a hint. The buttons say that `n` lasts for the session and `d` saves a rule.
 
 ## [1.8.20] — 2026-12-22
 

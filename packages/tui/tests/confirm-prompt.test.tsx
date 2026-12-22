@@ -191,37 +191,68 @@ describe('ConfirmPrompt', () => {
     unmount();
   });
 
-  it('calls onEnableYolo on capital "Y" keypress', () => {
-    const onEnableYolo = vi.fn();
-    const { stdin, unmount } = render(
-      React.createElement(ConfirmPrompt, {
-        toolName: 'bash',
-        input: {},
-        suggestedPattern: 'bash',
-        onDecision: vi.fn(),
-        onEnableYolo,
-      }),
-    );
-    stdin.write('Y');
-    expect(onEnableYolo).toHaveBeenCalled();
-    unmount();
-  });
+  describe('YOLO key', () => {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+    async function press(keys: string[], extra: Record<string, unknown> = {}) {
+      const onDecision = vi.fn();
+      const onEnableYolo = vi.fn();
+      const view = render(
+        React.createElement(ConfirmPrompt, {
+          toolName: 'exec',
+          input: {},
+          suggestedPattern: 'exec',
+          onDecision,
+          onEnableYolo,
+          ...extra,
+        }),
+      );
+      for (const key of keys) {
+        view.stdin.write(key);
+        await settle();
+      }
+      const frame = view.lastFrame() ?? '';
+      view.unmount();
+      return {
+        frame,
+        decisions: onDecision.mock.calls.flat(),
+        yolo: onEnableYolo.mock.calls.length,
+      };
+    }
 
-  it('does not call onEnableYolo when boundaryReason is set', () => {
-    const onEnableYolo = vi.fn();
-    const { stdin, unmount } = render(
-      React.createElement(ConfirmPrompt, {
-        toolName: 'bash',
-        input: {},
-        suggestedPattern: 'bash',
-        onDecision: vi.fn(),
-        onEnableYolo,
-        boundaryReason: 'test boundary',
-      }),
+    it('needs o and then y', async () => {
+      const armed = await press(['o']);
+      expect(armed.frame).toContain('Turn on YOLO mode and save it?');
+      expect(armed).toMatchObject({ decisions: [], yolo: 0 });
+      expect(await press(['o', 'y'])).toMatchObject({ decisions: [], yolo: 1 });
+    });
+
+    it.each(['n', 'd', 'a', 'o', 'Y', 'x'])(
+      '%s after o goes back and decides nothing',
+      async (key) => {
+        const result = await press(['o', key]);
+        expect(result).toMatchObject({ decisions: [], yolo: 0 });
+        expect(result.frame).not.toContain('Turn on YOLO mode and save it?');
+      },
     );
-    stdin.write('Y');
-    expect(onEnableYolo).not.toHaveBeenCalled();
-    unmount();
+
+    it('capital Y neither approves nor enables YOLO', async () => {
+      const result = await press(['Y', 'Y']);
+      expect(result).toMatchObject({ decisions: [], yolo: 0 });
+      expect(result.frame).toContain('Capital Y does nothing here');
+      expect(await press(['Y', 'y'])).toMatchObject({ decisions: ['yes'], yolo: 0 });
+    });
+
+    it('has no YOLO key when boundaryReason is set', async () => {
+      const result = await press(['o', 'Y'], { boundaryReason: 'test boundary' });
+      expect(result).toMatchObject({ decisions: [], yolo: 0 });
+      expect(result.frame).not.toContain('YOLO');
+    });
+
+    it('says how long no and deny last', async () => {
+      const { frame } = await press([]);
+      expect(frame).toContain('[n]o, this session');
+      expect(frame).toContain('[d]eny always');
+    });
   });
 
   it('ignores Enter and arrow keys', () => {
@@ -438,13 +469,17 @@ describe('bracketed paste never decides', () => {
     }
   });
 
-  it('a pasted "Y" does not enable YOLO, while the typed key still does', async () => {
+  it('a pasted "o" or "y" does not enable YOLO', async () => {
     const { view, onDecision, onEnableYolo } = mount();
     try {
-      view.stdin.write('\x1b[200~Y\x1b[201~');
+      view.stdin.write('\x1b[200~oy\x1b[201~');
+      await delivered();
+      view.stdin.write('o');
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('Turn on YOLO mode'));
+      view.stdin.write('\x1b[200~y\x1b[201~');
       await delivered();
       expect(onEnableYolo).not.toHaveBeenCalled();
-      view.stdin.write('Y');
+      view.stdin.write('y');
       await vi.waitFor(() => expect(onEnableYolo).toHaveBeenCalledTimes(1));
       expect(onDecision).not.toHaveBeenCalled();
     } finally {

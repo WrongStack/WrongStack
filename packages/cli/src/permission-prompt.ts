@@ -88,7 +88,7 @@ export function makePromptDelegate(reader: InputReader) {
         ? [{ key: 'c', label: 'remember executable with any args', value: 'always-command' }]
         : []),
       { key: 't', label: 'remember tool with any input', value: 'always-tool' },
-      { key: 'd', label: 'deny', value: 'deny' },
+      { key: 'd', label: 'deny always', value: 'deny' },
     ];
     // `suggestedPattern` is derived from tool input, so it reaches the terminal
     // carrying whatever the model put there. `escapeGlobSubject` neutralizes
@@ -96,7 +96,7 @@ export function makePromptDelegate(reader: InputReader) {
     // like `ESC c` — a full terminal reset — pass straight through.
     const alwaysHint = `  ${theme.bold('[a]')} same input (${sanitizeTerminalText(suggestedPattern)})${tool.name === 'exec' ? '  [c] command, any args' : ''}  [t] tool, any input`;
     const answer = await reader.readKey(
-      `${theme.bold('[y]')}es  ${theme.bold('[n]')}o${alwaysHint}  ${theme.bold('[d]')}eny: `,
+      `${theme.bold('[y]')}es  ${theme.bold('[n]')}o${alwaysHint}  ${theme.bold('[d]')}eny always: `,
       options,
       ...(signal ? [{ signal }] : []),
     );

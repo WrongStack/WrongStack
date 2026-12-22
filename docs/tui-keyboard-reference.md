@@ -467,10 +467,16 @@ Shown when an external tool action requires human approval.
 
 | Key | Effect |
 |---|---|
-| **y** | Yes — allow the action |
-| **n** | No — deny the action |
-| **a** | Always allow (never ask again for this tool) |
-| **d** | Deny (same as n — explicit deny) |
+| **y** | Yes: run this call once |
+| **n** | No: refuse the same call for the rest of the session |
+| **a** | Always allow this tool with the same input |
+| **c** | Always allow this executable with any arguments (`exec` only) |
+| **t** | Always allow this tool with any input |
+| **d** | Deny always: save a rule that blocks the pattern |
+| **o**, then **y** | Turn on YOLO mode and save it. Any other key after **o** goes back |
+
+Capital **Y** does nothing except show a hint. It used to turn on YOLO mode, so
+Caps Lock could do that by accident. A Kanban boundary approval has no YOLO key.
 
 ### EscConfirmPrompt (interrupt confirmation)
 
