@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-22T15:27:00.372Z
+**Generated:** 2026-12-22T15:29:31.392Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7039 |
-| Production source lines | 1455346 |
-| Test files | 7088 |
+| Production source files | 7040 |
+| Production source lines | 1455419 |
+| Test files | 7089 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 20882 |
+| Relative module edges | 20884 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 2 |
@@ -27,7 +27,7 @@
 
 | Package | Sources | Tests | Workspace dependencies |
 |---|---:|---:|---|
-| @wrongstack/acp | 75 | 109 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/primitives |
+| @wrongstack/acp | 76 | 110 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/agent-catalog | 46 | 26 | @wrongstack/contracts, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/bench | 34 | 73 | @wrongstack/core |
 | @wrongstack/browser-tools | 14 | 31 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
@@ -109,9 +109,9 @@ None.
 | 904 | `packages/codebase/src/infra-parser.ts` |
 | 893 | `packages/acp/src/agent/protocol-session-management.ts` |
 | 883 | `packages/builtin-plugins/src/review-followup-briefing.ts` |
+| 882 | `packages/acp/src/agent/server-agent-turn.ts` |
 | 878 | `apps/desktop-v2/src/ProjectDesignStudio.tsx` |
 | 872 | `packages/builtin-plugins/src/review-claim-registry.ts` |
-| 870 | `packages/acp/src/agent/server-agent-turn.ts` |
 | 859 | `packages/plugins/src/adversary-mode/evaluator.ts` |
 | 858 | `packages/tools/src/design-reference.ts` |
 | 858 | `packages/webui/src/components/DesignGalleryView.tsx` |

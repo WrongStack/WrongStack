@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TUI: chat cards say things in words. Memory lines show the kind and a short id instead of the full id and scores (copying still gives the full id), and a repeated or empty read no longer prints `total_lines=… encoding=…`.
 - TUI: while the chat is scrolled up, the composer's frame says so and names the key that returns to the latest message: `End` with an empty draft, `Ctrl+End` with text.
 - TUI: without a chosen theme the colors stay on the default palette. They used to change at random at every start and every 15 minutes; `/theme random` turns that on, and an explicit `random` setting keeps working.
+- ACP: `usage_update` carries the running cost of the session, subagents included. It is left out when a call had no known price, and for a reloaded or forked session, whose earlier turns were not counted.
 
 ### Added
 

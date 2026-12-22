@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T15:27:00.372Z",
+  "generatedAt": "2026-12-22T15:29:31.392Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7039,
-    "testFiles": 7088,
-    "sourceLines": 1455346,
+    "sourceFiles": 7040,
+    "testFiles": 7089,
+    "sourceLines": 1455419,
     "workspaceEdges": 274,
-    "moduleEdges": 20882,
+    "moduleEdges": 20884,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 2,
@@ -94,8 +94,8 @@
     {
       "name": "@wrongstack/acp",
       "dir": "packages/acp",
-      "sourceFiles": 75,
-      "testFiles": 109,
+      "sourceFiles": 76,
+      "testFiles": 110,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -111,7 +111,7 @@
         {
           "path": "packages/acp/tsconfig.test.json",
           "error": null,
-          "testFiles": 109
+          "testFiles": 110
         }
       ]
     },
@@ -4606,6 +4606,12 @@
       },
       {
         "file": "packages/acp/tests/session-config-options.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/acp/tests/session-cost.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45396,8 +45402,8 @@
     },
     {
       "file": "packages/acp/src/agent/server-agent-turn.ts",
-      "lines": 870,
-      "relativeImports": 7
+      "lines": 882,
+      "relativeImports": 8
     },
     {
       "file": "packages/acp/src/client/acp-session.ts",
@@ -46067,6 +46073,11 @@
       "relativeImports": 5
     },
     {
+      "file": "packages/acp/src/agent/server-agent-turn.ts",
+      "lines": 882,
+      "relativeImports": 8
+    },
+    {
       "file": "apps/desktop-v2/src/ProjectDesignStudio.tsx",
       "lines": 878,
       "relativeImports": 12
@@ -46075,11 +46086,6 @@
       "file": "packages/builtin-plugins/src/review-claim-registry.ts",
       "lines": 872,
       "relativeImports": 4
-    },
-    {
-      "file": "packages/acp/src/agent/server-agent-turn.ts",
-      "lines": 870,
-      "relativeImports": 7
     },
     {
       "file": "packages/plugins/src/adversary-mode/evaluator.ts",

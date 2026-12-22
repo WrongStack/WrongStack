@@ -76,6 +76,7 @@ import {
 import { acpAssistantText, makeAcpAssistantStream } from './server-assistant-text.js';
 import { observeChildSessions } from './server-child-sessions.js';
 import { clarifyInChat, clarifyViaAcp } from './server-clarify.js';
+import { createSessionCosts } from './server-session-cost.js';
 export interface ACPServerAgentTurnOptions {
   /**
    * Factory that creates a fresh `Agent` for a given session.
@@ -201,6 +202,7 @@ export function makeACPServerAgentTurn(opts: ACPServerAgentTurnOptions): ACPServ
   const historyBytes = new Map<string, number>();
   const todoSnapshots = new Map<string, string>();
   const strategySnapshots = new Map<string, string>();
+  const costs = createSessionCosts();
   // Sessions restored from a durable store whose freshly-created Agent must
   // be primed with the prior conversation before its first turn runs.
   const pendingSeed = new Set<string>();
@@ -475,10 +477,11 @@ export function makeACPServerAgentTurn(opts: ACPServerAgentTurnOptions): ACPServ
       streamedInIteration = true;
       emit({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } });
     });
-    let liveUsage: { used: number; size: number } | null = null;
+    let liveUsage: RunTurnResult['usage'] | null = null;
     // Real `Agent` always exposes `.events`; guard for Agent-like fakes.
     const bus = (agent as { events?: { on?: typeof agent.events.on } }).events;
     if (bus?.on) {
+      costs.attach(input.sessionId, bus as typeof agent.events, history.has(input.sessionId));
       unsub.push(
         bus.on('iteration.completed', (e) => {
           if (agentOwnsSession(agent, input.sessionId, e.sessionId)) syncTodos();
@@ -513,8 +516,9 @@ export function makeACPServerAgentTurn(opts: ACPServerAgentTurnOptions): ACPServ
             Number.isFinite(size) &&
             size > 0
           ) {
-            liveUsage = { used, size };
-            emit({ sessionUpdate: 'usage_update', used, size });
+            const cost = costs.read(input.sessionId);
+            liveUsage = { used, size, ...(cost ? { cost } : {}) };
+            emit({ sessionUpdate: 'usage_update', ...liveUsage });
           }
         }),
         bus.on('tool.started', (e) => {
@@ -672,7 +676,14 @@ export function makeACPServerAgentTurn(opts: ACPServerAgentTurnOptions): ACPServ
           ...(resultUsage.cost ? { cost: resultUsage.cost } : {}),
         });
       }
-      const usage = resultUsage ?? liveUsage;
+      // The last response is priced after its own update went out.
+      const cost = costs.read(input.sessionId);
+      // Assigned in a bus handler, which control-flow analysis does not see.
+      let usage = resultUsage ?? (liveUsage as RunTurnResult['usage'] | null);
+      if (!resultUsage && usage && cost && cost.amount !== usage.cost?.amount) {
+        usage = { ...usage, cost };
+        emit({ sessionUpdate: 'usage_update', ...usage });
+      }
 
       const result_out: RunTurnResult = {
         // `turnAbort.signal` covers both client cancellation and the
@@ -736,6 +747,7 @@ export function makeACPServerAgentTurn(opts: ACPServerAgentTurnOptions): ACPServ
   const dispose = (sessionId: string): void => {
     liveTurns.delete(sessionId);
     todoSnapshots.delete(sessionId);
+    costs.forget(sessionId);
     strategySnapshots.delete(sessionId);
     childObservers.get(sessionId)?.dispose();
     childObservers.delete(sessionId);

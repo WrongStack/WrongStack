@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 581,
-      "typeOnly": 413,
+      "files": 582,
+      "typeOnly": 414,
       "runtimeOrMixed": 199
     },
     "@wrongstack/core/boot": {
@@ -276,6 +276,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/acp/tests/session-commands.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/acp/tests/session-cost.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

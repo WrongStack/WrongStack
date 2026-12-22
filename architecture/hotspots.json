@@ -7,8 +7,8 @@
       "relativeImports": 3
     },
     "packages/acp/src/agent/server-agent-turn.ts": {
-      "lines": 870,
-      "relativeImports": 7
+      "lines": 882,
+      "relativeImports": 8
     },
     "packages/acp/src/client/acp-session.ts": {
       "lines": 1244,
