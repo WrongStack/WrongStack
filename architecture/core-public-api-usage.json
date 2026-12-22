@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1094,
+      "files": 1095,
       "typeOnly": 80,
-      "runtimeOrMixed": 1051
+      "runtimeOrMixed": 1052
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -17834,6 +17834,12 @@
       "file": "packages/tools/src/session-kanban.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/tools/src/skill.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/utils",

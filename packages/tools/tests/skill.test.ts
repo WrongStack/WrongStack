@@ -250,6 +250,37 @@ describe('makeSkillTool', () => {
     );
   });
 
+  it('names an MCP tool in full instead of calling it unregistered', async () => {
+    const manifest: SkillManifest = {
+      name: 'mesh-skill',
+      description: 'd',
+      path: path.join(tmp, 'mesh-skill', 'SKILL.md'),
+      source: 'project',
+    };
+    const body = 'Call `workspace_status`, use `inbox`, run `plugin_tool`, then call `ghost_tool`.';
+    const tool = makeSkillTool(loader([manifest], { 'mesh-skill': body }));
+    const ctx = {
+      tools: [
+        { name: 'mcp__agora-mesh__workspace_status', mcpServerName: 'agora-mesh' },
+        { name: 'mcp__agora-mesh__inbox', mcpServerName: 'agora-mesh' },
+        { name: 'mcp__mail__inbox', mcpServerName: 'mail' },
+        // Ends in the same word, but it is another tool.
+        { name: 'mcp__mail__my__workspace_status', mcpServerName: 'mail' },
+        { name: 'plugin_tool' },
+      ],
+    } as never;
+
+    const out = await tool.execute({ name: 'mesh-skill' }, ctx, RUN_OPTS);
+    expect(out.warning).toMatch(/not registered in this runtime: ghost_tool\./);
+    expect(out.toolNames).toEqual([
+      'workspace_status = mcp__agora-mesh__workspace_status',
+      'inbox = mcp__agora-mesh__inbox or mcp__mail__inbox',
+    ]);
+    expect(tool.serialize!(out, { name: 'mesh-skill' })).toContain(
+      'workspace_status = mcp__agora-mesh__workspace_status; inbox = mcp__agora-mesh__inbox or mcp__mail__inbox',
+    );
+  });
+
   it('throws when name is missing', async () => {
     const tool = makeSkillTool(loader([], {}));
     await expect(tool.execute({ name: '' }, NO_CTX, RUN_OPTS)).rejects.toThrow(/name is required/);

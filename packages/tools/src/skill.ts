@@ -16,6 +16,7 @@ import {
   SKILL_LIMITS,
   stripFrontmatter,
 } from '@wrongstack/core/skills';
+import { mcpQualifiedToolName } from '@wrongstack/core/utils';
 
 export interface SkillToolInput {
   name: string;
@@ -60,6 +61,8 @@ export interface SkillToolOutput {
    * only `manifest.requiredTools` hard-fails.
    */
   warning?: string | undefined;
+  /** Tools the body names without their MCP server, as `name = registered name`. */
+  toolNames?: string[] | undefined;
 }
 
 const MAX_BODY_CHARS = SKILL_LIMITS.MAX_SKILL_BODY_CHARS;
@@ -74,6 +77,14 @@ const SKIP_DIRS = new Set([
   '__pycache__',
   '.venv',
 ]);
+
+/** Registered MCP tools a body means by the bare `name`; more than one server can have it. */
+function mcpToolsNamed(name: string, tools: readonly Pick<Tool, 'name' | 'mcpServerName'>[]) {
+  return tools
+    .filter((tool) => tool.mcpServerName !== undefined)
+    .filter((tool) => tool.name === mcpQualifiedToolName(tool.mcpServerName!, name))
+    .map((tool) => tool.name);
+}
 
 /**
  * Skill tool — the agentskills.io progressive-disclosure primitive.
@@ -184,7 +195,8 @@ export function makeSkillTool(skillLoader: SkillLoader): Tool<SkillToolInput, Sk
           context: { contract: false },
         });
       }
-      const availableToolNames = (ctx?.catalogTools ?? ctx?.tools ?? []).map((tool) => tool.name);
+      const availableTools = ctx?.catalogTools ?? ctx?.tools ?? [];
+      const availableToolNames = availableTools.map((tool) => tool.name);
       const missingCapabilities = missingRuntimeCapabilities(
         manifest.requiredCapabilities,
         availableToolNames,
@@ -221,10 +233,18 @@ export function makeSkillTool(skillLoader: SkillLoader): Tool<SkillToolInput, Sk
       // hidden by a token-saving tier or optional integrations, and hard-failing
       // here made such skills unloadable. Only manifest.requiredTools (checked
       // above) blocks the load; body mentions produce a warning in the output.
+      // The catalog knows built-in tools only, so a plugin or MCP tool counts as
+      // missing there even when it is registered.
+      const toolNames: string[] = [];
       const missingBodyTools = missingRequiredRuntimeTools(
         runtimeToolReferencesFromText(raw),
         availableToolNames,
-      );
+      ).filter((tool) => {
+        if (availableToolNames.includes(tool)) return false;
+        const matches = mcpToolsNamed(tool, availableTools);
+        if (matches.length > 0) toolNames.push(`${tool} = ${matches.join(' or ')}`);
+        return matches.length === 0;
+      });
       const warning =
         missingBodyTools.length > 0
           ? `Warning: skill "${name}" references tools not registered in this runtime: ${missingBodyTools.join(', ')}. Steps that call them may be unavailable.`
@@ -258,10 +278,14 @@ export function makeSkillTool(skillLoader: SkillLoader): Tool<SkillToolInput, Sk
         dir,
         loadedResource,
         warning,
+        ...(toolNames.length > 0 ? { toolNames } : {}),
       };
     },
     serialize(output) {
-      const warningLine = output.warning ? `\n\n${output.warning}` : '';
+      const namesLine = output.toolNames?.length
+        ? `\n\nCall these tools by their registered name: ${output.toolNames.join('; ')}.`
+        : '';
+      const warningLine = `${namesLine}${output.warning ? `\n\n${output.warning}` : ''}`;
       if (output.loadedResource) {
         const lr = output.loadedResource;
         const note = lr.truncated
