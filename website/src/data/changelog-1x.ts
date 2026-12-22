@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.19 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.20 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.20',
+    date: '2026-12-22',
+    tagline: 'Agora mail wakes idle runs, a lighter launch and terminal fixes',
+    latest: true,
+    highlights: [
+      'Direct Agora mail starts a turn in an idle run, and a lost mesh connection comes back by itself',
+      'Edit and shell tools work in an Agora workspace without a claimed card; the card workflow is opt-in',
+      'Opening WrongStack no longer starts or downloads every installed ACP agent',
+      'Queued messages, Esc and Ctrl+C work as expected, and reviews no longer follow symbolic links',
+    ],
+  },
+  {
     version: '1.8.19',
     date: '2026-12-21',
     tagline: 'Project data in the project, opt-in sync and answers from Agora',
-    latest: true,
     highlights: [
       'Project databases move to .wrongstack/state/ on the first start, with the originals kept for rollback',
       'Opt-in encrypted sync of SAGE memories and project boards between machines through a private repository',

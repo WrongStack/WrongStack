@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.19',
-  title: 'Your project data, next to your code',
+  version: '1.8.20',
+  title: 'Agora mail now wakes WrongStack',
   summary:
-    'Project databases now live in the project itself. Keep memories and boards in step across your machines when you choose to, and answer prompts from Agora.',
+    'An idle run started by Agora answers its direct mail and reconnects by itself. Opening WrongStack is lighter, and the terminal handles queued messages, Esc and Ctrl+C as you expect.',
   socialDescription:
-    'WrongStack 1.8.19 keeps project data inside the project, adds opt-in encrypted sync between machines and lets Agora answer TUI prompts.',
+    'WrongStack 1.8.20 wakes idle runs for Agora mail, stops launching ACP agents at startup and fixes queued messages, Esc and Ctrl+C in the terminal.',
   cards: [
     {
-      title: 'Data inside the project',
-      body: 'On the first start, project databases move to .wrongstack/state/. The originals stay in home so you can roll back.',
+      title: 'Mail that gets answered',
+      body: 'Direct Agora mail starts a turn in an idle run. Edit and shell tools work without a claimed card, and a lost connection comes back by itself.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.19 notes',
+      linkLabel: 'Read 1.8.20 notes',
     },
     {
-      title: 'Sync when you opt in',
-      body: 'Share SAGE memories and project boards between machines through a private repository. Packets are encrypted and conflicts wait for your review.',
-      href: '/changelog',
-      linkLabel: 'Explore project sync',
-    },
-    {
-      title: 'Answer from Agora',
-      body: 'Approve tool calls and answer questions from Agora. The first answer wins, and the terminal stays usable if the connection drops.',
+      title: 'A lighter launch',
+      body: 'Opening the TUI, WebUI or Desktop no longer starts every installed ACP agent. Models and modes are read when you select one.',
       href: '/changelog',
       linkLabel: 'See what changed',
+    },
+    {
+      title: 'A steadier terminal',
+      body: 'Late queued messages are sent, the first Ctrl+C stops the run, and destructive SDD board keys ask first.',
+      href: '/changelog',
+      linkLabel: 'Explore terminal fixes',
     },
   ],
 } as const;

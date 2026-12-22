@@ -55,7 +55,16 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.19
+### What's new in 1.8.20
+
+- **Agora works both ways:** direct mail wakes an idle run, edit and shell tools
+  work without a claimed card, and a lost connection comes back by itself.
+- **Lighter launch:** opening WrongStack no longer starts or downloads every
+  installed ACP agent.
+- **Steadier terminal:** queued messages, Esc, Ctrl+C and panels behave as
+  expected, and destructive SDD board keys ask first.
+
+### Previously in 1.8.19
 
 - **Project data in the project:** databases move to `.wrongstack/state/` on
   the first start. Close older clients before upgrading; see
@@ -148,8 +157,8 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.19 release notes](docs/releases/1.8.19.md), the
-[1.8.18](docs/releases/1.8.18.md), [1.8.15](docs/releases/1.8.15.md), [1.8.14](docs/releases/1.8.14.md), [1.8.13](docs/releases/1.8.13.md), [1.8.12](docs/releases/1.8.12.md),
+See the [1.8.20 release notes](docs/releases/1.8.20.md), the
+[1.8.19](docs/releases/1.8.19.md), [1.8.18](docs/releases/1.8.18.md), [1.8.15](docs/releases/1.8.15.md), [1.8.14](docs/releases/1.8.14.md), [1.8.13](docs/releases/1.8.13.md), [1.8.12](docs/releases/1.8.12.md),
 [1.8.11](docs/releases/1.8.11.md), [1.8.10](docs/releases/1.8.10.md),
 [1.8.9](docs/releases/1.8.9.md), [1.8.8](docs/releases/1.8.8.md),
 [1.8.7](docs/releases/1.8.7.md), [1.8.6](docs/releases/1.8.6.md) and
@@ -471,7 +480,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- See the [1.8.19 release notes](docs/releases/1.8.19.md). Versions follow semver.
+- See the [1.8.20 release notes](docs/releases/1.8.20.md). Versions follow semver.
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements
