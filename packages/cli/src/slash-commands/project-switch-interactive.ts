@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import type { Context } from '@wrongstack/core/agent';
 import { canonicalProjectRoot, cliSpawnArgs, color } from '@wrongstack/core/utils';
 import { runProjectPicker } from '../project-picker.js';
+import { switchInPlace } from '../services/in-place-project-switch.js';
 import type { SlashCommandContext } from './command-context.js';
 import {
   ensureProjectDataDir,
@@ -194,6 +195,9 @@ async function spawnInProject(
   });
   if (registeredSlug) await ensureProjectDataDir(registeredSlug, opts.paths?.globalConfig);
 
+  const inPlace = await switchInPlace(root, projectName);
+  if (inPlace) return inPlace;
+
   const nodeExe = process.execPath;
   const child = spawn(nodeExe, cliSpawnArgs(cliPath, ['--no-interactive']), {
     cwd: root,
@@ -231,6 +235,10 @@ async function handleNewSession(
   _opts: SlashCommandContext,
   _ctx: Context | undefined,
 ): Promise<{ message: string }> {
+  const root = _ctx?.projectRoot ?? process.cwd();
+  const inPlace = await switchInPlace(root, path.basename(root));
+  if (inPlace) return inPlace;
+
   // Restart in the current directory — spawn a fresh wstack
   let cliPath: string;
   try {

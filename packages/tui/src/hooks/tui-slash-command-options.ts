@@ -26,6 +26,7 @@ export interface TuiSlashCommandOptions {
   setMailboxPanelOpen: Dispatch<SetStateAction<boolean>>;
   switchAutonomy: AppProps['switchAutonomy'];
   listSessions: AppProps['listSessions'];
+  getProjectPickerItems?: AppProps['getProjectPickerItems'];
   openPromptPicker: () => Promise<void>;
   /**
    * Live ConfigStore + the persist callback, threaded here so `/theme <preset>`

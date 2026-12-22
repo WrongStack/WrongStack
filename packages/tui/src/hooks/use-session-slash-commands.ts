@@ -36,7 +36,7 @@ const RESUME_PICKER_SESSIONS = 500;
 const SESSION_ID_ARG = /^(?:\d{4}-\d{2}-\d{2}[\\/]\S+|sess_\S+)$/i;
 
 /**
- * Session-domain slash commands (/solo, /mailbox, /autonomy, /resume),
+ * Session-domain slash commands (/solo, /mailbox, /autonomy, /resume, /project),
  * moved verbatim from useTuiSlashCommands (decomposition Phase 2 —
  * docs/decomposition-plan.md).
  *
@@ -226,4 +226,31 @@ export function useSessionSlashCommands(
       official: true,
     });
   }, [part, slashRegistry, listSessions]);
+
+  const { getProjectPickerItems } = deps;
+  useEffect(() => {
+    if (part !== 'tail' || !getProjectPickerItems) return;
+    // The host's picker reads raw keys itself and cannot share the screen with
+    // this one. Every other form (`switch <dir>`, `ls`, `add`…) is the host's.
+    const hostProject = slashRegistry.get('project');
+    const cmd: SlashCommand = {
+      name: 'project',
+      aliases: ['projects'],
+      description: 'Switch project (picker), or manage known projects.',
+      ...(hostProject?.help ? { help: hostProject.help } : {}),
+      async run(args: string, ctx) {
+        const rest = (args ?? '').trim();
+        if (!/^(?:switch(?:\s+(?:--interactive|-i))?)?$/i.test(rest)) {
+          return hostProject?.run(rest, ctx) ?? { message: 'Use /project to open the picker.' };
+        }
+        try {
+          dispatch({ type: 'projectPickerOpen', items: await getProjectPickerItems() });
+        } catch (err) {
+          return { message: toErrorMessage(err) };
+        }
+        return { message: undefined };
+      },
+    };
+    return registerSlashCommandLifecycle(slashRegistry, cmd, { owner: 'tui', official: true });
+  }, [part, slashRegistry, getProjectPickerItems]);
 }

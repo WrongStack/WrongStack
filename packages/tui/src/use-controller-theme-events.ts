@@ -117,6 +117,7 @@ export function useControllerThemeEvents({
     setMailboxPanelOpen,
     switchAutonomy: controllerProps.switchAutonomy,
     listSessions: controllerProps.listSessions,
+    getProjectPickerItems: controllerProps.getProjectPickerItems,
     openPromptPicker,
     configStore: controllerProps.configStore,
     applyThemePreset,

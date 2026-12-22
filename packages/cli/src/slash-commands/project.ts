@@ -14,6 +14,7 @@ import {
   readProjectIdentity,
   rekeyProjectIdentity,
 } from '@wrongstack/core/utils';
+import { switchInPlace } from '../services/in-place-project-switch.js';
 import type { SlashCommandContext } from './command-context.js';
 import { confirmProjectSwitch, switchInteractiveCommand } from './project-switch-interactive.js';
 import {
@@ -60,11 +61,11 @@ export function buildProjectCommand(opts: SlashCommandContext): SlashCommand {
       '  /project add <path> [name]        Register a new project',
       '  /project rename <slug> <name>     Rename a project',
       '  /project remove <slug>            Remove a project from the list',
-      '  /project switch <dir> [--name <n>]  Spawn wstack in target directory',
+      '  /project switch <dir> [--name <n>]  Switch to that directory (outside the TUI: start wstack there)',
       '',
       'Projects are registered in ~/.wrongstack/projects.json.',
-      'When a project is selected, running agents are stopped and a fresh',
-      'wstack session spawns in the selected project directory.',
+      'Selecting a project starts a fresh session there. The TUI moves to the',
+      'project itself; elsewhere a new wstack starts in its directory.',
       'Each project has a name (user-friendly), root path, and slug.',
       'The slug is auto-generated and used for per-project data storage.',
     ].join('\n'),
@@ -448,6 +449,9 @@ async function switchProjectCommand(
   const targetName = displayName?.trim() || path.basename(resolved);
   const canSwitch = await confirmProjectSwitch(opts, targetName);
   if (!canSwitch) return { message: '' };
+
+  const inPlace = await switchInPlace(resolved, targetName);
+  if (inPlace) return inPlace;
 
   const nodeExe = process.execPath;
   const child = spawn(nodeExe, cliSpawnArgs(cliPath, ['--no-interactive']), {

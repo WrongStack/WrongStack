@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- TUI: PgUp/PgDn and Home/End move through Settings.
+
+### Changed
+
+- TUI: bare `/todos`, `/plan`, `/queue`, `/ps`, `/goal` and `/fleet` open their panel; `/todos show`, `/plan show`, `/queue list`, `/ps list`, `/goal status` and `/fleet status` print text.
+- TUI: below 100 columns the right sidebar opens only for a panel placed in it, so the chat keeps the full width.
+- TUI: the todo list is called Todos everywhere; it was also shown as Tasks, Missions and Mission queue.
+- TUI: `/project switch` moves the running session to the other project instead of starting a second WrongStack, and bare `/project` opens the project picker.
+
+### Fixed
+
+- TUI: a provider error shows one card instead of two, and a failed run no longer says "Failed [warning]".
+- TUI: a notice appears when an MCP server is down for good and when it is back, and for a server's own warnings and errors; none of these were shown before. Progress ticks and routine logs stay out of the chat.
+
 ## [1.8.21] — 2026-12-22
 
 ### Changed

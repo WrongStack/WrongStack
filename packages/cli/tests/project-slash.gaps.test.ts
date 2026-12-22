@@ -19,6 +19,7 @@ vi.mock('node:child_process', async (importOriginal) => {
 });
 
 import { removeProjectFixtureDirectory } from '../../core/tests/helpers/project-server-harness.js';
+import { provideInPlaceProjectSwitch } from '../src/services/in-place-project-switch.js';
 import { saveManifest } from '../src/services/project-manifest.js';
 import type { SlashCommandContext } from '../src/slash-commands/index.js';
 import { buildProjectCommand } from '../src/slash-commands/project.js';
@@ -287,6 +288,27 @@ describe('/project switch', () => {
     expect(eternalStop).toHaveBeenCalled();
     expect(parallelStop).toHaveBeenCalled();
   }, 30_000);
+});
+
+describe('/project switch in a host that can re-root itself', () => {
+  it('moves the running process and starts no second wstack', async () => {
+    const target = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-inplace-'));
+    const { spawn } = await import('node:child_process');
+    vi.mocked(spawn).mockClear();
+    const run = vi.fn(async (): Promise<string | null> => null);
+    const off = provideInPlaceProjectSwitch(run);
+    try {
+      const out = await command().run(`switch ${target} --name Demo`);
+      expect(run).toHaveBeenCalledWith(target, 'Demo');
+      expect(stripAnsi(out.message)).toContain('Switched project: Demo');
+      run.mockResolvedValueOnce('session is busy');
+      const failed = await command().run(`switch ${target}`);
+      expect(stripAnsi(failed.message)).toContain('Project switch failed: session is busy');
+      expect(spawn).not.toHaveBeenCalled();
+    } finally {
+      off();
+    }
+  });
 });
 
 describe('/project unknown subcommands', () => {

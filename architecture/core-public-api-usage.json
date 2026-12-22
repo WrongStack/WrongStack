@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1093,
+      "files": 1094,
       "typeOnly": 80,
-      "runtimeOrMixed": 1050
+      "runtimeOrMixed": 1051
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -13920,6 +13920,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/services/commit-message.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/services/in-place-project-switch.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

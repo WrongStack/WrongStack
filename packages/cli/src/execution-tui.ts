@@ -52,6 +52,7 @@ import type { ExecuteDeps } from './execute-deps.js';
 import { createExecutionSessionCallbacks } from './execution-session-callbacks.js';
 import { createTuiNextStepCallbacks } from './execution-tui-next-step-callbacks.js';
 import { resolveActiveApiKey } from './provider-config-utils.js';
+import { provideInPlaceProjectSwitch } from './services/in-place-project-switch.js';
 import type { StandaloneAutoUpdate } from './standalone-auto-update.js';
 import { createSubagentModelsPanelHost } from './subagent-models/panel-service.js';
 import { createTuiResourceMenuGetter } from './tui-resource-menus.js';
@@ -313,6 +314,7 @@ export async function runExecutionTui(
   const switchProjectInPlace = async (targetRoot: string, displayName: string) => {
     return switchProjectInPlaceExtracted(switchCtx, targetRoot, displayName);
   };
+  const offInPlaceSwitch = provideInPlaceProjectSwitch(switchProjectInPlace);
   // Sessions of other git worktrees in the last /resume listing.
   const worktreeSessions = new Map<string, WorktreeRef>();
 
@@ -674,6 +676,7 @@ export async function runExecutionTui(
     });
     if (spawnResult !== null) return { code, exitWith: spawnResult };
   } finally {
+    offInPlaceSwitch();
     promptCacheWarmer.stop();
     offWarmStart();
     offWarmDone();

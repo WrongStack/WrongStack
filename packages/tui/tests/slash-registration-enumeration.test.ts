@@ -89,6 +89,7 @@ function makeOptions(registry: SlashCommandRegistry) {
     setMailboxPanelOpen: vi.fn(),
     switchAutonomy: vi.fn(),
     listSessions: vi.fn(async () => []),
+    getProjectPickerItems: vi.fn(async () => []),
     openPromptPicker: vi.fn(async () => {}),
   };
 }
@@ -120,6 +121,7 @@ const EXPECTED_REGISTRATION_ORDER = [
   'prompts',
   'theme',
   'sessions',
+  'project',
 ];
 
 describe('useTuiSlashCommands registration enumeration (decomposition Phase 0.4)', () => {

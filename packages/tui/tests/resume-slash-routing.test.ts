@@ -175,6 +175,45 @@ describe('/resume routing against the real registry', () => {
   });
 });
 
+describe('/project routing against the real registry', () => {
+  it('opens the TUI picker for the bare command and leaves the rest to the host', async () => {
+    const registry = new SlashCommandRegistry();
+    const run = vi.fn(async () => ({ message: 'host' }));
+    registry.register(
+      { name: 'project', aliases: ['projects'], description: 'Projects', run },
+      'core',
+    );
+    const dispatch = vi.fn();
+    const items = [{ key: 'demo', label: 'demo', kind: 'project' }];
+    const opts = {
+      slashRegistry: registry,
+      dispatch,
+      getProjectPickerItems: async () => items,
+    } as never;
+    const view = renderHook(() => useSessionSlashCommands(opts, 'tail'));
+    try {
+      const ctx = {} as never;
+      for (const args of ['', 'switch', 'switch --interactive', 'switch -i']) {
+        dispatch.mockClear();
+        await registry.get('projects')?.run(args, ctx);
+        expect(dispatch).toHaveBeenCalledWith({ type: 'projectPickerOpen', items });
+      }
+      expect(run).not.toHaveBeenCalled();
+      dispatch.mockClear();
+      for (const args of ['ls', 'switch ../other', 'switch ../other --name X'])
+        await registry.get('project')?.run(args, ctx);
+      expect(run.mock.calls.map((call) => (call as unknown[])[0])).toEqual([
+        'ls',
+        'switch ../other',
+        'switch ../other --name X',
+      ]);
+      expect(dispatch).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+    }
+  });
+});
+
 describe('resumeRequest action', () => {
   it('passes validation, is held in state and cleared', () => {
     const action = { type: 'resumeRequest', sessionId: 's1', label: 'one' } as const;
