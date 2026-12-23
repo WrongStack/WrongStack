@@ -557,6 +557,10 @@
     "packages/cli/src/screen-reader.ts": [
       "isScreenReaderEnabled"
     ],
+    "packages/cli/src/services/project-successor.ts": [
+      "carriedLaunchFlags",
+      "RESTRICTING_FLAGS"
+    ],
     "packages/cli/src/settings-menu.ts": [
       "resolveActualTarget",
       "resolvePersistPath"

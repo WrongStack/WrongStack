@@ -468,7 +468,11 @@ export interface RunTuiSurfaceOptions {
     | (() => Promise<import('./components/sessions-panel.js').LiveSessionEntry[]>)
     | undefined;
   onSwitchToSession?:
-    | ((sessionId: string, projectRoot: string, projectName: string) => void)
+    | ((
+        sessionId: string,
+        projectRoot: string,
+        projectName: string,
+      ) => Promise<string | { restart: true }>)
     | undefined;
   /**
    * When true, the agents monitor (F3) is open by default at TUI startup.

@@ -398,9 +398,20 @@ export function useAppPickerKeys({
           sessionName: session.projectName,
         });
       } else {
-        onSwitchToSession?.(session.sessionId, session.projectRoot ?? '', session.projectName);
+        if (!onSwitchToSession || projectSwitchInFlightRef.current) return;
+        projectSwitchInFlightRef.current = true;
         dispatch({ type: 'toggleSessionsPanel' });
-        requestExit?.(0);
+        try {
+          const outcome = await onSwitchToSession(
+            session.sessionId,
+            session.projectRoot ?? '',
+            session.projectName,
+          );
+          if (typeof outcome === 'object') requestExit?.(0);
+          else dispatch({ type: 'addEntry', entry: { kind: 'warn', text: outcome } });
+        } finally {
+          projectSwitchInFlightRef.current = false;
+        }
       }
     },
     onProjectPickerEnter: async () => {

@@ -1,8 +1,10 @@
 import { spawn } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { cliSpawnArgs } from '@wrongstack/core/utils';
+import { parseArgs, repeatedFlagValues } from '../arg-parser.js';
 
 export interface ProjectSuccessor {
   root: string;
@@ -10,6 +12,44 @@ export interface ProjectSuccessor {
 }
 
 let scheduled: ProjectSuccessor | undefined;
+
+/**
+ * Launch flags the next project starts with too: the ones that narrow what a
+ * run may do. Flags that widen it (`--yolo`, `--allowed-tools`) stay behind, as
+ * that approval was for the first project, and so does this session's own input.
+ */
+export const RESTRICTING_FLAGS: readonly string[] = [
+  'restricted',
+  'safe-mode',
+  'no-yolo',
+  'no-autonomy',
+  'no-hooks',
+  'only-tools',
+  'disallowed-tools',
+  'strict-mcp-config',
+  'mcp-config',
+];
+
+// Resuming a session of another worktree moves the working directory later.
+const launchCwd = process.cwd();
+
+/** The restricting flags of `argv`; a relative `--mcp-config` is read from `cwd`. */
+export function carriedLaunchFlags(argv: readonly string[], cwd: string): string[] {
+  const { flags } = parseArgs([...argv]);
+  const base = typeof flags['cwd'] === 'string' ? path.resolve(cwd, flags['cwd']) : cwd;
+  return RESTRICTING_FLAGS.flatMap((name) => {
+    if (flags[name] === undefined || flags[name] === false) return [];
+    if (flags[name] === true) return [`--${name}`];
+    return repeatedFlagValues(flags, name).map((value) => {
+      const file = name === 'mcp-config' && !value.trim().startsWith('{');
+      return `--${name}=${file ? path.resolve(base, value.trim()) : value}`;
+    });
+  });
+}
+
+function exitCode(code: number | null, signal: NodeJS.Signals | null): number {
+  return signal ? 128 + (os.constants.signals[signal] ?? 0) : (code ?? 0);
+}
 
 /**
  * Open another project once this process has shut its own down.
@@ -42,8 +82,8 @@ export async function runProjectSuccessor(): Promise<number | undefined> {
   const target = scheduled;
   scheduled = undefined;
   if (!target) return undefined;
-  const args = ['--tui', '--no-interactive'];
-  if (process.argv.includes('--from-agora')) args.push('--from-agora');
+  const carried = carriedLaunchFlags(process.argv.slice(2), launchCwd);
+  const args = ['--tui', '--no-interactive', ...carried];
   const spawnArgs = cliSpawnArgs(await cliEntry(), args);
   // Paused or not, an open stdin keeps taking keys from the successor (all of
   // them on Windows, some on Linux). Closing it hands the keyboard over.
@@ -58,7 +98,7 @@ export async function runProjectSuccessor(): Promise<number | undefined> {
         process.stderr.write(`Could not open ${target.name}: ${error.message}\n`);
         resolve(1);
       });
-      child.once('exit', (code, signal) => resolve(code ?? (signal ? 1 : 0)));
+      child.once('exit', (code, signal) => resolve(exitCode(code, signal)));
     });
   } finally {
     process.off('SIGINT', ignore);

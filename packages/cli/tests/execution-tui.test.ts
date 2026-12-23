@@ -99,6 +99,20 @@ describe('interactive execution host', () => {
     expect(terminal.inPlace).not.toHaveBeenCalled();
   });
 
+  it('hands the project of another live session to the same exit, or its refusal', async () => {
+    const { deps, local } = fixture();
+    terminal.leave.mockResolvedValueOnce('refused');
+    terminal.run.mockImplementation(async (options) => {
+      await expect(options.onSwitchToSession('live', '/other', 'Other')).resolves.toBe('refused');
+      await expect(options.onSwitchToSession('live', '/other', 'Other')).resolves.toEqual({
+        restart: true,
+      });
+      return 0;
+    });
+    await runExecutionTui(deps, local);
+    expect(terminal.leave).toHaveBeenCalledWith(expect.any(Object), '/other', 'Other');
+  });
+
   it('switches to a listed worktree in place before resuming its session', async () => {
     const { deps, local } = fixture();
     const checkout = path.resolve('feature');

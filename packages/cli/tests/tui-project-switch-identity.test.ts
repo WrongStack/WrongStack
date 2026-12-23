@@ -39,11 +39,15 @@ vi.mock('@wrongstack/core/agent', async (original) => {
   };
 });
 
+import { resetAgoraHostForTests } from '../src/agora/host-protocol.js';
 import {
   leaveForProject,
   runningProjectWork,
   switchProjectInPlace,
 } from '../src/boot/tui-project-switch.js';
+import { scheduleProjectSuccessor } from '../src/services/project-successor.js';
+
+vi.mock('../src/services/project-successor.js', () => ({ scheduleProjectSuccessor: vi.fn() }));
 
 function writer(id: string) {
   return {
@@ -60,6 +64,7 @@ describe('TUI project switch identity', () => {
 
   beforeEach(async () => {
     originalCwd = process.cwd();
+    vi.mocked(scheduleProjectSuccessor).mockClear();
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-tui-project-switch-'));
     targetRoot = path.join(root, 'target-project');
     await fs.mkdir(targetRoot, { recursive: true });
@@ -77,6 +82,7 @@ describe('TUI project switch identity', () => {
 
   afterEach(async () => {
     process.chdir(originalCwd);
+    resetAgoraHostForTests();
     await fs.rm(root, { recursive: true, force: true });
   });
 
@@ -258,11 +264,40 @@ describe('TUI project switch identity', () => {
     Object.assign(h.context, { activeRunSessionId: 'sess_old' });
     await expect(leave()).resolves.toContain('the agent is working');
     Object.assign(h.context, { activeRunSessionId: undefined });
+    expect(scheduleProjectSuccessor).not.toHaveBeenCalled();
     await expect(leave()).resolves.toEqual({ restart: true });
+    expect(scheduleProjectSuccessor).toHaveBeenCalledWith({
+      root: targetRoot,
+      name: 'Target Project',
+    });
     // Nothing of this process moves; a new one boots in the project.
     expect(h.context.session).toBe(h.oldWriter);
     expect(h.context.projectRoot).not.toBe(targetRoot);
     expect(process.cwd()).toBe(originalCwd);
+  });
+
+  it('stays put when Agora owns the terminal', async () => {
+    const h = makeHarness();
+    resetAgoraHostForTests({ source: 'env', socket: 's', token: 't' });
+    const refusal = expect.stringContaining('This terminal belongs to this project in Agora.');
+    await expect(leaveForProject(h.switchContext as never, targetRoot, 'T')).resolves.toEqual(
+      refusal,
+    );
+    // The way a session of another worktree is resumed.
+    await expect(switchProjectInPlace(h.switchContext as never, targetRoot, 'T')).resolves.toEqual(
+      refusal,
+    );
+    expect(scheduleProjectSuccessor).not.toHaveBeenCalled();
+    expect(h.activateSessionIdentity).not.toHaveBeenCalled();
+    expect(h.context.session).toBe(h.oldWriter);
+    expect(h.oldWriter.close).not.toHaveBeenCalled();
+    expect(process.cwd()).toBe(originalCwd);
+
+    // A fresh session of its own project moves nothing out of Agora's sight.
+    await fs.mkdir(h.state.projectRoot, { recursive: true });
+    await expect(
+      switchProjectInPlace(h.switchContext as never, h.state.projectRoot, 'Old'),
+    ).resolves.toBeNull();
   });
 
   it('names the work that still runs', () => {

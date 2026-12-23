@@ -2,13 +2,11 @@
  * TUI live sessions callbacks — extracted from the runTui() options literal.
  *
  * Phase C step 4. getLiveSessions queries the SessionRegistry for live
- * sessions across all projects; onSwitchToSession opens another project after
- * the exit.
+ * sessions across all projects.
  *
  * Reads mutable state (wpaths) through TuiRuntimeState.
  */
 import * as path from 'node:path';
-import { scheduleProjectSuccessor } from '../services/project-successor.js';
 import type { TuiRuntimeState } from './tui-runtime-state.js';
 
 interface LiveSessionsContext {
@@ -52,16 +50,4 @@ export async function getLiveSessions(ctx: LiveSessionsContext) {
         lastActivityAt: a.lastActivityAt,
       })),
     }));
-}
-
-/**
- * Open the project of a live session once this TUI has exited.
- *
- * Deliberately NOT `--resume <sessionId>`: the F10 panel lists LIVE
- * sessions (their owner processes are alive — 'stale' is filtered out),
- * and resuming one would put two processes on the same session JSONL.
- * We open the target project fresh instead.
- */
-export function onSwitchToSession(targetRoot: string, projectName: string): void {
-  scheduleProjectSuccessor({ root: targetRoot, name: projectName });
 }

@@ -1,7 +1,12 @@
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { parseArgs, repeatedFlagValues } from '../src/arg-parser.js';
+import { handleHelpVersionShortCircuit } from '../src/boot/short-circuit-flags.js';
 import {
+  carriedLaunchFlags,
+  RESTRICTING_FLAGS,
   runProjectSuccessor,
   scheduleProjectSuccessor,
 } from '../src/services/project-successor.js';
@@ -58,14 +63,27 @@ describe('project successor', () => {
     await expect(runProjectSuccessor()).resolves.toBeUndefined();
   });
 
-  it('stays an Agora host when this process was one', async () => {
-    process.argv = [...argv, '--from-agora'];
+  it('keeps the restrictions of this launch', async () => {
+    process.argv = [...argv.slice(0, 2), '--only-tools', 'read,grep', '--no-hooks', '--yolo-plus'];
     scheduleProjectSuccessor({ root: '/tmp/other', name: 'other' });
     const run = runProjectSuccessor();
     await started();
-    expect(vi.mocked(spawn).mock.calls[0]![1]).toContain('--from-agora');
+    const args = vi.mocked(spawn).mock.calls[0]![1] as string[];
+    expect(args).toEqual(expect.arrayContaining(['--only-tools=read,grep', '--no-hooks']));
+    expect(args).not.toContain('--yolo-plus');
     child.emit('exit', 0, null);
     await expect(run).resolves.toBe(0);
+  });
+
+  it.each([
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+  ] as const)('reports a project that %s ended the way a shell does', async (signal, want) => {
+    scheduleProjectSuccessor({ root: '/tmp/other', name: 'other' });
+    const run = runProjectSuccessor();
+    await started();
+    child.emit('exit', null, signal);
+    await expect(run).resolves.toBe(want);
   });
 
   it('reports a project that cannot be opened', async () => {
@@ -76,5 +94,77 @@ describe('project successor', () => {
     child.emit('error', new Error('ENOENT'));
     await expect(run).resolves.toBe(1);
     expect(write).toHaveBeenCalledWith(expect.stringContaining('Could not open gone: ENOENT'));
+  });
+});
+
+describe('launch flags of the next project', () => {
+  const carried = (...args: string[]) => parseArgs(carriedLaunchFlags(args, '/first')).flags;
+
+  it('passes on what narrows a run, with the same meaning', () => {
+    const args = [
+      '--no-yolo',
+      '--restricted=true',
+      '--disallowedTools',
+      'bash,mcp__*',
+      '--strict-mcp-config',
+      '--mcp-config',
+      'mcp/dev.json',
+      '--mcp-config={"mcpServers":{"a":{"command":"x"}}}',
+    ];
+    const flags = carried(...args);
+    expect(flags).toMatchObject({
+      'no-yolo': true,
+      restricted: true,
+      'disallowed-tools': 'bash,mcp__*',
+      'strict-mcp-config': true,
+    });
+    // Relative to the first project; the next one has another folder.
+    expect(repeatedFlagValues(flags, 'mcp-config')).toEqual([
+      path.resolve('/first', 'mcp/dev.json'),
+      '{"mcpServers":{"a":{"command":"x"}}}',
+    ]);
+  });
+
+  it('leaves approvals and this session behind', () => {
+    expect(
+      carriedLaunchFlags(
+        [
+          '--yolo',
+          '--allowed-tools',
+          'bash',
+          '--resume',
+          'sess_1',
+          '--goal',
+          'g',
+          '--no-hooks=false',
+        ],
+        '/first',
+      ),
+    ).toEqual([]);
+    expect(carriedLaunchFlags(['--ask', 'q', '--', '--restricted'], '/first')).toEqual([]);
+  });
+
+  it('has a decision for every permission flag in the help', async () => {
+    let output = '';
+    const stdout = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      output += String(chunk);
+      return true;
+    });
+    try {
+      expect(await handleHelpVersionShortCircuit(['--help'])).toBe(0);
+    } finally {
+      stdout.mockRestore();
+    }
+    const help = output.replace(/\u001b\[[0-9;]*m/g, '');
+    const section = help.split('Tools & permissions')[1]?.split('\n\n')[0] ?? '';
+    const flags = [...section.matchAll(/^ {2}(--.*?)(?: {2}|$)/gm)].flatMap((row) =>
+      [...row[1]!.matchAll(/--([a-z-]+)/g)].map((flag) => flag[1]!),
+    );
+    expect(flags).toContain('restricted');
+    // Approvals were given for the first project; skills neither widen nor narrow.
+    const leftBehind = ['yolo', 'yolo-destructive', 'yolo-plus', 'allowed-tools', 'skills-dir'];
+    expect(flags.filter((flag) => !leftBehind.includes(flag)).sort()).toEqual(
+      RESTRICTING_FLAGS.filter((flag) => flag !== 'no-autonomy').sort(),
+    );
   });
 });

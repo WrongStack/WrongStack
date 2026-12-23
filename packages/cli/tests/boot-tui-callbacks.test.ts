@@ -13,11 +13,6 @@ const mocks = vi.hoisted(() => ({
   getActiveSDDPhase: vi.fn(),
   registryList: vi.fn(),
   registryRoots: [] as string[],
-  scheduleSuccessor: vi.fn(),
-}));
-
-vi.mock('../src/services/project-successor.js', () => ({
-  scheduleProjectSuccessor: mocks.scheduleSuccessor,
 }));
 
 vi.mock('@wrongstack/providers', () => ({
@@ -55,7 +50,7 @@ import {
   registerDebugStreamCallback,
   restoreDebugStreamCallback,
 } from '../src/boot/tui-debug-stream.js';
-import { getLiveSessions, onSwitchToSession } from '../src/boot/tui-live-sessions.js';
+import { getLiveSessions } from '../src/boot/tui-live-sessions.js';
 import { getSDDContext, onSDDOutput } from '../src/boot/tui-sdd-callback.js';
 
 afterEach(() => {
@@ -227,10 +222,5 @@ describe('TUI boot callbacks', () => {
       },
     ]);
     expect(mocks.registryRoots).toEqual([path.dirname(state.wpaths.globalConfig)]);
-  });
-
-  it('opens the project of a live session without resuming that session', () => {
-    onSwitchToSession('C:/target', 'Target');
-    expect(mocks.scheduleSuccessor).toHaveBeenCalledWith({ root: 'C:/target', name: 'Target' });
   });
 });

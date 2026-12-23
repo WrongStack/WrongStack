@@ -30,10 +30,18 @@ import {
   sessionScopedPath,
 } from '@wrongstack/core/utils';
 import { prepareProjectPermissionSwitch } from '@wrongstack/runtime';
+import { isLaunchedByAgora } from '../agora/host-protocol.js';
 import { scheduleProjectSuccessor } from '../services/project-successor.js';
 import type { TuiRuntimeState } from './tui-runtime-state.js';
 
 const AGENT_BUSY = 'Cannot switch: the agent is working. Stop it first.';
+
+/**
+ * Agora takes reports only from the process it started, and its folder and
+ * path claims for this terminal are those of the first project.
+ */
+const AGORA_OWNS_TERMINAL =
+  'This terminal belongs to this project in Agora. To work in another project, start a new agent there from Agora.';
 
 export interface ProjectSwitchContext {
   state: TuiRuntimeState;
@@ -87,6 +95,7 @@ export async function leaveForProject(
   targetRoot: string,
   displayName: string,
 ): Promise<string | ProjectSwitchRestart> {
+  if (isLaunchedByAgora()) return AGORA_OWNS_TERMINAL;
   const stat = await fs.stat(targetRoot).catch(() => null);
   if (!stat?.isDirectory()) return `Cannot switch: not a directory: ${targetRoot}`;
   if (ctx.context.activeRunSessionId) return AGENT_BUSY;
@@ -126,13 +135,15 @@ export async function switchProjectInPlace(
   } = ctx;
 
   const resolved = path.resolve(targetRoot);
+  const leaving = path.resolve(state.projectRoot) !== resolved;
+  if (leaving && isLaunchedByAgora()) return AGORA_OWNS_TERMINAL;
   const stat = await fs.stat(resolved).catch(() => null);
   if (!stat?.isDirectory()) return `Cannot switch: not a directory: ${resolved}`;
 
   // The tools of a live run read root, session and permissions from this
   // context, so moving it mid-run would let them act on the new project.
   if (context.activeRunSessionId) return AGENT_BUSY;
-  if (path.resolve(state.projectRoot) !== resolved) {
+  if (leaving) {
     const work = ctx.runningWork?.();
     if (work) return `Cannot switch: still running for this project: ${work}. Stop it first.`;
   }

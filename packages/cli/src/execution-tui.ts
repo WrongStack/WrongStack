@@ -28,7 +28,7 @@ import {
   restoreDebugStreamCallback,
 } from './boot/tui-debug-stream.js';
 import { wireGoal } from './boot/tui-goal-wiring.js';
-import { getLiveSessions, onSwitchToSession } from './boot/tui-live-sessions.js';
+import { getLiveSessions } from './boot/tui-live-sessions.js';
 import {
   getProjectPickerItems,
   onProjectSelect,
@@ -552,8 +552,10 @@ export async function runExecutionTui(
       agentsMonitorController,
       agentTranscripts,
       getLiveSessions: () => getLiveSessions({ state }),
+      // Not `--resume`: that session is live, and two processes must not write
+      // one journal. Its project opens with a fresh session instead.
       onSwitchToSession: (_sessionId: string, targetRoot: string, projectName: string) =>
-        onSwitchToSession(targetRoot, projectName),
+        leaveForProject(switchCtx, targetRoot, projectName),
       initialGoal: goalFlag,
       initialAsk: askFlag,
       projectRoot,

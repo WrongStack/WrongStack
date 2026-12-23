@@ -28,6 +28,11 @@ In the TUI, switching to another project closes the current session and opens
 a **fresh wstack session** in the selected directory, in the same terminal.
 The F1 project picker does the same. The new session starts with the settings,
 permission rules, hooks, MCP servers, memory and skills of its own project.
+Launch flags that narrow a run (`--no-yolo`, `--no-autonomy`, `--restricted`,
+`--safe-mode`, `--no-hooks`, `--only-tools`, `--disallowed-tools`,
+`--strict-mcp-config`, `--mcp-config`) apply there too; flags that widen it, such
+as `--yolo` and `--allowed-tools`, do not. A terminal started by Agora stays in
+its project: start a new agent there from Agora instead.
 
 While subagents or an autonomy engine run, the command asks to stop them first.
 While the agent itself works, the switch is refused. The process of the first

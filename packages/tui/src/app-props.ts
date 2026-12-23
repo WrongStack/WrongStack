@@ -370,11 +370,16 @@ export interface AppProps
 
   /**
    * Called when the user selects a session from a DIFFERENT project
-   * in the F10 sessions panel. Spawns a new wstack terminal in the
-   * target project directory. Same-project sessions use onResumeSession.
+   * in the F10 sessions panel. Resolves to the reason when the terminal has to
+   * stay here, or to `restart` when the TUI must exit for the project to open.
+   * Same-project sessions use onResumeSession.
    */
   onSwitchToSession?:
-    | ((sessionId: string, projectRoot: string, projectName: string) => void)
+    | ((
+        sessionId: string,
+        projectRoot: string,
+        projectName: string,
+      ) => Promise<string | { restart: true }>)
     | undefined;
   /**
    * Messages restored from a previous session. When provided (non-empty),

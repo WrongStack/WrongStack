@@ -2799,6 +2799,7 @@ describe('useAppPickerKeys — resume in-flight guards (/resume picker + F10 ses
     state: State,
     onResumeSession: (sessionId: string) => Promise<unknown>,
     setSuggestionsSpy: ReturnType<typeof vi.fn> = vi.fn(),
+    hostExtra: Record<string, unknown> = {},
   ): {
     dispatch: ReturnType<typeof vi.fn>;
     fire: () => void;
@@ -2814,6 +2815,7 @@ describe('useAppPickerKeys — resume in-flight guards (/resume picker + F10 ses
         agent: { ctx: { projectRoot: '/proj' } },
         onResumeSession,
         setSuggestions: setSuggestionsSpy,
+        ...hostExtra,
       },
       state,
       dispatch,
@@ -3205,6 +3207,32 @@ describe('useAppPickerKeys — resume in-flight guards (/resume picker + F10 ses
       sessionName: 'project',
     });
     expect(onResumeSession).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it.each([
+    ['This terminal belongs elsewhere.', false],
+    [{ restart: true as const }, true],
+  ])('opens the project of a live session, or stays with the reason', async (outcome, exits) => {
+    const onSwitchToSession = vi.fn(async () => outcome);
+    const requestExit = vi.fn();
+    const state = sessionsPanelState(null);
+    state.sessionsPanel.sessions[0]!.projectRoot = '/other';
+    const { dispatch, fire, unmount } = mountRealPickerKeys(state, vi.fn(), vi.fn(), {
+      onSwitchToSession,
+      requestExit,
+    });
+    fire();
+    await vi.waitFor(() =>
+      exits
+        ? expect(requestExit).toHaveBeenCalledWith(0)
+        : expect(dispatch).toHaveBeenCalledWith({
+            type: 'addEntry',
+            entry: { kind: 'warn', text: outcome },
+          }),
+    );
+    expect(onSwitchToSession).toHaveBeenCalledWith('sess_target', '/other', 'project');
+    expect(requestExit).toHaveBeenCalledTimes(exits ? 1 : 0);
     unmount();
   });
 
