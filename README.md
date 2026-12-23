@@ -55,7 +55,16 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.21
+### What's new in 1.8.22
+
+- **Projects start again:** worktrees, a removed `project.json` and
+  `wstack project rekey` no longer stop the start with an identity mismatch.
+- **A clean switch between projects:** `/project switch` and the picker open the
+  other project with its own settings, permissions, hooks and memory.
+- **Settings that work:** saved settings that had no effect now apply, and bare
+  `/todos`, `/plan` and `/fleet` open their panel.
+
+### Previously in 1.8.21
 
 - **Sessions you can return to:** `/resume <session-id>` works in the TUI, and
   the session you leave with `/new` can be resumed again.
@@ -166,8 +175,8 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.21 release notes](docs/releases/1.8.21.md), the
-[1.8.20](docs/releases/1.8.20.md), [1.8.19](docs/releases/1.8.19.md), [1.8.18](docs/releases/1.8.18.md), [1.8.15](docs/releases/1.8.15.md), [1.8.14](docs/releases/1.8.14.md), [1.8.13](docs/releases/1.8.13.md), [1.8.12](docs/releases/1.8.12.md),
+See the [1.8.22 release notes](docs/releases/1.8.22.md), the
+[1.8.21](docs/releases/1.8.21.md), [1.8.20](docs/releases/1.8.20.md), [1.8.19](docs/releases/1.8.19.md), [1.8.18](docs/releases/1.8.18.md), [1.8.15](docs/releases/1.8.15.md), [1.8.14](docs/releases/1.8.14.md), [1.8.13](docs/releases/1.8.13.md), [1.8.12](docs/releases/1.8.12.md),
 [1.8.11](docs/releases/1.8.11.md), [1.8.10](docs/releases/1.8.10.md),
 [1.8.9](docs/releases/1.8.9.md), [1.8.8](docs/releases/1.8.8.md),
 [1.8.7](docs/releases/1.8.7.md), [1.8.6](docs/releases/1.8.6.md) and
@@ -498,7 +507,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- See the [1.8.21 release notes](docs/releases/1.8.21.md). Versions follow semver.
+- See the [1.8.22 release notes](docs/releases/1.8.22.md). Versions follow semver.
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.22] — 2026-12-23
+
 ### Added
 
 - TUI: PgUp/PgDn and Home/End move through Settings.

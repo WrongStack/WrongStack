@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.21',
-  title: 'Pick up any session where you left it',
+  version: '1.8.22',
+  title: 'Every project opens, with its own settings',
   summary:
-    'Resume a session by its id in the terminal, also the one you just left with /new. Turning YOLO off now holds on every surface, and there is a theme for light terminals.',
+    'Projects and worktrees that stopped with an identity mismatch start again. Opening another project from the terminal gives it its own settings, permissions and memory.',
   socialDescription:
-    'WrongStack 1.8.21 resumes TUI sessions by id, makes YOLO off hold in every browser tab and adds a light terminal theme.',
+    'WrongStack 1.8.22 starts projects that stopped with an identity mismatch, opens another project cleanly from the terminal and makes saved settings apply.',
   cards: [
     {
-      title: 'Resume by id',
-      body: 'Type /resume and a session id in the TUI. The date folder is optional, and the session you left with /new is free to resume.',
+      title: 'Projects start again',
+      body: 'A second worktree, a removed project.json or a rekey no longer stops the start. Worktrees share the ID of the main checkout.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.21 notes',
+      linkLabel: 'Read 1.8.22 notes',
     },
     {
-      title: 'YOLO off means off',
-      body: 'Turn it off with a flag, the config or the launch question, and WebUI and Desktop tabs ask before they run tools.',
+      title: 'A clean project switch',
+      body: 'Use /project in the TUI. The other project opens in the same terminal with its own permission rules, hooks, memory and skills.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'A calmer terminal',
-      body: 'Try /theme github-light on a light background. Colors no longer change by themselves, and a full disk does not end your turn.',
+      title: 'Settings that apply',
+      body: 'Saved settings that did nothing now work, and settings that nothing read are gone. Old config files keep loading.',
       href: '/changelog',
-      linkLabel: 'Explore terminal changes',
+      linkLabel: 'Explore the settings',
     },
   ],
 } as const;

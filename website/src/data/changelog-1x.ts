@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.21 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.22 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.22',
+    date: '2026-12-23',
+    tagline: 'Projects that start again, clean project switches and settings that apply',
+    latest: true,
+    highlights: [
+      'Worktrees, projects with a removed project.json and rekeyed projects no longer stop with an identity mismatch',
+      'Opening another project from the TUI starts it cleanly with its own settings, permissions, hooks, memory and skills',
+      'Saved settings that had no effect now apply, among them the circuit breaker, input history and stream timeouts',
+      'Bare /todos, /plan, /queue, /ps, /goal and /fleet open their panel, and failed MCP calls show the server error',
+    ],
+  },
+  {
     version: '1.8.21',
     date: '2026-12-22',
     tagline: 'Resume by id, YOLO off everywhere and a light terminal theme',
-    latest: true,
     highlights: [
       '/resume <session-id> works in the TUI, and the session left with /new can be resumed again',
       'YOLO turned off in the terminal or config also holds in WebUI and Desktop tabs',
