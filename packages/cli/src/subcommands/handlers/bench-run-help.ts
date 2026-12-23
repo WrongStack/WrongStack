@@ -214,7 +214,7 @@ export const BENCH_RUN_FLAGS: ReadonlyArray<BenchRunFlag> = [
     name: 'resume',
     flag: '--resume <run-dir>',
     description:
-      'Finish a stopped run in its own directory: replays its flags and runs only the units without a row. Refused if the harness fingerprint changed.',
+      'Replay saved flags in place and run missing attempts. Only --concurrency can override a saved setting.',
     group: 'control',
     kind: 'value',
   },
@@ -222,7 +222,7 @@ export const BENCH_RUN_FLAGS: ReadonlyArray<BenchRunFlag> = [
     name: 'rerun',
     flag: '--rerun <prefixes>',
     description:
-      'With --resume: drop recorded rows whose task id starts with one of these comma-separated prefixes (e.g. polyglot/java/) and run them again.',
+      'With --resume, remove and rerun rows matching any comma-separated task ID prefix.',
     group: 'control',
     kind: 'value',
   },
@@ -279,8 +279,7 @@ const BENCH_RUN_FLAG_COLUMN_WIDTH = 28;
  *   1. Bold title line
  *   2. Dimmed description (1-2 lines, wrapped at the call site)
  *   3. Empty line
- *   4. Bold "Usage" + the usage line (constructed from
- *      `BENCH_RUN_FLAGS` so the flag ordering matches the list)
+ *   4. New and resumed run syntax, checks and a selective rerun example
  *   5. Empty line
  *   6. Bold "Flags" + the flags, grouped by `group` with
  *      subheaders ("Suite selection:" / "Model matrix:" /
@@ -297,7 +296,14 @@ export function renderBenchRunHelpToString(): string {
     color.dim('  and (for swebench) per-cell predictions for the official harness.'),
     '',
     color.bold('Usage'),
-    `  ${buildUsageLine()}`,
+    '  wstack bench run [--suite <id>] [--cell <spec> | --models <config>] [options]',
+    '  wstack bench run --resume <run-dir> [--rerun <prefixes>] [--concurrency <N>]',
+    '',
+    color.bold('Resuming a run'),
+    '  The harness fingerprint, model matrix and number of planned attempts must',
+    '  match the saved run. If a check fails, recorded results stay unchanged.',
+    '  To retry all Java tasks in a Polyglot run:',
+    '  wstack bench run --resume ./bench-results/example --rerun polyglot/java/',
     '',
     color.bold('Flags'),
     ...buildFlagBlock(),
@@ -319,11 +325,7 @@ export function renderBenchRunHelpToString(): string {
 function buildUsageLine(): string {
   const parts: string[] = ['wstack bench run'];
   for (const f of BENCH_RUN_FLAGS) {
-    if (f.kind === 'value') {
-      parts.push(`[${f.flag}]`);
-    } else {
-      parts.push(`[${f.flag}]`);
-    }
+    parts.push(`[${f.flag}]`);
   }
   return parts.join(' ');
 }

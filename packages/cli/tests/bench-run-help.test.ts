@@ -133,6 +133,17 @@ describe('bench-run-help', () => {
       expect(block).toContain('(default: bench-results)');
     });
 
+    it('shows how to resume and when recorded rows can be replaced', () => {
+      expect(block).toContain(
+        'wstack bench run --resume <run-dir> [--rerun <prefixes>] [--concurrency <N>]',
+      );
+      expect(block).toContain('model matrix');
+      expect(block).toContain('planned attempts');
+      expect(block).toContain(
+        'wstack bench run --resume ./bench-results/example --rerun polyglot/java/',
+      );
+    });
+
     it('includes a "See also:" line pointing at bench list / report / compare', () => {
       expect(block).toContain('See also:');
       expect(block).toContain('wstack bench list');

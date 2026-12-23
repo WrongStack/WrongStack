@@ -26,6 +26,7 @@ import {
   type ModelCell,
   mineTranscript,
   partitionRerunRows,
+  type RunManifest,
   readResultsJsonl,
   readRunDir,
   readRunManifest,
@@ -38,12 +39,13 @@ import {
   writePredictionsJsonl,
   writeRunManifest,
 } from '@wrongstack/bench';
-import { color, toErrorMessage } from '@wrongstack/core/utils';
+import { atomicWrite, color, toErrorMessage } from '@wrongstack/core/utils';
 import { CLI_VERSION } from '../../version.js';
 import type { SubcommandDeps, SubcommandHandler } from '../contracts.js';
 import { benchExperimentCommand, readBenchReviewPolicy } from './bench-experiments.js';
 import { runBenchMenu } from './bench-menu.js';
 import { type BenchRunPreset, resolveBenchRunConfig } from './bench-run-config.js';
+import { BENCH_RUN_FLAGS } from './bench-run-help.js';
 
 export type { BenchRunPreset } from './bench-run-config.js';
 
@@ -177,6 +179,15 @@ async function benchRun(
   deps: SubcommandDeps,
   preset?: BenchRunPreset,
 ): Promise<number> {
+  // A bare value flag arrives as true. Never interpret a missing --resume
+  // directory as a request to start a new (potentially expensive) run.
+  for (const { name, kind, flag } of BENCH_RUN_FLAGS) {
+    const value = deps.flags?.[name];
+    if (kind === 'value' && value !== undefined && (typeof value !== 'string' || !value.trim())) {
+      deps.renderer.writeError(`Missing value. Use ${flag}.`);
+      return 1;
+    }
+  }
   const resumeRaw = flagStr(deps, 'resume');
   const rerunRaw = flagStr(deps, 'rerun');
   if (!resumeRaw) {
@@ -199,7 +210,13 @@ async function benchRun(
   }
   const concurrency = flagStr(deps, 'concurrency');
   const flags = { ...manifest.flags, ...(concurrency ? { concurrency } : {}) };
-  let priorResults = await readResultsJsonl(runDir);
+  let priorResults: TaskResult[];
+  try {
+    priorResults = await readResultsJsonl(runDir);
+  } catch (error) {
+    deps.renderer.writeError(`Cannot resume: ${toErrorMessage(error)}`);
+    return 1;
+  }
   if (rerunRaw) {
     const prefixes = rerunRaw
       .split(',')
@@ -211,7 +228,7 @@ async function benchRun(
       return 1;
     }
     deps.renderer.writeInfo(
-      `Running ${dropped.length} recorded row(s) again (task ids starting with ${prefixes.join(', ')}).`,
+      `Selected ${dropped.length} recorded row(s) for rerun (task ids starting with ${prefixes.join(', ')}).`,
     );
     priorResults = kept;
   }
@@ -219,7 +236,7 @@ async function benchRun(
     args,
     { ...deps, flags },
     { ...preset, harnessOverlay: manifest.harnessOverlay },
-    { runDir, priorResults, fingerprintHash: manifest.fingerprint.hash },
+    { runDir, priorResults, manifest },
   );
 }
 
@@ -227,7 +244,20 @@ async function benchRun(
 interface ResumeTarget {
   runDir: string;
   priorResults: TaskResult[];
-  fingerprintHash: string;
+  manifest: RunManifest;
+}
+
+// The harness fingerprint excludes models. Match by label, not file order,
+// since a saved model or config file can change between invocations.
+function sameModelMatrix(saved: ModelCell[], current: ModelCell[]): boolean {
+  if (saved.length !== current.length) return false;
+  const remaining = new Map(current.map((cell) => [cell.label, cell]));
+  for (const cell of saved) {
+    const match = remaining.get(cell?.label);
+    if (!match || match.provider !== cell.provider || match.model !== cell.model) return false;
+    remaining.delete(cell.label);
+  }
+  return true;
 }
 
 async function benchRunWith(
@@ -293,6 +323,12 @@ async function benchRunWith(
     });
   } catch (err) {
     deps.renderer.writeError(toErrorMessage(err));
+    return 1;
+  }
+  if (resume && !sameModelMatrix(resume.manifest.cells, config.cells)) {
+    deps.renderer.writeError(
+      'The model matrix changed. Restore the original models or start a new run.',
+    );
     return 1;
   }
   if (concurrency !== undefined) config.concurrency = concurrency;
@@ -404,11 +440,7 @@ async function benchRunWith(
   // A full matrix can run for hours. Stream every row to disk as it lands so a
   // crash, a Ctrl-C, or a dead battery leaves partial results behind instead of
   // nothing; `writeJsonArtifacts` rewrites the same file at the end.
-  await fs.mkdir(outDir, { recursive: true });
   const partialPath = path.join(outDir, 'results.jsonl');
-  // A resumed run keeps its rows; rewriting them drops a line a hard kill cut short.
-  const kept = resume?.priorResults ?? [];
-  await fs.writeFile(partialPath, kept.map((row) => `${JSON.stringify(row)}\n`).join(''), 'utf8');
 
   // First Ctrl-C stops cleanly: nothing new starts, in-flight runs are killed
   // and dropped, and the finished rows are reported and can be resumed. A
@@ -432,18 +464,33 @@ async function benchRunWith(
 
   let report: BenchReport;
   try {
+    if (!resume) {
+      await fs.mkdir(outDir, { recursive: true });
+      await fs.writeFile(partialPath, '', { flag: 'wx' });
+    }
     report = await runBenchmark({
       signal: stop.signal,
       priorResults: resume?.priorResults,
       onStart: async ({ fingerprint, planned }) => {
         if (resume) {
+          stop.signal.throwIfAborted();
           // Rows from another harness would mix two measurements in one score.
-          if (fingerprint.hash !== resume.fingerprintHash) {
+          const { fingerprint: previous, planned: expected } = resume.manifest;
+          if (fingerprint.hash !== previous.hash) {
             throw new Error(
-              `the harness changed since this run started (fingerprint ${resume.fingerprintHash} → ${fingerprint.hash}: ` +
+              `the harness changed since this run started (fingerprint ${previous.hash} → ${fingerprint.hash}: ` +
                 'a rebuild, a version or a config change). Start a new run instead.',
             );
           }
+          if (planned !== expected) {
+            throw new Error(
+              `The run planned ${expected} attempts, but now has ${planned}. Check the repeat count or start a new run.`,
+            );
+          }
+          // onStart is awaited before any worker can append. Only now is it safe
+          // to remove selected reruns and a possible torn final line.
+          const rows = resume.priorResults.map((row) => JSON.stringify(row) + '\n');
+          await atomicWrite(partialPath, rows.join(''));
           return;
         }
         await writeRunManifest(outDir, {
@@ -474,6 +521,7 @@ async function benchRunWith(
       onResult: (result) => fs.appendFile(partialPath, JSON.stringify(result) + '\n', 'utf8'),
     });
   } catch (err) {
+    if (stop.signal.aborted && err === stop.signal.reason) return 130;
     deps.renderer.writeError(toErrorMessage(err));
     return 1;
   } finally {

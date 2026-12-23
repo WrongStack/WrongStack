@@ -50,6 +50,10 @@
       "lines": 713,
       "relativeImports": 22
     },
+    "packages/cli/src/subcommands/handlers/bench.ts": {
+      "lines": 708,
+      "relativeImports": 7
+    },
     "packages/client/src/client.ts": {
       "lines": 834,
       "relativeImports": 4
